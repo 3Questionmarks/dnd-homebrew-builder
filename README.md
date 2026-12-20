@@ -4,6 +4,9 @@ A D&D 5e / 5.5e character builder where **all game content and core rules live i
 Classes, subclasses, species, backgrounds, feats, items, and even the formulas for AC, HP, proficiency
 bonus, skills and attacks are data, so homebrew can replace whole mechanics, not just add options.
 
+## Adding content
+Note this instead for private use, if you have found this randomly, (since for the website to be run without github pro it needs to be public) it probably is not that useful yet since it is in very early stages of development. You welcome to clone it and whatever and build upon it - its all ai assisted code anyway so I really don't care
+
 ## Run it
 
 ```bash
