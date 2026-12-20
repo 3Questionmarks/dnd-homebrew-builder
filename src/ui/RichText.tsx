@@ -27,8 +27,24 @@ export function lookupGlossary(reg: Registry, tag: string, text: string, id?: st
     ?? all.find((g) => g.category === cat && single(g)) ?? all.find(single)
 }
 
-// keyword | dice group | formula
-const TOKEN = /\[(\w+)(?:=([^\]]+))?\]([\s\S]*?)\[\/\1\]|((?<![A-Za-z0-9])(?:\d+|\{[^}]+\})?d\d+(?:\s*[+-]\s*(?:\d+(?!d)|\{[^}]+\}))*)|\{([^}]+)\}/g
+// keyword | dice group | formula | **highlight**
+const TOKEN = /\[(\w+)(?:=([^\]]+))?\]([\s\S]*?)\[\/\1\]|((?<![A-Za-z0-9])(?:\d+|\{[^}]+\})?d\d+(?:\s*[+-]\s*(?:\d+(?!d)|\{[^}]+\}))*)|\{([^}]+)\}|\*\*([^*]+)\*\*/g
+
+/** Average, spread and range of a dice expression like "1d10+4" or "2d6 - 1". */
+export function diceStats(expr: string) {
+  let mean = 0, varr = 0, min = 0, max = 0
+  for (const t of expr.replace(/\s+/g, '').match(/[+-]?[^+-]+/g) ?? []) {
+    const sign = t.startsWith('-') ? -1 : 1
+    const m = t.replace(/^[+-]/, '').match(/^(\d*)d(\d+)$/)
+    if (m) {
+      const n = +(m[1] || 1), s = +m[2]
+      mean += sign * n * (s + 1) / 2
+      varr += n * (s * s - 1) / 12
+      if (sign > 0) { min += n; max += n * s } else { min -= n * s; max -= n }
+    } else if (!isNaN(+t)) { mean += +t; min += +t; max += +t }
+  }
+  return { mean, sd: Math.sqrt(varr), min, max }
+}
 
 function splitFormula(inner: string) {
   const [f, label] = inner.split('|')
@@ -58,7 +74,10 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
             {g ? <>
               <strong>{g.name}</strong> <span className="tip-cat">{g.category}</span>
               <span className="tip-body"><RichText text={g.description} /></span>
-              {g.book && <span className="tip-src">{bookLabel(reg, g.book)}{g.page ? `, p. ${g.page}` : ''}</span>}
+              {g.book && <span className="tip-src">
+                <SourceSuffix book={g.book} page={g.page}
+                  link={g.link ?? `rules-glossary#${anchorOf(g.name)}${g.category === 'condition' ? 'Condition' : g.category === 'action' ? 'Action' : ''}`} />
+              </span>}
             </> : <>No glossary entry for "{m[2] ?? m[3]}" ({TAG_ALIASES[m[1]] ?? m[1]}). Add one in content/glossary.yaml.</>}
           </span>
         </span>,
@@ -82,16 +101,24 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       const shown = raw ? parts.map((p) => p.rawText).join('') : calc
       const explain = parts.map((p) => p.explain).join('')
       const hasFormula = parts.some((p) => p.calc !== p.rawText)
+      const stats = diceStats(expr)
       out.push(
         <span key={key} className={`dice ${roll ? 'rollable' : ''}`} tabIndex={0}
           onClick={(e) => { if (roll && comp) { e.stopPropagation(); e.preventDefault(); roll(expr.replace(/\s+/g, ''), calc) } }}>
           {shown}
           <span className="tip" role="tooltip">
             {hasFormula ? <><strong>{calc}</strong><span className="tip-body">{explain}</span></> : <strong>{calc}</strong>}
+            <span className="tip-stats">
+              <span>Average <b>{+stats.mean.toFixed(2)}</b></span>
+              <span>SD <b>{stats.sd.toFixed(2)}</b></span>
+              <span>Range <b>{stats.min}–{stats.max}</b></span>
+            </span>
             {roll && comp && <span className="tip-src">Click to roll</span>}
           </span>
         </span>,
       )
+    } else if (m[6]) {
+      out.push(<mark key={key} className="hl"><RichText text={m[6]} raw={raw} /></mark>)
     } else if (m[5]) {
       const { f, label } = splitFormula(m[5])
       const v = ev(f)
@@ -115,9 +142,35 @@ export function bookLabel(reg: Registry, book?: string) {
   return reg.rules.books?.find((b) => b.name === book)?.abbr ?? book
 }
 
-export function SourceSuffix({ book, page, extra }: { book?: string; page?: number | string; extra?: string }) {
+/** D&D Beyond-style anchor for a heading: keep letters and digits only ("Level 1: Rage" -> "Level1Rage"). */
+export const anchorOf = (heading: string) => heading.replace(/[^A-Za-z0-9]/g, '')
+
+/** A feature's link: its own, or its parent's page with a "#Level<N><Name>" anchor (class/subclass features). */
+export function featureLink(parentLink: string | undefined, f: { name: string; level?: number; link?: string }, levelled: boolean) {
+  if (f.link) return f.link
+  if (!parentLink) return undefined
+  if (!levelled) return parentLink
+  const pageOnly = parentLink.split('#')[0]
+  return `${pageOnly}#${anchorOf(`Level ${f.level ?? 1}: ${f.name}`)}`
+}
+
+export function refUrl(reg: Registry, book?: string, link?: string) {
+  const base = reg.rules.books?.find((b) => b.name === book)?.url
+  if (!base || !link) return undefined
+  return /^https?:/.test(link) ? link : `${base.replace(/\/$/, '')}/${link.replace(/^\//, '')}`
+}
+
+export function SourceSuffix({ book, page, extra, link }: { book?: string; page?: number | string; extra?: string; link?: string }) {
   const ctx = useContext(RichCtx)
   if (!ctx || (!book && !extra)) return null
-  const label = [extra, book && `${bookLabel(ctx.reg, book)}${page ? ` p. ${page}` : ''}`].filter(Boolean).join(' · ')
-  return <span className="src-suffix" title={book}>{label}</span>
+  const ref = book && `${bookLabel(ctx.reg, book)}${page ? ` p. ${page}` : ''}`
+  const url = refUrl(ctx.reg, book, link)
+  return (
+    <span className="src-suffix" title={book}>
+      {extra}{extra && ref ? ' · ' : ''}
+      {ref && (url
+        ? <a href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title={`Open in ${book} on D&D Beyond`}>{ref} ↗</a>
+        : ref)}
+    </span>
+  )
 }

@@ -74,13 +74,17 @@ Descriptions (features, options, entries, glossary) support:
 - Dice like `1d10 + {level}` or `{ceil(level / 2)}d6` are highlighted automatically. Hover shows the breakdown; click rolls.
 - `[action]Dash[/action]`, or the short form `[a]Dash[/a]`: a hoverable keyword looked up in `content/glossary.yaml`.
   Short tags: `a` action, `c` condition, `r` rule. `[c=prone]knocked down[/c]` shows other text for an entry.
-  Values that start with `[` must be quoted in YAML: `description: "[a]Dash[/a] as a bonus action"`.
+- `**text**`: highlights the important part of a description, e.g. `a **+2 bonus** to **attack rolls**`.
+  Values that start with `[` or `*` must be quoted in YAML: `description: "[a]Dash[/a] as a bonus action"`.
 
 ## Books and pages
 
 Put `book:` (and optionally `page:`) on any entry, or `- defaults: { book: ..., page: ... }` as the first item of a file to
 apply it to everything in that file. Features can have their own `page:`. Short names come from `books:` in `rules.yaml`,
-and features show a grey "Fighter · PHB p. 91" suffix. Books can be switched off per character on the Settings tab.
+and features show a grey "Fighter · PHB p. 91" suffix. If the book has a `url` (its D&D Beyond reader) and the entry has a
+`link:` such as `character-classes#Fighter`, the suffix opens that spot on D&D Beyond (you need to own the book there).
+Class and subclass features link to `#Level<N><Name>` on the parent's page automatically (e.g. `#Level1SecondWind`); set
+`link:` on a feature to override it. Books can be switched off per character on the Settings tab.
 
 ## Formulas
 

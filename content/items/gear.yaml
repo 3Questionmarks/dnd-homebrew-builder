@@ -1,4 +1,4 @@
-- defaults: { book: "Player's Handbook (2024)" }
+- defaults: { book: "Player's Handbook (2024)", link: "equipment#AdventuringGear" }
 - { name: Backpack, type: gear, weight: 5, cost: 2 gp }
 - { name: Bedroll, type: gear, weight: 7, cost: 1 gp }
 - { name: Rope (50 ft), id: rope, type: gear, weight: 5, cost: 1 gp }

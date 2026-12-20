@@ -304,6 +304,7 @@ export function compute(char: Character, reg: Registry): Computed {
   /** Replace {formula} parts of a text with their values. */
   const interp = (text: string) => text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text)))
 
   // ---------- 3. attacks ----------

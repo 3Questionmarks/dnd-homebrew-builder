@@ -1,6 +1,7 @@
 # One file can hold several entries as a YAML list.
 - defaults: { book: "Player's Handbook (2024)" }
 - name: Soldier
+  link: character-origins#Soldier
   description: You trained for war.
   features:
     - name: Ability Scores
@@ -27,6 +28,7 @@
         - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
 
 - name: Criminal
+  link: character-origins#Criminal
   description: You made a living outside the law.
   features:
     - name: Ability Scores
@@ -53,6 +55,7 @@
         - { id: feat, name: Feat, from: feats, filter: [alert] }
 
 - name: Acolyte
+  link: character-origins#Acolyte
   description: You devoted yourself to service in a temple.
   features:
     - name: Ability Scores

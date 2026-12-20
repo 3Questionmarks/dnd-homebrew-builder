@@ -1,5 +1,6 @@
 # Any other .yaml file in this folder is loaded as a Fighter subclass.
 book: "Player's Handbook (2024)"
+link: character-classes#Fighter
 name: Fighter
 id: fighter
 description: A master of martial combat, skilled with a variety of weapons and armor.
@@ -28,19 +29,19 @@ features:
         name: Fighting style
         options:
           - name: Archery
-            description: You gain a +2 bonus to attack rolls you make with ranged weapons.
+            description: You gain a **+2 bonus** to **attack rolls** you make with **ranged weapons**.
             effects: [{ add: { attack.ranged: 2 } }]
           - name: Defense
-            description: While you are wearing light, medium or heavy armor, you gain a +1 bonus to Armor Class.
+            description: While you are **wearing light, medium or heavy armor**, you gain a **+1 bonus to Armor Class**.
             effects: [{ when: armored, add: { ac: 1 } }]
           - name: Dueling
-            description: When you hold a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.
+            description: When you hold a **melee weapon in one hand** and no other weapons, you gain a **+2 bonus to damage rolls** with that weapon.
             effects: [{ note: "Dueling: +2 damage when wielding a one-handed melee weapon and no other weapons" }]
           - name: Great Weapon Fighting
-            description: When you roll damage for a melee weapon you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property.
+            description: When you roll damage for a melee weapon you are **holding with two hands**, you can **treat any 1 or 2 on a damage die as a 3**. The weapon must have the Two-Handed or Versatile property.
             effects: [{ note: "Great Weapon Fighting: treat 1-2 on damage dice as 3 with two-handed/versatile weapons" }]
           - name: Two-Weapon Fighting
-            description: When you make the extra attack from wielding two Light weapons, you can add your ability modifier to the damage of that attack, if you are not already adding it.
+            description: When you make the extra attack from wielding **two Light weapons**, you can **add your ability modifier to the damage** of that attack, if you are not already adding it.
 
   - level: 1
     name: Second Wind

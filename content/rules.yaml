@@ -13,10 +13,12 @@
 kind: rules
 maxLevel: 20
 
-# Source books. `abbr` is the short name shown next to features. Put content in a book with
+# Source books. `abbr` is the short name shown next to features. `url` is the book's online
+# reader; an entry's `link:` (e.g. character-classes#Fighter) is added to it to make the page reference.
+# Put content in a book with
 # `book: <name>` on an entry, or `- defaults: { book: <name> }` at the top of a file.
 books:
-  - { name: "Player's Handbook (2024)", abbr: PHB, required: true }
+  - { name: "Player's Handbook (2024)", abbr: PHB, required: true, url: "https://www.dndbeyond.com/sources/dnd/phb-2024" }
   - { name: Homebrew, abbr: HB }
 
 # XP needed for each level (index 0 = level 1). Used when a character's advancement is set to XP.

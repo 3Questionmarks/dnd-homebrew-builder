@@ -95,6 +95,8 @@ export interface Feature {
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */
   page?: number | string
+  /** Online reader location; defaults to the parent's page plus "#Level<N><Name>" for class features. */
+  link?: string
 }
 
 export interface ClassDef {
@@ -113,6 +115,8 @@ export interface ClassDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface SubclassDef {
@@ -128,6 +132,8 @@ export interface SubclassDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface SpeciesDef {
@@ -143,6 +149,8 @@ export interface SpeciesDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface BackgroundDef {
@@ -156,6 +164,8 @@ export interface BackgroundDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface FeatDef {
@@ -171,6 +181,8 @@ export interface FeatDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface ItemDef {
@@ -206,6 +218,8 @@ export interface ItemDef {
   book?: string
   /** Page in the source book. */
   page?: number | string
+  /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
+  link?: string
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string }
@@ -223,7 +237,14 @@ export interface RuleOption {
   default?: boolean | string
 }
 
-export interface BookDef { name: string; abbr?: string; /** Can't be switched off in Settings. */ required?: boolean }
+export interface BookDef {
+  name: string
+  abbr?: string
+  /** Can't be switched off in Settings. */
+  required?: boolean
+  /** Web address of the book's reader; entry `link`s are added to it, e.g. https://www.dndbeyond.com/sources/dnd/phb-2024 */
+  url?: string
+}
 
 export interface GlossaryEntry {
   id: string
@@ -234,6 +255,7 @@ export interface GlossaryEntry {
   description: string
   book?: string
   page?: number | string
+  link?: string
 }
 
 export interface RulesDef {
@@ -311,6 +333,8 @@ export interface CharacterSettings {
   hpRoll: { avgFloor: boolean; rerollBelow: number; rerollMax: number }
   /** Hit points gained at level 2, 3, ... (index 0 = level 2), for manual and rolled modes. */
   hpRolls: (number | null)[]
+  /** Every die rolled for each level, in order, so re-rolls can be shown. */
+  hpRollLog: (number[] | null)[]
   /** Legacy single bonus; new characters use hpAdjust. */
   hpBonus: number
   /** Extra max-HP bonuses/penalties, each with an optional note on where it comes from. */

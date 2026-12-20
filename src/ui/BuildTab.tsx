@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { featureKey, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature } from '../engine/describe'
 import type { Character, ChoiceOption, Feature } from '../engine/types'
 import { signed } from '../engine/dice'
 import type { TabProps } from './common'
-import { hpForLevel, pointCost, rollAbility, rollHitDie, settingsOf } from '../engine/settings'
+import { hpForLevel, pointCost, rollAbility, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { HoldLock, useLock } from './HoldLock'
-import { hasFormulas, RichText, SourceSuffix } from './RichText'
+import { featureLink, hasFormulas, RichCtx, RichText, SourceSuffix } from './RichText'
 
 type Page = 'class' | 'background' | 'species' | 'abilities'
 
@@ -28,7 +28,10 @@ export function BuildTab(props: TabProps) {
     { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
   ]
 
+  // nothing is rolled while building, so dice in descriptions only show their stats
+  const rich = useContext(RichCtx)
   return (
+    <RichCtx.Provider value={rich ? { ...rich, roll: undefined } : null}>
     <div className="build">
       <section className="card basics">
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
@@ -62,12 +65,13 @@ export function BuildTab(props: TabProps) {
       )}
       {page === 'abilities' && <AbilitiesPage {...props} />}
     </div>
+    </RichCtx.Provider>
   )
 }
 
 // ---------- pages ----------
 
-interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string }
+interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string }
 
 function EntryPicker({ items, onSelect, facts, current }: {
   items: Record<string, Entry>
@@ -82,7 +86,7 @@ function EntryPicker({ items, onSelect, facts, current }: {
           <strong>{it.name}</strong>
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
           {it.description && <span className="desc"><RichText text={it.description} /></span>}
-          <SourceSuffix book={it.book} page={it.page} />
+          <SourceSuffix book={it.book} page={it.page} link={it.link} />
           <small className="feat-names">{[...new Set(it.features.filter((f) => !f.hidden).map((f) => f.name))].join(', ')}</small>
         </button>
       ))}
@@ -90,9 +94,9 @@ function EntryPicker({ items, onSelect, facts, current }: {
   )
 }
 
-function EntryHeader({ title, description, facts, onChange, changeLabel, book, page, lock }: {
+function EntryHeader({ title, description, facts, onChange, changeLabel, book, page, lock, link }: {
   title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string
-  book?: string; page?: number | string; lock?: string
+  book?: string; page?: number | string; lock?: string; link?: string
 }) {
   const { locked, setLocked } = useLock()
   return (
@@ -108,7 +112,7 @@ function EntryHeader({ title, description, facts, onChange, changeLabel, book, p
       </div>
       {facts && facts.length > 0 && <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}
       {description && <p><RichText text={description} /></p>}
-      <SourceSuffix book={book} page={page} />
+      <SourceSuffix book={book} page={page} link={link} />
     </section>
   )
 }
@@ -135,12 +139,12 @@ function SimplePage(props: TabProps & {
   }
   return (
     <>
-      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)} book={cur.book} page={cur.page}
+      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)} book={cur.book} page={cur.page} link={cur.link}
         onChange={() => setPicking(true)} changeLabel={`Change ${kind}`} />
       <section className="card">
         <h2>Traits</h2>
         {cur.features.filter((f) => !f.hidden && props.comp.requiresOk(f.requires)).map((f) => (
-          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} book={cur.book} source={cur.name} />
+          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} book={cur.book} source={cur.name} link={featureLink(cur.link, f, false)} />
         ))}
       </section>
     </>
@@ -173,15 +177,15 @@ function ClassPage(props: TabProps) {
   const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
   const ok = (f: Feature) => props.comp.requiresOk(f.requires)
   const featuresAt = (lv: number) => [
-    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name, book: cls.book })),
-    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name, book: sub.book })) : []),
+    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name, book: cls.book, link: featureLink(cls.link, f, true) })),
+    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name, book: sub.book, link: featureLink(sub.link, f, true) })) : []),
   ]
   const hpFirst = cls.hitDie
   const hpAfter = Math.floor(cls.hitDie / 2) + 1
 
   return (
     <>
-      <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} facts={[
+      <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} link={cls.link} facts={[
         ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
         `Current max HP: ${props.comp.stat('hp')}`,
       ]} onChange={() => setPicking(true)} changeLabel="Change class" lock="class" />
@@ -215,7 +219,7 @@ function ClassPage(props: TabProps) {
                     <div className="subclass-box">
                       <div className="subclass-box-head">
                         <strong>{sub.name}</strong>
-                        {sub.book && sub.book !== 'Core Rules' && <span className="tag">{sub.book}</span>}
+                        <SourceSuffix book={sub.book} page={sub.page} link={sub.link} />
                       </div>
                       {sub.description && <p><RichText text={sub.description} /></p>}
                       <div className="sub-levels">
@@ -231,8 +235,8 @@ function ClassPage(props: TabProps) {
                 </div>
               </div>
             )}
-            {feats.map(({ f, key, src, book }) => (
-              <FeatureCard key={key} {...props} feature={f} fkey={key} tag={src !== cls.name ? src : undefined} book={book} source={src} />
+            {feats.map(({ f, key, src, book, link }) => (
+              <FeatureCard key={key} {...props} feature={f} fkey={key} tag={src !== cls.name ? src : undefined} book={book} source={src} link={link} />
             ))}
           </section>
         )
@@ -249,10 +253,29 @@ function ClassPage(props: TabProps) {
               <details key={lv} className="later-row">
                 <summary><span className="lv">Level {lv}</span><span>{names.join(', ')}</span></summary>
                 <div className="later-body">
-                  {lv === subLevel && <p className="muted">You choose your {(cls.subclassLabel ?? 'subclass').toLowerCase()} at this level.</p>}
-                  {feats.map(({ f, key, src, book }) => (
+                  {lv === subLevel && (
+                    <div className="feature-card">
+                      <div className="feature-head">
+                        <strong>{cls.subclassLabel ?? 'Subclass'}</strong>
+                        <SourceSuffix book={cls.book} extra={cls.name} link={cls.link} />
+                      </div>
+                      <div className="feature-body">
+                        <p>At this level you choose a {(cls.subclassLabel ?? 'subclass').toLowerCase()} to specialise your {cls.name.toLowerCase()}. Options:</p>
+                        <div className="sub-options">
+                          {subclasses.map((s) => (
+                            <div key={s.id} className="sub-option">
+                              <strong>{s.name}</strong>
+                              {s.description && <span className="muted"> · <RichText text={s.description} /></span>}
+                              <div className="muted small">{s.features.map((f) => `Lv ${f.level ?? subLevel}: ${f.name}`).join(' · ')}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  {feats.map(({ f, key, src, book, link }) => (
                     <FeatureCard key={key} {...props} feature={f} fkey={key} preview
-                      tag={src !== cls.name ? src : undefined} book={book} source={src} />
+                      tag={src !== cls.name ? src : undefined} book={book} source={src} link={link} />
                   ))}
                 </div>
               </details>
@@ -277,11 +300,22 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
     : st.hpMode === 'fixed'
       ? `Fixed: ${st.hpFixed.type === 'max' ? `maximum (${die})` : st.hpFixed.type === 'number' ? `${st.hpFixed.value}` : `average (${avg})`} every level.`
       : `Rolled${st.hpRoll.avgFloor ? ', never below average' : ''}${st.hpRoll.rerollBelow > 0 ? `, re-roll ${st.hpRoll.rerollBelow} or lower${st.hpRoll.rerollMax ? ` (up to ${st.hpRoll.rerollMax}×)` : ''}` : ''}.`
-  const rollOne = () => rollHitDie(st, die)
-  const setRoll = (i: number, v: number | null) => {
+  const setRoll = (i: number, v: number | null, log: number[] | null = null) => {
     const rolls = [...st.hpRolls]
+    const logs = [...st.hpRollLog]
     rolls[i] = v
-    setS({ hpRolls: rolls })
+    logs[i] = log
+    setS({ hpRolls: rolls, hpRollLog: logs })
+  }
+  const rollAt = (i: number) => { const r = rollHitDieLog(st, die); setRoll(i, r.value, r.rolls) }
+  // e.g. "rolled 1, re-rolled → 1, re-rolled → 7" or "rolled 3, raised to average 6"
+  const explain = (i: number) => {
+    const log = st.hpRollLog[i]
+    const raw = st.hpRolls[i]
+    if (raw == null) return ''
+    const parts = log && log.length > 0 ? [`rolled ${log[0]}`, ...log.slice(1).map((v) => `re-rolled → ${v}`)] : [`rolled ${raw}`]
+    if (st.hpRoll.avgFloor && raw < avg) parts.push(`raised to average ${avg}`)
+    return parts.join(', ')
   }
   const missing = Array.from({ length: char.level - 1 }, (_, i) => i).filter((i) => st.hpRolls[i] == null)
   const adjust = st.hpAdjust
@@ -293,10 +327,10 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
         <h2>Hit points</h2>
         <div className="hp-total"><span className="muted small">Max HP</span><strong>{comp.stat('hp')}</strong></div>
       </div>
-      <p className="muted small">{modeText} Change this in Settings.</p>
+      <p className="muted small"><strong className="hit-die">Hit die: d{die}</strong> · {modeText} Change this in Settings.</p>
 
       <div className="hp-rolls">
-        <div className="hp-roll"><span className="lv">Level 1</span><span className="hp-val">{die}</span><span className="muted small">max of d{die}</span></div>
+        <div className="hp-roll"><span className="lv">Level 1</span><span className="hp-val">{die}</span><span className="muted small">maximum</span></div>
         {Array.from({ length: char.level - 1 }, (_, i) => {
           const raw = st.hpRolls[i]
           const used = hpForLevel(st, die, i)
@@ -307,10 +341,10 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
                 <input type="number" min={1} max={die} placeholder={String(avg)} value={raw ?? ''}
                   onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(die, +e.target.value)))} />
               ) : <span className="hp-val">{rolledMode && raw == null ? '—' : used}</span>}
-              {rolledMode && <button onClick={() => setRoll(i, rollOne())}>{raw == null ? 'Roll' : 'Re-roll'} d{die}</button>}
-              <span className="muted small">
+              {rolledMode && <button onClick={() => rollAt(i)}>{raw == null ? 'Roll' : 'Re-roll'}</button>}
+              <span className="muted small roll-log">
                 {rolledMode && raw == null && `not rolled yet (counts as ${avg})`}
-                {rolledMode && st.hpRoll.avgFloor && raw != null && raw < avg && `rolled ${raw}, using average ${avg}`}
+                {rolledMode && raw != null && explain(i)}
                 {st.hpMode === 'manual' && raw == null && `blank counts as ${avg}`}
               </span>
             </div>
@@ -319,8 +353,9 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
         {rolledMode && missing.length > 1 && (
           <button className="mt" onClick={() => {
             const rolls = [...st.hpRolls]
-            for (const i of missing) rolls[i] = rollOne()
-            setS({ hpRolls: rolls })
+            const logs = [...st.hpRollLog]
+            for (const i of missing) { const r = rollHitDieLog(st, die); rolls[i] = r.value; logs[i] = r.rolls }
+            setS({ hpRolls: rolls, hpRollLog: logs })
           }}>Roll all {missing.length} missing levels</button>
         )}
         <p className="muted small">Your Constitution modifier ({signed(con)}) is added at every level.</p>
@@ -435,9 +470,9 @@ function Grants({ lines }: { lines: string[] }) {
 }
 
 function FeatureCard(props: TabProps & {
-  feature: Feature; fkey: string; tag?: string; book?: string; source?: string; preview?: boolean
+  feature: Feature; fkey: string; tag?: string; book?: string; source?: string; preview?: boolean; link?: string
 }) {
-  const { feature: f, fkey, reg, comp, tag, book, source, preview } = props
+  const { feature: f, fkey, reg, comp, tag, book, source, preview, link } = props
   const [raw, setRaw] = useState(false)
   const grants = describeFeature(f, reg, comp.evalF).map(comp.interp)
   const choices = comp.choices.filter((c) => (f.choices ?? []).some((ch) => c.key === `${fkey}/${ch.id}`))
@@ -447,7 +482,7 @@ function FeatureCard(props: TabProps & {
       <div className="feature-head">
         <strong>{f.name}</strong>
         {tag && <span className="tag">{tag}</span>}
-        <SourceSuffix book={book} page={f.page} extra={source} />
+        <SourceSuffix book={book} page={f.page} extra={source} link={link} />
         <span className="spacer" />
         {hasFormulas(f.description) && (
           <button className={`raw-toggle ${raw ? 'on' : ''}`} onClick={() => setRaw(!raw)}
@@ -488,14 +523,15 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
     if (ch.selected.length < n) return setSel([...ch.selected, id])
   }
 
+  const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
   const optionGrants = (o: ChoiceOption) => {
-    // a note usually restates the description, so only show it when there is none
-    const lines = (o.effects ?? []).flatMap((e) => describeEffect(o.description && e.note ? { ...e, note: undefined } : e, reg, comp.evalF))
+    // the description already explains the option; only describe mechanics when there isn't one
+    if (optionDesc(o)) return []
+    const lines = (o.effects ?? []).flatMap((e) => describeEffect(e, reg, comp.evalF))
     if (o.feat && reg.feats[o.feat]) lines.push(...reg.feats[o.feat].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
     // generated skill/ability options already say what they do in the description
     return compact ? [] : lines.map(comp.interp)
   }
-  const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
 
   const children = (i: number) => comp.choices.filter((c) => {
     const pre = `${ch.key}/${i}/`

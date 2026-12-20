@@ -12,6 +12,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),
     hpRolls: s.hpRolls ?? [],
+    hpRollLog: s.hpRollLog ?? [],
     hpBonus: s.hpBonus ?? 0,
     hpAdjust: s.hpAdjust ?? [],
     hpOverride: s.hpOverride ?? null,
@@ -109,17 +110,16 @@ export function hpForLevel(st: CharacterSettings, hitDie: number, i: number) {
 
 const d = (n: number) => 1 + Math.floor(Math.random() * n)
 
-/** Roll one hit die with the character's re-roll rules. */
-export function rollHitDie(st: CharacterSettings, hitDie: number) {
+/** Roll one hit die with the character's re-roll rules. Returns the kept value and every die rolled. */
+export function rollHitDieLog(st: CharacterSettings, hitDie: number) {
   const below = Math.min(st.hpRoll.rerollBelow, hitDie - 1)
-  let v = d(hitDie)
-  let tries = 0
-  while (below > 0 && v <= below && (st.hpRoll.rerollMax === 0 || tries < st.hpRoll.rerollMax)) {
-    v = d(hitDie)
-    tries++
+  const rolls = [d(hitDie)]
+  while (below > 0 && rolls[rolls.length - 1] <= below && (st.hpRoll.rerollMax === 0 || rolls.length - 1 < st.hpRoll.rerollMax)) {
+    rolls.push(d(hitDie))
   }
-  return v
+  return { value: rolls[rolls.length - 1], rolls }
 }
+export const rollHitDie = (st: CharacterSettings, hitDie: number) => rollHitDieLog(st, hitDie).value
 
 // Older saves had drop + dropWhich and rerollOnce.
 function migrateRoll(r?: Partial<CharacterSettings['abilityRoll']> & { drop?: number; dropWhich?: string; rerollOnce?: boolean }) {
@@ -199,7 +199,7 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   }
   if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
   if (next.advancement === 'xp') c.level = levelForXp(c.settings!.xp ?? 0, reg)
-  if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) c.settings!.hpRolls = []
+  if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) { c.settings!.hpRolls = []; c.settings!.hpRollLog = [] }
   if (scoresReset(char, cur, next, reg)) {
     c.baseScores = Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id,
       next.abilityMethod === 'pointbuy' ? next.pointBuy.start : next.standardArray[i] ?? 10]))
