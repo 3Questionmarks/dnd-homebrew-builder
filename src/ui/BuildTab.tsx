@@ -392,6 +392,17 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
               <td className="num"><button className="danger" onClick={() => setAdjust(adjust.filter((_, j) => j !== i))}>✕</button></td>
             </tr>
           ))}
+          {comp.contributions('hp').length > 0 && (
+            <tr className="hp-section"><td colSpan={6}>From features and traits</td></tr>
+          )}
+          {comp.contributions('hp').map((c, i) => (
+            <tr key={`fx${i}`} className="adjust-row from-features">
+              <td><span className="tag">Feature</span></td>
+              <td colSpan={3}>{c.source}</td>
+              <td className="num"><strong>{signed(c.amount)}</strong></td>
+              <td />
+            </tr>
+          ))}
           {st.hpBonus !== 0 && (
             <tr className="adjust-row">
               <td><span className="tag">Bonus</span></td>
@@ -424,7 +435,6 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
           </tr>
         </tfoot>
       </table>
-      <p className="muted small">Max HP also includes bonuses from features such as Dwarven Toughness or the Tough feat.</p>
       </>)}
     </section>
   )
@@ -566,6 +576,13 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
     if (ch.selected.length < n) return setSel([...ch.selected, id])
   }
 
+  // Proficiencies this choice would grant that the character already has from somewhere else
+  // (another choice, a background, a second copy of a repeatable feat...) can't be picked again.
+  const grantKind = ch.choice.grant === 'expertise' ? 'expertise' : 'proficiency'
+  const haveElsewhere = new Set(comp.effects
+    .filter((e) => !e.key || !(e.key === ch.key || e.key.startsWith(`${ch.key}/`)))
+    .flatMap((e) => e.effect[grantKind] ?? []))
+  const alreadyHave = (o: ChoiceOption) => ch.choice.from === 'skills' && haveElsewhere.has(`skill.${o.id}`)
   const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
   const optionGrants = (o: ChoiceOption) => {
     // the description already explains the option; only describe mechanics when there isn't one
@@ -600,8 +617,11 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
           const desc = optionDesc(o)
           const grants = optionGrants(o)
           return compact ? (
-            <button key={o.id} className={`opt-chip ${on ? 'on' : ''}`} disabled={full} title={desc} onClick={() => toggle(o.id!)}>
-              {o.name}{count > 1 && ` ×${count}`}
+            <button key={o.id} className={`opt-chip ${on ? 'on' : ''} ${alreadyHave(o) && !on ? 'have' : ''}`}
+              disabled={full || (alreadyHave(o) && !on)}
+              title={alreadyHave(o) && !on ? `You already have ${grantKind === 'expertise' ? 'expertise' : 'proficiency'} in ${o.name}` : desc}
+              onClick={() => toggle(o.id!)}>
+              {o.name}{count > 1 && ` ×${count}`}{alreadyHave(o) && !on && <span className="have-mark"> ✓</span>}
             </button>
           ) : (
             <button key={o.id} className={`opt-card ${on ? 'on' : ''}`} disabled={full} onClick={() => toggle(o.id!)}>

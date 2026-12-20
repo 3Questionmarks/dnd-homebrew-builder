@@ -14,7 +14,8 @@ export interface ResolvedChoice {
 }
 
 export interface ResolvedFeature { key: string; feature: Feature; source: string }
-export interface SourcedEffect { effect: Effect; source: string }
+/** `key` is the feature or choice-option path that granted the effect, when there is one. */
+export interface SourcedEffect { effect: Effect; source: string; key?: string }
 
 export interface ComputedAttack {
   name: string
@@ -45,6 +46,8 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
+  contributions: (stat: string) => { source: string; amount: number }[]
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
 }
@@ -121,7 +124,7 @@ export function compute(char: Character, reg: Registry): Computed {
         const opt = options.find((o) => o.id === id)
         if (!opt) return
         const optPrefix = `${key}/${i}`
-        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${featureName}: ${opt.name}` })
+        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${featureName}: ${opt.name}`, key: optPrefix })
         if (opt.feat) {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
@@ -137,7 +140,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
     if (!f.hidden) features.push({ key, feature: f, source })
-    for (const e of f.effects ?? []) effects.push({ effect: e, source: f.name })
+    for (const e of f.effects ?? []) effects.push({ effect: e, source: f.name, key })
     walkChoices(f.choices, key, source, f.name, depth)
   }
 
@@ -382,6 +385,9 @@ export function compute(char: Character, reg: Registry): Computed {
 
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
-    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
+    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'),
+    contributions: (stat) => effects
+      .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
+      .map(({ effect, source }) => ({ source, amount: ev(effect.add![stat], source) })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
 }

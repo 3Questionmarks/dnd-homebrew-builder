@@ -375,3 +375,5 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .pad { padding: .5rem; }
 @media (max-width: 640px) { .feat-pop-body { grid-template-columns: 1fr; } .feat-list { border-right: none; max-height: 220px; } }
 .feat-tags .tag { margin-left: 0; font-size: .72rem; }
+.hp-table tr.hp-section td { padding-top: .7rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+.opt-chip.have { opacity: .45; text-decoration: line-through; }

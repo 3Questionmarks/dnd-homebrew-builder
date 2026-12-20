@@ -15,7 +15,7 @@ export function XpBar({ xp, reg, onChange, compact, disabled }: {
   return (
     <div className={`xp ${compact ? 'compact' : ''}`}>
       <div className="xp-top">
-        <span><strong>Level {lv}</strong></span>
+        <span><strong>XP</strong></span>
         <span className="muted small">{xp.toLocaleString()} {next !== undefined ? `/ ${next.toLocaleString()} XP` : 'XP (max level)'}</span>
       </div>
       <div className="xp-bar"><div style={{ width: `${pct}%` }} /></div>
