@@ -145,8 +145,12 @@ describe('settings', () => {
     expect(levelForXp(2700, reg)).toBe(4)
     expect(levelForXp(999999, reg)).toBe(20)
     const c = base()
+    // the PHB is marked required, so switching it off does nothing
     c.settings = { disabledBooks: ["Player's Handbook (2024)"] }
-    expect(Object.keys(viewFor(reg, settingsOf(c, reg)).classes)).toEqual([])
+    expect(Object.keys(viewFor(reg, settingsOf(c, reg)).classes).length).toBe(3)
+    const hb = buildRegistry([{ name: 'hb.yaml', text: 'kind: class\nname: Witch\nhitDie: 6\nbook: My Book\nfeatures: []' }])
+    c.settings = { disabledBooks: ['My Book'] }
+    expect(viewFor(hb, settingsOf(c, hb)).classes.witch).toBeUndefined()
   })
 })
 
@@ -186,9 +190,28 @@ describe('hp modes and point buy', () => {
     expect(compute(c, reg).stat('hp')).toBe(28 + 3)
   })
   it('point cost follows the standard table and extends past it', async () => {
-    const { pointCost } = await import('../src/engine/settings')
-    expect([8, 13, 14, 15].map(pointCost)).toEqual([0, 5, 7, 9])
-    expect(pointCost(17)).toBe(13)
-    expect(pointCost(6)).toBe(-2)
+    const { pointCost, settingsOf } = await import('../src/engine/settings')
+    const pb = settingsOf(base(), reg).pointBuy
+    expect([8, 13, 14, 15].map((v) => pointCost(v, pb))).toEqual([0, 5, 7, 9])
+    const custom = { ...pb, start: 10, steps: { ...pb.steps, 15: 3 } }
+    expect(pointCost(15, custom)).toBe(1 + 1 + 1 + 2 + 3)
+  })
+})
+
+describe('rolling rules', () => {
+  it('ability rolls respect drop and re-roll settings', async () => {
+    const { rollAbility } = await import('../src/engine/settings')
+    for (let i = 0; i < 200; i++) {
+      const r = rollAbility({ count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 2, rerollOnce: false })
+      expect(r.total).toBeGreaterThanOrEqual(9)
+      expect(r.total).toBeLessThanOrEqual(18)
+    }
+  })
+  it('hit die re-rolls stop at the max re-roll count', async () => {
+    const { rollHitDie, settingsOf } = await import('../src/engine/settings')
+    const c = base()
+    c.settings = { hpMode: 'rolled', hpRoll: { avgFloor: false, rerollBelow: 9, rerollMax: 0 } }
+    // re-roll 9 or lower on a d10, unlimited: always 10
+    for (let i = 0; i < 50; i++) expect(rollHitDie(settingsOf(c, reg), 10)).toBe(10)
   })
 })

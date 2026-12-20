@@ -223,7 +223,7 @@ export interface RuleOption {
   default?: boolean | string
 }
 
-export interface BookDef { name: string; abbr?: string }
+export interface BookDef { name: string; abbr?: string; /** Can't be switched off in Settings. */ required?: boolean }
 
 export interface GlossaryEntry {
   id: string
@@ -297,18 +297,18 @@ export interface Character {
   settings?: Partial<CharacterSettings>
 }
 
-export type HpMode = 'fixed' | 'max' | 'manual' | 'rolled' | 'rolled_reroll1' | 'rolled_avgfloor'
+export type HpMode = 'fixed' | 'manual' | 'rolled'
 
 export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
   xp: number
   /** Level a new character starts at. */
   startingLevel: number
-  /**
-   * fixed: average each level · max: maximum die each level · manual: type values ·
-   * rolled: roll the die · rolled_reroll1: re-roll 1s · rolled_avgfloor: roll, but never below average
-   */
+  /** fixed: same amount every level · manual: type values · rolled: roll the hit die */
   hpMode: HpMode
+  hpFixed: { type: 'average' | 'max' | 'number'; value: number }
+  /** avgFloor: never below average · rerollBelow: re-roll results <= this (0 = off) · rerollMax: 0 = unlimited */
+  hpRoll: { avgFloor: boolean; rerollBelow: number; rerollMax: number }
   /** Hit points gained at level 2, 3, ... (index 0 = level 2), for manual and rolled modes. */
   hpRolls: (number | null)[]
   /** Legacy single bonus; new characters use hpAdjust. */
@@ -318,7 +318,11 @@ export interface CharacterSettings {
   /** Overrides the max HP entirely when set. */
   hpOverride: number | null
   abilityMethod: 'manual' | 'rolled' | 'standard' | 'pointbuy'
-  pointBuy: { budget: number; min: number; max: number }
+  /** start: score every ability begins at; steps[s] = points to raise a score from s-1 to s. */
+  pointBuy: { budget: number; start: number; max: number; steps: Record<number, number> }
+  standardArray: number[]
+  /** Roll `count` d`die`, re-roll results <= rerollBelow (once or until higher), drop `drop` lowest/highest. */
+  abilityRoll: { count: number; die: number; drop: number; dropWhich: 'lowest' | 'highest'; rerollBelow: number; rerollOnce: boolean }
   /** Values for rules.yaml options. */
   options: Record<string, boolean | string>
   /** Books switched off for this character. */

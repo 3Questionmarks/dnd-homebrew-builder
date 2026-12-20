@@ -1,4 +1,5 @@
-import { allBooks, HP_MODES, levelForXp, settingsOf } from '../engine/settings'
+import { allBooks, levelForXp, settingsOf } from '../engine/settings'
+import { HoldLock, useLock } from './HoldLock'
 import type { CharacterSettings, Registry } from '../engine/types'
 import type { TabProps } from './common'
 
@@ -16,6 +17,8 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
     return { ...c, level, settings: { ...s, startingLevel: level, xp: s.advancement === 'xp' ? reg.rules.xpTable?.[level - 1] ?? 0 : s.xp } }
   })
   const pb = st.pointBuy
+  const { locked, setLocked } = useLock()
+  const num = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0))
 
   return (
     <div className="settings">
@@ -23,9 +26,10 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
         <h2>Starting level</h2>
         <p className="muted small">The level this character begins at. Changing it sets the character to that level.</p>
         <div className="row tight">
-          <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
+          <button onClick={() => setStart(st.startingLevel - 1)} disabled={locked || st.startingLevel <= 1}>−</button>
           <span className="level-num">{st.startingLevel}</span>
-          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
+          <button onClick={() => setStart(st.startingLevel + 1)} disabled={locked || st.startingLevel >= reg.rules.maxLevel}>+</button>
+          <HoldLock locked={locked} setLocked={setLocked} what="level" />
         </div>
       </section>
 
@@ -42,8 +46,44 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
 
       <section className="card">
         <h2>Hit point type</h2>
-        <Choice value={st.hpMode} onChange={(v) => setS({ hpMode: v })}
-          options={HP_MODES.map((m) => [m.id, m.name, m.description])} />
+        <Choice value={st.hpMode} onChange={(v) => setS({ hpMode: v })} options={[
+          ['fixed', 'Fixed', 'The same hit points every level after 1st.'],
+          ['rolled', 'Rolled', 'Roll your hit die each level after 1st.'],
+          ['manual', 'Manual', 'Type in the hit points gained at each level.'],
+        ]} />
+        {st.hpMode === 'fixed' && (
+          <div className="sub-settings">
+            <div className="seg">
+              {([['average', 'Average'], ['max', 'Maximum'], ['number', 'Set number']] as const).map(([id, name]) => (
+                <button key={id} className={st.hpFixed.type === id ? 'on' : ''} onClick={() => setS({ hpFixed: { ...st.hpFixed, type: id } })}>{name}</button>
+              ))}
+            </div>
+            {st.hpFixed.type === 'number' && (
+              <label className="inline">Hit points per level
+                <input type="number" min={0} value={st.hpFixed.value} onChange={(e) => setS({ hpFixed: { ...st.hpFixed, value: num(e.target.value) } })} />
+              </label>
+            )}
+          </div>
+        )}
+        {st.hpMode === 'rolled' && (
+          <div className="sub-settings">
+            <div className="setting-row">
+              <div><strong>Average floor</strong><div className="muted small">If a roll is below the average, use the average.</div></div>
+              <button className={`switch ${st.hpRoll.avgFloor ? 'on' : ''}`} aria-pressed={st.hpRoll.avgFloor}
+                onClick={() => setS({ hpRoll: { ...st.hpRoll, avgFloor: !st.hpRoll.avgFloor } })}><span /></button>
+            </div>
+            <div className="setting-row">
+              <div><strong>Re-roll low results</strong><div className="muted small">Re-roll any result of this number or lower. 0 turns it off.</div></div>
+              <input type="number" min={0} value={st.hpRoll.rerollBelow} onChange={(e) => setS({ hpRoll: { ...st.hpRoll, rerollBelow: num(e.target.value) } })} />
+            </div>
+            {st.hpRoll.rerollBelow > 0 && (
+              <div className="setting-row">
+                <div><strong>Maximum re-rolls</strong><div className="muted small">How many times to re-roll a low result. 0 means keep going until it's higher.</div></div>
+                <input type="number" min={0} value={st.hpRoll.rerollMax} onChange={(e) => setS({ hpRoll: { ...st.hpRoll, rerollMax: num(e.target.value) } })} />
+              </div>
+            )}
+          </div>
+        )}
         <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
       </section>
 
@@ -51,22 +91,81 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
         <h2>Ability score method</h2>
         <Choice value={st.abilityMethod} onChange={(v) => setS({ abilityMethod: v })} options={[
           ['manual', 'Manual', 'Type in any scores.'],
-          ['rolled', 'Rolled', 'Roll 4d6 and drop the lowest die for each score.'],
-          ['standard', 'Standard array', 'Assign 15, 14, 13, 12, 10 and 8, once each.'],
-          ['pointbuy', 'Point buy', `Spend ${pb.budget} points on scores from ${pb.min} to ${pb.max}.`],
+          ['rolled', 'Rolled', 'Roll dice for each score.'],
+          ['standard', 'Standard array', 'Assign a fixed set of scores, once each.'],
+          ['pointbuy', 'Point buy', 'Spend points to raise scores.'],
         ]} />
+        {st.abilityMethod === 'standard' && (
+          <div className="sub-settings">
+            <strong>Array values</strong>
+            <div className="row wrap">
+              {st.standardArray.map((v, i) => (
+                <span key={i} className="array-val">
+                  <input type="number" value={v} onChange={(e) => setS({ standardArray: st.standardArray.map((x, j) => j === i ? num(e.target.value, 1) : x) })} />
+                  <button className="danger" onClick={() => setS({ standardArray: st.standardArray.filter((_, j) => j !== i) })}>✕</button>
+                </span>
+              ))}
+              <button onClick={() => setS({ standardArray: [...st.standardArray, 10] })}>+ Add value</button>
+              <button onClick={() => setS({ standardArray: [15, 14, 13, 12, 10, 8] })}>Reset</button>
+            </div>
+          </div>
+        )}
+        {st.abilityMethod === 'rolled' && (() => {
+          const rc = st.abilityRoll
+          const setR = (p: Partial<typeof rc>) => setS({ abilityRoll: { ...rc, ...p } })
+          return (
+            <div className="sub-settings">
+              <div className="row wrap roll-cfg">
+                <span>Roll</span>
+                <input type="number" min={1} max={20} value={rc.count} onChange={(e) => setR({ count: Math.min(20, num(e.target.value, 1)) })} />
+                <span>d</span>
+                <input type="number" min={2} value={rc.die} onChange={(e) => setR({ die: num(e.target.value, 2) })} />
+                <span>and drop the</span>
+                <div className="seg">
+                  {(['lowest', 'highest'] as const).map((w) => (
+                    <button key={w} className={rc.dropWhich === w ? 'on' : ''} onClick={() => setR({ dropWhich: w })}>{w}</button>
+                  ))}
+                </div>
+                <input type="number" min={0} value={rc.drop} onChange={(e) => setR({ drop: Math.min(rc.count - 1, num(e.target.value)) })} />
+              </div>
+              <div className="setting-row">
+                <div><strong>Re-roll low dice</strong><div className="muted small">Re-roll any die showing this number or lower. 0 turns it off.</div></div>
+                <input type="number" min={0} value={rc.rerollBelow} onChange={(e) => setR({ rerollBelow: num(e.target.value) })} />
+              </div>
+              {rc.rerollBelow > 0 && (
+                <div className="setting-row">
+                  <div><strong>Re-roll only once</strong><div className="muted small">Off: keep re-rolling until the die is higher.</div></div>
+                  <button className={`switch ${rc.rerollOnce ? 'on' : ''}`} aria-pressed={rc.rerollOnce} onClick={() => setR({ rerollOnce: !rc.rerollOnce })}><span /></button>
+                </div>
+              )}
+              <button onClick={() => setR({ count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 0, rerollOnce: false })}>Reset to 4d6 drop lowest</button>
+            </div>
+          )
+        })()}
         {st.abilityMethod === 'pointbuy' && (
-          <div className="grid3 mt">
-            <label>Total points
-              <input type="number" min={0} value={pb.budget} onChange={(e) => setS({ pointBuy: { ...pb, budget: Math.max(0, +e.target.value) } })} />
-            </label>
-            <label>Lowest score
-              <input type="number" min={1} max={pb.max} value={pb.min} onChange={(e) => setS({ pointBuy: { ...pb, min: Math.min(pb.max, +e.target.value) } })} />
-            </label>
-            <label>Highest score
-              <input type="number" min={pb.min} max={30} value={pb.max} onChange={(e) => setS({ pointBuy: { ...pb, max: Math.max(pb.min, +e.target.value) } })} />
-            </label>
-            <p className="muted small span3">Costs follow the standard table for 8 to 15 (14 costs 7, 15 costs 9). Each point above 15 costs 2 more, and each point below 8 gives 1 back.</p>
+          <div className="sub-settings">
+            <div className="grid3">
+              <label>Total points
+                <input type="number" min={0} value={pb.budget} onChange={(e) => setS({ pointBuy: { ...pb, budget: num(e.target.value) } })} />
+              </label>
+              <label>Starting score
+                <input type="number" min={1} max={pb.max} value={pb.start} onChange={(e) => setS({ pointBuy: { ...pb, start: Math.min(pb.max, num(e.target.value, 1)) } })} />
+              </label>
+              <label>Highest score
+                <input type="number" min={pb.start} max={30} value={pb.max} onChange={(e) => setS({ pointBuy: { ...pb, max: Math.min(30, Math.max(pb.start, num(e.target.value))) } })} />
+              </label>
+            </div>
+            <strong className="block mt">Cost to raise a score to…</strong>
+            <div className="step-costs">
+              {Array.from({ length: pb.max - pb.start }, (_, i) => pb.start + 1 + i).map((score) => (
+                <label key={score}>{score}
+                  <input type="number" min={0} value={pb.steps[score] ?? 2}
+                    onChange={(e) => setS({ pointBuy: { ...pb, steps: { ...pb.steps, [score]: num(e.target.value) } } })} />
+                </label>
+              ))}
+            </div>
+            <p className="muted small">Each box is the cost of one step, e.g. going from 14 to 15 costs 2. Standard: 1 point each up to 13, 2 for 14 and 15.</p>
+            <button onClick={() => setS({ pointBuy: { budget: 27, start: 8, max: 15, steps: {} } })}>Reset to standard</button>
           </div>
         )}
       </section>
@@ -102,11 +201,12 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
         <h2>Source books</h2>
         <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character.</p>
         {allBooks(fullReg).map(([book, n]) => {
-          const on = !st.disabledBooks.includes(book)
+          const required = !!reg.rules.books?.find((b) => b.name === book)?.required
+          const on = required || !st.disabledBooks.includes(book)
           return (
             <div key={book} className="setting-row">
-              <div><strong>{book}</strong> <span className="muted small">{n} entries</span></div>
-              <button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setS({
+              <div><strong>{book}</strong> <span className="muted small">{n} entries{required ? ' · always on' : ''}</span></div>
+              <button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} disabled={required} title={required ? 'This book is required' : undefined} onClick={() => setS({
                 disabledBooks: on ? [...st.disabledBooks, book] : st.disabledBooks.filter((b) => b !== book),
               })}><span /></button>
             </div>

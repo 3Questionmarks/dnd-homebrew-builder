@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Character, Registry } from '../engine/types'
 import { levelForXp, settingsOf } from '../engine/settings'
+import { HoldLock, useLock } from './HoldLock'
 
 export function XpBar({ xp, reg, onChange, compact }: {
   xp: number; reg: Registry; onChange?: (xp: number) => void; compact?: boolean
@@ -39,6 +40,7 @@ export function LevelControl({ char, update, reg }: {
 }) {
   const st = settingsOf(char, reg)
   const xpMode = st.advancement === 'xp'
+  const { locked, setLocked } = useLock()
   const setLevel = (lv: number) => update((c) => {
     const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
     if (!xpMode) return { ...c, level }
@@ -49,13 +51,14 @@ export function LevelControl({ char, update, reg }: {
       <div className="level-stepper">
         <span className="muted small">Level</span>
         <div className="row tight">
-          <button onClick={() => setLevel(char.level - 1)} disabled={char.level <= 1} title="Remove a level">− Level</button>
+          <button onClick={() => setLevel(char.level - 1)} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
           <span className="level-num">{char.level}</span>
-          <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={char.level >= reg.rules.maxLevel}>Level up +</button>
+          <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={locked || char.level >= reg.rules.maxLevel}>Level up +</button>
+          <HoldLock locked={locked} setLocked={setLocked} what="level" />
         </div>
       </div>
       {xpMode && (
-        <XpBar xp={st.xp} reg={reg} onChange={(xp) => update((c) => ({
+        <XpBar xp={st.xp} reg={reg} onChange={locked ? undefined : (xp) => update((c) => ({
           ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
         }))} />
       )}

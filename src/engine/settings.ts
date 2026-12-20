@@ -10,13 +10,20 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     advancement: s.advancement ?? 'milestone',
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
-    hpMode: s.hpMode ?? 'fixed',
+    ...migrateHp(s),
     hpRolls: s.hpRolls ?? [],
     hpBonus: s.hpBonus ?? 0,
     hpAdjust: s.hpAdjust ?? [],
     hpOverride: s.hpOverride ?? null,
     abilityMethod: s.abilityMethod ?? 'manual',
-    pointBuy: { budget: 27, min: 8, max: 15, ...s.pointBuy },
+    pointBuy: {
+      budget: s.pointBuy?.budget ?? 27,
+      start: s.pointBuy?.start ?? 8,
+      max: s.pointBuy?.max ?? 15,
+      steps: { ...DEFAULT_STEPS, ...s.pointBuy?.steps },
+    },
+    standardArray: s.standardArray ?? [15, 14, 13, 12, 10, 8],
+    abilityRoll: { count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 0, rerollOnce: false, ...s.abilityRoll },
     options,
     disabledBooks: s.disabledBooks ?? [],
   }
@@ -53,8 +60,9 @@ export function allBooks(reg: Registry) {
 
 /** The registry as this character sees it: content from switched-off books is removed. */
 export function viewFor(reg: Registry, st: CharacterSettings): Registry {
-  if (st.disabledBooks.length === 0) return reg
-  const off = new Set(st.disabledBooks)
+  const required = new Set((reg.rules.books ?? []).filter((b) => b.required).map((b) => b.name))
+  const off = new Set(st.disabledBooks.filter((b) => !required.has(b)))
+  if (off.size === 0) return reg
   const keep = <T extends { book?: string }>(c: Record<string, T>) =>
     Object.fromEntries(Object.entries(c).filter(([, e]) => !off.has(e.book ?? 'Core Rules')))
   return {
@@ -64,30 +72,67 @@ export function viewFor(reg: Registry, st: CharacterSettings): Registry {
   }
 }
 
-const STD_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }
-/** Point-buy cost of a score: the standard table for 8-15; each point below 8 refunds 1, each above 15 costs 2 more. */
-export function pointCost(score: number) {
-  if (score in STD_COST) return STD_COST[score]
-  return score < 8 ? score - 8 : 9 + (score - 15) * 2
+/** Standard 5e point-buy step costs: 9-13 cost 1 each, 14 and 15 cost 2 each. Higher scores default to 2. */
+export const DEFAULT_STEPS: Record<number, number> = {
+  2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1,
+  14: 2, 15: 2, 16: 2, 17: 2, 18: 2, 19: 2, 20: 2, 21: 3, 22: 3, 23: 3, 24: 3, 25: 3,
 }
 
-export const HP_MODES: { id: CharacterSettings['hpMode']; name: string; description: string }[] = [
-  { id: 'fixed', name: 'Fixed (average)', description: 'Take the average roll every level after 1st.' },
-  { id: 'max', name: 'Fixed (max)', description: 'Take the maximum roll every level after 1st.' },
-  { id: 'manual', name: 'Manual', description: 'Type in the hit points gained at each level.' },
-  { id: 'rolled', name: 'Rolled', description: 'Roll your hit die each level and keep the result.' },
-  { id: 'rolled_reroll1', name: 'Rolled (re-roll 1s)', description: 'Roll your hit die, re-rolling any 1 until you get something else.' },
-  { id: 'rolled_avgfloor', name: 'Rolled (average floor)', description: 'Roll your hit die; if it comes up below the average, use the average.' },
-]
+/** Total point-buy cost of a score: the sum of step costs from the starting score up to it. */
+export function pointCost(score: number, pb: CharacterSettings['pointBuy']) {
+  let t = 0
+  for (let s = pb.start + 1; s <= score; s++) t += pb.steps[s] ?? 2
+  return t
+}
 
-/** HP gained at one level after 1st, before Con, for the character's HP mode. */
+// Old saves used hpMode values like 'max' and 'rolled_reroll1'.
+function migrateHp(s: Partial<CharacterSettings>) {
+  const mode = s.hpMode as string | undefined
+  const hpFixed = { type: 'average' as const, value: 0, ...s.hpFixed }
+  const hpRoll = { avgFloor: false, rerollBelow: 0, rerollMax: 0, ...s.hpRoll }
+  if (mode === 'max') return { hpMode: 'fixed' as const, hpFixed: { ...hpFixed, type: 'max' as const }, hpRoll }
+  if (mode === 'rolled_reroll1') return { hpMode: 'rolled' as const, hpFixed, hpRoll: { ...hpRoll, rerollBelow: Math.max(1, hpRoll.rerollBelow) } }
+  if (mode === 'rolled_avgfloor') return { hpMode: 'rolled' as const, hpFixed, hpRoll: { ...hpRoll, avgFloor: true } }
+  return { hpMode: (mode as CharacterSettings['hpMode']) ?? 'fixed', hpFixed, hpRoll }
+}
+
+/** HP gained at one level after 1st, before Con, for the character's HP settings. */
 export function hpForLevel(st: CharacterSettings, hitDie: number, i: number) {
   const avg = Math.floor(hitDie / 2) + 1
   const v = st.hpRolls[i]
-  switch (st.hpMode) {
-    case 'fixed': return avg
-    case 'max': return hitDie
-    case 'rolled_avgfloor': return Math.max(v ?? avg, avg)
-    default: return v ?? avg
+  if (st.hpMode === 'fixed') {
+    return st.hpFixed.type === 'max' ? hitDie : st.hpFixed.type === 'number' ? st.hpFixed.value : avg
   }
+  if (st.hpMode === 'rolled' && st.hpRoll.avgFloor) return Math.max(v ?? avg, avg)
+  return v ?? avg
+}
+
+const d = (n: number) => 1 + Math.floor(Math.random() * n)
+
+/** Roll one hit die with the character's re-roll rules. */
+export function rollHitDie(st: CharacterSettings, hitDie: number) {
+  const below = Math.min(st.hpRoll.rerollBelow, hitDie - 1)
+  let v = d(hitDie)
+  let tries = 0
+  while (below > 0 && v <= below && (st.hpRoll.rerollMax === 0 || tries < st.hpRoll.rerollMax)) {
+    v = d(hitDie)
+    tries++
+  }
+  return v
+}
+
+/** Roll one ability score with the character's rolling rules. Returns the total and a readable breakdown. */
+export function rollAbility(cfg: CharacterSettings['abilityRoll']) {
+  const below = Math.min(cfg.rerollBelow, cfg.die - 1)
+  const dice = Array.from({ length: Math.max(1, cfg.count) }, () => {
+    let v = d(cfg.die)
+    if (below > 0) {
+      if (cfg.rerollOnce) { if (v <= below) v = d(cfg.die) } else while (v <= below) v = d(cfg.die)
+    }
+    return v
+  })
+  const sorted = [...dice].sort((a, b) => a - b)
+  const drop = Math.min(cfg.drop, dice.length - 1)
+  const kept = cfg.dropWhich === 'lowest' ? sorted.slice(drop) : sorted.slice(0, sorted.length - drop)
+  return { total: kept.reduce((a, b) => a + b, 0), detail: `[${dice.join(', ')}] kept ${kept.join(' + ')}` }
 }

@@ -272,7 +272,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'hp') {
       if (settings.hpOverride !== null) return settings.hpOverride
       let base: number
-      if (settings.hpMode === 'fixed') base = rule('hitPoints')
+      if (settings.hpMode === 'fixed' && settings.hpFixed.type === 'average') base = rule('hitPoints')
       else {
         let rolled = 0
         for (let i = 0; i < char.level - 1; i++) rolled += hpForLevel(settings, cls?.hitDie ?? 0, i)
