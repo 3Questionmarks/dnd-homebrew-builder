@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
+import { settingsOf } from '../engine/settings'
+import { XpBar } from './XpBar'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -43,6 +45,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
             {[sp?.name, cls ? `${cls.name} ${char.level}` : `Level ${char.level}`, sub?.name].filter(Boolean).join(' · ')}
           </div>
         </div>
+        {settingsOf(char, reg).advancement === 'xp' && <div className="sheet-xp"><XpBar xp={settingsOf(char, reg).xp} reg={reg} compact /></div>}
         <div className="row">
           <button onClick={() => rest('short')}>Short rest</button>
           <button onClick={() => rest('long')}>Long rest</button>

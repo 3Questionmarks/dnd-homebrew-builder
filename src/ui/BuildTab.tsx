@@ -4,6 +4,8 @@ import { describeEffect, describeFeature } from '../engine/describe'
 import type { Character, ChoiceOption, Feature } from '../engine/types'
 import { roll, signed } from '../engine/dice'
 import type { TabProps } from './common'
+import { levelForXp, POINT_BUY_BUDGET, POINT_BUY_COST, settingsOf } from '../engine/settings'
+import { XpBar } from './XpBar'
 
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
 type Page = 'class' | 'background' | 'species' | 'abilities'
@@ -28,14 +30,18 @@ export function BuildTab(props: TabProps) {
     <div className="build">
       <section className="card basics">
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
-        <div className="level-stepper">
+        {settingsOf(char, reg).advancement === 'xp' ? (
+          <div className="grow"><XpBar xp={settingsOf(char, reg).xp} reg={reg} onChange={(xp) => update((c) => ({
+            ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
+          }))} /></div>
+        ) : <div className="level-stepper">
           <span className="muted small">Level</span>
           <div className="row tight">
             <button onClick={() => set('level', Math.max(1, char.level - 1))} disabled={char.level <= 1}>−</button>
             <span className="level-num">{char.level}</span>
             <button onClick={() => set('level', Math.min(reg.rules.maxLevel, char.level + 1))} disabled={char.level >= reg.rules.maxLevel}>+</button>
           </div>
-        </div>
+        </div>}
       </section>
 
       <nav className="steps">
@@ -133,7 +139,7 @@ function SimplePage(props: TabProps & {
         onChange={() => setPicking(true)} changeLabel={`Change ${kind}`} />
       <section className="card">
         <h2>Traits</h2>
-        {cur.features.filter((f) => !f.hidden).map((f) => (
+        {cur.features.filter((f) => !f.hidden && props.comp.requiresOk(f.requires)).map((f) => (
           <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} />
         ))}
       </section>
@@ -165,9 +171,10 @@ function ClassPage(props: TabProps) {
   const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
   const subclasses = Object.values(reg.subclasses).filter((s) => s.class === cls.id)
   const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
+  const ok = (f: Feature) => props.comp.requiresOk(f.requires)
   const featuresAt = (lv: number) => [
-    ...cls.features.filter((f) => (f.level ?? 1) === lv).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name })),
-    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name })) : []),
+    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name })),
+    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name })) : []),
   ]
   const hpFirst = cls.hitDie
   const hpAfter = Math.floor(cls.hitDie / 2) + 1
@@ -187,19 +194,39 @@ function ClassPage(props: TabProps) {
           <section key={lv} className="card level-block">
             <h2 className="level-h"><span className="lv">Level {lv}</span></h2>
             {showSub && (
-              <div className={`feature-card subclass-card ${sub ? '' : 'needs'}`}>
-                <div className="feature-title"><strong>{cls.subclassLabel ?? 'Subclass'}</strong></div>
-                <p>Choose a {(cls.subclassLabel ?? 'subclass').toLowerCase()} to specialise your {cls.name.toLowerCase()}.</p>
-                <div className="opt-grid">
-                  {subclasses.map((s) => (
-                    <button key={s.id} className={`opt-card ${char.subclassId === s.id ? 'on' : ''}`}
-                      onClick={() => update((c) => ({ ...c, subclassId: c.subclassId === s.id ? undefined : s.id }))}>
-                      <strong>{s.name}</strong>
-                      {s.description && <span>{s.description}</span>}
-                      <small className="grants-inline">{s.features.map((f) => `Lv ${f.level ?? subLevel}: ${f.name}`).join(' · ')}</small>
-                    </button>
-                  ))}
-                  {subclasses.length === 0 && <p className="muted">No subclasses found. Add a file to content/classes/{cls.id}/.</p>}
+              <div className={`feature-card ${sub ? '' : 'needs'}`}>
+                <div className="feature-head">
+                  <strong>{cls.subclassLabel ?? 'Subclass'}</strong>
+                  {!sub && <span className="badge">1 to choose</span>}
+                </div>
+                <div className="feature-body">
+                  <p>Choose a {(cls.subclassLabel ?? 'subclass').toLowerCase()} to specialise your {cls.name.toLowerCase()}.</p>
+                  <div className="opt-chips">
+                    {subclasses.map((s) => (
+                      <button key={s.id} className={`opt-chip ${char.subclassId === s.id ? 'on' : ''}`}
+                        onClick={() => update((c) => ({ ...c, subclassId: c.subclassId === s.id ? undefined : s.id }))}>
+                        {s.name}
+                      </button>
+                    ))}
+                    {subclasses.length === 0 && <p className="muted">No subclasses found. Add a file to content/classes/{cls.id}/.</p>}
+                  </div>
+                  {sub && (
+                    <div className="subclass-box">
+                      <div className="subclass-box-head">
+                        <strong>{sub.name}</strong>
+                        {sub.book && sub.book !== 'Core Rules' && <span className="tag">{sub.book}</span>}
+                      </div>
+                      {sub.description && <p>{sub.description}</p>}
+                      <div className="sub-levels">
+                        {[...new Set(sub.features.map((f) => f.level ?? subLevel))].sort((a, b) => a - b).map((lv) => (
+                          <div key={lv} className={`sub-level ${lv > char.level ? 'future' : ''}`}>
+                            <span className="lv">Level {lv}</span>
+                            <span>{sub.features.filter((f) => (f.level ?? subLevel) === lv).map((f) => f.name).join(', ')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -225,10 +252,21 @@ function ClassPage(props: TabProps) {
 }
 
 function AbilitiesPage({ char, update, reg, comp }: TabProps) {
+  const method = settingsOf(char, reg).abilityMethod
+  const setScore = (id: string, v: number) => update((c) => ({ ...c, baseScores: { ...c.baseScores, [id]: v } }))
+  const spent = reg.rules.abilities.reduce((n, a) => n + (POINT_BUY_COST[char.baseScores[a.id] ?? 8] ?? 99), 0)
+  const used = (v: number, self: string) => reg.rules.abilities.some((a) => a.id !== self && char.baseScores[a.id] === v)
+
   return (
     <section className="card">
-      <h2>Ability scores</h2>
-      <p className="muted">Enter your base scores. Bonuses from your background, feats and items are added on top.</p>
+      <h2>Ability scores
+        <span className="muted small method">{method === 'pointbuy' ? 'Point buy' : method === 'standard' ? 'Standard array' : 'Manual'} · change in Settings</span>
+      </h2>
+      {method === 'pointbuy' && (
+        <p className={spent > POINT_BUY_BUDGET ? 'err' : 'muted'}>Points spent: {spent} / {POINT_BUY_BUDGET}</p>
+      )}
+      {method === 'standard' && <p className="muted">Assign each value of 15, 14, 13, 12, 10, 8 once.</p>}
+      {method === 'manual' && <p className="muted">Enter your base scores. Bonuses from your background, feats and items are added on top.</p>}
       <div className="abilities-edit">
         {reg.rules.abilities.map((a) => {
           const base = char.baseScores[a.id] ?? 10
@@ -236,8 +274,21 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
           return (
             <div key={a.id} className="ability-edit">
               <span className="abbr">{a.name}</span>
-              <input type="number" value={base}
-                onChange={(e) => update((c) => ({ ...c, baseScores: { ...c.baseScores, [a.id]: +e.target.value } }))} />
+              {method === 'standard' ? (
+                <select value={STANDARD_ARRAY.includes(base) ? base : ''} onChange={(e) => setScore(a.id, +e.target.value)}>
+                  <option value="">—</option>
+                  {STANDARD_ARRAY.map((v) => <option key={v} value={v} disabled={used(v, a.id)}>{v}</option>)}
+                </select>
+              ) : method === 'pointbuy' ? (
+                <div className="row tight">
+                  <button disabled={base <= 8} onClick={() => setScore(a.id, Math.max(8, base - 1))}>−</button>
+                  <span className="pb">{base}</span>
+                  <button disabled={base >= 15 || spent - (POINT_BUY_COST[base] ?? 0) + (POINT_BUY_COST[base + 1] ?? 99) > POINT_BUY_BUDGET}
+                    onClick={() => setScore(a.id, Math.min(15, base + 1))}>+</button>
+                </div>
+              ) : (
+                <input type="number" value={base} onChange={(e) => setScore(a.id, +e.target.value)} />
+              )}
               <span className="muted small">{total !== base ? `${signed(total - base)} from bonuses` : 'no bonuses'}</span>
               <span className="final">{total} <small>({signed(comp.stat(a.id))})</small></span>
             </div>
@@ -245,18 +296,26 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
         })}
       </div>
       <div className="row">
-        <button onClick={() => update((c) => ({
-          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, STANDARD_ARRAY[i] ?? 10])),
-        }))}>Standard array</button>
-        <button onClick={() => update((c) => ({
+        {method === 'manual' && <button onClick={() => update((c) => ({
           ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, roll('4d6kh3').total])),
-        }))}>Roll 4d6 drop lowest</button>
+        }))}>Roll 4d6 drop lowest</button>}
+        {method === 'standard' && <button onClick={() => update((c) => ({
+          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, STANDARD_ARRAY[i] ?? 10])),
+        }))}>Fill in order</button>}
+        {method === 'pointbuy' && <button onClick={() => update((c) => ({
+          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, 8])),
+        }))}>Reset to 8s</button>}
       </div>
     </section>
   )
 }
 
 // ---------- features & choices ----------
+
+function Grants({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null
+  return <div className="grant-pills">{lines.map((g, i) => <span key={i} className="pill">{g}</span>)}</div>
+}
 
 function FeatureCard(props: TabProps & { feature: Feature; fkey: string; tag?: string }) {
   const { feature: f, fkey, reg, comp, tag } = props
@@ -265,14 +324,17 @@ function FeatureCard(props: TabProps & { feature: Feature; fkey: string; tag?: s
   const open = openCount(comp.choices.filter((c) => c.key.startsWith(`${fkey}/`)))
   return (
     <div className={`feature-card ${open > 0 ? 'needs' : ''}`}>
-      <div className="feature-title">
+      <div className="feature-head">
         <strong>{f.name}</strong>
         {tag && <span className="tag">{tag}</span>}
+        <span className="spacer" />
         {open > 0 && <span className="badge">{open} to choose</span>}
       </div>
-      {f.description && <p>{comp.interp(f.description)}</p>}
-      {grants.length > 0 && <ul className="grants">{grants.map((g, i) => <li key={i}>{g}</li>)}</ul>}
-      {choices.map((ch) => <ChoiceBlock key={ch.key} {...props} ch={ch} />)}
+      <div className="feature-body">
+        {f.description && <p>{comp.interp(f.description)}</p>}
+        <Grants lines={grants} />
+        {choices.map((ch) => <ChoiceBlock key={ch.key} {...props} ch={ch} />)}
+      </div>
     </div>
   )
 }
@@ -316,8 +378,8 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
   return (
     <div className={`choice ${ch.selected.length < n ? 'open' : ''}`}>
       <div className="choice-label">
-        {ch.choice.name ?? 'Choose'}
-        <span className="muted small"> · {ch.selected.length}/{n} chosen{dup ? ' (can repeat)' : ''}</span>
+        <span>{ch.choice.name ?? 'Choose'}</span>
+        <span className={`count ${ch.selected.length < n ? 'todo' : 'done'}`}>{ch.selected.length}/{n}{dup ? ' · can repeat' : ''}</span>
       </div>
       <div className={compact ? 'opt-chips' : 'opt-grid'}>
         {ch.options.map((o) => {
@@ -332,9 +394,9 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
             </button>
           ) : (
             <button key={o.id} className={`opt-card ${on ? 'on' : ''}`} disabled={full} onClick={() => toggle(o.id!)}>
-              <strong>{o.name}{count > 1 && ` ×${count}`}</strong>
-              {desc && <span>{comp.interp(desc)}</span>}
-              {grants.length > 0 && <ul className="grants">{grants.map((g, i) => <li key={i}>{g}</li>)}</ul>}
+              <span className="opt-head"><strong>{o.name}{count > 1 && ` ×${count}`}</strong><span className="opt-tick" /></span>
+              {desc && <span className="opt-desc">{comp.interp(desc)}</span>}
+              {grants.length > 0 && <span className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</span>}
             </button>
           )
         })}

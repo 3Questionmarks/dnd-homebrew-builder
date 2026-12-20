@@ -10,6 +10,7 @@ features:
     choices:
       - { id: skill, name: Skill, from: skills }
   - name: Versatile
+    requires: option.originFeats
     description: You gain an Origin feat of your choice.
     choices:
       - { id: feat, name: Origin feat, from: feats, category: origin }

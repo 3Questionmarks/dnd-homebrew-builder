@@ -3,6 +3,7 @@ import { itemOf } from '../engine/compute'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { settingsOf } from '../engine/settings'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous'])
 
@@ -38,13 +39,27 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     return c
   })
 
-  const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0)
+  const st = settingsOf(char, reg)
+  const enc = String(st.options.encumbrance ?? 'standard')
+  const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+  const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
+  const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0) + coinLb
   const capacity = comp.stat('carryingCapacity')
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  let load = ''
+  if (enc === 'standard' && weight > capacity) load = 'Over carrying capacity'
+  if (enc === 'variant') {
+    if (weight > comp.stat('heavilyEncumberedAt')) load = 'Heavily encumbered: −20 ft speed, disadvantage on Str/Dex/Con rolls'
+    else if (weight > comp.stat('encumberedAt')) load = 'Encumbered: −10 ft speed'
+  }
 
   return (
     <div className="equipment">
       <section className="card">
-        <h2>Inventory <small className="muted">{Math.round(weight * 10) / 10} / {capacity} lb</small></h2>
+        <h2>Inventory
+          {enc !== 'none' && <small className="muted">{r1(weight)} / {enc === 'variant' ? comp.stat('heavilyEncumberedAt') : capacity} lb{coinLb > 0 ? ` (coins ${r1(coinLb)} lb)` : ''}</small>}
+        </h2>
+        {load && <p className="err">{load}</p>}
         {char.inventory.length === 0 && <p className="muted">Empty. Add items from the list below.</p>}
         <table className="inv">
           <tbody>

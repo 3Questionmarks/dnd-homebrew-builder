@@ -13,6 +13,34 @@
 kind: rules
 maxLevel: 20
 
+# XP needed for each level (index 0 = level 1). Used when a character's advancement is set to XP.
+xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000]
+
+# Per-character settings shown on the Settings page. Add your own and read them in any
+# formula as option.<id> (1/0 for on/off; for selects option.<id>.<value> is 1 when chosen).
+# Hide options or features behind a setting with `requires: option.<id>`.
+options:
+  - id: feats
+    name: Feats at Ability Score Improvement
+    description: Let characters take a feat instead of an Ability Score Improvement.
+    default: true
+  - id: originFeats
+    name: Origin feats
+    description: Backgrounds and some species grant an Origin feat at level 1.
+    default: true
+  - id: encumbrance
+    name: Encumbrance
+    type: select
+    default: standard
+    values:
+      - { id: none, name: "Off", description: "Don't track weight at all." }
+      - { id: standard, name: Standard, description: "You can carry Strength × 15 lb." }
+      - { id: variant, name: Variant, description: "Encumbered over Str × 5 lb (−10 ft speed), heavily encumbered over Str × 10 lb (−20 ft, disadvantage)." }
+  - id: coinWeight
+    name: Coins have weight
+    description: Every 50 coins weigh 1 lb.
+    default: false
+
 abilities:
   - { id: str, name: Strength, abbr: STR }
   - { id: dex, name: Dexterity, abbr: DEX }
@@ -53,12 +81,18 @@ formulas:
   unarmoredAC: "10 + dex"
   armorClass: "(armored ? armor.base : unarmored) + shield.base"
   hitPoints: "hitDie + con + (level - 1) * (floor(hitDie / 2) + 1 + con)"
+  # used when HP is set to manual on the Settings page; `rolled` is the sum of the entered rolls
+  hitPointsManual: "hitDie + con + rolled + (level - 1) * con"
   initiative: "dex"
   speed: "speed.base"
   # `mod` and `proficient` are provided for attacks
   attackBonus: "mod + (proficient ? prof : 0)"
   damageBonus: "mod"
   carryingCapacity: "score.str * 15"
+  encumberedAt: "score.str * 5"
+  heavilyEncumberedAt: "score.str * 10"
+  # pounds per coin when the coin weight option is on
+  coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit
   critRange: 20
 

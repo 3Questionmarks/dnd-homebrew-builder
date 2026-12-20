@@ -118,3 +118,34 @@ features: []` }])
     expect(compute(c, reg).stat('score.dex')).toBe(12)
   })
 })
+
+describe('settings', () => {
+  it('manual HP uses entered rolls, blanks fall back to average', () => {
+    const c = base()
+    Object.assign(c, { level: 3, classId: 'fighter' })
+    c.baseScores.con = 14
+    c.settings = { hpMode: 'manual', hpRolls: [10, null] }
+    expect(compute(c, reg).stat('hp')).toBe(10 + 2 + (10 + 2) + (6 + 2))
+    c.settings = { hpOverride: 99 }
+    expect(compute(c, reg).stat('hp')).toBe(99)
+  })
+
+  it('turning feats off removes the feat option from ASI', () => {
+    const c = base()
+    Object.assign(c, { level: 4, classId: 'fighter' })
+    const asi = (x: typeof c) => compute(x, reg).choices.find((ch) => ch.key === 'class:fighter/ability_score_improvement/asi')!
+    expect(asi(c).options.map((o) => o.id)).toContain('feat')
+    c.settings = { options: { feats: false } }
+    expect(asi(c).options.map((o) => o.id)).not.toContain('feat')
+  })
+
+  it('derives level from XP and hides disabled books', async () => {
+    const { levelForXp, viewFor, settingsOf } = await import('../src/engine/settings')
+    expect(levelForXp(0, reg)).toBe(1)
+    expect(levelForXp(2700, reg)).toBe(4)
+    expect(levelForXp(999999, reg)).toBe(20)
+    const c = base()
+    c.settings = { disabledBooks: ['Core Rules'] }
+    expect(Object.keys(viewFor(reg, settingsOf(c, reg)).classes)).toEqual([])
+  })
+})

@@ -1,4 +1,5 @@
 import { evaluate, type Vars } from './formula'
+import { optionVar, settingsOf } from './settings'
 import type {
   AttackDef, Character, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
 } from './types'
@@ -40,6 +41,8 @@ export interface Computed {
   warnings: string[]
   errors: string[]
   interp: (text: string) => string
+  /** Whether a `requires` formula passes for this character. */
+  requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
   equippedArmor?: ItemDef
@@ -83,6 +86,10 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
 export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? slug(f.name)}`
 
 export function compute(char: Character, reg: Registry): Computed {
+  const settings = settingsOf(char, reg)
+  // `requires` is checked while walking, before stats exist, so it only sees options and level
+  const requiresOk = (f?: string | number) =>
+    f === undefined || !!evaluate(f, (n) => (n === 'level' ? char.level : optionVar(n, settings, reg)))
   const features: ResolvedFeature[] = []
   const choices: ResolvedChoice[] = []
   const effects: SourcedEffect[] = []
@@ -94,7 +101,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
-      const options = optionsFor(choice, reg)
+      const options = optionsFor(choice, reg).filter((o) => requiresOk(o.requires))
       let selected = char.choices[key] ?? []
       // nothing to decide when there are no more options than picks: grant them all
       if (!char.choices[key] && options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
@@ -116,7 +123,7 @@ export function compute(char: Character, reg: Registry): Computed {
     }
   }
   const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity) => {
-    if ((f.level ?? 0) > maxLevel) return
+    if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
     if (!f.hidden) features.push({ key, feature: f, source })
     for (const e of f.effects ?? []) effects.push({ effect: e, source: f.name })
@@ -235,6 +242,8 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'shield.base') return equippedShield ? ev(equippedShield.ac ?? 2, equippedShield.name) : 0
     if (name === 'unarmored') return unarmored()
     if (name === 'speed.base') return sp?.speed ?? 30
+    if (name.startsWith('option.')) return optionVar(name, settings, reg)
+    if (name === 'xp') return settings.xp
     if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0
     if (name.startsWith('subclass.')) return char.subclassId && name === `subclass.${char.subclassId}` ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
@@ -260,7 +269,17 @@ export function compute(char: Character, reg: Registry): Computed {
       }))
     }
     if (name === 'ac') return finalize('ac', rule('armorClass'))
-    if (name === 'hp') return finalize('hp', rule('hitPoints'))
+    if (name === 'hp') {
+      if (settings.hpOverride !== null) return settings.hpOverride
+      let base: number
+      if (settings.hpMode === 'manual') {
+        const avg = Math.floor((cls?.hitDie ?? 0) / 2) + 1
+        let rolled = 0
+        for (let i = 0; i < char.level - 1; i++) rolled += settings.hpRolls[i] ?? avg
+        base = rule('hitPointsManual', { rolled })
+      } else base = rule('hitPoints')
+      return finalize('hp', base + settings.hpBonus)
+    }
     if (name === 'initiative') return finalize('initiative', rule('initiative'))
     if (name === 'speed') return finalize('speed', rule('speed'))
     if (name.startsWith('passive.')) return finalize(name, rule('passive', { skill: vars(`skill.${name.slice(8)}`)! }))
@@ -342,6 +361,6 @@ export function compute(char: Character, reg: Registry): Computed {
 
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
-    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), errors: [...new Set(errors)], equippedArmor, equippedShield,
+    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
 }

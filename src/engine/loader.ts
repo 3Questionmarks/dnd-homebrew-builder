@@ -100,6 +100,7 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
       }
       d.id = (d.id as string) ?? slug(String(d.name))
       d.source = src.origin === 'local' ? 'Homebrew (browser)' : src.file.replace(/^\/content\//, '')
+      d.book = (d.book as string) ?? (src.origin === 'local' ? 'Homebrew' : 'Core Rules')
       if (kind === 'subclass') {
         d.class = (d.class as string) ?? inferred.parentClass
         if (!d.class) {
@@ -134,4 +135,10 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.maxLevel) into.maxLevel = from.maxLevel
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features
+  if (from.xpTable) into.xpTable = from.xpTable
+  if (from.options) {
+    const byId = new Map((into.options ?? []).map((o) => [o.id, o]))
+    for (const o of from.options) byId.set(o.id, o)
+    into.options = [...byId.values()]
+  }
 }

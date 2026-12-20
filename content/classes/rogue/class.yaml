@@ -45,6 +45,7 @@ features:
             choices:
               - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
+            requires: option.feats
             description: Take a General feat instead of increasing your ability scores.
             choices:
               - { id: feat, name: Feat, from: feats, category: general }

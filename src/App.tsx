@@ -9,8 +9,10 @@ import { SheetTab } from './ui/SheetTab'
 import { EquipmentTab } from './ui/EquipmentTab'
 import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog } from './ui/DiceLog'
+import { SettingsTab } from './ui/SettingsTab'
+import { settingsOf, viewFor } from './engine/settings'
 
-type Tab = 'sheet' | 'build' | 'equipment' | 'homebrew'
+type Tab = 'sheet' | 'build' | 'equipment' | 'settings' | 'homebrew'
 
 export interface Roller {
   mode: RollMode
@@ -32,7 +34,9 @@ export default function App() {
   const update = (fn: (c: Character) => Character) =>
     setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
 
-  const comp = useMemo(() => (char ? compute(char, reg) : null), [char, reg])
+  // content from books switched off in this character's settings is hidden everywhere
+  const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg])
+  const comp = useMemo(() => (char ? compute(char, view) : null), [char, view])
 
   const roller: Roller = {
     mode,
@@ -84,7 +88,7 @@ export default function App() {
       </header>
 
       <nav className="tabs">
-        {(['build', 'sheet', 'equipment', 'homebrew'] as Tab[]).map((t) => (
+        {(['build', 'sheet', 'equipment', 'settings', 'homebrew'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
             {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
@@ -101,11 +105,13 @@ export default function App() {
             <button onClick={create}>Create a character</button>
           </div>
         ) : tab === 'build' ? (
-          <BuildTab char={char} update={update} reg={reg} comp={comp} />
+          <BuildTab char={char} update={update} reg={view} comp={comp} />
         ) : tab === 'sheet' ? (
-          <SheetTab char={char} update={update} reg={reg} comp={comp} roller={roller} />
+          <SheetTab char={char} update={update} reg={view} comp={comp} roller={roller} />
+        ) : tab === 'settings' ? (
+          <SettingsTab char={char} update={update} reg={view} fullReg={reg} comp={comp} />
         ) : (
-          <EquipmentTab char={char} update={update} reg={reg} comp={comp} />
+          <EquipmentTab char={char} update={update} reg={view} comp={comp} />
         )}
       </main>
 

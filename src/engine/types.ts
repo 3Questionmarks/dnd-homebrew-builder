@@ -51,6 +51,8 @@ export interface AttackDef {
 export interface ChoiceOption {
   id?: string
   name: string
+  /** Only offered when this formula is true, e.g. "option.feats" */
+  requires?: Formula
   description?: string
   effects?: Effect[]
   /** Pull in a feat's features by id. */
@@ -89,6 +91,8 @@ export interface Feature {
   choices?: Choice[]
   /** Hide from the feature list (pure mechanics). */
   hidden?: boolean
+  /** Only granted when this formula is true, e.g. "option.feats" */
+  requires?: Formula
 }
 
 export interface ClassDef {
@@ -103,6 +107,8 @@ export interface ClassDef {
   subclassLabel?: string
   features: Feature[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface SubclassDef {
@@ -114,6 +120,8 @@ export interface SubclassDef {
   description?: string
   features: Feature[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface SpeciesDef {
@@ -125,6 +133,8 @@ export interface SpeciesDef {
   size?: string
   features: Feature[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface BackgroundDef {
@@ -134,6 +144,8 @@ export interface BackgroundDef {
   description?: string
   features: Feature[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface FeatDef {
@@ -145,6 +157,8 @@ export interface FeatDef {
   repeatable?: boolean
   features: Feature[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface ItemDef {
@@ -176,12 +190,29 @@ export interface ItemDef {
   /** Effects while equipped (magic items etc). */
   effects?: Effect[]
   source?: string
+  /** Source book name, shown in Settings so it can be switched off. */
+  book?: string
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string }
 export interface SkillDef { id: string; name: string; ability: string }
 
+/** A character-level setting declared in rules.yaml. Read it in formulas as option.<id>. */
+export interface RuleOption {
+  id: string
+  name: string
+  description?: string
+  /** boolean (default) or select */
+  type?: 'boolean' | 'select'
+  /** For selects: the allowed values. option.<id>.<value> is 1 when chosen. */
+  values?: { id: string; name: string; description?: string }[]
+  default?: boolean | string
+}
+
 export interface RulesDef {
+  /** XP needed to reach each level, starting with level 1 (0). */
+  xpTable?: number[]
+  options?: RuleOption[]
   abilities: AbilityDef[]
   skills: SkillDef[]
   maxLevel: number
@@ -233,4 +264,22 @@ export interface Character {
   notes: string
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
+  settings?: Partial<CharacterSettings>
+}
+
+export interface CharacterSettings {
+  advancement: 'milestone' | 'xp'
+  xp: number
+  hpMode: 'fixed' | 'manual'
+  /** Hit points gained at level 2, 3, ... when hpMode is manual (index 0 = level 2). */
+  hpRolls: (number | null)[]
+  /** Flat bonus/penalty to max HP. */
+  hpBonus: number
+  /** Overrides the max HP entirely when set. */
+  hpOverride: number | null
+  abilityMethod: 'manual' | 'standard' | 'pointbuy'
+  /** Values for rules.yaml options. */
+  options: Record<string, boolean | string>
+  /** Books switched off for this character. */
+  disabledBooks: string[]
 }

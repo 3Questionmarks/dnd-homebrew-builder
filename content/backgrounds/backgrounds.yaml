@@ -20,6 +20,7 @@
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
     - name: Origin Feat
+      requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
@@ -45,6 +46,7 @@
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth, tool.thieves_tools] }]
     - name: Origin Feat
+      requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [alert] }
@@ -70,6 +72,7 @@
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.insight, skill.religion] }]
     - name: Origin Feat
+      requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [tough] }
