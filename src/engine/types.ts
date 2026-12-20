@@ -76,8 +76,8 @@ export interface Choice {
   filter?: string[]
   /** For from: abilities — how much to add per pick. Default 1. */
   amount?: number
-  /** For from: feats — only feats with this category. */
-  category?: string
+  /** For from: feats — only feats in this category (or any of these categories). */
+  category?: string | string[]
   /** For from: skills — grant proficiency (default) or expertise. */
   grant?: 'proficiency' | 'expertise'
 }

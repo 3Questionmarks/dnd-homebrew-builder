@@ -48,9 +48,9 @@ features:
               - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
             requires: option.feats
-            description: Take a General feat instead of increasing your ability scores.
+            description: Take a feat instead of increasing your ability scores. Any General feat qualifies, or an Origin feat you don't already have.
             choices:
-              - { id: feat, name: Feat, from: feats, category: general }
+              - { id: feat, name: Feat, from: feats, category: [origin, general] }
   - level: 5
     name: Uncanny Dodge
     description: When an attacker you can see hits you with an attack roll, you can use your [a]reaction[/a] to halve the damage against you.

@@ -76,9 +76,9 @@ features:
               - { id: scores, name: "+1 to two scores (pick the same twice for +2)", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
             requires: option.feats
-            description: Take a General feat instead of increasing your ability scores.
+            description: Take a feat instead of increasing your ability scores. Any General feat qualifies, or an Origin feat you don't already have.
             choices:
-              - { id: feat, name: Feat, from: feats, category: general }
+              - { id: feat, name: Feat, from: feats, category: [origin, general] }
 
   - level: 5
     name: Extra Attack

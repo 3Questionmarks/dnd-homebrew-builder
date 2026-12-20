@@ -267,3 +267,19 @@ describe('saving settings', () => {
     expect(out.level).toBe(3)
   })
 })
+
+describe('feat choices at ASI levels', () => {
+  it('offer origin feats, minus non-repeatable ones already taken', () => {
+    const c = base()
+    Object.assign(c, { level: 4, classId: 'fighter', backgroundId: 'soldier' })
+    const asi = compute(c, reg).choices.find((ch) => ch.key.startsWith('class:fighter/ability_score_improvement/asi'))!
+    const featIdx = asi.options.findIndex((o) => o.name === 'Feat')
+    c.choices[asi.key] = [asi.options[featIdx].id!]
+    const feat = compute(c, reg).choices.find((ch) => ch.key === `${asi.key}/0/feat`)!
+    const ids = feat.options.map((o) => o.id)
+    expect(ids).toContain('tough')
+    expect(ids).toContain('great_weapon_master')
+    expect(ids).toContain('skilled')
+    expect(ids).not.toContain('savage_attacker') // the Soldier background already gives it
+  })
+})

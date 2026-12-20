@@ -75,7 +75,7 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
       }))
     case 'feats':
       return Object.values(reg.feats)
-        .filter((ft) => keep(ft.id) && (!choice.category || ft.category === choice.category))
+        .filter((ft) => keep(ft.id) && (!choice.category || [choice.category].flat().includes(ft.category ?? '')))
         .map((ft) => ({ id: ft.id, name: ft.name, description: ft.description, feat: ft.id }))
     default:
       return []
@@ -97,11 +97,20 @@ export function compute(char: Character, reg: Registry): Computed {
   const warnings: string[] = []
 
   // ---------- 1. walk every feature source, resolving chosen options ----------
+  // Non-repeatable feats taken in one place are hidden from every other feat choice.
+  // The walk runs twice: the first pass only finds which feats were picked where.
+  let featsTaken = new Map<string, Set<string>>()
+  const collected = new Map<string, Set<string>>()
+  const takenElsewhere = (featId: string, key: string) => {
+    const at = featsTaken.get(featId)
+    return !!at && [...at].some((k) => k !== key)
+  }
   const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number) => {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
-      const options = optionsFor(choice, reg).filter((o) => requiresOk(o.requires))
+      const options = optionsFor(choice, reg).filter((o) => requiresOk(o.requires)
+        && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key)))
       let selected = char.choices[key] ?? []
       // nothing to decide when there are no more options than picks: grant them all
       if (!char.choices[key] && options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
@@ -114,6 +123,8 @@ export function compute(char: Character, reg: Registry): Computed {
         const optPrefix = `${key}/${i}`
         for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${featureName}: ${opt.name}` })
         if (opt.feat) {
+          if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
+          collected.get(opt.feat)!.add(key)
           const ft = reg.feats[opt.feat]
           if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1)
           else errors.push(`Unknown feat "${opt.feat}"`)
@@ -130,12 +141,13 @@ export function compute(char: Character, reg: Registry): Computed {
     walkChoices(f.choices, key, source, f.name, depth)
   }
 
-  for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
-  if (sp) for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
   const bg = char.backgroundId ? reg.backgrounds[char.backgroundId] : undefined
-  if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name)
   const cls = char.classId ? reg.classes[char.classId] : undefined
+  const walkAll = () => {
+  for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
+  if (sp) for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
+  if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name)
   if (cls) {
     for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level)
     const sc = char.subclassId ? reg.subclasses[char.subclassId] : undefined
@@ -145,6 +157,11 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: cls.name })
   }
   for (const f of char.customFeatures) walkFeature(f, 'custom', 'Custom')
+  }
+  walkAll()
+  featsTaken = new Map(collected)
+  features.length = 0; choices.length = 0; effects.length = 0; errors.length = 0
+  walkAll()
 
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined

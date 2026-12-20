@@ -62,7 +62,7 @@ choices:
     allowDuplicates: true     # pick the same one twice
   - id: feat
     from: feats
-    category: general         # feats only: filter by category
+    category: [origin, general] # feats only: one category or a list
 ```
 
 ## Text markup
