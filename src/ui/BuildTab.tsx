@@ -7,6 +7,7 @@ import type { TabProps } from './common'
 import { hpForLevel, pointCost, rollAbility, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings } from '../engine/types'
 import { LevelControl } from './XpBar'
+import { FeatPicker } from './FeatPicker'
 import { HoldLock, useLock } from './HoldLock'
 import { featureLink, hasFormulas, RichCtx, RichText, SourceSuffix } from './RichText'
 
@@ -287,7 +288,11 @@ function ClassPage(props: TabProps) {
   )
 }
 
+const HP_COLLAPSE_KEY = 'hpTableCollapsed'
+
 function HitPointsCard({ char, update, reg, comp }: TabProps) {
+  const [collapsed, setCollapsedState] = useState(() => localStorage.getItem(HP_COLLAPSE_KEY) === '1')
+  const setCollapsed = (v: boolean) => { setCollapsedState(v); localStorage.setItem(HP_COLLAPSE_KEY, v ? '1' : '0') }
   const cls = char.classId ? reg.classes[char.classId] : undefined
   if (!cls) return null
   const st = settingsOf(char, reg)
@@ -323,7 +328,19 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
 
   return (
     <section className="card hp-card">
-      <h2>Hit points</h2>
+      <div className="card-head">
+        <h2>Hit points</h2>
+        <button className="link" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
+          {collapsed ? 'Show table ▾' : 'Hide table ▴'}
+        </button>
+      </div>
+      {collapsed ? (
+        <div className="hp-summary">
+          <span><span className="muted small">Hit die</span> <strong className="hit-die">d{die}</strong></span>
+          <span><span className="muted small">Max HP</span> <strong className="hp-max">{comp.stat('hp')}</strong></span>
+          {rolledMode && missing.length > 0 && <span className="muted small">{missing.length} level{missing.length > 1 ? 's' : ''} not rolled yet</span>}
+        </div>
+      ) : (<>
       <p className="muted small"><strong className="hit-die">Hit die: d{die}</strong> · {modeText}</p>
 
       <table className="hp-table">
@@ -408,6 +425,7 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
         </tfoot>
       </table>
       <p className="muted small">Max HP also includes bonuses from features such as Dwarven Toughness or the Tough feat.</p>
+      </>)}
     </section>
   )
 }
@@ -571,6 +589,9 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
         <span>{ch.choice.name ?? 'Choose'}</span>
         <span className={`count ${ch.selected.length < n ? 'todo' : 'done'}`}>{ch.selected.length}/{n}{dup ? ' · can repeat' : ''}</span>
       </div>
+      {ch.choice.from === 'feats' && ch.options.length > 1 ? (
+        <FeatPicker options={ch.options} selected={ch.selected} max={n} onToggle={toggle} reg={reg} comp={comp} />
+      ) : (
       <div className={compact ? 'opt-chips' : 'opt-grid'}>
         {ch.options.map((o) => {
           const count = ch.selected.filter((s) => s === o.id).length
@@ -591,6 +612,7 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
           )
         })}
       </div>
+      )}
       {compact && ch.selected.length > 0 && (
         <div className="chosen-desc">
           {[...new Set(ch.selected)].map((id) => ch.options.find((o) => o.id === id)).filter(Boolean).map((o) => (

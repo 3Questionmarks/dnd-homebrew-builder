@@ -172,7 +172,14 @@ export interface FeatDef {
   kind?: 'feat'
   id: string
   name: string
+  /** origin | general | fighting_style | epic_boon | any homebrew category */
   category?: string
+  /** Extra labels shown on the feat, e.g. [racial, dwarf] */
+  tags?: string[]
+  /** Shown to the player, e.g. "Level 4+, Strength 13+" */
+  prerequisite?: string
+  /** Formula checked against the character, e.g. "level >= 4 && score.str >= 13" */
+  prerequisiteCheck?: Formula
   description?: string
   repeatable?: boolean
   features: Feature[]

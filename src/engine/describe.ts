@@ -37,13 +37,14 @@ function profName(p: string, reg: Registry): string {
 type Ev = (f: string | number) => number
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 /** "+2", or for a formula "+5 (level)" when an evaluator is given */
+const pretty = (v: string) => v.replace(/\s*\*\s*/g, ' × ').replace(/\s*\/\s*/g, ' ÷ ')
 const fmt = (v: string | number, ev?: Ev) => {
   if (typeof v === 'number') return signed(v)
   if (/^-?\d+$/.test(v)) return signed(+v)
-  return ev ? `${signed(ev(v))} (${v})` : `+(${v})`
+  return ev ? `${signed(ev(v))} (${pretty(v)})` : `+(${pretty(v)})`
 }
 const val = (v: string | number, ev?: Ev) =>
-  typeof v === 'number' || /^-?\d+$/.test(String(v)) || !ev ? String(v) : `${ev(v)} (${v})`
+  typeof v === 'number' || /^-?\d+$/.test(String(v)) || !ev ? String(v) : `${ev(v)} (${pretty(v)})`
 
 const condition = (w: Effect['when']) => {
   if (w === undefined) return ''
