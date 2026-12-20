@@ -321,8 +321,8 @@ export interface CharacterSettings {
   /** start: score every ability begins at; steps[s] = points to raise a score from s-1 to s. */
   pointBuy: { budget: number; start: number; max: number; steps: Record<number, number> }
   standardArray: number[]
-  /** Roll `count` d`die`, re-roll results <= rerollBelow (once or until higher), drop `drop` lowest/highest. */
-  abilityRoll: { count: number; die: number; drop: number; dropWhich: 'lowest' | 'highest'; rerollBelow: number; rerollOnce: boolean }
+  /** Roll `count` d`die`, re-roll dice <= rerollBelow up to rerollMax times (0 = until higher), then drop dice. */
+  abilityRoll: { count: number; die: number; dropLowest: number; dropHighest: number; rerollBelow: number; rerollMax: number }
   /** Values for rules.yaml options. */
   options: Record<string, boolean | string>
   /** Books switched off for this character. */

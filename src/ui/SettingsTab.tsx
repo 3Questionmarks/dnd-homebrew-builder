@@ -120,13 +120,14 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
                 <input type="number" min={1} max={20} value={rc.count} onChange={(e) => setR({ count: Math.min(20, num(e.target.value, 1)) })} />
                 <span>d</span>
                 <input type="number" min={2} value={rc.die} onChange={(e) => setR({ die: num(e.target.value, 2) })} />
-                <span>and drop the</span>
-                <div className="seg">
-                  {(['lowest', 'highest'] as const).map((w) => (
-                    <button key={w} className={rc.dropWhich === w ? 'on' : ''} onClick={() => setR({ dropWhich: w })}>{w}</button>
-                  ))}
-                </div>
-                <input type="number" min={0} value={rc.drop} onChange={(e) => setR({ drop: Math.min(rc.count - 1, num(e.target.value)) })} />
+              </div>
+              <div className="setting-row">
+                <div><strong>Drop lowest</strong><div className="muted small">How many of the lowest dice to remove.</div></div>
+                <input type="number" min={0} value={rc.dropLowest} onChange={(e) => setR({ dropLowest: Math.min(rc.count - 1, num(e.target.value)) })} />
+              </div>
+              <div className="setting-row">
+                <div><strong>Drop highest</strong><div className="muted small">How many of the highest dice to remove.</div></div>
+                <input type="number" min={0} value={rc.dropHighest} onChange={(e) => setR({ dropHighest: Math.min(Math.max(0, rc.count - 1 - rc.dropLowest), num(e.target.value)) })} />
               </div>
               <div className="setting-row">
                 <div><strong>Re-roll low dice</strong><div className="muted small">Re-roll any die showing this number or lower. 0 turns it off.</div></div>
@@ -134,11 +135,11 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
               </div>
               {rc.rerollBelow > 0 && (
                 <div className="setting-row">
-                  <div><strong>Re-roll only once</strong><div className="muted small">Off: keep re-rolling until the die is higher.</div></div>
-                  <button className={`switch ${rc.rerollOnce ? 'on' : ''}`} aria-pressed={rc.rerollOnce} onClick={() => setR({ rerollOnce: !rc.rerollOnce })}><span /></button>
+                  <div><strong>Maximum re-rolls</strong><div className="muted small">How many times each die can be re-rolled. 0 means keep going until it's higher.</div></div>
+                  <input type="number" min={0} value={rc.rerollMax} onChange={(e) => setR({ rerollMax: num(e.target.value) })} />
                 </div>
               )}
-              <button onClick={() => setR({ count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 0, rerollOnce: false })}>Reset to 4d6 drop lowest</button>
+              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0 })}>Reset to 4d6 drop lowest</button>
             </div>
           )
         })()}

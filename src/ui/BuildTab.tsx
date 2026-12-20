@@ -362,7 +362,8 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   const available = (v: number, self: string) =>
     arr.filter((x) => x === v).length > reg.rules.abilities.filter((a) => a.id !== self && char.baseScores[a.id] === v).length
   const rollCfg = st.abilityRoll
-  const rollText = `Roll ${rollCfg.count}d${rollCfg.die}${rollCfg.rerollBelow ? `, re-rolling ${rollCfg.rerollBelow} or lower${rollCfg.rerollOnce ? ' once' : ''}` : ''}${rollCfg.drop ? `, drop the ${rollCfg.dropWhich} ${rollCfg.drop}` : ''}.`
+  const drops = [rollCfg.dropLowest && `the lowest ${rollCfg.dropLowest}`, rollCfg.dropHighest && `the highest ${rollCfg.dropHighest}`].filter(Boolean).join(' and ')
+  const rollText = `Roll ${rollCfg.count}d${rollCfg.die}${rollCfg.rerollBelow ? `, re-rolling ${rollCfg.rerollBelow} or lower${rollCfg.rerollMax ? ` up to ${rollCfg.rerollMax}×` : ' until higher'}` : ''}${drops ? `, drop ${drops}` : ''}.`
   const rollOne = () => rollAbility(rollCfg).total
   const label = { manual: 'Manual', rolled: 'Rolled', standard: 'Standard array', pointbuy: 'Point buy' }[method]
 

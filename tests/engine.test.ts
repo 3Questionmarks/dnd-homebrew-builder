@@ -202,7 +202,7 @@ describe('rolling rules', () => {
   it('ability rolls respect drop and re-roll settings', async () => {
     const { rollAbility } = await import('../src/engine/settings')
     for (let i = 0; i < 200; i++) {
-      const r = rollAbility({ count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 2, rerollOnce: false })
+      const r = rollAbility({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 2, rerollMax: 0 })
       expect(r.total).toBeGreaterThanOrEqual(9)
       expect(r.total).toBeLessThanOrEqual(18)
     }
@@ -213,5 +213,18 @@ describe('rolling rules', () => {
     c.settings = { hpMode: 'rolled', hpRoll: { avgFloor: false, rerollBelow: 9, rerollMax: 0 } }
     // re-roll 9 or lower on a d10, unlimited: always 10
     for (let i = 0; i < 50; i++) expect(rollHitDie(settingsOf(c, reg), 10)).toBe(10)
+  })
+})
+
+describe('ability roll drops', () => {
+  it('drops lowest and highest together and caps re-rolls', async () => {
+    const { rollAbility } = await import('../src/engine/settings')
+    for (let i = 0; i < 200; i++) {
+      // 5d6 drop 1 low + 1 high keeps 3 dice
+      const r = rollAbility({ count: 5, die: 6, dropLowest: 1, dropHighest: 1, rerollBelow: 0, rerollMax: 0 })
+      expect(r.detail.split('kept')[1].split('+').length).toBe(3)
+      // re-rolling 5 or lower on d6 with unlimited re-rolls gives all sixes
+      expect(rollAbility({ count: 3, die: 6, dropLowest: 0, dropHighest: 0, rerollBelow: 5, rerollMax: 0 }).total).toBe(18)
+    }
   })
 })

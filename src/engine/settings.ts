@@ -23,7 +23,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
       steps: { ...DEFAULT_STEPS, ...s.pointBuy?.steps },
     },
     standardArray: s.standardArray ?? [15, 14, 13, 12, 10, 8],
-    abilityRoll: { count: 4, die: 6, drop: 1, dropWhich: 'lowest', rerollBelow: 0, rerollOnce: false, ...s.abilityRoll },
+    abilityRoll: migrateRoll(s.abilityRoll),
     options,
     disabledBooks: s.disabledBooks ?? [],
   }
@@ -121,18 +121,32 @@ export function rollHitDie(st: CharacterSettings, hitDie: number) {
   return v
 }
 
+// Older saves had drop + dropWhich and rerollOnce.
+function migrateRoll(r?: Partial<CharacterSettings['abilityRoll']> & { drop?: number; dropWhich?: string; rerollOnce?: boolean }) {
+  const old = r ?? {}
+  return {
+    count: old.count ?? 4,
+    die: old.die ?? 6,
+    dropLowest: old.dropLowest ?? (old.drop !== undefined ? (old.dropWhich === 'highest' ? 0 : old.drop) : 1),
+    dropHighest: old.dropHighest ?? (old.drop !== undefined && old.dropWhich === 'highest' ? old.drop : 0),
+    rerollBelow: old.rerollBelow ?? 0,
+    rerollMax: old.rerollMax ?? (old.rerollOnce ? 1 : 0),
+  }
+}
+
 /** Roll one ability score with the character's rolling rules. Returns the total and a readable breakdown. */
 export function rollAbility(cfg: CharacterSettings['abilityRoll']) {
   const below = Math.min(cfg.rerollBelow, cfg.die - 1)
   const dice = Array.from({ length: Math.max(1, cfg.count) }, () => {
     let v = d(cfg.die)
-    if (below > 0) {
-      if (cfg.rerollOnce) { if (v <= below) v = d(cfg.die) } else while (v <= below) v = d(cfg.die)
-    }
+    let tries = 0
+    while (below > 0 && v <= below && (cfg.rerollMax === 0 || tries < cfg.rerollMax)) { v = d(cfg.die); tries++ }
     return v
   })
   const sorted = [...dice].sort((a, b) => a - b)
-  const drop = Math.min(cfg.drop, dice.length - 1)
-  const kept = cfg.dropWhich === 'lowest' ? sorted.slice(drop) : sorted.slice(0, sorted.length - drop)
+  // always keep at least one die
+  const low = Math.min(cfg.dropLowest, dice.length - 1)
+  const high = Math.min(cfg.dropHighest, dice.length - 1 - low)
+  const kept = sorted.slice(low, sorted.length - high)
   return { total: kept.reduce((a, b) => a + b, 0), detail: `[${dice.join(', ')}] kept ${kept.join(' + ')}` }
 }
