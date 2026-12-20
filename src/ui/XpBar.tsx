@@ -3,8 +3,8 @@ import type { Character, Registry } from '../engine/types'
 import { levelForXp, settingsOf } from '../engine/settings'
 import { HoldLock, useLock } from './HoldLock'
 
-export function XpBar({ xp, reg, onChange, compact }: {
-  xp: number; reg: Registry; onChange?: (xp: number) => void; compact?: boolean
+export function XpBar({ xp, reg, onChange, compact, disabled }: {
+  xp: number; reg: Registry; onChange?: (xp: number) => void; compact?: boolean; disabled?: boolean
 }) {
   const [add, setAdd] = useState('')
   const t = reg.rules.xpTable ?? []
@@ -23,11 +23,11 @@ export function XpBar({ xp, reg, onChange, compact }: {
         <form className="row tight" onSubmit={(e) => {
           e.preventDefault()
           const n = parseInt(add, 10)
-          if (n) onChange(Math.max(0, xp + n))
+          if (n && !disabled) onChange(Math.max(0, xp + n))
           setAdd('')
         }}>
-          <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="+ XP" inputMode="numeric" />
-          <button type="submit">Add XP</button>
+          <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="+ XP" inputMode="numeric" disabled={disabled} />
+          <button type="submit" disabled={disabled}>Add XP</button>
         </form>
       )}
     </div>
@@ -48,20 +48,22 @@ export function LevelControl({ char, update, reg }: {
   })
   return (
     <div className="level-control">
+      <div className={`lock-group ${locked ? 'locked' : ''}`}>
       <div className="level-stepper">
         <span className="muted small">Level</span>
         <div className="row tight">
           <button onClick={() => setLevel(char.level - 1)} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
           <span className="level-num">{char.level}</span>
           <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={locked || char.level >= reg.rules.maxLevel}>Level up +</button>
-          <HoldLock locked={locked} setLocked={setLocked} what="level" />
         </div>
       </div>
       {xpMode && (
-        <XpBar xp={st.xp} reg={reg} onChange={locked ? undefined : (xp) => update((c) => ({
+        <XpBar xp={st.xp} reg={reg} disabled={locked} onChange={(xp) => update((c) => ({
           ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
         }))} />
       )}
+      </div>
+      <HoldLock locked={locked} setLocked={setLocked} what="level" />
     </div>
   )
 }

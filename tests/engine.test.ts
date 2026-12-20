@@ -228,3 +228,42 @@ describe('ability roll drops', () => {
     }
   })
 })
+
+describe('distributions', () => {
+  it('4d6 drop lowest averages about 12.24', async () => {
+    const { abilityDist } = await import('../src/engine/distribution')
+    const d = abilityDist({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0 })
+    expect(d.mean).toBeCloseTo(12.2446, 3)
+    expect([d.min, d.max]).toEqual([3, 18])
+    expect([...d.p.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9)
+  })
+  it('a d10 re-rolling 1s once averages 5.95', async () => {
+    const { singleDie } = await import('../src/engine/distribution')
+    const p = singleDie(10, 1, 1)
+    let mean = 0
+    for (const [v, q] of p) mean += v * q
+    expect(mean).toBeCloseTo(5.95, 6)
+  })
+})
+
+describe('saving settings', () => {
+  it('warns and clears HP rolls when the rolling rules change', async () => {
+    const { applySettings, settingsOf, settingsWarnings } = await import('../src/engine/settings')
+    const c = base()
+    Object.assign(c, { level: 4, classId: 'fighter' })
+    c.settings = { hpMode: 'rolled', hpRolls: [5, 6, 7] }
+    const next = { ...settingsOf(c, reg), hpRoll: { avgFloor: true, rerollBelow: 0, rerollMax: 0 } }
+    expect(settingsWarnings(c, next, reg).join(' ')).toContain('3 saved hit point rolls')
+    expect(settingsOf(applySettings(c, next, reg), reg).hpRolls).toEqual([])
+  })
+  it('resets scores when switching to point buy and sets the starting level', async () => {
+    const { applySettings, settingsOf, settingsWarnings } = await import('../src/engine/settings')
+    const c = base()
+    c.baseScores.str = 18
+    const next = { ...settingsOf(c, reg), abilityMethod: 'pointbuy' as const, startingLevel: 3 }
+    expect(settingsWarnings(c, next, reg).length).toBe(2)
+    const out = applySettings(c, next, reg)
+    expect(out.baseScores.str).toBe(8)
+    expect(out.level).toBe(3)
+  })
+})

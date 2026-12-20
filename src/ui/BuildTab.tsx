@@ -100,8 +100,10 @@ function EntryHeader({ title, description, facts, onChange, changeLabel, book, p
       <div className="row between">
         <h1>{title}</h1>
         <div className="row tight">
+          <div className={`lock-group ${lock && locked ? 'locked' : ''}`}>
+            <button onClick={() => { onChange(); setLocked(true) }} disabled={!!lock && locked}>{changeLabel}</button>
+          </div>
           {lock && <HoldLock locked={locked} setLocked={setLocked} what={lock} />}
-          <button onClick={() => { onChange(); setLocked(true) }} disabled={!!lock && locked}>{changeLabel}</button>
         </div>
       </div>
       {facts && facts.length > 0 && <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}

@@ -150,3 +150,59 @@ export function rollAbility(cfg: CharacterSettings['abilityRoll']) {
   const kept = sorted.slice(low, sorted.length - high)
   return { total: kept.reduce((a, b) => a + b, 0), detail: `[${dice.join(', ')}] kept ${kept.join(' + ')}` }
 }
+
+/** What saving `next` would change or throw away, for the confirmation warning. */
+export function settingsWarnings(char: Character, next: CharacterSettings, reg: Registry): string[] {
+  const cur = settingsOf(char, reg)
+  const w: string[] = []
+  if (next.startingLevel !== cur.startingLevel && next.startingLevel !== char.level) {
+    w.push(next.startingLevel < char.level
+      ? `Level goes from ${char.level} down to ${next.startingLevel}. Features and choices above level ${next.startingLevel} stop applying.`
+      : `Level goes from ${char.level} up to ${next.startingLevel}.`)
+  }
+  const rolls = cur.hpRolls.filter((x) => x != null).length
+  if (rolls > 0 && (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll))) {
+    w.push(`${rolls} saved hit point roll${rolls === 1 ? '' : 's'} will be cleared.`)
+  }
+  if (scoresReset(char, cur, next, reg)) w.push('Your ability scores will be reset for the new method.')
+  const off = new Set(next.disabledBooks)
+  const picked = [
+    char.classId && reg.classes[char.classId], char.subclassId && reg.subclasses[char.subclassId],
+    char.speciesId && reg.species[char.speciesId], char.backgroundId && reg.backgrounds[char.backgroundId],
+  ].filter(Boolean) as { name: string; book?: string }[]
+  for (const p of picked) if (off.has(p.book ?? 'Core Rules')) w.push(`${p.name} is from ${p.book}, which you're switching off. It will disappear from this character.`)
+  return w
+}
+
+function scoresReset(char: Character, cur: CharacterSettings, next: CharacterSettings, reg: Registry) {
+  const scores = reg.rules.abilities.map((a) => char.baseScores[a.id] ?? 10)
+  if (next.abilityMethod === 'pointbuy') {
+    const pb = next.pointBuy
+    const spent = scores.reduce((t, s) => t + pointCost(s, pb), 0)
+    return cur.abilityMethod !== 'pointbuy' || scores.some((s) => s < pb.start || s > pb.max) || spent > pb.budget
+  }
+  if (next.abilityMethod === 'standard') {
+    if (cur.abilityMethod !== 'standard') return true
+    const pool = [...next.standardArray]
+    return !scores.every((s) => { const i = pool.indexOf(s); if (i < 0) return false; pool.splice(i, 1); return true })
+  }
+  return false
+}
+
+/** Apply saved settings to a character, doing the resets the warnings described. */
+export function applySettings(char: Character, next: CharacterSettings, reg: Registry): Character {
+  const cur = settingsOf(char, reg)
+  const c: Character = { ...char, settings: { ...next } }
+  if (next.startingLevel !== cur.startingLevel) {
+    c.level = next.startingLevel
+    if (next.advancement === 'xp') c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
+  }
+  if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
+  if (next.advancement === 'xp') c.level = levelForXp(c.settings!.xp ?? 0, reg)
+  if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) c.settings!.hpRolls = []
+  if (scoresReset(char, cur, next, reg)) {
+    c.baseScores = Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id,
+      next.abilityMethod === 'pointbuy' ? next.pointBuy.start : next.standardArray[i] ?? 10]))
+  }
+  return c
+}

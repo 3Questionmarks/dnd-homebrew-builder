@@ -1,35 +1,40 @@
-import { allBooks, levelForXp, settingsOf } from '../engine/settings'
-import { HoldLock, useLock } from './HoldLock'
+import { useState } from 'react'
+import { allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
+import { abilityDist, hpDist } from '../engine/distribution'
+import { HoldButton } from './HoldLock'
+import { DistChart } from './DistChart'
 import type { CharacterSettings, Registry } from '../engine/types'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
-export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg: Registry }) {
-  const st = settingsOf(char, reg)
-  const setS = (patch: Partial<CharacterSettings>) => update((c) => {
-    const settings = { ...settingsOf(c, reg), ...patch }
-    const level = settings.advancement === 'xp' ? levelForXp(settings.xp, reg) : c.level
-    return { ...c, settings, level }
-  })
-  const setStart = (lv: number) => update((c) => {
-    const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
-    const s = settingsOf(c, reg)
-    return { ...c, level, settings: { ...s, startingLevel: level, xp: s.advancement === 'xp' ? reg.rules.xpTable?.[level - 1] ?? 0 : s.xp } }
-  })
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: TabProps & {
+  fullReg: Registry
+  draft: CharacterSettings | null
+  setDraft: (d: CharacterSettings | null) => void
+}) {
+  // Edits go into a draft and only apply when saved.
+  const saved = settingsOf(char, reg)
+  const st = draft ?? saved
+  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved)
+  const setS = (patch: Partial<CharacterSettings>) => setDraft({ ...st, ...patch })
+  const setStart = (lv: number) => setS({ startingLevel: Math.max(1, Math.min(reg.rules.maxLevel, lv)) })
+  const warnings = dirty ? settingsWarnings(char, st, reg) : []
+  const save = () => { update((c) => applySettings(c, st, reg)); setDraft(null) }
   const pb = st.pointBuy
-  const { locked, setLocked } = useLock()
   const num = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0))
+  const cls = char.classId ? reg.classes[char.classId] : undefined
+  const [previewDie, setPreviewDie] = useState<number | null>(null)
+  const hpDie = previewDie ?? cls?.hitDie ?? 10
 
   return (
     <div className="settings">
       <section className="card">
         <h2>Starting level</h2>
-        <p className="muted small">The level this character begins at. Changing it sets the character to that level.</p>
+        <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
         <div className="row tight">
-          <button onClick={() => setStart(st.startingLevel - 1)} disabled={locked || st.startingLevel <= 1}>−</button>
+          <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
           <span className="level-num">{st.startingLevel}</span>
-          <button onClick={() => setStart(st.startingLevel + 1)} disabled={locked || st.startingLevel >= reg.rules.maxLevel}>+</button>
-          <HoldLock locked={locked} setLocked={setLocked} what="level" />
+          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
       </section>
 
@@ -82,6 +87,15 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
                 <input type="number" min={0} value={st.hpRoll.rerollMax} onChange={(e) => setS({ hpRoll: { ...st.hpRoll, rerollMax: num(e.target.value) } })} />
               </div>
             )}
+            <div className="row tight">
+              <span className="muted small">Preview with</span>
+              <div className="seg">
+                {[6, 8, 10, 12].map((d) => (
+                  <button key={d} className={hpDie === d ? 'on' : ''} onClick={() => setPreviewDie(d)}>d{d}</button>
+                ))}
+              </div>
+            </div>
+            <DistChart dist={hpDist(st, hpDie)} label={`Hit points per level (d${hpDie}, before Con)`} />
           </div>
         )}
         <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
@@ -139,6 +153,7 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
                   <input type="number" min={0} value={rc.rerollMax} onChange={(e) => setR({ rerollMax: num(e.target.value) })} />
                 </div>
               )}
+              <DistChart dist={abilityDist(rc)} label="Each ability score" />
               <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0 })}>Reset to 4d6 drop lowest</button>
             </div>
           )
@@ -214,6 +229,19 @@ export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg
           )
         })}
       </section>
+
+      {dirty && (
+        <div className="save-bar">
+          <div className="save-msg">
+            <strong>Unsaved changes</strong>
+            {warnings.length > 0
+              ? <ul className="save-warn">{warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul>
+              : <span className="muted small">Nothing will be lost.</span>}
+          </div>
+          <HoldButton className="discard" onHold={() => setDraft(null)}>Hold to reset</HoldButton>
+          <HoldButton className="save" onHold={save}>Hold to save</HoldButton>
+        </div>
+      )}
     </div>
   )
 }

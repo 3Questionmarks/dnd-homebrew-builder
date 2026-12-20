@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { buildRegistry } from './engine/loader'
 import { compute } from './engine/compute'
-import type { Character } from './engine/types'
+import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
 import { download, newCharacter, useStored, type LocalFile } from './state'
 import { BuildTab } from './ui/BuildTab'
@@ -30,6 +30,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('settings')
   const [mode, setMode] = useState<RollMode>('normal')
   const [rolls, setRolls] = useState<RollResult[]>([])
+  // unsaved Settings edits, per character
+  const [drafts, setDrafts] = useState<Record<string, CharacterSettings>>({})
 
   const char = chars.find((c) => c.id === activeId) ?? chars[0]
   const update = (fn: (c: Character) => Character) =>
@@ -92,6 +94,7 @@ export default function App() {
         {(['settings', 'build', 'sheet', 'equipment', 'homebrew'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
+            {t === 'settings' && char && drafts[char.id] && <span className="badge" title="Unsaved changes">•</span>}
             {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
           </button>
         ))}
@@ -111,7 +114,14 @@ export default function App() {
         ) : tab === 'sheet' ? (
           <SheetTab char={char} update={update} reg={view} comp={comp} roller={roller} />
         ) : tab === 'settings' ? (
-          <SettingsTab char={char} update={update} reg={view} fullReg={reg} comp={comp} />
+          <SettingsTab char={char} update={update} reg={view} fullReg={reg} comp={comp}
+            draft={drafts[char.id] ?? null}
+            setDraft={(d) => setDrafts((all) => {
+              const next = { ...all }
+              if (d) next[char.id] = d
+              else delete next[char.id]
+              return next
+            })} />
         ) : (
           <EquipmentTab char={char} update={update} reg={view} comp={comp} />
         )}
