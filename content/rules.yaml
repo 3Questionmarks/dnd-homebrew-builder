@@ -104,8 +104,36 @@ formulas:
   # natural d20 roll needed for a critical hit
   critRange: 20
 
+# Languages. Standard ones can be picked at character creation; rare ones come from features.
+languages:
+  - { name: Common, category: standard, origin: Sigil }
+  - { name: Common Sign Language, category: standard, origin: Sigil }
+  - { name: Draconic, category: standard, origin: dragons }
+  - { name: Dwarvish, category: standard, origin: dwarves }
+  - { name: Elvish, category: standard, origin: elves }
+  - { name: Giant, category: standard, origin: giants }
+  - { name: Gnomish, category: standard, origin: gnomes }
+  - { name: Goblin, category: standard, origin: goblinoids }
+  - { name: Halfling, category: standard, origin: halflings }
+  - { name: Orc, category: standard, origin: orcs }
+  - { name: Abyssal, category: rare, origin: demons of the Abyss }
+  - { name: Celestial, category: rare, origin: celestials }
+  - { name: Deep Speech, category: rare, origin: aberrations }
+  - { name: Druidic, category: rare, origin: druidic circles }
+  - { name: Infernal, category: rare, origin: devils of the Nine Hells }
+  - { name: Primordial, category: rare, origin: elementals }
+  - { name: Sylvan, category: rare, origin: the Feywild }
+  - { name: Thieves' Cant, category: rare, origin: criminal guilds }
+  - { name: Undercommon, category: rare, origin: the Underdark }
+
 # Every character gets these
 features:
+  - name: Languages
+    id: languages
+    description: You know [r]Common[/r] plus two other standard languages of your choice.
+    effects: [{ proficiency: [language.common] }]
+    choices:
+      - { id: languages, name: Standard languages, choose: 2, from: languages, category: standard }
   - name: Unarmed Strike
     hidden: true
     effects:

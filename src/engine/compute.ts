@@ -76,6 +76,15 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
         description: `Increase your ${a.name} score by ${choice.amount ?? 1}.`,
         effects: [{ add: { [`score.${a.id}`]: choice.amount ?? 1 } }],
       }))
+    case 'languages':
+      return (reg.rules.languages ?? [])
+        .map((l) => ({ ...l, id: l.id ?? slug(l.name) }))
+        .filter((l) => keep(l.id) && (!choice.category || [choice.category].flat().includes(l.category ?? '')))
+        .map((l) => ({
+          id: l.id, name: l.name,
+          description: l.description ?? [l.category && `${l.category[0].toUpperCase()}${l.category.slice(1)} language`, l.origin && `spoken by ${l.origin}`].filter(Boolean).join(', ') + '.',
+          effects: [{ proficiency: [`language.${l.id}`] }],
+        }))
     case 'feats':
       return Object.values(reg.feats)
         .filter((ft) => keep(ft.id) && (!choice.category || [choice.category].flat().includes(ft.category ?? '')))
@@ -149,7 +158,10 @@ export function compute(char: Character, reg: Registry): Computed {
   const cls = char.classId ? reg.classes[char.classId] : undefined
   const walkAll = () => {
   for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
-  if (sp) for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
+  if (sp) {
+    for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
+    if (sp.languages?.length) effects.push({ effect: { proficiency: sp.languages.map((l) => `language.${slug(l)}`) }, source: sp.name, key: `species:${sp.id}` })
+  }
   if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name)
   if (cls) {
     for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level)

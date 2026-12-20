@@ -3,7 +3,20 @@ link: character-origins#Dwarf
 name: Dwarf
 description: Dwarves were raised from the earth by a god of the forge. Hardy and long-lived, they carry the strength of stone.
 speed: 30
+creatureType: Humanoid
 size: Medium
+sizeNote: "about 4–5 feet tall"
+details:
+  Lifespan: "About 350 years"
+  Height: "About 4–5 feet"
+  Weight: "Roughly 120–200 lb, heavy for their height"
+  Darkvision: "120 feet"
+lore: |
+  Dwarves say the first of their kind were shaped from the bones of the earth by a god of the forge, and much of their culture still turns on stone and metal. Strongholds carved deep into mountains, generations-long grudges and oaths, and a love of masterwork craft are the classic picture.
+
+  Long lives mean dwarves think in centuries. A clan remembers both a debt and a slight for many lifetimes, and a dwarf will often spend decades perfecting a single craft.
+
+  Dwarves are found well beyond the mountains, though. Many live in human cities as smiths, merchants, soldiers or adventurers, carrying their clan's name and traditions with them.
 features:
   - name: Darkvision
     description: 120 feet.

@@ -3,7 +3,19 @@ link: character-origins#Human
 name: Human
 description: "Humans are the most widespread of the common peoples: ambitious, adaptable and found in every land."
 speed: 30
-size: Medium
+creatureType: Humanoid
+size: Medium or Small
+sizeNote: "your choice"
+details:
+  Lifespan: "Usually under a century"
+  Height: "About 4–7 feet (Medium) or 2–4 feet (Small)"
+  Weight: "Roughly 110–250 lb (Medium)"
+lore: |
+  Humans are the most numerous and varied of the common peoples. Their lives are short next to dwarves and elves, and that shortness drives them to build, explore and achieve as much as they can in the time they have.
+
+  Human cultures differ enormously from one land to the next, in appearance, custom, faith and ambition. That variety is the closest thing humans have to a shared identity.
+
+  Their adaptability shows up everywhere. Humans settle in every climate, mix freely with other peoples, and found empires that rise and fall within the span of a single elf's life.
 features:
   - name: Resourceful
     description: You gain [r]Heroic Inspiration[/r] whenever you finish a [r]long rest[/r].

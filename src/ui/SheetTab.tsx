@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
+import { profName } from '../engine/describe'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import type { Roller } from '../App'
@@ -177,7 +178,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
           <section className="card">
             <h2>Proficiencies</h2>
             <p className="small">{[...comp.proficiencies].filter((p) => !p.startsWith('skill.') && !p.startsWith('save.'))
-              .map((p) => p.replace('.', ': ').replace(/_/g, ' ')).join(' · ') || '—'}</p>
+              .map((p) => profName(p, reg)).join(' · ') || '—'}</p>
           </section>
 
           <section className="card">

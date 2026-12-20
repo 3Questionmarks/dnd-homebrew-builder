@@ -377,3 +377,12 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .feat-tags .tag { margin-left: 0; font-size: .72rem; }
 .hp-table tr.hp-section td { padding-top: .7rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
 .opt-chip.have { opacity: .45; text-decoration: line-through; }
+.details-grid { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 1.5rem; align-items: start; }
+.details-list { margin: 0; display: grid; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.details-list > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .6rem; padding: .45rem .7rem; border-bottom: 1px solid var(--line); }
+.details-list > div:last-child { border-bottom: none; }
+.details-list > div:nth-child(odd) { background: rgba(255,255,255,.025); }
+.details-list dt { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; padding-top: .1rem; }
+.details-list dd { margin: 0; }
+.lore p { margin: 0 0 .7rem; line-height: 1.55; }
+@media (max-width: 760px) { .details-grid { grid-template-columns: 1fr; } }

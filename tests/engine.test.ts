@@ -283,3 +283,16 @@ describe('feat choices at ASI levels', () => {
     expect(ids).not.toContain('savage_attacker') // the Soldier background already gives it
   })
 })
+
+describe('languages', () => {
+  it('everyone knows Common and picks two standard languages', () => {
+    const c = base()
+    const ch = compute(c, reg).choices.find((x) => x.key === 'rules/languages/languages')!
+    expect(ch.choice.choose).toBe(2)
+    expect(ch.options.map((o) => o.id)).toContain('elvish')
+    expect(ch.options.map((o) => o.id)).not.toContain('abyssal')
+    c.choices[ch.key] = ['elvish', 'dwarvish']
+    const p = compute(c, reg).proficiencies
+    expect(p.has('language.common') && p.has('language.elvish') && p.has('language.dwarvish')).toBe(true)
+  })
+})

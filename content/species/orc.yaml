@@ -3,7 +3,20 @@ link: character-origins#Orc
 name: Orc
 description: Orcs trace their creation to the god Gruumsh, gifted with great endurance and the drive to roam wide lands.
 speed: 30
+creatureType: Humanoid
 size: Medium
+sizeNote: "about 6–7 feet tall"
+details:
+  Lifespan: "Similar to humans"
+  Height: "About 6–7 feet"
+  Weight: "Roughly 180–300 lb, powerfully built"
+  Darkvision: "120 feet"
+lore: |
+  Orcs trace their origin to Gruumsh, a god who gave his people endurance and the strength to wander vast plains, cavern systems and seas. Many orcs feel a pull to keep moving and to see what lies past the horizon.
+
+  Orc communities prize resilience and loyalty to one's companions. Orcs are known for pushing on through wounds and hardship that would stop others.
+
+  Today orcs live in every kind of society, from nomadic clans to city neighbourhoods. An orc adventurer is as likely to be a scholar, sailor or priest as a warrior.
 features:
   - name: Adrenaline Rush
     description: "[a]Dash[/a] as a [a]bonus action[/a] and gain [r]temporary HP[/r] equal to your proficiency bonus."

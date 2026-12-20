@@ -116,9 +116,22 @@ features: [ ... ]
 
 # content/species/*.yaml
 name: Dwarf
+creatureType: Humanoid      # default Humanoid
 speed: 30
 size: Medium
+sizeNote: about 4–5 feet tall
+languages: [Dwarvish]       # optional: languages the species always knows (2024 species have none)
+details:                    # any facts you like, shown in the Details table
+  Lifespan: About 350 years
+  Height: About 4–5 feet
+lore: |                     # longer text; blank lines split paragraphs
+  First paragraph...
+
+  Second paragraph...
 features: [ ... ]
+
+# Languages live in rules.yaml under `languages:` ({ name, category: standard|rare, origin }).
+# Pick them with a choice: { id: lang, from: languages, category: standard, choose: 2 }
 
 # content/backgrounds/*.yaml and content/feats/*.yaml
 name: Tough

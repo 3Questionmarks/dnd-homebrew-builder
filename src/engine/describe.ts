@@ -25,12 +25,16 @@ export function statName(stat: string, reg: Registry): string {
   }
 }
 
-function profName(p: string, reg: Registry): string {
+export const languageName = (id: string, reg: Registry) =>
+  reg.rules.languages?.find((l) => (l.id ?? l.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')) === id)?.name ?? pretty(id)
+
+export function profName(p: string, reg: Registry): string {
   const [head, rest] = p.split(/\.(.*)/)
   if (head === 'skill' || head === 'save') return statName(p, reg)
   if (head === 'armor') return rest === 'shield' ? 'Shields' : `${pretty(rest)} armor`
   if (head === 'weapon') return rest === 'simple' || rest === 'martial' ? `${pretty(rest)} weapons` : pretty(rest)
   if (head === 'tool') return pretty(rest)
+  if (head === 'language') return languageName(rest, reg)
   return pretty(p)
 }
 
@@ -62,7 +66,12 @@ export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
   for (const [k, v] of Object.entries(e.add ?? {})) out.push(`${fmt(v, ev)} ${statName(k, reg)}${when}`)
   for (const [k, v] of Object.entries(e.set ?? {})) out.push(`${statName(k, reg)} becomes ${val(v, ev)}${when}`)
   for (const [k, v] of Object.entries(e.atLeast ?? {})) out.push(`${statName(k, reg)} is at least ${val(v, ev)}${when}`)
-  if (e.proficiency?.length) out.push(`Proficiency: ${e.proficiency.map((p) => profName(p, reg)).join(', ')}${when}`)
+  if (e.proficiency?.length) {
+    const langs = e.proficiency.filter((p) => p.startsWith('language.'))
+    const other = e.proficiency.filter((p) => !p.startsWith('language.'))
+    if (other.length) out.push(`Proficiency: ${other.map((p) => profName(p, reg)).join(', ')}${when}`)
+    if (langs.length) out.push(`${langs.length > 1 ? 'Languages' : 'Language'}: ${langs.map((p) => profName(p, reg)).join(', ')}${when}`)
+  }
   if (e.expertise?.length) out.push(`Expertise: ${e.expertise.map((p) => profName(p, reg)).join(', ')}${when}`)
   if (e.unarmoredAC !== undefined) out.push(`Unarmored AC = ${e.unarmoredAC}`)
   for (const [k, v] of Object.entries(e.override ?? {})) out.push(`Rule change: ${pretty(k)} = ${v}`)

@@ -143,6 +143,7 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
 function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.abilities) into.abilities = from.abilities
   if (from.skills) into.skills = from.skills
+  if (from.languages) into.languages = from.languages
   if (from.maxLevel) into.maxLevel = from.maxLevel
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features

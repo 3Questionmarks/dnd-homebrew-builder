@@ -3,7 +3,20 @@ link: character-origins#Elf
 name: Elf
 description: Elves are a magical people of otherworldly grace, living in the world but not entirely of it.
 speed: 30
+creatureType: Humanoid
 size: Medium
+sizeNote: "about 5–6 feet tall"
+details:
+  Lifespan: "About 750 years"
+  Height: "About 5–6 feet"
+  Weight: "Roughly 90–160 lb, slender build"
+  Darkvision: "60 feet"
+lore: |
+  Elves were born of the Feywild, and some of that otherworldly nature never left them. They are graceful, long-lived and often detached from the hurried concerns of shorter-lived peoples.
+
+  Rather than sleep, an elf enters a meditative trance, and many elves describe it as walking through memories older than any human kingdom. Elven communities range from ancient forest realms and gleaming cities to the subterranean holds of the drow.
+
+  An elf who adventures may be seeking experiences to fill a long life, or chasing a purpose they have been putting off for a century or two.
 features:
   - name: Darkvision
     description: 60 feet.

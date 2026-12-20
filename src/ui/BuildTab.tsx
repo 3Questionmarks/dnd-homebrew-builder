@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react'
-import { featureKey, type ResolvedChoice } from '../engine/compute'
-import { describeEffect, describeFeature } from '../engine/describe'
-import type { Character, ChoiceOption, Feature } from '../engine/types'
+import { featureKey, slug, type ResolvedChoice } from '../engine/compute'
+import { describeEffect, describeFeature, languageName } from '../engine/describe'
+import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
 import type { TabProps } from './common'
 import { hpForLevel, pointCost, rollAbility, rollHitDieLog, settingsOf } from '../engine/settings'
@@ -24,8 +24,8 @@ export function BuildTab(props: TabProps) {
   const open = (prefixes: string[]) => openCount(comp.choices.filter((c) => prefixes.some((p) => c.key.startsWith(p))))
   const pages: { id: Page; label: string; value?: string; open: number }[] = [
     { id: 'class', label: 'Class', value: char.classId && reg.classes[char.classId]?.name, open: open(['class:', 'subclass:']) },
+    { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:', 'rules/languages']) },
     { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:']) },
-    { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
     { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
   ]
 
@@ -56,14 +56,7 @@ export function BuildTab(props: TabProps) {
         <SimplePage {...props} kind="background" items={reg.backgrounds} selected={char.backgroundId}
           prefix={(id) => `bg:${id}`} onSelect={(id) => set('backgroundId', id)} />
       )}
-      {page === 'species' && (
-        <SimplePage {...props} kind="species" items={reg.species} selected={char.speciesId}
-          prefix={(id) => `species:${id}`} onSelect={(id) => set('speciesId', id)}
-          facts={(id) => {
-            const s = reg.species[id]
-            return [s.size && `Size: ${s.size}`, `Speed: ${s.speed ?? 30} ft`].filter(Boolean) as string[]
-          }} />
-      )}
+      {page === 'species' && <SpeciesPage {...props} />}
       {page === 'abilities' && <AbilitiesPage {...props} />}
     </div>
     </RichCtx.Provider>
@@ -148,6 +141,73 @@ function SimplePage(props: TabProps & {
           <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} book={cur.book} source={cur.name} link={featureLink(cur.link, f, false)} />
         ))}
       </section>
+    </>
+  )
+}
+
+const speciesFacts = (s: SpeciesDef, reg: TabProps['reg']) => [
+  `Creature type: ${s.creatureType ?? 'Humanoid'}`,
+  s.size && `Size: ${s.size}${s.sizeNote ? ` (${s.sizeNote})` : ''}`,
+  `Speed: ${s.speed ?? 30} ft`,
+  `Languages: ${s.languages?.length ? s.languages.map((l) => languageName(slug(l), reg)).join(', ') : 'none from species'}`,
+].filter(Boolean) as string[]
+
+function SpeciesPage(props: TabProps) {
+  const { char, update, reg, comp } = props
+  const [picking, setPicking] = useState(false)
+  const cur = char.speciesId ? reg.species[char.speciesId] : undefined
+  const langFeature = reg.rules.features?.find((f) => f.id === 'languages')
+  if (!cur || picking) {
+    return (
+      <section className="card">
+        <h2>Choose a species</h2>
+        <EntryPicker items={reg.species} facts={(id) => speciesFacts(reg.species[id], reg).slice(0, 3)} current={char.speciesId}
+          onSelect={(id) => { update((c) => ({ ...c, speciesId: id })); setPicking(false) }} />
+        {cur && <button className="mt" onClick={() => setPicking(false)}>Cancel</button>}
+      </section>
+    )
+  }
+  const details = Object.entries(cur.details ?? {})
+  const known = [...comp.proficiencies].filter((p) => p.startsWith('language.')).map((p) => languageName(p.slice(9), reg))
+  return (
+    <>
+      <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg)} book={cur.book} page={cur.page} link={cur.link}
+        onChange={() => setPicking(true)} changeLabel="Change species" lock="species" />
+
+      {(cur.lore || details.length > 0) && (
+        <section className="card species-details">
+          <h2>Details</h2>
+          <div className="details-grid">
+            <dl className="details-list">
+              <div><dt>Creature type</dt><dd>{cur.creatureType ?? 'Humanoid'}</dd></div>
+              {cur.size && <div><dt>Size</dt><dd>{cur.size}{cur.sizeNote && <span className="muted"> · {cur.sizeNote}</span>}</dd></div>}
+              <div><dt>Speed</dt><dd>{cur.speed ?? 30} ft</dd></div>
+              {details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><RichText text={v} /></dd></div>)}
+            </dl>
+            {cur.lore && (
+              <div className="lore">
+                {cur.lore.split(/\n\s*\n/).map((para, i) => <p key={i}><RichText text={para.trim()} /></p>)}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="card">
+        <h2>Traits</h2>
+        {cur.features.filter((f) => !f.hidden && comp.requiresOk(f.requires)).map((f) => (
+          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(`species:${cur.id}`, f)} book={cur.book} source={cur.name} link={featureLink(cur.link, f, false)} />
+        ))}
+      </section>
+
+      {langFeature && (
+        <section className="card">
+          <h2>Languages</h2>
+          {cur.languages?.length ? <p className="muted small">{cur.name} also know {cur.languages.join(', ')}.</p> : null}
+          <FeatureCard {...props} feature={langFeature} fkey={featureKey('rules', langFeature)} source="Core rules" />
+          <p className="muted small">You know: {known.join(', ') || 'none yet'}</p>
+        </section>
+      )}
     </>
   )
 }
@@ -560,7 +620,7 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
   const { ch, update, reg, comp } = props
   const n = ch.choice.choose ?? 1
   const dup = !!ch.choice.allowDuplicates
-  const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities'
+  const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities' || ch.choice.from === 'languages'
 
   const setSel = (sel: string[]) => update((c) => {
     // drop nested selections under this choice so they don't linger after a change
@@ -582,7 +642,8 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
   const haveElsewhere = new Set(comp.effects
     .filter((e) => !e.key || !(e.key === ch.key || e.key.startsWith(`${ch.key}/`)))
     .flatMap((e) => e.effect[grantKind] ?? []))
-  const alreadyHave = (o: ChoiceOption) => ch.choice.from === 'skills' && haveElsewhere.has(`skill.${o.id}`)
+  const profPrefix = ch.choice.from === 'skills' ? 'skill.' : ch.choice.from === 'languages' ? 'language.' : null
+  const alreadyHave = (o: ChoiceOption) => !!profPrefix && haveElsewhere.has(`${profPrefix}${o.id}`)
   const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
   const optionGrants = (o: ChoiceOption) => {
     // the description already explains the option; only describe mechanics when there isn't one

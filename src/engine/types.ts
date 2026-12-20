@@ -71,7 +71,7 @@ export interface Choice {
   /** Explicit option list... */
   options?: ChoiceOption[]
   /** ...or a generated list: skills | abilities | feats | <any item tag> */
-  from?: 'skills' | 'abilities' | 'feats' | string
+  from?: 'skills' | 'abilities' | 'feats' | 'languages' | string
   /** Restrict generated list to these ids. */
   filter?: string[]
   /** For from: abilities — how much to add per pick. Default 1. */
@@ -141,8 +141,18 @@ export interface SpeciesDef {
   id: string
   name: string
   description?: string
+  /** Longer lore, shown in the Details section. Separate paragraphs with a blank line. */
+  lore?: string
+  /** Free-form facts shown in the Details section, e.g. { Lifespan: About 350 years, Height: ... } */
+  details?: Record<string, string>
+  /** Default Humanoid. */
+  creatureType?: string
   speed?: number
   size?: string
+  /** Extra size text, e.g. "about 4–5 feet tall" */
+  sizeNote?: string
+  /** Languages this species always knows (2024 species grant none; older and homebrew ones often do). */
+  languages?: string[]
   features: Feature[]
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
@@ -232,6 +242,9 @@ export interface ItemDef {
 export interface AbilityDef { id: string; name: string; abbr: string }
 export interface SkillDef { id: string; name: string; ability: string }
 
+/** A language in rules.yaml. category is usually standard or rare. */
+export interface LanguageDef { id?: string; name: string; category?: string; description?: string; origin?: string }
+
 /** A character-level setting declared in rules.yaml. Read it in formulas as option.<id>. */
 export interface RuleOption {
   id: string
@@ -273,6 +286,7 @@ export interface RulesDef {
   options?: RuleOption[]
   abilities: AbilityDef[]
   skills: SkillDef[]
+  languages?: LanguageDef[]
   maxLevel: number
   /** Named formulas. Anything here can be overridden by an effect's `override`. */
   formulas: Record<string, Formula>
