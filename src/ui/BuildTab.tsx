@@ -9,7 +9,7 @@ import type { CharacterSettings } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatPicker } from './FeatPicker'
 import { HoldLock, useLock } from './HoldLock'
-import { featureLink, hasFormulas, RichCtx, RichText, SourceSuffix } from './RichText'
+import { featureLink, hasFormulas, refUrl, RichCtx, RichText, SourceSuffix } from './RichText'
 
 type Page = 'class' | 'background' | 'species' | 'abilities'
 
@@ -24,8 +24,8 @@ export function BuildTab(props: TabProps) {
   const open = (prefixes: string[]) => openCount(comp.choices.filter((c) => prefixes.some((p) => c.key.startsWith(p))))
   const pages: { id: Page; label: string; value?: string; open: number }[] = [
     { id: 'class', label: 'Class', value: char.classId && reg.classes[char.classId]?.name, open: open(['class:', 'subclass:']) },
-    { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:', 'rules/languages']) },
-    { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:']) },
+    { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
+    { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:', 'rules/languages']) },
     { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
   ]
 
@@ -56,6 +56,7 @@ export function BuildTab(props: TabProps) {
         <SimplePage {...props} kind="background" items={reg.backgrounds} selected={char.backgroundId}
           prefix={(id) => `bg:${id}`} onSelect={(id) => set('backgroundId', id)} />
       )}
+      {page === 'background' && char.backgroundId && <LanguagesCard {...props} />}
       {page === 'species' && <SpeciesPage {...props} />}
       {page === 'abilities' && <AbilitiesPage {...props} />}
     </div>
@@ -149,14 +150,13 @@ const speciesFacts = (s: SpeciesDef, reg: TabProps['reg']) => [
   `Creature type: ${s.creatureType ?? 'Humanoid'}`,
   s.size && `Size: ${s.size}${s.sizeNote ? ` (${s.sizeNote})` : ''}`,
   `Speed: ${s.speed ?? 30} ft`,
-  `Languages: ${s.languages?.length ? s.languages.map((l) => languageName(slug(l), reg)).join(', ') : 'none from species'}`,
+  s.languages?.length && `Languages: ${s.languages.map((l) => languageName(slug(l), reg)).join(', ')}`,
 ].filter(Boolean) as string[]
 
 function SpeciesPage(props: TabProps) {
   const { char, update, reg, comp } = props
   const [picking, setPicking] = useState(false)
   const cur = char.speciesId ? reg.species[char.speciesId] : undefined
-  const langFeature = reg.rules.features?.find((f) => f.id === 'languages')
   if (!cur || picking) {
     return (
       <section className="card">
@@ -168,7 +168,7 @@ function SpeciesPage(props: TabProps) {
     )
   }
   const details = Object.entries(cur.details ?? {})
-  const known = [...comp.proficiencies].filter((p) => p.startsWith('language.')).map((p) => languageName(p.slice(9), reg))
+  const readUrl = refUrl(reg, cur.book, cur.link)
   return (
     <>
       <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg)} book={cur.book} page={cur.page} link={cur.link}
@@ -176,7 +176,10 @@ function SpeciesPage(props: TabProps) {
 
       {(cur.lore || details.length > 0) && (
         <section className="card species-details">
-          <h2>Details</h2>
+          <div className="card-head">
+            <h2>Details</h2>
+            {readUrl && <a className="ext-link" href={readUrl} target="_blank" rel="noreferrer">{cur.name} on D&D Beyond ↗</a>}
+          </div>
           <div className="details-grid">
             <dl className="details-list">
               <div><dt>Creature type</dt><dd>{cur.creatureType ?? 'Humanoid'}</dd></div>
@@ -200,15 +203,22 @@ function SpeciesPage(props: TabProps) {
         ))}
       </section>
 
-      {langFeature && (
-        <section className="card">
-          <h2>Languages</h2>
-          {cur.languages?.length ? <p className="muted small">{cur.name} also know {cur.languages.join(', ')}.</p> : null}
-          <FeatureCard {...props} feature={langFeature} fkey={featureKey('rules', langFeature)} source="Core rules" />
-          <p className="muted small">You know: {known.join(', ') || 'none yet'}</p>
-        </section>
-      )}
     </>
+  )
+}
+
+/** 2024 rules: languages come from character origin, not species — Common plus two standard languages. */
+function LanguagesCard(props: TabProps) {
+  const { reg, comp } = props
+  const langFeature = reg.rules.features?.find((f) => f.id === 'languages')
+  if (!langFeature) return null
+  const known = [...comp.proficiencies].filter((p) => p.startsWith('language.')).map((p) => languageName(p.slice(9), reg))
+  return (
+    <section className="card">
+      <h2>Languages</h2>
+      <FeatureCard {...props} feature={langFeature} fkey={featureKey('rules', langFeature)} source="Core rules" />
+      <p className="muted small">You know: {known.join(', ') || 'none yet'}</p>
+    </section>
   )
 }
 

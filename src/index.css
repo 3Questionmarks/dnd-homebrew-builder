@@ -386,3 +386,5 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .details-list dd { margin: 0; }
 .lore p { margin: 0 0 .7rem; line-height: 1.55; }
 @media (max-width: 760px) { .details-grid { grid-template-columns: 1fr; } }
+.ext-link { font-size: .85rem; color: var(--muted); text-decoration: underline dotted; }
+.ext-link:hover { color: var(--text); }
