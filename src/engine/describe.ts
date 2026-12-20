@@ -1,0 +1,79 @@
+// Turns effects into short plain-English lines, so every feature shows what it grants.
+import type { Effect, Feature, Registry } from './types'
+
+const pretty = (id: string) => id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
+export function statName(stat: string, reg: Registry): string {
+  const [head, rest] = stat.split(/\.(.*)/)
+  const ab = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? pretty(id)
+  const sk = (id: string) => reg.rules.skills.find((s) => s.id === id)?.name ?? pretty(id)
+  switch (head) {
+    case 'score': return `${ab(rest)} score`
+    case 'mod': return `${ab(rest)} modifier`
+    case 'save': return `${ab(rest)} saving throws`
+    case 'skill': return sk(rest)
+    case 'passive': return `Passive ${sk(rest)}`
+    case 'ac': return 'AC'
+    case 'hp': return 'Hit point maximum'
+    case 'prof': return 'Proficiency bonus'
+    case 'speed': return 'Speed'
+    case 'initiative': return 'Initiative'
+    case 'critRange': return 'Critical hit range'
+    case 'attack': return rest ? `${pretty(rest)} attack rolls` : 'Attack rolls'
+    case 'damage': return rest ? `${pretty(rest)} damage` : 'Damage'
+    default: return pretty(stat)
+  }
+}
+
+function profName(p: string, reg: Registry): string {
+  const [head, rest] = p.split(/\.(.*)/)
+  if (head === 'skill' || head === 'save') return statName(p, reg)
+  if (head === 'armor') return rest === 'shield' ? 'Shields' : `${pretty(rest)} armor`
+  if (head === 'weapon') return rest === 'simple' || rest === 'martial' ? `${pretty(rest)} weapons` : pretty(rest)
+  if (head === 'tool') return pretty(rest)
+  return pretty(p)
+}
+
+type Ev = (f: string | number) => number
+const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
+/** "+2", or for a formula "+5 (level)" when an evaluator is given */
+const fmt = (v: string | number, ev?: Ev) => {
+  if (typeof v === 'number') return signed(v)
+  if (/^-?\d+$/.test(v)) return signed(+v)
+  return ev ? `${signed(ev(v))} (${v})` : `+(${v})`
+}
+const val = (v: string | number, ev?: Ev) =>
+  typeof v === 'number' || /^-?\d+$/.test(String(v)) || !ev ? String(v) : `${ev(v)} (${v})`
+
+const condition = (w: Effect['when']) => {
+  if (w === undefined) return ''
+  const map: Record<string, string> = {
+    armored: 'while wearing armor', '!armored': 'while not wearing armor',
+    shield: 'while holding a shield', '!shield': 'without a shield',
+    '!armor.heavy': 'while not in heavy armor',
+  }
+  return ` ${map[String(w)] ?? `when ${w}`}`
+}
+
+export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
+  const out: string[] = []
+  const when = condition(e.when)
+  for (const [k, v] of Object.entries(e.add ?? {})) out.push(`${fmt(v, ev)} ${statName(k, reg)}${when}`)
+  for (const [k, v] of Object.entries(e.set ?? {})) out.push(`${statName(k, reg)} becomes ${val(v, ev)}${when}`)
+  for (const [k, v] of Object.entries(e.atLeast ?? {})) out.push(`${statName(k, reg)} is at least ${val(v, ev)}${when}`)
+  if (e.proficiency?.length) out.push(`Proficiency: ${e.proficiency.map((p) => profName(p, reg)).join(', ')}${when}`)
+  if (e.expertise?.length) out.push(`Expertise: ${e.expertise.map((p) => profName(p, reg)).join(', ')}${when}`)
+  if (e.unarmoredAC !== undefined) out.push(`Unarmored AC = ${e.unarmoredAC}`)
+  for (const [k, v] of Object.entries(e.override ?? {})) out.push(`Rule change: ${pretty(k)} = ${v}`)
+  if (e.resource) {
+    const n = ev ? ev(e.resource.max) : e.resource.max
+    out.push(`${e.resource.name}: ${n} use${n === 1 ? '' : 's'}${e.resource.reset ? `, recharges on ${e.resource.reset}` : ''}`)
+  }
+  if (e.attack) out.push(`Attack: ${e.attack.name}${e.attack.damage ? ` (${e.attack.damage}${e.attack.damageType ? ` ${e.attack.damageType}` : ''})` : ''}`)
+  if (e.note) out.push(e.note)
+  return out
+}
+
+export function describeFeature(f: Feature, reg: Registry, ev?: Ev): string[] {
+  return (f.effects ?? []).flatMap((e) => describeEffect(e, reg, ev))
+}

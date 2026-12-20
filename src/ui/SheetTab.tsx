@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
-import { FeatureList } from './BuildTab'
 
 export function SheetTab({ char, update, reg, comp, roller }: TabProps & { roller: Roller }) {
   const { stat } = comp
@@ -206,5 +205,22 @@ function RollRow({ name, sub, value, prof, expert, onRoll }: {
       <span className="name">{name} {sub && <small className="muted">{sub}</small>}</span>
       <span className="val">{signed(value)}</span>
     </button>
+  )
+}
+
+function FeatureList({ comp }: { comp: TabProps['comp'] }) {
+  if (comp.features.length === 0) return <p className="muted">None yet.</p>
+  return (
+    <div className="features">
+      {comp.features.map((f) => (
+        <details key={f.key} className="feature">
+          <summary>
+            <span>{f.feature.name}</span>
+            <small className="muted">{f.source}{f.feature.level ? ` · Lv ${f.feature.level}` : ''}</small>
+          </summary>
+          {f.feature.description && <p>{comp.interp(f.feature.description)}</p>}
+        </details>
+      ))}
+    </div>
   )
 }

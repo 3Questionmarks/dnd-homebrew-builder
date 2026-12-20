@@ -8,6 +8,7 @@ subclassLabel: Primal Path
 features:
   - level: 1
     name: Proficiencies
+    description: You are trained with light and medium armor, shields, and all simple and martial weapons. Choose 2 skills from the barbarian list.
     effects:
       - proficiency: [armor.light, armor.medium, armor.shield, weapon.simple, weapon.martial]
     choices:
@@ -18,7 +19,7 @@ features:
         filter: [animal_handling, athletics, intimidation, nature, perception, survival]
   - level: 1
     name: Rage
-    description: Bonus action. Resistance to bludgeoning, piercing and slashing damage, bonus damage on Strength attacks, advantage on Strength checks and saves.
+    description: "As a bonus action you can enter a Rage for up to 10 minutes if you aren't wearing heavy armor. While raging you have resistance to bludgeoning, piercing and slashing damage, deal +{level >= 16 ? 4 : level >= 9 ? 3 : 2} damage with Strength-based weapon attacks, and have advantage on Strength checks and saving throws. You can't cast or concentrate on spells. The rage ends early if you don't attack, take damage or extend it with a bonus action on your turn."
     effects:
       - resource: { name: Rage, max: "level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2", reset: long rest }
       - note: "Rage damage bonus: +{level >= 16 ? 4 : level >= 9 ? 3 : 2}"
@@ -29,14 +30,14 @@ features:
       - unarmoredAC: "10 + dex + con"
   - level: 1
     name: Weapon Mastery
-    description: Use the mastery properties of 2 kinds of weapons.
+    description: You can use the mastery property (such as Cleave, Topple or Vex) of two kinds of simple or martial melee weapons. You can change one of these choices after a long rest.
   - level: 2
     name: Danger Sense
     description: Advantage on Dexterity saves unless incapacitated.
     effects: [{ note: "Advantage on Dexterity saving throws" }]
   - level: 2
     name: Reckless Attack
-    description: Advantage on Strength attacks this turn; attacks against you have advantage until your next turn.
+    description: When you make your first attack on your turn, you can attack recklessly. You gain advantage on Strength-based attack rolls this turn, but attack rolls against you have advantage until your next turn.
   - level: 3
     name: Primal Knowledge
     description: Gain one more barbarian skill proficiency.
@@ -44,14 +45,17 @@ features:
       - { id: skill, name: Skill, from: skills, filter: [animal_handling, athletics, intimidation, nature, perception, survival] }
   - level: 4
     name: Ability Score Improvement
+    description: Increase one ability by 2, or two abilities by 1, or take a feat.
     choices:
       - id: asi
         name: Improvement
         options:
           - name: Ability scores
+            description: Increase one ability score by 2, or two ability scores by 1 each (max 20).
             choices:
               - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
+            description: Take a General feat instead of increasing your ability scores.
             choices:
               - { id: feat, name: Feat, from: feats, category: general }
   - level: 5

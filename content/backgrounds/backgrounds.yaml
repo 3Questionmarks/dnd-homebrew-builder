@@ -9,14 +9,18 @@
           name: Ability score increase
           options:
             - name: "+2 / +1"
+              description: Increase one of the listed scores by 2 and a different one by 1.
               choices:
                 - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [str, dex, con] }
                 - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [str, dex, con] }
             - name: "+1 / +1 / +1"
+              description: Increase all three listed scores by 1.
               effects: [{ add: { score.str: 1, score.dex: 1, score.con: 1 } }]
     - name: Skill Proficiencies
+      description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
     - name: Origin Feat
+      description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
 
@@ -30,14 +34,18 @@
           name: Ability score increase
           options:
             - name: "+2 / +1"
+              description: Increase one of the listed scores by 2 and a different one by 1.
               choices:
                 - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [dex, con, int] }
                 - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [dex, con, int] }
             - name: "+1 / +1 / +1"
+              description: Increase all three listed scores by 1.
               effects: [{ add: { score.dex: 1, score.con: 1, score.int: 1 } }]
     - name: Skill Proficiencies
+      description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth, tool.thieves_tools] }]
     - name: Origin Feat
+      description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [alert] }
 
@@ -51,13 +59,17 @@
           name: Ability score increase
           options:
             - name: "+2 / +1"
+              description: Increase one of the listed scores by 2 and a different one by 1.
               choices:
                 - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [int, wis, cha] }
                 - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [int, wis, cha] }
             - name: "+1 / +1 / +1"
+              description: Increase all three listed scores by 1.
               effects: [{ add: { score.int: 1, score.wis: 1, score.cha: 1 } }]
     - name: Skill Proficiencies
+      description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.insight, skill.religion] }]
     - name: Origin Feat
+      description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [tough] }

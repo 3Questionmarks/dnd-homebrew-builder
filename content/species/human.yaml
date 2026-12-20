@@ -1,4 +1,5 @@
 name: Human
+description: "Humans are the most widespread of the common peoples: ambitious, adaptable and found in every land."
 speed: 30
 size: Medium
 features:

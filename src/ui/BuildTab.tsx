@@ -1,179 +1,355 @@
-import type { ResolvedChoice } from '../engine/compute'
-import type { Character } from '../engine/types'
+import { useState } from 'react'
+import { featureKey, type ResolvedChoice } from '../engine/compute'
+import { describeEffect, describeFeature } from '../engine/describe'
+import type { Character, ChoiceOption, Feature } from '../engine/types'
 import { roll, signed } from '../engine/dice'
 import type { TabProps } from './common'
 
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
+type Page = 'class' | 'background' | 'species' | 'abilities'
 
-export function BuildTab({ char, update, reg, comp }: TabProps) {
-  const cls = char.classId ? reg.classes[char.classId] : undefined
-  const subclasses = Object.values(reg.subclasses).filter((s) => s.class === char.classId)
-  const subLevel = cls?.subclassLevel ?? 3
+const openCount = (list: ResolvedChoice[]) =>
+  list.reduce((n, c) => n + Math.max(0, (c.choice.choose ?? 1) - c.selected.length), 0)
+
+export function BuildTab(props: TabProps) {
+  const { char, update, reg, comp } = props
+  const [page, setPage] = useState<Page>('class')
   const set = <K extends keyof Character>(k: K, v: Character[K]) => update((c) => ({ ...c, [k]: v }))
 
-  const bySource = new Map<string, ResolvedChoice[]>()
-  for (const ch of comp.choices) {
-    const list = bySource.get(ch.source) ?? []
-    list.push(ch)
-    bySource.set(ch.source, list)
-  }
-  const open = comp.choices.reduce((n, c) => n + Math.max(0, (c.choice.choose ?? 1) - c.selected.length), 0)
+  const open = (prefixes: string[]) => openCount(comp.choices.filter((c) => prefixes.some((p) => c.key.startsWith(p))))
+  const pages: { id: Page; label: string; value?: string; open: number }[] = [
+    { id: 'class', label: 'Class', value: char.classId && reg.classes[char.classId]?.name, open: open(['class:', 'subclass:']) },
+    { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:']) },
+    { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
+    { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
+  ]
 
   return (
     <div className="build">
-      <section className="card">
-        <h2>Basics</h2>
-        <div className="grid2">
-          <label>Name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
-          <label>Level
-            <input type="number" min={1} max={reg.rules.maxLevel} value={char.level}
-              onChange={(e) => set('level', Math.max(1, Math.min(reg.rules.maxLevel, +e.target.value || 1)))} />
-          </label>
-          <Picker label="Class" value={char.classId} items={reg.classes}
-            onChange={(v) => update((c) => ({ ...c, classId: v, subclassId: undefined }))} />
-          <Picker label={cls?.subclassLabel ?? 'Subclass'} value={char.subclassId}
-            items={Object.fromEntries(subclasses.map((s) => [s.id, s]))}
-            disabled={!cls || char.level < subLevel}
-            hint={cls && char.level < subLevel ? `Available at level ${subLevel}` : undefined}
-            onChange={(v) => set('subclassId', v)} />
-          <Picker label="Species" value={char.speciesId} items={reg.species} onChange={(v) => set('speciesId', v)} />
-          <Picker label="Background" value={char.backgroundId} items={reg.backgrounds} onChange={(v) => set('backgroundId', v)} />
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Ability scores</h2>
-        <p className="muted">Enter base scores. Bonuses from your background, feats and items are added automatically.</p>
-        <div className="abilities-edit">
-          {reg.rules.abilities.map((a) => (
-            <div key={a.id} className="ability-edit">
-              <span className="abbr">{a.abbr}</span>
-              <input type="number" value={char.baseScores[a.id] ?? 10}
-                onChange={(e) => update((c) => ({ ...c, baseScores: { ...c.baseScores, [a.id]: +e.target.value } }))} />
-              <span className="final">{comp.stat(`score.${a.id}`)} <small>({signed(comp.stat(a.id))})</small></span>
-            </div>
-          ))}
-        </div>
-        <div className="row">
-          <button onClick={() => update((c) => ({
-            ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, STANDARD_ARRAY[i] ?? 10])),
-          }))}>Standard array</button>
-          <button onClick={() => update((c) => ({
-            ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, roll('4d6kh3').total])),
-          }))}>Roll 4d6 drop lowest</button>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Choices {open > 0 ? <span className="badge">{open} open</span> : comp.choices.length > 0 && <span className="ok">all made</span>}</h2>
-        {comp.choices.length === 0 && <p className="muted">Pick a class, species and background to see their choices.</p>}
-        {[...bySource.entries()].map(([source, list]) => (
-          <div key={source} className="choice-group">
-            <h3>{source}</h3>
-            {list.map((ch) => <ChoiceEditor key={ch.key} ch={ch} update={update} />)}
+      <section className="card basics">
+        <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
+        <div className="level-stepper">
+          <span className="muted small">Level</span>
+          <div className="row tight">
+            <button onClick={() => set('level', Math.max(1, char.level - 1))} disabled={char.level <= 1}>−</button>
+            <span className="level-num">{char.level}</span>
+            <button onClick={() => set('level', Math.min(reg.rules.maxLevel, char.level + 1))} disabled={char.level >= reg.rules.maxLevel}>+</button>
           </div>
-        ))}
+        </div>
       </section>
 
-      <section className="card">
-        <h2>Features gained</h2>
-        <FeatureList comp={comp} />
-      </section>
+      <nav className="steps">
+        {pages.map((p, i) => (
+          <button key={p.id} className={page === p.id ? 'on' : ''} onClick={() => setPage(p.id)}>
+            <span className="step-n">{i + 1}</span>
+            <span className="step-text">
+              <span>{p.label}{p.open > 0 && <span className="badge">{p.open}</span>}</span>
+              <small>{p.value || 'Not chosen'}</small>
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      {page === 'class' && <ClassPage {...props} />}
+      {page === 'background' && (
+        <SimplePage {...props} kind="background" items={reg.backgrounds} selected={char.backgroundId}
+          prefix={(id) => `bg:${id}`} onSelect={(id) => set('backgroundId', id)} />
+      )}
+      {page === 'species' && (
+        <SimplePage {...props} kind="species" items={reg.species} selected={char.speciesId}
+          prefix={(id) => `species:${id}`} onSelect={(id) => set('speciesId', id)}
+          facts={(id) => {
+            const s = reg.species[id]
+            return [s.size && `Size: ${s.size}`, `Speed: ${s.speed ?? 30} ft`].filter(Boolean) as string[]
+          }} />
+      )}
+      {page === 'abilities' && <AbilitiesPage {...props} />}
     </div>
   )
 }
 
-function Picker({ label, value, items, onChange, disabled, hint }: {
-  label: string
-  value?: string
-  items: Record<string, { id: string; name: string; description?: string }>
-  onChange: (v: string | undefined) => void
-  disabled?: boolean
-  hint?: string
+// ---------- pages ----------
+
+interface Entry { id: string; name: string; description?: string; features: Feature[] }
+
+function EntryPicker({ items, onSelect, facts, current }: {
+  items: Record<string, Entry>
+  onSelect: (id: string) => void
+  facts?: (id: string) => string[]
+  current?: string
 }) {
-  const cur = value ? items[value] : undefined
   return (
-    <label>
-      {label}
-      <select value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">— choose —</option>
-        {Object.values(items).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
-          <option key={it.id} value={it.id}>{it.name}</option>
-        ))}
-      </select>
-      {hint ? <small className="muted">{hint}</small> : cur?.description && <small className="muted">{cur.description}</small>}
-    </label>
+    <div className="entry-grid">
+      {Object.values(items).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
+        <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} onClick={() => onSelect(it.id)}>
+          <strong>{it.name}</strong>
+          {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
+          {it.description && <span className="desc">{it.description}</span>}
+          <small className="feat-names">{[...new Set(it.features.filter((f) => !f.hidden).map((f) => f.name))].join(', ')}</small>
+        </button>
+      ))}
+    </div>
   )
 }
 
-function ChoiceEditor({ ch, update }: { ch: ResolvedChoice; update: TabProps['update'] }) {
-  const n = ch.choice.choose ?? 1
-  const setSel = (sel: string[]) =>
-    update((c) => {
-      const choices = Object.fromEntries(Object.entries(c.choices).filter(([k]) => !k.startsWith(`${ch.key}/`)))
-      choices[ch.key] = sel
-      return { ...c, choices }
-    })
-  const label = `${ch.feature}${ch.choice.name && ch.choice.name !== ch.feature ? ` — ${ch.choice.name}` : ''}`
-  const missing = n - ch.selected.length
-
-  if (n === 1 || ch.choice.allowDuplicates) {
-    return (
-      <div className={`choice ${missing > 0 ? 'open' : ''}`}>
-        <div className="choice-label">{label}</div>
-        <div className="row wrap">
-          {Array.from({ length: n }, (_, i) => (
-            <select key={i} value={ch.selected[i] ?? ''} onChange={(e) => {
-              const sel = [...ch.selected]
-              sel[i] = e.target.value
-              setSel(sel.filter(Boolean))
-            }}>
-              <option value="">— choose —</option>
-              {ch.options.map((o) => (
-                <option key={o.id} value={o.id}
-                  disabled={!ch.choice.allowDuplicates && ch.selected.includes(o.id!) && ch.selected[i] !== o.id}>{o.name}</option>
-              ))}
-            </select>
-          ))}
-        </div>
-        {ch.selected.map((id) => ch.options.find((o) => o.id === id)?.description).filter(Boolean).map((d, i) => (
-          <small key={i} className="muted block">{d}</small>
-        ))}
+function EntryHeader({ title, description, facts, onChange, changeLabel }: {
+  title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string
+}) {
+  return (
+    <section className="card entry-head">
+      <div className="row between">
+        <h1>{title}</h1>
+        <button onClick={onChange}>{changeLabel}</button>
       </div>
+      {facts && facts.length > 0 && <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}
+      {description && <p>{description}</p>}
+    </section>
+  )
+}
+
+function SimplePage(props: TabProps & {
+  kind: string
+  items: Record<string, Entry>
+  selected?: string
+  prefix: (id: string) => string
+  onSelect: (id: string | undefined) => void
+  facts?: (id: string) => string[]
+}) {
+  const { items, selected, onSelect, facts, kind } = props
+  const [picking, setPicking] = useState(false)
+  const cur = selected ? items[selected] : undefined
+  if (!cur || picking) {
+    return (
+      <section className="card">
+        <h2>Choose a {kind}</h2>
+        <EntryPicker items={items} facts={facts} current={selected} onSelect={(id) => { onSelect(id); setPicking(false) }} />
+        {cur && <button className="mt" onClick={() => setPicking(false)}>Cancel</button>}
+      </section>
     )
   }
   return (
-    <div className={`choice ${missing > 0 ? 'open' : ''}`}>
-      <div className="choice-label">{label} <small className="muted">({ch.selected.length}/{n})</small></div>
-      <div className="checks">
-        {ch.options.map((o) => {
-          const on = ch.selected.includes(o.id!)
+    <>
+      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)}
+        onChange={() => setPicking(true)} changeLabel={`Change ${kind}`} />
+      <section className="card">
+        <h2>Traits</h2>
+        {cur.features.filter((f) => !f.hidden).map((f) => (
+          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} />
+        ))}
+      </section>
+    </>
+  )
+}
+
+function ClassPage(props: TabProps) {
+  const { char, update, reg } = props
+  const [picking, setPicking] = useState(false)
+  const cls = char.classId ? reg.classes[char.classId] : undefined
+  const classFacts = (id: string) => {
+    const c = reg.classes[id]
+    return [`Hit die d${c.hitDie}`, c.savingThrows && `Saves: ${c.savingThrows.map((s) => s.toUpperCase()).join(', ')}`].filter(Boolean) as string[]
+  }
+
+  if (!cls || picking) {
+    return (
+      <section className="card">
+        <h2>Choose a class</h2>
+        <EntryPicker items={reg.classes} facts={classFacts} current={char.classId}
+          onSelect={(id) => { update((c) => ({ ...c, classId: id, subclassId: id === c.classId ? c.subclassId : undefined })); setPicking(false) }} />
+        {cls && <button className="mt" onClick={() => setPicking(false)}>Cancel</button>}
+      </section>
+    )
+  }
+
+  const subLevel = cls.subclassLevel ?? 3
+  const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
+  const subclasses = Object.values(reg.subclasses).filter((s) => s.class === cls.id)
+  const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
+  const featuresAt = (lv: number) => [
+    ...cls.features.filter((f) => (f.level ?? 1) === lv).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name })),
+    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name })) : []),
+  ]
+  const hpFirst = cls.hitDie
+  const hpAfter = Math.floor(cls.hitDie / 2) + 1
+
+  return (
+    <>
+      <EntryHeader title={cls.name} description={cls.description} facts={[
+        ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
+        `Current max HP: ${props.comp.stat('hp')}`,
+      ]} onChange={() => setPicking(true)} changeLabel="Change class" />
+
+      {levels.filter((lv) => lv <= char.level).map((lv) => {
+        const feats = featuresAt(lv)
+        const showSub = lv === subLevel
+        if (feats.length === 0 && !showSub) return null
+        return (
+          <section key={lv} className="card level-block">
+            <h2 className="level-h"><span className="lv">Level {lv}</span></h2>
+            {showSub && (
+              <div className={`feature-card subclass-card ${sub ? '' : 'needs'}`}>
+                <div className="feature-title"><strong>{cls.subclassLabel ?? 'Subclass'}</strong></div>
+                <p>Choose a {(cls.subclassLabel ?? 'subclass').toLowerCase()} to specialise your {cls.name.toLowerCase()}.</p>
+                <div className="opt-grid">
+                  {subclasses.map((s) => (
+                    <button key={s.id} className={`opt-card ${char.subclassId === s.id ? 'on' : ''}`}
+                      onClick={() => update((c) => ({ ...c, subclassId: c.subclassId === s.id ? undefined : s.id }))}>
+                      <strong>{s.name}</strong>
+                      {s.description && <span>{s.description}</span>}
+                      <small className="grants-inline">{s.features.map((f) => `Lv ${f.level ?? subLevel}: ${f.name}`).join(' · ')}</small>
+                    </button>
+                  ))}
+                  {subclasses.length === 0 && <p className="muted">No subclasses found. Add a file to content/classes/{cls.id}/.</p>}
+                </div>
+              </div>
+            )}
+            {feats.map(({ f, key, src }) => (
+              <FeatureCard key={key} {...props} feature={f} fkey={key} tag={src !== cls.name ? src : undefined} />
+            ))}
+          </section>
+        )
+      })}
+
+      {char.level < reg.rules.maxLevel && (
+        <section className="card later">
+          <h2>Later levels</h2>
+          {levels.filter((lv) => lv > char.level).map((lv) => {
+            const names = [...featuresAt(lv).map((x) => x.f.name), ...(lv === subLevel ? [cls.subclassLabel ?? 'Subclass'] : [])]
+            if (names.length === 0) return null
+            return <div key={lv} className="later-row"><span className="lv">Level {lv}</span><span>{names.join(', ')}</span></div>
+          })}
+        </section>
+      )}
+    </>
+  )
+}
+
+function AbilitiesPage({ char, update, reg, comp }: TabProps) {
+  return (
+    <section className="card">
+      <h2>Ability scores</h2>
+      <p className="muted">Enter your base scores. Bonuses from your background, feats and items are added on top.</p>
+      <div className="abilities-edit">
+        {reg.rules.abilities.map((a) => {
+          const base = char.baseScores[a.id] ?? 10
+          const total = comp.stat(`score.${a.id}`)
           return (
-            <label key={o.id} className={`check ${on ? 'on' : ''}`} title={o.description}>
-              <input type="checkbox" checked={on} disabled={!on && ch.selected.length >= n}
-                onChange={() => setSel(on ? ch.selected.filter((s) => s !== o.id) : [...ch.selected, o.id!])} />
-              {o.name}
-            </label>
+            <div key={a.id} className="ability-edit">
+              <span className="abbr">{a.name}</span>
+              <input type="number" value={base}
+                onChange={(e) => update((c) => ({ ...c, baseScores: { ...c.baseScores, [a.id]: +e.target.value } }))} />
+              <span className="muted small">{total !== base ? `${signed(total - base)} from bonuses` : 'no bonuses'}</span>
+              <span className="final">{total} <small>({signed(comp.stat(a.id))})</small></span>
+            </div>
           )
         })}
       </div>
+      <div className="row">
+        <button onClick={() => update((c) => ({
+          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, STANDARD_ARRAY[i] ?? 10])),
+        }))}>Standard array</button>
+        <button onClick={() => update((c) => ({
+          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, roll('4d6kh3').total])),
+        }))}>Roll 4d6 drop lowest</button>
+      </div>
+    </section>
+  )
+}
+
+// ---------- features & choices ----------
+
+function FeatureCard(props: TabProps & { feature: Feature; fkey: string; tag?: string }) {
+  const { feature: f, fkey, reg, comp, tag } = props
+  const grants = describeFeature(f, reg, comp.evalF).map(comp.interp)
+  const choices = comp.choices.filter((c) => (f.choices ?? []).some((ch) => c.key === `${fkey}/${ch.id}`))
+  const open = openCount(comp.choices.filter((c) => c.key.startsWith(`${fkey}/`)))
+  return (
+    <div className={`feature-card ${open > 0 ? 'needs' : ''}`}>
+      <div className="feature-title">
+        <strong>{f.name}</strong>
+        {tag && <span className="tag">{tag}</span>}
+        {open > 0 && <span className="badge">{open} to choose</span>}
+      </div>
+      {f.description && <p>{comp.interp(f.description)}</p>}
+      {grants.length > 0 && <ul className="grants">{grants.map((g, i) => <li key={i}>{g}</li>)}</ul>}
+      {choices.map((ch) => <ChoiceBlock key={ch.key} {...props} ch={ch} />)}
     </div>
   )
 }
 
-export function FeatureList({ comp }: { comp: TabProps['comp'] }) {
-  if (comp.features.length === 0) return <p className="muted">None yet.</p>
+function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
+  const { ch, update, reg, comp } = props
+  const n = ch.choice.choose ?? 1
+  const dup = !!ch.choice.allowDuplicates
+  const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities'
+
+  const setSel = (sel: string[]) => update((c) => {
+    // drop nested selections under this choice so they don't linger after a change
+    const choices = Object.fromEntries(Object.entries(c.choices).filter(([k]) => !k.startsWith(`${ch.key}/`)))
+    choices[ch.key] = sel
+    return { ...c, choices }
+  })
+  const toggle = (id: string) => {
+    const count = ch.selected.filter((s) => s === id).length
+    if (n === 1) return setSel(count ? [] : [id])
+    if (dup && count > 0 && ch.selected.length < n) return setSel([...ch.selected, id])
+    if (count > 0) return setSel(ch.selected.filter((s) => s !== id))
+    if (ch.selected.length < n) return setSel([...ch.selected, id])
+  }
+
+  const optionGrants = (o: ChoiceOption) => {
+    // a note usually restates the description, so only show it when there is none
+    const lines = (o.effects ?? []).flatMap((e) => describeEffect(o.description && e.note ? { ...e, note: undefined } : e, reg, comp.evalF))
+    if (o.feat && reg.feats[o.feat]) lines.push(...reg.feats[o.feat].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
+    // generated skill/ability options already say what they do in the description
+    return compact ? [] : lines.map(comp.interp)
+  }
+  const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
+
+  const children = (i: number) => comp.choices.filter((c) => {
+    const pre = `${ch.key}/${i}/`
+    if (!c.key.startsWith(pre)) return false
+    const rest = c.key.slice(pre.length).split('/')
+    return rest.length === 1 || (rest[0] === 'feat' && rest.length === 3)
+  })
+
   return (
-    <div className="features">
-      {comp.features.map((f) => (
-        <details key={f.key} className="feature">
-          <summary>
-            <span>{f.feature.name}</span>
-            <small className="muted">{f.source}{f.feature.level ? ` · Lv ${f.feature.level}` : ''}</small>
-          </summary>
-          {f.feature.description && <p>{comp.interp(f.feature.description)}</p>}
-        </details>
-      ))}
+    <div className={`choice ${ch.selected.length < n ? 'open' : ''}`}>
+      <div className="choice-label">
+        {ch.choice.name ?? 'Choose'}
+        <span className="muted small"> · {ch.selected.length}/{n} chosen{dup ? ' (can repeat)' : ''}</span>
+      </div>
+      <div className={compact ? 'opt-chips' : 'opt-grid'}>
+        {ch.options.map((o) => {
+          const count = ch.selected.filter((s) => s === o.id).length
+          const on = count > 0
+          const full = !on && ch.selected.length >= n && n > 1
+          const desc = optionDesc(o)
+          const grants = optionGrants(o)
+          return compact ? (
+            <button key={o.id} className={`opt-chip ${on ? 'on' : ''}`} disabled={full} title={desc} onClick={() => toggle(o.id!)}>
+              {o.name}{count > 1 && ` ×${count}`}
+            </button>
+          ) : (
+            <button key={o.id} className={`opt-card ${on ? 'on' : ''}`} disabled={full} onClick={() => toggle(o.id!)}>
+              <strong>{o.name}{count > 1 && ` ×${count}`}</strong>
+              {desc && <span>{comp.interp(desc)}</span>}
+              {grants.length > 0 && <ul className="grants">{grants.map((g, i) => <li key={i}>{g}</li>)}</ul>}
+            </button>
+          )
+        })}
+      </div>
+      {compact && ch.selected.length > 0 && (
+        <div className="chosen-desc">
+          {[...new Set(ch.selected)].map((id) => ch.options.find((o) => o.id === id)).filter(Boolean).map((o) => (
+            <small key={o!.id} className="muted block">{o!.name}: {o!.description}</small>
+          ))}
+          {dup && <button className="link" onClick={() => setSel([])}>Clear</button>}
+        </div>
+      )}
+      {ch.selected.map((_, i) => children(i).map((c) => (
+        <div key={c.key} className="nested"><ChoiceBlock {...props} ch={c} /></div>
+      )))}
     </div>
   )
 }

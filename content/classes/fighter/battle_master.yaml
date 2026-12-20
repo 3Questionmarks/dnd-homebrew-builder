@@ -3,7 +3,7 @@ description: Martial techniques fueled by superiority dice.
 features:
   - level: 3
     name: Combat Superiority
-    description: You learn three maneuvers fueled by d8 superiority dice.
+    description: You learn three maneuvers. Each maneuver is fuelled by a superiority die (a d8); you have four, and regain all of them on a short or long rest. Saving throws against your maneuvers use DC 8 + your proficiency bonus + your Str or Dex modifier.
     effects:
       - resource: { name: Superiority Dice (d8), max: 4, reset: short rest }
     choices:
@@ -11,16 +11,16 @@ features:
         name: Maneuvers
         choose: 3
         options:
-          - { name: Disarming Attack, description: "Add the die to damage; target makes a Str save or drops an item." }
-          - { name: Menacing Attack, description: "Add the die to damage; target makes a Wis save or is frightened." }
-          - { name: Parry, description: "Reduce melee damage taken by the die + Dex mod." }
-          - { name: Precision Attack, description: "Add the die to an attack roll." }
-          - { name: Riposte, description: "When a creature misses you in melee, attack it as a reaction." }
-          - { name: Trip Attack, description: "Add the die to damage; Large or smaller target makes a Str save or is knocked prone." }
-          - { name: Pushing Attack, description: "Add the die to damage; target is pushed up to 15 ft." }
+          - { name: Disarming Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Strength saving throw or drop one object of your choice that it's holding; the object lands at its feet." }
+          - { name: Menacing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Wisdom saving throw or be Frightened of you until the end of your next turn." }
+          - { name: Parry, description: "When another creature damages you with a melee attack, use your reaction and a superiority die to reduce the damage by the roll + your Strength or Dexterity modifier." }
+          - { name: Precision Attack, description: "When you miss with an attack roll, expend a superiority die, roll it, and add it to the attack roll, possibly turning the miss into a hit." }
+          - { name: Riposte, description: "When a creature misses you with a melee attack, use your reaction and a superiority die to make a melee attack against it. On a hit, add the die to the damage." }
+          - { name: Trip Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength saving throw or have the Prone condition." }
+          - { name: Pushing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength saving throw or be pushed up to 15 feet straight away from you." }
   - level: 3
     name: Student of War
-    description: Gain proficiency with one artisan's tool and one fighter skill.
+    description: You gain proficiency with one type of artisan's tools and one skill of your choice from the fighter skill list.
     choices:
       - id: skill
         name: Skill

@@ -8,6 +8,7 @@ subclassLabel: Roguish Archetype
 features:
   - level: 1
     name: Proficiencies
+    description: You are trained with light armor, simple weapons, martial weapons with the Finesse or Light property, and thieves' tools. Choose 4 skills from the rogue list.
     effects:
       - proficiency: [armor.light, weapon.simple, weapon.rapier, weapon.shortsword, weapon.hand_crossbow, weapon.longsword, weapon.scimitar, tool.thieves_tools]
     choices:
@@ -23,26 +24,30 @@ features:
       - { id: expertise, name: Expertise, choose: 2, from: skills, grant: expertise }
   - level: 1
     name: Sneak Attack
-    description: Once per turn, deal extra damage to a creature you hit with advantage (or with an ally adjacent), using a finesse or ranged weapon.
+    description: "Once per turn, you can deal an extra {ceil(level / 2)}d6 damage to one creature you hit with a Finesse or Ranged weapon if you have advantage on the attack roll, or if an ally of yours is within 5 feet of the target and you don't have disadvantage."
     effects:
       - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
   - level: 1
     name: Thieves' Cant
+    description: You know the secret mix of dialect, jargon and code that lets you hide messages in seemingly normal conversation, and one extra language.
   - level: 2
     name: Cunning Action
-    description: Dash, Disengage, or Hide as a bonus action.
+    description: You can take the Dash, Disengage or Hide action as a bonus action on each of your turns.
   - level: 4
     name: Ability Score Improvement
+    description: Increase one ability by 2, or two abilities by 1, or take a feat.
     choices:
       - id: asi
         name: Improvement
         options:
           - name: Ability scores
+            description: Increase one ability score by 2, or two ability scores by 1 each (max 20).
             choices:
               - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
+            description: Take a General feat instead of increasing your ability scores.
             choices:
               - { id: feat, name: Feat, from: feats, category: general }
   - level: 5
     name: Uncanny Dodge
-    description: Reaction to halve the damage of an attack that hits you.
+    description: When an attacker you can see hits you with an attack roll, you can use your reaction to halve the damage against you.

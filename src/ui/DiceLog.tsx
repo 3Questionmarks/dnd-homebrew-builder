@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 
@@ -6,8 +6,10 @@ export function DiceLog({ rolls, clear, roller, critRange }: {
   rolls: RollResult[]; clear: () => void; roller: Roller; critRange: number
 }) {
   const [expr, setExpr] = useState('1d20')
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const last = rolls[0]
+  // pop open whenever something is rolled
+  useEffect(() => { if (last) setOpen(true) }, [last])
   return (
     <aside className={`dicelog ${open ? 'open' : ''}`}>
       <div className="dice-head" onClick={() => setOpen(!open)}>

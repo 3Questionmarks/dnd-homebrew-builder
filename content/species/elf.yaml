@@ -1,4 +1,5 @@
 name: Elf
+description: Elves are a magical people of otherworldly grace, living in the world but not entirely of it.
 speed: 30
 size: Medium
 features:

@@ -27,39 +27,39 @@ features:
         name: Fighting style
         options:
           - name: Archery
-            description: +2 bonus to attack rolls with ranged weapons.
+            description: You gain a +2 bonus to attack rolls you make with ranged weapons.
             effects: [{ add: { attack.ranged: 2 } }]
           - name: Defense
-            description: +1 AC while wearing armor.
+            description: While you are wearing light, medium or heavy armor, you gain a +1 bonus to Armor Class.
             effects: [{ when: armored, add: { ac: 1 } }]
           - name: Dueling
-            description: +2 damage with a one-handed melee weapon and no other weapon.
+            description: When you hold a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.
             effects: [{ note: "Dueling: +2 damage when wielding a one-handed melee weapon and no other weapons" }]
           - name: Great Weapon Fighting
-            description: Treat 1s and 2s on damage dice as 3s for two-handed weapons.
+            description: When you roll damage for a melee weapon you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property.
             effects: [{ note: "Great Weapon Fighting: treat 1-2 on damage dice as 3 with two-handed/versatile weapons" }]
           - name: Two-Weapon Fighting
-            description: Add your ability modifier to the damage of your off-hand attack.
+            description: When you make the extra attack from wielding two Light weapons, you can add your ability modifier to the damage of that attack, if you are not already adding it.
 
   - level: 1
     name: Second Wind
-    description: As a bonus action, regain 1d10 + fighter level hit points.
+    description: "You have a limited well of stamina. As a bonus action, you can regain 1d10 + {level} hit points. You regain one use on a short rest and all uses on a long rest."
     effects:
       - resource: { name: Second Wind, max: "level >= 10 ? 4 : level >= 4 ? 3 : 2", reset: short rest (1) / long rest }
 
   - level: 1
     name: Weapon Mastery
-    description: You can use the mastery properties of 3 kinds of weapons (more at higher levels).
+    description: You can use the mastery property (such as Cleave, Graze, Push or Sap) of three kinds of simple or martial weapons. You can change one choice after a long rest, and learn more kinds at higher levels.
 
   - level: 2
     name: Action Surge
-    description: Take one additional action on your turn.
+    description: On your turn, you can take one additional action, except the Magic action. Once used, you need a short or long rest to use it again.
     effects:
       - resource: { name: Action Surge, max: "level >= 17 ? 2 : 1", reset: short rest }
 
   - level: 2
     name: Tactical Mind
-    description: When you fail an ability check, expend a Second Wind use to add 1d10 to the roll.
+    description: When you fail an ability check, you can expend a use of Second Wind to roll 1d10 and add it to the check. If the check still fails, the use isn't expended.
 
   - level: 4
     name: Ability Score Improvement
@@ -69,15 +69,17 @@ features:
         name: Improvement
         options:
           - name: Ability scores
+            description: Increase one ability score by 2, or two ability scores by 1 each (max 20).
             choices:
               - { id: scores, name: "+1 to two scores (pick the same twice for +2)", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
+            description: Take a General feat instead of increasing your ability scores.
             choices:
               - { id: feat, name: Feat, from: feats, category: general }
 
   - level: 5
     name: Extra Attack
-    description: You can attack twice when you take the Attack action.
+    description: You can attack twice, instead of once, whenever you take the Attack action on your turn.
 
   - level: 5
     name: Tactical Shift

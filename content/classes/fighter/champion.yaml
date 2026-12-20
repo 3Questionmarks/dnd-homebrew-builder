@@ -3,9 +3,9 @@ description: Raw physical power honed to deadly perfection.
 features:
   - level: 3
     name: Improved Critical
-    description: Your weapon attacks score a critical hit on a roll of 19 or 20.
+    description: Your attack rolls with weapons and unarmed strikes score a critical hit on a roll of 19 or 20 on the d20.
     effects: [{ set: { critRange: 19 } }]
   - level: 3
     name: Remarkable Athlete
-    description: Advantage on initiative and Strength (Athletics) checks. Climb/jump further after a crit.
+    description: You have advantage on Initiative rolls and Strength (Athletics) checks. When you score a critical hit, you can move up to half your speed without provoking opportunity attacks.
     effects: [{ note: "Advantage on Initiative and Athletics checks" }]

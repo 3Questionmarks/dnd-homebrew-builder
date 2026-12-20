@@ -40,6 +40,8 @@ export interface Computed {
   warnings: string[]
   errors: string[]
   interp: (text: string) => string
+  /** Evaluate any formula against this character. */
+  evalF: (f: string | number) => number
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
 }
@@ -48,7 +50,7 @@ export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef }):
   return e.custom ?? (e.itemId ? reg.items[e.itemId] : undefined)
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 const optId = (o: ChoiceOption) => o.id ?? slug(o.name)
 
 export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
@@ -59,11 +61,13 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
     case 'skills':
       return reg.rules.skills.filter((s) => keep(s.id)).map((s) => ({
         id: s.id, name: s.name,
+        description: `${choice.grant === 'expertise' ? 'Expertise (double proficiency bonus) in' : 'Proficiency in'} ${s.name} (${reg.rules.abilities.find((a) => a.id === s.ability)?.abbr ?? s.ability}).`,
         effects: [choice.grant === 'expertise' ? { expertise: [`skill.${s.id}`] } : { proficiency: [`skill.${s.id}`] }],
       }))
     case 'abilities':
       return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({
         id: a.id, name: `${a.name} +${choice.amount ?? 1}`,
+        description: `Increase your ${a.name} score by ${choice.amount ?? 1}.`,
         effects: [{ add: { [`score.${a.id}`]: choice.amount ?? 1 } }],
       }))
     case 'feats':
@@ -74,6 +78,9 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
       return []
   }
 }
+
+/** The key a feature's choices are stored under, e.g. "class:fighter/fighting_style". */
+export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? slug(f.name)}`
 
 export function compute(char: Character, reg: Registry): Computed {
   const features: ResolvedFeature[] = []
@@ -88,7 +95,11 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
       const options = optionsFor(choice, reg)
-      const selected = char.choices[key] ?? []
+      let selected = char.choices[key] ?? []
+      // nothing to decide when there are no more options than picks: grant them all
+      if (!char.choices[key] && options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
+        selected = options.map((o) => o.id!)
+      }
       choices.push({ key, choice, options, selected, source, feature: featureName })
       selected.forEach((id, i) => {
         const opt = options.find((o) => o.id === id)
@@ -331,6 +342,6 @@ export function compute(char: Character, reg: Registry): Computed {
 
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
-    attacks, resources, notes, warnings, interp, errors: [...new Set(errors)], equippedArmor, equippedShield,
+    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
 }
