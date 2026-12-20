@@ -1,0 +1,236 @@
+// Content formats. Every content file (YAML or JSON) is one of these shapes.
+// See content/README.md for the authoring guide.
+
+export type Formula = string | number
+
+/** A single mechanical effect. All keys are optional and combine. */
+export interface Effect {
+  /** Only applies when this formula is truthy, e.g. "armored", "!shield", "level >= 5". */
+  when?: Formula
+  /** Add to any stat, e.g. { ac: 1, "skill.stealth": "prof" , "score.str": 2 } */
+  add?: Record<string, Formula>
+  /** Force a stat to a value (applied after all adds; highest set wins). */
+  set?: Record<string, Formula>
+  /** Raise a stat to at least this value (e.g. a belt that makes Strength 21). */
+  atLeast?: Record<string, Formula>
+  /** Grant proficiency, e.g. ["skill.athletics", "save.wis", "armor.heavy", "weapon.martial", "tool.thieves"] */
+  proficiency?: string[]
+  /** Double proficiency bonus on these skills. */
+  expertise?: string[]
+  /** Alternative unarmored AC formula; the best one is used (e.g. barbarian "10 + dex + con"). */
+  unarmoredAC?: Formula
+  /** Replace a rule formula from rules.yaml entirely, e.g. { proficiencyBonus: "1 + ceil(level / 3)" } */
+  override?: Record<string, Formula>
+  /** A limited-use resource tracked on the sheet. */
+  resource?: { name: string; max: Formula; reset?: string }
+  /** An extra attack shown in the attack list. */
+  attack?: AttackDef
+  /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
+  note?: string
+}
+
+export interface AttackDef {
+  name: string
+  /** Ability used for to-hit/damage: str | dex | ... or a formula. Defaults to str. */
+  ability?: string
+  /** Extra to-hit beyond ability + proficiency. */
+  toHit?: Formula
+  /** Set false to skip proficiency. Default true. */
+  proficient?: boolean
+  /** Dice; may contain {formula} parts, e.g. "{ceil(level / 2)}d6" */
+  damage?: string
+  damageType?: string
+  /** No attack roll, only damage (e.g. Sneak Attack). */
+  damageOnly?: boolean
+  /** Add ability modifier to damage. Default true. */
+  addAbilityToDamage?: boolean
+  range?: string
+  notes?: string
+}
+
+export interface ChoiceOption {
+  id?: string
+  name: string
+  description?: string
+  effects?: Effect[]
+  /** Pull in a feat's features by id. */
+  feat?: string
+  /** Nested choices revealed when this option is picked. */
+  choices?: Choice[]
+}
+
+export interface Choice {
+  id: string
+  name?: string
+  /** How many to pick. Default 1. */
+  choose?: number
+  /** Allow picking the same option more than once (e.g. +1 to the same ability twice). */
+  allowDuplicates?: boolean
+  /** Explicit option list... */
+  options?: ChoiceOption[]
+  /** ...or a generated list: skills | abilities | feats | <any item tag> */
+  from?: 'skills' | 'abilities' | 'feats' | string
+  /** Restrict generated list to these ids. */
+  filter?: string[]
+  /** For from: abilities — how much to add per pick. Default 1. */
+  amount?: number
+  /** For from: feats — only feats with this category. */
+  category?: string
+  /** For from: skills — grant proficiency (default) or expertise. */
+  grant?: 'proficiency' | 'expertise'
+}
+
+export interface Feature {
+  id?: string
+  name: string
+  level?: number
+  description?: string
+  effects?: Effect[]
+  choices?: Choice[]
+  /** Hide from the feature list (pure mechanics). */
+  hidden?: boolean
+}
+
+export interface ClassDef {
+  kind?: 'class'
+  id: string
+  name: string
+  description?: string
+  hitDie: number
+  savingThrows?: string[]
+  /** Level at which a subclass is chosen. */
+  subclassLevel?: number
+  subclassLabel?: string
+  features: Feature[]
+  source?: string
+}
+
+export interface SubclassDef {
+  kind?: 'subclass'
+  id: string
+  name: string
+  /** Parent class id. Inferred from the folder when loaded from content/classes/<class>/. */
+  class: string
+  description?: string
+  features: Feature[]
+  source?: string
+}
+
+export interface SpeciesDef {
+  kind?: 'species'
+  id: string
+  name: string
+  description?: string
+  speed?: number
+  size?: string
+  features: Feature[]
+  source?: string
+}
+
+export interface BackgroundDef {
+  kind?: 'background'
+  id: string
+  name: string
+  description?: string
+  features: Feature[]
+  source?: string
+}
+
+export interface FeatDef {
+  kind?: 'feat'
+  id: string
+  name: string
+  category?: string
+  description?: string
+  repeatable?: boolean
+  features: Feature[]
+  source?: string
+}
+
+export interface ItemDef {
+  kind?: 'item'
+  id: string
+  name: string
+  /** weapon | armor | shield | gear | tool | consumable | ... (free) */
+  type: string
+  category?: string
+  tags?: string[]
+  weight?: number
+  cost?: string
+  description?: string
+  // weapon
+  damage?: string
+  damageType?: string
+  properties?: string[]
+  versatile?: string
+  /** Ranged weapons use dex. */
+  ranged?: boolean
+  range?: string
+  /** Magic bonus to hit and damage. */
+  bonus?: number
+  // armor
+  /** light | medium | heavy */
+  armorType?: string
+  /** AC formula when worn, e.g. "11 + dex", "14 + min(dex, 2)", "18" */
+  ac?: Formula
+  /** Effects while equipped (magic items etc). */
+  effects?: Effect[]
+  source?: string
+}
+
+export interface AbilityDef { id: string; name: string; abbr: string }
+export interface SkillDef { id: string; name: string; ability: string }
+
+export interface RulesDef {
+  abilities: AbilityDef[]
+  skills: SkillDef[]
+  maxLevel: number
+  /** Named formulas. Anything here can be overridden by an effect's `override`. */
+  formulas: Record<string, Formula>
+  /** Base features every character gets (e.g. unarmed strike). */
+  features?: Feature[]
+}
+
+export interface Registry {
+  rules: RulesDef
+  classes: Record<string, ClassDef>
+  subclasses: Record<string, SubclassDef>
+  species: Record<string, SpeciesDef>
+  backgrounds: Record<string, BackgroundDef>
+  feats: Record<string, FeatDef>
+  items: Record<string, ItemDef>
+  errors: { file: string; message: string }[]
+  files: { file: string; kind: string; ids: string[]; origin: 'bundled' | 'local' }[]
+}
+
+// ---- Character save data ----
+
+export interface InventoryEntry {
+  uid: string
+  itemId?: string
+  /** A one-off custom item stored on the character. */
+  custom?: ItemDef
+  qty: number
+  equipped?: boolean
+  notes?: string
+}
+
+export interface Character {
+  id: string
+  name: string
+  level: number
+  classId?: string
+  subclassId?: string
+  speciesId?: string
+  backgroundId?: string
+  baseScores: Record<string, number>
+  /** Choice key -> selected option ids. */
+  choices: Record<string, string[]>
+  inventory: InventoryEntry[]
+  hp: { current: number | null; temp: number }
+  resourcesUsed: Record<string, number>
+  currency: Record<string, number>
+  notes: string
+  /** Free effects typed in by the player on the sheet. */
+  customFeatures: Feature[]
+}

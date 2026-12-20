@@ -1,0 +1,132 @@
+# Content format
+
+Everything here is YAML (JSON also works). The app bundles every file under `content/` at build time.
+
+## The building blocks
+
+**Feature**: anything a character gains.
+
+```yaml
+- name: Fast Movement       # required
+  level: 5                  # class/subclass features unlock at this level
+  description: +10 ft speed while not wearing heavy armor.   # may contain {formula}, e.g. "{prof} times"
+  hidden: false             # true = apply mechanics but don't list it
+  effects: [ ... ]          # mechanics (below)
+  choices: [ ... ]          # player decisions (below)
+```
+
+**Effect**: the mechanics. All keys are optional and can be combined in one effect.
+
+```yaml
+effects:
+  - when: "!armor.heavy"          # only applies while this formula is true
+    add: { speed: 10 }            # add to any stat
+  - set: { score.str: 19 }        # force a stat (highest set wins)
+  - atLeast: { score.str: 21 }    # raise to at least this
+  - proficiency: [skill.athletics, save.wis, armor.heavy, weapon.martial, weapon.rapier, tool.thieves_tools]
+  - expertise: [skill.stealth]
+  - unarmoredAC: "10 + dex + con" # alternative unarmored AC, best one wins
+  - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
+  - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
+  - attack: { name: Bite, ability: str, damage: 1d6, damageType: piercing }  # extra row in the attack table
+  - note: "Advantage on saves vs. poison"   # reminder on the sheet, may contain {formula}
+```
+
+**Stats you can target** with `add`/`set`/`atLeast`: `score.<ability>`, `mod.<ability>`, `save.<ability>`,
+`skill.<skill>`, `ac`, `hp`, `initiative`, `speed`, `prof`, `passive.<skill>`, `critRange`,
+`attack` (all attacks), `attack.melee`, `attack.ranged`, `attack.<item id>`, `damage`, `damage.melee`,
+`damage.ranged`, `damage.<item id>`, plus any formula name from `rules.yaml`.
+
+**Choice**: a decision the player makes on the Build tab.
+
+```yaml
+choices:
+  - id: style                 # required, unique within the feature
+    name: Fighting style
+    choose: 1                 # how many to pick (default 1)
+    options:                  # explicit options...
+      - name: Defense
+        description: +1 AC while wearing armor.
+        effects: [{ when: armored, add: { ac: 1 } }]
+        choices: [ ... ]      # options can have nested choices
+        feat: tough           # or grant a feat by id
+  - id: skills
+    choose: 2
+    from: skills              # ...or generated: skills | abilities | feats
+    filter: [athletics, perception]   # limit generated options
+    grant: expertise          # skills only: proficiency (default) or expertise
+  - id: asi
+    from: abilities
+    amount: 1                 # abilities only: bonus per pick
+    choose: 2
+    allowDuplicates: true     # pick the same one twice
+  - id: feat
+    from: feats
+    category: general         # feats only: filter by category
+```
+
+## Formulas
+
+Any number can be a formula string. Variables: `level`, `prof`, `hitDie`, `str` `dex` `con` `int` `wis` `cha`
+(modifiers), `score.str`, `save.str`, `skill.perception`, `ac`, `hp`, `speed`, `initiative`, `armored`, `shield`,
+`armor.light` / `armor.medium` / `armor.heavy` (1 when wearing), `armor.base`, `shield.base`, `unarmored`,
+`class.<id>` (class level), `subclass.<id>` (1 if chosen), `has.<proficiency>` (e.g. `has.skill.stealth`),
+`bonus.<stat>` (sum of adds), `rule.<formula>`, and any formula name in `rules.yaml`.
+
+Functions: `floor ceil round min max abs`. Operators: `+ - * / % == != < <= > >= && || !` and `a ? b : c`.
+
+Formula errors show up on the Sheet tab; file errors on the Homebrew tab.
+
+## Entry types
+
+```yaml
+# content/classes/<id>/class.yaml
+name: Fighter
+id: fighter                 # optional, defaults to the name in snake_case
+hitDie: 10
+savingThrows: [str, con]
+subclassLevel: 3
+subclassLabel: Martial Archetype
+features: [ ... ]
+
+# content/classes/<class>/<subclass>.yaml (parent class comes from the folder)
+name: Champion
+features: [ ... ]
+
+# content/species/*.yaml
+name: Dwarf
+speed: 30
+size: Medium
+features: [ ... ]
+
+# content/backgrounds/*.yaml and content/feats/*.yaml
+name: Tough
+category: origin            # feats only
+features: [ ... ]
+
+# content/items/*.yaml
+- name: Longsword
+  type: weapon              # weapon | armor | shield | gear | tool | consumable | wondrous | anything
+  category: martial         # proficiency check uses weapon.<category> or weapon.<id>
+  damage: 1d8
+  versatile: 1d10
+  damageType: slashing
+  properties: [versatile]   # finesse = best of Str/Dex
+  ranged: false             # true = uses Dex
+  bonus: 0                  # magic +X to hit and damage
+  weight: 3
+  effects: [ ... ]          # active while equipped
+- name: Half Plate
+  type: armor
+  armorType: medium
+  ac: "15 + min(dex, 2)"
+```
+
+Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
+and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.
+
+## Overriding core mechanics
+
+`rules.yaml` defines abilities, skills and every derived formula (`armorClass`, `hitPoints`, `skill`,
+`attackBonus`, ...). Edit it to change the game for everyone, add a `kind: rules` entry in the Homebrew tab,
+or use an `override` effect on a feature to change a rule for one character.

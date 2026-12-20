@@ -1,0 +1,336 @@
+import { evaluate, type Vars } from './formula'
+import type {
+  AttackDef, Character, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
+} from './types'
+
+export interface ResolvedChoice {
+  key: string
+  choice: Choice
+  options: ChoiceOption[]
+  selected: string[]
+  source: string
+  feature: string
+}
+
+export interface ResolvedFeature { key: string; feature: Feature; source: string }
+export interface SourcedEffect { effect: Effect; source: string }
+
+export interface ComputedAttack {
+  name: string
+  toHit: number | null
+  damage: string
+  altDamage?: string
+  damageType?: string
+  range?: string
+  notes?: string
+  source: string
+}
+
+export interface Computed {
+  vars: Vars
+  stat: (name: string) => number
+  features: ResolvedFeature[]
+  choices: ResolvedChoice[]
+  effects: SourcedEffect[]
+  proficiencies: Set<string>
+  expertise: Set<string>
+  attacks: ComputedAttack[]
+  resources: { name: string; max: number; reset?: string; source: string }[]
+  notes: { text: string; source: string }[]
+  warnings: string[]
+  errors: string[]
+  interp: (text: string) => string
+  equippedArmor?: ItemDef
+  equippedShield?: ItemDef
+}
+
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef }): ItemDef | undefined {
+  return e.custom ?? (e.itemId ? reg.items[e.itemId] : undefined)
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+const optId = (o: ChoiceOption) => o.id ?? slug(o.name)
+
+export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
+  const f = choice.filter
+  const keep = (id: string) => !f || f.includes(id)
+  if (choice.options) return choice.options.map((o) => ({ ...o, id: optId(o) }))
+  switch (choice.from) {
+    case 'skills':
+      return reg.rules.skills.filter((s) => keep(s.id)).map((s) => ({
+        id: s.id, name: s.name,
+        effects: [choice.grant === 'expertise' ? { expertise: [`skill.${s.id}`] } : { proficiency: [`skill.${s.id}`] }],
+      }))
+    case 'abilities':
+      return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({
+        id: a.id, name: `${a.name} +${choice.amount ?? 1}`,
+        effects: [{ add: { [`score.${a.id}`]: choice.amount ?? 1 } }],
+      }))
+    case 'feats':
+      return Object.values(reg.feats)
+        .filter((ft) => keep(ft.id) && (!choice.category || ft.category === choice.category))
+        .map((ft) => ({ id: ft.id, name: ft.name, description: ft.description, feat: ft.id }))
+    default:
+      return []
+  }
+}
+
+export function compute(char: Character, reg: Registry): Computed {
+  const features: ResolvedFeature[] = []
+  const choices: ResolvedChoice[] = []
+  const effects: SourcedEffect[] = []
+  const errors: string[] = []
+  const warnings: string[] = []
+
+  // ---------- 1. walk every feature source, resolving chosen options ----------
+  const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number) => {
+    if (!list || depth > 8) return
+    for (const choice of list) {
+      const key = `${prefix}/${choice.id}`
+      const options = optionsFor(choice, reg)
+      const selected = char.choices[key] ?? []
+      choices.push({ key, choice, options, selected, source, feature: featureName })
+      selected.forEach((id, i) => {
+        const opt = options.find((o) => o.id === id)
+        if (!opt) return
+        const optPrefix = `${key}/${i}`
+        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${featureName}: ${opt.name}` })
+        if (opt.feat) {
+          const ft = reg.feats[opt.feat]
+          if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1)
+          else errors.push(`Unknown feat "${opt.feat}"`)
+        }
+        walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1)
+      })
+    }
+  }
+  const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity) => {
+    if ((f.level ?? 0) > maxLevel) return
+    const key = `${prefix}/${f.id ?? slug(f.name)}`
+    if (!f.hidden) features.push({ key, feature: f, source })
+    for (const e of f.effects ?? []) effects.push({ effect: e, source: f.name })
+    walkChoices(f.choices, key, source, f.name, depth)
+  }
+
+  for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
+  const sp = char.speciesId ? reg.species[char.speciesId] : undefined
+  if (sp) for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
+  const bg = char.backgroundId ? reg.backgrounds[char.backgroundId] : undefined
+  if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name)
+  const cls = char.classId ? reg.classes[char.classId] : undefined
+  if (cls) {
+    for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level)
+    const sc = char.subclassId ? reg.subclasses[char.subclassId] : undefined
+    if (sc && sc.class === cls.id && char.level >= (cls.subclassLevel ?? 3)) {
+      for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, char.level)
+    }
+    for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: cls.name })
+  }
+  for (const f of char.customFeatures) walkFeature(f, 'custom', 'Custom')
+
+  let equippedArmor: ItemDef | undefined
+  let equippedShield: ItemDef | undefined
+  const equippedItems: ItemDef[] = []
+  for (const entry of char.inventory) {
+    if (!entry.equipped) continue
+    const it = itemOf(reg, entry)
+    if (!it) continue
+    equippedItems.push(it)
+    if (it.type === 'armor') equippedArmor = it
+    if (it.type === 'shield') equippedShield = it
+    for (const e of it.effects ?? []) effects.push({ effect: e, source: it.name })
+  }
+
+  // ---------- 2. lazy, memoised stat resolver ----------
+  const memo = new Map<string, number>()
+  const inProgress = new Set<string>()
+  const onErr = (src: string) => (m: string) => errors.push(`${src}: ${m}`)
+
+  const ev = (f: string | number | undefined, src: string, locals?: Record<string, number>): number =>
+    evaluate(f, locals ? (n) => (n in locals ? locals[n] : vars(n)) : vars, onErr(src))
+
+  const active = (e: Effect, src: string) => e.when === undefined || !!ev(e.when, `${src} (when)`)
+
+  const formula = (name: string) => {
+    let f: string | number | undefined = reg.rules.formulas[name]
+    for (const { effect, source } of effects) {
+      if (effect.override && name in effect.override && active(effect, source)) f = effect.override[name]
+    }
+    return f
+  }
+  const rule = (name: string, locals?: Record<string, number>) => ev(formula(name), `rule ${name}`, locals)
+
+  const bonus = (stat: string) => {
+    let t = 0
+    for (const { effect, source } of effects) {
+      if (effect.add && stat in effect.add && active(effect, source)) t += ev(effect.add[stat], source)
+    }
+    return t
+  }
+  const finalize = (stat: string, base: number) => {
+    let v = base + bonus(stat)
+    let set: number | undefined
+    for (const { effect, source } of effects) {
+      if (effect.set && stat in effect.set && active(effect, source)) {
+        const s = ev(effect.set[stat], source)
+        set = set === undefined ? s : Math.max(set, s)
+      }
+    }
+    if (set !== undefined) v = set
+    for (const { effect, source } of effects) {
+      if (effect.atLeast && stat in effect.atLeast && active(effect, source)) v = Math.max(v, ev(effect.atLeast[stat], source))
+    }
+    return v
+  }
+
+  // Proficiencies are collected once. The cache is created before filling it so that a
+  // `when` condition that reads a skill can't recurse forever.
+  let profCache: { p: Set<string>; x: Set<string> } | undefined
+  const profs = () => {
+    if (profCache) return profCache
+    profCache = { p: new Set<string>(), x: new Set<string>() }
+    for (const { effect, source } of effects) {
+      if (!effect.proficiency && !effect.expertise) continue
+      if (!active(effect, source)) continue
+      effect.proficiency?.forEach((s) => profCache!.p.add(s))
+      effect.expertise?.forEach((s) => { profCache!.x.add(s); profCache!.p.add(s) })
+    }
+    return profCache
+  }
+
+  const abilityIds = new Set(reg.rules.abilities.map((a) => a.id))
+  const skillAbility = Object.fromEntries(reg.rules.skills.map((s) => [s.id, s.ability]))
+
+  const unarmored = () => {
+    let best = rule('unarmoredAC')
+    for (const { effect, source } of effects) {
+      if (effect.unarmoredAC !== undefined && active(effect, source)) best = Math.max(best, ev(effect.unarmoredAC, source))
+    }
+    return best
+  }
+
+  const raw = (name: string): number | undefined => {
+    if (name === 'level') return char.level
+    if (name === 'hitDie') return cls?.hitDie ?? 0
+    if (name === 'prof') return finalize('prof', rule('proficiencyBonus'))
+    if (name === 'armored') return equippedArmor ? 1 : 0
+    if (name === 'shield') return equippedShield ? 1 : 0
+    if (name.startsWith('armor.') && equippedArmor) {
+      if (name === 'armor.base') return ev(equippedArmor.ac, equippedArmor.name)
+      if (name === `armor.${equippedArmor.armorType}`) return 1
+      return 0
+    }
+    if (name === 'armor.base') return 0
+    if (name === 'shield.base') return equippedShield ? ev(equippedShield.ac ?? 2, equippedShield.name) : 0
+    if (name === 'unarmored') return unarmored()
+    if (name === 'speed.base') return sp?.speed ?? 30
+    if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0
+    if (name.startsWith('subclass.')) return char.subclassId && name === `subclass.${char.subclassId}` ? 1 : 0
+    if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
+    if (name.startsWith('bonus.')) return bonus(name.slice(6))
+    if (name.startsWith('rule.')) return rule(name.slice(5))
+    if (name.startsWith('score.')) {
+      const id = name.slice(6)
+      return finalize(name, char.baseScores[id] ?? 10)
+    }
+    if (abilityIds.has(name)) return finalize(`mod.${name}`, rule('abilityModifier', { score: vars(`score.${name}`)! }))
+    if (name.startsWith('save.')) {
+      const id = name.slice(5)
+      return finalize(name, rule('savingThrow', {
+        mod: vars(id)!, proficient: profs().p.has(name) ? 1 : 0, expertise: profs().x.has(name) ? 1 : 0,
+      }))
+    }
+    if (name.startsWith('skill.')) {
+      const id = name.slice(6)
+      const ab = skillAbility[id]
+      if (!ab) return undefined
+      return finalize(name, rule('skill', {
+        mod: vars(ab)!, proficient: profs().p.has(name) ? 1 : 0, expertise: profs().x.has(name) ? 1 : 0,
+      }))
+    }
+    if (name === 'ac') return finalize('ac', rule('armorClass'))
+    if (name === 'hp') return finalize('hp', rule('hitPoints'))
+    if (name === 'initiative') return finalize('initiative', rule('initiative'))
+    if (name === 'speed') return finalize('speed', rule('speed'))
+    if (name.startsWith('passive.')) return finalize(name, rule('passive', { skill: vars(`skill.${name.slice(8)}`)! }))
+    if (name in reg.rules.formulas) return finalize(name, rule(name))
+    return undefined
+  }
+
+  const vars: Vars = (name) => {
+    if (memo.has(name)) return memo.get(name)
+    if (inProgress.has(name)) {
+      errors.push(`Circular reference while computing "${name}"`)
+      return 0
+    }
+    inProgress.add(name)
+    const v = raw(name)
+    inProgress.delete(name)
+    if (v !== undefined) memo.set(name, v)
+    return v
+  }
+  const stat = (n: string) => vars(n) ?? 0
+  /** Replace {formula} parts of a text with their values. */
+  const interp = (text: string) => text.replace(/\{([^}]+)\}/g, (_, f) => String(ev(f, text)))
+
+  // ---------- 3. attacks ----------
+  const attacks: ComputedAttack[] = []
+  const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
+  const { p } = profs()
+
+  const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean) => {
+    const abId = a.ability ?? 'str'
+    const mod = abilityIds.has(abId) ? stat(abId) : ev(abId, `${source}: ${a.name}`)
+    const proficient = profOverride ?? (a.proficient !== false)
+    const toHit = rule('attackBonus', { mod, proficient: proficient ? 1 : 0 }) + ev(a.toHit, a.name) + extra + bonus('attack')
+    const dmgB = (a.addAbilityToDamage === false ? 0 : rule('damageBonus', { mod })) + extra + bonus('damage')
+    return { toHit, dmgB, mod }
+  }
+
+  for (const it of equippedItems) {
+    if (it.type !== 'weapon' || !it.damage) continue
+    const props = it.properties ?? []
+    let ability = it.ranged ? 'dex' : 'str'
+    if (props.includes('finesse')) ability = stat('dex') > stat('str') ? 'dex' : 'str'
+    const proficient = p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
+    const extra = (it.bonus ?? 0) + bonus(`attack.${it.id}`)
+    const { toHit, dmgB } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
+    const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee'))
+    attacks.push({
+      name: it.name, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
+      damage: fmtDmg(it.damage, dmgB + dmgExtra),
+      altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) : undefined,
+      damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined, source: it.name,
+    })
+    if (!proficient) warnings.push(`Not proficient with ${it.name}`)
+  }
+  for (const { effect, source } of effects) {
+    if (!effect.attack || !active(effect, source)) continue
+    const a = effect.attack
+    const { toHit, dmgB } = attackFrom(a, source)
+    attacks.push({
+      name: a.name, toHit: a.damageOnly ? null : toHit, damage: a.damage ? fmtDmg(interp(a.damage), dmgB) : '—',
+      damageType: a.damageType, range: a.range, notes: a.notes && interp(a.notes), source,
+    })
+  }
+  if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
+    warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
+  }
+
+  // ---------- 4. resources & notes ----------
+  const resources: Computed['resources'] = []
+  const notes: Computed['notes'] = []
+  for (const { effect, source } of effects) {
+    if (!active(effect, source)) continue
+    if (effect.resource) resources.push({ ...effect.resource, max: ev(effect.resource.max, source), source })
+    if (effect.note) notes.push({ text: interp(effect.note), source })
+  }
+
+  // touch the common stats so errors surface
+  ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
+
+  return {
+    vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
+    attacks, resources, notes, warnings, interp, errors: [...new Set(errors)], equippedArmor, equippedShield,
+  }
+}

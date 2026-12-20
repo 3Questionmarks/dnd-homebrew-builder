@@ -1,0 +1,10 @@
+name: Path of the Berserker
+description: Rage as pure, untethered violence.
+features:
+  - level: 3
+    name: Frenzy
+    description: While raging, if you use Reckless Attack, deal extra damage equal to a number of d6s equal to your rage damage bonus on the first hit each turn.
+  - level: 6
+    name: Mindless Rage
+    description: Immune to charmed and frightened while raging.
+    effects: [{ note: "Immune to Charmed and Frightened while raging" }]

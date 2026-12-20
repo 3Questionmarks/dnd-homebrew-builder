@@ -1,0 +1,14 @@
+name: Human
+speed: 30
+size: Medium
+features:
+  - name: Resourceful
+    description: You gain Heroic Inspiration whenever you finish a long rest.
+  - name: Skillful
+    description: Gain proficiency in one skill of your choice.
+    choices:
+      - { id: skill, name: Skill, from: skills }
+  - name: Versatile
+    description: You gain an Origin feat of your choice.
+    choices:
+      - { id: feat, name: Origin feat, from: feats, category: origin }

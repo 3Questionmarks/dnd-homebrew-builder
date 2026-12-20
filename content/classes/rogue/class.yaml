@@ -1,0 +1,48 @@
+name: Rogue
+id: rogue
+description: A scoundrel who uses stealth and trickery.
+hitDie: 8
+savingThrows: [dex, int]
+subclassLevel: 3
+subclassLabel: Roguish Archetype
+features:
+  - level: 1
+    name: Proficiencies
+    effects:
+      - proficiency: [armor.light, weapon.simple, weapon.rapier, weapon.shortsword, weapon.hand_crossbow, weapon.longsword, weapon.scimitar, tool.thieves_tools]
+    choices:
+      - id: skills
+        name: Skill proficiencies
+        choose: 4
+        from: skills
+        filter: [acrobatics, athletics, deception, insight, intimidation, investigation, perception, persuasion, sleight_of_hand, stealth]
+  - level: 1
+    name: Expertise
+    description: Double your proficiency bonus for two of your skill proficiencies.
+    choices:
+      - { id: expertise, name: Expertise, choose: 2, from: skills, grant: expertise }
+  - level: 1
+    name: Sneak Attack
+    description: Once per turn, deal extra damage to a creature you hit with advantage (or with an ally adjacent), using a finesse or ranged weapon.
+    effects:
+      - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
+  - level: 1
+    name: Thieves' Cant
+  - level: 2
+    name: Cunning Action
+    description: Dash, Disengage, or Hide as a bonus action.
+  - level: 4
+    name: Ability Score Improvement
+    choices:
+      - id: asi
+        name: Improvement
+        options:
+          - name: Ability scores
+            choices:
+              - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
+          - name: Feat
+            choices:
+              - { id: feat, name: Feat, from: feats, category: general }
+  - level: 5
+    name: Uncanny Dodge
+    description: Reaction to halve the damage of an attack that hits you.

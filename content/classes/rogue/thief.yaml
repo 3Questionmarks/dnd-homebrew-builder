@@ -1,0 +1,8 @@
+name: Thief
+features:
+  - level: 3
+    name: Fast Hands
+    description: Use Cunning Action for Sleight of Hand, Use an Object, or thieves' tools.
+  - level: 3
+    name: Second-Story Work
+    description: Climb speed equal to your speed; jump further using Dex.

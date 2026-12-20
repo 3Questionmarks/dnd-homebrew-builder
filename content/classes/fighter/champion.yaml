@@ -1,0 +1,11 @@
+name: Champion
+description: Raw physical power honed to deadly perfection.
+features:
+  - level: 3
+    name: Improved Critical
+    description: Your weapon attacks score a critical hit on a roll of 19 or 20.
+    effects: [{ set: { critRange: 19 } }]
+  - level: 3
+    name: Remarkable Athlete
+    description: Advantage on initiative and Strength (Athletics) checks. Climb/jump further after a crit.
+    effects: [{ note: "Advantage on Initiative and Athletics checks" }]

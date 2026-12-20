@@ -1,0 +1,65 @@
+name: Barbarian
+id: barbarian
+description: A fierce warrior fuelled by primal rage.
+hitDie: 12
+savingThrows: [str, con]
+subclassLevel: 3
+subclassLabel: Primal Path
+features:
+  - level: 1
+    name: Proficiencies
+    effects:
+      - proficiency: [armor.light, armor.medium, armor.shield, weapon.simple, weapon.martial]
+    choices:
+      - id: skills
+        name: Skill proficiencies
+        choose: 2
+        from: skills
+        filter: [animal_handling, athletics, intimidation, nature, perception, survival]
+  - level: 1
+    name: Rage
+    description: Bonus action. Resistance to bludgeoning, piercing and slashing damage, bonus damage on Strength attacks, advantage on Strength checks and saves.
+    effects:
+      - resource: { name: Rage, max: "level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2", reset: long rest }
+      - note: "Rage damage bonus: +{level >= 16 ? 4 : level >= 9 ? 3 : 2}"
+  - level: 1
+    name: Unarmored Defense
+    description: While not wearing armor, your AC equals 10 + Dex + Con (a shield still works).
+    effects:
+      - unarmoredAC: "10 + dex + con"
+  - level: 1
+    name: Weapon Mastery
+    description: Use the mastery properties of 2 kinds of weapons.
+  - level: 2
+    name: Danger Sense
+    description: Advantage on Dexterity saves unless incapacitated.
+    effects: [{ note: "Advantage on Dexterity saving throws" }]
+  - level: 2
+    name: Reckless Attack
+    description: Advantage on Strength attacks this turn; attacks against you have advantage until your next turn.
+  - level: 3
+    name: Primal Knowledge
+    description: Gain one more barbarian skill proficiency.
+    choices:
+      - { id: skill, name: Skill, from: skills, filter: [animal_handling, athletics, intimidation, nature, perception, survival] }
+  - level: 4
+    name: Ability Score Improvement
+    choices:
+      - id: asi
+        name: Improvement
+        options:
+          - name: Ability scores
+            choices:
+              - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
+          - name: Feat
+            choices:
+              - { id: feat, name: Feat, from: feats, category: general }
+  - level: 5
+    name: Extra Attack
+    description: Attack twice when you take the Attack action.
+  - level: 5
+    name: Fast Movement
+    description: +10 ft speed while not wearing heavy armor.
+    effects:
+      - when: "!armor.heavy"
+        add: { speed: 10 }

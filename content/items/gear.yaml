@@ -1,0 +1,24 @@
+- { name: Backpack, type: gear, weight: 5, cost: 2 gp }
+- { name: Bedroll, type: gear, weight: 7, cost: 1 gp }
+- { name: Rope (50 ft), id: rope, type: gear, weight: 5, cost: 1 gp }
+- { name: Torch, type: gear, weight: 1, cost: 1 cp }
+- { name: Rations (1 day), id: rations, type: gear, weight: 2, cost: 5 sp }
+- { name: Waterskin, type: gear, weight: 5, cost: 2 sp }
+- { name: Tinderbox, type: gear, weight: 1, cost: 5 sp }
+- { name: Arrows (20), id: arrows, type: gear, weight: 1, cost: 1 gp }
+- { name: Bolts (20), id: bolts, type: gear, weight: 1.5, cost: 1 gp }
+- { name: Thieves' Tools, id: thieves_tools, type: tool, weight: 1, cost: 25 gp }
+- { name: Healer's Kit, id: healers_kit, type: gear, weight: 3, cost: 5 gp }
+- { name: Potion of Healing, type: consumable, description: "Regain 2d4 + 2 HP.", weight: 0.5, cost: 50 gp }
+- name: Ring of Protection
+  type: wondrous
+  tags: [magic]
+  description: +1 to AC and saving throws while worn.
+  effects:
+    - add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }
+- name: Belt of Hill Giant Strength
+  type: wondrous
+  tags: [magic]
+  description: Your Strength score is 21 while you wear this belt.
+  effects:
+    - atLeast: { score.str: 21 }

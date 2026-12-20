@@ -1,0 +1,15 @@
+name: Orc
+speed: 30
+size: Medium
+features:
+  - name: Adrenaline Rush
+    description: Dash as a bonus action and gain temporary HP equal to your proficiency bonus.
+    effects:
+      - resource: { name: Adrenaline Rush, max: prof, reset: short rest }
+  - name: Darkvision
+    description: 120 feet.
+    effects: [{ note: "Darkvision 120 ft" }]
+  - name: Relentless Endurance
+    description: When reduced to 0 HP but not killed, drop to 1 HP instead.
+    effects:
+      - resource: { name: Relentless Endurance, max: 1, reset: long rest }

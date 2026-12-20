@@ -1,0 +1,90 @@
+# Any other .yaml file in this folder is loaded as a Fighter subclass.
+name: Fighter
+id: fighter
+description: A master of martial combat, skilled with a variety of weapons and armor.
+hitDie: 10
+savingThrows: [str, con]
+subclassLevel: 3
+subclassLabel: Martial Archetype
+features:
+  - level: 1
+    name: Proficiencies
+    description: Light, medium, and heavy armor, shields, simple and martial weapons. Choose 2 skills.
+    effects:
+      - proficiency: [armor.light, armor.medium, armor.heavy, armor.shield, weapon.simple, weapon.martial]
+    choices:
+      - id: skills
+        name: Skill proficiencies
+        choose: 2
+        from: skills
+        filter: [acrobatics, animal_handling, athletics, history, insight, intimidation, perception, persuasion, survival]
+
+  - level: 1
+    name: Fighting Style
+    description: You adopt a particular style of fighting as your specialty.
+    choices:
+      - id: style
+        name: Fighting style
+        options:
+          - name: Archery
+            description: +2 bonus to attack rolls with ranged weapons.
+            effects: [{ add: { attack.ranged: 2 } }]
+          - name: Defense
+            description: +1 AC while wearing armor.
+            effects: [{ when: armored, add: { ac: 1 } }]
+          - name: Dueling
+            description: +2 damage with a one-handed melee weapon and no other weapon.
+            effects: [{ note: "Dueling: +2 damage when wielding a one-handed melee weapon and no other weapons" }]
+          - name: Great Weapon Fighting
+            description: Treat 1s and 2s on damage dice as 3s for two-handed weapons.
+            effects: [{ note: "Great Weapon Fighting: treat 1-2 on damage dice as 3 with two-handed/versatile weapons" }]
+          - name: Two-Weapon Fighting
+            description: Add your ability modifier to the damage of your off-hand attack.
+
+  - level: 1
+    name: Second Wind
+    description: As a bonus action, regain 1d10 + fighter level hit points.
+    effects:
+      - resource: { name: Second Wind, max: "level >= 10 ? 4 : level >= 4 ? 3 : 2", reset: short rest (1) / long rest }
+
+  - level: 1
+    name: Weapon Mastery
+    description: You can use the mastery properties of 3 kinds of weapons (more at higher levels).
+
+  - level: 2
+    name: Action Surge
+    description: Take one additional action on your turn.
+    effects:
+      - resource: { name: Action Surge, max: "level >= 17 ? 2 : 1", reset: short rest }
+
+  - level: 2
+    name: Tactical Mind
+    description: When you fail an ability check, expend a Second Wind use to add 1d10 to the roll.
+
+  - level: 4
+    name: Ability Score Improvement
+    description: Increase one ability by 2, or two abilities by 1 — or take a feat.
+    choices: &asi
+      - id: asi
+        name: Improvement
+        options:
+          - name: Ability scores
+            choices:
+              - { id: scores, name: "+1 to two scores (pick the same twice for +2)", from: abilities, choose: 2, allowDuplicates: true }
+          - name: Feat
+            choices:
+              - { id: feat, name: Feat, from: feats, category: general }
+
+  - level: 5
+    name: Extra Attack
+    description: You can attack twice when you take the Attack action.
+
+  - level: 5
+    name: Tactical Shift
+    description: When you use Second Wind, you can move up to half your speed without provoking opportunity attacks.
+
+  - level: 6
+    name: Ability Score Improvement
+    id: asi6
+    description: Increase one ability by 2, or two abilities by 1 — or take a feat.
+    choices: *asi

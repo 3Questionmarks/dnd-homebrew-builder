@@ -1,0 +1,15 @@
+# type: armor needs armorType (light | medium | heavy) and an ac formula.
+# type: shield adds its ac on top.
+- { name: Padded Armor, type: armor, armorType: light, ac: "11 + dex", weight: 8, cost: 5 gp }
+- { name: Leather Armor, type: armor, armorType: light, ac: "11 + dex", weight: 10, cost: 10 gp }
+- { name: Studded Leather, type: armor, armorType: light, ac: "12 + dex", weight: 13, cost: 45 gp }
+- { name: Hide Armor, type: armor, armorType: medium, ac: "12 + min(dex, 2)", weight: 12, cost: 10 gp }
+- { name: Chain Shirt, type: armor, armorType: medium, ac: "13 + min(dex, 2)", weight: 20, cost: 50 gp }
+- { name: Scale Mail, type: armor, armorType: medium, ac: "14 + min(dex, 2)", weight: 45, cost: 50 gp }
+- { name: Breastplate, type: armor, armorType: medium, ac: "14 + min(dex, 2)", weight: 20, cost: 400 gp }
+- { name: Half Plate, type: armor, armorType: medium, ac: "15 + min(dex, 2)", weight: 40, cost: 750 gp }
+- { name: Ring Mail, type: armor, armorType: heavy, ac: 14, weight: 40, cost: 30 gp }
+- { name: Chain Mail, type: armor, armorType: heavy, ac: 16, weight: 55, cost: 75 gp }
+- { name: Splint Armor, type: armor, armorType: heavy, ac: 17, weight: 60, cost: 200 gp }
+- { name: Plate Armor, type: armor, armorType: heavy, ac: 18, weight: 65, cost: 1500 gp }
+- { name: Shield, type: shield, ac: 2, weight: 6, cost: 10 gp }

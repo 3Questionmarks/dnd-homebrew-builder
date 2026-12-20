@@ -1,0 +1,17 @@
+name: Dwarf
+speed: 30
+size: Medium
+features:
+  - name: Darkvision
+    description: 120 feet.
+    effects: [{ note: "Darkvision 120 ft" }]
+  - name: Dwarven Resilience
+    description: Resistance to poison damage; advantage on saves against being poisoned.
+    effects: [{ note: "Resistant to poison; advantage on saves vs. Poisoned" }]
+  - name: Dwarven Toughness
+    description: Your hit point maximum increases by 1 per level.
+    effects: [{ add: { hp: level } }]
+  - name: Stonecunning
+    description: Bonus action tremorsense (60 ft) on stone, proficiency-bonus times per long rest.
+    effects:
+      - resource: { name: Stonecunning, max: prof, reset: long rest }

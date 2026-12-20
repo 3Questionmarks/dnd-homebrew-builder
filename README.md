@@ -1,0 +1,40 @@
+# Homebrew Character Builder
+
+A D&D 5e / 5.5e character builder where **all game content and core rules live in editable YAML files**.
+Classes, subclasses, species, backgrounds, feats, items, and even the formulas for AC, HP, proficiency
+bonus, skills and attacks are data, so homebrew can replace whole mechanics, not just add options.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173, reloads when you edit content files
+npm test         # rules-engine tests
+npm run build    # static site in dist/
+```
+
+Characters and browser homebrew are saved in your browser's localStorage. Use **Export** to back up a character as JSON.
+
+## Adding content
+
+Drop a file in `content/` and it's loaded automatically (on the next dev reload or build):
+
+| Path | Loaded as |
+|---|---|
+| `content/rules.yaml` | Core rules: abilities, skills, and every derived-stat formula |
+| `content/classes/<class>/class.yaml` | A class |
+| `content/classes/<class>/<anything>.yaml` | A subclass of that class |
+| `content/species/*.yaml` | Species |
+| `content/backgrounds/*.yaml` | Backgrounds |
+| `content/feats/*.yaml` | Feats |
+| `content/items/*.yaml` | Items (weapons, armor, gear, magic items) |
+
+A new class is just a new folder: `content/classes/blood_hunter/class.yaml`.
+A file can hold one entry or a YAML list of entries. See [content/README.md](content/README.md) for the full format.
+
+The **Homebrew** tab lets you paste YAML in the browser to try things without touching the repo, and shows any errors in your content files.
+
+## Deploying
+
+`.github/workflows/deploy.yml` builds, tests and publishes to GitHub Pages on every push to `main`
+once Pages is enabled (Settings → Pages → Source: GitHub Actions).

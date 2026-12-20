@@ -1,0 +1,70 @@
+# Core rules. Every derived number on the sheet comes from a formula here.
+# Change a formula to change the mechanic for every character, or override one
+# per-character from any feature with `effects: [{ override: { <name>: "<formula>" } }]`.
+#
+# Variables you can use in any formula:
+#   level, prof, hitDie, str/dex/con/int/wis/cha (modifiers), score.str (raw score),
+#   save.str, skill.perception, ac, hp, initiative, speed, armored, shield,
+#   armor.base, shield.base, unarmored, armor.light/medium/heavy (1 if wearing),
+#   class.<id> (class level), subclass.<id> (1 if chosen), has.<proficiency> (1/0),
+#   bonus.<stat> (sum of `add` effects), rule.<formula name>
+# Functions: floor ceil round min max abs. Operators: + - * / % == != < <= > >= && || ! ?:
+
+kind: rules
+maxLevel: 20
+
+abilities:
+  - { id: str, name: Strength, abbr: STR }
+  - { id: dex, name: Dexterity, abbr: DEX }
+  - { id: con, name: Constitution, abbr: CON }
+  - { id: int, name: Intelligence, abbr: INT }
+  - { id: wis, name: Wisdom, abbr: WIS }
+  - { id: cha, name: Charisma, abbr: CHA }
+
+skills:
+  - { id: acrobatics, name: Acrobatics, ability: dex }
+  - { id: animal_handling, name: Animal Handling, ability: wis }
+  - { id: arcana, name: Arcana, ability: int }
+  - { id: athletics, name: Athletics, ability: str }
+  - { id: deception, name: Deception, ability: cha }
+  - { id: history, name: History, ability: int }
+  - { id: insight, name: Insight, ability: wis }
+  - { id: intimidation, name: Intimidation, ability: cha }
+  - { id: investigation, name: Investigation, ability: int }
+  - { id: medicine, name: Medicine, ability: wis }
+  - { id: nature, name: Nature, ability: int }
+  - { id: perception, name: Perception, ability: wis }
+  - { id: performance, name: Performance, ability: cha }
+  - { id: persuasion, name: Persuasion, ability: cha }
+  - { id: religion, name: Religion, ability: int }
+  - { id: sleight_of_hand, name: Sleight of Hand, ability: dex }
+  - { id: stealth, name: Stealth, ability: dex }
+  - { id: survival, name: Survival, ability: wis }
+
+formulas:
+  # `score` is the ability score being converted
+  abilityModifier: "floor((score - 10) / 2)"
+  proficiencyBonus: "2 + floor((level - 1) / 4)"
+  # `mod`, `proficient`, `expertise` are provided for saves and skills
+  savingThrow: "mod + (proficient ? prof : 0)"
+  skill: "mod + (expertise ? 2 * prof : proficient ? prof : 0)"
+  # `skill` is the skill total for passive scores
+  passive: "10 + skill"
+  unarmoredAC: "10 + dex"
+  armorClass: "(armored ? armor.base : unarmored) + shield.base"
+  hitPoints: "hitDie + con + (level - 1) * (floor(hitDie / 2) + 1 + con)"
+  initiative: "dex"
+  speed: "speed.base"
+  # `mod` and `proficient` are provided for attacks
+  attackBonus: "mod + (proficient ? prof : 0)"
+  damageBonus: "mod"
+  carryingCapacity: "score.str * 15"
+  # natural d20 roll needed for a critical hit
+  critRange: 20
+
+# Every character gets these
+features:
+  - name: Unarmed Strike
+    hidden: true
+    effects:
+      - attack: { name: Unarmed Strike, ability: str, damage: "1", damageType: bludgeoning, notes: "Or grapple/shove" }

@@ -1,0 +1,60 @@
+- name: Alert
+  category: origin
+  description: Add your proficiency bonus to initiative; swap initiative with an ally.
+  features:
+    - name: Alert
+      effects: [{ add: { initiative: prof } }]
+
+- name: Savage Attacker
+  category: origin
+  description: Once per turn, roll weapon damage dice twice and use either roll.
+
+- name: Tough
+  category: origin
+  description: Your hit point maximum increases by 2 per level.
+  features:
+    - name: Tough
+      effects: [{ add: { hp: "2 * level" } }]
+
+- name: Skilled
+  category: origin
+  repeatable: true
+  description: Gain proficiency in any combination of three skills.
+  features:
+    - name: Skilled
+      choices:
+        - { id: skills, name: Skills, choose: 3, from: skills }
+
+- name: Great Weapon Master
+  category: general
+  description: +1 Str; on your turn, add proficiency bonus to damage with a heavy weapon once.
+  features:
+    - name: Great Weapon Master
+      effects:
+        - add: { score.str: 1 }
+        - note: "GWM: once per turn add {prof} to damage of a heavy weapon hit"
+
+- name: Defensive Duelist
+  category: general
+  description: +1 Dex; reaction to add proficiency bonus to AC when wielding a finesse weapon.
+  features:
+    - name: Defensive Duelist
+      effects:
+        - add: { score.dex: 1 }
+        - note: "Reaction: +{prof} AC against a melee attack while holding a finesse weapon"
+
+- name: Resilient
+  category: general
+  description: +1 to an ability and proficiency in its saving throw.
+  features:
+    - name: Resilient
+      choices:
+        - id: ability
+          name: Ability
+          options:
+            - { name: Strength, effects: [{ add: { score.str: 1 }, proficiency: [save.str] }] }
+            - { name: Dexterity, effects: [{ add: { score.dex: 1 }, proficiency: [save.dex] }] }
+            - { name: Constitution, effects: [{ add: { score.con: 1 }, proficiency: [save.con] }] }
+            - { name: Intelligence, effects: [{ add: { score.int: 1 }, proficiency: [save.int] }] }
+            - { name: Wisdom, effects: [{ add: { score.wis: 1 }, proficiency: [save.wis] }] }
+            - { name: Charisma, effects: [{ add: { score.cha: 1 }, proficiency: [save.cha] }] }

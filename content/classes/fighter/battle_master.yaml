@@ -1,0 +1,28 @@
+name: Battle Master
+description: Martial techniques fueled by superiority dice.
+features:
+  - level: 3
+    name: Combat Superiority
+    description: You learn three maneuvers fueled by d8 superiority dice.
+    effects:
+      - resource: { name: Superiority Dice (d8), max: 4, reset: short rest }
+    choices:
+      - id: maneuvers
+        name: Maneuvers
+        choose: 3
+        options:
+          - { name: Disarming Attack, description: "Add the die to damage; target makes a Str save or drops an item." }
+          - { name: Menacing Attack, description: "Add the die to damage; target makes a Wis save or is frightened." }
+          - { name: Parry, description: "Reduce melee damage taken by the die + Dex mod." }
+          - { name: Precision Attack, description: "Add the die to an attack roll." }
+          - { name: Riposte, description: "When a creature misses you in melee, attack it as a reaction." }
+          - { name: Trip Attack, description: "Add the die to damage; Large or smaller target makes a Str save or is knocked prone." }
+          - { name: Pushing Attack, description: "Add the die to damage; target is pushed up to 15 ft." }
+  - level: 3
+    name: Student of War
+    description: Gain proficiency with one artisan's tool and one fighter skill.
+    choices:
+      - id: skill
+        name: Skill
+        from: skills
+        filter: [acrobatics, animal_handling, athletics, history, insight, intimidation, perception, persuasion, survival]

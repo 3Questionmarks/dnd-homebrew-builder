@@ -1,0 +1,16 @@
+name: Elf
+speed: 30
+size: Medium
+features:
+  - name: Darkvision
+    description: 60 feet.
+    effects: [{ note: "Darkvision 60 ft" }]
+  - name: Fey Ancestry
+    description: Advantage on saves to avoid or end being charmed.
+    effects: [{ note: "Advantage on saves vs. Charmed" }]
+  - name: Keen Senses
+    description: Proficiency in Insight, Perception, or Survival.
+    choices:
+      - { id: skill, name: Skill, from: skills, filter: [insight, perception, survival] }
+  - name: Trance
+    description: You don't need to sleep; a long rest takes 4 hours.

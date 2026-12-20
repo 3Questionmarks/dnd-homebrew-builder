@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { buildRegistry } from '../src/engine/loader'
+import { compute } from '../src/engine/compute'
+import { evaluate } from '../src/engine/formula'
+import { newCharacter } from '../src/state'
+
+const reg = buildRegistry()
+const base = () => newCharacter(reg.rules.abilities.map((a) => a.id))
+
+describe('formula', () => {
+  it('handles precedence, functions, comparisons and ternaries', () => {
+    const v = (n: string) => ({ level: 5, dex: 3 } as Record<string, number>)[n]
+    expect(evaluate('2 + floor((level - 1) / 4)', v)).toBe(3)
+    expect(evaluate('14 + min(dex, 2)', v)).toBe(16)
+    expect(evaluate('level >= 5 ? 2 : 1', v)).toBe(2)
+    expect(evaluate('!armored && level > 1', v)).toBe(1)
+  })
+})
+
+describe('content', () => {
+  it('loads bundled content without errors', () => {
+    expect(reg.errors).toEqual([])
+    expect(reg.classes.fighter.name).toBe('Fighter')
+    expect(reg.subclasses.champion.class).toBe('fighter')
+    expect(Object.keys(reg.items).length).toBeGreaterThan(30)
+  })
+})
+
+describe('compute', () => {
+  it('builds a level 5 dwarf champion fighter', () => {
+    const c = base()
+    Object.assign(c, { level: 5, classId: 'fighter', subclassId: 'champion', speciesId: 'dwarf', backgroundId: 'soldier' })
+    c.baseScores = { str: 16, dex: 10, con: 14, int: 8, wis: 12, cha: 10 }
+    const bg = 'bg:soldier/ability_scores/asi'
+    c.choices = {
+      [bg]: ['2_1'],
+      [`${bg}/0/plus2`]: ['str'],
+      [`${bg}/0/plus1`]: ['con'],
+      'class:fighter/fighting_style/style': ['defense'],
+    }
+    c.inventory = [
+      { uid: 'a', itemId: 'chain_mail', qty: 1, equipped: true },
+      { uid: 'b', itemId: 'shield', qty: 1, equipped: true },
+      { uid: 'c', itemId: 'longsword', qty: 1, equipped: true },
+    ]
+    const r = compute(c, reg)
+    expect(r.errors).toEqual([])
+    expect(r.stat('score.str')).toBe(18)
+    expect(r.stat('prof')).toBe(3)
+    expect(r.stat('ac')).toBe(16 + 2 + 1)
+    expect(r.stat('hp')).toBe(10 + 2 + 4 * (6 + 2) + 5)
+    expect(r.stat('skill.athletics')).toBe(7)
+    expect(r.stat('save.con')).toBe(5)
+    expect(r.stat('critRange')).toBe(19)
+    const ls = r.attacks.find((a) => a.name === 'Longsword')!
+    expect(ls.toHit).toBe(7)
+    expect(ls.damage).toBe('1d8+4')
+    expect(ls.altDamage).toBe('1d10+4')
+    expect(r.resources.find((x) => x.name === 'Second Wind')!.max).toBe(3)
+  })
+
+  it('uses the best unarmored AC and conditional speed for a barbarian', () => {
+    const c = base()
+    Object.assign(c, { level: 5, classId: 'barbarian', speciesId: 'orc' })
+    c.baseScores = { str: 16, dex: 14, con: 16, int: 8, wis: 10, cha: 10 }
+    expect(compute(c, reg).stat('ac')).toBe(15)
+    expect(compute(c, reg).stat('speed')).toBe(40)
+    c.inventory = [{ uid: 's', itemId: 'shield', qty: 1, equipped: true }]
+    expect(compute(c, reg).stat('ac')).toBe(17)
+    c.inventory.push({ uid: 'p', itemId: 'plate_armor', qty: 1, equipped: true })
+    const r = compute(c, reg)
+    expect(r.stat('ac')).toBe(20)
+    expect(r.stat('speed')).toBe(30)
+  })
+
+  it('rogue expertise doubles proficiency and sneak attack scales', () => {
+    const c = base()
+    Object.assign(c, { level: 5, classId: 'rogue' })
+    c.baseScores.dex = 16
+    c.choices = {
+      'class:rogue/proficiencies/skills': ['stealth', 'perception', 'acrobatics', 'insight'],
+      'class:rogue/expertise/expertise': ['stealth', 'perception'],
+    }
+    const r = compute(c, reg)
+    expect(r.stat('skill.stealth')).toBe(3 + 6)
+    expect(r.stat('passive.perception')).toBe(10 + 0 + 6)
+    expect(r.attacks.find((a) => a.name === 'Sneak Attack')!.damage).toBe('3d6')
+  })
+
+  it('lets homebrew override a core rule and add a subclass', () => {
+    const r2 = buildRegistry([{ name: 'hb.yaml', text: `kind: rules
+formulas:
+  proficiencyBonus: "level"
+---
+kind: subclass
+class: fighter
+name: Rune Knight
+features: []` }])
+    expect(r2.errors).toEqual([])
+    expect(r2.subclasses.rune_knight.class).toBe('fighter')
+    const c = base()
+    c.level = 7
+    expect(compute(c, r2).stat('prof')).toBe(7)
+  })
+
+  it('applies feats picked through nested ASI choices', () => {
+    const c = base()
+    Object.assign(c, { level: 4, classId: 'fighter' })
+    c.choices = {
+      'class:fighter/ability_score_improvement/asi': ['feat'],
+      'class:fighter/ability_score_improvement/asi/0/feat': ['great_weapon_master'],
+    }
+    expect(compute(c, reg).stat('score.str')).toBe(11)
+    c.choices = {
+      'class:fighter/ability_score_improvement/asi': ['ability_scores'],
+      'class:fighter/ability_score_improvement/asi/0/scores': ['dex', 'dex'],
+    }
+    expect(compute(c, reg).stat('score.dex')).toBe(12)
+  })
+})

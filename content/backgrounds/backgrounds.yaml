@@ -1,0 +1,63 @@
+# One file can hold several entries as a YAML list.
+- name: Soldier
+  description: You trained for war.
+  features:
+    - name: Ability Scores
+      description: +2 to one and +1 to another of Str, Dex, Con — or +1 to all three.
+      choices: &bgasi
+        - id: asi
+          name: Ability score increase
+          options:
+            - name: "+2 / +1"
+              choices:
+                - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [str, dex, con] }
+                - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [str, dex, con] }
+            - name: "+1 / +1 / +1"
+              effects: [{ add: { score.str: 1, score.dex: 1, score.con: 1 } }]
+    - name: Skill Proficiencies
+      effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
+    - name: Origin Feat
+      choices:
+        - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
+
+- name: Criminal
+  description: You made a living outside the law.
+  features:
+    - name: Ability Scores
+      description: +2/+1 or +1/+1/+1 among Dex, Con, Int.
+      choices:
+        - id: asi
+          name: Ability score increase
+          options:
+            - name: "+2 / +1"
+              choices:
+                - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [dex, con, int] }
+                - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [dex, con, int] }
+            - name: "+1 / +1 / +1"
+              effects: [{ add: { score.dex: 1, score.con: 1, score.int: 1 } }]
+    - name: Skill Proficiencies
+      effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth, tool.thieves_tools] }]
+    - name: Origin Feat
+      choices:
+        - { id: feat, name: Feat, from: feats, filter: [alert] }
+
+- name: Acolyte
+  description: You devoted yourself to service in a temple.
+  features:
+    - name: Ability Scores
+      description: +2/+1 or +1/+1/+1 among Int, Wis, Cha.
+      choices:
+        - id: asi
+          name: Ability score increase
+          options:
+            - name: "+2 / +1"
+              choices:
+                - { id: plus2, name: "+2", from: abilities, amount: 2, filter: [int, wis, cha] }
+                - { id: plus1, name: "+1", from: abilities, amount: 1, filter: [int, wis, cha] }
+            - name: "+1 / +1 / +1"
+              effects: [{ add: { score.int: 1, score.wis: 1, score.cha: 1 } }]
+    - name: Skill Proficiencies
+      effects: [{ proficiency: [skill.insight, skill.religion] }]
+    - name: Origin Feat
+      choices:
+        - { id: feat, name: Feat, from: feats, filter: [tough] }

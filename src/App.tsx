@@ -1,0 +1,115 @@
+import { useMemo, useState } from 'react'
+import { buildRegistry } from './engine/loader'
+import { compute } from './engine/compute'
+import type { Character } from './engine/types'
+import { roll, type RollMode, type RollResult } from './engine/dice'
+import { download, newCharacter, useStored, type LocalFile } from './state'
+import { BuildTab } from './ui/BuildTab'
+import { SheetTab } from './ui/SheetTab'
+import { EquipmentTab } from './ui/EquipmentTab'
+import { HomebrewTab } from './ui/HomebrewTab'
+import { DiceLog } from './ui/DiceLog'
+
+type Tab = 'sheet' | 'build' | 'equipment' | 'homebrew'
+
+export interface Roller {
+  mode: RollMode
+  roll: (expr: string, label: string) => void
+}
+
+export default function App() {
+  const [homebrew, setHomebrew] = useStored<LocalFile[]>('homebrew', [])
+  const reg = useMemo(() => buildRegistry(homebrew), [homebrew])
+  const abilityIds = reg.rules.abilities.map((a) => a.id)
+
+  const [chars, setChars] = useStored<Character[]>('chars', [])
+  const [activeId, setActiveId] = useStored<string | null>('active', null)
+  const [tab, setTab] = useState<Tab>('build')
+  const [mode, setMode] = useState<RollMode>('normal')
+  const [rolls, setRolls] = useState<RollResult[]>([])
+
+  const char = chars.find((c) => c.id === activeId) ?? chars[0]
+  const update = (fn: (c: Character) => Character) =>
+    setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
+
+  const comp = useMemo(() => (char ? compute(char, reg) : null), [char, reg])
+
+  const roller: Roller = {
+    mode,
+    roll: (expr, label) => setRolls((r) => [roll(expr, label), ...r].slice(0, 50)),
+  }
+
+  const create = () => {
+    const c = newCharacter(abilityIds)
+    setChars((cs) => [...cs, c])
+    setActiveId(c.id)
+    setTab('build')
+  }
+  const remove = () => {
+    if (!char || !confirm(`Delete ${char.name}? This cannot be undone.`)) return
+    setChars((cs) => cs.filter((c) => c.id !== char.id))
+    setActiveId(null)
+  }
+  const importChar = async (file: File) => {
+    try {
+      const c = JSON.parse(await file.text()) as Character
+      c.id = Math.random().toString(36).slice(2, 10)
+      setChars((cs) => [...cs, c])
+      setActiveId(c.id)
+    } catch (e) {
+      alert(`Could not import: ${(e as Error).message}`)
+    }
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <strong className="brand">Homebrew Builder</strong>
+        <select value={char?.id ?? ''} onChange={(e) => setActiveId(e.target.value)}>
+          {chars.length === 0 && <option value="">No characters</option>}
+          {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <button onClick={create}>+ New</button>
+        {char && <button onClick={() => download(`${char.name}.json`, JSON.stringify(char, null, 2))}>Export</button>}
+        <label className="button">Import<input type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importChar(e.target.files[0])} /></label>
+        {char && <button className="danger" onClick={remove}>Delete</button>}
+        <span className="spacer" />
+        <div className="seg" title="Applies to every d20 roll">
+          {(['disadvantage', 'normal', 'advantage'] as RollMode[]).map((m) => (
+            <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+              {m === 'normal' ? 'Normal' : m === 'advantage' ? 'Adv' : 'Dis'}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <nav className="tabs">
+        {(['build', 'sheet', 'equipment', 'homebrew'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            {t[0].toUpperCase() + t.slice(1)}
+            {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <main>
+        {tab === 'homebrew' ? (
+          <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />
+        ) : !char || !comp ? (
+          <div className="empty">
+            <p>No character yet.</p>
+            <button onClick={create}>Create a character</button>
+          </div>
+        ) : tab === 'build' ? (
+          <BuildTab char={char} update={update} reg={reg} comp={comp} />
+        ) : tab === 'sheet' ? (
+          <SheetTab char={char} update={update} reg={reg} comp={comp} roller={roller} />
+        ) : (
+          <EquipmentTab char={char} update={update} reg={reg} comp={comp} />
+        )}
+      </main>
+
+      <DiceLog rolls={rolls} clear={() => setRolls([])} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+    </div>
+  )
+}
