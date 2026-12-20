@@ -48,22 +48,40 @@ export function LevelControl({ char, update, reg }: {
   })
   return (
     <div className="level-control">
-      <div className={`lock-group ${locked ? 'locked' : ''}`}>
-      <div className="level-stepper">
+      <div className="level-display">
         <span className="muted small">Level</span>
-        <div className="row tight">
-          <button onClick={() => setLevel(char.level - 1)} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
-          <span className="level-num">{char.level}</span>
-          <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={locked || char.level >= reg.rules.maxLevel}>Level up +</button>
-        </div>
+        <span className="level-num big">{char.level}</span>
       </div>
-      {xpMode && (
-        <XpBar xp={st.xp} reg={reg} disabled={locked} onChange={(xp) => update((c) => ({
-          ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
-        }))} />
-      )}
+      {xpMode && <XpBar xp={st.xp} reg={reg} compact />}
+      <div className={`lock-group ${locked ? 'locked' : ''}`}>
+        {xpMode ? (
+          <AddXp disabled={locked} onAdd={(n) => update((c) => {
+            const xp = Math.max(0, settingsOf(c, reg).xp + n)
+            return { ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg) }
+          })} />
+        ) : (
+          <>
+            <button onClick={() => setLevel(char.level - 1)} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
+            <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={locked || char.level >= reg.rules.maxLevel}>Level up +</button>
+          </>
+        )}
       </div>
-      <HoldLock locked={locked} setLocked={setLocked} what="level" />
+      <HoldLock locked={locked} setLocked={setLocked} what={xpMode ? 'XP' : 'level'} />
     </div>
+  )
+}
+
+function AddXp({ onAdd, disabled }: { onAdd: (n: number) => void; disabled?: boolean }) {
+  const [add, setAdd] = useState('')
+  return (
+    <form className="row tight" style={{ marginTop: 0 }} onSubmit={(e) => {
+      e.preventDefault()
+      const n = parseInt(add, 10)
+      if (n && !disabled) onAdd(n)
+      setAdd('')
+    }}>
+      <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="+ XP" inputMode="numeric" disabled={disabled} style={{ width: '6rem' }} />
+      <button type="submit" disabled={disabled}>Add XP</button>
+    </form>
   )
 }

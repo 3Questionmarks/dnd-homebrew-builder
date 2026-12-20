@@ -317,3 +317,18 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .sub-option { padding: .4rem .6rem; border-left: 3px solid var(--line); }
 .roll-log { font-style: italic; }
 .hit-die { color: var(--accent2); }
+.hp-table { margin-top: .6rem; max-width: 900px; }
+.hp-table th.num, .hp-table td.num { text-align: right; white-space: nowrap; }
+.hp-table td { vertical-align: middle; }
+.hp-table tbody tr:nth-child(even) { background: #1b1d22; }
+.hp-table tr.pending td { color: var(--muted); }
+.hp-table .hp-action { display: flex; gap: .6rem; align-items: center; min-height: 2.2rem; border-top: none; }
+.hp-table td.hp-action { border-top: 1px solid var(--line); }
+.hp-table .hp-action input { width: 5rem; }
+.hp-table .adjust-row input[type=number] { width: 5rem; text-align: right; }
+.hp-table .adjust-row input.note { width: 100%; }
+.hp-table tfoot td { border-top: 2px solid var(--line); padding-top: .6rem; }
+.hp-max { font-size: 1.5rem; }
+.level-display { display: flex; flex-direction: column; align-items: center; }
+.level-num.big { font-size: 1.8rem; line-height: 1; }
+.level-control .xp { flex: 1; max-width: 360px; }

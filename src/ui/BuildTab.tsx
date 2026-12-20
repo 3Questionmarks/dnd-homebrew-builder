@@ -323,66 +323,91 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
 
   return (
     <section className="card hp-card">
-      <div className="row between">
-        <h2>Hit points</h2>
-        <div className="hp-total"><span className="muted small">Max HP</span><strong>{comp.stat('hp')}</strong></div>
-      </div>
-      <p className="muted small"><strong className="hit-die">Hit die: d{die}</strong> · {modeText} Change this in Settings.</p>
+      <h2>Hit points</h2>
+      <p className="muted small"><strong className="hit-die">Hit die: d{die}</strong> · {modeText}</p>
 
-      <div className="hp-rolls">
-        <div className="hp-roll"><span className="lv">Level 1</span><span className="hp-val">{die}</span><span className="muted small">maximum</span></div>
-        {Array.from({ length: char.level - 1 }, (_, i) => {
-          const raw = st.hpRolls[i]
-          const used = hpForLevel(st, die, i)
-          return (
-            <div key={i} className="hp-roll">
-              <span className="lv">Level {i + 2}</span>
-              {st.hpMode === 'manual' ? (
-                <input type="number" min={1} max={die} placeholder={String(avg)} value={raw ?? ''}
-                  onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(die, +e.target.value)))} />
-              ) : <span className="hp-val">{rolledMode && raw == null ? '—' : used}</span>}
-              {rolledMode && <button onClick={() => rollAt(i)}>{raw == null ? 'Roll' : 'Re-roll'}</button>}
-              <span className="muted small roll-log">
-                {rolledMode && raw == null && `not rolled yet (counts as ${avg})`}
-                {rolledMode && raw != null && explain(i)}
-                {st.hpMode === 'manual' && raw == null && `blank counts as ${avg}`}
-              </span>
-            </div>
-          )
-        })}
-        {rolledMode && missing.length > 1 && (
-          <button className="mt" onClick={() => {
-            const rolls = [...st.hpRolls]
-            const logs = [...st.hpRollLog]
-            for (const i of missing) { const r = rollHitDieLog(st, die); rolls[i] = r.value; logs[i] = r.rolls }
-            setS({ hpRolls: rolls, hpRollLog: logs })
-          }}>Roll all {missing.length} missing levels</button>
-        )}
-        <p className="muted small">Your Constitution modifier ({signed(con)}) is added at every level.</p>
-      </div>
-
-      <h3>Bonuses and penalties</h3>
-      {adjust.map((a, i) => (
-        <div key={i} className="row tight hp-adjust">
-          <input type="number" value={a.amount} onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, amount: +e.target.value } : x))} />
-          <input className="grow" placeholder="Source (optional), e.g. Blessing of Health" value={a.note}
-            onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} />
-          <button className="danger" onClick={() => setAdjust(adjust.filter((_, j) => j !== i))}>✕</button>
-        </div>
-      ))}
-      {st.hpBonus !== 0 && (
-        <div className="row tight hp-adjust">
-          <input type="number" value={st.hpBonus} onChange={(e) => setS({ hpBonus: +e.target.value })} />
-          <span className="muted small">Older bonus</span>
-        </div>
-      )}
-      <div className="row">
-        <button onClick={() => setAdjust([...adjust, { amount: 0, note: '' }])}>+ Add bonus or penalty</button>
-        <label className="inline">Override max HP
-          <input type="number" placeholder="Not set" value={st.hpOverride ?? ''} style={{ width: '6rem' }}
-            onChange={(e) => setS({ hpOverride: e.target.value === '' ? null : +e.target.value })} />
-        </label>
-      </div>
+      <table className="hp-table">
+        <thead>
+          <tr><th>Level</th><th>{rolledMode ? 'Roll' : st.hpMode === 'manual' ? 'Entered' : 'Hit die'}</th><th className="num">Hit die</th><th className="num">Con</th><th className="num">Gained</th><th className="num">Running total</th></tr>
+        </thead>
+        <tbody>
+          {(() => {
+            let running = 0
+            return Array.from({ length: char.level }, (_, lv) => {
+              const i = lv - 1
+              const value = lv === 0 ? die : hpForLevel(st, die, i)
+              const raw = lv === 0 ? die : st.hpRolls[i]
+              const pending = lv > 0 && rolledMode && raw == null
+              running += value + con
+              return (
+                <tr key={lv} className={pending ? 'pending' : ''}>
+                  <td><span className="lv">Level {lv + 1}</span></td>
+                  <td className="hp-action">
+                    {lv === 0 ? <span className="muted small">maximum</span>
+                      : st.hpMode === 'manual' ? (
+                        <input type="number" min={1} max={die} placeholder={String(avg)} value={raw ?? ''}
+                          onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(die, +e.target.value)))} />
+                      ) : rolledMode ? (
+                        <>
+                          <button onClick={() => rollAt(i)}>{raw == null ? 'Roll' : 'Re-roll'}</button>
+                          <span className="muted small roll-log">{raw == null ? `not rolled (counts as ${avg})` : explain(i)}</span>
+                        </>
+                      ) : <span className="muted small">{st.hpFixed.type === 'max' ? 'maximum' : st.hpFixed.type === 'number' ? 'set number' : 'average'}</span>}
+                  </td>
+                  <td className="num">{value}</td>
+                  <td className="num">{signed(con)}</td>
+                  <td className="num"><strong>{value + con}</strong></td>
+                  <td className="num muted">{running}</td>
+                </tr>
+              )
+            })
+          })()}
+          {adjust.map((a, i) => (
+            <tr key={`adj${i}`} className="adjust-row">
+              <td><span className="tag">Bonus</span></td>
+              <td colSpan={3}>
+                <input className="note" placeholder="Source (optional), e.g. Blessing of Health" value={a.note}
+                  onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} />
+              </td>
+              <td className="num">
+                <input type="number" value={a.amount} onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, amount: +e.target.value } : x))} />
+              </td>
+              <td className="num"><button className="danger" onClick={() => setAdjust(adjust.filter((_, j) => j !== i))}>✕</button></td>
+            </tr>
+          ))}
+          {st.hpBonus !== 0 && (
+            <tr className="adjust-row">
+              <td><span className="tag">Bonus</span></td>
+              <td colSpan={3} className="muted small">Older bonus</td>
+              <td className="num"><input type="number" value={st.hpBonus} onChange={(e) => setS({ hpBonus: +e.target.value })} /></td>
+              <td />
+            </tr>
+          )}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={4}>
+              <div className="row tight">
+                <button onClick={() => setAdjust([...adjust, { amount: 0, note: '' }])}>+ Add bonus or penalty</button>
+                {rolledMode && missing.length > 1 && (
+                  <button onClick={() => {
+                    const rolls = [...st.hpRolls]
+                    const logs = [...st.hpRollLog]
+                    for (const i of missing) { const r = rollHitDieLog(st, die); rolls[i] = r.value; logs[i] = r.rolls }
+                    setS({ hpRolls: rolls, hpRollLog: logs })
+                  }}>Roll all {missing.length} missing</button>
+                )}
+                <label className="inline">Override max HP
+                  <input type="number" placeholder="Not set" value={st.hpOverride ?? ''} style={{ width: '6rem' }}
+                    onChange={(e) => setS({ hpOverride: e.target.value === '' ? null : +e.target.value })} />
+                </label>
+              </div>
+            </td>
+            <td className="num" colSpan={2}><span className="muted small">Max HP </span><strong className="hp-max">{comp.stat('hp')}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+      <p className="muted small">Max HP also includes bonuses from features such as Dwarven Toughness or the Tough feat.</p>
     </section>
   )
 }
@@ -406,7 +431,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
 
   return (
     <section className="card">
-      <h2>Ability scores <span className="muted small method">{label} · change in Settings</span></h2>
+      <h2>Ability scores <span className="muted small method">{label}</span></h2>
       {method === 'pointbuy' && (
         <p className={spent > pb.budget ? 'err' : 'muted'}>Points spent: {spent} / {pb.budget} · scores start at {pb.start}, up to {pb.max}</p>
       )}
