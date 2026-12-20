@@ -93,6 +93,8 @@ export interface Feature {
   hidden?: boolean
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
+  /** Page in the source book (the book comes from the class/species/etc.). */
+  page?: number | string
 }
 
 export interface ClassDef {
@@ -109,6 +111,8 @@ export interface ClassDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface SubclassDef {
@@ -122,6 +126,8 @@ export interface SubclassDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface SpeciesDef {
@@ -135,6 +141,8 @@ export interface SpeciesDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface BackgroundDef {
@@ -146,6 +154,8 @@ export interface BackgroundDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface FeatDef {
@@ -159,6 +169,8 @@ export interface FeatDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface ItemDef {
@@ -192,6 +204,8 @@ export interface ItemDef {
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
+  /** Page in the source book. */
+  page?: number | string
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string }
@@ -209,7 +223,22 @@ export interface RuleOption {
   default?: boolean | string
 }
 
+export interface BookDef { name: string; abbr?: string }
+
+export interface GlossaryEntry {
+  id: string
+  name: string
+  /** action | condition | rule | ... ; tag it in text as [action]Dash[/action] */
+  category: string
+  aliases?: string[]
+  description: string
+  book?: string
+  page?: number | string
+}
+
 export interface RulesDef {
+  /** Known source books, with the short name shown next to features. */
+  books?: BookDef[]
   /** XP needed to reach each level, starting with level 1 (0). */
   xpTable?: number[]
   options?: RuleOption[]
@@ -230,6 +259,7 @@ export interface Registry {
   backgrounds: Record<string, BackgroundDef>
   feats: Record<string, FeatDef>
   items: Record<string, ItemDef>
+  glossary: Record<string, GlossaryEntry>
   errors: { file: string; message: string }[]
   files: { file: string; kind: string; ids: string[]; origin: 'bundled' | 'local' }[]
 }

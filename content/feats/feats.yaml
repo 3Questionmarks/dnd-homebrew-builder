@@ -1,3 +1,4 @@
+- defaults: { book: "Player's Handbook (2024)" }
 - name: Alert
   category: origin
   description: Add your proficiency bonus to initiative; swap initiative with an ally.
@@ -36,7 +37,7 @@
 
 - name: Defensive Duelist
   category: general
-  description: +1 Dex; reaction to add proficiency bonus to AC when wielding a finesse weapon.
+  description: +1 Dex; [a]reaction[/a] to add proficiency bonus to AC when wielding a finesse weapon.
   features:
     - name: Defensive Duelist
       effects:

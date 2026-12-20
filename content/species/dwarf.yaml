@@ -1,3 +1,4 @@
+book: "Player's Handbook (2024)"
 name: Dwarf
 description: Dwarves were raised from the earth by a god of the forge. Hardy and long-lived, they carry the strength of stone.
 speed: 30
@@ -7,12 +8,12 @@ features:
     description: 120 feet.
     effects: [{ note: "Darkvision 120 ft" }]
   - name: Dwarven Resilience
-    description: Resistance to poison damage; advantage on saves against being poisoned.
+    description: "[r]Resistance[/r] to poison damage; [r]advantage[/r] on saves against being poisoned."
     effects: [{ note: "Resistant to poison; advantage on saves vs. Poisoned" }]
   - name: Dwarven Toughness
     description: Your hit point maximum increases by 1 per level.
     effects: [{ add: { hp: level } }]
   - name: Stonecunning
-    description: Bonus action tremorsense (60 ft) on stone, proficiency-bonus times per long rest.
+    description: "[a]Bonus action[/a] [r]tremorsense[/r] (60 ft) on stone, proficiency-bonus times per [r]long rest[/r]."
     effects:
       - resource: { name: Stonecunning, max: prof, reset: long rest }

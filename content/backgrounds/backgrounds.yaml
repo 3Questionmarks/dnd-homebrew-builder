@@ -1,4 +1,5 @@
 # One file can hold several entries as a YAML list.
+- defaults: { book: "Player's Handbook (2024)" }
 - name: Soldier
   description: You trained for war.
   features:

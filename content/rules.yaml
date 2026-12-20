@@ -13,6 +13,12 @@
 kind: rules
 maxLevel: 20
 
+# Source books. `abbr` is the short name shown next to features. Put content in a book with
+# `book: <name>` on an entry, or `- defaults: { book: <name> }` at the top of a file.
+books:
+  - { name: "Player's Handbook (2024)", abbr: PHB }
+  - { name: Homebrew, abbr: HB }
+
 # XP needed for each level (index 0 = level 1). Used when a character's advancement is set to XP.
 xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000]
 

@@ -9,13 +9,13 @@ const bundled = import.meta.glob('/content/**/*.{yaml,yml,json}', {
 
 export interface LocalFile { name: string; text: string }
 
-type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'item'
+type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'item' | 'glossary'
 const FOLDER_KIND: Record<string, Kind> = {
-  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', items: 'item',
+  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', items: 'item', glossary: 'glossary',
 }
 const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds',
-  feat: 'feats', item: 'items',
+  feat: 'feats', item: 'items', glossary: 'glossary',
 }
 
 /** Work out what a file is from its path, e.g. /content/classes/fighter/champion.yaml -> subclass of fighter. */
@@ -23,6 +23,7 @@ function inferFromPath(path: string): { kind?: Kind; parentClass?: string } {
   const parts = path.replace(/^\/content\//, '').split('/')
   const base = parts[parts.length - 1].replace(/\.(ya?ml|json)$/, '')
   if (parts.length === 1 && base === 'rules') return { kind: 'rules' }
+  if (parts.length === 1 && base === 'glossary') return { kind: 'glossary' }
   if (parts[0] === 'classes' && parts.length === 3) {
     // classes/<class>/class.yaml is the class; anything else in that folder is a subclass
     return base === 'class' ? { kind: 'class' } : { kind: 'subclass', parentClass: parts[1] }
@@ -53,7 +54,7 @@ function slug(s: string) {
 export function buildRegistry(local: LocalFile[] = []): Registry {
   const reg: Registry = {
     rules: { abilities: [], skills: [], maxLevel: 20, formulas: {} },
-    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {},
+    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, glossary: {},
     errors: [], files: [],
   }
 
@@ -77,12 +78,18 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
     const inferred = src.origin === 'bundled' ? inferFromPath(src.file) : {}
     const ids: string[] = []
     let fileKind = inferred.kind ?? '?'
+    // an entry like `defaults: { book: ..., page: ... }` applies to the entries after it in the same file
+    let defaults: Record<string, unknown> = {}
     for (const raw of docs) {
       if (typeof raw !== 'object' || raw === null) {
         reg.errors.push({ file: src.file, message: 'Each entry must be an object' })
         continue
       }
-      const d = raw as Record<string, unknown>
+      if ('defaults' in raw && Object.keys(raw).length === 1) {
+        defaults = { ...defaults, ...((raw as { defaults: Record<string, unknown> }).defaults ?? {}) }
+        continue
+      }
+      const d = { ...defaults, ...(raw as Record<string, unknown>) }
       const kind = (d.kind as Kind | undefined) ?? inferred.kind
       fileKind = kind ?? fileKind
       if (!kind) {
@@ -111,7 +118,11 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
       if (kind === 'class' && typeof d.hitDie !== 'number') {
         reg.errors.push({ file: src.file, message: `Class "${d.name}" needs a numeric hitDie` })
       }
-      if (kind !== 'item' && !Array.isArray(d.features)) d.features = []
+      if (kind === 'glossary') {
+        d.category = (d.category as string) ?? 'rule'
+        d.id = `${d.category}:${slug(String(d.name))}`
+      }
+      if (kind !== 'item' && kind !== 'glossary' && !Array.isArray(d.features)) d.features = []
       if (kind === 'item' && !d.type) d.type = 'gear'
       const coll = reg[COLLECTION[kind]] as Record<string, unknown>
       // later files win: browser homebrew can replace bundled content with the same id
@@ -136,6 +147,7 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features
   if (from.xpTable) into.xpTable = from.xpTable
+  if (from.books) into.books = [...(into.books ?? []).filter((b) => !from.books!.some((x) => x.name === b.name)), ...from.books]
   if (from.options) {
     const byId = new Map((into.options ?? []).map((o) => [o.id, o]))
     for (const o of from.options) byId.set(o.id, o)

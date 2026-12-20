@@ -301,7 +301,9 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const stat = (n: string) => vars(n) ?? 0
   /** Replace {formula} parts of a text with their values. */
-  const interp = (text: string) => text.replace(/\{([^}]+)\}/g, (_, f) => String(ev(f, text)))
+  const interp = (text: string) => text
+    .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
+    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text)))
 
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []

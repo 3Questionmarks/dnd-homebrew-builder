@@ -1,9 +1,10 @@
+book: "Player's Handbook (2024)"
 name: Battle Master
 description: Martial techniques fueled by superiority dice.
 features:
   - level: 3
     name: Combat Superiority
-    description: You learn three maneuvers. Each maneuver is fuelled by a superiority die (a d8); you have four, and regain all of them on a short or long rest. Saving throws against your maneuvers use DC 8 + your proficiency bonus + your Str or Dex modifier.
+    description: You learn three maneuvers. Each maneuver is fuelled by a superiority die (a d8); you have four, and regain all of them on a short or [r]long rest[/r]. Saving throws against your maneuvers use DC {8 + prof + max(str, dex)|8 + your proficiency bonus + your Str or Dex modifier}.
     effects:
       - resource: { name: Superiority Dice (d8), max: 4, reset: short rest }
     choices:
@@ -11,13 +12,13 @@ features:
         name: Maneuvers
         choose: 3
         options:
-          - { name: Disarming Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Strength saving throw or drop one object of your choice that it's holding; the object lands at its feet." }
-          - { name: Menacing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Wisdom saving throw or be Frightened of you until the end of your next turn." }
-          - { name: Parry, description: "When another creature damages you with a melee attack, use your reaction and a superiority die to reduce the damage by the roll + your Strength or Dexterity modifier." }
+          - { name: Disarming Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Strength [r=saving_throw]saving throw[/r] or drop one object of your choice that it's holding; the object lands at its feet." }
+          - { name: Menacing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. The target must succeed on a Wisdom [r=saving_throw]saving throw[/r] or be [c]Frightened[/c] of you until the end of your next turn." }
+          - { name: Parry, description: "When another creature damages you with a melee attack, use your [a]reaction[/a] and a superiority die to reduce the damage by the roll + your Strength or Dexterity modifier." }
           - { name: Precision Attack, description: "When you miss with an attack roll, expend a superiority die, roll it, and add it to the attack roll, possibly turning the miss into a hit." }
-          - { name: Riposte, description: "When a creature misses you with a melee attack, use your reaction and a superiority die to make a melee attack against it. On a hit, add the die to the damage." }
-          - { name: Trip Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength saving throw or have the Prone condition." }
-          - { name: Pushing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength saving throw or be pushed up to 15 feet straight away from you." }
+          - { name: Riposte, description: "When a creature misses you with a melee attack, use your [a]reaction[/a] and a superiority die to make a melee attack against it. On a hit, add the die to the damage." }
+          - { name: Trip Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength [r=saving_throw]saving throw[/r] or have the [c]Prone[/c] condition." }
+          - { name: Pushing Attack, description: "When you hit a creature with an attack roll, expend a superiority die and add it to the damage. If the target is Large or smaller, it must succeed on a Strength [r=saving_throw]saving throw[/r] or be pushed up to 15 feet straight away from you." }
   - level: 3
     name: Student of War
     description: You gain proficiency with one type of artisan's tools and one skill of your choice from the fighter skill list.

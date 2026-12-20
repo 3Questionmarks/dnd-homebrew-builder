@@ -1,11 +1,12 @@
+book: "Player's Handbook (2024)"
 name: Champion
 description: Raw physical power honed to deadly perfection.
 features:
   - level: 3
     name: Improved Critical
-    description: Your attack rolls with weapons and unarmed strikes score a critical hit on a roll of 19 or 20 on the d20.
+    description: Your attack rolls with weapons and unarmed strikes score a [r]critical hit[/r] on a roll of 19 or 20 on the d20.
     effects: [{ set: { critRange: 19 } }]
   - level: 3
     name: Remarkable Athlete
-    description: You have advantage on Initiative rolls and Strength (Athletics) checks. When you score a critical hit, you can move up to half your speed without provoking opportunity attacks.
+    description: You have [r]advantage[/r] on Initiative rolls and Strength (Athletics) checks. When you score a [r]critical hit[/r], you can move up to half your speed without provoking [r]opportunity attacks[/r].
     effects: [{ note: "Advantage on Initiative and Athletics checks" }]

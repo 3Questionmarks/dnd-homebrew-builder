@@ -145,7 +145,20 @@ describe('settings', () => {
     expect(levelForXp(2700, reg)).toBe(4)
     expect(levelForXp(999999, reg)).toBe(20)
     const c = base()
-    c.settings = { disabledBooks: ['Core Rules'] }
+    c.settings = { disabledBooks: ["Player's Handbook (2024)"] }
     expect(Object.keys(viewFor(reg, settingsOf(c, reg)).classes)).toEqual([])
+  })
+})
+
+describe('glossary and file defaults', () => {
+  it('loads glossary entries and applies file defaults', () => {
+    expect(reg.glossary['action:dash'].name).toBe('Dash')
+    expect(reg.glossary['condition:prone'].book).toBe("Player's Handbook (2024)")
+    expect(reg.items.longsword.book).toBe("Player's Handbook (2024)")
+  })
+  it('interp strips keyword tags and formula labels', () => {
+    const c = base()
+    c.level = 4
+    expect(compute(c, reg).interp('[a]Dash[/a] for {level|your level} rounds')).toBe('Dash for 4 rounds')
   })
 })

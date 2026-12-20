@@ -11,6 +11,7 @@ import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { settingsOf, viewFor } from './engine/settings'
+import { RichCtx } from './ui/RichText'
 
 type Tab = 'sheet' | 'build' | 'equipment' | 'settings' | 'homebrew'
 
@@ -26,7 +27,7 @@ export default function App() {
 
   const [chars, setChars] = useStored<Character[]>('chars', [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
-  const [tab, setTab] = useState<Tab>('build')
+  const [tab, setTab] = useState<Tab>('settings')
   const [mode, setMode] = useState<RollMode>('normal')
   const [rolls, setRolls] = useState<RollResult[]>([])
 
@@ -47,7 +48,7 @@ export default function App() {
     const c = newCharacter(abilityIds)
     setChars((cs) => [...cs, c])
     setActiveId(c.id)
-    setTab('build')
+    setTab('settings')
   }
   const remove = () => {
     if (!char || !confirm(`Delete ${char.name}? This cannot be undone.`)) return
@@ -88,7 +89,7 @@ export default function App() {
       </header>
 
       <nav className="tabs">
-        {(['build', 'sheet', 'equipment', 'settings', 'homebrew'] as Tab[]).map((t) => (
+        {(['settings', 'build', 'sheet', 'equipment', 'homebrew'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
             {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
@@ -96,6 +97,7 @@ export default function App() {
         ))}
       </nav>
 
+      <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll }}>
       <main>
         {tab === 'homebrew' ? (
           <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />
@@ -114,6 +116,7 @@ export default function App() {
           <EquipmentTab char={char} update={update} reg={view} comp={comp} />
         )}
       </main>
+      </RichCtx.Provider>
 
       <DiceLog rolls={rolls} clear={() => setRolls([])} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
     </div>

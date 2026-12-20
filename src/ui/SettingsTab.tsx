@@ -2,6 +2,7 @@ import { roll } from '../engine/dice'
 import { allBooks, levelForXp, settingsOf } from '../engine/settings'
 import type { CharacterSettings, Registry } from '../engine/types'
 import type { TabProps } from './common'
+import { LevelControl } from './XpBar'
 
 export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { fullReg: Registry }) {
   const st = settingsOf(char, reg)
@@ -26,11 +27,14 @@ export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { f
           ['milestone', 'Milestone', 'Your DM tells you when to level up. Set the level yourself.'],
           ['xp', 'Experience points', 'Track XP. Your level follows from your XP total.'],
         ]} />
-        {st.advancement === 'xp' && (
-          <label className="mt narrow">Current XP
-            <input type="number" min={0} value={st.xp} onChange={(e) => setS({ xp: Math.max(0, +e.target.value) })} />
-          </label>
-        )}
+        <div className="mt row wrap">
+          <LevelControl char={char} update={update} reg={reg} />
+          {st.advancement === 'xp' && (
+            <label className="narrow">Current XP
+              <input type="number" min={0} value={st.xp} onChange={(e) => setS({ xp: Math.max(0, +e.target.value) })} />
+            </label>
+          )}
+        </div>
       </section>
 
       <section className="card">

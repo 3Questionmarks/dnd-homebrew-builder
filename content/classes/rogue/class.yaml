@@ -1,3 +1,4 @@
+book: "Player's Handbook (2024)"
 name: Rogue
 id: rogue
 description: A scoundrel who uses stealth and trickery.
@@ -24,7 +25,7 @@ features:
       - { id: expertise, name: Expertise, choose: 2, from: skills, grant: expertise }
   - level: 1
     name: Sneak Attack
-    description: "Once per turn, you can deal an extra {ceil(level / 2)}d6 damage to one creature you hit with a Finesse or Ranged weapon if you have advantage on the attack roll, or if an ally of yours is within 5 feet of the target and you don't have disadvantage."
+    description: "Once per turn, you can deal an extra {ceil(level / 2)|half your rogue level, rounded up}d6 damage to one creature you hit with a Finesse or Ranged weapon if you have [r]advantage[/r] on the attack roll, or if an ally of yours is within 5 feet of the target and you don't have [r]disadvantage[/r]."
     effects:
       - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
   - level: 1
@@ -32,7 +33,7 @@ features:
     description: You know the secret mix of dialect, jargon and code that lets you hide messages in seemingly normal conversation, and one extra language.
   - level: 2
     name: Cunning Action
-    description: You can take the Dash, Disengage or Hide action as a bonus action on each of your turns.
+    description: You can take the [a]Dash[/a], [a]Disengage[/a] or [a]Hide[/a] action as a [a]bonus action[/a] on each of your turns.
   - level: 4
     name: Ability Score Improvement
     description: Increase one ability by 2, or two abilities by 1, or take a feat.
@@ -51,4 +52,4 @@ features:
               - { id: feat, name: Feat, from: feats, category: general }
   - level: 5
     name: Uncanny Dodge
-    description: When an attacker you can see hits you with an attack roll, you can use your reaction to halve the damage against you.
+    description: When an attacker you can see hits you with an attack roll, you can use your [a]reaction[/a] to halve the damage against you.

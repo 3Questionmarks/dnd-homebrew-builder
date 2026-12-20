@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { XpBar } from './XpBar'
+import { RichText } from './RichText'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -221,7 +222,7 @@ function FeatureList({ comp }: { comp: TabProps['comp'] }) {
             <span>{f.feature.name}</span>
             <small className="muted">{f.source}{f.feature.level ? ` · Lv ${f.feature.level}` : ''}</small>
           </summary>
-          {f.feature.description && <p>{comp.interp(f.feature.description)}</p>}
+          {f.feature.description && <p><RichText text={f.feature.description} /></p>}
         </details>
       ))}
     </div>

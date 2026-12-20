@@ -1,10 +1,11 @@
+book: "Player's Handbook (2024)"
 name: Human
 description: "Humans are the most widespread of the common peoples: ambitious, adaptable and found in every land."
 speed: 30
 size: Medium
 features:
   - name: Resourceful
-    description: You gain Heroic Inspiration whenever you finish a long rest.
+    description: You gain [r]Heroic Inspiration[/r] whenever you finish a [r]long rest[/r].
   - name: Skillful
     description: Gain proficiency in one skill of your choice.
     choices:

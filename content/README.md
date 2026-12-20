@@ -65,6 +65,23 @@ choices:
     category: general         # feats only: filter by category
 ```
 
+## Text markup
+
+Descriptions (features, options, entries, glossary) support:
+
+- `{formula}`: shows the calculated value, e.g. `regain 1d10 + {level} hit points`.
+- `{formula|label}`: same, but the feature's **Raw text** toggle shows the label, e.g. `{level|your fighter level}`.
+- Dice like `1d10 + {level}` or `{ceil(level / 2)}d6` are highlighted automatically. Hover shows the breakdown; click rolls.
+- `[action]Dash[/action]`, or the short form `[a]Dash[/a]`: a hoverable keyword looked up in `content/glossary.yaml`.
+  Short tags: `a` action, `c` condition, `r` rule. `[c=prone]knocked down[/c]` shows other text for an entry.
+  Values that start with `[` must be quoted in YAML: `description: "[a]Dash[/a] as a bonus action"`.
+
+## Books and pages
+
+Put `book:` (and optionally `page:`) on any entry, or `- defaults: { book: ..., page: ... }` as the first item of a file to
+apply it to everything in that file. Features can have their own `page:`. Short names come from `books:` in `rules.yaml`,
+and features show a grey "Fighter · PHB p. 91" suffix. Books can be switched off per character on the Settings tab.
+
 ## Formulas
 
 Any number can be a formula string. Variables: `level`, `prof`, `hitDie`, `str` `dex` `con` `int` `wis` `cha`

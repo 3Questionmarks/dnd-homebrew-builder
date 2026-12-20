@@ -4,8 +4,9 @@ import { describeEffect, describeFeature } from '../engine/describe'
 import type { Character, ChoiceOption, Feature } from '../engine/types'
 import { roll, signed } from '../engine/dice'
 import type { TabProps } from './common'
-import { levelForXp, POINT_BUY_BUDGET, POINT_BUY_COST, settingsOf } from '../engine/settings'
-import { XpBar } from './XpBar'
+import { POINT_BUY_BUDGET, POINT_BUY_COST, settingsOf } from '../engine/settings'
+import { LevelControl } from './XpBar'
+import { hasFormulas, RichText, SourceSuffix } from './RichText'
 
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
 type Page = 'class' | 'background' | 'species' | 'abilities'
@@ -30,18 +31,7 @@ export function BuildTab(props: TabProps) {
     <div className="build">
       <section className="card basics">
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
-        {settingsOf(char, reg).advancement === 'xp' ? (
-          <div className="grow"><XpBar xp={settingsOf(char, reg).xp} reg={reg} onChange={(xp) => update((c) => ({
-            ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
-          }))} /></div>
-        ) : <div className="level-stepper">
-          <span className="muted small">Level</span>
-          <div className="row tight">
-            <button onClick={() => set('level', Math.max(1, char.level - 1))} disabled={char.level <= 1}>−</button>
-            <span className="level-num">{char.level}</span>
-            <button onClick={() => set('level', Math.min(reg.rules.maxLevel, char.level + 1))} disabled={char.level >= reg.rules.maxLevel}>+</button>
-          </div>
-        </div>}
+        <LevelControl char={char} update={update} reg={reg} />
       </section>
 
       <nav className="steps">
@@ -76,7 +66,7 @@ export function BuildTab(props: TabProps) {
 
 // ---------- pages ----------
 
-interface Entry { id: string; name: string; description?: string; features: Feature[] }
+interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string }
 
 function EntryPicker({ items, onSelect, facts, current }: {
   items: Record<string, Entry>
@@ -90,7 +80,8 @@ function EntryPicker({ items, onSelect, facts, current }: {
         <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} onClick={() => onSelect(it.id)}>
           <strong>{it.name}</strong>
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
-          {it.description && <span className="desc">{it.description}</span>}
+          {it.description && <span className="desc"><RichText text={it.description} /></span>}
+          <SourceSuffix book={it.book} page={it.page} />
           <small className="feat-names">{[...new Set(it.features.filter((f) => !f.hidden).map((f) => f.name))].join(', ')}</small>
         </button>
       ))}
@@ -98,8 +89,9 @@ function EntryPicker({ items, onSelect, facts, current }: {
   )
 }
 
-function EntryHeader({ title, description, facts, onChange, changeLabel }: {
+function EntryHeader({ title, description, facts, onChange, changeLabel, book, page }: {
   title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string
+  book?: string; page?: number | string
 }) {
   return (
     <section className="card entry-head">
@@ -108,7 +100,8 @@ function EntryHeader({ title, description, facts, onChange, changeLabel }: {
         <button onClick={onChange}>{changeLabel}</button>
       </div>
       {facts && facts.length > 0 && <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}
-      {description && <p>{description}</p>}
+      {description && <p><RichText text={description} /></p>}
+      <SourceSuffix book={book} page={page} />
     </section>
   )
 }
@@ -135,12 +128,12 @@ function SimplePage(props: TabProps & {
   }
   return (
     <>
-      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)}
+      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)} book={cur.book} page={cur.page}
         onChange={() => setPicking(true)} changeLabel={`Change ${kind}`} />
       <section className="card">
         <h2>Traits</h2>
         {cur.features.filter((f) => !f.hidden && props.comp.requiresOk(f.requires)).map((f) => (
-          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} />
+          <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(props.prefix(cur.id), f)} book={cur.book} source={cur.name} />
         ))}
       </section>
     </>
@@ -173,15 +166,15 @@ function ClassPage(props: TabProps) {
   const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
   const ok = (f: Feature) => props.comp.requiresOk(f.requires)
   const featuresAt = (lv: number) => [
-    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name })),
-    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name })) : []),
+    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name, book: cls.book })),
+    ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name, book: sub.book })) : []),
   ]
   const hpFirst = cls.hitDie
   const hpAfter = Math.floor(cls.hitDie / 2) + 1
 
   return (
     <>
-      <EntryHeader title={cls.name} description={cls.description} facts={[
+      <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} facts={[
         ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
         `Current max HP: ${props.comp.stat('hp')}`,
       ]} onChange={() => setPicking(true)} changeLabel="Change class" />
@@ -216,7 +209,7 @@ function ClassPage(props: TabProps) {
                         <strong>{sub.name}</strong>
                         {sub.book && sub.book !== 'Core Rules' && <span className="tag">{sub.book}</span>}
                       </div>
-                      {sub.description && <p>{sub.description}</p>}
+                      {sub.description && <p><RichText text={sub.description} /></p>}
                       <div className="sub-levels">
                         {[...new Set(sub.features.map((f) => f.level ?? subLevel))].sort((a, b) => a - b).map((lv) => (
                           <div key={lv} className={`sub-level ${lv > char.level ? 'future' : ''}`}>
@@ -230,8 +223,8 @@ function ClassPage(props: TabProps) {
                 </div>
               </div>
             )}
-            {feats.map(({ f, key, src }) => (
-              <FeatureCard key={key} {...props} feature={f} fkey={key} tag={src !== cls.name ? src : undefined} />
+            {feats.map(({ f, key, src, book }) => (
+              <FeatureCard key={key} {...props} feature={f} fkey={key} tag={src !== cls.name ? src : undefined} book={book} source={src} />
             ))}
           </section>
         )
@@ -241,9 +234,21 @@ function ClassPage(props: TabProps) {
         <section className="card later">
           <h2>Later levels</h2>
           {levels.filter((lv) => lv > char.level).map((lv) => {
-            const names = [...featuresAt(lv).map((x) => x.f.name), ...(lv === subLevel ? [cls.subclassLabel ?? 'Subclass'] : [])]
+            const feats = featuresAt(lv)
+            const names = [...feats.map((x) => x.f.name), ...(lv === subLevel ? [cls.subclassLabel ?? 'Subclass'] : [])]
             if (names.length === 0) return null
-            return <div key={lv} className="later-row"><span className="lv">Level {lv}</span><span>{names.join(', ')}</span></div>
+            return (
+              <details key={lv} className="later-row">
+                <summary><span className="lv">Level {lv}</span><span>{names.join(', ')}</span></summary>
+                <div className="later-body">
+                  {lv === subLevel && <p className="muted">You choose your {(cls.subclassLabel ?? 'subclass').toLowerCase()} at this level.</p>}
+                  {feats.map(({ f, key, src, book }) => (
+                    <FeatureCard key={key} {...props} feature={f} fkey={key} preview
+                      tag={src !== cls.name ? src : undefined} book={book} source={src} />
+                  ))}
+                </div>
+              </details>
+            )
           })}
         </section>
       )}
@@ -317,8 +322,11 @@ function Grants({ lines }: { lines: string[] }) {
   return <div className="grant-pills">{lines.map((g, i) => <span key={i} className="pill">{g}</span>)}</div>
 }
 
-function FeatureCard(props: TabProps & { feature: Feature; fkey: string; tag?: string }) {
-  const { feature: f, fkey, reg, comp, tag } = props
+function FeatureCard(props: TabProps & {
+  feature: Feature; fkey: string; tag?: string; book?: string; source?: string; preview?: boolean
+}) {
+  const { feature: f, fkey, reg, comp, tag, book, source, preview } = props
+  const [raw, setRaw] = useState(false)
   const grants = describeFeature(f, reg, comp.evalF).map(comp.interp)
   const choices = comp.choices.filter((c) => (f.choices ?? []).some((ch) => c.key === `${fkey}/${ch.id}`))
   const open = openCount(comp.choices.filter((c) => c.key.startsWith(`${fkey}/`)))
@@ -327,13 +335,22 @@ function FeatureCard(props: TabProps & { feature: Feature; fkey: string; tag?: s
       <div className="feature-head">
         <strong>{f.name}</strong>
         {tag && <span className="tag">{tag}</span>}
+        <SourceSuffix book={book} page={f.page} extra={source} />
         <span className="spacer" />
-        {open > 0 && <span className="badge">{open} to choose</span>}
+        {hasFormulas(f.description) && (
+          <button className={`raw-toggle ${raw ? 'on' : ''}`} onClick={() => setRaw(!raw)}
+            title="Switch between your calculated numbers and the rule's original wording">
+            {raw ? 'Raw text' : 'Calculated'}
+          </button>
+        )}
+        {!preview && open > 0 && <span className="badge">{open} to choose</span>}
       </div>
       <div className="feature-body">
-        {f.description && <p>{comp.interp(f.description)}</p>}
+        {f.description && <p><RichText text={f.description} raw={raw} /></p>}
         <Grants lines={grants} />
-        {choices.map((ch) => <ChoiceBlock key={ch.key} {...props} ch={ch} />)}
+        {preview
+          ? (f.choices ?? []).map((ch) => <p key={ch.id} className="muted small">Choice: {ch.name ?? ch.id}{ch.choose && ch.choose > 1 ? ` (choose ${ch.choose})` : ''}</p>)
+          : choices.map((ch) => <ChoiceBlock key={ch.key} {...props} ch={ch} />)}
       </div>
     </div>
   )
@@ -395,7 +412,7 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
           ) : (
             <button key={o.id} className={`opt-card ${on ? 'on' : ''}`} disabled={full} onClick={() => toggle(o.id!)}>
               <span className="opt-head"><strong>{o.name}{count > 1 && ` ×${count}`}</strong><span className="opt-tick" /></span>
-              {desc && <span className="opt-desc">{comp.interp(desc)}</span>}
+              {desc && <span className="opt-desc"><RichText text={desc} /></span>}
               {grants.length > 0 && <span className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</span>}
             </button>
           )
@@ -404,7 +421,7 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
       {compact && ch.selected.length > 0 && (
         <div className="chosen-desc">
           {[...new Set(ch.selected)].map((id) => ch.options.find((o) => o.id === id)).filter(Boolean).map((o) => (
-            <small key={o!.id} className="muted block">{o!.name}: {o!.description}</small>
+            <small key={o!.id} className="muted block">{o!.name}: <RichText text={o!.description} /></small>
           ))}
           {dup && <button className="link" onClick={() => setSel([])}>Clear</button>}
         </div>

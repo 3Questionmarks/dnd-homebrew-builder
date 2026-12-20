@@ -1,4 +1,5 @@
 # Any other .yaml file in this folder is loaded as a Fighter subclass.
+book: "Player's Handbook (2024)"
 name: Fighter
 id: fighter
 description: A master of martial combat, skilled with a variety of weapons and armor.
@@ -43,17 +44,17 @@ features:
 
   - level: 1
     name: Second Wind
-    description: "You have a limited well of stamina. As a bonus action, you can regain 1d10 + {level} hit points. You regain one use on a short rest and all uses on a long rest."
+    description: "You have a limited well of stamina. As a [a]bonus action[/a], you can regain 1d10 + {level|your fighter level} hit points. You regain one use on a [r]short rest[/r] and all uses on a [r]long rest[/r]."
     effects:
       - resource: { name: Second Wind, max: "level >= 10 ? 4 : level >= 4 ? 3 : 2", reset: short rest (1) / long rest }
 
   - level: 1
     name: Weapon Mastery
-    description: You can use the mastery property (such as Cleave, Graze, Push or Sap) of three kinds of simple or martial weapons. You can change one choice after a long rest, and learn more kinds at higher levels.
+    description: You can use the mastery property (such as Cleave, Graze, Push or Sap) of three kinds of simple or martial weapons. You can change one choice after a [r]long rest[/r], and learn more kinds at higher levels.
 
   - level: 2
     name: Action Surge
-    description: On your turn, you can take one additional action, except the Magic action. Once used, you need a short or long rest to use it again.
+    description: On your turn, you can take one additional action, except the Magic action. Once used, you need a short or [r]long rest[/r] to use it again.
     effects:
       - resource: { name: Action Surge, max: "level >= 17 ? 2 : 1", reset: short rest }
 
@@ -80,11 +81,11 @@ features:
 
   - level: 5
     name: Extra Attack
-    description: You can attack twice, instead of once, whenever you take the Attack action on your turn.
+    description: You can attack twice, instead of once, whenever you take the [a]Attack[/a] action on your turn.
 
   - level: 5
     name: Tactical Shift
-    description: When you use Second Wind, you can move up to half your speed without provoking opportunity attacks.
+    description: When you use Second Wind, you can move up to half your speed without provoking [r]opportunity attacks[/r].
 
   - level: 6
     name: Ability Score Improvement

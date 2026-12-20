@@ -1,3 +1,4 @@
+book: "Player's Handbook (2024)"
 name: Elf
 description: Elves are a magical people of otherworldly grace, living in the world but not entirely of it.
 speed: 30
@@ -7,11 +8,11 @@ features:
     description: 60 feet.
     effects: [{ note: "Darkvision 60 ft" }]
   - name: Fey Ancestry
-    description: Advantage on saves to avoid or end being charmed.
+    description: "[r]Advantage[/r] on saves to avoid or end being charmed."
     effects: [{ note: "Advantage on saves vs. Charmed" }]
   - name: Keen Senses
     description: Proficiency in Insight, Perception, or Survival.
     choices:
       - { id: skill, name: Skill, from: skills, filter: [insight, perception, survival] }
   - name: Trance
-    description: You don't need to sleep; a long rest takes 4 hours.
+    description: You don't need to sleep; a [r]long rest[/r] takes 4 hours.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Registry } from '../engine/types'
-import { levelForXp } from '../engine/settings'
+import type { Character, Registry } from '../engine/types'
+import { levelForXp, settingsOf } from '../engine/settings'
 
 export function XpBar({ xp, reg, onChange, compact }: {
   xp: number; reg: Registry; onChange?: (xp: number) => void; compact?: boolean
@@ -28,6 +28,36 @@ export function XpBar({ xp, reg, onChange, compact }: {
           <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="+ XP" inputMode="numeric" />
           <button type="submit">Add XP</button>
         </form>
+      )}
+    </div>
+  )
+}
+
+/** Level up/down buttons. In XP mode they jump XP to the start of the new level, and the XP bar is shown. */
+export function LevelControl({ char, update, reg }: {
+  char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry
+}) {
+  const st = settingsOf(char, reg)
+  const xpMode = st.advancement === 'xp'
+  const setLevel = (lv: number) => update((c) => {
+    const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
+    if (!xpMode) return { ...c, level }
+    return { ...c, level, settings: { ...settingsOf(c, reg), xp: reg.rules.xpTable?.[level - 1] ?? 0 } }
+  })
+  return (
+    <div className="level-control">
+      <div className="level-stepper">
+        <span className="muted small">Level</span>
+        <div className="row tight">
+          <button onClick={() => setLevel(char.level - 1)} disabled={char.level <= 1} title="Remove a level">− Level</button>
+          <span className="level-num">{char.level}</span>
+          <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={char.level >= reg.rules.maxLevel}>Level up +</button>
+        </div>
+      </div>
+      {xpMode && (
+        <XpBar xp={st.xp} reg={reg} onChange={(xp) => update((c) => ({
+          ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg),
+        }))} />
       )}
     </div>
   )

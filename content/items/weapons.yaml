@@ -1,6 +1,7 @@
 # type: weapon. category: simple | martial (matches proficiency weapon.<category>).
 # Set ranged: true for weapons that use Dex. finesse uses the better of Str/Dex.
 # bonus: magic +X to hit and damage. effects: work like any feature effect while equipped.
+- defaults: { book: "Player's Handbook (2024)" }
 - { name: Club, type: weapon, category: simple, damage: 1d4, damageType: bludgeoning, properties: [light], weight: 2, cost: 1 sp }
 - { name: Dagger, type: weapon, category: simple, damage: 1d4, damageType: piercing, properties: [finesse, light, thrown], range: "20/60", weight: 1, cost: 2 gp }
 - { name: Greatclub, type: weapon, category: simple, damage: 1d8, damageType: bludgeoning, properties: [two-handed], weight: 10, cost: 2 sp }

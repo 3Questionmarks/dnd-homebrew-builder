@@ -1,3 +1,4 @@
+book: "Player's Handbook (2024)"
 name: Barbarian
 id: barbarian
 description: A fierce warrior fuelled by primal rage.
@@ -19,7 +20,7 @@ features:
         filter: [animal_handling, athletics, intimidation, nature, perception, survival]
   - level: 1
     name: Rage
-    description: "As a bonus action you can enter a Rage for up to 10 minutes if you aren't wearing heavy armor. While raging you have resistance to bludgeoning, piercing and slashing damage, deal +{level >= 16 ? 4 : level >= 9 ? 3 : 2} damage with Strength-based weapon attacks, and have advantage on Strength checks and saving throws. You can't cast or concentrate on spells. The rage ends early if you don't attack, take damage or extend it with a bonus action on your turn."
+    description: "As a [a]bonus action[/a] you can enter a Rage for up to 10 minutes if you aren't wearing heavy armor. While raging you have [r]resistance[/r] to bludgeoning, piercing and slashing damage, deal +{level >= 16 ? 4 : level >= 9 ? 3 : 2|your Rage Damage bonus} damage with Strength-based weapon attacks, and have [r]advantage[/r] on Strength checks and saving throws. You can't cast or concentrate on spells. The rage ends early if you don't attack, take damage or extend it with a [a]bonus action[/a] on your turn."
     effects:
       - resource: { name: Rage, max: "level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2", reset: long rest }
       - note: "Rage damage bonus: +{level >= 16 ? 4 : level >= 9 ? 3 : 2}"
@@ -30,14 +31,14 @@ features:
       - unarmoredAC: "10 + dex + con"
   - level: 1
     name: Weapon Mastery
-    description: You can use the mastery property (such as Cleave, Topple or Vex) of two kinds of simple or martial melee weapons. You can change one of these choices after a long rest.
+    description: You can use the mastery property (such as Cleave, Topple or Vex) of two kinds of simple or martial melee weapons. You can change one of these choices after a [r]long rest[/r].
   - level: 2
     name: Danger Sense
-    description: Advantage on Dexterity saves unless incapacitated.
+    description: "[r]Advantage[/r] on Dexterity saves unless incapacitated."
     effects: [{ note: "Advantage on Dexterity saving throws" }]
   - level: 2
     name: Reckless Attack
-    description: When you make your first attack on your turn, you can attack recklessly. You gain advantage on Strength-based attack rolls this turn, but attack rolls against you have advantage until your next turn.
+    description: When you make your first attack on your turn, you can attack recklessly. You gain [r]advantage[/r] on Strength-based attack rolls this turn, but attack rolls against you have [r]advantage[/r] until your next turn.
   - level: 3
     name: Primal Knowledge
     description: Gain one more barbarian skill proficiency.
@@ -61,7 +62,7 @@ features:
               - { id: feat, name: Feat, from: feats, category: general }
   - level: 5
     name: Extra Attack
-    description: Attack twice when you take the Attack action.
+    description: Attack twice when you take the [a]Attack[/a] action.
   - level: 5
     name: Fast Movement
     description: +10 ft speed while not wearing heavy armor.

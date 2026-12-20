@@ -1,5 +1,6 @@
 # type: armor needs armorType (light | medium | heavy) and an ac formula.
 # type: shield adds its ac on top.
+- defaults: { book: "Player's Handbook (2024)" }
 - { name: Padded Armor, type: armor, armorType: light, ac: "11 + dex", weight: 8, cost: 5 gp }
 - { name: Leather Armor, type: armor, armorType: light, ac: "11 + dex", weight: 10, cost: 10 gp }
 - { name: Studded Leather, type: armor, armorType: light, ac: "12 + dex", weight: 13, cost: 45 gp }
