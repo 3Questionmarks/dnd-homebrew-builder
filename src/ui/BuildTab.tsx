@@ -4,7 +4,8 @@ import { describeEffect, describeFeature } from '../engine/describe'
 import type { Character, ChoiceOption, Feature } from '../engine/types'
 import { roll, signed } from '../engine/dice'
 import type { TabProps } from './common'
-import { POINT_BUY_BUDGET, POINT_BUY_COST, settingsOf } from '../engine/settings'
+import { HP_MODES, hpForLevel, pointCost, settingsOf } from '../engine/settings'
+import type { CharacterSettings } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { hasFormulas, RichText, SourceSuffix } from './RichText'
 
@@ -178,6 +179,7 @@ function ClassPage(props: TabProps) {
         ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
         `Current max HP: ${props.comp.stat('hp')}`,
       ]} onChange={() => setPicking(true)} changeLabel="Change class" />
+      <HitPointsCard {...props} />
 
       {levels.filter((lv) => lv <= char.level).map((lv) => {
         const feats = featuresAt(lv)
@@ -256,26 +258,118 @@ function ClassPage(props: TabProps) {
   )
 }
 
+function HitPointsCard({ char, update, reg, comp }: TabProps) {
+  const cls = char.classId ? reg.classes[char.classId] : undefined
+  if (!cls) return null
+  const st = settingsOf(char, reg)
+  const setS = (patch: Partial<CharacterSettings>) => update((c) => ({ ...c, settings: { ...settingsOf(c, reg), ...patch } }))
+  const die = cls.hitDie
+  const avg = Math.floor(die / 2) + 1
+  const con = comp.stat('con')
+  const mode = HP_MODES.find((m) => m.id === st.hpMode)!
+  const rolledMode = st.hpMode.startsWith('rolled')
+  const rollOne = () => {
+    let v = roll(`1d${die}`).total
+    if (st.hpMode === 'rolled_reroll1' && die > 1) while (v === 1) v = roll(`1d${die}`).total
+    return v
+  }
+  const setRoll = (i: number, v: number | null) => {
+    const rolls = [...st.hpRolls]
+    rolls[i] = v
+    setS({ hpRolls: rolls })
+  }
+  const missing = Array.from({ length: char.level - 1 }, (_, i) => i).filter((i) => st.hpRolls[i] == null)
+  const adjust = st.hpAdjust
+  const setAdjust = (list: CharacterSettings['hpAdjust']) => setS({ hpAdjust: list })
+
+  return (
+    <section className="card hp-card">
+      <div className="row between">
+        <h2>Hit points</h2>
+        <div className="hp-total"><span className="muted small">Max HP</span><strong>{comp.stat('hp')}</strong></div>
+      </div>
+      <p className="muted small">{mode.name}: {mode.description} Change this in Settings.</p>
+
+      <div className="hp-rolls">
+        <div className="hp-roll"><span className="lv">Level 1</span><span className="hp-val">{die}</span><span className="muted small">max of d{die}</span></div>
+        {Array.from({ length: char.level - 1 }, (_, i) => {
+          const raw = st.hpRolls[i]
+          const used = hpForLevel(st, die, i)
+          return (
+            <div key={i} className="hp-roll">
+              <span className="lv">Level {i + 2}</span>
+              {st.hpMode === 'manual' ? (
+                <input type="number" min={1} max={die} placeholder={String(avg)} value={raw ?? ''}
+                  onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(die, +e.target.value)))} />
+              ) : <span className="hp-val">{rolledMode && raw == null ? '—' : used}</span>}
+              {rolledMode && <button onClick={() => setRoll(i, rollOne())}>{raw == null ? 'Roll' : 'Re-roll'} d{die}</button>}
+              <span className="muted small">
+                {rolledMode && raw == null && `not rolled yet (counts as ${avg})`}
+                {st.hpMode === 'rolled_avgfloor' && raw != null && raw < avg && `rolled ${raw}, using average ${avg}`}
+                {st.hpMode === 'manual' && raw == null && `blank counts as ${avg}`}
+              </span>
+            </div>
+          )
+        })}
+        {rolledMode && missing.length > 1 && (
+          <button className="mt" onClick={() => {
+            const rolls = [...st.hpRolls]
+            for (const i of missing) rolls[i] = rollOne()
+            setS({ hpRolls: rolls })
+          }}>Roll all {missing.length} missing levels</button>
+        )}
+        <p className="muted small">Your Constitution modifier ({signed(con)}) is added at every level.</p>
+      </div>
+
+      <h3>Bonuses and penalties</h3>
+      {adjust.map((a, i) => (
+        <div key={i} className="row tight hp-adjust">
+          <input type="number" value={a.amount} onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, amount: +e.target.value } : x))} />
+          <input className="grow" placeholder="Source (optional), e.g. Blessing of Health" value={a.note}
+            onChange={(e) => setAdjust(adjust.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} />
+          <button className="danger" onClick={() => setAdjust(adjust.filter((_, j) => j !== i))}>✕</button>
+        </div>
+      ))}
+      {st.hpBonus !== 0 && (
+        <div className="row tight hp-adjust">
+          <input type="number" value={st.hpBonus} onChange={(e) => setS({ hpBonus: +e.target.value })} />
+          <span className="muted small">Older bonus</span>
+        </div>
+      )}
+      <div className="row">
+        <button onClick={() => setAdjust([...adjust, { amount: 0, note: '' }])}>+ Add bonus or penalty</button>
+        <label className="inline">Override max HP
+          <input type="number" placeholder="Not set" value={st.hpOverride ?? ''} style={{ width: '6rem' }}
+            onChange={(e) => setS({ hpOverride: e.target.value === '' ? null : +e.target.value })} />
+        </label>
+      </div>
+    </section>
+  )
+}
+
 function AbilitiesPage({ char, update, reg, comp }: TabProps) {
-  const method = settingsOf(char, reg).abilityMethod
+  const st = settingsOf(char, reg)
+  const method = st.abilityMethod
+  const pb = st.pointBuy
   const setScore = (id: string, v: number) => update((c) => ({ ...c, baseScores: { ...c.baseScores, [id]: v } }))
-  const spent = reg.rules.abilities.reduce((n, a) => n + (POINT_BUY_COST[char.baseScores[a.id] ?? 8] ?? 99), 0)
+  const spent = reg.rules.abilities.reduce((n, a) => n + pointCost(char.baseScores[a.id] ?? pb.min), 0)
   const used = (v: number, self: string) => reg.rules.abilities.some((a) => a.id !== self && char.baseScores[a.id] === v)
+  const label = { manual: 'Manual', rolled: 'Rolled', standard: 'Standard array', pointbuy: 'Point buy' }[method]
 
   return (
     <section className="card">
-      <h2>Ability scores
-        <span className="muted small method">{method === 'pointbuy' ? 'Point buy' : method === 'standard' ? 'Standard array' : 'Manual'} · change in Settings</span>
-      </h2>
+      <h2>Ability scores <span className="muted small method">{label} · change in Settings</span></h2>
       {method === 'pointbuy' && (
-        <p className={spent > POINT_BUY_BUDGET ? 'err' : 'muted'}>Points spent: {spent} / {POINT_BUY_BUDGET}</p>
+        <p className={spent > pb.budget ? 'err' : 'muted'}>Points spent: {spent} / {pb.budget} · scores {pb.min} to {pb.max}</p>
       )}
       {method === 'standard' && <p className="muted">Assign each value of 15, 14, 13, 12, 10, 8 once.</p>}
-      {method === 'manual' && <p className="muted">Enter your base scores. Bonuses from your background, feats and items are added on top.</p>}
+      {method === 'rolled' && <p className="muted">Roll 4d6 and drop the lowest die for each score.</p>}
+      {method === 'manual' && <p className="muted">Type in your base scores. Bonuses from your background, feats and items are added on top.</p>}
       <div className="abilities-edit">
         {reg.rules.abilities.map((a) => {
           const base = char.baseScores[a.id] ?? 10
           const total = comp.stat(`score.${a.id}`)
+          const canUp = base < pb.max && spent - pointCost(base) + pointCost(base + 1) <= pb.budget
           return (
             <div key={a.id} className="ability-edit">
               <span className="abbr">{a.name}</span>
@@ -286,14 +380,19 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
                 </select>
               ) : method === 'pointbuy' ? (
                 <div className="row tight">
-                  <button disabled={base <= 8} onClick={() => setScore(a.id, Math.max(8, base - 1))}>−</button>
+                  <button disabled={base <= pb.min} onClick={() => setScore(a.id, Math.max(pb.min, base - 1))}>−</button>
                   <span className="pb">{base}</span>
-                  <button disabled={base >= 15 || spent - (POINT_BUY_COST[base] ?? 0) + (POINT_BUY_COST[base + 1] ?? 99) > POINT_BUY_BUDGET}
-                    onClick={() => setScore(a.id, Math.min(15, base + 1))}>+</button>
+                  <button disabled={!canUp} onClick={() => setScore(a.id, base + 1)}>+</button>
+                </div>
+              ) : method === 'rolled' ? (
+                <div className="row tight">
+                  <span className="pb">{base}</span>
+                  <button onClick={() => setScore(a.id, roll('4d6kh3').total)}>Roll</button>
                 </div>
               ) : (
                 <input type="number" value={base} onChange={(e) => setScore(a.id, +e.target.value)} />
               )}
+              {method === 'pointbuy' && <span className="muted small">cost {pointCost(base)}</span>}
               <span className="muted small">{total !== base ? `${signed(total - base)} from bonuses` : 'no bonuses'}</span>
               <span className="final">{total} <small>({signed(comp.stat(a.id))})</small></span>
             </div>
@@ -301,15 +400,15 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
         })}
       </div>
       <div className="row">
-        {method === 'manual' && <button onClick={() => update((c) => ({
+        {method === 'rolled' && <button onClick={() => update((c) => ({
           ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, roll('4d6kh3').total])),
-        }))}>Roll 4d6 drop lowest</button>}
+        }))}>Roll all</button>}
         {method === 'standard' && <button onClick={() => update((c) => ({
           ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, STANDARD_ARRAY[i] ?? 10])),
         }))}>Fill in order</button>}
         {method === 'pointbuy' && <button onClick={() => update((c) => ({
-          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, 8])),
-        }))}>Reset to 8s</button>}
+          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, pb.min])),
+        }))}>Reset to {pb.min}s</button>}
       </div>
     </section>
   )

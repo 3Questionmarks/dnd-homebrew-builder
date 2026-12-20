@@ -1,5 +1,5 @@
 import { evaluate, type Vars } from './formula'
-import { optionVar, settingsOf } from './settings'
+import { hpForLevel, optionVar, settingsOf } from './settings'
 import type {
   AttackDef, Character, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
 } from './types'
@@ -272,13 +272,14 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'hp') {
       if (settings.hpOverride !== null) return settings.hpOverride
       let base: number
-      if (settings.hpMode === 'manual') {
-        const avg = Math.floor((cls?.hitDie ?? 0) / 2) + 1
+      if (settings.hpMode === 'fixed') base = rule('hitPoints')
+      else {
         let rolled = 0
-        for (let i = 0; i < char.level - 1; i++) rolled += settings.hpRolls[i] ?? avg
+        for (let i = 0; i < char.level - 1; i++) rolled += hpForLevel(settings, cls?.hitDie ?? 0, i)
         base = rule('hitPointsManual', { rolled })
-      } else base = rule('hitPoints')
-      return finalize('hp', base + settings.hpBonus)
+      }
+      const adjust = settings.hpBonus + settings.hpAdjust.reduce((a, x) => a + (x.amount || 0), 0)
+      return finalize('hp', base + adjust)
     }
     if (name === 'initiative') return finalize('initiative', rule('initiative'))
     if (name === 'speed') return finalize('speed', rule('speed'))

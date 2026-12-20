@@ -162,3 +162,33 @@ describe('glossary and file defaults', () => {
     expect(compute(c, reg).interp('[a]Dash[/a] for {level|your level} rounds')).toBe('Dash for 4 rounds')
   })
 })
+
+describe('hp modes and point buy', () => {
+  const fighter = () => {
+    const c = base()
+    Object.assign(c, { level: 3, classId: 'fighter' })
+    c.baseScores.con = 14
+    return c
+  }
+  it('max mode takes the full die each level', () => {
+    const c = fighter()
+    c.settings = { hpMode: 'max' }
+    expect(compute(c, reg).stat('hp')).toBe(12 + 12 + 12)
+  })
+  it('average floor never goes below the average', () => {
+    const c = fighter()
+    c.settings = { hpMode: 'rolled_avgfloor', hpRolls: [2, 9] }
+    expect(compute(c, reg).stat('hp')).toBe(12 + (6 + 2) + (9 + 2))
+  })
+  it('adds every bonus/penalty row', () => {
+    const c = fighter()
+    c.settings = { hpAdjust: [{ amount: 5, note: 'boon' }, { amount: -2, note: '' }] }
+    expect(compute(c, reg).stat('hp')).toBe(28 + 3)
+  })
+  it('point cost follows the standard table and extends past it', async () => {
+    const { pointCost } = await import('../src/engine/settings')
+    expect([8, 13, 14, 15].map(pointCost)).toEqual([0, 5, 7, 9])
+    expect(pointCost(17)).toBe(13)
+    expect(pointCost(6)).toBe(-2)
+  })
+})

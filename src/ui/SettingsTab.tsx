@@ -1,91 +1,74 @@
-import { roll } from '../engine/dice'
-import { allBooks, levelForXp, settingsOf } from '../engine/settings'
+import { allBooks, HP_MODES, levelForXp, settingsOf } from '../engine/settings'
 import type { CharacterSettings, Registry } from '../engine/types'
 import type { TabProps } from './common'
-import { LevelControl } from './XpBar'
 
-export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { fullReg: Registry }) {
+// Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
+export function SettingsTab({ char, update, reg, fullReg }: TabProps & { fullReg: Registry }) {
   const st = settingsOf(char, reg)
   const setS = (patch: Partial<CharacterSettings>) => update((c) => {
     const settings = { ...settingsOf(c, reg), ...patch }
     const level = settings.advancement === 'xp' ? levelForXp(settings.xp, reg) : c.level
     return { ...c, settings, level }
   })
-  const cls = char.classId ? reg.classes[char.classId] : undefined
-  const avg = cls ? Math.floor(cls.hitDie / 2) + 1 : 0
-  const con = comp.stat('con')
+  const setStart = (lv: number) => update((c) => {
+    const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
+    const s = settingsOf(c, reg)
+    return { ...c, level, settings: { ...s, startingLevel: level, xp: s.advancement === 'xp' ? reg.rules.xpTable?.[level - 1] ?? 0 : s.xp } }
+  })
+  const pb = st.pointBuy
 
   return (
     <div className="settings">
       <section className="card">
-        <h2>Advancement</h2>
-        <Toggle2 value={st.advancement} onChange={(v) => setS({
-          advancement: v,
-          // switching to XP: start at the minimum XP for the current level
-          xp: v === 'xp' && st.xp === 0 ? (reg.rules.xpTable?.[char.level - 1] ?? 0) : st.xp,
-        })} options={[
-          ['milestone', 'Milestone', 'Your DM tells you when to level up. Set the level yourself.'],
-          ['xp', 'Experience points', 'Track XP. Your level follows from your XP total.'],
-        ]} />
-        <div className="mt row wrap">
-          <LevelControl char={char} update={update} reg={reg} />
-          {st.advancement === 'xp' && (
-            <label className="narrow">Current XP
-              <input type="number" min={0} value={st.xp} onChange={(e) => setS({ xp: Math.max(0, +e.target.value) })} />
-            </label>
-          )}
+        <h2>Starting level</h2>
+        <p className="muted small">The level this character begins at. Changing it sets the character to that level.</p>
+        <div className="row tight">
+          <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
+          <span className="level-num">{st.startingLevel}</span>
+          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
       </section>
 
       <section className="card">
-        <h2>Hit points</h2>
-        <Toggle2 value={st.hpMode} onChange={(v) => setS({ hpMode: v })} options={[
-          ['fixed', 'Fixed (average)', `Take the average for each level after 1st${cls ? ` (${avg} + Con)` : ''}.`],
-          ['manual', 'Manual / rolled', 'Enter what you rolled for each level after 1st.'],
+        <h2>Advancement</h2>
+        <Choice value={st.advancement} onChange={(v) => setS({
+          advancement: v,
+          xp: v === 'xp' && st.xp === 0 ? (reg.rules.xpTable?.[char.level - 1] ?? 0) : st.xp,
+        })} options={[
+          ['milestone', 'Milestone', 'Your DM tells you when to level up.'],
+          ['xp', 'Experience points', 'Track XP on the Build tab; your level follows from it.'],
         ]} />
-        {st.hpMode === 'manual' && (
-          cls ? (
-            <div className="hp-rolls">
-              <div className="hp-roll"><span className="lv">Level 1</span><span>{cls.hitDie} <small className="muted">(max die)</small></span></div>
-              {Array.from({ length: char.level - 1 }, (_, i) => (
-                <div key={i} className="hp-roll">
-                  <span className="lv">Level {i + 2}</span>
-                  <input type="number" min={1} max={cls.hitDie} placeholder={String(avg)} value={st.hpRolls[i] ?? ''}
-                    onChange={(e) => {
-                      const rolls = [...st.hpRolls]
-                      rolls[i] = e.target.value === '' ? null : Math.max(1, Math.min(cls.hitDie, +e.target.value))
-                      setS({ hpRolls: rolls })
-                    }} />
-                  <button onClick={() => {
-                    const rolls = [...st.hpRolls]
-                    rolls[i] = roll(`1d${cls.hitDie}`).total
-                    setS({ hpRolls: rolls })
-                  }}>Roll d{cls.hitDie}</button>
-                </div>
-              ))}
-              <p className="muted small">Blank levels use the average ({avg}). Your Con modifier ({con >= 0 ? '+' : ''}{con}) is added to every level.</p>
-            </div>
-          ) : <p className="muted">Choose a class first.</p>
-        )}
-        <div className="grid3 mt">
-          <label>HP bonus / penalty
-            <input type="number" value={st.hpBonus} onChange={(e) => setS({ hpBonus: +e.target.value })} />
-          </label>
-          <label>Override max HP
-            <input type="number" placeholder="Not set" value={st.hpOverride ?? ''}
-              onChange={(e) => setS({ hpOverride: e.target.value === '' ? null : +e.target.value })} />
-          </label>
-          <div className="hp-result"><span className="muted small">Max HP</span><strong>{comp.stat('hp')}</strong></div>
-        </div>
+      </section>
+
+      <section className="card">
+        <h2>Hit point type</h2>
+        <Choice value={st.hpMode} onChange={(v) => setS({ hpMode: v })}
+          options={HP_MODES.map((m) => [m.id, m.name, m.description])} />
+        <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
       </section>
 
       <section className="card">
         <h2>Ability score method</h2>
-        <Toggle2 value={st.abilityMethod} onChange={(v) => setS({ abilityMethod: v })} options={[
-          ['manual', 'Manual / rolled', 'Type any scores, or roll 4d6 drop lowest.'],
-          ['standard', 'Standard array', 'Assign 15, 14, 13, 12, 10, 8.'],
-          ['pointbuy', 'Point buy', 'Spend 27 points on scores from 8 to 15.'],
+        <Choice value={st.abilityMethod} onChange={(v) => setS({ abilityMethod: v })} options={[
+          ['manual', 'Manual', 'Type in any scores.'],
+          ['rolled', 'Rolled', 'Roll 4d6 and drop the lowest die for each score.'],
+          ['standard', 'Standard array', 'Assign 15, 14, 13, 12, 10 and 8, once each.'],
+          ['pointbuy', 'Point buy', `Spend ${pb.budget} points on scores from ${pb.min} to ${pb.max}.`],
         ]} />
+        {st.abilityMethod === 'pointbuy' && (
+          <div className="grid3 mt">
+            <label>Total points
+              <input type="number" min={0} value={pb.budget} onChange={(e) => setS({ pointBuy: { ...pb, budget: Math.max(0, +e.target.value) } })} />
+            </label>
+            <label>Lowest score
+              <input type="number" min={1} max={pb.max} value={pb.min} onChange={(e) => setS({ pointBuy: { ...pb, min: Math.min(pb.max, +e.target.value) } })} />
+            </label>
+            <label>Highest score
+              <input type="number" min={pb.min} max={30} value={pb.max} onChange={(e) => setS({ pointBuy: { ...pb, max: Math.max(pb.min, +e.target.value) } })} />
+            </label>
+            <p className="muted small span3">Costs follow the standard table for 8 to 15 (14 costs 7, 15 costs 9). Each point above 15 costs 2 more, and each point below 8 gives 1 back.</p>
+          </div>
+        )}
       </section>
 
       <section className="card">
@@ -96,6 +79,7 @@ export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { f
             <div>
               <strong>{o.name}</strong>
               {o.description && <div className="muted small">{o.description}</div>}
+              {o.type === 'select' && <div className="muted small">{o.values?.find((x) => x.id === st.options[o.id])?.description}</div>}
             </div>
             {o.type === 'select' ? (
               <div className="seg">
@@ -112,15 +96,11 @@ export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { f
             )}
           </div>
         ))}
-        {(reg.rules.options ?? []).filter((o) => o.type === 'select').map((o) => {
-          const v = o.values?.find((x) => x.id === st.options[o.id])
-          return v?.description ? <p key={o.id} className="muted small">{o.name}: {v.description}</p> : null
-        })}
       </section>
 
       <section className="card">
         <h2>Source books</h2>
-        <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character. Set <code>book:</code> on any content entry to put it in a book.</p>
+        <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character.</p>
         {allBooks(fullReg).map(([book, n]) => {
           const on = !st.disabledBooks.includes(book)
           return (
@@ -137,7 +117,7 @@ export function SettingsTab({ char, update, reg, fullReg, comp }: TabProps & { f
   )
 }
 
-function Toggle2<T extends string>({ value, onChange, options }: {
+function Choice<T extends string>({ value, onChange, options }: {
   value: T; onChange: (v: T) => void; options: [T, string, string][]
 }) {
   return (

@@ -9,11 +9,14 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   return {
     advancement: s.advancement ?? 'milestone',
     xp: s.xp ?? 0,
+    startingLevel: s.startingLevel ?? 1,
     hpMode: s.hpMode ?? 'fixed',
     hpRolls: s.hpRolls ?? [],
     hpBonus: s.hpBonus ?? 0,
+    hpAdjust: s.hpAdjust ?? [],
     hpOverride: s.hpOverride ?? null,
     abilityMethod: s.abilityMethod ?? 'manual',
+    pointBuy: { budget: 27, min: 8, max: 15, ...s.pointBuy },
     options,
     disabledBooks: s.disabledBooks ?? [],
   }
@@ -61,5 +64,30 @@ export function viewFor(reg: Registry, st: CharacterSettings): Registry {
   }
 }
 
-export const POINT_BUY_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }
-export const POINT_BUY_BUDGET = 27
+const STD_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }
+/** Point-buy cost of a score: the standard table for 8-15; each point below 8 refunds 1, each above 15 costs 2 more. */
+export function pointCost(score: number) {
+  if (score in STD_COST) return STD_COST[score]
+  return score < 8 ? score - 8 : 9 + (score - 15) * 2
+}
+
+export const HP_MODES: { id: CharacterSettings['hpMode']; name: string; description: string }[] = [
+  { id: 'fixed', name: 'Fixed (average)', description: 'Take the average roll every level after 1st.' },
+  { id: 'max', name: 'Fixed (max)', description: 'Take the maximum roll every level after 1st.' },
+  { id: 'manual', name: 'Manual', description: 'Type in the hit points gained at each level.' },
+  { id: 'rolled', name: 'Rolled', description: 'Roll your hit die each level and keep the result.' },
+  { id: 'rolled_reroll1', name: 'Rolled (re-roll 1s)', description: 'Roll your hit die, re-rolling any 1 until you get something else.' },
+  { id: 'rolled_avgfloor', name: 'Rolled (average floor)', description: 'Roll your hit die; if it comes up below the average, use the average.' },
+]
+
+/** HP gained at one level after 1st, before Con, for the character's HP mode. */
+export function hpForLevel(st: CharacterSettings, hitDie: number, i: number) {
+  const avg = Math.floor(hitDie / 2) + 1
+  const v = st.hpRolls[i]
+  switch (st.hpMode) {
+    case 'fixed': return avg
+    case 'max': return hitDie
+    case 'rolled_avgfloor': return Math.max(v ?? avg, avg)
+    default: return v ?? avg
+  }
+}

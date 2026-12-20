@@ -253,3 +253,9 @@ button.link { background: none; border: none; padding: 0; color: var(--accent2);
 .raw-toggle.on { background: var(--accent2); border-color: var(--accent2); color: #1d1d1f; }
 .level-control { display: flex; gap: 1.2rem; align-items: flex-end; flex-wrap: wrap; }
 button.level-up { background: var(--accent); border-color: var(--accent); color: white; }
+.hp-total { display: flex; flex-direction: column; align-items: flex-end; }
+.hp-total strong { font-size: 1.6rem; }
+.hp-val { min-width: 3rem; font-weight: 700; font-size: 1.05rem; }
+.hp-adjust input[type=number] { width: 5rem; }
+.hp-adjust .grow { flex: 1; max-width: 420px; }
+.hp-card h3 { margin-top: 1rem; }

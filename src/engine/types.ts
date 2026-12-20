@@ -297,17 +297,28 @@ export interface Character {
   settings?: Partial<CharacterSettings>
 }
 
+export type HpMode = 'fixed' | 'max' | 'manual' | 'rolled' | 'rolled_reroll1' | 'rolled_avgfloor'
+
 export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
   xp: number
-  hpMode: 'fixed' | 'manual'
-  /** Hit points gained at level 2, 3, ... when hpMode is manual (index 0 = level 2). */
+  /** Level a new character starts at. */
+  startingLevel: number
+  /**
+   * fixed: average each level · max: maximum die each level · manual: type values ·
+   * rolled: roll the die · rolled_reroll1: re-roll 1s · rolled_avgfloor: roll, but never below average
+   */
+  hpMode: HpMode
+  /** Hit points gained at level 2, 3, ... (index 0 = level 2), for manual and rolled modes. */
   hpRolls: (number | null)[]
-  /** Flat bonus/penalty to max HP. */
+  /** Legacy single bonus; new characters use hpAdjust. */
   hpBonus: number
+  /** Extra max-HP bonuses/penalties, each with an optional note on where it comes from. */
+  hpAdjust: { amount: number; note: string }[]
   /** Overrides the max HP entirely when set. */
   hpOverride: number | null
-  abilityMethod: 'manual' | 'standard' | 'pointbuy'
+  abilityMethod: 'manual' | 'rolled' | 'standard' | 'pointbuy'
+  pointBuy: { budget: number; min: number; max: number }
   /** Values for rules.yaml options. */
   options: Record<string, boolean | string>
   /** Books switched off for this character. */
