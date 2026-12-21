@@ -395,6 +395,8 @@ export interface CharacterSettings {
     rollsPerArray: number
     /** Reject arrays whose total of all values falls outside validMin–validMax. */
     limitTotals: boolean
+    /** best: only the highest scores (one per ability) count toward the total; all: every score in the array. */
+    totalOf: 'best' | 'all'
     validMin: number
     validMax: number
   }

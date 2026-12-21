@@ -138,6 +138,7 @@ function migrateRoll(r?: Partial<CharacterSettings['abilityRoll']> & { drop?: nu
     arrays: old.arrays ?? 1,
     rollsPerArray: Math.max(6, old.rollsPerArray ?? 6),
     limitTotals: old.limitTotals ?? true,
+    totalOf: old.totalOf ?? 'best',
     validMin: old.validMin ?? 70,
     validMax: old.validMax ?? 85,
   }
@@ -161,7 +162,9 @@ export function rollAbilityDetail(cfg: CharacterSettings['abilityRoll']): Rolled
 
 export function rollArray(cfg: CharacterSettings['abilityRoll'], abilities: number, attempt = 1): RolledArray {
   const values = Array.from({ length: Math.max(abilities, cfg.rollsPerArray) }, () => rollAbilityDetail(cfg))
-  const total = values.reduce((a, v) => a + v.total, 0)
+  // by default only the best scores (the ones you'd actually use) count toward the valid total
+  const counted = cfg.totalOf === 'all' ? values : [...values].sort((a, b) => b.total - a.total).slice(0, abilities)
+  const total = counted.reduce((a, v) => a + v.total, 0)
   const valid = !cfg.limitTotals || (total >= cfg.validMin && total <= cfg.validMax)
   return { values, total, valid, attempt }
 }

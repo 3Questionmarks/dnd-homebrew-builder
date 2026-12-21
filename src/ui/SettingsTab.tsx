@@ -180,8 +180,18 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
                   <input type="number" value={rc.validMax} disabled={!rc.limitTotals} onChange={(e) => setR({ validMax: num(e.target.value) })} />
                 </div>
               </div>
+              {rc.limitTotals && rc.rollsPerArray > reg.rules.abilities.length && (
+                <div className="setting-row">
+                  <div><strong>Scores counted</strong><div className="muted small">Which scores add up to the total when an array has more than {reg.rules.abilities.length}.</div></div>
+                  <div className="seg">
+                    {([['best', `Highest ${reg.rules.abilities.length}`], ['all', 'All scores']] as const).map(([id, name]) => (
+                      <button key={id} className={rc.totalOf === id ? 'on' : ''} onClick={() => setR({ totalOf: id })}>{name}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <DistChart dist={abilityDist(rc)} label="Each ability score" />
-              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0, arrays: 1, rollsPerArray: 6, limitTotals: true, validMin: 70, validMax: 85 })}>Reset to 4d6 drop lowest</button>
+              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0, arrays: 1, rollsPerArray: 6, limitTotals: true, totalOf: 'best', validMin: 70, validMax: 85 })}>Reset to 4d6 drop lowest</button>
             </div>
           )
         })()}

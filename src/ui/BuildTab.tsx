@@ -624,7 +624,7 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
   return (
     <div className="rolled-arrays">
       <div className="roll-groups-head">
-        <span className="muted">{rollText}{rc.limitTotals && <> Arrays must total {rc.validMin}–{rc.validMax}.</>}</span>
+        <span className="muted">{rollText}{rc.limitTotals && <> Arrays must total {rc.validMin}–{rc.validMax}{Math.max(abilities.length, rc.rollsPerArray) > abilities.length && (rc.totalOf === 'all' ? ' counting every score' : ` counting the highest ${abilities.length}`)}.</>}</span>
         <span className="grow" />
         <span className="muted small">Arrays: {validCount} / {rc.arrays}</span>
         <button className="good" disabled={!canRoll} onClick={() => roll()}>+ Roll array</button>
@@ -638,7 +638,7 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
           <div key={i} className={`roll-group ${arr.valid ? '' : 'invalid'} ${applied ? 'applied' : ''}`}>
             <div className="roll-group-head">
               <strong>Array {i + 1}</strong>
-              <span className={`count ${arr.valid ? 'done' : 'todo'}`}>Total {arr.total}{arr.valid ? '' : ' · invalid'}</span>
+              <span className={`count ${arr.valid ? 'done' : 'todo'}`}>{arr.values.length > abilities.length && rc.totalOf !== 'all' ? `Top ${abilities.length} total` : 'Total'} {arr.total}{arr.valid ? '' : ' · invalid'}</span>
               {arr.attempt > 1 && <span className="muted small">attempt {arr.attempt}</span>}
               {applied && <span className="tag">Applied</span>}
             </div>
