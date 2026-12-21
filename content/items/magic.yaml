@@ -50,6 +50,7 @@
     | Vinegar | 2 gallons
     | Water, fresh | 8 gallons
     | Water, salt | 12 gallons
+    | Wine | 1 gallon Artist: Conceptopolis
 - name: Ammunition, +1, +2, or +3
   id: ammunition_1_2_or_3
   type: magic weapon
@@ -540,6 +541,10 @@
         | 2 | Ape
         | 3 | Baboon
         | 4 | Axe Beak
+        | 5 | Black Bear
+        | 6 | Giant Weasel
+        | 7 | Giant Hyena
+        | 8 | Tiger
 - name: Bead of Force
   id: bead_of_force
   type: wondrous
@@ -1257,10 +1262,50 @@
     - magic
   page: 438
   value: 100
+  description: This elegant outfit magically mends itself to counteract daily wear and tear. Pieces of the outfit that are destroyed can't be repaired in this way.
+- name: Crystal Ball
+  id: crystal_ball
+  type: wondrous
+  rarity: very rare
+  tags:
+    - magic
+  page: 439
+  attunement: Requires Attunement
+  value: 40000
+  description: While touching this crystal orb, you can cast Scrying (save DC 17) with it.
+- name: Crystal Ball of Mind Reading
+  id: crystal_ball_of_mind_reading
+  type: wondrous
+  rarity: legendary
+  tags:
+    - magic
+  page: 439
+  attunement: Requires Attunement
+  value: 200000
+  description: While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you can cast Detect Thoughts (save DC 17) targeting creatures you can see within 30 feet of the spell's sensor. You don't need to concentrate on this Detect Thoughts spell to maintain it during its duration, but it ends if the Scrying spell ends.
+- name: Crystal Ball of Telepathy
+  id: crystal_ball_of_telepathy
+  type: wondrous
+  rarity: legendary
+  tags:
+    - magic
+  page: 439
+  attunement: Requires Attunement
+  value: 200000
   description: |-
-    This elegant outfit magically mends itself to counteract daily wear and tear. Pieces of the outfit that are destroyed can't be repaired in this way.
+    While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you can communicate telepathically with creatures you can see within 30 feet of the spell's sensor. You can also cast Suggestion (save DC 17) through the sensor on one of those creatures. You don't need to concentrate on this Suggestion to maintain it during its duration, but it ends if Scrying ends.
 
-    Crystal Ball sensor.
+    You can't cast Suggestion in this way again until the next dawn.
+- name: Crystal Ball of True Seeing
+  id: crystal_ball_of_true_seeing
+  type: wondrous
+  rarity: legendary
+  tags:
+    - magic
+  page: 439
+  attunement: Requires Attunement
+  value: 200000
+  description: While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you have [r]Truesight[/r] with a range of 120 feet centered on the spell's sensor.
 - name: Cube of Force
   id: cube_of_force
   type: wondrous
@@ -1516,29 +1561,7 @@
 
     **Skull.** An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.
 
-    **Avatar of Death.** Medium Undead, Neutral Evil
-
-    **AC** 20 · **Initiative** +3 (13) · **HP** Half the HP maximum of its summoner · **Speed** 60 ft., Fly 60 ft. (hover)
-
-    | Ability | Score | Mod | Save
-    | STR | 16 | +3 | +3
-    | DEX | 16 | +3 | +3
-    | CON | 16 | +3 | +3
-    | INT | 16 | +3 | +3
-    | WIS | 16 | +3 | +3
-    | CHA | 16 | +3 | +3
-
-    **Immunities** Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c] · **Senses** [r]Truesight[/r] 60 ft.; Passive Perception 13 · **Languages** All languages known to its summoner · **CR** None (XP 0; PB equals its summoner's)
-
-    **Incorporeal Movement.** The avatar can move through other creatures and objects as if they were [r]Difficult Terrain[/r]. It takes 5 (1d10) Force damage if it ends its turn inside an object.
-
-    **Actions**
-
-    **Multiattack.** The avatar makes a number of Reaping Scythe attacks equal to half the summoner's [r]Proficiency Bonus[/r] (rounded up).
-
-    **Reaping Scythe.** Melee Attack Roll: Automatic hit, reach 5 ft. Hit: 7 (1d8 + 3) Slashing damage plus 4 (1d8) Necrotic damage.
-
-    **Star.** Increase one of your ability scores by 2, to a maximum of 24.
+    Avatar of Death Medium Undead, Neutral Evil AC 20        Initiative +3 (13) HP Half the HP maximum of its summoner Immunities Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c] Senses [r]Truesight[/r] 60 ft.; Passive Perception 13 Languages All languages known to its summoner CR None (XP 0; PB equals its summoner's) Star Increase one of your ability scores by 2, to a maximum of 24.
 
     **Sun.** A magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r] daily at dawn until you die.
 
@@ -2230,7 +2253,22 @@
       name: Figurine of Wondrous Power (Ebony Fly)
       rarity: rare
       value: 4000
-      description: This ebony statuette, carved in the likeness of a horsefly, can become a Giant Fly (see the accompanying stat block) for up to 12 hours and can be ridden as a mount. Once it has been used, it can't be used again until 2 days have passed.
+      description: |-
+        This ebony statuette, carved in the likeness of a horsefly, can become a Giant Fly (see the accompanying stat block) for up to 12 hours and can be ridden as a mount. Once it has been used, it can't be used again until 2 days have passed.
+
+        **Giant Fly.** Large Beast, Unaligned
+
+        **AC** 11 · **Initiative** +1 (11) · **HP** 19 (3d10 + 3) · **Speed** 30 ft., Fly 60 ft.
+
+        | Ability | Score | Mod | Save
+        | STR | 14 | +2 | +2
+        | DEX | 13 | +1 | +1
+        | CON | 13 | +1 | +1
+        | INT | 2 | −4 | −4
+        | WIS | 10 | +0 | +0
+        | CHA | 3 | −4 | −4
+
+        **Senses** [r]Darkvision[/r] 60 ft.; Passive Perception 10 · **Languages** None · **CR** 0 (XP 0; PB +2)
     - id: figurine_of_wondrous_power_golden_lions
       label: Golden Lions
       name: Figurine of Wondrous Power (Golden Lions)
@@ -2937,6 +2975,29 @@
     | 57–58 | Dao
     | 59 | Deva
     | 60–61 | Djinni
+    | 62–63 | Efreeti
+    | 64–65 | Erinyes
+    | 66–67 | Fomorian
+    | 68 | Githyanki Knight
+    | 69 | Githzerai Zerth
+    | 70–71 | Glabrezu
+    | 72–74 | Hezrou
+    | 75 | Incubus
+    | 76–77 | [c]Invisible[/c] Stalker
+    | 78–79 | Marid
+    | 80 | Marilith
+    | 81–82 | Mezzoloth
+    | 83–84 | Nalfeshnee
+    | 85–86 | Night Hag
+    | 87–88 | Nycaloth
+    | 89 | Planetar
+    | 90–91 | Red Slaad
+    | 92–93 | Salamander
+    | 94 | Solar
+    | 95 | Succubus
+    | 96 | Ultroloth
+    | 97–99 | Vrock
+    | 00 | Xorn
 - name: Javelin of Lightning
   id: javelin_of_lightning
   type: magic weapon
@@ -3195,6 +3256,10 @@
     | 01–60 | Increase the weapon’s bonus to attack rolls and damage rolls by 1, to a maximum of +3. Reroll if the Moonblade already has a +3 bonus.
     | 61–75 | When you hit with an attack roll using the Moonblade, you deal an extra 1d6 Force damage. Each time the weapon gains this property after the first, the extra damage increases by 1d6, to a maximum of 3d6. Reroll if the Moonblade already deals an extra 3d6 Force damage on a hit.
     | 76–80 | The Moonblade gains the Thrown property with a normal range of 20 feet and a long range of 60 feet. Each time you throw the weapon, it flies back to your hand after the attack.
+    | 81–85 | The Moonblade scores a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20.
+    | 86–95 | You can take a [r]Bonus Action[/r] to cause the Moonblade to flash brightly. Each other creature that is within 30 feet of you and not behind Total Cover must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success. You can’t use this property again until you finish a Short or [r]Long Rest[/r].
+    | 96–99 | The Moonblade has the properties of a Ring of Spell Storing.
+    | 00 | You can take a [a]Magic[/a] action to conjure a spectral entity that resembles a shadowy elf if you don’t already have one serving you. The entity appears in an unoccupied space within 120 feet of you. It uses the Shadow stat block with these changes: it is a Fey, has a Neutral alignment, and doesn’t create new shadows. You control this entity, deciding how it acts and moves. It remains until it drops to 0 Hit Points or you dismiss it as a [a]Magic[/a] action.
 - name: Moon-Touched Sword
   id: moon_touched_sword
   type: magic weapon
@@ -5269,9 +5334,10 @@
 
     **Spells.** The staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
     | Spell | Charge Cost
-    | Burning Hands | 1
-    | Wall of Fire | 4
-    | Fireball | 3
+    | Cone of Cold | 5
+    | Fog Cloud | 1
+    | Ice Storm | 4
+    | Wall of Ice | 4
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff turns to water and is destroyed.
 - name: Staff of Healing
@@ -5286,10 +5352,9 @@
   description: |-
     This staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spellcasting ability modifier. The table indicates how many charges you must expend to cast the spell.
     | Spell | Charge Cost
-    | Cone of Cold | 5
-    | Fog Cloud | 1
-    | Ice Storm | 4
-    | Wall of Ice | 4
+    | Cure Wounds | 1 charge per spell level (maximum 4 for a level 4 spell)
+    | Lesser Restoration | 2
+    | Mass Cure Wounds | 5
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff vanishes in a flash of light, lost forever.
 - name: Staff of Power
@@ -5307,13 +5372,50 @@
     **Spells.** While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
     | Spell | Charge Cost
     | Cone of Cold | 5
-    | Fog Cloud | 1
-    | Ice Storm | 4
-    | Wall of Ice | 4
+    | Fireball (level 5 version) | 5
+    | Globe of Invulnerability | 6
+    | Hold Monster | 5
+    | Levitate | 2
+    | Lightning Bolt (level 5 version) | 5
+    | Magic Missile | 1
+    | Ray of Enfeeblement | 1
+    | Wall of Force | 5
 
     **Regaining Charges.** The staff regains 2d8 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff retains its +2 bonus to attack rolls and damage rolls but loses all other properties. On a 20, the staff regains 1d8 + 2 charges.
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 4 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
+- name: Staff of Striking
+  id: staff_of_striking
+  type: staff
+  rarity: very rare
+  tags:
+    - magic
+  page: 549
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    This staff can be wielded as a magic Quarterstaff that grants a +3 bonus to attack rolls and damage rolls made with it.
+
+    The staff has 10 charges. When you hit with a melee attack using it, you can expend up to 3 charges. For each charge you expend, the target takes an extra 1d6 Force damage.
+
+    **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn.
+
+    If you expend the last charge, roll 1d20. On a 1, the staff becomes a nonmagical Quarterstaff.
+- name: Staff of Swarming Insects
+  id: staff_of_swarming_insects
+  type: staff
+  rarity: rare
+  tags:
+    - magic
+  page: 549
+  attunement: Requires Attunement by a Bard, Cleric, Druid, Sorcerer, Warlock, or Wizard
+  value: 4000
+  description: |-
+    This staff has 10 charges.
+
+    **Insect Cloud.** While holding the staff, you can take a [a]Magic[/a] action and expend 1 charge to cause a swarm of harmless flying insects to fill a 30-foot Emanation originating from you. The insects remain for 10 minutes, making the area Heavily Obscured for creatures other than you. A strong wind (like that created by Gust of Wind) disperses the swarm and ends the effect.
+
+    **Spells.** While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC and spell attack modifier. The table indicates how many charges you must expend to cast the spell.
     | Spell | Charge Cost
     | Giant Insect | 4
     | Insect Plague | 5
@@ -5358,6 +5460,19 @@
     | Dispel Magic | 3
     | Enlarge/Reduce | 0
     | Fireball (level 7 version) | 7
+    | Flaming Sphere | 2
+    | Ice Storm | 4
+    | Invisibility | 2
+    | Knock | 2
+    | Light | 0
+    | Lightning Bolt (level 7 version) | 7
+    | Mage Hand | 0
+    | Passwall | 5
+    | Plane Shift | 7
+    | Protection from Evil and Good | 0
+    | Telekinesis | 5
+    | Wall of Fire | 4
+    | Web | 2
 
     **Regaining Charges.** The staff regains 4d6 + 2 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 20, the staff regains 1d12 + 1 charges.
 
@@ -6064,6 +6179,11 @@
     | 65–68 | An object of the DM’s choice disappears into the Ethereal Plane. The object must be neither worn nor carried, within 120 feet of the chosen point of origin, and no larger than 10 feet in any dimension. If there are no such objects in range, nothing happens.
     | 69–72 | Nothing happens at the chosen point of origin. Instead, you shrink as if you had cast Enlarge/Reduce on yourself and remain in that state for 1 minute.
     | 73–77 | Leaves grow from the creature nearest to the chosen point of origin. Unless they are picked off, the leaves turn brown and fall off after 24 hours.
+    | 78–82 | Nothing happens at the chosen point of origin. Instead, a burst of colorful, shimmering light extends from you in a 30foot Emanation. Each creature in the area must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success.
+    | 83–87 | Nothing happens at the chosen point of origin. Instead, you cast Invisibility on yourself.
+    | 88–92 | Nothing happens at the chosen point of origin. Instead, a stream of 1d4 × 10 gems, each worth 1 GP, shoots from the wand’s tip in a Line 30 feet long and 5 feet wide toward the chosen point of origin. Each gem deals 1 Bludgeoning damage, and the total damage of the gems is divided equally among all creatures in the Line.
+    | 93–97 | You cast Polymorph, targeting the creature closest to the chosen point of origin. Roll 1d4 to determine the target’s new form. On a 1, the new form is a Black Bear; on a 2, the new form is a Giant Wasp; on a 3–4, the new form is a Frog.
+    | 98–00 | The creature closest to the chosen point of origin makes a DC 15 Constitution saving throw. On a failed save, the creature has the [c]Restrained[/c] condition and begins to turn to stone. While [c]Restrained[/c] in this way, the creature repeats the save at the end of its next turn. On a successful save, the effect ends. On a failed save, the creature has the [c]Petrified[/c] condition instead of the [c]Restrained[/c] condition. The petrification lasts until the creature is freed by the Greater Restoration spell or similar magic.
 - name: Wave
   id: wave
   type: magic weapon

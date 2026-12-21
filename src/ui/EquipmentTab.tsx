@@ -811,11 +811,13 @@ function Charges({ it, e, patch }: {
           onChange={(ev) => setRestoreN(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') restore() }} />
         <button className="small" onClick={restore} disabled={!(+restoreN > 0)}>Restore</button>
         {regainDice && <button className="small" onClick={() => {
-          const n = rollDice(regainDice); setLastRoll(`Rolled ${regainDice}: ${n}`); setUsed(used - n)
+          const n = rollDice(regainDice); setUsed(used - n)
+          setLastRoll(used - n > 0 ? `Rolled ${regainDice}: ${n}` : '')
         }} title={ch.regain}>Roll {regainDice}</button>}
-        <button className="linkish small" onClick={() => setUsed(0)}>Restore all</button>
+        <button className="linkish small" onClick={() => { setUsed(0); setLastRoll('') }}>Restore all</button>
+        {/* the last roll only shows while charges are spent; it clears once the item is full again */}
+        {lastRoll && used > 0 && <span className="muted small">{lastRoll}</span>}
       </span>
-      {lastRoll && <span className="muted small">{lastRoll}</span>}
       {ch.regain && <span className="muted small charges-regain">{ch.regain}</span>}
     </div>
   )
