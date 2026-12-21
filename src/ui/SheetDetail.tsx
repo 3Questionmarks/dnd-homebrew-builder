@@ -287,7 +287,7 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
   const d = (n: number) => comp.units.distance(n)
   const sd = (n: number) => `${n < 0 ? '−' : '+'}${d(Math.abs(n))}`
   return (
-    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null || match} style={{ '--sp': comp.speedColors[kind] } as React.CSSProperties}>
+    <details className="sd-speed" style={{ '--sp': comp.speedColors[kind] } as React.CSSProperties}>
       <summary><span className="sp-name">{SPEED_NAMES[kind]}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
       <table className="sd-calc">
         <tbody>
@@ -394,13 +394,13 @@ function Senses(props: TabProps & { only?: string }) {
   const kinds = props.only ? [props.only] : SENSE_KINDS
   return (
     <section className="sd-speeds">
-      {kinds.map((k) => <RangeCalc key={k} {...props} statKey={`sense.${k}`} name={SENSE_NAMES[k]} color="#9aa7c8" />)}
+      {kinds.map((k) => <RangeCalc key={k} {...props} statKey={`sense.${k}`} name={SENSE_NAMES[k]} color="#9aa7c8" open={!!props.only} />)}
       {props.comp.units.system !== 'imperial' && <p className="muted small">Modifiers and set values are entered in feet.</p>}
     </section>
   )
 }
 
-function RangeCalc({ char, update, comp, statKey: key, name, color }: TabProps & { statKey: string; name: string; color: string }) {
+function RangeCalc({ char, update, comp, statKey: key, name, color, open }: TabProps & { statKey: string; name: string; color: string; open?: boolean }) {
   const v = comp.stat(key)
   const parts = comp.contributions(key)
   const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0)
@@ -411,7 +411,7 @@ function RangeCalc({ char, update, comp, statKey: key, name, color }: TabProps &
   const d = (n: number) => comp.units.distance(n)
   const sd = (n: number) => `${n < 0 ? '−' : '+'}${d(Math.abs(n))}`
   return (
-    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null} style={{ '--sp': color } as React.CSSProperties}>
+    <details className="sd-speed" open={open} style={{ '--sp': color } as React.CSSProperties}>
       <summary><span className="sp-name">{name}{adj.override?.[key] != null && <span className="ovr-tag">set</span>}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
       <table className="sd-calc">
         <tbody>

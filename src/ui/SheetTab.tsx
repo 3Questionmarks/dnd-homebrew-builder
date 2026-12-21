@@ -142,8 +142,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 <span className="s2-pval">{comp.units.distance(x.v)}</span><span>{SENSE_NAMES[x.k]}</span>
               </div>
             ))}
-            <button className="link small" onClick={open({ kind: 'sense', id: 'all' })}>{senses.length ? 'Edit senses' : '+ Add a sense'}</button>
-            <h3 className="s2-foot">Senses</h3>
+            <h3 className="s2-foot"><button className="s2-foot-btn" title="Edit senses: darkvision, blindsight, tremorsense, truesight" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
           </section>
 
           <section className="card s2-profs">
