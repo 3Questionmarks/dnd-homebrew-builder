@@ -564,6 +564,13 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []
+  // with extra damage of another type, the formula names each part's type so the roll is split by type
+  const typedDmg = (it: ItemDef, main: string) => {
+    const extra = (it.extraDamage ?? []).filter((x) => x.dice?.trim())
+    if (!extra.length) return main
+    if (extra.every((x) => !x.type || x.type === it.damageType)) return main + extraDice(it)
+    return [`${main}${it.damageType ? ` ${it.damageType}` : ''}`, ...extra.map((x) => `${x.dice.trim()}${x.type ? ` ${x.type}` : ''}`)].join(' + ')
+  }
   const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ` + ${x.dice.trim()}`).join('')
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
@@ -588,8 +595,8 @@ export function compute(char: Character, reg: Registry): Computed {
     const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
     attacks.push({
       name: it.name, ranged: !!it.ranged, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
-      damage: fmtDmg(it.damage, dmgB + dmgExtra) + extraDice(it),
-      altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) + extraDice(it) : undefined,
+      damage: typedDmg(it, fmtDmg(it.damage, dmgB + dmgExtra)),
+      altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
       source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon',

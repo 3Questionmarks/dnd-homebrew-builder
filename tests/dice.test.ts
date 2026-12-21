@@ -74,3 +74,16 @@ describe('roll distributions', () => {
   })
   it('rejects nonsense', () => { expect(exprDist('2d6 +')).toBeNull() })
 })
+
+describe('typed damage', () => {
+  it('splits a roll by damage type', async () => {
+    const { rollStrict, critExpr, splitTyped } = await import('../src/engine/dice')
+    expect(splitTyped('2d6 + 3 slashing + 1d6 fire')).toEqual([{ expr: '2d6 + 3', type: 'slashing' }, { expr: '1d6', type: 'fire' }])
+    expect(splitTyped('2d6 + 3')).toBeNull()
+    const r = rollStrict('4 slashing + 2 fire')
+    expect(r.total).toBe(6)
+    expect(r.split).toEqual([{ type: 'slashing', total: 4 }, { type: 'fire', total: 2 }])
+    expect(critExpr('2d6 + 3 slashing + 1d6 fire', 'normal')).toBe('4d6 + 3 slashing + 2d6 fire')
+    expect(critExpr('2d6 + 3 slashing + 1d6 fire', 'crunchy')).toBe('2d6 + 3 + 12 slashing + 1d6 + 6 fire')
+  })
+})

@@ -9,7 +9,33 @@ export interface RollResult {
   /** natural d20 result when the roll was a single kept d20 */
   natural?: number
   time: number
+  /** totals per damage type, when the formula names types ("2d6 + 3 slashing + 1d6 fire") */
+  split?: { type: string; total: number }[]
 }
+
+export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
+const TYPE_RE = new RegExp(`\\b(${DAMAGE_TYPES.join('|')})\\b`, 'gi')
+
+/**
+ * A formula with damage types after its parts ("2d6 + 3 slashing + 1d6 fire") split into those parts:
+ * [{expr: "2d6 + 3", type: "slashing"}, {expr: "1d6", type: "fire"}]. Null when it names no type.
+ */
+export function splitTyped(expr: string): { expr: string; type?: string }[] | null {
+  const parts: { expr: string; type?: string }[] = []
+  let last = 0
+  const clean = (t: string) => t.trim().replace(/^\+\s*/, '').trim()
+  for (const m of expr.matchAll(TYPE_RE)) {
+    parts.push({ expr: clean(expr.slice(last, m.index)), type: m[1].toLowerCase() })
+    last = m.index! + m[0].length
+  }
+  if (!parts.length) return null
+  const rest = clean(expr.slice(last))
+  if (rest) parts.push({ expr: rest })
+  return parts
+}
+/** The formula without its damage type words, for working out averages and ranges. */
+export const untyped = (expr: string) => expr.replace(TYPE_RE, ' ').replace(/\s+/g, ' ').trim()
+const joinTyped = (parts: { expr: string; type?: string }[]) => parts.map((p) => `${p.expr}${p.type ? ` ${p.type}` : ''}`).join(' + ')
 
 let nextId = 1
 const rnd = die
@@ -162,6 +188,14 @@ class DiceParser {
 
 /** Parse and roll an AnyDice-style expression. Throws on a syntax error. */
 export function rollStrict(expr: string, label = ''): RollResult {
+  const typed = splitTyped(expr)
+  if (typed) {
+    if (typed.some((p) => !p.expr)) throw new Error('A damage type needs dice before it')
+    const rs = typed.map((p) => rollStrict(p.expr))
+    const split: { type: string; total: number }[] = []
+    rs.forEach((r, i) => { const t = typed[i].type ?? 'other'; const s = split.find((x) => x.type === t); if (s) s.total += r.total; else split.push({ type: t, total: r.total }) })
+    return { id: nextId++, label, expr: expr.trim(), total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
+  }
   const before = karmaHelps()
   const p = new DiceParser(expr.trim())
   const r = p.expr()
@@ -206,6 +240,13 @@ export function critRuleOf(opts: Record<string, unknown>): { rule: CritRule; flo
  * Averages round down.
  */
 export function critRoll(expr: string, label: string, rule: CritRule = 'normal', floorPerDie: number | null = null): RollResult {
+  const typed = splitTyped(expr)
+  if (typed) {
+    const rs = typed.map((p) => critRoll(p.expr, '', rule, floorPerDie))
+    const split: { type: string; total: number }[] = []
+    rs.forEach((r, i) => { const t = typed[i].type ?? 'other'; const s = split.find((x) => x.type === t); if (s) s.total += r.total; else split.push({ type: t, total: r.total }) })
+    return { id: nextId++, label, expr: `${expr.trim()} (crit)`, total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
+  }
   if (rule === 'normal') return roll(critDice(expr), label)
   const base = roll(expr, label)
   let extra = 0
@@ -240,6 +281,8 @@ export function critDice(expr: string) {
 export function critExpr(expr: string, rule: CritRule): string | null {
   if (rule === 'normal') return critDice(expr)
   if (rule === 'floor') return null
+  const typed = splitTyped(expr)
+  if (typed) return joinTyped(typed.map((p) => ({ ...p, expr: critExpr(p.expr, rule) ?? p.expr })))
   let extra = 0
   for (const m of expr.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)/g)) {
     const sign = m[1] === '-' ? -1 : 1

@@ -1,7 +1,7 @@
 // The exact probability distribution of an AnyDice-style formula (the same notation dice.ts rolls),
 // for the roll panel's stats. Falls back to sampling only when a pool is too big to work out exactly.
 import { finish, type Dist } from './distribution'
-import { rollStrict } from './dice'
+import { rollStrict, untyped } from './dice'
 
 type P = Map<number, number>
 /** iid: n dice that each follow `die`; sum: only the total is known */
@@ -175,7 +175,7 @@ class DistParser {
 
 /** Distribution of a formula; null if it can't be read. */
 export function exprDist(expr: string): Dist | null {
-  const e = expr.trim()
+  const e = untyped(expr)
   if (!e) return null
   try { rollStrict(e) } catch { return null }
   try {

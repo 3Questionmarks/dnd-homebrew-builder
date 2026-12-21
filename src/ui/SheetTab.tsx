@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
+import { critExpr, critRoll, critRuleOf, roll as rollDice, signed, splitTyped } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { endCondition, itemOf } from '../engine/compute'
@@ -513,7 +513,7 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
                 {a.altDamage && <button className="roll" title="Two-handed" onClick={() => rollDamage(a.name, a.altDamage!, `${a.name} damage (2H)`)}>{armed.has(a.name) ? (critExpr(a.altDamage, crit.rule) ?? a.altDamage) : a.altDamage} 2H</button>}
-                {a.damageType && <small className="muted block">{a.damageType}</small>}
+                {a.damageType && !splitTyped(a.damage) && <small className="muted block">{a.damageType}</small>}
               </td>
               <td><small>{a.notes}</small></td>
             </tr>

@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 import { ItemText } from './ItemText'
-import { DiceDetail, RollTotal } from './DiceDetail'
+import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import { DistChart } from './DistChart'
 import { exprDist } from '../engine/diceDist'
 
@@ -88,6 +88,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
       {toast && !open && (
         <div className={`roll-toast ${toast.natural !== undefined && toast.natural >= critRange ? 'nat20' : toast.natural === 1 ? 'nat1' : ''}`} role="status" onClick={() => setToast(null)}>
           <div className="r-top"><span><ItemText text={toast.label} /></span><RollTotal expr={toast.expr} total={toast.total} /></div>
+          <SplitTotals split={toast.split} />
           <small className="muted"><DiceDetail text={toast.detail} /></small>
         </div>
       )}
@@ -150,6 +151,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
           <ol className="rolls">
             <li key={rolls.length} className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
               <div className="r-top"><span><ItemText text={last.label} /></span><RollTotal expr={last.expr} total={last.total} /></div>
+              <SplitTotals split={last.split} />
               <small className="muted"><DiceDetail text={last.detail} /></small>
             </li>
           </ol>

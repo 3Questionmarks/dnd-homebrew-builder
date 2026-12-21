@@ -1159,3 +1159,12 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-group .bad { color: var(--bad); }
 .stored-in { margin: .2rem 0 .6rem; max-width: 22rem; }
 .sinv-load.good { color: #5fd08f; }
+
+/* damage split by type */
+.split-totals { display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-size: .82rem; margin: .1rem 0; }
+.dmg-t b { font-size: .95rem; }
+.dmg-acid { color: #7cb342; } .dmg-bludgeoning, .dmg-piercing, .dmg-slashing { color: var(--text); }
+.dmg-cold { color: #4fc3f7; } .dmg-fire { color: #ff7043; } .dmg-force { color: #ba68c8; }
+.dmg-lightning { color: #42a5f5; } .dmg-necrotic { color: #8d9e7a; } .dmg-poison { color: #66bb6a; }
+.dmg-psychic { color: #f06292; } .dmg-radiant { color: #ffca28; } .dmg-thunder { color: #9575cd; }
+.ch-split { flex-basis: 100%; padding-left: 1.6rem; }

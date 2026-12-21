@@ -46,3 +46,13 @@ export function RollTotal({ expr, total, className = '' }: { expr: string; total
   const cls = r && r.max !== r.min ? (total === r.max ? 'die-max' : total === r.min ? 'die-min' : '') : ''
   return <b className={`${className} ${cls}`.trim()}>{total}</b>
 }
+
+/** A damage roll's total for each damage type: "9 slashing · 4 fire". */
+export function SplitTotals({ split }: { split?: { type: string; total: number }[] }) {
+  if (!split || split.length < 2) return null
+  return (
+    <span className="split-totals">
+      {split.map((s, i) => <span key={i} className={`dmg-t dmg-${s.type}`}><b>{s.total}</b> {s.type}</span>)}
+    </span>
+  )
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
-import { DiceDetail, RollTotal } from './DiceDetail'
+import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -14,6 +14,8 @@ export interface LogEntry {
   result?: number
   /** full calculation, shown on hover */
   detail?: string
+  /** damage totals by type */
+  split?: { type: string; total: number }[]
 }
 interface Stored { active?: string[]; manual?: string[]; hp?: { current: number; temp: number }; ds?: { success: number; fail: number }; log: LogEntry[] }
 
@@ -125,9 +127,9 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   // rolls made while this character is open
   useEffect(() => {
     const on = (e: Event) => {
-      const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string }>).detail
+      const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string; split?: { type: string; total: number }[] }>).detail
       const cur = load(char.id)
-      const entry: LogEntry = { time: Date.now(), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}` }
+      const entry: LogEntry = { time: Date.now(), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
       const next = { ...cur, log: [entry, ...(cur.log ?? [])] }
       save(char.id, next); setStored(next)
     }
@@ -208,6 +210,7 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
                 <span className="ch-text"><ItemText text={e.text} /></span>
                 {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
+                {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
                 {e.detail && openRow === e.time && (
                   <span className="ch-detail">{e.detail.split('\n').map((l, j) => <span key={j}>{j === 0 ? <code>{l}</code> : <DiceDetail text={l} />}</span>)}</span>
                 )}
