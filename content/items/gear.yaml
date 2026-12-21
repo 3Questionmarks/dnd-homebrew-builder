@@ -10,14 +10,14 @@
   weight: 1
   cost: 25 gp
   page: 369
-  description: When you take the Attack action, you can replace one of your attacks with throwing a vial of Acid. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 2d6 Acid damage.
+  description: When you take the [a]Attack[/a] action, you can replace one of your attacks with throwing a vial of Acid. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and [r]Proficiency Bonus[/r]) or take 2d6 Acid damage.
 - name: Alchemist's Fire
   id: alchemists_fire
   type: consumable
   weight: 1
   cost: 50 gp
   page: 370
-  description: When you take the Attack action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 1d4 Fire damage and start burning (see the rules glossary).
+  description: When you take the [a]Attack[/a] action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and [r]Proficiency Bonus[/r]) or take 1d4 Fire damage and start burning (see the rules glossary).
 - name: Arrows
   id: arrows
   type: ammunition
@@ -64,7 +64,7 @@
   weight: 0
   cost: 50 gp
   page: 370
-  description: As a Bonus Action, you can drink a vial of Antitoxin to gain Advantage on saving throws to avoid or end the Poisoned condition for 1 hour.
+  description: As a [r]Bonus Action[/r], you can drink a vial of Antitoxin to gain [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition for 1 hour.
 - name: Arcane Focus (Crystal)
   id: arcane_focus_crystal
   type: gear
@@ -100,7 +100,7 @@
   weight: 4
   cost: 5 gp
   page: 370
-  description: Staff (also a Quarterstaff). An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
+  description: "**Staff (also a Quarterstaff).** An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."
 - name: Arcane Focus (Wand)
   id: arcane_focus_wand
   type: gear
@@ -125,7 +125,7 @@
   weight: 2
   cost: 1 gp
   page: 371
-  description: As a Utilize action, you can spill Ball Bearings from their pouch. They spread to cover a level, 10-foot-square area within 10 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the Prone condition. It takes 10 minutes to recover the Ball Bearings.
+  description: As a [a]Utilize[/a] action, you can spill Ball Bearings from their pouch. They spread to cover a level, 10-foot-square area within 10 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the [c]Prone[/c] condition. It takes 10 minutes to recover the Ball Bearings.
 - name: Barrel
   id: barrel
   type: gear
@@ -157,14 +157,14 @@
   weight: 0
   cost: 1 gp
   page: 371
-  description: When rung as a Utilize action, a Bell produces a sound that can be heard up to 60 feet away.
+  description: When rung as a [a]Utilize[/a] action, a Bell produces a sound that can be heard up to 60 feet away.
 - name: Blanket
   id: blanket
   type: gear
   weight: 3
   cost: 5 sp
   page: 371
-  description: While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see the Dungeon Master's Guide).
+  description: While wrapped in a blanket, you have [r]Advantage[/r] on saving throws against extreme cold (see the Dungeon Master's Guide).
 - name: Block and Tackle
   id: block_and_tackle
   type: gear
@@ -222,7 +222,7 @@
   weight: 2
   cost: 1 gp
   page: 372
-  description: As a Utilize action, you can spread Caltrops from their bag to cover a 5-foot-square area within 5 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 15 Dexterity saving throw or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. It takes 10 minutes to recover the Caltrops.
+  description: As a [a]Utilize[/a] action, you can spread Caltrops from their bag to cover a 5-foot-square area within 5 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 15 Dexterity saving throw or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. It takes 10 minutes to recover the Caltrops.
 - name: Candle
   id: candle
   type: consumable
@@ -254,7 +254,7 @@
   weight: 10
   cost: 5 gp
   page: 372
-  description: As a Utilize action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Strength (Athletics) check. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Chain requires the creature to make a successful DC 18 Dexterity (Acrobatics) check as an action. Bursting the Chain requires a successful DC 20 Strength (Athletics) check as an action.
+  description: As a [a]Utilize[/a] action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has the [c]Grappled[/c], [c]Incapacitated[/c], or [c]Restrained[/c] condition if you succeed on a DC 13 Strength (Athletics) check. If the creature's legs are bound, the creature has the [c]Restrained[/c] condition until it escapes. Escaping the Chain requires the creature to make a successful DC 18 Dexterity (Acrobatics) check as an action. Bursting the Chain requires a successful DC 20 Strength (Athletics) check as an action.
 - name: Chest
   id: chest
   type: gear
@@ -270,7 +270,7 @@
   weight: 12
   cost: 25 gp
   page: 373
-  description: A Climber's Kit includes boot tips, gloves, pitons, and a harness. As a Utilize action, you can use the Climber's Kit to anchor yourself; when you do, you can't fall more than 25 feet from the anchor point, and you can't move more than 25 feet from there without undoing the anchor as a Bonus Action.
+  description: A Climber's Kit includes boot tips, gloves, pitons, and a harness. As a [a]Utilize[/a] action, you can use the Climber's Kit to anchor yourself; when you do, you can't fall more than 25 feet from the anchor point, and you can't move more than 25 feet from there without undoing the anchor as a [r]Bonus Action[/r].
 - name: Fine Clothes
   id: fine_clothes
   type: gear
@@ -300,14 +300,14 @@
   weight: 4
   cost: 5 gp
   page: 373
-  description: While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents.
+  description: While wearing a Costume, you have [r]Advantage[/r] on any ability check you make to impersonate the person or type of person it represents.
 - name: Crowbar
   id: crowbar
   type: gear
   weight: 5
   cost: 2 gp
   page: 373
-  description: Using a Crowbar gives you Advantage on Strength checks where the Crowbar's leverage can be applied.
+  description: Using a Crowbar gives you [r]Advantage[/r] on Strength checks where the Crowbar's leverage can be applied.
 - name: Diplomat's Pack
   id: diplomats_pack
   type: pack
@@ -420,14 +420,14 @@
   weight: 4
   cost: 2 gp
   page: 374
-  description: As a Utilize action, you can throw the Grappling Hook at a railing, a ledge, or another catch within 50 feet of yourself, and the hook catches on if you succeed on a DC 13 Dexterity (Acrobatics) check. If you tied a Rope to the hook, you can then climb it.
+  description: As a [a]Utilize[/a] action, you can throw the Grappling Hook at a railing, a ledge, or another catch within 50 feet of yourself, and the hook catches on if you succeed on a DC 13 Dexterity (Acrobatics) check. If you tied a Rope to the hook, you can then climb it.
 - name: Healer's Kit
   id: healers_kit
   type: gear
   weight: 3
   cost: 5 gp
   page: 374
-  description: A Healer's Kit has ten uses. As a Utilize action, you can expend one of its uses to stabilize an Unconscious creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.
+  description: A Healer's Kit has ten uses. As a [a]Utilize[/a] action, you can expend one of its uses to stabilize an [c]Unconscious[/c] creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.
 - name: Holy Symbol (Amulet)
   id: holy_symbol_amulet
   type: gear
@@ -461,7 +461,7 @@
   cost: 5 gp
   page: 374
   description: |-
-    Reliquary (held). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
+    **Reliquary (held).** A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
 
     The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
 - name: Holy Water
@@ -470,14 +470,14 @@
   weight: 1
   cost: 25 gp
   page: 375
-  description: When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 2d8 Radiant damage if it is a Fiend or an Undead.
+  description: When you take the [a]Attack[/a] action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and [r]Proficiency Bonus[/r]) or take 2d8 Radiant damage if it is a Fiend or an Undead.
 - name: Hunting Trap
   id: hunting_trap
   type: gear
   weight: 25
   cost: 5 gp
   page: 375
-  description: As a Utilize action, you can set a Hunting Trap, which is a sawtooth steel ring that snaps shut when a creature steps on a pressure plate in the center. The trap is affixed by a heavy chain to an immobile object, such as a tree or a spike driven into the ground. A creature that steps on the plate must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0 until the start of its next turn. Thereafter, until the creature breaks free of the trap, its movement is limited by the length of the chain (typically 3 feet). A creature can use its action to make a DC 13 Strength (Athletics) check, freeing itself or another creature within its reach on a success. Each failed check deals 1 Piercing damage to the trapped creature.
+  description: As a [a]Utilize[/a] action, you can set a Hunting Trap, which is a sawtooth steel ring that snaps shut when a creature steps on a pressure plate in the center. The trap is affixed by a heavy chain to an immobile object, such as a tree or a spike driven into the ground. A creature that steps on the plate must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0 until the start of its next turn. Thereafter, until the creature breaks free of the trap, its movement is limited by the length of the chain (typically 3 feet). A creature can use its action to make a DC 13 Strength (Athletics) check, freeing itself or another creature within its reach on a success. Each failed check deals 1 Piercing damage to the trapped creature.
 - name: Ink
   id: ink
   type: consumable
@@ -528,7 +528,7 @@
   weight: 2
   cost: 5 gp
   page: 376
-  description: A Hooded Lantern burns Oil as fuel to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. As a Bonus Action, you can lower the hood, reducing the light to Dim Light in a 5-foot radius, or raise it again.
+  description: A Hooded Lantern burns Oil as fuel to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. As a [r]Bonus Action[/r], you can lower the hood, reducing the light to Dim Light in a 5-foot radius, or raise it again.
 - name: Lock
   id: lock
   type: gear
@@ -542,7 +542,7 @@
   weight: 0
   cost: 100 gp
   page: 376
-  description: A Magnifying Glass grants Advantage on any ability check made to appraise or inspect a highly detailed item. Lighting a fire with a Magnifying Glass requires light as bright as sunlight to focus, tinder to ignite, and about 5 minutes for the fire to ignite.
+  description: A Magnifying Glass grants [r]Advantage[/r] on any ability check made to appraise or inspect a highly detailed item. Lighting a fire with a Magnifying Glass requires light as bright as sunlight to focus, tinder to ignite, and about 5 minutes for the fire to ignite.
 - name: Manacles
   id: manacles
   type: gear
@@ -550,7 +550,7 @@
   cost: 2 gp
   page: 376
   description: |-
-    As a Utilize action, you can use Manacles to bind an unwilling Small or Medium creature within 5 feet of yourself that has the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Dexterity (Sleight of Hand) check. While bound, a creature has Disadvantage on attack rolls, and the creature is Restrained if the Manacles are attached to a chain or hook that is fixed in place. Escaping the Manacles requires a successful DC 20 Dexterity (Sleight of Hand) check as an action. Bursting them requires a successful DC 25 Strength (Athletics) check as an action.
+    As a [a]Utilize[/a] action, you can use Manacles to bind an unwilling Small or Medium creature within 5 feet of yourself that has the [c]Grappled[/c], [c]Incapacitated[/c], or [c]Restrained[/c] condition if you succeed on a DC 13 Dexterity (Sleight of Hand) check. While bound, a creature has [r]Disadvantage[/r] on attack rolls, and the creature is [c]Restrained[/c] if the Manacles are attached to a chain or hook that is fixed in place. Escaping the Manacles requires a successful DC 20 Dexterity (Sleight of Hand) check as an action. Bursting them requires a successful DC 25 Strength (Athletics) check as an action.
 
     Each set of Manacles comes with a key. Without the key, a creature can use Thieves' Tools to pick the Manacles' lock with a successful DC 15 Dexterity (Sleight of Hand) check.
 - name: Map
@@ -574,9 +574,9 @@
   cost: 1 gp
   page: 377
   description: |-
-    When you take the Attack action, you can replace one of your attacks with throwing a Net. Target a creature you can see within 15 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or have the Restrained condition until it escapes. The target succeeds automatically if it is Huge or larger.
+    When you take the [a]Attack[/a] action, you can replace one of your attacks with throwing a Net. Target a creature you can see within 15 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and [r]Proficiency Bonus[/r]) or have the [c]Restrained[/c] condition until it escapes. The target succeeds automatically if it is Huge or larger.
 
-    To escape, the target or a creature within 5 feet of it must take an action to make a DC 10 Strength (Athletics) check, freeing the Restrained creature on a success. Destroying the Net (AC 10; 5 HP; Immunity to Bludgeoning, Poison, and Psychic damage) also frees the target, ending the effect.
+    To escape, the target or a creature within 5 feet of it must take an action to make a DC 10 Strength (Athletics) check, freeing the [c]Restrained[/c] creature on a success. Destroying the Net (AC 10; 5 HP; [r]Immunity[/r] to Bludgeoning, Poison, and Psychic damage) also frees the target, ending the effect.
 - name: Oil
   id: oil
   type: consumable
@@ -586,11 +586,11 @@
   description: |-
     You can douse a creature, object, or space with Oil or use it as fuel, as detailed below.
 
-    Dousing a Creature or an Object. When you take the Attack action, you can replace one of your attacks with throwing an Oil flask. Target one creature or object within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or be covered in oil. If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil.
+    **Dousing a Creature or an Object.** When you take the [a]Attack[/a] action, you can replace one of your attacks with throwing an Oil flask. Target one creature or object within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and [r]Proficiency Bonus[/r]) or be covered in oil. If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil.
 
-    Dousing a Space. You can take the Utilize action to pour an Oil flask on level ground to cover a 5-foot-square area within 5 feet of yourself. If lit, the oil burns until the end of the turn 2 rounds from when the oil was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there. A creature can take this damage only once per turn.
+    **Dousing a Space.** You can take the [a]Utilize[/a] action to pour an Oil flask on level ground to cover a 5-foot-square area within 5 feet of yourself. If lit, the oil burns until the end of the turn 2 rounds from when the oil was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there. A creature can take this damage only once per turn.
 
-    Fuel. Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn't need to be consecutive; you can extinguish the burning Oil (as a Utilize action) and rekindle it again until it has burned for a total of 6 hours.
+    **Fuel.** Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn't need to be consecutive; you can extinguish the burning Oil (as a [a]Utilize[/a] action) and rekindle it again until it has burned for a total of 6 hours.
 - name: Paper
   id: paper
   type: consumable
@@ -611,21 +611,21 @@
   weight: 0
   cost: 5 gp
   page: 378
-  description: Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have Advantage on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself.
+  description: Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have [r]Advantage[/r] on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself.
 - name: Basic Poison
   id: basic_poison
   type: consumable
   weight: 0
   cost: 100 gp
   page: 378
-  description: As a Bonus Action, you can use a vial of Basic Poison to coat one weapon or up to three pieces of ammunition. A creature that takes Piercing or Slashing damage from the poisoned weapon or ammunition takes an extra 1d4 Poison damage. Once applied, the poison retains potency for 1 minute or until its damage is dealt, whichever comes first.
+  description: As a [r]Bonus Action[/r], you can use a vial of Basic Poison to coat one weapon or up to three pieces of ammunition. A creature that takes Piercing or Slashing damage from the poisoned weapon or ammunition takes an extra 1d4 Poison damage. Once applied, the poison retains potency for 1 minute or until its damage is dealt, whichever comes first.
 - name: Pole
   id: pole
   type: gear
   weight: 7
   cost: 5 cp
   page: 378
-  description: A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long Jump, you can use the Pole to vault, giving yourself Advantage on the check.
+  description: A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long Jump, you can use the Pole to vault, giving yourself [r]Advantage[/r] on the check.
 - name: Iron Pot
   id: iron_pot
   type: gear
@@ -644,7 +644,7 @@
   rarity: common
   tags:
     - magic
-  description: This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.
+  description: This potion is a magic item. As a [r]Bonus Action[/r], you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.
 - name: Pouch
   id: pouch
   type: gear
@@ -684,7 +684,7 @@
   weight: 35
   cost: 4 gp
   page: 379
-  description: You can use a Portable Ram to break down doors. When doing so, you gain a +4 bonus to the Strength check. One other character can help you use the ram, giving you Advantage on this check.
+  description: You can use a Portable Ram to break down doors. When doing so, you gain a +4 bonus to the Strength check. One other character can help you use the ram, giving you [r]Advantage[/r] on this check.
 - name: Rations
   id: rations
   type: consumable
@@ -706,9 +706,9 @@
   cost: 1 gp
   page: 379
   description: |-
-    As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check.
+    As a [a]Utilize[/a] action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check.
 
-    You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.
+    You can bind an unwilling creature with the Rope only if the creature has the [c]Grappled[/c], [c]Incapacitated[/c], or [c]Restrained[/c] condition. If the creature's legs are bound, the creature has the [c]Restrained[/c] condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.
 - name: Sack
   id: sack
   type: gear
@@ -747,7 +747,7 @@
   weight: 0
   cost: 5 cp
   page: 379
-  description: When blown as a Utilize action, a Signal Whistle produces a sound that can be heard up to 600 feet away.
+  description: When blown as a [a]Utilize[/a] action, a Signal Whistle produces a sound that can be heard up to 600 feet away.
 - name: Spell Scroll (Cantrip)
   id: spell_scroll_cantrip
   type: scroll
@@ -780,7 +780,7 @@
   weight: 5
   cost: 1 gp
   page: 380
-  description: Iron Spikes come in bundles of ten. As a Utilize action, you can use a blunt object, such as a Light Hammer, to hammer a spike into wood, earth, or a similar material. You can do so to jam a door shut or to then tie a Rope or Chain to the Spike.
+  description: Iron Spikes come in bundles of ten. As a [a]Utilize[/a] action, you can use a blunt object, such as a Light Hammer, to hammer a spike into wood, earth, or a similar material. You can do so to jam a door shut or to then tie a Rope or Chain to the Spike.
 - name: Spyglass
   id: spyglass
   type: gear
@@ -794,7 +794,7 @@
   weight: 0
   cost: 1 sp
   page: 381
-  description: String is 10 feet long. You can tie a knot in it as a Utilize action.
+  description: String is 10 feet long. You can tie a knot in it as a [a]Utilize[/a] action.
 - name: Tent
   id: tent
   type: gear
@@ -809,7 +809,7 @@
   cost: 5 sp
   page: 381
   description: |-
-    A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch—or anything else with exposed fuel—takes a Bonus Action.
+    A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch—or anything else with exposed fuel—takes a [r]Bonus Action[/r].
 
     Lighting any other fire takes 1 minute.
 - name: Torch
@@ -818,7 +818,7 @@
   weight: 1
   cost: 1 cp
   page: 381
-  description: A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.
+  description: A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the [a]Attack[/a] action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.
 - name: Vial
   id: vial
   type: gear

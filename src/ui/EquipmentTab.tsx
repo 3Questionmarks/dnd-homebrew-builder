@@ -1,6 +1,5 @@
 import type { Units } from '../engine/units'
-import { useContext, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Fragment, useContext, useState } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
@@ -67,6 +66,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const [flags, setFlags] = useState<Set<string>>(new Set())
   const [books, setBooks] = useState<Set<string>>(new Set())
   const [rarities, setRarities] = useState<Set<string>>(new Set())
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
     const n = new Set(set)
     if (n.has(v)) n.delete(v)
@@ -289,12 +290,13 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         {load && <p className="err">{comp.units.text(load)}</p>}
         {char.inventory.length === 0 && <p className="muted">Empty. Add items from the list below.</p>}
         <table className="inv inv-table">
-          {char.inventory.length > 0 && <thead><tr><th /><th>Item</th><th className="num">Weight</th><th className="num">Quantity</th><th /></tr></thead>}
+          {char.inventory.length > 0 && <thead><tr><th /><th>Item</th><th className="num">Weight</th><th>Quantity</th><th /></tr></thead>}
           <tbody>
             {char.inventory.map((e) => {
               const it = itemOf(reg, e)
               return (
-                <tr key={e.uid} className={e.equipped ? 'equipped' : ''}>
+                <Fragment key={e.uid}>
+                <tr className={`${e.equipped ? 'equipped' : ''} ${it && open.has(e.uid) ? 'expanded' : ''}`}>
                   <td>
                     {it && EQUIPPABLE.has(it.type) ? (
                       <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(e.uid)}>
@@ -303,7 +305,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     ) : null}
                   </td>
                   <td>
-                    {it ? <ItemName item={it} /> : <strong>Missing item ({e.itemId})</strong>}{e.notes && <span className="muted"> ({e.notes})</span>}
+                    {it ? <ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> : <strong>Missing item ({e.itemId})</strong>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
                     <small className="muted block">{describe(it, comp.units, true)}</small>
                   </td>
@@ -318,6 +320,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
                   </td>
                 </tr>
+                {it && open.has(e.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
+                </Fragment>
               )
             })}
           </tbody>
@@ -334,8 +338,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 const it = reg.items[l.itemId]
                 const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
                 return (
-                  <tr key={l.uid}>
-                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
+                  <Fragment key={l.uid}>
+                  <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
+                    <td>{it ? <ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
                       <span>{l.qty}</span>
@@ -349,6 +354,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <td className="num">{formatCp(unitCp(l) * l.qty)}</td>
                     <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
                   </tr>
+                  {it && open.has(l.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
+                  </Fragment>
                 )
               })}
             </tbody>
@@ -418,9 +425,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         {results.length === 0 && <p className="muted">No items match these filters.</p>}
         <div className="catalog">
           {results.slice(0, limit).map((it) => (
-            <div key={it.id} className="catalog-item">
+            <div key={it.id} className={`catalog-item ${open.has(it.id) ? 'expanded' : ''}`}>
               <div>
-                <ItemName item={it} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{it.rarity && <small className={`rar-tag ${rarityClass(it.rarity)}`}>{it.rarity}</small>}
+                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{it.rarity && <small className={`rar-tag ${rarityClass(it.rarity)}`}>{it.rarity}</small>}
                 <small className="muted block">{describe(it, comp.units)}</small>
               </div>
               <span className="buy-actions">
@@ -428,6 +435,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 {costCp(it.cost) !== undefined && <button className="good" title={`Put in the cart (${it.cost})`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
                 <button onClick={() => add(it.id)}>Add</button>
               </span>
+              {open.has(it.id) && <ItemDetails item={it} />}
             </div>
           ))}
           {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
@@ -627,11 +635,26 @@ export function catOf(it: ItemDef) {
 /** An item's name with a hover card: stats, cost and full description. */
 export const rarityClass = (r?: string) => (r ? `rar rar-${r.toLowerCase().replace(/\s+/g, '-')}` : '')
 
-export function ItemName({ item }: { item?: ItemDef }) {
-  const ctx = useContext(RichCtx)
-  const [pos, setPos] = useState<{ left: number; top: number | 'auto'; bottom: number | 'auto' } | null>(null)
-  const timer = useRef<number | undefined>(undefined)
+/** Item name that expands its details on click (D&D Beyond style). Pass open/onToggle to render the
+ *  details elsewhere (e.g. a full-width table row); without them it expands inline below the name. */
+export function ItemName({ item, open, onToggle }: { item?: ItemDef; open?: boolean; onToggle?: () => void }) {
+  const [own, setOwn] = useState(false)
   if (!item) return <strong>?</strong>
+  const controlled = onToggle !== undefined
+  const isOpen = controlled ? !!open : own
+  return (
+    <>
+      <button type="button" className={`item-name ${isOpen ? 'open' : ''}`} aria-expanded={isOpen}
+        onClick={() => (controlled ? onToggle!() : setOwn(!own))}>
+        <span className="caret">{isOpen ? '▾' : '▸'}</span><strong className={rarityClass(item.rarity)}>{item.name}</strong>
+      </button>
+      {!controlled && isOpen && <ItemDetails item={item} />}
+    </>
+  )
+}
+
+export function ItemDetails({ item }: { item: ItemDef }) {
+  const ctx = useContext(RichCtx)
   const u = ctx?.comp?.units
   const stats: [string, string][] = []
   // magic items show no price (the DMG only gives guideline values); real list prices do show
@@ -641,35 +664,23 @@ export function ItemName({ item }: { item?: ItemDef }) {
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
   if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
   if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
-  const sub = [item.category, item.type, item.base].filter(Boolean).join(' · ')
+  if (item.mastery) stats.push(['Mastery', item.mastery])
+  const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  const W = Math.min(560, window.innerWidth - 16)
-  // rendered into <body> so no scrolling list or card can clip it; flips above when near the bottom
-  const open = (el: HTMLElement) => {
-    window.clearTimeout(timer.current)
-    const r = el.getBoundingClientRect()
-    const below = window.innerHeight - r.bottom > 360 || r.top < 360
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top: below ? r.bottom + 6 : 'auto', bottom: below ? 'auto' : window.innerHeight - r.top + 6 })
-  }
-  const close = () => { timer.current = window.setTimeout(() => setPos(null), 120) }
-  const keep = () => window.clearTimeout(timer.current)
+  const tags = item.tags ?? []
   return (
-    <span className="item-name" tabIndex={0} onMouseEnter={(e) => open(e.currentTarget)} onMouseLeave={close}
-      onFocus={(e) => open(e.currentTarget)} onBlur={close}>
-      <strong className={rarityClass(item.rarity)}>{item.name}</strong>
-      {pos && createPortal(
-        <span className="tip item-tip" role="tooltip" style={{ display: 'block', position: 'fixed', width: W, ...pos }} onMouseEnter={keep} onMouseLeave={close}>
-          <RichCtx.Provider value={ctx}>
-            <strong className={rarityClass(item.rarity)}>{item.name}</strong><span className="tip-cat">{sub}</span>
-            {item.rarity && <span className={`tip-rarity ${rarityClass(item.rarity)}`}>{item.rarity}{item.attunement ? ` · ${item.attunement}` : ''}</span>}
-            {stats.length > 0 && <span className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</span>}
-            {item.contents?.length ? <span className="tip-body">Unpacks into: {item.contents.join(', ')}.</span> : null}
-            {item.description && <span className="tip-body pre"><RichText text={item.description} /></span>}
-            <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
-          </RichCtx.Provider>
-        </span>,
-        document.body,
-      )}
-    </span>
+    <div className="item-details" onClick={(e) => e.stopPropagation()}>
+      <div className="item-details-head">
+        <span className="tip-cat">{head}</span>
+        {item.rarity && <span className={`tip-rarity ${rarityClass(item.rarity)}`}>{item.rarity}{item.attunement ? ` · ${item.attunement}` : ''}</span>}
+      </div>
+      {stats.length > 0 && <div className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</div>}
+      {item.contents?.length ? <p className="tip-body">Unpacks into: {item.contents.join(', ')}.</p> : null}
+      {item.description && <div className="tip-body pre"><RichText text={item.description} /></div>}
+      <div className="item-details-foot">
+        {tags.length > 0 && <span className="item-tags">{tags.map((t) => <small key={t} className="tag">{t}</small>)}</span>}
+        <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
+      </div>
+    </div>
   )
 }

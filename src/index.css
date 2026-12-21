@@ -547,8 +547,6 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .cart-total { font-size: 1.15rem; font-weight: 700; }
 .card.cart { border-color: var(--accent2); }
 .cart-table .linkish { margin-left: .5rem; }
-.item-name { text-decoration: none; cursor: help; }
-.item-name > strong { border-bottom: 1px dotted var(--muted); }
 .item-tip { max-width: 420px; min-width: 260px; }
 .item-tip .pre { white-space: pre-line; max-height: 320px; overflow: auto; }
 .item-stats { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .3rem; font-size: .78rem; color: var(--muted); }
@@ -576,3 +574,21 @@ strong.rar, .tip-rarity.rar, .rar-tag.rar { color: var(--rar); }
 .item-tip { max-height: 75vh; overflow: auto; }
 .item-tip .pre { max-height: none; overflow: visible; }
 .show-more { width: 100%; margin-top: .4rem; }
+
+/* click-to-expand item rows */
+.item-name { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; display: inline-flex; align-items: baseline; gap: .3rem; }
+.item-name:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+.item-name .caret { color: var(--muted); font-size: .75rem; width: .7rem; display: inline-block; }
+.catalog-item { flex-wrap: wrap; }
+.catalog-item.expanded, tr.expanded > td { background: rgba(255,255,255,.03); }
+.catalog-item > .item-details { flex-basis: 100%; }
+tr.details-row > td { padding-top: 0; background: rgba(255,255,255,.03); }
+.item-details { margin: .3rem 0 .4rem 1rem; padding: .55rem .75rem; border-left: 2px solid var(--line); max-width: 820px; }
+.item-details-head { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; }
+.item-details-head .tip-cat { margin-left: 0; }
+.item-details-head .tip-rarity { display: inline; margin: 0; }
+.item-details .pre { white-space: pre-line; margin-top: .45rem; line-height: 1.45; }
+.item-details-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .45rem; }
+.item-details-foot .tip-src { margin: 0; }
+.item-tags { display: flex; gap: .25rem; flex-wrap: wrap; }
+.magic-slot .item-details { margin-left: 0; }
