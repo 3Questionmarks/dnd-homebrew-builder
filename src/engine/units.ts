@@ -64,7 +64,13 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
       out = out.replace(/(\d+(?:\.\d+)?)[ -](?:inch(?:es)?|in\.)(?![a-z])/gi, (_, a) => `${num(+a * 2.5)} cm`)
     }
     if (system === 'squares') out = out.replace(/(\d+(?:\.\d+)?)\s*(?:miles?|mi\.)(?![a-z])/gi, (_, a) => `${num(+a)} tu`)
+    if (genericWeight || metricWeight) {
+      // "1½ pints" -> "1.5 pints", "½ pint" -> "0.5 pint"
+      out = out.replace(/(\d+)½(?=[ -]?[a-z])/gi, (_, a) => `${a}.5`).replace(/(^|[^\d])½(?=[ -]?[a-z])/gi, '$10.5')
+    }
     if (genericWeight) {
+      out = out.replace(/(\d+(?:\.\d+)?)\s*quarts?(?![a-z])/gi, (_, a) => `${num(+a / 4)} vol`)
+      out = out.replace(/(\d+(?:\.\d+)?)[ -]ounces?(?![a-z])/gi, (_, a) => `${num(+a / 128)} vol`)
       out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) => `${num(+a)}${b ? `–${num(+b)}` : ''} wt`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*gallons?(?![a-z])/gi, (_, a) => `${num(+a)} vol`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*pints?(?![a-z])/gi, (_, a) => `${num(+a / 8)} vol`)
@@ -74,6 +80,8 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
       out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) =>
         `${num(+a * 0.5)}${b ? `–${num(+b * 0.5)}` : ''} kg`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*gallons?(?![a-z])/gi, (_, a) => `${num(+a * 4)} L`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*quarts?(?![a-z])/gi, (_, a) => `${num(+a)} L`)
+      out = out.replace(/(\d+(?:\.\d+)?)([ -])ounces?(?![a-z])/gi, (_, a, sep) => `${num(+a * 30)}${sep === '-' ? '-' : ' '}ml`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*pints?(?![a-z])/gi, (_, a) => `${num(+a * 0.5)} L`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*(?:cubic feet|cubic foot)/gi, (_, a) => `${num(+a * 28)} L`)
     }

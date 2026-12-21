@@ -1,5 +1,6 @@
 import type { Units } from '../engine/units'
-import { useContext, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
@@ -330,7 +331,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
                 return (
                   <tr key={l.uid}>
-                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : it?.value ? `DMG guideline ${it.value.toLocaleString()} gp, set your price` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
+                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
                       <span>{l.qty}</span>
@@ -392,7 +393,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           <div className="filter-chips">
             {RARITIES.map((r) => {
               const n = allItems.filter((i) => i.rarity?.toLowerCase() === r).length
-              return <button key={r} className={`chip ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
+              return <button key={r} className={`chip rar-chip ${rarityClass(r)} ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
             })}
           </div>
           {itemBooks.length > 1 && <>
@@ -415,13 +416,12 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {results.map((it) => (
             <div key={it.id} className="catalog-item">
               <div>
-                <ItemName item={it} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.rarity ? ` · ${it.rarity}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>
+                <ItemName item={it} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{it.rarity && <small className={`rar-tag ${rarityClass(it.rarity)}`}>{it.rarity}</small>}
                 <small className="muted block">{describe(it, comp.units)}</small>
               </div>
               <span className="buy-actions">
-                {it.cost ? <span className="price">{it.cost}</span>
-                  : it.value ? <span className="price guide" title="DMG guideline value for this rarity, not a set price">≈ {it.value.toLocaleString()} gp</span> : null}
-                {priceCp(it) !== undefined && <button className="good" title={it.cost ? `Put in the cart (${it.cost})` : `Put in the cart at the DMG guideline value; set the real price in the cart`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
+                {it.cost && <span className="price">{it.cost}</span>}
+                {costCp(it.cost) !== undefined && <button className="good" title={`Put in the cart (${it.cost})`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
                 <button onClick={() => add(it.id)}>Add</button>
               </span>
             </div>
@@ -596,7 +596,7 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
 
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 /** A real list price, else the DMG guideline value for magic items. */
-const priceCp = (it?: ItemDef) => costCp(it?.cost) ?? (it?.value ? it.value * 100 : undefined)
+const priceCp = (it?: ItemDef) => costCp(it?.cost)
 
 const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Other gear']
 const FLAGS: [string, string, string][] = [
@@ -620,38 +620,51 @@ export function catOf(it: ItemDef) {
 }
 
 /** An item's name with a hover card: stats, cost and full description. */
+export const rarityClass = (r?: string) => (r ? `rar rar-${r.toLowerCase().replace(/\s+/g, '-')}` : '')
+
 export function ItemName({ item }: { item?: ItemDef }) {
   const ctx = useContext(RichCtx)
-  const [pos, setPos] = useState<{ left: number; top?: number | 'auto'; bottom?: number | 'auto' }>({ left: 0 })
+  const [pos, setPos] = useState<{ left: number; top: number | 'auto'; bottom: number | 'auto' } | null>(null)
+  const timer = useRef<number | undefined>(undefined)
   if (!item) return <strong>?</strong>
   const u = ctx?.comp?.units
   const stats: [string, string][] = []
+  // magic items show no price (the DMG only gives guideline values); real list prices do show
   if (item.cost) stats.push(['Cost', `${item.cost}${item.bundle ? ` per ${item.bundle}` : ''}`])
-  else if (item.value) stats.push(['Value', `≈ ${item.value.toLocaleString()} GP (DMG guideline, not a set price)`])
   if (item.weight) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
   if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
   if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
   if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
-  const sub = [item.category, item.type, item.rarity, item.base].filter(Boolean).join(' · ')
+  const sub = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  // fixed position so the card isn't clipped by scrolling lists; flips above when near the bottom
-  const place = (el: HTMLElement) => {
+  const W = Math.min(560, window.innerWidth - 16)
+  // rendered into <body> so no scrolling list or card can clip it; flips above when near the bottom
+  const open = (el: HTMLElement) => {
+    window.clearTimeout(timer.current)
     const r = el.getBoundingClientRect()
-    const below = window.innerHeight - r.bottom > 340
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 440)), top: below ? r.bottom + 6 : 'auto', bottom: below ? 'auto' : window.innerHeight - r.top + 6 })
+    const below = window.innerHeight - r.bottom > 360 || r.top < 360
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top: below ? r.bottom + 6 : 'auto', bottom: below ? 'auto' : window.innerHeight - r.top + 6 })
   }
+  const close = () => { timer.current = window.setTimeout(() => setPos(null), 120) }
+  const keep = () => window.clearTimeout(timer.current)
   return (
-    <span className="kw item-name" tabIndex={0} onMouseEnter={(e) => place(e.currentTarget)} onFocus={(e) => place(e.currentTarget)}>
-      <strong>{item.name}</strong>
-      <span className="tip item-tip" role="tooltip" style={{ position: 'fixed', ...pos }}>
-        <strong>{item.name}</strong><span className="tip-cat">{sub}</span>
-        {item.attunement && <span className="tip-src">{item.attunement}</span>}
-        {stats.length > 0 && <span className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</span>}
-        {item.contents?.length ? <span className="tip-body">Unpacks into: {item.contents.join(', ')}.</span> : null}
-        {item.description && <span className="tip-body pre"><RichText text={item.description} /></span>}
-        <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
-      </span>
+    <span className="item-name" tabIndex={0} onMouseEnter={(e) => open(e.currentTarget)} onMouseLeave={close}
+      onFocus={(e) => open(e.currentTarget)} onBlur={close}>
+      <strong className={rarityClass(item.rarity)}>{item.name}</strong>
+      {pos && createPortal(
+        <span className="tip item-tip" role="tooltip" style={{ display: 'block', position: 'fixed', width: W, ...pos }} onMouseEnter={keep} onMouseLeave={close}>
+          <RichCtx.Provider value={ctx}>
+            <strong className={rarityClass(item.rarity)}>{item.name}</strong><span className="tip-cat">{sub}</span>
+            {item.rarity && <span className={`tip-rarity ${rarityClass(item.rarity)}`}>{item.rarity}{item.attunement ? ` · ${item.attunement}` : ''}</span>}
+            {stats.length > 0 && <span className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</span>}
+            {item.contents?.length ? <span className="tip-body">Unpacks into: {item.contents.join(', ')}.</span> : null}
+            {item.description && <span className="tip-body pre"><RichText text={item.description} /></span>}
+            <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
+          </RichCtx.Provider>
+        </span>,
+        document.body,
+      )}
     </span>
   )
 }

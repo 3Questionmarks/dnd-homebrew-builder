@@ -559,3 +559,19 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .price.guide { font-style: italic; }
 .filter-chips .chip { text-transform: capitalize; }
 .filter-chips .chip { font-variant: normal; }
+/* D&D Beyond rarity colours (lightened common for the dark theme) */
+.rar-common { --rar: #c9c9c9; }
+.rar-uncommon { --rar: #1fc219; }
+.rar-rare { --rar: #4990e2; }
+.rar-very-rare { --rar: #b65bf0; }
+.rar-legendary { --rar: #fea227; }
+.rar-artifact { --rar: #be8972; }
+strong.rar, .tip-rarity.rar, .rar-tag.rar { color: var(--rar); }
+.tip-rarity { display: block; font-size: .78rem; text-transform: capitalize; margin-top: .1rem; }
+.rar-tag { margin-left: .4rem; font-size: .78rem; text-transform: capitalize; }
+.rar-chip.rar { color: var(--rar); border-color: color-mix(in srgb, var(--rar) 45%, transparent); }
+.rar-chip.rar.on { background: var(--rar); border-color: var(--rar); color: #111; }
+.item-tip { max-width: none; min-width: 0; z-index: 1000; }
+.item-tip .pre { max-height: 50vh; }
+.item-tip { max-height: 75vh; overflow: auto; }
+.item-tip .pre { max-height: none; overflow: visible; }
