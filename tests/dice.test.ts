@@ -42,3 +42,18 @@ describe('crit formulas', () => {
     expect(critExpr('2d6+3', 'floor')).toBeNull()
   })
 })
+
+import { describeExpr } from '../src/engine/dice'
+describe('readable roll names', () => {
+  it('describes AnyDice formulas', () => {
+    expect(describeExpr('[highest 1 of 2d20] + 5')).toBe('d20 with Advantage + 5')
+    expect(describeExpr('[lowest 1 of 2d8]')).toBe('d8 with Disadvantage')
+    expect(describeExpr('[highest 3 of 4d6]')).toBe('4d6, keep highest 3')
+    expect(describeExpr('[reroll 2 or below on 2d6 up to 1 times] + 3')).toBe('2d6 (reroll 2 or lower once) + 3')
+    expect(describeExpr('[treat 1 or below as 2 on 4d4]')).toBe('4d4 (1s count as 2)')
+    expect(describeExpr('[highest 1 of [reroll 1 or below on 2d20]]')).toBe('d20 with Advantage (reroll 1s once)')
+    expect(describeExpr('1d20+2')).toBe('d20+2')
+    expect(describeExpr('d%')).toBe('d100')
+    expect(describeExpr('[reroll 1 or below on d6 up to 0 times]')).toBe('d6 (reroll 1s every time)')
+  })
+})

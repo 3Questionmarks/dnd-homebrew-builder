@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { rollStrict, type RollResult } from '../engine/dice'
+import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 
 /** A dice token: 2d6, d20, d%, d{1,2,3} */
@@ -70,7 +70,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
   // the formula box grows to fit the whole formula
   const grow = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => { const el = grow.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }, [expr, open])
-  const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label || expr); setLabel('') }
+  const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label.trim() || describeExpr(expr)); setLabel('') }
   // Advantage / Disadvantage arm the next die button you press
   const [arm, setArm] = useState<Mode | null>(null)
   const pressDie = (d: string) => {
@@ -93,7 +93,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
       </div>
       {open && <>
         <form className="dl-form" onSubmit={(e) => { e.preventDefault(); doRoll() }}>
-          <input className="dl-for" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Roll for… (optional, e.g. Greatsword damage)" aria-label="What the roll is for" />
+          <input className="dl-for" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={expr.trim() && !error ? describeExpr(expr) : 'Roll for… (optional, e.g. Greatsword damage)'} aria-label="What the roll is for" />
           <textarea
             ref={grow} rows={1} value={expr} spellCheck={false} className={error ? 'bad' : ''} aria-label="Roll formula"
             placeholder="e.g. [highest 1 of 2d20] + 5"
@@ -161,9 +161,9 @@ export function QuickDice({ roller }: { roller: Roller }) {
       <button type="button" className="qd-toggle" onClick={toggle} aria-expanded={open}>{open ? '›' : '🎲'}</button>
       {open && ['4', '6', '8', '10', '12', '20', '%'].map((d) => (
         <div key={d} className="qd-die">
-          <button type="button" className="qd-adv" aria-label={`${name(d)} with Advantage`} onClick={() => roller.rollNow(advDie(d, 'advantage'), `${name(d)} (Advantage)`)}>▲</button>
+          <button type="button" className="qd-adv" aria-label={`${name(d)} with Advantage`} onClick={() => roller.rollNow(advDie(d, 'advantage'), `${name(d)} with Advantage`)}>▲</button>
           <button type="button" className="qd-main" onClick={() => roller.rollNow(`d${d}`, name(d))}>{name(d)}</button>
-          <button type="button" className="qd-dis" aria-label={`${name(d)} with Disadvantage`} onClick={() => roller.rollNow(advDie(d, 'disadvantage'), `${name(d)} (Disadvantage)`)}>▼</button>
+          <button type="button" className="qd-dis" aria-label={`${name(d)} with Disadvantage`} onClick={() => roller.rollNow(advDie(d, 'disadvantage'), `${name(d)} with Disadvantage`)}>▼</button>
         </div>
       ))}
     </nav>

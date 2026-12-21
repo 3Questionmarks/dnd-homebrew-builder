@@ -246,3 +246,34 @@ export function critExpr(expr: string, rule: CritRule): string | null {
   }
   return extra ? `${expr} + ${extra}` : expr
 }
+
+/**
+ * A readable name for a formula, used when a roll has no label:
+ *   [highest 1 of 2d20] + 5  -> "d20 with Advantage + 5"
+ *   [highest 3 of 4d6]       -> "4d6, keep highest 3"
+ *   [reroll 2 or below on 2d6 up to 1 times] -> "2d6 (reroll 2 or lower once)"
+ */
+export function describeExpr(expr: string): string {
+  let s = expr.trim().replace(/\s+/g, ' ')
+  const times = (t?: string) => (!t || t === '1' ? ' once' : t === '0' ? ' every time' : t === '1' ? ' once' : ` up to ${t} times`)
+  const rules: [RegExp, (...m: string[]) => string][] = [
+    [/\[highest 1 of 2(d[^\][\s]+)( \([^)]*\))?\]/, (_, d, x) => `${d} with Advantage${x ?? ''}`],
+    [/\[lowest 1 of 2(d[^\][\s]+)( \([^)]*\))?\]/, (_, d, x) => `${d} with Disadvantage${x ?? ''}`],
+    [/\[highest (\d+) of ([^\][]+)\]/, (_, k, p) => `${p}, keep highest ${k}`],
+    [/\[lowest (\d+) of ([^\][]+)\]/, (_, k, p) => `${p}, keep lowest ${k}`],
+    [/\[middle (\d+) of ([^\][]+)\]/, (_, k, p) => `${p}, keep middle ${k}`],
+    [/\[explode ([^\][]+)\]/, (_, p) => `${p}, exploding`],
+    [/\[reroll (\d+) or below on ([^\][]+?)(?: up to (\d+) times)?\]/, (_, x, p, t) => `${p} (reroll ${x === '1' ? '1s' : `${x} or lower`}${times(t)})`],
+    [/\[treat (\d+) or below as (\d+) on ([^\][]+)\]/, (_, x, y, p) => `${p} (${x === '1' ? '1s' : `${x} or lower`} count as ${y})`],
+  ]
+  // innermost brackets first, until none are left
+  for (let guard = 0; guard < 20 && /\[/.test(s); guard++) {
+    let changed = false
+    for (const [re, f] of rules) {
+      const m = s.match(re)
+      if (m) { s = s.replace(re, f(...m)); changed = true; break }
+    }
+    if (!changed) break
+  }
+  return s.replace(/\bd%/g, 'd100').replace(/(^|[^\d])1d(\d)/g, '$1d$2')
+}
