@@ -300,15 +300,16 @@ describe('languages', () => {
 import { makeUnits } from '../src/engine/units'
 describe('measurement systems', () => {
   it('converts distances, sizes and weights', () => {
-    const sq = makeUnits('squares'), me = makeUnits('metric'), sqKg = makeUnits('squares', 'metric')
+    const sq = makeUnits('squares'), me = makeUnits('metric')
     expect(sq.distance(30)).toBe('6 squares')
     expect(me.distance(30)).toBe('9 m')
     expect(sq.text('Darkvision 120 ft')).toBe('Darkvision 24 squares')
-    expect(sq.text('about 4–5 feet tall')).toBe('about 4–5 feet tall')
+    expect(sq.text('about 4–5 feet tall')).toBe('about 0.8–1 square tall')
     expect(me.text('about 4–5 feet tall')).toBe('about 1.2–1.5 m tall')
     expect(me.text('a 10-foot pole weighs 7 lb')).toBe('a 3-meter pole weighs 3.5 kg')
-    expect(sq.text('a 10-foot pole weighs 7 lb')).toBe('a 2-square pole weighs 7 lb')
-    expect(sqKg.weight(150)).toBe('75 kg')
+    expect(sq.text('a 10-foot pole weighs 7 lb')).toBe('a 2-square pole weighs 7 wt')
+    expect(sq.weight(150)).toBe('150 wt')
+    expect(sq.text('holds 4 gallons')).toBe('holds 4 vol')
     expect(me.text('Roughly 120–200 lb')).toBe('Roughly 60–100 kg')
     expect(me.text('holds 4 gallons')).toBe('holds 16 L')
   })

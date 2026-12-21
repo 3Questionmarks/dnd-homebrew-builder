@@ -1,9 +1,9 @@
 // Measurement systems. Content is always written in D&D's imperial units; this converts for display.
 //   imperial  — feet, pounds, gallons (the books)
-//   squares   — distances as 5-ft grid squares; weight and volume use `weights` (lb or kg)
+//   squares   — standardized: distances (and heights) as 5-ft grid squares; weight in generic
+//               weight units (1 wt = 1 lb) and volume in generic volume units (1 vol = 1 gallon)
 //   metric    — rough metric like Baldur's Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L
 export type UnitSystem = 'imperial' | 'squares' | 'metric'
-export type WeightSystem = 'imperial' | 'metric'
 
 export interface Units {
   system: UnitSystem
@@ -28,14 +28,15 @@ const round = (n: number, dp = 1) => { const f = 10 ** dp; return Math.round(n *
 const num = (n: number) => String(round(n)).replace(/\.0$/, '')
 const plural = (n: number, one: string, many: string) => (Math.abs(n) === 1 ? one : many)
 
-export function makeUnits(system: UnitSystem = 'imperial', weights: WeightSystem = 'imperial'): Units {
-  const metricWeight = system === 'metric' || (system === 'squares' && weights === 'metric')
+export function makeUnits(system: UnitSystem = 'imperial'): Units {
+  const metricWeight = system === 'metric'
+  const genericWeight = system === 'squares'
   const m = (ft: number) => ft * 0.3 // 5 ft = 1.5 m
   const distance = (ft: number) =>
     system === 'squares' ? `${num(ft / 5)} ${plural(ft / 5, 'square', 'squares')}` : system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`
-  const length = (ft: number) => (system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`)
+  const length = distance
   const weightValue = (lb: number) => (metricWeight ? round(lb * 0.5) : round(lb))
-  const weightUnit = metricWeight ? 'kg' : 'lb'
+  const weightUnit = metricWeight ? 'kg' : genericWeight ? 'wt' : 'lb'
   const weight = (lb: number) => `${num(weightValue(lb))} ${weightUnit}`
 
   const text = (s: string) => {
@@ -44,8 +45,9 @@ export function makeUnits(system: UnitSystem = 'imperial', weights: WeightSystem
     // heights and other body sizes: "about 4–5 feet tall" stay feet in squares mode
     const range = String.raw`(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?`
     const kept: string[] = []
-    out = out.replace(new RegExp(`${range}[ -](?:feet|foot|ft\\.?)(\\s+tall)`, 'gi'), (all, a, b, tall) => {
-      kept.push(system === 'metric' ? `${num(m(+a))}${b ? `–${num(m(+b))}` : ''} m${tall}` : all)
+    out = out.replace(new RegExp(`${range}[ -](?:feet|foot|ft\\.?)(\\s+tall)`, 'gi'), (_m, a, b, tall) => {
+      kept.push(system === 'metric' ? `${num(m(+a))}${b ? `–${num(m(+b))}` : ''} m${tall}`
+        : `${num(+a / 5)}${b ? `–${num(+b / 5)}` : ''} ${plural(b ? +b / 5 : +a / 5, 'square', 'squares')}${tall}`)
       return `\u0000${kept.length - 1}\u0000`
     })
     // "60-foot radius", "a 10-foot pole"
@@ -60,6 +62,12 @@ export function makeUnits(system: UnitSystem = 'imperial', weights: WeightSystem
     if (system === 'metric') {
       out = out.replace(/(\d+(?:\.\d+)?)\s*(?:miles?|mi\.)(?![a-z])/gi, (_, a) => `${num(+a * 1.5)} km`)
       out = out.replace(/(\d+(?:\.\d+)?)[ -](?:inch(?:es)?|in\.)(?![a-z])/gi, (_, a) => `${num(+a * 2.5)} cm`)
+    }
+    if (genericWeight) {
+      out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) => `${num(+a)}${b ? `–${num(+b)}` : ''} wt`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*gallons?(?![a-z])/gi, (_, a) => `${num(+a)} vol`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*pints?(?![a-z])/gi, (_, a) => `${num(+a / 8)} vol`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*(?:cubic feet|cubic foot)/gi, (_, a) => `${num(+a * 7.5)} vol`)
     }
     if (metricWeight) {
       out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) =>
@@ -77,6 +85,6 @@ export function makeUnits(system: UnitSystem = 'imperial', weights: WeightSystem
     if (system === 'metric') return `${parts.map((p) => num(m(p))).join('/')} m`
     return `${r} ft`
   }
-  const sizeText = (s: string) => (system === 'squares' ? s : text(s))
+  const sizeText = text
   return { system, distance, length, weight, weightUnit, weightValue, text, range, sizeText }
 }

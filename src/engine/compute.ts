@@ -337,7 +337,7 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const stat = (n: string) => vars(n) ?? 0
   /** Replace {formula} parts of a text with their values. */
-  const units = makeUnits(settings.units, settings.unitsWeight)
+  const units = makeUnits(settings.units)
   const interp = (text: string) => units.text(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
     .replace(/\*\*([^*]+)\*\*/g, '$1')

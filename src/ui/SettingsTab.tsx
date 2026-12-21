@@ -53,19 +53,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
         <h2>Measurement system</h2>
         <Choice value={st.units} onChange={(v) => setS({ units: v })} options={[
           ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
-          ['squares', 'Standardized', 'Distances as 5-foot grid squares: 30 ft = 6 squares, 60 ft darkvision = 12 squares.'],
+          ['squares', 'Standardized', 'Everything in generic units: distances and heights in 5-foot squares (30 ft = 6 squares), weight in wt (1 lb = 1 wt), volume in vol (1 gallon = 1 vol).'],
           ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
         ]} />
-        {st.units === 'squares' && (
-          <div className="sub-settings">
-            <span className="muted small">Weight and volume</span>
-            <div className="seg">
-              {([['imperial', 'Pounds and gallons'], ['metric', 'Kilograms and litres']] as const).map(([id, name]) => (
-                <button key={id} className={st.unitsWeight === id ? 'on' : ''} onClick={() => setS({ unitsWeight: id })}>{name}</button>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
       <section className="card">

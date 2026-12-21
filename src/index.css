@@ -405,3 +405,5 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 @media (max-width: 760px) { .detail-fields.two, .detail-fields.three, .detail-fields.four { grid-template-columns: 1fr; } .detail-fields .span2 { grid-column: auto; } }
 .detail-fields textarea { font-family: inherit; }
 .detail-fields label small { font-size: .88rem; color: var(--text); opacity: .85; margin-top: .2rem; }
+/* textareas only grow downwards, so they can't be dragged over a neighbouring box */
+textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }

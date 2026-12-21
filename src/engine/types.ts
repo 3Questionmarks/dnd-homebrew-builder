@@ -352,10 +352,8 @@ export type HpMode = 'fixed' | 'manual' | 'rolled'
 
 export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
-  /** How measurements are shown: imperial (the books), squares (5-ft grid), or rough metric. */
+  /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
-  /** Weight and volume units when `units` is squares. */
-  unitsWeight: 'imperial' | 'metric'
   xp: number
   /** Level a new character starts at. */
   startingLevel: number
