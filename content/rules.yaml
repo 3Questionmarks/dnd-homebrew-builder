@@ -55,9 +55,9 @@ abilities:
   - { id: str, name: Strength, abbr: STR, color: "#e0524c", measures: "Physical might", see: ["Weapon Attacks", "Unarmed Strike", "Carrying Capacity", "Long Jump", "High Jump"] }
   - { id: dex, name: Dexterity, abbr: DEX, color: "#4cb86a", measures: "Agility, reflexes, and balance", see: ["Weapon Attacks", "Armor Class", "Initiative", "Hide"] }
   - { id: con, name: Constitution, abbr: CON, color: "#ea8f35", measures: "Health and stamina", see: ["Hit Points", "Hit Point Dice", "Concentration"] }
-  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory", see: ["Study"] }
-  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude", see: ["Search", "Passive Perception"] }
-  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm", see: ["Influence"] }
+  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory", see: ["Study"], spellcasting: "Wizard, plus the Fighter's Eldritch Knight and Rogue's Arcane Trickster subclasses" }
+  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude", see: ["Search", "Passive Perception"], spellcasting: "Cleric, Druid and Ranger" }
+  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm", see: ["Influence"], spellcasting: "Bard, Paladin, Sorcerer and Warlock" }
 
 skills:
   - { id: acrobatics, name: Acrobatics, ability: dex, uses: "Stay on your feet in a tricky situation, or perform an acrobatic stunt.", see: ["Long Jump"] }

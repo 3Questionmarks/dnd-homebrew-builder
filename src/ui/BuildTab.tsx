@@ -720,7 +720,7 @@ function BonusRows({ list }: { list: Contribution[] }) {
 }
 
 /** Editable list of extra modifiers, each with an optional source note. */
-function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string }) {
+export function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string }) {
   return <>
     {mods.length > 0 && <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
     {mods.map((m, i) => (

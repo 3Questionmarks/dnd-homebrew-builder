@@ -2,8 +2,9 @@ import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
-import { RichDoc, SourceSuffix } from './RichText'
-import { AbilityCalc } from './BuildTab'
+import { RichDoc, SourceSuffix, glossLink } from './RichText'
+import { AbilityCalc, ModRows } from './BuildTab'
+import { applyAdjust } from '../engine/compute'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -33,6 +34,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
   let title = '', value = '', color: string | undefined
   let rows: Row[] = [], total = 0, rollMod: number | null = null, rollLabel = ''
   let body: React.ReactNode = null
+  let adjKey: string | undefined
   const rules: string[] = []
 
   // a breakdown that adds up to the stat; anything the rules formulas add beyond the listed parts shows as "Other"
@@ -52,6 +54,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       <>
         <AbilityCalc {...props} abilityId={a.id} bare />
         {a.measures && <p><strong>{a.name}</strong> measures: {a.measures.toLowerCase()}.</p>}
+        {a.spellcasting && <p className="sd-casting">✦ <strong>Spellcasting ability</strong> for the {a.spellcasting}. It sets their spell save DC (8 + {a.abbr} modifier + Proficiency Bonus) and spell attack bonus ({a.abbr} modifier + Proficiency Bonus).</p>}
         <h4>Used for</h4>
         <ul className="sd-uses">
           <li><button className="linkish" onClick={() => onOpen({ kind: 'save', id: a.id })}>{a.name} saving throw</button> <b>{signed(stat(`save.${a.id}`))}</b></li>
@@ -69,8 +72,8 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     title = `${a.name} saving throw`; color = comp.colors[a.id]
     rows = [[`${a.name} modifier`, stat(a.id)]]
     if (comp.proficiencies.has(`save.${a.id}`)) rows.push(['Proficiency bonus', prof])
-    rows.push(...contrib(`save.${a.id}`)); finish(stat(`save.${a.id}`))
-    rollMod = total; rollLabel = `${a.name} save`
+    rows.push(...contrib(`save.${a.id}`)); finish(comp.baseStat(`save.${a.id}`))
+    rollMod = total; rollLabel = `${a.name} save`; adjKey = `save.${a.id}`
     rules.push('Saving Throw')
   } else if (detail.kind === 'skill' || detail.kind === 'passive') {
     const s = reg.rules.skills.find((x) => x.id === detail.id)!
@@ -79,14 +82,14 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     rows = [[`${a.name} modifier`, stat(a.id)]]
     if (comp.proficiencies.has(`skill.${s.id}`) || comp.expertise.has(`skill.${s.id}`)) rows.push(['Proficiency bonus', prof])
     if (comp.expertise.has(`skill.${s.id}`)) rows.push(['Expertise', prof])
-    rows.push(...contrib(`skill.${s.id}`)); finish(stat(`skill.${s.id}`))
+    rows.push(...contrib(`skill.${s.id}`)); finish(comp.baseStat(`skill.${s.id}`))
     if (detail.kind === 'passive') {
       title = `Passive ${s.name}`
       rows = [['Base', 10], [`${s.name} bonus`, total]]
-      finish(stat(`passive.${s.id}`))
-      rules.push('Passive Perception')
+      finish(comp.baseStat(`passive.${s.id}`)); adjKey = `passive.${s.id}`
+      rules.push(s.id === 'perception' ? 'Passive Perception' : 'Passive Checks')
     } else {
-      title = `${s.name} (${a.abbr})`; rollMod = total; rollLabel = s.name
+      title = `${s.name} (${a.abbr})`; rollMod = total; rollLabel = s.name; adjKey = `skill.${s.id}`
       body = s.uses && <p><strong>Example uses:</strong> {s.uses}</p>
       rules.push(...(s.see ?? []), 'Skill')
     }
@@ -98,7 +101,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     if (isProf) rows.push(['Proficiency bonus', prof])
     if (comp.expertise.has(`tool.${detail.id}`)) rows.push(['Expertise', prof])
     total = rows.reduce((n, r) => n + r[1], 0)
-    rollMod = total; rollLabel = `${title} check`
+    rollMod = total; rollLabel = `${title} check`; adjKey = `tool.${detail.id}`
     body = <>
       {!isProf && <p className="muted">You aren't proficient with this tool, so its checks don't add your Proficiency Bonus.</p>}
       {t?.utilize && <p><strong>Utilize:</strong> {t.utilize}</p>}
@@ -106,31 +109,41 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     </>
   } else {
     const id = detail.id
+    adjKey = id
     const parts = contrib(id)
     if (id === 'initiative') {
-      title = 'Initiative'; rows = [['Dexterity modifier', stat('dex')], ...parts]; finish(stat('initiative'))
+      title = 'Initiative'; rows = [['Dexterity modifier', stat('dex')], ...parts]; finish(comp.baseStat('initiative'))
       rollMod = total; rollLabel = 'Initiative'; rules.push('Initiative')
     } else if (id === 'ac') {
       title = 'Armor Class'
       const armor = comp.equippedArmor, shield = comp.equippedShield
       const extra = parts.reduce((n, r) => n + r[1], 0)
       const sh = shield ? Number(shield.ac ?? 2) + Number(shield.bonus ?? 0) : 0
-      rows = [[armor ? `Base (${armor.name})` : 'Base (unarmored: 10 + Dexterity)', stat('ac') - extra - sh]]
+      rows = [[armor ? `Base (${armor.name})` : 'Base (unarmored: 10 + Dexterity)', comp.baseStat('ac') - extra - sh]]
       if (shield) rows.push([shield.name, sh])
-      rows.push(...parts); finish(stat('ac')); rules.push('Armor Class')
+      rows.push(...parts); finish(comp.baseStat('ac')); rules.push('Armor Class')
     } else if (id === 'speed') {
       title = 'Speed'
       const extra = parts.reduce((n, r) => n + r[1], 0)
-      rows = [['Base speed', stat('speed') - extra], ...parts]; finish(stat('speed')); rules.push('Speed')
-      value = comp.units.distance(total)
+      rows = [['Base speed', comp.baseStat('speed') - extra], ...parts]; finish(comp.baseStat('speed')); rules.push('Speed')
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
     } else {
       title = 'Hit Points'
       const extra = parts.reduce((n, r) => n + r[1], 0)
-      rows = [['From your class levels (hit die + Constitution)', stat('hp') - extra], ...parts]; finish(stat('hp')); rules.push('Hit Points', 'Temporary Hit Points')
+      rows = [['From your class levels (hit die + Constitution)', comp.baseStat('hp') - extra], ...parts]; finish(comp.baseStat('hp')); rules.push('Hit Points', 'Temporary Hit Points')
     }
   }
+  // the sheet's own other modifiers / set value
+  const adj = props.char.statAdjust ?? {}
+  const mods = adjKey ? adj.others?.[adjKey] ?? [] : []
+  const setAdj = (fn: (a: NonNullable<typeof props.char.statAdjust>) => NonNullable<typeof props.char.statAdjust>) =>
+    props.update((c) => ({ ...c, statAdjust: fn(c.statAdjust ?? {}) }))
+  if (adjKey) {
+    total = detail.kind === 'tool' ? applyAdjust(props.char, adjKey, total) : stat(adjKey)
+    if (rollMod !== null) rollMod = total
+  }
+  if (detail.kind === 'stat' && detail.id === 'speed') value = comp.units.distance(total)
   if (!value) value = rollMod !== null ? signed(total) : String(total)
 
   return (
@@ -144,6 +157,13 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
           <table className="sd-calc">
             <tbody>
               {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp' || detail.id === 'speed') && i === 0 ? n : signed(n)}</td></tr>)}
+              {adjKey && <>
+                <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
+                <tr><td>Set value</td><td className="num">
+                  <input type="number" placeholder="—" value={adj.override?.[adjKey] ?? ''}
+                    onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : +e.target.value } }))} />
+                </td></tr>
+              </>}
               <tr className="sd-total"><td>Total</td><td className="num">{value}</td></tr>
             </tbody>
           </table>
@@ -152,7 +172,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         {body}
         {[...new Set(rules)].map((r) => {
           const g = gloss(r)
-          return g ? <div key={r} className="sd-rule"><h4>{g.name}</h4><RichDoc text={g.description} /><SourceSuffix book={g.book} page={g.page} link={g.link} /></div> : null
+          return g ? <div key={r} className="sd-rule"><h4>{g.name}</h4><RichDoc text={g.description} /><SourceSuffix book={g.book} page={g.page} link={glossLink(g)} /></div> : null
         })}
       </aside>
     </div>

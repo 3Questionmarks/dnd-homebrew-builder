@@ -57,8 +57,19 @@ export interface Computed {
   units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
   contributions: (stat: string) => Contribution[]
+  /** A stat before the sheet's own other modifiers / set value. */
+  baseStat: (stat: string) => number
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
+}
+
+/** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
+export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name: string, v: number) {
+  const adj = char.statAdjust
+  if (!adj) return v
+  const o = adj.override?.[name]
+  if (o != null) return o
+  return v + (adj.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
 }
 
 export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string }): ItemDef | undefined {
@@ -363,11 +374,16 @@ export function compute(char: Character, reg: Registry): Computed {
       return 0
     }
     inProgress.add(name)
-    const v = raw(name)
+    let v = raw(name)
     inProgress.delete(name)
-    if (v !== undefined) memo.set(name, v)
+    if (v !== undefined) {
+      baseMemo.set(name, v)
+      v = applyAdjust(char, name, v)
+      memo.set(name, v)
+    }
     return v
   }
+  const baseMemo = new Map<string, number>()
   const stat = (n: string) => vars(n) ?? 0
   /** Replace {formula} parts of a text with their values. */
   const units = makeUnits(settings.units)
@@ -449,6 +465,7 @@ export function compute(char: Character, reg: Registry): Computed {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
     attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
+    baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
     contributions: (stat) => effects
       .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
       .map(({ effect, source, key }) => ({ source, amount: ev(effect.add![stat], source), group: groupOf(key, source), label: source.split(': ').at(-1)! })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,

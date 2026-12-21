@@ -77,7 +77,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
               <span className="tip-body"><RichDoc text={g.description} /></span>
               {g.book && <span className="tip-src">
                 <SourceSuffix book={g.book} page={g.page}
-                  link={g.link ?? `rules-glossary#${anchorOf(g.name)}${g.category === 'condition' ? 'Condition' : g.category === 'action' ? 'Action' : ''}`} />
+                  link={glossLink(g)} />
               </span>}
             </> : <>No glossary entry for "{m[2] ?? m[3]}" ({TAG_ALIASES[m[1]] ?? m[1]}). Add one in content/glossary.yaml.</>}
           </span>
@@ -145,6 +145,14 @@ export function bookLabel(reg: Registry, book?: string) {
 
 /** D&D Beyond-style anchor for a heading: keep letters and digits only ("Level 1: Rage" -> "Level1Rage"). */
 export const anchorOf = (heading: string) => heading.replace(/[^A-Za-z0-9]/g, '')
+
+/** D&D Beyond link for a glossary entry: its own `link`, or the PHB Rules Glossary anchor when the entry comes from there. */
+export function glossLink(g: { name: string; category?: string; book?: string; page?: number | string; link?: string }) {
+  if (g.link) return g.link
+  if (!g.book?.startsWith("Player's Handbook")) return undefined
+  if (g.page && Number(g.page) < 615) return undefined   // PHB PDF p. 615+ is the Rules Glossary chapter
+  return `rules-glossary#${anchorOf(g.name)}${g.category === 'condition' ? 'Condition' : g.category === 'action' ? 'Action' : ''}`
+}
 
 /** A feature's link: its own, or its parent's page with a "#Level<N><Name>" anchor (class/subclass features). */
 export function featureLink(parentLink: string | undefined, f: { name: string; level?: number; link?: string }, levelled: boolean) {

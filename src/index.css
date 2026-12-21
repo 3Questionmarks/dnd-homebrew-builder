@@ -761,3 +761,20 @@ button.s2-rollnum { font-size: 1.9rem; font-weight: 700; }
 /* roll targets always outlined */
 button.s2-mod, button.s2-val, button.s2-rollnum { border-color: color-mix(in srgb, var(--ab, var(--accent2)) 55%, var(--line)); background: var(--panel2); }
 button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color: var(--ab, var(--accent2)); }
+/* hit points: colour by health, temp HP in blue, whole box opens details */
+.s2-hp { cursor: pointer; }
+.s2-hp .s2-big.hp-ok { color: #5cc27e; }
+.s2-hp .s2-big.hp-mid { color: #e0b84a; }
+.s2-hp .s2-big.hp-low { color: #e0704a; }
+.s2-hp .s2-big.hp-down { color: var(--bad); }
+.s2-temp { color: #5aaee8; }
+.s2-temp.has { border-color: #5aaee8; }
+.s2-hp-ctl button.temp { background: color-mix(in srgb, #5aaee8 22%, var(--panel2)); border-color: #5aaee8; color: #cfe8fa; }
+.sd-casting { border-left: 3px solid var(--ab, var(--accent2)); padding: .3rem .6rem; background: var(--panel2); border-radius: 4px; }
+.s2-hp-ctl { display: grid; grid-template-columns: 1fr 1fr; width: 7.2rem; }
+.s2-hp-ctl input, .s2-hp-ctl button.danger { grid-column: span 2; }
+.sd-calc { width: 100%; table-layout: fixed; }
+.sd-calc td.num { width: 8.5rem; white-space: nowrap; text-align: right; }
+.sd-calc td.num input[type=number] { width: 4.2rem; }
+.sd-calc .mod-note { width: 100%; box-sizing: border-box; }
+.s2-hp-ctl button { padding: .15rem .1rem; }

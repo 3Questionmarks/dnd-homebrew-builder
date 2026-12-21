@@ -280,7 +280,7 @@ export interface ItemDef {
   craft?: string
 }
 
-export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[] }
+export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
 export interface SkillDef { id: string; name: string; ability: string; /** Example uses (PHB). */ uses?: string; /** Glossary rules this skill is used for. */ see?: string[] }
 
 /** A language in rules.yaml. category is usually standard or rare. */
@@ -415,6 +415,8 @@ export interface Character {
   /** Sheet state: conditions currently on the character, and Heroic Inspiration. */
   conditions?: string[]
   inspiration?: boolean
+  /** Sheet "other modifiers" and set values for any stat (save.dex, skill.stealth, passive.perception, tool.x, initiative, ac, speed, prof, hp). */
+  statAdjust?: { others?: Record<string, { amount: number; note: string }[]>; override?: Record<string, number | null> }
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
-import { itemOf } from '../engine/compute'
+import { applyAdjust, itemOf } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
@@ -49,7 +49,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const tools = [...new Set([...profTools, ...carried])].map((id) => {
     const t = toolOf(id, reg) ?? { id, name: profName(`tool.${id}`, reg) }
     const prof = profTools.includes(id)
-    const bonus = (t.ability ? stat(t.ability) : 0) + (prof ? stat('prof') : 0) + (comp.expertise.has(`tool.${id}`) ? stat('prof') : 0)
+    const bonus = applyAdjust(char, `tool.${id}`, (t.ability ? stat(t.ability) : 0) + (prof ? stat('prof') : 0) + (comp.expertise.has(`tool.${id}`) ? stat('prof') : 0))
     return { ...t, prof, bonus }
   }).sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
 
@@ -207,23 +207,29 @@ function HitPoints({ char, update, comp, onDetails }: TabProps & { onDetails: ()
     setHp(cur - d, char.hp.temp - fromTemp); setAmount('')
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
+  const addTemp = () => { if (n()) { setHp(cur, char.hp.temp + n()); setAmount('') } }
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+  const pct = maxHp > 0 ? cur / maxHp : 0
+  const curCls = cur === 0 ? 'hp-down' : pct <= 0.25 ? 'hp-low' : pct <= 0.5 ? 'hp-mid' : 'hp-ok'
   return (
-    <div className="s2-box s2-hp">
-      <div className="s2-hp-ctl">
+    <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} title="Hit point details"
+      onClick={onDetails} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
+      <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
+        <button className="temp" onClick={addTemp} title="Add the amount as temporary hit points">Temp</button>
         <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount"
           onKeyDown={(e) => e.key === 'Enter' && damage()} />
         <button className="danger" onClick={damage}>Damage</button>
       </div>
       <div className="s2-hp-vals">
-        <div><span className="s2-label">Current</span><span className="s2-big">{cur}</span></div>
+        <div><span className="s2-label">Current</span><span className={`s2-big ${curCls}`}>{cur}</span></div>
         <span className="s2-slash">/</span>
         <div><span className="s2-label">Max</span><span className="s2-big">{maxHp}</span></div>
         <div><span className="s2-label">Temp</span>
-          <input className="s2-temp" value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
+          <input className={`s2-temp ${char.hp.temp ? 'has' : ''}`} onClick={stop} value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
             onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} /></div>
       </div>
-      <button className="s2-label linkish s2-hp-label" onClick={onDetails}>Hit points</button>
+      <span className="s2-label s2-hp-label">Hit points</span>
     </div>
   )
 }
