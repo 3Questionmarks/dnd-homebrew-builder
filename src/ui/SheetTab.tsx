@@ -8,7 +8,7 @@ import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
-import { RichText } from './RichText'
+import { RichText, conditionTip } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -409,7 +409,7 @@ function Conditions({ comp, reg, char, onEdit }: TabProps & { onEdit: () => void
         {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
         {comp.conditions.map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
-          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} title={[g?.name ?? c.id, c.manual ? undefined : `From ${c.from.join(', ')}`, g?.description].filter(Boolean).join('\n')}>
+          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} {...conditionTip(reg, c.id, c.manual ? undefined : c.from)}>
             {g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</span>
         })}
         {effs.map((d) => <span key={d.id} className="def-chip eff-chip" title={`${d.name} · Effect\n${d.description}`}>{d.name}</span>)}

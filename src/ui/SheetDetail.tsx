@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
-import { RichDoc, SourceSuffix, glossLink } from './RichText'
+import { RichDoc, SourceSuffix, conditionTip, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
 import { applyAdjust, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
@@ -652,7 +652,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
             const a = active.get(g.id)
             const brought = a && !a.manual
             return <li key={g.id}><button className={`chip ${a ? 'on' : ''} ${brought ? 'brought' : ''}`}
-              title={[g.name, brought ? `From ${a!.from.join(', ')}` : undefined, g.description].filter(Boolean).join('\n')}
+              {...conditionTip(reg, g.id, brought ? a!.from : undefined)}
               disabled={brought} onClick={() => toggleCond(g.id)}>{g.name}{g.id === 'exhaustion' && ex > 0 ? ` ${ex}` : ''}{brought && ` · ${a!.from.join(', ')}`}</button></li>
           })}
         </ul>

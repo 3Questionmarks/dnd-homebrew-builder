@@ -219,3 +219,15 @@ export function RichDoc({ text }: { text?: string }) {
     </>
   )
 }
+
+/** Hover-tip props for a condition chip: "Name · Condition", why it's on, its rule text, and a working PHB link. */
+export function conditionTip(reg: Registry, id: string, from?: string[]) {
+  const g = reg.glossary[`condition:${id}`]
+  const name = g?.name ?? id
+  const url = g ? refUrl(reg, g.book, glossLink(g)) : undefined
+  return {
+    title: [`${name} · Condition`, from?.length ? `From ${from.join(', ')}` : undefined, g?.description].filter(Boolean).join('\n'),
+    'data-tip-href': url,
+    'data-tip-label': g?.page ? `PHB p. ${g.page} · Rules Glossary` : 'Rules Glossary',
+  }
+}

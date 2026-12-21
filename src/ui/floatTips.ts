@@ -69,6 +69,15 @@ function show(anchor: Element) {
   box ??= Object.assign(document.createElement('div'), { className: 'ttip', role: 'tooltip' })
   if (!box.isConnected) document.body.append(box)
   render(text)
+  // data-tip-href: a "read more" link (the tip stays open while the pointer is on it, so it can be clicked)
+  const href = anchor.getAttribute('data-tip-href')
+  box.classList.toggle('has-link', !!href)
+  if (href) {
+    const a = document.createElement('a')
+    a.className = 'ttip-link'; a.href = href; a.target = '_blank'; a.rel = 'noreferrer'
+    a.textContent = `${anchor.getAttribute('data-tip-label') ?? 'Open on D&D Beyond'} ↗`
+    box.append(a)
+  }
   box.style.display = 'block'
   box.style.left = '0px'; box.style.top = '0px'
   const r = anchor.getBoundingClientRect()
@@ -81,27 +90,35 @@ function show(anchor: Element) {
 }
 
 function hide() {
-  clearTimeout(timer); current = null
+  clearTimeout(timer); clearTimeout(hideTimer); current = null
   if (box) box.style.display = 'none'
 }
 
+let hideTimer = 0
+function onOver(e: Event) {
+  const tgt = e.target as Element | null
+  if (box && tgt && box.contains(tgt)) { clearTimeout(hideTimer); return }   // on the tip itself: keep it open
+  const a = tgt?.closest?.('[title], [data-tip]') ?? null
+  if (a && a === current) { clearTimeout(hideTimer); return }
+  // a tip with a link waits a moment so the pointer can travel from its anchor onto it
+  const linger = !!current && !!box && box.classList.contains('has-link') && box.style.display === 'block'
+  if (linger && !a) { clearTimeout(hideTimer); hideTimer = window.setTimeout(hide, 300); return }
+  hide()
+  if (!a || a.closest('.ttip')) return
+  const t = a.getAttribute('title')
+  if (t != null) {
+    a.removeAttribute('title')
+    if (t) a.setAttribute('data-tip', t); else a.removeAttribute('data-tip')
+    if (t && !a.hasAttribute('aria-label') && !a.textContent?.trim()) a.setAttribute('aria-label', t.split('\n')[0])
+  }
+  if (!a.getAttribute('data-tip')) return
+  current = a
+  timer = window.setTimeout(() => current === a && a.isConnected && show(a), 220)
+}
+
 export function installTitleTips() {
-  document.addEventListener('mouseover', (e) => {
-    const a = (e.target as Element | null)?.closest?.('[title], [data-tip]')
-    if (a === current) return
-    hide()
-    if (!a || a.closest('.ttip')) return
-    const t = a.getAttribute('title')
-    if (t != null) {
-      a.removeAttribute('title')
-      if (t) a.setAttribute('data-tip', t); else a.removeAttribute('data-tip')
-      if (t && !a.hasAttribute('aria-label') && !a.textContent?.trim()) a.setAttribute('aria-label', t.split('\n')[0])
-    }
-    if (!a.getAttribute('data-tip')) return
-    current = a
-    timer = window.setTimeout(() => current === a && a.isConnected && show(a), 220)
-  }, true)
-  document.addEventListener('mousedown', hide, true)
+  document.addEventListener('mouseover', onOver, true)
+  document.addEventListener('mousedown', (e) => { if (!(box && box.contains(e.target as Node))) hide() }, true)
   document.addEventListener('scroll', hide, true)
   window.addEventListener('blur', hide)
 }
