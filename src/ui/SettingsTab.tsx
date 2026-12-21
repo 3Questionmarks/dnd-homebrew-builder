@@ -96,6 +96,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
       </section>
 
       <section className="card">
+        <h2>Rolling</h2>
+        <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
+          ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
+          ['prepare', 'Set it up in the roll panel', 'Clicking a roll puts its formula in the roll panel (bottom right), where you can change it, add Advantage, rerolls and so on, then press Roll.'],
+        ]} />
+      </section>
+
+      <section className="card">
         <h2>Sheet layout</h2>
         <div className="setting-row">
           <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>

@@ -532,6 +532,8 @@ export interface CharacterSettings {
   speedColors: Record<string, string>
   /** history entry colours by kind (add, remove, damage, heal, temp, death, roll) */
   historyColors: Record<string, string>
+  /** clicking a roll on the sheet: roll it, or set it up in the roll panel */
+  rollClick: 'roll' | 'prepare'
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */

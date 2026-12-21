@@ -17,6 +17,8 @@ type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
 export interface Roller {
   mode: RollMode
   roll: (expr: string, label: string) => void
+  /** roll straight away, whatever the 'clicking a roll' setting says (the roll panel's own Roll button) */
+  rollNow: (expr: string, label: string) => void
   /** Add an already-made roll to the log (e.g. a crit under a house rule). */
   push: (r: RollResult) => void
 }
@@ -47,9 +49,13 @@ export default function App() {
     setRolls((r) => [res, ...r].slice(0, 50))
     window.dispatchEvent(new CustomEvent('dnd-roll', { detail: res }))
   }
+  // with "set it up in the roll panel" on, clicking a roll fills in the panel instead of rolling
+  const [pending, setPending] = useState<{ expr: string; label: string; seq: number } | null>(null)
+  const prepare = char ? settingsOf(char, reg).rollClick === 'prepare' : false
   const roller: Roller = {
     mode,
-    roll: (expr, label) => addRoll(roll(expr, label)),
+    roll: (expr, label) => (prepare ? setPending({ expr, label, seq: Date.now() }) : addRoll(roll(expr, label))),
+    rollNow: (expr, label) => addRoll(roll(expr, label)),
     push: (res) => addRoll(res),
   }
 
@@ -136,7 +142,7 @@ export default function App() {
       </main>
       </RichCtx.Provider>
 
-      <DiceLog rolls={rolls} clear={() => setRolls([])} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+      <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
     </div>
   )
 }

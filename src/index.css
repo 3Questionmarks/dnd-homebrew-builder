@@ -1014,3 +1014,19 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .history-widget.open ~ .change-toasts { right: 410px; }
 .history-widget:not(.open) { width: auto; padding: .35rem .7rem; }
 .hw-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--hc); }
+/* roll panel */
+.dicelog { width: 340px; }
+.dl-label { font-size: .78rem; color: var(--accent2); margin: .35rem 0 .1rem; display: flex; justify-content: space-between; }
+.dicelog form input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
+.dicelog form input.bad { border-color: var(--bad); }
+.dl-error { color: var(--bad); font-size: .72rem; margin-top: .2rem; }
+.quick button.on { border-color: var(--accent2); color: var(--accent2); }
+.quick button.on.adv { border-color: #4cb86a; color: #6fd18a; }
+.quick button.on.dis { border-color: var(--bad); color: var(--bad); }
+.dl-tools { margin-top: .4rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); display: flex; flex-direction: column; gap: .3rem; }
+.dl-tool { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; font-size: .78rem; }
+.dl-tool > span { width: 2.8rem; color: var(--muted); text-transform: uppercase; font-size: .66rem; letter-spacing: .05em; }
+.dl-tool input { width: 3rem; padding: .1rem .2rem; }
+.dl-tool button { padding: .1rem .45rem; font-size: .74rem; margin-left: auto; }
+.dl-tool button + button { margin-left: 0; }
+.dl-tool label { display: inline-flex; flex-direction: row; align-items: center; gap: .2rem; margin: 0; font-size: .78rem; color: var(--text); }

@@ -1,4 +1,3 @@
-// Dice expressions: "1d20+5", "2d6 + 1d4 + 3", "2d20kh1+4" (keep highest), "2d20kl1" (keep lowest)
 
 export interface RollResult {
   id: number
@@ -14,51 +13,174 @@ export interface RollResult {
 let nextId = 1
 const rnd = (sides: number) => 1 + Math.floor(Math.random() * sides)
 
-export function roll(expr: string, label = ''): RollResult {
-  const clean = expr.replace(/\s+/g, '')
-  const terms = clean.match(/[+-]?[^+-]+/g) ?? []
-  let total = 0
-  const parts: string[] = []
-  let natural: number | undefined
-  let d20Count = 0
-  for (const term of terms) {
-    const sign = term.startsWith('-') ? -1 : 1
-    const body = term.replace(/^[+-]/, '')
-    const m = body.match(/^(\d*)d(\d+)(?:(kh|kl)(\d+))?$/i)
-    if (m) {
-      const n = parseInt(m[1] || '1', 10)
-      const sides = parseInt(m[2], 10)
-      const rolls = Array.from({ length: Math.min(n, 100) }, () => rnd(sides))
-      let kept = rolls
-      if (m[3]) {
-        const k = parseInt(m[4], 10)
-        const sorted = [...rolls].sort((a, b) => (m[3].toLowerCase() === 'kh' ? b - a : a - b))
-        kept = sorted.slice(0, k)
-      }
-      const sum = kept.reduce((a, b) => a + b, 0)
-      total += sign * sum
-      if (sides === 20 && kept.length === 1) { natural = kept[0]; d20Count++ }
-      const shown = m[3] ? `[${rolls.join(', ')}→${kept.join(', ')}]` : `[${rolls.join(', ')}]`
-      parts.push(`${sign < 0 ? '- ' : parts.length ? '+ ' : ''}${body}${shown}`)
-    } else {
-      const v = parseFloat(body)
-      if (!isNaN(v)) {
-        total += sign * v
-        parts.push(`${sign < 0 ? '- ' : parts.length ? '+ ' : ''}${v}`)
-      }
+/*
+ * Dice expressions use AnyDice notation:
+ *   d20 + 5 · 2d6 + 1d4 - 1 · 3 * (d6 + 2) · d{1,2,3,3} (custom faces) · d%
+ *   [highest 1 of 2d20]  [lowest 1 of 2d20]  [middle 3 of 5d6]  [explode d6]
+ * plus two functions in the same style (AnyDice needs a user function for these):
+ *   [reroll 1 or below on 2d6]  [reroll 2 or below on 4d6 up to 3 times]   (0 times = until it isn't)
+ *   [treat 2 or below as 3 on 2d6]
+ * The older shorthand still works: 2d20kh1, 2d20kl1.
+ */
+interface Pool { dice: number[]; sides: number | number[]; shown: string }
+
+class DiceParser {
+  i = 0
+  natural: number[] = []
+  s: string
+  constructor(s: string) { this.s = s }
+  peek() { this.ws(); return this.s[this.i] }
+  ws() { while (this.s[this.i] === ' ') this.i++ }
+  eat(t: string) { this.ws(); if (this.s.startsWith(t, this.i)) { this.i += t.length; return true } return false }
+  word(w: string) { this.ws(); const re = new RegExp(`^${w}\\b`, 'i'); const m = this.s.slice(this.i).match(re); if (m) { this.i += m[0].length; return true } return false }
+  expect(t: string) { if (!this.eat(t)) throw new Error(`Expected "${t}" at ${this.i + 1}`) }
+  num(): number | null { this.ws(); const m = this.s.slice(this.i).match(/^\d+/); if (!m) return null; this.i += m[0].length; return parseInt(m[0], 10) }
+
+  // expr := term (+|- term)*
+  expr(): { v: number; d: string } {
+    let a = this.term()
+    for (;;) {
+      if (this.eat('+')) { const b = this.term(); a = { v: a.v + b.v, d: `${a.d} + ${b.d}` } }
+      else if (this.eat('-')) { const b = this.term(); a = { v: a.v - b.v, d: `${a.d} - ${b.d}` } }
+      else return a
     }
   }
-  return {
-    id: nextId++, label, expr: clean, total, detail: parts.join(' '),
-    natural: d20Count === 1 ? natural : undefined, time: Date.now(),
+  term(): { v: number; d: string } {
+    let a = this.unary()
+    for (;;) {
+      if (this.eat('*')) { const b = this.unary(); a = { v: a.v * b.v, d: `${a.d} × ${b.d}` } }
+      else if (this.eat('/')) { const b = this.unary(); a = { v: b.v === 0 ? 0 : Math.trunc(a.v / b.v), d: `${a.d} / ${b.d}` } }
+      else return a
+    }
+  }
+  unary(): { v: number; d: string } {
+    if (this.eat('-')) { const a = this.unary(); return { v: -a.v, d: `-${a.d}` } }
+    return this.atom()
+  }
+  atom(): { v: number; d: string } {
+    if (this.eat('(')) { const a = this.expr(); this.expect(')'); return { v: a.v, d: `(${a.d})` } }
+    const p = this.tryPool()
+    if (p) { const v = p.dice.reduce((x, y) => x + y, 0); return { v, d: p.shown } }
+    const n = this.num()
+    if (n === null) throw new Error(`Unexpected "${this.s.slice(this.i, this.i + 6) || 'end'}"`)
+    return { v: n, d: String(n) }
+  }
+  /** a pool of dice: NdX, dX, d{…}, d%, or a [function …] */
+  tryPool(): Pool | null {
+    const start = this.i
+    if (this.eat('[')) return this.func()
+    const n = this.num()
+    if (!this.eat('d')) { this.i = start; return null }
+    const count = n ?? 1
+    let faces: number[] | null = null, sides = 0
+    if (this.eat('{')) {
+      faces = []
+      do { const f = this.num(); if (f === null) throw new Error('Expected a number in {…}'); faces.push(f) } while (this.eat(','))
+      this.expect('}')
+    } else if (this.eat('%')) sides = 100
+    else { const x = this.num(); if (x === null) throw new Error('Expected dice sides'); sides = x }
+    const label = `${count}d${faces ? `{${faces.join(',')}}` : sides}`
+    // old shorthand: 2d20kh1 / 2d20kl1
+    const k = this.s.slice(this.i).match(/^(kh|kl)(\d+)/i)
+    const dice = Array.from({ length: Math.min(count, 200) }, () => (faces ? faces[rnd(faces.length) - 1] : rnd(sides)))
+    if (k) {
+      this.i += k[0].length
+      const keep = parseInt(k[2], 10)
+      const sorted = [...dice].sort((a, b) => (k[1].toLowerCase() === 'kh' ? b - a : a - b)).slice(0, keep)
+      if (sides === 20 && keep === 1) this.natural.push(sorted[0])
+      return { dice: sorted, sides, shown: `${label}${k[0]}[${dice.join(', ')} → ${sorted.join(', ')}]` }
+    }
+    if (sides === 20 && count === 1) this.natural.push(dice[0])
+    return { dice, sides: faces ?? sides, shown: `${label}[${dice.join(', ')}]` }
+  }
+  /** after "[": highest / lowest / middle / explode / reroll / treat */
+  func(): Pool {
+    const kept = (pick: 'highest' | 'lowest' | 'middle') => {
+      const k = this.num() ?? 1
+      this.word('of')
+      const inner = this.pool()
+      this.expect(']')
+      const sorted = [...inner.dice].sort((a, b) => b - a)
+      let keep: number[]
+      if (pick === 'highest') keep = sorted.slice(0, k)
+      else if (pick === 'lowest') keep = sorted.slice(-k)
+      else { const drop = Math.max(0, sorted.length - k); keep = sorted.slice(Math.floor(drop / 2), Math.floor(drop / 2) + k) }
+      if (inner.sides === 20 && k === 1) this.natural.push(keep[0])
+      return { dice: keep, sides: inner.sides, shown: `[${pick} ${k} of ${inner.shown} → ${keep.join(', ')}]` }
+    }
+    if (this.word('highest')) return kept('highest')
+    if (this.word('lowest')) return kept('lowest')
+    if (this.word('middle')) return kept('middle')
+    if (this.word('explode')) {
+      const inner = this.pool(); this.expect(']')
+      const max = typeof inner.sides === 'number' ? inner.sides : Math.max(...inner.sides)
+      const out: number[] = [], extra: string[] = []
+      for (const d0 of inner.dice) {
+        let d = d0, total = d0, depth = 0
+        while (d === max && depth < 2 && typeof inner.sides === 'number') { d = rnd(inner.sides); total += d; extra.push(String(d)); depth++ }
+        out.push(total)
+      }
+      return { dice: out, sides: inner.sides, shown: `[explode ${inner.shown}${extra.length ? ` +${extra.join(', +')}` : ''} → ${out.join(', ')}]` }
+    }
+    if (this.word('reroll')) {
+      const below = this.num() ?? 1
+      this.word('or'); this.word('below'); this.word('on')
+      const inner = this.pool()
+      let times = 1
+      if (this.word('up')) { this.word('to'); times = this.num() ?? 1; this.word('times') || this.word('time') }
+      this.expect(']')
+      const limit = times === 0 ? 100 : times
+      const notes: string[] = []
+      const out = inner.dice.map((d0) => {
+        let d = d0, n = 0
+        const seq = [d0]
+        while (d <= below && n < limit) { d = typeof inner.sides === 'number' ? rnd(inner.sides) : inner.sides[rnd(inner.sides.length) - 1]; seq.push(d); n++ }
+        if (seq.length > 1) notes.push(seq.join('→'))
+        return d
+      })
+      if (inner.sides === 20 && out.length === 1) { this.natural.pop(); this.natural.push(out[0]) }
+      return { dice: out, sides: inner.sides, shown: `[reroll ≤${below}${times === 1 ? '' : ` ×${times || '∞'}`} on ${inner.shown}${notes.length ? ` (${notes.join(', ')})` : ''} → ${out.join(', ')}]` }
+    }
+    if (this.word('treat')) {
+      const below = this.num() ?? 1
+      this.word('or'); this.word('below'); this.word('as')
+      const as = this.num() ?? below + 1
+      this.word('on')
+      const inner = this.pool(); this.expect(']')
+      const out = inner.dice.map((d) => (d <= below ? as : d))
+      return { dice: out, sides: inner.sides, shown: `[treat ≤${below} as ${as} on ${inner.shown} → ${out.join(', ')}]` }
+    }
+    throw new Error(`Unknown function "[${this.s.slice(this.i, this.i + 10)}"`)
+  }
+  pool(): Pool {
+    const p = this.tryPool()
+    if (!p) throw new Error('Expected dice, e.g. 2d20')
+    return p
+  }
+}
+
+/** Parse and roll an AnyDice-style expression. Throws on a syntax error. */
+export function rollStrict(expr: string, label = ''): RollResult {
+  const p = new DiceParser(expr.trim())
+  const r = p.expr()
+  p.ws()
+  if (p.i < expr.trim().length) throw new Error(`Unexpected "${expr.trim().slice(p.i, p.i + 8)}"`)
+  return { id: nextId++, label, expr: expr.trim(), total: r.v, detail: r.d, natural: p.natural.length === 1 ? p.natural[0] : undefined, time: Date.now() }
+}
+
+/** Roll, never throwing: a bad expression gives total 0 and the error as its detail. */
+export function roll(expr: string, label = ''): RollResult {
+  try { return rollStrict(expr, label) } catch (e) {
+    return { id: nextId++, label, expr, total: 0, detail: `Can't read "${expr}": ${(e as Error).message}`, time: Date.now() }
   }
 }
 
 export type RollMode = 'normal' | 'advantage' | 'disadvantage'
 
+/** A D20 Test in AnyDice notation: "d20 + 5", "[highest 1 of 2d20] + 5", "[lowest 1 of 2d20] - 1" */
 export function d20(mod: number, mode: RollMode) {
-  const die = mode === 'advantage' ? '2d20kh1' : mode === 'disadvantage' ? '2d20kl1' : '1d20'
-  return `${die}${mod >= 0 ? '+' : ''}${mod}`
+  const die = mode === 'advantage' ? '[highest 1 of 2d20]' : mode === 'disadvantage' ? '[lowest 1 of 2d20]' : 'd20'
+  return mod === 0 ? die : `${die} ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}`
 }
 
 export const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)

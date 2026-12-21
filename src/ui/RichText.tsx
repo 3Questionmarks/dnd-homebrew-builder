@@ -105,7 +105,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       const stats = diceStats(expr)
       out.push(
         <span key={key} className={`dice ${roll ? 'rollable' : ''}`} tabIndex={0}
-          onClick={(e) => { if (roll && comp) { e.stopPropagation(); e.preventDefault(); roll(expr.replace(/\s+/g, ''), calc) } }}>
+          onClick={(e) => { if (roll && comp) { e.stopPropagation(); e.preventDefault(); roll(expr, calc) } }}>
           {shown}
           <span className="tip" role="tooltip">
             {hasFormula ? <><strong>{calc}</strong><span className="tip-body">{explain}</span></> : <strong>{calc}</strong>}
