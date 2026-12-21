@@ -72,6 +72,9 @@ export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name
   return v + (adj.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
 }
 
+/** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
+export const SPEED_KINDS = ['climb', 'swim', 'fly', 'burrow']
+
 export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string }): ItemDef | undefined {
   return e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
 }
@@ -362,6 +365,10 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     if (name === 'initiative') return finalize('initiative', rule('initiative'))
     if (name === 'speed') return finalize('speed', rule('speed'))
+    if (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6))) {
+      const f = sp?.speeds?.[name.slice(6)]
+      return finalize(name, f === undefined ? 0 : ev(f, sp!.name))
+    }
     if (name.startsWith('passive.')) return finalize(name, rule('passive', { skill: vars(`skill.${name.slice(8)}`)! }))
     if (name in reg.rules.formulas) return finalize(name, rule(name))
     return undefined

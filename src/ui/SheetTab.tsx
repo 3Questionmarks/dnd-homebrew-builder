@@ -1,10 +1,11 @@
 import type React from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
 import { applyAdjust, itemOf } from '../engine/compute'
-import { damageTemp, gainTemp, tempModeOf, tempSourcesOf } from '../engine/temphp'
+import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
+import { SPEED_KINDS } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
@@ -89,7 +90,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           </div>
         ))}
         <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
-        <Box label="Walking" foot="Speed" value={comp.units.distance(stat('speed'))} onClick={open({ kind: 'stat', id: 'speed' })} />
+        <Box label="Walking" value={comp.units.distance(stat('speed'))} onClick={open({ kind: 'stat', id: 'speed' })}
+          foot={SPEED_KINDS.filter((k) => stat(`speed.${k}`) > 0).map((k) => `${k[0].toUpperCase()}${k.slice(1)} ${comp.units.distance(stat(`speed.${k}`))}`).join(' · ') || 'Speed'} />
         <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
           onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))} title="Heroic Inspiration">
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
@@ -210,8 +212,20 @@ function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetail
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   // standard: keep the higher; source modes: open the panel to say where it comes from
+  const [pick, setPick] = useState(false)
+  useEffect(() => {
+    if (!pick) return
+    const close = (e: MouseEvent) => { if (!(e.target as Element).closest('.s2-hp-ctl')) setPick(false) }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [pick])
+  const sources = tempSourcesOf(char.hp)
+  const act = activeSource(sources)
   const addTemp = () => {
-    if (mode !== 'standard') { onDetails(n() || undefined); setAmount(''); return }
+    if (mode !== 'standard') {
+      if (sources.length === 0) { onDetails(n() || undefined); setAmount('') } else setPick(!pick)
+      return
+    }
     if (n()) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n()) })); setAmount('') }
   }
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
@@ -222,6 +236,18 @@ function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetail
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
+        {pick && mode !== 'standard' && (
+          <div className="temp-pick" onClick={stop}>
+            <div className="muted small">{n() ? `Add ${n()} to…` : 'Type an amount, then pick a source'}</div>
+            {sources.map((s, i) => (
+              <button key={i} disabled={!n()} style={{ '--src': sourceColor(sources, i) } as React.CSSProperties}
+                onClick={() => { update((c) => ({ ...c, hp: gainInto(c.hp, mode, i, n()) })); setAmount(''); setPick(false) }}>
+                <span className="dot" /> {s.name} <b>{s.amount}{mode === 'stacking' && s.max ? `/${s.max}` : ''}</b>
+              </button>
+            ))}
+            <button className="linkish" onClick={() => { setPick(false); onDetails(n() || undefined); setAmount('') }}>New source…</button>
+          </div>
+        )}
         <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
         <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount"
           onKeyDown={(e) => e.key === 'Enter' && damage()} />
@@ -235,7 +261,7 @@ function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetail
           {mode === 'standard'
             ? <input className={`s2-temp ${char.hp.temp ? 'has' : ''}`} onClick={stop} value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
                 onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} />
-            : <span className={`s2-temp s2-temp-sum ${char.hp.temp ? 'has' : ''}`} title={tempSourcesOf(char.hp).map((s) => `${s.name}: ${s.amount}`).join('\n') || 'No temporary hit points'}>
+            : <span className={`s2-temp s2-temp-sum ${char.hp.temp ? 'has' : ''}`} style={act >= 0 ? { color: sourceColor(sources, act), borderColor: sourceColor(sources, act) } : undefined} title={tempSourcesOf(char.hp).map((s) => `${s.name}: ${s.amount}`).join('\n') || 'No temporary hit points'}>
                 {char.hp.temp || '--'}{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length > 1 && <small>{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length} sources</small>}
               </span>}</div>
       </div>

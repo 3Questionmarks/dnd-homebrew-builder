@@ -789,3 +789,16 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .temp-list th { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); text-align: left; font-weight: 600; }
 .temp-list th.num { text-align: right; }
 .sd-temp .temp-add input[type=number] { width: 5.5rem; }
+.s2-hp-ctl { position: relative; }
+.temp-pick { position: absolute; top: 100%; left: 0; z-index: 30; min-width: 12rem; display: flex; flex-direction: column; gap: .25rem; padding: .45rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.temp-pick button { display: flex; align-items: center; gap: .4rem; text-transform: none !important; letter-spacing: 0 !important; font-size: .85rem !important; padding: .3rem .5rem !important; justify-content: flex-start; border-color: var(--src, var(--line)); }
+.temp-pick button b { margin-left: auto; color: var(--src); }
+.temp-pick .dot, .temp-src .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--src); display: inline-block; }
+.temp-src { display: flex; align-items: center; gap: .35rem; }
+.temp-color { width: 1.6rem; height: 1.6rem; padding: 0; border: none; background: none; cursor: pointer; flex: none; }
+.temp-list tr.temp-active td:first-child { box-shadow: inset 3px 0 0 var(--src); }
+.temp-list tr td.num input[type=number]:first-child { color: var(--src); }
+.sd-speeds { margin-top: .6rem; }
+.s2-top > .s2-hp { overflow: visible; z-index: 5; }
+.sd-calc th { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); text-align: left; font-weight: 600; }
+.sd-calc th.num { text-align: right; }

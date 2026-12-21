@@ -152,6 +152,8 @@ export interface SpeciesDef {
   /** Default Humanoid. */
   creatureType?: string
   speed?: number
+  /** Other speeds, e.g. { fly: 30, swim: "speed" } (formulas; "speed" = equal to your Speed). */
+  speeds?: Record<string, Formula>
   size?: string
   /** Extra size text, e.g. "about 4–5 feet tall" */
   sizeNote?: string
@@ -408,7 +410,7 @@ export interface Character {
   /** Choice key -> selected option ids. */
   choices: Record<string, string[]>
   inventory: InventoryEntry[]
-  hp: { current: number | null; temp: number; /** temp HP per source (homebrew temp HP modes) */ tempSources?: { name: string; amount: number; max?: number | null }[] }
+  hp: { current: number | null; temp: number; /** temp HP per source (homebrew temp HP modes) */ tempSources?: { name: string; amount: number; max?: number | null; color?: string }[] }
   resourcesUsed: Record<string, number>
   currency: Record<string, number>
   notes: string

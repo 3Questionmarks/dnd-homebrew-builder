@@ -9,7 +9,19 @@ import type { Character } from './types'
  * Damage comes off the sources in list order.
  */
 export type TempMode = 'standard' | 'sources' | 'stacking'
-export type TempSource = { name: string; amount: number; max?: number | null }
+export type TempSource = { name: string; amount: number; max?: number | null; color?: string }
+
+/** Default colours for sources without one, in order. */
+export const TEMP_COLORS = ['#5aaee8', '#b07be6', '#4fc2a8', '#e3a14a', '#e66fa0', '#9fb84a']
+export const sourceColor = (list: TempSource[], i: number) => list[i]?.color ?? TEMP_COLORS[i % TEMP_COLORS.length]
+/** The source damage would come off next. */
+export const activeSource = (list: TempSource[]) => list.findIndex((s) => s.amount > 0)
+
+/** Gain temp HP into an existing source by its position (quick add from the sheet). */
+export function gainInto(hp: Hp, mode: TempMode, i: number, amount: number): Hp {
+  const s = tempSourcesOf(hp)[i]
+  return s ? gainTemp(hp, mode, amount, s.name) : hp
+}
 type Hp = Character['hp']
 
 export const tempModeOf = (v: unknown): TempMode => (v === 'sources' || v === 'stacking' ? v : 'standard')

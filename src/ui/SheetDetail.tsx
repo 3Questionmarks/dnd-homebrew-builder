@@ -4,9 +4,9 @@ import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
-import { applyAdjust } from '../engine/compute'
+import { applyAdjust, SPEED_KINDS } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
-import { gainTemp, setSources, tempModeOf, tempSourcesOf } from '../engine/temphp'
+import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
@@ -128,7 +128,8 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     } else if (id === 'speed') {
       title = 'Speed'
       const extra = parts.reduce((n, r) => n + r[1], 0)
-      rows = [['Base speed', comp.baseStat('speed') - extra], ...parts]; finish(comp.baseStat('speed')); rules.push('Speed')
+      rows = [['Base walking speed', comp.baseStat('speed') - extra], ...parts]; finish(comp.baseStat('speed')); rules.push('Speed')
+      body = <Speeds {...props} />
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
     } else {
@@ -160,7 +161,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         {rows.length > 0 && (
           <table className="sd-calc">
             <tbody>
-              {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp' || detail.id === 'speed') && i === 0 ? n : signed(n)}</td></tr>)}
+              {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && detail.id === 'speed' ? (i === 0 ? comp.units.distance(n) : `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`) : detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp') && i === 0 ? n : signed(n)}</td></tr>)}
               {adjKey && <>
                 <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
                 <tr><td>Set value</td><td className="num">
@@ -191,7 +192,8 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
   const list = tempSourcesOf(char.hp)
   const n = parseInt(amount, 10) || 0
   const add = () => { if (n) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n, name) })); setAmount('') } }
-  const edit = (i: number, patch: Partial<{ name: string; amount: number; max: number | null }>) =>
+  const act = activeSource(list)
+  const edit = (i: number, patch: Partial<{ name: string; amount: number; max: number | null; color: string }>) =>
     update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).map((s, j) => (j === i ? { ...s, ...patch } : s))) }))
   const remove = (i: number) => update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).filter((_, j) => j !== i)) }))
   const known = [...new Set(list.map((s) => s.name))]
@@ -206,8 +208,11 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
           <thead><tr><th>Source</th><th className="num">Amount{mode === 'stacking' ? ' · Max' : ''}</th></tr></thead>
           <tbody>
             {list.map((s, i) => (
-              <tr key={i} className="mod-row">
-                <td><input className="mod-note" value={s.name} onChange={(e) => edit(i, { name: e.target.value })} /></td>
+              <tr key={i} className={`mod-row ${i === act ? 'temp-active' : ''}`} style={{ '--src': sourceColor(list, i) } as React.CSSProperties}>
+                <td className="temp-src">
+                  <input type="color" className="temp-color" title="Colour for this source" value={sourceColor(list, i)} onChange={(e) => edit(i, { color: e.target.value })} />
+                  <input className="mod-note" value={s.name} onChange={(e) => edit(i, { name: e.target.value })} />
+                </td>
                 <td className="num">
                   <input type="number" value={s.amount} min={0} onChange={(e) => edit(i, { amount: Math.max(0, +e.target.value) })} />
                   {mode === 'stacking' && <input type="number" className="temp-max" placeholder="max" title="Self-stacking maximum for this source (blank = doesn't stack with itself)"
@@ -229,6 +234,40 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
       </div>
       {preview && <p className="muted small">{preview}</p>}
       {mode === 'stacking' && <p className="muted small">Give a source a max to let it stack with itself up to that amount. Without one, the same source keeps the higher amount.</p>}
+    </section>
+  )
+}
+
+const SPEED_NAMES: Record<string, string> = { climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
+
+/** Every kind of speed, each with its own set value (e.g. a Fly Speed from a spell or item). */
+function Speeds({ char, update, comp }: TabProps) {
+  const adj = char.statAdjust ?? {}
+  const setOverride = (key: string, v: number | null) =>
+    update((c) => ({ ...c, statAdjust: { ...(c.statAdjust ?? {}), override: { ...(c.statAdjust?.override ?? {}), [key]: v } } }))
+  const metric = comp.units.system !== 'imperial'
+  return (
+    <section className="sd-speeds">
+      <h4>All speeds</h4>
+      <table className="sd-calc">
+        <thead><tr><th>Kind</th><th className="num">Speed</th><th className="num">Set{metric ? ' (ft)' : ''}</th></tr></thead>
+        <tbody>
+          <tr><td>Walk</td><td className="num">{comp.units.distance(comp.stat('speed'))}</td><td className="num muted small">above</td></tr>
+          {SPEED_KINDS.map((k) => {
+            const key = `speed.${k}`, v = comp.stat(key)
+            const from = comp.contributions(key).map((c) => c.label)
+            return (
+              <tr key={k} className={v ? '' : 'muted'}>
+                <td>{SPEED_NAMES[k]}{from.length > 0 && <small className="muted"> · {from.join(', ')}</small>}</td>
+                <td className="num">{v ? comp.units.distance(v) : '—'}</td>
+                <td className="num"><input type="number" placeholder="—" value={adj.override?.[key] ?? ''}
+                  onChange={(e) => setOverride(key, e.target.value === '' ? null : Math.max(0, +e.target.value))} /></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="muted small">Without a Climb or Swim Speed, each foot of climbing or swimming costs 1 extra foot.{metric ? ' Modifiers and set values are entered in feet.' : ''}</p>
     </section>
   )
 }
