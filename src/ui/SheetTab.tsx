@@ -5,7 +5,7 @@ import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
 import { applyAdjust, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
-import { SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
+import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
@@ -49,14 +49,28 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const carried = char.inventory.map((e) => itemOf(reg, e)).filter((it) => it?.type === 'tool')
     .map((it) => it!.variantId ?? it!.id)
   const tools = [...new Set([...profTools, ...carried])].map((id) => {
-    const t = toolOf(id, reg) ?? { id, name: profName(`tool.${id}`, reg) }
+    const cp = char.customProfs?.find((x) => x.key === `tool.${id}`)
+    const t = toolOf(id, reg) ?? { id, name: cp?.name ?? profName(`tool.${id}`, reg), ability: cp?.ability }
     const prof = profTools.includes(id)
     const bonus = applyAdjust(char, `tool.${id}`, (t.ability ? stat(t.ability) : 0) + (prof ? stat('prof') : 0) + (comp.expertise.has(`tool.${id}`) ? stat('prof') : 0))
     return { ...t, prof, bonus }
   }).sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
 
-  const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`)).map((p) => profName(p, reg))
-  const darkvision = sp?.details?.Darkvision
+  const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`))
+    .map((p) => ({ key: p, name: char.customProfs?.find((x) => x.key === p)?.name ?? profName(p, reg), from: comp.profSources(p) }))
+  const senses = SENSE_KINDS.map((k) => ({ k, v: stat(`sense.${k}`) })).filter((x) => x.v > 0)
+  /** proficiency dot: none / half / proficient / expertise, ringed when set by hand on the sheet */
+  const profDot = (k: string) => {
+    const lv = comp.profLevel(k), ovr = char.profOverride?.[k] !== undefined
+    const label = { none: 'Not proficient', half: 'Half proficiency', prof: 'Proficient', expertise: 'Expertise' }[lv]
+    const from = comp.profSources(k)
+    return <span className={`dot ${lv === 'expertise' ? 'expert' : lv === 'prof' ? 'prof' : lv === 'half' ? 'half' : ''} ${ovr ? 'ovr' : ''}`}
+      title={`${label}${ovr ? ' (set on the sheet)' : from.length ? ` · from ${from.join(', ')}` : ''}`} />
+  }
+  // skill rows: one per skill, or one per ability for multi-ability skills when the rules say so
+  const skillRows = comp.skills.flatMap((s) => st.splitSkills && s.abilities.length > 1 && !char.skillAbility?.[s.id]
+    ? s.abilities.map((a) => ({ s, ab: a, stat: `skill.${s.id}.${a}`, split: true }))
+    : [{ s, ab: s.ability, stat: `skill.${s.id}`, split: false }])
 
   return (
     <div className="sheet2">
@@ -106,7 +120,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               {reg.rules.abilities.map((a) => (
                 <div key={a.id} className="s2-save" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
                   onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
-                  <span className={`dot ${comp.proficiencies.has(`save.${a.id}`) ? 'prof' : ''}`} />
+                  {profDot(`save.${a.id}`)}
                   <span className="s2-ab">{a.abbr}</span>
                   {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val')}
                 </div>
@@ -119,15 +133,22 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
               <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
             ))}
-            {darkvision && <p className="s2-sense">Darkvision {comp.units.text(darkvision)}</p>}
+            {senses.map((x) => (
+              <div key={x.k} className="s2-passive s2-sense-row" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
+                <span className="s2-pval">{comp.units.distance(x.v)}</span><span>{SENSE_NAMES[x.k]}</span>
+              </div>
+            ))}
+            <button className="link small" onClick={open({ kind: 'sense', id: 'all' })}>{senses.length ? 'Edit senses' : '+ Add a sense'}</button>
             <h3 className="s2-foot">Senses</h3>
           </section>
 
           <section className="card s2-profs">
-            {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language']] as const).map(([label, head]) => {
+            {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language'], ['Other', 'other']] as const).map(([label, head]) => {
               const list = profGroup(head)
-              return <div key={head}><h4>{label}</h4><p>{list.length ? list.join(', ') : <span className="muted">None</span>}</p></div>
+              if (head === 'other' && list.length === 0) return null
+              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className="prof-name" title={x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}</span></span>) : <span className="muted">None</span>}</p></div>
             })}
+            <button className="link small" onClick={open({ kind: 'custom', id: 'prof' })}>+ Add proficiency or training</button>
             <h3 className="s2-foot">Proficiencies &amp; training</h3>
           </section>
         </div>
@@ -136,18 +157,21 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <table>
             <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
             <tbody>
-              {reg.rules.skills.map((s) => {
-                const v = stat(`skill.${s.id}`)
-                const ex = comp.expertise.has(`skill.${s.id}`)
+              {skillRows.map(({ s, ab, stat: k, split }) => {
+                const v = stat(k)
+                const ovr = !!char.skillAbility?.[s.id] && !s.abilities.includes(char.skillAbility[s.id])
+                const picked = !!char.skillAbility?.[s.id] && !ovr && s.abilities.length > 1
                 return (
-                  <tr key={s.id} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[s.ability] } as React.CSSProperties}>
-                    <td><span className={`dot ${ex ? 'expert' : comp.proficiencies.has(`skill.${s.id}`) ? 'prof' : ''}`} title={ex ? 'Expertise' : undefined} /></td>
-                    <td className="s2-ab">{abbr(s.ability)}</td>
-                    <td>{s.name}</td>
-                    <td className="num">{rollBtn(v, s.name)}</td>
+                  <tr key={k} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[ab] } as React.CSSProperties}>
+                    <td>{profDot(`skill.${s.id}`)}</td>
+                    <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
+                      {abbr(ab)}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
+                    <td>{s.name}{s.custom && <small className="muted"> · custom</small>}</td>
+                    <td className="num">{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name)}</td>
                   </tr>
                 )
               })}
+              <tr className="s2-subhead s2-add"><td colSpan={4}><button className="link small" onClick={(e) => { e.stopPropagation(); setDetail({ kind: 'custom', id: 'skill' }) }}>+ Add custom skill or tool</button></td></tr>
               {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
               {tools.map((t) => (
                 <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}

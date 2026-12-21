@@ -436,3 +436,31 @@ describe('items with versions and a choice of base', () => {
     expect(compute(c, reg).stat('score.str')).toBe(25)
   })
 })
+
+describe('skill abilities, proficiency overrides, senses', () => {
+  const mk = () => {
+    const c = base()
+    c.baseScores = { ...c.baseScores, str: 16, dex: 12 }
+    return c
+  }
+  it('multi-ability skills use the highest unless one is picked', () => {
+    const c = { ...mk(), settings: { skillAbilities: { athletics: ['str', 'dex'], acrobatics: ['str', 'dex'] } } }
+    const comp = compute(c, reg)
+    expect(comp.stat('skill.acrobatics')).toBe(3)          // STR +3 beats DEX +1
+    expect(comp.stat('skill.acrobatics.dex')).toBe(1)
+    const picked = compute({ ...c, skillAbility: { acrobatics: 'dex' } }, reg)
+    expect(picked.stat('skill.acrobatics')).toBe(1)
+  })
+  it('proficiency overrides: none, half, proficient, expertise', () => {
+    const lv = (o: string) => compute({ ...mk(), profOverride: { 'skill.history': o as never } }, reg).stat('skill.history')
+    expect([lv('none'), lv('half'), lv('prof'), lv('expertise')]).toEqual([0, 1, 2, 4])
+    expect(compute({ ...mk(), profOverride: { 'save.str': 'prof' } }, reg).stat('save.str')).toBe(5)
+  })
+  it('custom skills and senses', () => {
+    const c = { ...mk(), customSkills: [{ id: 'custom_cooking', name: 'Cooking', ability: 'dex' }], profOverride: { 'skill.custom_cooking': 'prof' as const } }
+    expect(compute(c, reg).stat('skill.custom_cooking')).toBe(3)
+    const dwarf = compute({ ...mk(), speciesId: 'dwarf' }, reg)
+    expect(dwarf.stat('sense.darkvision')).toBe(120)
+    expect(dwarf.stat('sense.tremorsense')).toBe(0)
+  })
+})

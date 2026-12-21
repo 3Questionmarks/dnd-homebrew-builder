@@ -270,6 +270,43 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
       </section>
 
       <section className="card">
+        <h2>Skill abilities</h2>
+        <p className="muted small">Which abilities each skill can use. With more than one, the highest is used, unless you pick one on the sheet.</p>
+        <div className="setting-row">
+          <div><strong>List multi-ability skills separately</strong><div className="muted small">Show a skill once per ability, e.g. Athletics (STR) and Athletics (DEX).</div></div>
+          <button className={`switch ${st.splitSkills ? 'on' : ''}`} aria-pressed={st.splitSkills} onClick={() => setS({ splitSkills: !st.splitSkills })}><span /></button>
+        </div>
+        <table className="skill-abs">
+          <tbody>
+            {reg.rules.skills.map((sk) => {
+              const def = [...new Set([sk.ability, ...(sk.abilities ?? [])])]
+              const cur = st.skillAbilities[sk.id]?.length ? st.skillAbilities[sk.id] : def
+              const changed = !!st.skillAbilities[sk.id]?.length && cur.join() !== def.join()
+              const toggle = (ab: string) => {
+                const next = cur.includes(ab) ? cur.filter((x) => x !== ab) : [...cur, ab]
+                if (next.length === 0) return
+                const ordered = reg.rules.abilities.map((a) => a.id).filter((id) => next.includes(id))
+                setS({ skillAbilities: { ...st.skillAbilities, [sk.id]: ordered } })
+              }
+              return (
+                <tr key={sk.id} className={changed ? 'changed' : ''}>
+                  <td>{sk.name}{changed && <button className="link small" onClick={() => { const n = { ...st.skillAbilities }; delete n[sk.id]; setS({ skillAbilities: n }) }}> reset</button>}</td>
+                  <td>
+                    <div className="seg ab-chips">
+                      {reg.rules.abilities.map((a) => (
+                        <button key={a.id} className={cur.includes(a.id) ? 'on' : ''} style={{ '--ab': a.color } as React.CSSProperties}
+                          title={cur.includes(a.id) && cur.length === 1 ? 'A skill needs at least one ability' : undefined} onClick={() => toggle(a.id)}>{a.abbr}</button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card">
         <h2>Optional rules</h2>
         <p className="muted small">These are defined in <code>content/rules.yaml</code> under <code>options</code>, so you can add your own.</p>
         {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => st.options[k] === v)).map((o) => (

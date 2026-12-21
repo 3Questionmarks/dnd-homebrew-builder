@@ -3,7 +3,7 @@ import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
 import type {
-  AttackDef, Character, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
+  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
 } from './types'
 
 export interface ResolvedChoice {
@@ -41,6 +41,12 @@ export interface Computed {
   effects: SourcedEffect[]
   proficiencies: Set<string>
   expertise: Set<string>
+  half: Set<string>
+  /** Where a proficiency comes from (feature names, "Added on the sheet"). */
+  profSources: (key: string) => string[]
+  profLevel: (key: string) => ProfLevel
+  /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
+  skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
   resources: { name: string; max: number; reset?: string; source: string }[]
   notes: { text: string; source: string }[]
@@ -75,6 +81,9 @@ export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name
 
 /** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
 export const SPEED_KINDS = ['climb', 'swim', 'fly', 'burrow']
+/** Special senses; each is a stat `sense.<kind>` in feet (0 = none). */
+export const SENSE_KINDS = ['darkvision', 'blindsight', 'tremorsense', 'truesight']
+export const SENSE_NAMES: Record<string, string> = { darkvision: 'Darkvision', blindsight: 'Blindsight', tremorsense: 'Tremorsense', truesight: 'Truesight' }
 export const SPEED_COLORS: Record<string, string> = { walk: '#d8dbe0', climb: '#e0a84a', swim: '#4a90e2', fly: '#9ad8f0', burrow: '#b0805a' }
 export const SPEED_NAMES: Record<string, string> = { walk: 'Walk', climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
 
@@ -274,21 +283,43 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // Proficiencies are collected once. The cache is created before filling it so that a
   // `when` condition that reads a skill can't recurse forever.
-  let profCache: { p: Set<string>; x: Set<string> } | undefined
+  let profCache: { p: Set<string>; x: Set<string>; h: Set<string>; src: Map<string, string[]> } | undefined
   const profs = () => {
     if (profCache) return profCache
-    profCache = { p: new Set<string>(), x: new Set<string>() }
+    const c = profCache = { p: new Set<string>(), x: new Set<string>(), h: new Set<string>(), src: new Map<string, string[]>() }
+    const from = (k: string, s: string) => c.src.set(k, [...(c.src.get(k) ?? []), s])
     for (const { effect, source } of effects) {
       if (!effect.proficiency && !effect.expertise) continue
       if (!active(effect, source)) continue
-      effect.proficiency?.forEach((s) => profCache!.p.add(s))
-      effect.expertise?.forEach((s) => { profCache!.x.add(s); profCache!.p.add(s) })
+      effect.proficiency?.forEach((s) => { c.p.add(s); from(s, source) })
+      effect.expertise?.forEach((s) => { c.x.add(s); c.p.add(s); from(s, `${source} (expertise)`) })
     }
-    return profCache
+    for (const cp of char.customProfs ?? []) { c.p.add(cp.key); from(cp.key, 'Added on the sheet') }
+    for (const [k, lv] of Object.entries(char.profOverride ?? {})) {
+      c.p.delete(k); c.x.delete(k); c.h.delete(k)
+      if (lv === 'half') c.h.add(k)
+      if (lv === 'prof' || lv === 'expertise') c.p.add(k)
+      if (lv === 'expertise') c.x.add(k)
+    }
+    return c
   }
 
   const abilityIds = new Set(reg.rules.abilities.map((a) => a.id))
-  const skillAbility = Object.fromEntries(reg.rules.skills.map((s) => [s.id, s.ability]))
+  const allSkills = [...reg.rules.skills, ...(char.customSkills ?? []).map((s) => ({ ...s, custom: true }))]
+  /** abilities a skill may use: Rules-step setting, else rules.yaml (ability + abilities) */
+  const skillAbilities = (id: string) => {
+    const s = allSkills.find((x) => x.id === id)
+    if (!s) return []
+    const set = settings.skillAbilities[id]
+    return set?.length ? set : [...new Set([s.ability, ...((s as SkillDef).abilities ?? [])])]
+  }
+  /** the ability a skill uses now: the sheet's pick, else the highest of its abilities */
+  const skillAbility = (id: string) => {
+    const pick = char.skillAbility?.[id]
+    if (pick && abilityIds.has(pick)) return pick
+    const abs = skillAbilities(id)
+    return abs.reduce((best, a) => ((vars(a) ?? -99) > (vars(best) ?? -99) ? a : best), abs[0])
+  }
 
   const unarmored = () => {
     let best = rule('unarmoredAC')
@@ -342,16 +373,23 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('save.')) {
       const id = name.slice(5)
       return finalize(name, rule('savingThrow', {
-        mod: vars(id)!, proficient: profs().p.has(name) ? 1 : 0, expertise: profs().x.has(name) ? 1 : 0,
+        mod: vars(id)!, proficient: profs().p.has(name) ? 1 : 0, expertise: profs().x.has(name) ? 1 : 0, half: profs().h.has(name) ? 1 : 0,
       }))
     }
     if (name.startsWith('skill.')) {
-      const id = name.slice(6)
-      const ab = skillAbility[id]
-      if (!ab) return undefined
-      return finalize(name, rule('skill', {
-        mod: vars(ab)!, proficient: profs().p.has(name) ? 1 : 0, expertise: profs().x.has(name) ? 1 : 0,
+      // skill.<id> uses its current ability; skill.<id>.<ability> uses that ability (split rows)
+      const [id, forced] = name.slice(6).split('.')
+      const key = `skill.${id}`
+      const ab = forced ?? skillAbility(id)
+      if (!ab || !abilityIds.has(ab)) return undefined
+      return finalize(key, rule('skill', {
+        mod: vars(ab)!, proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: profs().h.has(key) ? 1 : 0,
       }))
+    }
+    if (name.startsWith('sense.') && SENSE_KINDS.includes(name.slice(6))) {
+      const k = name.slice(6)
+      const f = sp?.senses?.[k] ?? (sp?.details?.[k[0].toUpperCase() + k.slice(1)]?.match(/\d+/)?.[0])
+      return finalize(name, f === undefined ? 0 : ev(f, sp!.name))
     }
     if (name === 'ac') return finalize('ac', rule('armorClass'))
     if (name === 'hp') {
@@ -473,7 +511,11 @@ export function compute(char: Character, reg: Registry): Computed {
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
 
   return {
-    vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
+    vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
+    profSources: (k) => profs().src.get(k) ?? [],
+    profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
+    skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
+      uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),

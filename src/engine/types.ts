@@ -3,6 +3,8 @@
 
 export type Formula = string | number
 
+export type ProfLevel = 'none' | 'half' | 'prof' | 'expertise'
+
 /** A single mechanical effect. All keys are optional and combine. */
 export interface Effect {
   /** Only applies when this formula is truthy, e.g. "armored", "!shield", "level >= 5". */
@@ -154,6 +156,8 @@ export interface SpeciesDef {
   speed?: number
   /** Other speeds, e.g. { fly: 30, swim: "speed" } (formulas; "speed" = equal to your Speed). */
   speeds?: Record<string, Formula>
+  /** Senses in feet, e.g. { darkvision: 60 } (else read from details.Darkvision). */
+  senses?: Record<string, Formula>
   size?: string
   /** Extra size text, e.g. "about 4–5 feet tall" */
   sizeNote?: string
@@ -283,7 +287,7 @@ export interface ItemDef {
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
-export interface SkillDef { id: string; name: string; ability: string; /** Example uses (PHB). */ uses?: string; /** Glossary rules this skill is used for. */ see?: string[] }
+export interface SkillDef { id: string; name: string; ability: string; /** More abilities the skill can use (the highest is used unless the sheet picks one). */ abilities?: string[]; /** Example uses (PHB). */ uses?: string; /** Glossary rules this skill is used for. */ see?: string[] }
 
 /** A language in rules.yaml. category is usually standard or rare. */
 export interface LanguageDef { id?: string; name: string; category?: string; description?: string; origin?: string }
@@ -417,6 +421,14 @@ export interface Character {
   resourcesUsed: Record<string, number>
   currency: Record<string, number>
   notes: string
+  /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */
+  skillAbility?: Record<string, string>
+  /** Sheet: proficiency level override for skill.x / save.x. */
+  profOverride?: Record<string, ProfLevel>
+  /** Sheet: custom skills (computed like rules skills). */
+  customSkills?: { id: string; name: string; ability: string }[]
+  /** Sheet: custom proficiencies/training: key like tool.x, armor.x, weapon.x, language.x; name for display; ability for tools. */
+  customProfs?: { key: string; name: string; ability?: string }[]
   /** Sheet state: conditions currently on the character, and Heroic Inspiration. */
   conditions?: string[]
   inspiration?: boolean
@@ -468,6 +480,10 @@ export interface CharacterSettings {
   abilityColors: Record<string, string>
   /** Per-speed colour overrides: walk, climb, swim, fly, burrow. */
   speedColors: Record<string, string>
+  /** Per-skill ability lists (rules step); missing = rules.yaml's. */
+  skillAbilities: Record<string, string[]>
+  /** Show a skill with several abilities as one row per ability. */
+  splitSkills: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

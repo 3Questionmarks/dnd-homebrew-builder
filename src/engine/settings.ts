@@ -11,6 +11,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     units: s.units ?? 'imperial',
     abilityColors: s.abilityColors ?? {},
     speedColors: s.speedColors ?? {},
+    skillAbilities: s.skillAbilities ?? {},
+    splitSkills: s.splitSkills ?? false,
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),

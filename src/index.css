@@ -819,3 +819,26 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .prof-table tr.current td { background: color-mix(in srgb, var(--accent2) 16%, transparent); font-weight: 700; }
 .opt-num { width: 6rem; }
 .setting-row.sub-setting { margin-left: 1.4rem; padding-left: .8rem; border-left: 2px solid var(--line); }
+.skill-abs { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+.skill-abs td { padding: .25rem .3rem; border-top: 1px solid var(--line); }
+.skill-abs td:last-child { text-align: right; }
+.skill-abs tr.changed td:first-child { color: var(--accent2); }
+.ab-chips button { padding: .15rem .45rem; font-size: .75rem; }
+.ab-chips button.on { background: var(--ab); border-color: var(--ab); color: #111; }
+.dot.half { background: linear-gradient(90deg, var(--accent2) 50%, transparent 50%); border-color: var(--accent2); }
+.dot.ovr { outline: 2px dashed #5aaee8; outline-offset: 1px; }
+.s2-ab.ovr { color: #5aaee8 !important; font-style: italic; }
+.s2-ab sup { font-size: .55rem; margin-left: 1px; opacity: .7; }
+.prof-name[title] { text-decoration: underline dotted var(--muted); cursor: help; }
+.s2-add td { text-align: center; padding-top: .4rem; }
+.s2-sense-row .s2-pval { min-width: 3.6rem; font-size: .9rem; }
+.sd-field { margin: .6rem 0; }
+.sd-field h4 { margin-bottom: .3rem; }
+.sd-field .seg button.on[style] { background: var(--ab); border-color: var(--ab); color: #111; }
+.sd-ovr { display: block; margin-top: .35rem; }
+.ovr-tag { font-size: .62rem; text-transform: uppercase; letter-spacing: .05em; color: #5aaee8; border: 1px dashed #5aaee8; border-radius: 4px; padding: 0 .3rem; margin-left: .4rem; vertical-align: middle; }
+.sd-custom .seg { flex-wrap: wrap; }
+.sd-custom .temp-add input { flex: 1; }
+.sd-custom-list { list-style: none; padding: 0; }
+.sd-custom-list li { display: flex; gap: .4rem; align-items: baseline; padding: .25rem 0; border-bottom: 1px solid var(--line); }
+.sd-custom-list li button { margin-left: auto; }

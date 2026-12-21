@@ -132,8 +132,8 @@ formulas:
   abilityMax: 20
   proficiencyBonus: "2 + floor((level - 1) / 4)"
   # `mod`, `proficient`, `expertise` are provided for saves and skills
-  savingThrow: "mod + (proficient ? prof : 0)"
-  skill: "mod + (expertise ? 2 * prof : proficient ? prof : 0)"
+  savingThrow: "mod + (expertise ? 2 * prof : proficient ? prof : half ? floor(prof / 2) : 0)"
+  skill: "mod + (expertise ? 2 * prof : proficient ? prof : half ? floor(prof / 2) : 0)"
   # `skill` is the skill total for passive scores
   passive: "10 + skill"
   unarmoredAC: "10 + dex"

@@ -4,7 +4,8 @@ import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
-import { applyAdjust, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
+import { applyAdjust, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
+import type { ProfLevel } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
@@ -13,7 +14,8 @@ import type { Roller } from '../App'
 import type { TabProps } from './common'
 
 export type Detail =
-  | { kind: 'ability' | 'save' | 'skill' | 'passive' | 'tool'; id: string }
+  | { kind: 'ability' | 'save' | 'skill' | 'passive' | 'tool' | 'sense'; id: string }
+  | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
@@ -34,6 +36,11 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
   const contrib = (s: string): Row[] => comp.contributions(s).map((c) => [c.source, c.amount, c.label])
   const prof = stat('prof')
   const roll = (mod: number, label: string) => roller.roll(d20(mod, roller.mode), label)
+  const profRows = (k: string): Row[] => {
+    const lv = comp.profLevel(k)
+    return lv === 'expertise' ? [['Proficiency bonus', prof], ['Expertise', prof]] : lv === 'prof' ? [['Proficiency bonus', prof]]
+      : lv === 'half' ? [['Half proficiency', Math.floor(prof / 2)]] : []
+  }
 
   let title = '', value = '', color: string | undefined
   let rows: Row[] = [], total = 0, rollMod: number | null = null, rollLabel = ''
@@ -52,7 +59,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     const a = ab(detail.id)!
     title = `${a.name} ${stat(`score.${a.id}`)}`; value = signed(stat(a.id)); color = comp.colors[a.id]
     rollMod = stat(a.id); rollLabel = `${a.name} check`
-    const skills = reg.rules.skills.filter((s) => s.ability === a.id)
+    const skills = comp.skills.filter((s) => s.abilities.includes(a.id))
     const tools = [...comp.proficiencies].filter((p) => p.startsWith('tool.')).map((p) => toolOf(p.slice(5), reg)).filter((t) => t?.ability === a.id)
     body = (
       <>
@@ -75,17 +82,17 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     const a = ab(detail.id)!
     title = `${a.name} saving throw`; color = comp.colors[a.id]
     rows = [[`${a.name} modifier`, stat(a.id)]]
-    if (comp.proficiencies.has(`save.${a.id}`)) rows.push(['Proficiency bonus', prof])
+    rows.push(...profRows(`save.${a.id}`))
+    body = <ProfLevelPicker {...props} k={`save.${a.id}`} />
     rows.push(...contrib(`save.${a.id}`)); finish(comp.baseStat(`save.${a.id}`))
     rollMod = total; rollLabel = `${a.name} save`; adjKey = `save.${a.id}`
     rules.push('Saving Throw')
   } else if (detail.kind === 'skill' || detail.kind === 'passive') {
-    const s = reg.rules.skills.find((x) => x.id === detail.id)!
+    const s = comp.skills.find((x) => x.id === detail.id)!
     const a = ab(s.ability)!
     color = comp.colors[a.id]
     rows = [[`${a.name} modifier`, stat(a.id)]]
-    if (comp.proficiencies.has(`skill.${s.id}`) || comp.expertise.has(`skill.${s.id}`)) rows.push(['Proficiency bonus', prof])
-    if (comp.expertise.has(`skill.${s.id}`)) rows.push(['Expertise', prof])
+    rows.push(...profRows(`skill.${s.id}`))
     rows.push(...contrib(`skill.${s.id}`)); finish(comp.baseStat(`skill.${s.id}`))
     if (detail.kind === 'passive') {
       title = `Passive ${s.name}`
@@ -94,11 +101,16 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       rules.push(s.id === 'perception' ? 'Passive Perception' : 'Passive Checks')
     } else {
       title = `${s.name} (${a.abbr})`; rollMod = total; rollLabel = s.name; adjKey = `skill.${s.id}`
-      body = s.uses && <p><strong>Example uses:</strong> {s.uses}</p>
+      body = <>
+        <SkillAbilityPicker {...props} skill={s} />
+        <ProfLevelPicker {...props} k={`skill.${s.id}`} />
+        {s.uses && <p><strong>Example uses:</strong> {s.uses}</p>}
+      </>
       rules.push(...(s.see ?? []), 'Skill')
     }
   } else if (detail.kind === 'tool') {
-    const t = toolOf(detail.id, reg)
+    const cp = props.char.customProfs?.find((x) => x.key === `tool.${detail.id}`)
+    const t = toolOf(detail.id, reg) ?? (cp ? { id: detail.id, name: cp.name, ability: cp.ability, utilize: undefined } : undefined)
     const isProf = comp.proficiencies.has(`tool.${detail.id}`)
     title = t?.name ?? detail.id
     if (t?.ability) { rows.push([`${ab(t.ability)?.name} modifier`, stat(t.ability)]); color = comp.colors[t.ability] }
@@ -111,6 +123,13 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       {t?.utilize && <p><strong>Utilize:</strong> {t.utilize}</p>}
       <p className="muted small">If you have proficiency in a skill that's also used for the check, you have Advantage on it.</p>
     </>
+  } else if (detail.kind === 'sense') {
+    title = detail.id === 'all' ? 'Senses' : SENSE_NAMES[detail.id]
+    body = <Senses {...props} only={detail.id === 'all' ? undefined : detail.id} />
+    rules.push(...(detail.id === 'all' ? SENSE_KINDS.map((k) => SENSE_NAMES[k]) : [SENSE_NAMES[detail.id]]))
+  } else if (detail.kind === 'custom') {
+    title = detail.id === 'skill' ? 'Custom skills & tools' : 'Proficiencies & training'
+    body = <CustomProfs {...props} focus={detail.id} />
   } else {
     const id = detail.id
     adjKey = id
@@ -311,6 +330,140 @@ function ProfTable({ reg, char }: TabProps) {
           ))}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+const LEVELS: [ProfLevel, string][] = [['none', 'None'], ['half', 'Half'], ['prof', 'Proficient'], ['expertise', 'Expertise']]
+
+/** Proficiency level for a skill or save, overriding what features give (shown with a dashed ring on the sheet). */
+function ProfLevelPicker({ char, update, comp, k }: TabProps & { k: string }) {
+  const ovr = char.profOverride?.[k]
+  const set = (lv: ProfLevel | undefined) => update((c) => {
+    const o = { ...(c.profOverride ?? {}) }
+    if (lv === undefined) delete o[k]; else o[k] = lv
+    return { ...c, profOverride: o }
+  })
+  const from = comp.profSources(k)
+  return (
+    <div className="sd-field">
+      <h4>Proficiency {ovr && <span className="ovr-tag">overridden</span>}</h4>
+      <div className="seg">
+        {LEVELS.map(([lv, name]) => <button key={lv} className={comp.profLevel(k) === lv ? 'on' : ''} onClick={() => set(lv)}>{name}</button>)}
+      </div>
+      <p className="muted small">{ovr ? <>Set by hand. <button className="link" onClick={() => set(undefined)}>Use your features again</button></> : from.length ? `From ${from.join(', ')}` : 'No feature gives proficiency here.'}</p>
+    </div>
+  )
+}
+
+/** Which ability a skill uses: highest of its abilities, one of them, or (override) any ability. */
+function SkillAbilityPicker({ char, update, comp, reg, skill }: TabProps & { skill: { id: string; abilities: string[] } }) {
+  const pick = char.skillAbility?.[skill.id]
+  const set = (a: string | undefined) => update((c) => {
+    const o = { ...(c.skillAbility ?? {}) }
+    if (a === undefined) delete o[skill.id]; else o[skill.id] = a
+    return { ...c, skillAbility: o }
+  })
+  const ovr = !!pick && !skill.abilities.includes(pick)
+  const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id
+  return (
+    <div className="sd-field">
+      <h4>Ability {ovr && <span className="ovr-tag">overridden</span>}</h4>
+      <div className="seg">
+        {skill.abilities.length > 1 && <button className={!pick ? 'on' : ''} onClick={() => set(undefined)}>Highest</button>}
+        {skill.abilities.map((a) => (
+          <button key={a} className={(pick === a || (!pick && skill.abilities.length === 1)) ? 'on' : ''} style={{ '--ab': comp.colors[a] } as React.CSSProperties}
+            onClick={() => set(skill.abilities.length === 1 ? undefined : a)}>{abbr(a)} {signed(comp.stat(a))}</button>
+        ))}
+      </div>
+      <label className="muted small sd-ovr">Override with any ability:{' '}
+        <select value={ovr ? pick : ''} onChange={(e) => set(e.target.value || undefined)}>
+          <option value="">—</option>
+          {reg.rules.abilities.filter((a) => !skill.abilities.includes(a.id)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+/** Darkvision, blindsight, tremorsense, truesight: base, bonuses, other modifiers and a set value, like speeds. */
+function Senses(props: TabProps & { only?: string }) {
+  const kinds = props.only ? [props.only] : SENSE_KINDS
+  return (
+    <section className="sd-speeds">
+      {kinds.map((k) => <RangeCalc key={k} {...props} statKey={`sense.${k}`} name={SENSE_NAMES[k]} color="#9aa7c8" />)}
+      {props.comp.units.system !== 'imperial' && <p className="muted small">Modifiers and set values are entered in feet.</p>}
+    </section>
+  )
+}
+
+function RangeCalc({ char, update, comp, statKey: key, name, color }: TabProps & { statKey: string; name: string; color: string }) {
+  const v = comp.stat(key)
+  const parts = comp.contributions(key)
+  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0)
+  const adj = char.statAdjust ?? {}
+  const mods = adj.others?.[key] ?? []
+  const setAdj = (fn: (a: NonNullable<typeof char.statAdjust>) => NonNullable<typeof char.statAdjust>) =>
+    update((c) => ({ ...c, statAdjust: fn(c.statAdjust ?? {}) }))
+  const d = (n: number) => comp.units.distance(n)
+  const sd = (n: number) => `${n < 0 ? '−' : '+'}${d(Math.abs(n))}`
+  return (
+    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null} style={{ '--sp': color } as React.CSSProperties}>
+      <summary><span className="sp-name">{name}{adj.override?.[key] != null && <span className="ovr-tag">set</span>}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
+      <table className="sd-calc">
+        <tbody>
+          <tr><td>Base</td><td className="num">{d(base)}</td></tr>
+          {parts.map((c, i) => <tr key={i}><td>{c.source}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          <ModRows step={5} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
+          <tr><td>Set value</td><td className="num">
+            <input type="number" step={5} placeholder="—" value={adj.override?.[key] ?? ''}
+              onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
+          </td></tr>
+          <tr className="sd-total"><td>Total</td><td className="num">{v ? d(v) : '—'}</td></tr>
+        </tbody>
+      </table>
+    </details>
+  )
+}
+
+const PROF_KINDS: [string, string][] = [['tool', 'Tool'], ['armor', 'Armor'], ['weapon', 'Weapon'], ['language', 'Language'], ['other', 'Other training']]
+
+/** Add custom skills, tools and other proficiencies straight from the sheet. */
+function CustomProfs({ char, update, reg, focus }: TabProps & { focus: 'skill' | 'prof' }) {
+  const [kind, setKind] = useState(focus === 'skill' ? 'skill' : 'tool')
+  const [name, setName] = useState('')
+  const [ability, setAbility] = useState('int')
+  const skills = char.customSkills ?? []
+  const profs = char.customProfs ?? []
+  const add = () => {
+    const n = name.trim(); if (!n) return
+    const id = slug(n)
+    if (kind === 'skill') update((c) => ({ ...c, customSkills: [...(c.customSkills ?? []).filter((s) => s.id !== `custom_${id}`), { id: `custom_${id}`, name: n, ability }] }))
+    else update((c) => ({ ...c, customProfs: [...(c.customProfs ?? []).filter((p) => p.key !== `${kind}.${id}`), { key: `${kind}.${id}`, name: n, ability: kind === 'tool' ? ability : undefined }] }))
+    setName('')
+  }
+  const kinds: [string, string][] = [['skill', 'Skill'], ...PROF_KINDS]
+  return (
+    <section className="sd-custom">
+      <div className="seg">{kinds.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>
+      <div className="temp-add">
+        <input placeholder={kind === 'skill' ? 'Skill name, e.g. Cooking' : kind === 'tool' ? "Tool, e.g. Jeweler's Tools" : 'Name'} value={name}
+          onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        {(kind === 'skill' || kind === 'tool') && (
+          <select value={ability} onChange={(e) => setAbility(e.target.value)}>
+            {reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.abbr}</option>)}
+          </select>
+        )}
+        <button onClick={add} disabled={!name.trim()}>Add</button>
+      </div>
+      <p className="muted small">{kind === 'skill' ? 'Custom skills show in the skills list and roll like any other. Set proficiency in the skill’s panel.' : kind === 'tool' ? 'You get proficiency in it, and it shows under Tools with the ability you pick.' : 'Listed under Proficiencies & training.'}</p>
+      {(skills.length > 0 || profs.length > 0) && <h4>Added on the sheet</h4>}
+      <ul className="sd-custom-list">
+        {skills.map((s) => <li key={s.id}>{s.name} <small className="muted">skill · {reg.rules.abilities.find((a) => a.id === s.ability)?.abbr}</small>
+          <button className="link danger" onClick={() => update((c) => ({ ...c, customSkills: (c.customSkills ?? []).filter((x) => x.id !== s.id) }))}>✕</button></li>)}
+        {profs.map((p) => <li key={p.key}>{p.name} <small className="muted">{PROF_KINDS.find(([k]) => k === p.key.split('.')[0])?.[1]?.toLowerCase()}{p.ability ? ` · ${reg.rules.abilities.find((a) => a.id === p.ability)?.abbr}` : ''}</small>
+          <button className="link danger" onClick={() => update((c) => ({ ...c, customProfs: (c.customProfs ?? []).filter((x) => x.key !== p.key) }))}>✕</button></li>)}
+      </ul>
     </section>
   )
 }
