@@ -10,7 +10,7 @@ import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, 
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText, conditionTip, effectTip } from './RichText'
-import { d20Test, K, RollSummary, RollTags } from './rolls'
+import { d20Test, K, RollTags } from './rolls'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -140,19 +140,26 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 </div>
               ))}
             </div>
-            <RollSummary comp={comp} keys={K.save('')} label="All saves" />
-            <h3 className="s2-foot">Saving throws</h3>
+            <h3 className="s2-foot">Saving throws<RollTags comp={comp} keys={K.save('')} /></h3>
           </section>
 
           <section className="card">
+            <span className="s2-label s2-group-label">Passive scores</span>
             {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
               <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
             ))}
-            {senses.map((x) => (
-              <div key={x.k} className="s2-passive s2-sense-row" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
-                <span className="s2-pval">{comp.units.distance(x.v)}</span><span>{SENSE_NAMES[x.k]}</span>
-              </div>
-            ))}
+            <div className="s2-senses">
+              <span className="s2-label">Special senses</span>
+              {senses.length === 0 ? <span className="muted small">None</span> : (
+                <div className="s2-sense-grid">
+                  {senses.map((x) => (
+                    <div key={x.k} className="s2-sense" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
+                      <span className="s2-sense-v">{comp.units.distance(x.v)}</span><span className="s2-label">{SENSE_NAMES[x.k]}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <h3 className="s2-foot"><button className="s2-foot-btn" title="Edit senses: darkvision, blindsight, tremorsense, truesight" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
           </section>
 
@@ -167,7 +174,6 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </div>
 
         <section className="card s2-col s2-skills">
-          <RollSummary comp={comp} keys={K.check('')} label="All ability checks" />
           <table>
             <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
             <tbody>
@@ -198,7 +204,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               ))}
             </tbody>
           </table>
-          <h3 className="s2-foot"><button className="s2-foot-btn" title="Add skills, tools or custom ones" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button></h3>
+          <h3 className="s2-foot"><button className="s2-foot-btn" title="Add skills, tools or custom ones" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button><RollTags comp={comp} keys={K.check('')} /></h3>
         </section>
 
         <div className="s2-col s2-main">
@@ -458,7 +464,7 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
             <tr key={i}>
               <td><strong>{a.name}</strong><small className="muted block">{a.source}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
-              <td>{a.toHit === null ? '—' : (
+              <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>

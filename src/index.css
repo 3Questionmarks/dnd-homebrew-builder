@@ -950,3 +950,22 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-defenses, .s2-conditions { justify-content: flex-start; align-items: stretch; text-align: left; padding: .5rem .7rem; min-height: 0; overflow: hidden; }
 .s2-defenses .s2-def-list, .s2-conditions .s2-def-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; align-content: flex-start; padding-right: .2rem;
   scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* senses card: passive scores, then special senses as tiles */
+.s2-group-label { display: block; margin-bottom: .2rem; }
+.s2-senses { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.s2-senses > .s2-label { display: block; margin-bottom: .3rem; }
+.s2-sense-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .35rem; }
+.s2-sense { display: flex; flex-direction: column; align-items: center; gap: .05rem; padding: .3rem .2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); cursor: pointer; }
+.s2-sense:hover { border-color: var(--accent2); }
+.s2-sense-v { font-size: 1.05rem; font-weight: 700; }
+
+/* ADV/DIS tags never move anything: they float over a corner instead of taking space */
+.s2-save { position: relative; }
+.s2-save .roll-tags { position: absolute; top: -.45rem; right: .1rem; margin: 0; pointer-events: auto; }
+.roll-tags .adv-tag { font-size: .52rem; line-height: 1.2; padding: 0 .2rem; background: var(--panel); }
+.s2-skills td:nth-child(3) { position: relative; white-space: nowrap; }
+.s2-skills td:nth-child(3) .roll-tags { position: absolute; right: .2rem; top: 50%; transform: translateY(-50%); margin: 0; }
+.s2-attack-hit { position: relative; white-space: nowrap; }
+.s2-attack-hit .roll-tags { position: absolute; left: 0; top: -.55rem; margin: 0; }
+.s2-foot .roll-tags, .roll-summary .roll-tags { margin-left: .3rem; }
+.s2-attack-hit .roll-tags { top: 50%; left: 3.3rem; transform: translateY(-50%); flex-direction: column; gap: .1rem; }

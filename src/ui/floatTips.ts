@@ -100,9 +100,14 @@ function onOver(e: Event) {
   if (box && tgt && box.contains(tgt)) { clearTimeout(hideTimer); return }   // on the tip itself: keep it open
   const a = tgt?.closest?.('[title], [data-tip]') ?? null
   if (a && a === current) { clearTimeout(hideTimer); return }
-  // a tip with a link waits a moment so the pointer can travel from its anchor onto it
+  // a tip with a link stays a moment so the pointer can travel from its anchor onto it, even across other
+  // elements that have tips of their own; reaching the tip keeps it open
   const linger = !!current && !!box && box.classList.contains('has-link') && box.style.display === 'block'
-  if (linger && !a) { clearTimeout(hideTimer); hideTimer = window.setTimeout(hide, 300); return }
+  if (linger) {
+    clearTimeout(hideTimer)
+    hideTimer = window.setTimeout(() => { hide(); if (a?.isConnected && a.matches(':hover')) onOver({ target: a } as unknown as Event) }, 450)
+    return
+  }
   hide()
   if (!a || a.closest('.ttip')) return
   const t = a.getAttribute('title')
