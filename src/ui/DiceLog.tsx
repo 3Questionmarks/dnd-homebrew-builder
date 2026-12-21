@@ -52,8 +52,16 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
   const [rr, setRr] = useState({ below: 1, times: 1 })
   const [tr, setTr] = useState({ below: 1, as: 2 })
   const last = rolls[0]
-  // pop open whenever something is rolled, or set up to roll
-  useEffect(() => { if (last) setOpen(true) }, [last])
+  // a roll while the panel is closed shows as a notice above it instead of opening it
+  const [toast, setToast] = useState<RollResult | null>(null)
+  const openRef = useRef(open); openRef.current = open
+  useEffect(() => {
+    if (!last || openRef.current) return
+    setToast(last)
+    const t = setTimeout(() => setToast(null), 6000)
+    return () => clearTimeout(t)
+  }, [last])
+  useEffect(() => { if (open) setToast(null) }, [open])
   useEffect(() => { if (pending) { setExpr(pending.expr); setLabel(pending.label); setOpen(true) } }, [pending])
 
   let error = ''
@@ -71,6 +79,12 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
 
   return (
     <aside className={`dicelog ${open ? 'open' : ''}`}>
+      {toast && !open && (
+        <div className={`roll-toast ${toast.natural !== undefined && toast.natural >= critRange ? 'nat20' : toast.natural === 1 ? 'nat1' : ''}`} role="status" onClick={() => setToast(null)}>
+          <div className="r-top"><span>{toast.label}</span><b>{toast.total}</b></div>
+          <small className="muted">{toast.detail}</small>
+        </div>
+      )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
         <strong>🎲 Rolls</strong>
         {last && !open && <span>{last.label}: <b>{last.total}</b></span>}

@@ -1055,3 +1055,18 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dl-form textarea { resize: none; overflow: hidden; min-height: 2.1rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; line-height: 1.35; padding: .4rem .5rem; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; width: 100%; box-sizing: border-box; }
 .dl-form textarea.bad { border-color: var(--bad); }
 .dl-form button[type=submit] { align-self: start; }
+
+/* roll notice above the closed roll panel */
+.roll-toast { position: absolute; right: 0; bottom: calc(100% + .5rem); width: 100%; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent2); border-radius: 8px; padding: .5rem .7rem; box-shadow: 0 4px 16px #0008; cursor: pointer; animation: rt-in .18s ease-out; }
+.roll-toast .r-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.roll-toast .r-top b { font-size: 1.4rem; }
+.roll-toast small { display: block; overflow-wrap: anywhere; }
+.roll-toast.nat20 { border-left-color: #3fa36b; }
+.roll-toast.nat1 { border-left-color: var(--bad); }
+@keyframes rt-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* quick dice: coloured Advantage / Disadvantage arrows */
+.quick-dice .qd-die .qd-adv { background: #2e7d4f; color: #fff; }
+.quick-dice .qd-die .qd-dis { background: #a8372b; color: #fff; }
+.quick-dice .qd-die .qd-adv:hover { background: #3a9a62; }
+.quick-dice .qd-die .qd-dis:hover { background: #c4463a; }
