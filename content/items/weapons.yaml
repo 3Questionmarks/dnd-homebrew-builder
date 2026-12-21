@@ -1,28 +1,43 @@
 # type: weapon. category: simple | martial (matches proficiency weapon.<category>).
 # Set ranged: true for weapons that use Dex. finesse uses the better of Str/Dex.
+# mastery: the weapon's mastery property. ammo: the ammunition it fires.
 # bonus: magic +X to hit and damage. effects: work like any feature effect while equipped.
 - defaults: { book: "Player's Handbook (2024)", link: "equipment#Weapons" }
-- { name: Club, type: weapon, category: simple, damage: 1d4, damageType: bludgeoning, properties: [light], weight: 2, cost: 1 sp, page: 353 }
-- { name: Dagger, type: weapon, category: simple, damage: 1d4, damageType: piercing, properties: [finesse, light, thrown], range: "20/60", weight: 1, cost: 2 gp, page: 353 }
-- { name: Greatclub, type: weapon, category: simple, damage: 1d8, damageType: bludgeoning, properties: [two-handed], weight: 10, cost: 2 sp, page: 353 }
-- { name: Handaxe, type: weapon, category: simple, damage: 1d6, damageType: slashing, properties: [light, thrown], range: "20/60", weight: 2, cost: 5 gp, page: 353 }
-- { name: Javelin, type: weapon, category: simple, damage: 1d6, damageType: piercing, properties: [thrown], range: "30/120", weight: 2, cost: 5 sp, page: 353 }
-- { name: Mace, type: weapon, category: simple, damage: 1d6, damageType: bludgeoning, weight: 4, cost: 5 gp, page: 353 }
-- { name: Quarterstaff, type: weapon, category: simple, damage: 1d6, versatile: 1d8, damageType: bludgeoning, properties: [versatile], weight: 4, cost: 2 sp, page: 353 }
-- { name: Spear, type: weapon, category: simple, damage: 1d6, versatile: 1d8, damageType: piercing, properties: [thrown, versatile], range: "20/60", weight: 3, cost: 1 gp, page: 353 }
-- { name: Light Crossbow, type: weapon, category: simple, ranged: true, damage: 1d8, damageType: piercing, properties: [ammunition, loading, two-handed], range: "80/320", weight: 5, cost: 25 gp, page: 353 }
-- { name: Shortbow, type: weapon, category: simple, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, two-handed], range: "80/320", weight: 2, cost: 25 gp, page: 353 }
-- { name: Battleaxe, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile], weight: 4, cost: 10 gp, page: 353 }
-- { name: Greataxe, type: weapon, category: martial, damage: 1d12, damageType: slashing, properties: [heavy, two-handed], weight: 7, cost: 30 gp, page: 353 }
-- { name: Greatsword, type: weapon, category: martial, damage: 2d6, damageType: slashing, properties: [heavy, two-handed], weight: 6, cost: 50 gp, page: 353 }
-- { name: Longsword, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile], weight: 3, cost: 15 gp, page: 354 }
-- { name: Maul, type: weapon, category: martial, damage: 2d6, damageType: bludgeoning, properties: [heavy, two-handed], weight: 10, cost: 10 gp, page: 354 }
-- { name: Rapier, type: weapon, category: martial, damage: 1d8, damageType: piercing, properties: [finesse], weight: 2, cost: 25 gp, page: 354 }
-- { name: Scimitar, type: weapon, category: martial, damage: 1d6, damageType: slashing, properties: [finesse, light], weight: 3, cost: 25 gp, page: 354 }
-- { name: Shortsword, type: weapon, category: martial, damage: 1d6, damageType: piercing, properties: [finesse, light], weight: 2, cost: 10 gp, page: 354 }
-- { name: Flail, type: weapon, category: martial, damage: 1d8, damageType: bludgeoning, weight: 2, cost: 10 gp }
-- { name: Warhammer, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: bludgeoning, properties: [versatile], weight: 5, cost: 15 gp, page: 354 }
-- { name: Hand Crossbow, type: weapon, category: martial, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, light, loading], range: "30/120", weight: 3, cost: 75 gp, page: 354 }
-- { name: Heavy Crossbow, type: weapon, category: martial, ranged: true, damage: 1d10, damageType: piercing, properties: [ammunition, heavy, loading, two-handed], range: "100/400", weight: 18, cost: 50 gp, page: 354 }
-- { name: Longbow, type: weapon, category: martial, ranged: true, damage: 1d8, damageType: piercing, properties: [ammunition, heavy, two-handed], range: "150/600", weight: 2, cost: 50 gp, page: 354 }
-- { name: "+1 Longsword", id: longsword_plus1, book: "Dungeon Master's Guide (2024)", link: "", type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile, magic], bonus: 1, weight: 3, tags: [magic], rarity: uncommon }
+- { name: Club, type: weapon, category: simple, damage: 1d4, damageType: bludgeoning, properties: [light], mastery: Slow, weight: 2, cost: 1 sp, page: 353 }
+- { name: Dagger, type: weapon, category: simple, damage: 1d4, damageType: piercing, properties: [finesse, light, thrown], range: "20/60", mastery: Nick, weight: 1, cost: 2 gp, page: 353 }
+- { name: Greatclub, type: weapon, category: simple, damage: 1d8, damageType: bludgeoning, properties: [two-handed], mastery: Push, weight: 10, cost: 2 sp, page: 353 }
+- { name: Handaxe, type: weapon, category: simple, damage: 1d6, damageType: slashing, properties: [light, thrown], range: "20/60", mastery: Vex, weight: 2, cost: 5 gp, page: 353 }
+- { name: Javelin, type: weapon, category: simple, damage: 1d6, damageType: piercing, properties: [thrown], range: "30/120", mastery: Slow, weight: 2, cost: 5 sp, page: 353 }
+- { name: Mace, type: weapon, category: simple, damage: 1d6, damageType: bludgeoning, mastery: Sap, weight: 4, cost: 5 gp, page: 353 }
+- { name: Quarterstaff, type: weapon, category: simple, damage: 1d6, versatile: 1d8, damageType: bludgeoning, properties: [versatile], mastery: Topple, weight: 4, cost: 2 sp, page: 353 }
+- { name: Spear, type: weapon, category: simple, damage: 1d6, versatile: 1d8, damageType: piercing, properties: [thrown, versatile], range: "20/60", mastery: Sap, weight: 3, cost: 1 gp, page: 353 }
+- { name: Light Crossbow, type: weapon, category: simple, ranged: true, damage: 1d8, damageType: piercing, properties: [ammunition, loading, two-handed], range: "80/320", mastery: Slow, ammo: Bolts, weight: 5, cost: 25 gp, page: 353 }
+- { name: Shortbow, type: weapon, category: simple, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, two-handed], range: "80/320", mastery: Vex, ammo: Arrows, weight: 2, cost: 25 gp, page: 353 }
+- { name: Battleaxe, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile], mastery: Topple, weight: 4, cost: 10 gp, page: 353 }
+- { name: Greataxe, type: weapon, category: martial, damage: 1d12, damageType: slashing, properties: [heavy, two-handed], mastery: Cleave, weight: 7, cost: 30 gp, page: 353 }
+- { name: Greatsword, type: weapon, category: martial, damage: 2d6, damageType: slashing, properties: [heavy, two-handed], mastery: Graze, weight: 6, cost: 50 gp, page: 353 }
+- { name: Longsword, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile], mastery: Sap, weight: 3, cost: 15 gp, page: 354 }
+- { name: Maul, type: weapon, category: martial, damage: 2d6, damageType: bludgeoning, properties: [heavy, two-handed], mastery: Topple, weight: 10, cost: 10 gp, page: 354 }
+- { name: Rapier, type: weapon, category: martial, damage: 1d8, damageType: piercing, properties: [finesse], mastery: Vex, weight: 2, cost: 25 gp, page: 354 }
+- { name: Scimitar, type: weapon, category: martial, damage: 1d6, damageType: slashing, properties: [finesse, light], mastery: Nick, weight: 3, cost: 25 gp, page: 354 }
+- { name: Shortsword, type: weapon, category: martial, damage: 1d6, damageType: piercing, properties: [finesse, light], mastery: Vex, weight: 2, cost: 10 gp, page: 354 }
+- { name: Flail, type: weapon, category: martial, damage: 1d8, damageType: bludgeoning, mastery: Sap, weight: 2, cost: 10 gp, page: 353 }
+- { name: Warhammer, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: bludgeoning, properties: [versatile], mastery: Push, weight: 5, cost: 15 gp, page: 354 }
+- { name: Hand Crossbow, type: weapon, category: martial, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, light, loading], range: "30/120", mastery: Vex, ammo: Bolts, weight: 3, cost: 75 gp, page: 354 }
+- { name: Heavy Crossbow, type: weapon, category: martial, ranged: true, damage: 1d10, damageType: piercing, properties: [ammunition, heavy, loading, two-handed], range: "100/400", mastery: Push, ammo: Bolts, weight: 18, cost: 50 gp, page: 354 }
+- { name: Longbow, type: weapon, category: martial, ranged: true, damage: 1d8, damageType: piercing, properties: [ammunition, heavy, two-handed], range: "150/600", mastery: Slow, ammo: Arrows, weight: 2, cost: 50 gp, page: 354 }
+- { name: Light Hammer, type: weapon, category: simple, damage: 1d4, damageType: bludgeoning, properties: [light, thrown], range: "20/60", mastery: Nick, weight: 2, cost: 2 gp, page: 353 }
+- { name: Sickle, type: weapon, category: simple, damage: 1d4, damageType: slashing, properties: [light], mastery: Nick, weight: 2, cost: 1 gp, page: 353 }
+- { name: Dart, type: weapon, category: simple, ranged: true, damage: 1d4, damageType: piercing, properties: [finesse, thrown], range: "20/60", mastery: Vex, weight: 0.25, cost: 5 cp, page: 353 }
+- { name: Sling, type: weapon, category: simple, ranged: true, damage: 1d4, damageType: bludgeoning, properties: [ammunition], range: "30/120", mastery: Slow, ammo: Sling Bullets, weight: 0, cost: 1 sp, page: 353 }
+- { name: Glaive, type: weapon, category: martial, damage: 1d10, damageType: slashing, properties: [heavy, reach, two-handed], mastery: Graze, weight: 6, cost: 20 gp, page: 353 }
+- { name: Halberd, type: weapon, category: martial, damage: 1d10, damageType: slashing, properties: [heavy, reach, two-handed], mastery: Cleave, weight: 6, cost: 20 gp, page: 353 }
+- { name: Lance, type: weapon, category: martial, damage: 1d10, damageType: piercing, properties: [heavy, reach, two-handed (unless mounted)], mastery: Topple, weight: 6, cost: 10 gp, page: 354 }
+- { name: Morningstar, type: weapon, category: martial, damage: 1d8, damageType: piercing, mastery: Sap, weight: 4, cost: 15 gp, page: 354 }
+- { name: Pike, type: weapon, category: martial, damage: 1d10, damageType: piercing, properties: [heavy, reach, two-handed], mastery: Push, weight: 18, cost: 5 gp, page: 354 }
+- { name: Trident, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: piercing, properties: [thrown, versatile], range: "20/60", mastery: Topple, weight: 4, cost: 5 gp, page: 354 }
+- { name: War Pick, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: piercing, properties: [versatile], mastery: Sap, weight: 2, cost: 5 gp, page: 354 }
+- { name: Whip, type: weapon, category: martial, damage: 1d4, damageType: slashing, properties: [finesse, reach], mastery: Slow, weight: 3, cost: 2 gp, page: 354 }
+- { name: Blowgun, type: weapon, category: martial, ranged: true, damage: "1", damageType: piercing, properties: [ammunition, loading], range: "25/100", mastery: Vex, ammo: Needles, weight: 1, cost: 10 gp, page: 354 }
+- { name: Musket, type: weapon, category: martial, ranged: true, damage: 1d12, damageType: piercing, properties: [ammunition, loading, two-handed], range: "40/120", mastery: Slow, ammo: Firearm Bullets, weight: 10, cost: 500 gp, page: 354 }
+- { name: Pistol, type: weapon, category: martial, ranged: true, damage: 1d10, damageType: piercing, properties: [ammunition, loading], range: "30/90", mastery: Vex, ammo: Firearm Bullets, weight: 3, cost: 250 gp, page: 354 }

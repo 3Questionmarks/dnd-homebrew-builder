@@ -1,5 +1,5 @@
 import { parseAllDocuments } from 'yaml'
-import type { Registry, RulesDef } from './types'
+import type { ItemDef, Registry, RulesDef } from './types'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
@@ -151,7 +151,77 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
       reg.errors.push({ file: sc.source ?? '?', message: `Subclass "${sc.name}" points at unknown class "${sc.class}"` })
     }
   }
+  expandMagicBases(reg)
   return reg
+}
+
+// ---- magic weapons / armor / ammunition made from a mundane item ----------------------------------
+// A magic item with `base:` ("Any Simple or Martial", "Longsword or Shortsword", "Any Medium or Heavy,
+// Except Hide Armor", "Any Ammunition", "Shield"…) becomes one specific item per valid base item, with
+// the base's real stats (damage, AC, properties, weight). The generic entry stays as `generic: true` and
+// isn't listed. A +N in the name becomes a real bonus (attack/damage for weapons, AC for armor/shields).
+
+const normName = (s: string) => s.toLowerCase().replace(/[-’']/g, ' ').replace(/\s+armor$/, '').replace(/\s+/g, ' ').trim()
+const SINGULAR: Record<string, string> = { Arrows: 'Arrow', Bolts: 'Bolt', 'Firearm Bullets': 'Firearm Bullet', 'Sling Bullets': 'Sling Bullet', Needles: 'Needle' }
+
+export function basesFor(spec: string, items: ItemDef[]): ItemDef[] {
+  const weapons = items.filter((i) => i.type === 'weapon' && !i.tags?.includes('magic'))
+  const armor = items.filter((i) => i.type === 'armor' && !i.tags?.includes('magic'))
+  const ammo = items.filter((i) => i.type === 'ammunition' && !i.tags?.includes('magic'))
+  const melee = weapons.filter((w) => !w.ranged)
+  const s = spec.toLowerCase()
+  const out = new Set<ItemDef>()
+  if (/any ammunition/.test(s)) ammo.forEach((x) => out.add(x))
+  if (/any (simple or martial|weapon)/.test(s)) weapons.forEach((x) => out.add(x))
+  if (/any melee weapon/.test(s)) melee.forEach((x) => out.add(x))
+  if (/^any (light|medium|heavy)/.test(s) || /^any armor/.test(s)) {
+    const kinds = ['light', 'medium', 'heavy'].filter((k) => s.split(/except/)[0].includes(k))
+    armor.filter((a) => kinds.includes(a.armorType ?? '')).forEach((x) => out.add(x))
+  }
+  if (out.size === 0) {
+    // an explicit list: "Glaive, Greatsword, Longsword, or Scimitar" / "Half-Plate Armor or Plate Armor" / "Shield"
+    const all = [...weapons, ...armor, ...items.filter((i) => i.type === 'shield')]
+    for (const part of spec.split(/,\s*(?:or\s+)?|\s+or\s+/)) {
+      const hit = all.find((i) => normName(i.name) === normName(part))
+      if (hit) out.add(hit)
+    }
+  }
+  const ex = s.match(/except ([\w\s-]+)/)
+  return [...out].filter((x) => !ex || normName(x.name) !== normName(ex[1]))
+}
+
+function specificName(name: string, base: ItemDef, many: boolean) {
+  const baseName = SINGULAR[base.name] ?? base.name
+  const plus = name.match(/^(Weapon|Armor|Ammunition|Shield), (\+\d)$/)
+  if (plus) return `${plus[2]} ${baseName}`
+  if (/\b(Weapon|Armor|Ammunition)\b/.test(name)) return name.replace(/\b(Weapon|Armor|Ammunition)\b/, baseName)
+  return many ? `${name} (${baseName})` : name
+}
+
+function expandMagicBases(reg: Registry) {
+  const items = Object.values(reg.items)
+  for (const g of items) {
+    if (!g.base || !g.tags?.includes('magic') || g.generic) continue
+    const bases = basesFor(g.base, items)
+    if (bases.length === 0) continue
+    const bonus = +(g.name.match(/, \+(\d)$/)?.[1] ?? 0)
+    const single = bases.length === 1
+    for (const b of bases) {
+      const id = single ? g.id : `${g.id}__${b.id}`
+      const it: ItemDef = {
+        ...b, ...g, id, name: single && !/, \+\d$/.test(g.name) ? g.name : specificName(g.name, b, !single), type: b.type, base: b.name, baseId: b.id,
+        variantOf: single ? undefined : g.id,
+        // stats come from the base item (magic ammunition is single pieces)
+        category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties,
+        range: b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
+        weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: g.cost,
+      }
+      if (bonus && (b.type === 'weapon' || b.type === 'ammunition')) it.bonus = bonus
+      if (b.ac !== undefined) it.ac = bonus && (b.type === 'armor' || b.type === 'shield') ? `${b.ac} + ${bonus}` : b.ac
+      reg.items[id] = it
+    }
+    if (!single) reg.items[g.id] = { ...g, generic: true }
+  }
 }
 
 function mergeRules(into: RulesDef, from: Partial<RulesDef>) {

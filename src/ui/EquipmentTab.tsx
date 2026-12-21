@@ -74,7 +74,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     setter(n)
   }
   const [custom, setCustom] = useState<Partial<ItemDef>>({ type: 'gear' })
-  const allItems = Object.values(reg.items)
+  const allItems = Object.values(reg.items).filter((i) => !i.generic)
+  const [limit, setLimit] = useState(150)
   const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
   const proficient = (it: ItemDef) => {
     const p = comp.proficiencies
@@ -416,7 +417,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         </div>
         {results.length === 0 && <p className="muted">No items match these filters.</p>}
         <div className="catalog">
-          {results.map((it) => (
+          {results.slice(0, limit).map((it) => (
             <div key={it.id} className="catalog-item">
               <div>
                 <ItemName item={it} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{it.rarity && <small className={`rar-tag ${rarityClass(it.rarity)}`}>{it.rarity}</small>}
@@ -429,6 +430,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </span>
             </div>
           ))}
+          {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
         </div>
       </section>
 

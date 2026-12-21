@@ -227,6 +227,15 @@ export interface ItemDef {
   attunement?: string
   /** What a magic weapon/armor is made from, e.g. "Any Simple or Martial" */
   base?: string
+  /** Weapon mastery property (PHB 2024), e.g. "Sap". */
+  mastery?: string
+  /** Ammunition a ranged weapon fires, e.g. "Arrows". */
+  ammo?: string
+  /** A generic magic item ("Weapon, +1") that is listed through its specific versions instead. */
+  generic?: boolean
+  /** For specific versions: the generic item and the mundane item it's made from. */
+  variantOf?: string
+  baseId?: string
   /** Pieces per purchase (ammunition): weight and cost are per bundle. */
   bundle?: number
   /** type: pack - items it unpacks into, e.g. ["Backpack", "10 Torches"]. */

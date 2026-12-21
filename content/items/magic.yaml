@@ -6,6 +6,16 @@
 - defaults:
     book: Dungeon Master's Guide (2024)
     link: magic-items-a-z
+- name: Adamantine Armor
+  id: adamantine_armor
+  type: magic armor
+  rarity: uncommon
+  tags:
+    - magic
+  page: 407
+  base: Any Medium or Heavy, Except Hide Armor
+  value: 400
+  description: This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you're wearing it, any Critical Hit against you becomes a normal hit.
 - name: Adamantine Weapon
   id: adamantine_weapon
   type: magic weapon
@@ -181,10 +191,55 @@
     • 8 · The light turns off.
     • 9 · The apparatus sinks up to 20 feet if it's in liquid. · The apparatus rises up to 20 feet if it's in liquid.
     • 10 · The rear hatch unseals and opens. · The rear hatch closes and seals.
+- name: Armor, +1
+  id: armor_1
+  type: magic armor
+  rarity: rare
+  tags:
+    - magic
+  page: 412
+  base: Any Light, Medium, or Heavy
+  value: 4000
+  description: |-
+    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
 
-    Armor, +1, +2, or +3 Armor (Any Light, Medium, or Heavy), Rare (+1), Very Rare (+2), or Legendary (+3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
+    This version: +1.
+- name: Armor, +2
+  id: armor_2
+  type: magic armor
+  rarity: very rare
+  tags:
+    - magic
+  page: 412
+  base: Any Light, Medium, or Heavy
+  value: 40000
+  description: |-
+    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
 
-    Armor of Gleaming Armor (Any Light, Medium, or Heavy), Common This armor never gets dirty.
+    This version: +2.
+- name: Armor, +3
+  id: armor_3
+  type: magic armor
+  rarity: legendary
+  tags:
+    - magic
+  page: 412
+  base: Any Light, Medium, or Heavy
+  value: 200000
+  description: |-
+    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
+
+    This version: +3.
+- name: Armor of Gleaming
+  id: armor_of_gleaming
+  type: magic armor
+  rarity: common
+  tags:
+    - magic
+  page: 412
+  base: Any Light, Medium, or Heavy
+  value: 100
+  description: This armor never gets dirty.
 - name: Armor of Invulnerability
   id: armor_of_invulnerability
   type: magic armor
@@ -199,8 +254,18 @@
     You have Resistance to Bludgeoning, Piercing, and Slashing damage while you wear this armor.
 
     Metal Shell. You can take a Magic action to give yourself Immunity to Bludgeoning, Piercing, and Slashing damage for 10 minutes or until you are no longer wearing the armor. Once this property is used, it can't be used again until the next dawn.
-
-    Armor of Resistance Armor (Any Light, Medium, or Heavy), Rare (Requires Attunement) You have Resistance to one type of damage while you wear this armor.
+- name: Armor of Resistance
+  id: armor_of_resistance
+  type: magic armor
+  rarity: rare
+  tags:
+    - magic
+  page: 412
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 4000
+  description: |-
+    You have Resistance to one type of damage while you wear this armor.
 
     The DM chooses the type or determines it randomly by rolling on the following table.
     • 1d10 · Damage Type
@@ -214,8 +279,18 @@
     • 8 · Psychic
     • 9 · Radiant
     • 10 · Thunder
-
-    Armor of Vulnerability Armor (Any Light, Medium, or Heavy), Rare (Requires Attunement) While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The DM chooses the type or determines it randomly.
+- name: Armor of Vulnerability
+  id: armor_of_vulnerability
+  type: magic armor
+  rarity: rare
+  tags:
+    - magic
+  page: 413
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 4000
+  description: |-
+    While wearing this armor, you have Resistance to one of the following damage types: Bludgeoning, Piercing, or Slashing. The DM chooses the type or determines it randomly.
 
     Curse. This armor is cursed, a fact that is revealed only when the Identify spell is cast on the armor or you attune to it. Attuning to the armor curses you until you are targeted by a Remove Curse spell or similar magic; removing the armor fails to end the curse. While cursed, you have Vulnerability to two of the three damage types associated with the armor (not the one to which it grants Resistance).
 - name: Arrow-Catching Shield
@@ -444,13 +519,7 @@
   attunement: Requires Attunement
   value: 4000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
-
-    Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
-
-    Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
-
-    While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
 
     This version: Str.: 21 · Rarity: Rare.
   effects:
@@ -466,13 +535,7 @@
   attunement: Requires Attunement
   value: 40000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
-
-    Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
-
-    Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
-
-    While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
 
     This version: Str.: 23 · Rarity: Very Rare.
   effects:
@@ -488,13 +551,7 @@
   attunement: Requires Attunement
   value: 40000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
-
-    Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
-
-    Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
-
-    While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
 
     This version: Str.: 23 · Rarity: Very Rare.
   effects:
@@ -510,13 +567,7 @@
   attunement: Requires Attunement
   value: 40000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
-
-    Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
-
-    Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
-
-    While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
 
     This version: Str.: 25 · Rarity: Very Rare.
   effects:
@@ -532,13 +583,7 @@
   attunement: Requires Attunement
   value: 200000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
-
-    Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
-
-    Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
-
-    While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
 
     This version: Str.: 27 · Rarity: Legendary.
   effects:
@@ -554,18 +599,30 @@
   attunement: Requires Attunement
   value: 200000
   description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score. Berserker Axe Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
+    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
+
+    This version: Str.: 29 · Rarity: Legendary.
+  effects:
+    - atLeast:
+        score.str: 29
+- name: Berserker Axe
+  id: berserker_axe
+  type: magic weapon
+  rarity: rare
+  tags:
+    - magic
+  page: 422
+  base: Battleaxe, Greataxe, or Halberd
+  attunement: Requires Attunement
+  value: 4000
+  description: |-
+    You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
 
     Curse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.
 
     Whenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.
 
     While berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you're unable to get close enough to the creature to attack it with the weapon, your turn ends after you've used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target.
-
-    This version: Str.: 29 · Rarity: Legendary.
-  effects:
-    - atLeast:
-        score.str: 29
 - name: Blackrazor
   id: blackrazor
   type: magic weapon
@@ -886,8 +943,16 @@
     • 21–55 · 4 ft. × 6 ft. · 400 lb. · 60 feet
     • 56–80 · 5 ft. × 7 ft. · 600 lb. · 40 feet
     • 81–00 · 6 ft. × 9 ft. · 800 lb. · 30 feet
-
-    Cast-Off Armor Armor (Any Light, Medium, or Heavy), Common You can doff this armor as a Magic action.
+- name: Cast-Off Armor
+  id: cast_off_armor
+  type: magic armor
+  rarity: common
+  tags:
+    - magic
+  page: 434
+  base: Any Light, Medium, or Heavy
+  value: 100
+  description: You can doff this armor as a Magic action.
 - name: Cauldron of Rebirth
   id: cauldron_of_rebirth
   type: wondrous
@@ -1150,7 +1215,19 @@
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
-    You can take a Bonus Action to magically coat the blade with poison. The poison remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a DC 15 Constitution saving throw or take 2d10 Poison damage and have the Poisoned condition for 1 minute. The weapon can't be used this way again until the next dawn. Dancing Sword Weapon (Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Very Rare (Requires Attunement) You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
+    You can take a Bonus Action to magically coat the blade with poison. The poison remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a DC 15 Constitution saving throw or take 2d10 Poison damage and have the Poisoned condition for 1 minute. The weapon can't be used this way again until the next dawn.
+- name: Dancing Sword
+  id: dancing_sword
+  type: magic weapon
+  rarity: very rare
+  tags:
+    - magic
+  page: 442
+  base: Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    You can take a Bonus Action to toss this magic weapon into the air. When you do so, the weapon begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of itself. The weapon uses your attack roll and adds your ability modifier to damage rolls.
 
     While the weapon hovers, you can take a Bonus Action to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same Bonus Action, you can cause the weapon to attack one creature within 5 feet of the weapon.
 
@@ -1343,8 +1420,18 @@
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
 
     The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon's bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.
-
-    Demon Armor Armor (Any Light, Medium, or Heavy), Very Rare (Requires Attunement) While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor's clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
+- name: Demon Armor
+  id: demon_armor
+  type: magic armor
+  rarity: very rare
+  tags:
+    - magic
+  page: 451
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor's clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
 
     Curse. Once you don this cursed armor, you can't doff it unless you are targeted by a Remove Curse spell or similar magic. While wearing the armor, you have Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities.
 - name: Demonomicon of Iggwilv
@@ -1614,20 +1701,150 @@
     Arrow of Transport. As a Magic action, you can fire one energy arrow from this weapon at a target you can see within 60 feet of yourself. The target can be either a willing Medium or smaller creature or an object that isn't being worn or carried, provided the object is small enough to fit inside a 5-foot Cube. The arrow teleports the target to an unoccupied space you can see within 10 feet of you.
 
     Energy Ladder. As a Magic action, you can loose a flurry of energy arrows from this weapon at a wall up to 60 feet away from yourself. The arrows become glowing rungs that stick out of the wall, forming a magical ladder up to 60 feet long on the wall. This ladder lasts for 1 minute before disappearing.
-
-    Enspelled Armor Armor (Any Light, Medium, or Heavy), Rarity Varies (Requires Attunement) Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+- name: Enspelled Armor (Cantrip)
+  id: enspelled_armor_cantrip
+  type: magic armor
+  rarity: uncommon
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 400
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
 
     The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-    • Spell Level · Rarity · Save DC · Attack Bonus
-    • Cantrip · Uncommon · 13 · +5
-    • 1 · Uncommon · 13 · +5
-    • 2 · Rare · 13 · +5
-    • 3 · Rare · 15 · +7
-    • 4 · Very Rare · 15 · +7
-    • 5 · Very Rare · 17 · +9
-    • 6 · Legendary · 17 · +9
-    • 7 · Legendary · 18 · +10
-    • 8 · Legendary · 18 · +10
+
+    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
+- name: Enspelled Armor (Level 1)
+  id: enspelled_armor_level_1
+  type: magic armor
+  rarity: uncommon
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 400
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
+- name: Enspelled Armor (Level 2)
+  id: enspelled_armor_level_2
+  type: magic armor
+  rarity: rare
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 4000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Rare · Save DC: 13 · Attack Bonus: +5.
+- name: Enspelled Armor (Level 3)
+  id: enspelled_armor_level_3
+  type: magic armor
+  rarity: rare
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 4000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Rare · Save DC: 15 · Attack Bonus: +7.
+- name: Enspelled Armor (Level 4)
+  id: enspelled_armor_level_4
+  type: magic armor
+  rarity: very rare
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Very Rare · Save DC: 15 · Attack Bonus: +7.
+- name: Enspelled Armor (Level 5)
+  id: enspelled_armor_level_5
+  type: magic armor
+  rarity: very rare
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Very Rare · Save DC: 17 · Attack Bonus: +9.
+- name: Enspelled Armor (Level 6)
+  id: enspelled_armor_level_6
+  type: magic armor
+  rarity: legendary
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 200000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Legendary · Save DC: 17 · Attack Bonus: +9.
+- name: Enspelled Armor (Level 7)
+  id: enspelled_armor_level_7
+  type: magic armor
+  rarity: legendary
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 200000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
+- name: Enspelled Armor (Level 8)
+  id: enspelled_armor_level_8
+  type: magic armor
+  rarity: legendary
+  tags:
+    - magic
+  page: 461
+  base: Any Light, Medium, or Heavy
+  attunement: Requires Attunement
+  value: 200000
+  description: |-
+    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
+
+    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
+
+    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
 - name: Enspelled Staff (Cantrip)
   id: enspelled_staff_cantrip
   type: staff
@@ -1914,8 +2131,17 @@
     Each minute the bottle remains open, the size of the Emanation increases by 10 feet until it reaches its maximum size of 120 feet.
 
     Closing the bottle causes the cloud to become fixed in place until it disperses after 10 minutes. A strong wind (such as that created by the Gust of Wind spell) disperses the cloud after 1 minute.
-
-    Executioner's Axe Weapon (Battleaxe, Greataxe, Halberd, or Handaxe), Very Rare You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+- name: Executioner's Axe
+  id: executioners_axe
+  type: magic weapon
+  rarity: very rare
+  tags:
+    - magic
+  page: 463
+  base: Battleaxe, Greataxe, Halberd, or Handaxe
+  value: 40000
+  description: |-
+    You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
     Any Humanoid you hit with the weapon takes an extra 2d6 Slashing damage, and you gain Temporary Hit Points equal to the extra damage dealt.
 - name: Eye and Hand of Vecna
@@ -2175,8 +2401,18 @@
     Third Command Word. The Folding Boat folds back into a box if no creatures are aboard. Any objects in the vessel that can't fit inside the box remain outside the box as it folds. Any objects in the vessel that can fit inside the box do so. When the box becomes a vessel, its weight becomes that of a normal vessel its size, and anything that was stored in the box remains in the boat.
 
     Statistics for the Rowboat and Keelboat appear in the Player's Handbook. If either vessel is reduced to 0 Hit Points, the Folding Boat is destroyed.
-
-    Frost Brand Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Very Rare (Requires Attunement) When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
+- name: Frost Brand
+  id: frost_brand
+  type: magic weapon
+  rarity: very rare
+  tags:
+    - magic
+  page: 470
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  attunement: Requires Attunement
+  value: 40000
+  description: |-
+    When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have Resistance to Fire damage.
 
     In freezing temperatures, the weapon sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. When you draw this weapon, you can extinguish all nonmagical flames within 30 feet of yourself. Once used, this property can't be used again for 1 hour.
 - name: Gauntlets of Ogre Power
@@ -3089,10 +3325,19 @@
     - magic
   page: 491
   value: 100
+  description: This lock appears to be an ordinary Lock (of the type described in chapter 6 of the Player's Handbook) and comes with a single key. The tumblers in this lock magically adjust to thwart burglars. Dexterity checks made to pick the lock have Disadvantage.
+- name: Luck Blade
+  id: luck_blade
+  type: magic weapon
+  rarity: legendary
+  tags:
+    - magic
+  page: 491
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, Sickle, or Shortsword
+  attunement: Requires Attunement
+  value: 200000
   description: |-
-    This lock appears to be an ordinary Lock (of the type described in chapter 6 of the Player's Handbook) and comes with a single key. The tumblers in this lock magically adjust to thwart burglars. Dexterity checks made to pick the lock have Disadvantage.
-
-    Luck Blade Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, Sickle, or Shortsword), Legendary (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
+    You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
 
     Luck. If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don't have the Incapacitated condition. You must use the second roll. Once used, this property can't be used again until the next dawn.
 
@@ -3203,10 +3448,18 @@
     - magic
   page: 496
   value: 40000
+  description: This book contains coordination and balance exercises, and its words are charged with magic. If you spend 48 hours over a period of 6 days or fewer studying the book's contents and practicing its guidelines, your Dexterity increases by 2, to a maximum of 30. The manual then loses its magic but regains it in a century.
+- name: Mariner's Armor
+  id: mariners_armor
+  type: magic armor
+  rarity: uncommon
+  tags:
+    - magic
+  page: 496
+  base: Any Light, Medium, or Heavy
+  value: 400
   description: |-
-    This book contains coordination and balance exercises, and its words are charged with magic. If you spend 48 hours over a period of 6 days or fewer studying the book's contents and practicing its guidelines, your Dexterity increases by 2, to a maximum of 30. The manual then loses its magic but regains it in a century.
-
-    Mariner's Armor Armor (Any Light, Medium, or Heavy), Uncommon While wearing this armor, you have a Swim Speed equal to your Speed. In addition, if you start your turn underwater with 0 Hit Points, you immediately regain 1d4 Hit Points. The armor can't heal anyone again until the next dawn.
+    While wearing this armor, you have a Swim Speed equal to your Speed. In addition, if you start your turn underwater with 0 Hit Points, you immediately regain 1d4 Hit Points. The armor can't heal anyone again until the next dawn.
 
     The armor is decorated with fish and shell motifs.
 - name: Medallion of Thoughts
@@ -3239,8 +3492,27 @@
     In a similar way, you can take a Magic action and use a second command word to free one creature trapped in the mirror. The freed creature appears, along with its possessions, in the unoccupied space nearest to the mirror and facing away from it.
 
     Placing the mirror inside an extradimensional space created by a Bag of Holding, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within 10 feet of the gate and not behind Total Cover is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way only and can't be reopened.
-
-    Mithral Armor Armor (Any Medium or Heavy, Except Hide Armor), Uncommon Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn't. Moonblade Weapon (Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Legendary (Requires Attunement by a Creature of the Weapon's Choice) Of all the magic items created by elves, one of the most prized and jealously guarded is a Moonblade. In ancient times, nearly all elven noble houses claimed one such weapon. Over the centuries, some of these weapons have faded from the world, their magic lost as family lines have become extinct. Others have vanished with their bearers during great quests. Thus, only a few of these weapons remain.
+- name: Mithral Armor
+  id: mithral_armor
+  type: magic armor
+  rarity: uncommon
+  tags:
+    - magic
+  page: 498
+  base: Any Medium or Heavy, Except Hide Armor
+  value: 400
+  description: Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn't.
+- name: Moonblade
+  id: moonblade
+  type: magic weapon
+  rarity: legendary
+  tags:
+    - magic
+  page: 498
+  base: Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  value: 200000
+  description: |-
+    Weapon's Choice) Of all the magic items created by elves, one of the most prized and jealously guarded is a Moonblade. In ancient times, nearly all elven noble houses claimed one such weapon. Over the centuries, some of these weapons have faded from the world, their magic lost as family lines have become extinct. Others have vanished with their bearers during great quests. Thus, only a few of these weapons remain.
 
     Every Moonblade longs for a bearer whose disposition and goals are compatible with its own. If you try to attune to a Moonblade that doesn't want you as its bearer, the weapon not only rejects you but also places a curse on you, causing you to make D20 Tests with Disadvantage for 24 hours or until the curse is ended by a Remove Curse spell or similar magic. If you're accepted by the weapon and try to attune to it, you become attuned to it instantly, and a new rune appears on it. You remain attuned to the weapon until you die or the weapon is destroyed. A Moonblade functions like a nonmagical weapon of its kind for anyone other than its chosen bearer.
 
@@ -3257,8 +3529,16 @@
     • 61–75 · gains this property after the first, the extra damage increases by 1d6, to a maximum of 3d6. Reroll if the Moonblade
     • 81–85 · The Moonblade scores a Critical Hit on a roll of 19 or 20 on the d20.
     • 96–99 · The Moonblade has the properties of a Ring of Spell Storing.
-
-    Moon-Touched Sword Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Common In Darkness, the unsheathed blade of this weapon sheds moonlight, creating Bright Light in a 15-foot radius and Dim Light for an additional 15 feet.
+- name: Moon-Touched Sword
+  id: moon_touched_sword
+  type: magic weapon
+  rarity: common
+  tags:
+    - magic
+  page: 500
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  value: 100
+  description: In Darkness, the unsheathed blade of this weapon sheds moonlight, creating Bright Light in a 15-foot radius and Dim Light for an additional 15 feet.
 - name: Mystery Key
   id: mystery_key
   type: wondrous
@@ -4971,10 +5251,17 @@
   page: 541
   attunement: Requires Attunement
   value: 400
-  description: |-
-    While you wear these light shoes, you can move up, down, and across vertical surfaces and along ceilings, while leaving your hands free. You have a Climb Speed equal to your Speed. However, the slippers don't allow you to move this way on a slippery surface, such as one covered by ice or oil.
-
-    Smoldering Armor Armor (Any Light, Medium, or Heavy), Common Wisps of harmless, odorless smoke rise from this armor while it is worn.
+  description: While you wear these light shoes, you can move up, down, and across vertical surfaces and along ceilings, while leaving your hands free. You have a Climb Speed equal to your Speed. However, the slippers don't allow you to move this way on a slippery surface, such as one covered by ice or oil.
+- name: Smoldering Armor
+  id: smoldering_armor
+  type: magic armor
+  rarity: common
+  tags:
+    - magic
+  page: 541
+  base: Any Light, Medium, or Heavy
+  value: 100
+  description: Wisps of harmless, odorless smoke rise from this armor while it is worn.
 - name: Sovereign Glue
   id: sovereign_glue
   type: wondrous
@@ -5536,22 +5823,69 @@
     The Sword of Kas also seeks to destroy anyone corrupted by the Eye and Hand of Vecna.
 
     Destroying the Sword. A creature attuned to both the Eye of Vecna and the Hand of Vecna can use the Wish property of those combined Artifacts to unmake the Sword of Kas, provided the sword is within 30 feet of the spell's caster. Upon casting Wish, the creature makes a DC 18 Charisma saving throw. On a failed save, nothing happens, and the Wish spell is wasted. On a successful save, the Sword of Kas is destroyed.
-
-    Sword of Life Stealing Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Rare (Requires Attunement) When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn't a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.
-
-    Sword of Sharpness Weapon (Glaive, Greatsword, Longsword, or Scimitar), Very Rare (Requires Attunement) When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target. When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.
-
-    Sword of Vengeance Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Uncommon (Requires Attunement) You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
+- name: Sword of Life Stealing
+  id: sword_of_life_stealing
+  type: magic weapon
+  rarity: rare
+  tags:
+    - magic
+  page: 556
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  attunement: Requires Attunement
+  value: 4000
+  description: When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn't a Construct or an Undead, and you gain Temporary Hit Points equal to the amount of Necrotic damage taken.
+- name: Sword of Sharpness
+  id: sword_of_sharpness
+  type: magic weapon
+  rarity: very rare
+  tags:
+    - magic
+  page: 556
+  base: Glaive, Greatsword, Longsword, or Scimitar
+  attunement: Requires Attunement
+  value: 40000
+  description: When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target. When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 Exhaustion level.
+- name: Sword of Vengeance
+  id: sword_of_vengeance
+  type: magic weapon
+  rarity: uncommon
+  tags:
+    - magic
+  page: 556
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  attunement: Requires Attunement
+  value: 400
+  description: |-
+    You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
     Curse. This weapon is cursed and possessed by a vengeful spirit. Becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it on your person at all times. While attuned to this weapon, you have Disadvantage on attack rolls made with weapons other than this one.
 
     In addition, while the weapon is on your person, you must succeed on a DC 15 Wisdom saving throw whenever you take damage from another creature in combat. On a failed save, you must attack the creature that damaged you until you drop to 0 Hit Points or it does or until you can't reach the creature to make a melee attack against it.
 
     You can break the curse in the usual ways. Alternatively, casting Banishment on the weapon forces the vengeful spirit to leave it. The weapon then becomes a +1 Weapon with no other properties.
-
-    Sword of Wounding Weapon (Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword), Rare (Requires Attunement) When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.
-
-    Sylvan Talon Weapon (Dagger, Rapier, Scimitar, Shortsword, Sickle, or Spear), Common (Requires Attunement) While this weapon is on your person, you understand the nonwritten communication of all Fey, and they understand yours.
+- name: Sword of Wounding
+  id: sword_of_wounding
+  type: magic weapon
+  rarity: rare
+  tags:
+    - magic
+  page: 556
+  base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
+  attunement: Requires Attunement
+  value: 4000
+  description: When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.
+- name: Sylvan Talon
+  id: sylvan_talon
+  type: magic weapon
+  rarity: common
+  tags:
+    - magic
+  page: 557
+  base: Dagger, Rapier, Scimitar, Shortsword, Sickle, or Spear
+  attunement: Requires Attunement
+  value: 100
+  description: |-
+    While this weapon is on your person, you understand the nonwritten communication of all Fey, and they understand yours.
 
     Secret Message. As a Magic action, you can use the weapon to cast Message. Once this property is used, it can't be used again until the next dawn.
 - name: Talisman of Pure Good
@@ -5724,10 +6058,19 @@
   page: 564
   base: Any Simple or Martial
   value: 4000
+  description: This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon's normal damage.
+- name: Vorpal Sword
+  id: vorpal_sword
+  type: magic weapon
+  rarity: legendary
+  tags:
+    - magic
+  page: 564
+  base: Glaive, Greatsword, Longsword, or Scimitar
+  attunement: Requires Attunement
+  value: 200000
   description: |-
-    This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon's normal damage.
-
-    Vorpal Sword Weapon (Glaive, Greatsword, Longsword, or Scimitar), Legendary (Requires Attunement) You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
+    You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage.
 
     When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature's heads. The creature dies if it can't survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn't have or need a head, or if the DM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead.
 - name: Walloping Ammunition

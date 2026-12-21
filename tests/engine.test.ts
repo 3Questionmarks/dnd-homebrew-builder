@@ -404,3 +404,17 @@ describe('item references', () => {
     expect(resolveStartItem(reg, '10 Torches').item?.id).toBe('torch')
   })
 })
+
+describe('specific magic items', () => {
+  it('turns generic magic items into one item per valid base, with real stats', async () => {
+    const { buildRegistry } = await import('../src/engine/loader')
+    const reg = buildRegistry([])
+    const all = Object.values(reg.items)
+    const by = (n: string) => all.find((i) => i.name === n)
+    expect(by('+1 Longsword')).toMatchObject({ type: 'weapon', damage: '1d8', bonus: 1, rarity: 'uncommon' })
+    expect(by('Adamantine Chain Mail')).toMatchObject({ type: 'armor', ac: 16 })
+    expect(by('+2 Shield')).toMatchObject({ type: 'shield', ac: '2 + 2' })
+    expect(by('Adamantine Hide Armor')).toBeUndefined() // "Any Medium or Heavy, Except Hide Armor"
+    expect(all.filter((i) => i.name.startsWith('Weapon, +')).every((i) => i.generic)).toBe(true)
+  })
+})
