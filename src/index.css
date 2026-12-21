@@ -988,3 +988,11 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ch-by { font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .ch-by.auto { color: var(--accent2); }
 .ch-time { font-size: .7rem; color: var(--muted); }
+.ch-menu li.damage .ct-icon, .ch-menu li.death .ct-icon { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
+.ch-menu li.temp .ct-icon { background: #5aaee833; color: #8fc7f0; }
+.ch-menu li.roll .ct-icon { background: var(--line); color: var(--text); }
+.ch-result { font-size: .9rem; min-width: 1.6rem; text-align: right; }
+.ch-menu li.roll { cursor: help; }
+.ch-menu { width: 400px; }
+.prof-pick .chip.eff.blocked { opacity: .5; cursor: not-allowed; border-style: dashed; text-decoration: line-through; text-decoration-color: var(--bad); }
+.prof-pick .chip.eff.blocked .blocked-by { text-decoration: none; display: inline-block; color: var(--bad); font-size: .72rem; }

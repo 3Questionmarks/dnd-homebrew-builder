@@ -2,6 +2,7 @@ import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
+import { blockedEffects } from './changeLog'
 import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
@@ -634,6 +635,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: Math.max(0, Math.min(6, n)) }))
   const defs = reg.rules.effects ?? []
+  const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []
     const d = defs.find((x) => x.id === id)
@@ -669,8 +671,10 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
           {defs.map((d) => {
             const on = comp.activeEffects.includes(d.id), auto = d.auto && on && !(char.activeEffects ?? []).includes(d.id)
             const off = (char.effectsOff ?? []).includes(d.id)
-            return <li key={d.id}><button className={`chip eff ${on ? 'on' : ''} ${off ? 'suppressed' : ''}`} {...effectTip(reg, d, auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined)}
-              onClick={() => toggleEffect(d.id)}>{d.name}{auto && ' · auto'}{off && '*'}</button></li>
+            const by = blocked.get(d.id)
+            return <li key={d.id}><button className={`chip eff ${on ? 'on' : ''} ${off ? 'suppressed' : ''} ${by ? 'blocked' : ''}`} aria-disabled={!!by}
+              {...effectTip(reg, d, by ? `Blocked: ${by} rules it out` : auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined)}
+              onClick={() => { if (!by) toggleEffect(d.id) }}>{d.name}{auto && ' · auto'}{off && '*'}{by && <span className="blocked-by"> · blocked by {by}</span>}</button></li>
           })}
         </ul>
         <p className="muted small">Effects aren't rules conditions, but some change your numbers (Hasted: +2 AC and double Speed) or switch on features (Raging). Add your own in <code>rules.yaml</code> under <code>effects</code>.</p>

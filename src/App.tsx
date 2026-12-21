@@ -42,10 +42,15 @@ export default function App() {
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg])
   const comp = useMemo(() => (char ? compute(char, view) : null), [char, view])
 
+  // every roll goes to the dice log, and is announced so the character's history can record it
+  const addRoll = (res: RollResult) => {
+    setRolls((r) => [res, ...r].slice(0, 50))
+    window.dispatchEvent(new CustomEvent('dnd-roll', { detail: res }))
+  }
   const roller: Roller = {
     mode,
-    roll: (expr, label) => setRolls((r) => [roll(expr, label), ...r].slice(0, 50)),
-    push: (res) => setRolls((r) => [res, ...r].slice(0, 50)),
+    roll: (expr, label) => addRoll(roll(expr, label)),
+    push: (res) => addRoll(res),
   }
 
   const setDraft = (d: CharacterSettings | null) => char && setDrafts((all) => {

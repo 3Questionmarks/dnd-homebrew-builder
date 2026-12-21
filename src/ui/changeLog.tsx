@@ -4,12 +4,29 @@ import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 
 /** One condition/effect change: added or removed, by you or by the sheet. */
-export interface LogEntry { time: number; text: string; kind: 'add' | 'remove'; auto: boolean }
-interface Stored { active?: string[]; manual?: string[]; log: LogEntry[] }
+/** One entry in the history: a condition/effect change (by you or the sheet), damage, healing, temp HP, a death save, or a roll. */
+export interface LogEntry {
+  time: number; text: string; auto: boolean
+  kind: 'add' | 'remove' | 'damage' | 'heal' | 'temp' | 'death' | 'roll'
+  /** roll total, shown on the right */
+  result?: number
+  /** full calculation, shown on hover */
+  detail?: string
+}
+interface Stored { active?: string[]; manual?: string[]; hp?: { current: number; temp: number }; ds?: { success: number; fail: number }; log: LogEntry[] }
 
 const KEY = (id: string) => `dnd.history.${id}`
 const load = (id: string): Stored => { try { return JSON.parse(localStorage.getItem(KEY(id)) ?? '') } catch { return { log: [] } } }
 const save = (id: string, s: Stored) => localStorage.setItem(KEY(id), JSON.stringify({ ...s, log: s.log.slice(0, 150) }))
+
+/** Effects that something active rules out (`ends`), with what blocks each: { concentrating: "Incapacitated" } */
+export function blockedEffects(comp: Computed, reg: Registry) {
+  const effDef = (id: string) => (reg.rules.effects ?? []).find((d) => d.id === id)
+  const out = new Map<string, string>()
+  for (const c of comp.conditions) for (const e of reg.rules.conditionRules?.[c.id]?.ends ?? []) out.set(e, reg.glossary[`condition:${c.id}`]?.name ?? c.id)
+  for (const id of comp.activeEffects) for (const e of effDef(id)?.ends ?? []) out.set(e, effDef(id)!.name)
+  return out
+}
 
 /** Ids of what's on now ("c:prone", "e:hasted") and which of those you put on yourself. */
 function snapshot(char: Character, comp: Computed) {
@@ -18,7 +35,7 @@ function snapshot(char: Character, comp: Computed) {
     ...comp.conditions.filter((c) => c.manual).map((c) => `c:${c.id}`),
     ...(char.activeEffects ?? []).map((e) => `e:${e}`),
   ]
-  return { active, manual }
+  return { active, manual, hp: { current: char.hp.current ?? comp.stat('hp'), temp: char.hp.temp ?? 0 }, ds: { success: char.deathSaves?.success ?? 0, fail: char.deathSaves?.fail ?? 0 } }
 }
 
 /**
@@ -40,9 +57,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const nameOf = (k: string) => (k.startsWith('c:') ? condName(k.slice(2)) : effDef(k.slice(2))?.name ?? k.slice(2))
 
     // 1. `ends` rules: switch off effects that something active rules out
-    const enders = new Map<string, string>()
-    for (const c of comp.conditions) for (const e of reg.rules.conditionRules?.[c.id]?.ends ?? []) enders.set(e, condName(c.id))
-    for (const id of comp.activeEffects) for (const e of effDef(id)?.ends ?? []) enders.set(e, effDef(id)!.name)
+    const enders = blockedEffects(comp, reg)
     const toEnd = (char.activeEffects ?? []).filter((e) => enders.has(e))
     if (toEnd.length) {
       for (const e of toEnd) endedBy.current.set(`e:${e}`, enders.get(e)!)
@@ -56,12 +71,31 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     if (!prev.active) { save(char.id, { ...prev, ...now, log: prev.log ?? [] }); return }
     const added = now.active.filter((k) => !prev.active!.includes(k))
     const removed = prev.active.filter((k) => !now.active.includes(k))
-    if (!added.length && !removed.length) {
-      if (now.manual.join() !== (prev.manual ?? []).join()) save(char.id, { ...prev, ...now })
-      return
-    }
     const t = Date.now()
     const entries: LogEntry[] = []
+    // hit points, temp HP and death saves
+    const ph = prev.hp, pd = prev.ds
+    if (ph) {
+      const d = now.hp.current - ph.current, dt = now.hp.temp - ph.temp
+      if (d < 0 || (d === 0 && dt < 0 && now.hp.current < (ph.current + 1))) {
+        // damage: temp HP soak first, so one entry covers both
+        const soaked = dt < 0 ? -dt : 0
+        if (d < 0 || soaked) entries.push({ time: t, kind: 'damage', auto: false,
+          text: `Took ${-d + soaked} damage (${soaked ? `${soaked} temp, ` : ''}HP ${ph.current} → ${now.hp.current})` })
+        if (dt > 0) entries.push({ time: t, kind: 'temp', auto: false, text: `Temporary HP ${ph.temp} → ${now.hp.temp}` })
+      } else {
+        if (d > 0) entries.push({ time: t, kind: 'heal', auto: false, text: `Healed ${d} (HP ${ph.current} → ${now.hp.current})` })
+        if (dt !== 0) entries.push({ time: t, kind: 'temp', auto: false, text: `Temporary HP ${ph.temp} → ${now.hp.temp}` })
+      }
+    }
+    if (pd && now.hp.current === 0) {
+      if (now.ds.success > pd.success) entries.push({ time: t, kind: 'death', auto: false, text: `Death save success (${now.ds.success}/3)${now.ds.success >= 3 ? ': Stable' : ''}` })
+      if (now.ds.fail > pd.fail) entries.push({ time: t, kind: 'death', auto: false, text: `Death save failure${now.ds.fail - pd.fail > 1 ? 's' : ''} (${now.ds.fail}/3)${now.ds.fail >= 3 ? ': Dead' : ''}` })
+    }
+    if (!added.length && !removed.length && !entries.length) {
+      if (JSON.stringify(now) !== JSON.stringify({ active: prev.active, manual: prev.manual, hp: prev.hp, ds: prev.ds })) save(char.id, { ...prev, ...now })
+      return
+    }
     for (const k of added) {
       const auto = !now.manual.includes(k)
       let why = ''
@@ -78,7 +112,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const next = { ...now, log: [...entries.reverse(), ...(prev.log ?? [])] }
     save(char.id, next)
     setStored(next)
-    const autos = entries.filter((e) => e.auto)
+    const autos = entries.filter((e) => e.auto && (e.kind === 'add' || e.kind === 'remove'))
     if (autos.length) {
       const items = autos.map((e) => ({ ...e, id: ++toastId.current }))
       setToasts((ts) => [...items, ...ts].slice(0, 4))
@@ -86,10 +120,24 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
   }, [char, comp, reg, update])
 
+  // rolls made while this character is open
+  useEffect(() => {
+    const on = (e: Event) => {
+      const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string }>).detail
+      const cur = load(char.id)
+      const entry: LogEntry = { time: Date.now(), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}` }
+      const next = { ...cur, log: [entry, ...(cur.log ?? [])] }
+      save(char.id, next); setStored(next)
+    }
+    window.addEventListener('dnd-roll', on)
+    return () => window.removeEventListener('dnd-roll', on)
+  }, [char.id])
+
   const clear = () => { const s = { ...load(char.id), log: [] }; save(char.id, s); setStored(s) }
   return { log: stored.log ?? [], toasts, clear, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
 }
 
+const ICON: Record<LogEntry['kind'], string> = { add: '+', remove: '−', damage: '−', heal: '+', temp: '◆', death: '☠', roll: '⚄' }
 const hhmm = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 /** Pop-up notices (top right) for changes the sheet made by itself. */
@@ -117,17 +165,17 @@ export function ChangeHistory({ log, clear }: { log: LogEntry[]; clear: () => vo
   }, [open])
   return (
     <div className="change-history" ref={ref}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} title="History of conditions and effects">History{log.length > 0 && <b>{Math.min(log.length, 99)}</b>}</button>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} title="History: rolls, damage, healing, conditions">History{log.length > 0 && <b>{Math.min(log.length, 99)}</b>}</button>
       {open && (
         <div className="ch-menu">
-          <div className="ch-head"><strong>Conditions &amp; effects history</strong>{log.length > 0 && <button className="linkish small" onClick={clear}>Clear</button>}</div>
-          {log.length === 0 ? <p className="muted small">Nothing yet. Changes to conditions and effects show up here.</p> : (
+          <div className="ch-head"><strong>History</strong>{log.length > 0 && <button className="linkish small" onClick={clear}>Clear</button>}</div>
+          {log.length === 0 ? <p className="muted small">Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.</p> : (
             <ul>
               {log.map((e, i) => (
-                <li key={i} className={e.kind}>
-                  <span className="ct-icon">{e.kind === 'add' ? '+' : '−'}</span>
+                <li key={i} className={e.kind} title={e.detail ? `${e.text}\n${e.detail}` : undefined}>
+                  <span className="ct-icon">{ICON[e.kind]}</span>
                   <span className="ch-text">{e.text}</span>
-                  <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>
+                  {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                   <span className="ch-time">{hhmm(e.time)}</span>
                 </li>
               ))}
