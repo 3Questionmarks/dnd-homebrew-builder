@@ -24,7 +24,9 @@ export function gainInto(hp: Hp, mode: TempMode, i: number, amount: number): Hp 
 }
 type Hp = Character['hp']
 
-export const tempModeOf = (v: unknown): TempMode => (v === 'sources' || v === 'stacking' ? v : 'standard')
+/** From the rule options: tempHp (standard | sources) + tempSelfStack. Old saves may hold 'stacking' directly. */
+export const tempModeOf = (opts: Record<string, unknown>): TempMode =>
+  opts.tempHp === 'stacking' ? 'stacking' : opts.tempHp === 'sources' ? (opts.tempSelfStack ? 'stacking' : 'sources') : 'standard'
 export const tempSourcesOf = (hp: Hp): TempSource[] =>
   hp.tempSources ?? (hp.temp > 0 ? [{ name: 'Temporary hit points', amount: hp.temp }] : [])
 const withSources = (hp: Hp, list: TempSource[]): Hp => {

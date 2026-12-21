@@ -2,9 +2,9 @@ import type { Character, CharacterSettings, Registry, RolledArray, RolledValue }
 
 export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   const s = char.settings ?? {}
-  const options: Record<string, boolean | string> = {}
+  const options: Record<string, boolean | string | number | null> = {}
   for (const o of reg.rules.options ?? []) {
-    options[o.id] = s.options?.[o.id] ?? o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : false)
+    options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' ? null : false)
   }
   return {
     advancement: s.advancement ?? 'milestone',
@@ -47,6 +47,7 @@ export function optionVar(name: string, st: CharacterSettings, reg: Registry): n
     if (value) return v === value ? 1 : 0
     return Math.max(0, def.values?.findIndex((x) => x.id === v) ?? 0)
   }
+  if (def.type === 'number') return typeof v === 'number' ? v : 0
   return v ? 1 : 0
 }
 

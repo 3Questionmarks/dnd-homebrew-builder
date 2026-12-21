@@ -63,6 +63,47 @@ export function d20(mod: number, mode: RollMode) {
 
 export const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 
+export type CritRule = 'normal' | 'floor' | 'crunchy' | 'crunchyAvg'
+
+/** From the rule options: critRule (normal | crunchy) + critFloorOn / critFloor / critCrunchy. Old saves may hold 'floor' or 'crunchyAvg'. */
+export function critRuleOf(opts: Record<string, unknown>): { rule: CritRule; floor: number | null } {
+  const floor = typeof opts.critFloor === 'number' ? opts.critFloor : null
+  const r = opts.critRule
+  if (r === 'floor' || (r === 'normal' && opts.critFloorOn)) return { rule: 'floor', floor }
+  if (r === 'crunchyAvg' || (r === 'crunchy' && opts.critCrunchy === 'average')) return { rule: 'crunchyAvg', floor }
+  if (r === 'crunchy') return { rule: 'crunchy', floor }
+  return { rule: 'normal', floor }
+}
+
+/**
+ * Critical hit damage under the chosen rule (Build → Rules → Optional rules):
+ *  normal: roll the damage dice twice · floor: as normal, but the extra dice add at least `floorPerDie` each
+ *  (default the die's average) · crunchy: roll once and add the dice's maximum · crunchyAvg: roll once and add their average.
+ * Averages round down.
+ */
+export function critRoll(expr: string, label: string, rule: CritRule = 'normal', floorPerDie: number | null = null): RollResult {
+  if (rule === 'normal') return roll(critDice(expr), label)
+  const base = roll(expr, label)
+  let extra = 0
+  const notes: string[] = []
+  for (const m of expr.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)/g)) {
+    const sign = m[1] === '-' ? -1 : 1
+    const n = parseInt(m[2] || '1', 10), sides = parseInt(m[3], 10)
+    const avg = Math.floor((n * (sides + 1)) / 2)
+    if (rule === 'crunchy') { extra += sign * n * sides; notes.push(`${n}d${sides} max ${n * sides}`) }
+    else if (rule === 'crunchyAvg') { extra += sign * avg; notes.push(`${n}d${sides} avg ${avg}`) }
+    else {
+      const dice = Array.from({ length: Math.min(n, 100) }, () => rnd(sides))
+      const rolled = dice.reduce((a, b) => a + b, 0)
+      const floor = floorPerDie == null ? avg : Math.floor(n * floorPerDie)
+      const used = Math.max(rolled, floor)
+      extra += sign * used
+      notes.push(`${n}d${sides}[${dice.join(', ')}]${used > rolled ? ` → floor ${floor}` : ''}`)
+    }
+  }
+  return { ...base, expr: `${base.expr} (crit)`, total: base.total + extra, detail: `${base.detail} + crit ${notes.join(' + ')}` }
+}
+
 /** Double the dice on a crit: "1d8+3" -> "2d8+3" */
 export function critDice(expr: string) {
   return expr.replace(/(\d*)d(\d+)/g, (_, n, s) => `${(parseInt(n || '1', 10)) * 2}d${s}`)

@@ -49,6 +49,32 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: critRule
+    name: Critical hit damage
+    type: select
+    default: normal
+    values:
+      - { id: normal, name: Normal, description: "Roll the attack's damage dice twice (PHB). A Greatsword crit is 4d6 + modifier." }
+      - { id: crunchy, name: Crunchy, description: "Roll the dice once and add a fixed amount for the crit dice (their maximum or average, below). A Greatsword crit is 2d6 + 12 + modifier." }
+  - id: critFloorOn
+    name: Floor the extra crit dice
+    description: "The extra crit dice deal at least the floor below. A Greatsword crit is 2d6 + (2d6, at least 7) + modifier."
+    default: false
+    showIf: { critRule: normal }
+  - id: critFloor
+    name: Crit floor per die
+    description: "Minimum each extra crit die counts as. Blank uses the die's average (d6 = 3.5, so 2d6 = 7)."
+    type: number
+    placeholder: average
+    showIf: { critRule: normal, critFloorOn: true }
+  - id: critCrunchy
+    name: Crunchy crit adds
+    type: select
+    default: max
+    showIf: { critRule: crunchy }
+    values:
+      - { id: max, name: Maximum, description: "Add the dice's maximum: a Greatsword crit is 2d6 + 12 + modifier." }
+      - { id: average, name: Average, description: "Add the dice's average, rounded down: a Greatsword crit is 2d6 + 7 + modifier." }
   - id: tempHp
     name: Temporary hit points
     type: select
@@ -56,7 +82,11 @@ options:
     values:
       - { id: standard, name: Standard, description: "One pool. Gaining temporary hit points while you have some keeps whichever is higher (PHB)." }
       - { id: sources, name: Separate sources, description: "Homebrew. Each source is tracked separately and different sources stack. The same source again keeps the higher amount." }
-      - { id: stacking, name: Sources + self-stacking, description: "As Separate sources, but a source can be given a maximum: gaining from it again adds on top, up to that maximum." }
+  - id: tempSelfStack
+    name: Self-stacking temp HP sources
+    description: "A source can be given a maximum: gaining from it again adds on top, up to that maximum."
+    default: false
+    showIf: { tempHp: sources }
 
 abilities:
   # color: default colour for the ability (each character can change it in Settings)

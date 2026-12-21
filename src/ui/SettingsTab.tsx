@@ -272,14 +272,17 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
       <section className="card">
         <h2>Optional rules</h2>
         <p className="muted small">These are defined in <code>content/rules.yaml</code> under <code>options</code>, so you can add your own.</p>
-        {(reg.rules.options ?? []).map((o) => (
-          <div key={o.id} className="setting-row">
+        {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => st.options[k] === v)).map((o) => (
+          <div key={o.id} className={`setting-row ${o.showIf ? 'sub-setting' : ''}`}>
             <div>
               <strong>{o.name}</strong>
               {o.description && <div className="muted small">{o.description}</div>}
               {o.type === 'select' && <div className="muted small">{o.values?.find((x) => x.id === st.options[o.id])?.description}</div>}
             </div>
-            {o.type === 'select' ? (
+            {o.type === 'number' ? (
+              <input type="number" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
+                onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
+            ) : o.type === 'select' ? (
               <div className="seg">
                 {o.values?.map((v) => (
                   <button key={v.id} title={v.description} className={st.options[o.id] === v.id ? 'on' : ''}

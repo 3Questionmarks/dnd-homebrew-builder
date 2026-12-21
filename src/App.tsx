@@ -17,6 +17,8 @@ type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
 export interface Roller {
   mode: RollMode
   roll: (expr: string, label: string) => void
+  /** Add an already-made roll to the log (e.g. a crit under a house rule). */
+  push: (r: RollResult) => void
 }
 
 export default function App() {
@@ -43,6 +45,7 @@ export default function App() {
   const roller: Roller = {
     mode,
     roll: (expr, label) => setRolls((r) => [roll(expr, label), ...r].slice(0, 50)),
+    push: (res) => setRolls((r) => [res, ...r].slice(0, 50)),
   }
 
   const setDraft = (d: CharacterSettings | null) => char && setDrafts((all) => {

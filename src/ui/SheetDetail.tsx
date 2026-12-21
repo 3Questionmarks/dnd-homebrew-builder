@@ -188,7 +188,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
 
 /** Temporary hit points: one pool (standard) or a list of sources (homebrew modes). */
 function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
-  const mode = tempModeOf(settingsOf(char, reg).options.tempHp)
+  const mode = tempModeOf(settingsOf(char, reg).options)
   const [name, setName] = useState('')
   const [amount, setAmount] = useState(start ? String(start) : '')
   const list = tempSourcesOf(char.hp)

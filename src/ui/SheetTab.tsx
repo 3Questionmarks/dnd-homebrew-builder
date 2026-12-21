@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critDice, d20, signed } from '../engine/dice'
+import { critRoll, critRuleOf, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
 import { applyAdjust, itemOf } from '../engine/compute'
@@ -216,7 +216,7 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
 }
 
 function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {
-  const mode = tempModeOf(settingsOf(char, reg).options.tempHp)
+  const mode = tempModeOf(settingsOf(char, reg).options)
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
   const [amount, setAmount] = useState('')
@@ -309,7 +309,9 @@ function Conditions({ char, update, reg }: TabProps) {
   )
 }
 
-function Actions({ char, update, comp, roller }: TabProps & { roller: Roller }) {
+function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
+  const opts = settingsOf(char, reg).options
+  const crit = critRuleOf(opts)
   return (
     <div>
       <table className="s2-attacks">
@@ -324,7 +326,7 @@ function Actions({ char, update, comp, roller }: TabProps & { roller: Roller }) 
               )}</td>
               <td>
                 <button className="s2-dmg" onClick={() => roller.roll(a.damage, `${a.name} damage`)} title={a.damageType}>{a.damage}</button>
-                <button className="roll crit" title="Critical hit (double dice)" onClick={() => roller.roll(critDice(a.damage), `${a.name} CRIT damage`)}>crit</button>
+                <button className="roll crit" title={`Critical hit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`} onClick={() => roller.push(critRoll(a.damage, `${a.name} CRIT damage`, crit.rule, crit.floor))}>crit</button>
                 {a.altDamage && <button className="roll" title="Two-handed" onClick={() => roller.roll(a.altDamage!, `${a.name} damage (2H)`)}>{a.altDamage} 2H</button>}
                 {a.damageType && <small className="muted block">{a.damageType}</small>}
               </td>

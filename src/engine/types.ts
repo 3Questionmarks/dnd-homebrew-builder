@@ -293,11 +293,14 @@ export interface RuleOption {
   id: string
   name: string
   description?: string
-  /** boolean (default) or select */
-  type?: 'boolean' | 'select'
+  /** boolean (default), select, or number (blank allowed: placeholder says what blank means) */
+  type?: 'boolean' | 'select' | 'number'
+  placeholder?: string
+  /** Only show this option when other options have these values, e.g. { critRule: floor } */
+  showIf?: Record<string, string | boolean>
   /** For selects: the allowed values. option.<id>.<value> is 1 when chosen. */
   values?: { id: string; name: string; description?: string }[]
-  default?: boolean | string
+  default?: boolean | string | number | null
 }
 
 export interface BookDef {
@@ -510,7 +513,7 @@ export interface CharacterSettings {
   /** ability id -> index of the value in the chosen array */
   rolledAssign: Record<string, number>
   /** Values for rules.yaml options. */
-  options: Record<string, boolean | string>
+  options: Record<string, boolean | string | number | null>
   /** Books switched off for this character. */
   disabledBooks: string[]
 }
