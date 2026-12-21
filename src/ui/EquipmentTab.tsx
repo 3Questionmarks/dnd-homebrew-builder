@@ -1,13 +1,14 @@
 import type { Units } from '../engine/units'
-import { Fragment, useContext, useState } from 'react'
+import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { itemOf } from '../engine/compute'
-import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../engine/types'
+import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
 import { costCp, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { anchorOf, RichCtx, RichText, SourceSuffix } from './RichText'
+import { hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
 
@@ -19,7 +20,7 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
   let qty = typeof raw === 'string' ? 1 : raw.qty ?? 1
   const m = typeof raw === 'string' && raw.match(/^(\d+)\s+(.+)$/)
   if (m) { qty = +m[1]; name = m[2] }
-  const items = Object.values(reg.items)
+  const items = allVersions(reg)
   const find = (n: string) => items.find((i) => norm(i.name) === norm(n) || i.id === n)
   const paren = name.match(/^(.*?)\s*\(([^)]*)\)$/)
   // plurals: "Candles" -> Candle, "Torches" -> Torch, "Daggers" -> Dagger, "Berries" -> Berry
@@ -28,6 +29,14 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
     ?? (paren ? singulars(paren[1]).map(find).find(Boolean) : undefined)
     ?? items.find((i) => norm(i.name).startsWith(`${norm(name)} (`))
   return { item: it, name, qty, note: it && paren && norm(it.name) !== norm(name) ? paren[2] : undefined }
+}
+
+const versionCache = new WeakMap<Registry, ItemDef[]>()
+/** Every item with each version spelled out ("Arcane Focus (Crystal)"), for looking items up by name. */
+function allVersions(reg: Registry): ItemDef[] {
+  let v = versionCache.get(reg)
+  if (!v) versionCache.set(reg, (v = Object.values(reg.items).flatMap((i) => versionsOf(reg, i))))
+  return v
 }
 
 type Inv = TabProps['char']['inventory']
@@ -50,13 +59,15 @@ export function addToInventory(reg: TabProps['reg'], inv: Inv, it: ItemDef, qty:
     }
     return out
   }
+  // a resolved version is stored as entry + choices
+  const ref = it.familyId ? { itemId: it.familyId, variant: it.variantId, baseId: it.baseId } : { itemId: it.id }
   if (EQUIPPABLE.has(it.type)) {
-    return Array.from({ length: qty }, () => { const u = uid(); inv.push({ uid: u, itemId: it.id, qty: 1, notes: note }); return { uid: u, qty: 1 } })
+    return Array.from({ length: qty }, () => { const u = uid(); inv.push({ uid: u, ...ref, qty: 1, notes: note }); return { uid: u, qty: 1 } })
   }
-  const stack = inv.find((e) => e.itemId === it.id && (e.notes ?? '') === (note ?? ''))
+  const stack = inv.find((e) => e.itemId === ref.itemId && e.variant === ref.variant && e.baseId === ref.baseId && (e.notes ?? '') === (note ?? ''))
   if (stack) { stack.qty += qty; return [{ uid: stack.uid, qty }] }
   const u = uid()
-  inv.push({ uid: u, itemId: it.id, qty, notes: note })
+  inv.push({ uid: u, ...ref, qty, notes: note })
   return [{ uid: u, qty }]
 }
 
@@ -75,7 +86,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     setter(n)
   }
   const [custom, setCustom] = useState<Partial<ItemDef>>({ type: 'gear' })
-  const allItems = Object.values(reg.items).filter((i) => !i.generic)
+  const allItems = Object.values(reg.items)
+  // choices made in the item list's version / base pickers, per entry
+  const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
+  const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
   const [limit, setLimit] = useState(150)
   const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
   const proficient = (it: ItemDef) => {
@@ -88,25 +102,24 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   }
   const passFlag = (it: ItemDef, f: string) =>
     f === 'proficient' ? proficient(it)
-      : f === 'common' ? !isMagic(it) || it.rarity?.toLowerCase() === 'common'
+      : f === 'common' ? !isMagic(it) || raritiesOf(it).includes('common')
         : f === 'magical' ? isMagic(it)
           : f === 'container' ? !!it.tags?.includes('container')
             : true
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const results = allItems
     .filter((i) => {
-      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${i.rarity ?? ''} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')}`.toLowerCase()
+      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
       return words.every((w) => hay.includes(w))
         && (cats.size === 0 || cats.has(catOf(i)))
         && [...flags].every((f) => passFlag(i, f))
         && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
-        && (rarities.size === 0 || rarities.has(i.rarity?.toLowerCase() ?? ''))
+        && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
     })
     .sort((a, b) => a.name.localeCompare(b.name))
   const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
 
-  const add = (itemId?: string, customItem?: ItemDef) => update((c) => {
-    const it = itemId ? reg.items[itemId] : undefined
+  const add = (it?: ItemDef, customItem?: ItemDef) => update((c) => {
     if (it) addToInventory(reg, c.inventory, it, it.bundle || 1)
     else c.inventory.push({ uid: uid(), custom: customItem, qty: 1 })
     return c
@@ -186,11 +199,12 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     return { ...rest, currency: { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - levelWealth.gold) } }
   })
   const picks = char.magicPicks ?? []
-  const magicOf = (r: string) => allItems.filter((i) => i.rarity?.toLowerCase() === r).sort((a, b) => a.name.localeCompare(b.name))
-  const pickMagic = (r: string, itemId: string) => update((c) => {
-    const it = reg.items[itemId]
+  const magicOf = (r: string) => allVersions(reg).filter((i) => i.rarity?.toLowerCase() === r).sort((a, b) => a.name.localeCompare(b.name))
+  const pickMagic = (r: string, key: string) => update((c) => {
+    const [itemId, variant] = key.split('|')
+    const it = resolveItem(reg, itemId, { variant: variant || undefined })
     const added = it ? addToInventory(reg, c.inventory, it, 1) : []
-    c.magicPicks = [...(c.magicPicks ?? []), { rarity: r, itemId, uid: added[0]?.uid }]
+    c.magicPicks = [...(c.magicPicks ?? []), { rarity: r, itemId, variant: variant || undefined, uid: added[0]?.uid }]
     return c
   })
   /** Change a pick: the slot opens again; the old item leaves the inventory only if it's still there untouched. */
@@ -210,17 +224,23 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     return opt && !opt.items?.length ? `${entry!.name} option ${opt.label}` : undefined
   }).filter(Boolean)
   const cart = char.cart ?? []
+  const refOf = (it: ItemDef) => (it.familyId ? { itemId: it.familyId, variant: it.variantId, baseId: it.baseId } : { itemId: it.id })
+  const sameRef = (a: { itemId: string; variant?: string; baseId?: string }, b: { itemId: string; variant?: string; baseId?: string }) =>
+    a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId
+  const inCart = (it: ItemDef) => cart.find((l) => sameRef(l, refOf(it)))
   const addToCart = (it: ItemDef) => update((c) => {
     const list = [...(c.cart ?? [])]
-    const i = list.findIndex((x) => x.itemId === it.id)
+    const ref = refOf(it)
+    const i = list.findIndex((x) => sameRef(x, ref))
     if (i >= 0) list[i] = { ...list[i], qty: list[i].qty + 1 }
-    else list.push({ uid: uid(), itemId: it.id, qty: 1 })
+    else list.push({ uid: uid(), ...ref, qty: 1 })
     return { ...c, cart: list }
   })
   const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
     update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
-  const listCp = (itemId: string) => priceCp(reg.items[itemId]) ?? 0
-  const unitCp = (l: { itemId: string; priceCp?: number }) => l.priceCp ?? listCp(l.itemId)
+  const lineItem = (l: { itemId: string; variant?: string; baseId?: string }) => resolveItem(reg, l.itemId, l)
+  const listCp = (l: { itemId: string; variant?: string; baseId?: string }) => priceCp(lineItem(l)) ?? 0
+  const unitCp = (l: { itemId: string; variant?: string; baseId?: string; priceCp?: number }) => l.priceCp ?? listCp(l)
   const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
   const adjust = char.cartAdjust ?? 0
   const cartTotal = Math.max(0, Math.round(subtotal * (1 + adjust / 100)))
@@ -229,7 +249,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     if (!next) return c
     c.currency = next
     for (const l of c.cart ?? []) {
-      const it = reg.items[l.itemId]
+      const it = lineItem(l)
       if (it) addToInventory(reg, c.inventory, it, l.qty * (it.bundle || 1))
     }
     c.cart = []
@@ -278,7 +298,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             )
           })}
           {wealthRow && <HigherLevel row={wealthRow} level={startLevel} lw={lw} onRoll={rollWealth} onUndo={undoWealth}
-            picks={picks.map((p, i) => ({ index: i, rarity: p.rarity, item: reg.items[p.itemId] }))}
+            picks={picks.map((p, i) => {
+              const e = p.uid ? char.inventory.find((x) => x.uid === p.uid) : undefined
+              return { index: i, rarity: p.rarity, item: e ? itemOf(reg, e) : resolveItem(reg, p.itemId, { variant: p.variant }) }
+            })}
             options={magicOf} onPick={pickMagic} onUnpick={unpick} />}
         </section>
       )}
@@ -305,7 +328,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     ) : null}
                   </td>
                   <td>
-                    {it ? <ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> : <strong>Missing item ({e.itemId})</strong>}{e.notes && <span className="muted"> ({e.notes})</span>}
+                    {it ? <ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> : <strong>Missing item ({e.itemId})</strong>}
+                    {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId && <button className="linkish choose-base" onClick={() => setOpen((o) => new Set(o).add(e.uid))}>choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}</button>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
                     <small className="muted block">{describe(it, comp.units, true)}</small>
                   </td>
@@ -320,7 +344,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
                   </td>
                 </tr>
-                {it && open.has(e.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
+                {it && open.has(e.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it}>
+                  {it.familyId && isConfigurable(reg.items[it.familyId]) && <Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
+                    onChange={(cfg) => patch(e.uid, (x) => { x.itemId = it.familyId; x.variant = cfg.variant; x.baseId = cfg.baseId })} />}
+                </ItemDetails></td></tr>}
                 </Fragment>
               )
             })}
@@ -335,8 +362,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
             <tbody>
               {cart.map((l) => {
-                const it = reg.items[l.itemId]
-                const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
+                const it = lineItem(l)
+                const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l)
                 return (
                   <Fragment key={l.uid}>
                   <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
@@ -427,15 +454,26 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {results.slice(0, limit).map((it) => (
             <div key={it.id} className={`catalog-item ${open.has(it.id) ? 'expanded' : ''}`}>
               <div>
-                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{it.rarity && <small className={`rar-tag ${rarityClass(it.rarity)}`}>{it.rarity}</small>}
-                <small className="muted block">{describe(it, comp.units)}</small>
+                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{' '}{rarityRange(it) && <small className={`rar-tag ${rarityClass(raritiesOf(it).length === 1 ? raritiesOf(it)[0] : undefined)}`}>{rarityRange(it)}</small>}
+                {isConfigurable(it) && <small className="tag">{[hasVersions(it) && `${it.variants!.length} versions`, needsBase(it) && `any of ${it.baseOptions!.length} ${baseWord(reg, it).toLowerCase()}s`].filter(Boolean).join(' · ')}</small>}
+                <small className="muted block">{describe(isConfigurable(it) && it.description ? it : preview(it), comp.units)}</small>
               </div>
-              <span className="buy-actions">
-                {it.cost && <span className="price">{it.cost}</span>}
-                {costCp(it.cost) !== undefined && <button className="good" title={`Put in the cart (${it.cost})`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
-                <button onClick={() => add(it.id)}>Add</button>
-              </span>
-              {open.has(it.id) && <ItemDetails item={it} />}
+              {(() => {
+                const pv = preview(it)
+                const blocked = needsBase(it) && !drafts[it.id]?.baseId
+                const choose = () => setOpen((o) => new Set(o).add(it.id))
+                return (
+                  <span className="buy-actions">
+                    {pv.cost && <span className="price">{pv.cost}</span>}
+                    {costCp(pv.cost) !== undefined && <button className="good" title={`Put in the cart (${pv.cost})`} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
+                    {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose…</button>
+                      : <button onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add</button>}
+                  </span>
+                )
+              })()}
+              {open.has(it.id) && <ItemDetails item={preview(it)} title={isConfigurable(it) ? preview(it).name : undefined}>
+                {isConfigurable(it) && <Configurator reg={reg} fam={it} value={drafts[it.id] ?? {}} onChange={(cfg) => setDrafts((d) => ({ ...d, [it.id]: cfg }))} />}
+              </ItemDetails>}
             </div>
           ))}
           {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
@@ -544,7 +582,9 @@ function describe(it: ItemDef | undefined, u: Units, short = false) {
     // variants ("Ioun Stone (Agility)", "Weapon, +2") share an intro; their own text is the last paragraph
     const ps = it.description.split('\n\n')
     const p = /\)$|, \+\d$/.test(it.name) && ps.length > 1 ? ps[ps.length - 1] : ps[0]
-    bits.push(u.text(p).slice(0, 140) + (p.length > 140 ? '…' : ''))
+    // one-line summary: plain text, no keyword / bold markup
+    const t = u.text(p).replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2').replace(/\*\*/g, '').replace(/\{([^}|]+)(?:\|([^}]+))?\}/g, (_m, f, l) => l ?? f)
+    bits.push(t.slice(0, 140) + (t.length > 140 ? '…' : ''))
   }
   return bits.join(' · ')
 }
@@ -593,7 +633,7 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
                         : (
                           <select value="" onChange={(e) => e.target.value && onPick(r, e.target.value)}>
                             <option value="">Choose {/^[aeiou]/.test(r) ? "an" : "a"} {r} item…</option>
-                            {opts.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                            {opts.map((o) => { const k = `${o.familyId ?? o.id}|${o.variantId ?? ''}`; return <option key={k} value={k}>{o.name}</option> })}
                           </select>
                         )}
                   </div>
@@ -653,7 +693,7 @@ export function ItemName({ item, open, onToggle }: { item?: ItemDef; open?: bool
   )
 }
 
-export function ItemDetails({ item }: { item: ItemDef }) {
+export function ItemDetails({ item, title, children }: { item: ItemDef; title?: string; children?: ReactNode }) {
   const ctx = useContext(RichCtx)
   const u = ctx?.comp?.units
   const stats: [string, string][] = []
@@ -670,6 +710,8 @@ export function ItemDetails({ item }: { item: ItemDef }) {
   const tags = item.tags ?? []
   return (
     <div className="item-details" onClick={(e) => e.stopPropagation()}>
+      {children}
+      {title && <strong className={`item-details-title ${rarityClass(item.rarity)}`}>{title}</strong>}
       <div className="item-details-head">
         <span className="tip-cat">{head}</span>
         {item.rarity && <span className={`tip-rarity ${rarityClass(item.rarity)}`}>{item.rarity}{item.attunement ? ` · ${item.attunement}` : ''}</span>}
@@ -681,6 +723,39 @@ export function ItemDetails({ item }: { item: ItemDef }) {
         {tags.length > 0 && <span className="item-tags">{tags.map((t) => <small key={t} className="tag">{t}</small>)}</span>}
         <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
       </div>
+    </div>
+  )
+}
+
+/** "Weapon" / "Armor" / "Ammunition": what a base-choice entry is made from. */
+function baseWord(reg: Registry, fam: ItemDef) {
+  const b = fam.baseOptions?.length ? reg.items[fam.baseOptions[0]] : undefined
+  return b?.type === 'armor' ? 'Armor' : b?.type === 'ammunition' ? 'Ammunition' : b?.type === 'shield' ? 'Shield' : 'Weapon'
+}
+
+/** Version and base pickers for an entry with versions / a choice of base item. */
+function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemDef; value: ItemConfig; onChange: (c: ItemConfig) => void }) {
+  const variant = value.variant ?? fam.variants?.[0]?.id
+  const bases = (fam.baseOptions ?? []).map((id) => reg.items[id]).filter(Boolean)
+  const groups = [...new Set(bases.map((b) => b.category ?? b.armorType ?? ''))]
+  const word = baseWord(reg, fam)
+  return (
+    <div className="item-config">
+      {hasVersions(fam) && <label>Version
+        <select value={variant} onChange={(e) => onChange({ ...value, variant: e.target.value })}>
+          {fam.variants!.map((v) => <option key={v.id} value={v.id}>{v.label}{v.rarity ? ` · ${v.rarity}` : ''}{v.cost ? ` · ${v.cost}` : ''}</option>)}
+        </select>
+      </label>}
+      {needsBase(fam) && <label>{word}
+        <select value={value.baseId ?? ''} className={value.baseId ? '' : 'unset'} onChange={(e) => onChange({ ...value, baseId: e.target.value || undefined })}>
+          <option value="">Choose {/^[AEIOU]/.test(word) ? 'an' : 'a'} {word.toLowerCase()}…</option>
+          {groups.map((g) => {
+            const opts = bases.filter((b) => (b.category ?? b.armorType ?? '') === g).sort((a, b) => a.name.localeCompare(b.name))
+            const list = opts.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)
+            return g && groups.length > 1 ? <optgroup key={g} label={g[0].toUpperCase() + g.slice(1)}>{list}</optgroup> : list
+          })}
+        </select>
+      </label>}
     </div>
   )
 }

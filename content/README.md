@@ -159,6 +159,32 @@ features: [ ... ]
   ac: "15 + min(dex, 2)"
 ```
 
+### Items with versions or a choice of base item
+
+One entry can stand for a whole family. Each copy a character owns picks its version and/or base item in
+the item's panel, and the name, rarity, stats and text follow that choice.
+
+```yaml
+- name: Quaal's Feather Token
+  type: wondrous
+  tags: [magic, consumable]
+  description: Shared text, shown for every version.
+  variants:                       # each version overrides any field (rarity, cost, weight, effects, bonus…)
+    - { id: quaals_feather_token_anchor, label: Anchor, name: "Quaal's Feather Token (Anchor)", rarity: uncommon,
+        description: Text for this version only, added after the shared text. }
+    - { id: quaals_feather_token_bird, label: Bird, name: "Quaal's Feather Token (Bird)", rarity: rare }
+- name: Weapon, +1, +2, or +3
+  type: magic weapon
+  tags: [magic]
+  base: Any Simple or Martial     # also "Any Melee Weapon", "Any Ammunition", "Any Medium or Heavy, Except Hide Armor",
+                                  # or a list: "Glaive, Greatsword, Longsword, or Scimitar"
+  variants:
+    - { id: weapon_1, label: "+1", name: "Weapon, +1", rarity: uncommon }   # ", +N" in the name = +N to hit/damage or AC
+```
+
+With `base:` the copy takes the chosen item's damage, AC, properties and weight, and is renamed after it
+("+1 Longsword", "Adamantine Chain Mail"). A `base:` with only one possible item (Sun Blade) needs no choice.
+
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
 and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.
 

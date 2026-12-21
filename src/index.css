@@ -592,3 +592,9 @@ tr.details-row > td { padding-top: 0; background: rgba(255,255,255,.03); }
 .item-details-foot .tip-src { margin: 0; }
 .item-tags { display: flex; gap: .25rem; flex-wrap: wrap; }
 .magic-slot .item-details { margin-left: 0; }
+.item-config { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .5rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.item-config label { display: flex; flex-direction: column; gap: .15rem; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.item-config select { min-width: 12rem; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+.item-config select.unset { border-color: var(--accent); }
+.item-details-title { display: block; font-size: 1rem; margin-bottom: .15rem; }
+.choose-base { margin-left: .5rem; color: var(--accent); font-size: .8rem; }

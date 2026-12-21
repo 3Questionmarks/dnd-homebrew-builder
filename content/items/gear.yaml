@@ -65,51 +65,43 @@
   cost: 50 gp
   page: 370
   description: As a [r]Bonus Action[/r], you can drink a vial of Antitoxin to gain [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition for 1 hour.
-- name: Arcane Focus (Crystal)
-  id: arcane_focus_crystal
+- name: Arcane Focus
+  id: arcane_focus
   type: gear
   tags:
     - focus
-  weight: 1
-  cost: 10 gp
   page: 370
-  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-- name: Arcane Focus (Orb)
-  id: arcane_focus_orb
-  type: gear
-  tags:
-    - focus
-  weight: 3
-  cost: 20 gp
-  page: 370
-  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-- name: Arcane Focus (Rod)
-  id: arcane_focus_rod
-  type: gear
-  tags:
-    - focus
-  weight: 2
-  cost: 10 gp
-  page: 370
-  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-- name: Arcane Focus (Staff)
-  id: arcane_focus_staff
-  type: gear
-  tags:
-    - focus
-  weight: 4
-  cost: 5 gp
-  page: 370
-  description: "**Staff (also a Quarterstaff).** An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."
-- name: Arcane Focus (Wand)
-  id: arcane_focus_wand
-  type: gear
-  tags:
-    - focus
-  weight: 1
-  cost: 10 gp
-  page: 370
-  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
+  variants:
+    - id: arcane_focus_crystal
+      label: Crystal
+      name: Arcane Focus (Crystal)
+      weight: 1
+      cost: 10 gp
+      description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
+    - id: arcane_focus_orb
+      label: Orb
+      name: Arcane Focus (Orb)
+      weight: 3
+      cost: 20 gp
+      description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
+    - id: arcane_focus_rod
+      label: Rod
+      name: Arcane Focus (Rod)
+      weight: 2
+      cost: 10 gp
+      description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
+    - id: arcane_focus_staff
+      label: Staff
+      name: Arcane Focus (Staff)
+      weight: 4
+      cost: 5 gp
+      description: "**Staff (also a Quarterstaff).** An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."
+    - id: arcane_focus_wand
+      label: Wand
+      name: Arcane Focus (Wand)
+      weight: 1
+      cost: 10 gp
+      description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Backpack
   id: backpack
   type: gear
@@ -327,33 +319,31 @@
     - Perfume
     - Tinderbox
   description: "A Diplomat's Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox."
-- name: Druidic Focus (Sprig of mistletoe)
-  id: druidic_focus_sprig_of_mistletoe
+- name: Druidic Focus
+  id: druidic_focus
   type: gear
   tags:
     - focus
-  weight: 0
-  cost: 1 gp
   page: 373
-  description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
-- name: Druidic Focus (Wooden staff)
-  id: druidic_focus_wooden_staff
-  type: gear
-  tags:
-    - focus
-  weight: 4
-  cost: 5 gp
-  page: 373
-  description: Wooden staff (also a Quarterstaff). A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
-- name: Druidic Focus (Yew wand)
-  id: druidic_focus_yew_wand
-  type: gear
-  tags:
-    - focus
-  weight: 1
-  cost: 10 gp
-  page: 373
-  description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
+  variants:
+    - id: druidic_focus_sprig_of_mistletoe
+      label: Sprig of mistletoe
+      name: Druidic Focus (Sprig of mistletoe)
+      weight: 0
+      cost: 1 gp
+      description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
+    - id: druidic_focus_wooden_staff
+      label: Wooden staff
+      name: Druidic Focus (Wooden staff)
+      weight: 4
+      cost: 5 gp
+      description: Wooden staff (also a Quarterstaff). A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
+    - id: druidic_focus_yew_wand
+      label: Yew wand
+      name: Druidic Focus (Yew wand)
+      weight: 1
+      cost: 10 gp
+      description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
 - name: Dungeoneer's Pack
   id: dungeoneers_pack
   type: pack
@@ -428,42 +418,38 @@
   cost: 5 gp
   page: 374
   description: A Healer's Kit has ten uses. As a [a]Utilize[/a] action, you can expend one of its uses to stabilize an [c]Unconscious[/c] creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.
-- name: Holy Symbol (Amulet)
-  id: holy_symbol_amulet
+- name: Holy Symbol
+  id: holy_symbol
   type: gear
   tags:
     - focus
-  weight: 1
   cost: 5 gp
   page: 374
-  description: |-
-    Amulet (worn or held). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
+  variants:
+    - id: holy_symbol_amulet
+      label: Amulet
+      name: Holy Symbol (Amulet)
+      weight: 1
+      description: |-
+        Amulet (worn or held). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
 
-    The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
-- name: Holy Symbol (Emblem)
-  id: holy_symbol_emblem
-  type: gear
-  tags:
-    - focus
-  weight: 0
-  cost: 5 gp
-  page: 374
-  description: |-
-    Emblem (borne on fabric or a Shield). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
+        The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
+    - id: holy_symbol_emblem
+      label: Emblem
+      name: Holy Symbol (Emblem)
+      weight: 0
+      description: |-
+        Emblem (borne on fabric or a Shield). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
 
-    The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
-- name: Holy Symbol (Reliquary)
-  id: holy_symbol_reliquary
-  type: gear
-  tags:
-    - focus
-  weight: 2
-  cost: 5 gp
-  page: 374
-  description: |-
-    **Reliquary (held).** A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
+        The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
+    - id: holy_symbol_reliquary
+      label: Reliquary
+      name: Holy Symbol (Reliquary)
+      weight: 2
+      description: |-
+        **Reliquary (held).** A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.
 
-    The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
+        The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Holy Symbols
 - name: Holy Water
   id: holy_water
   type: consumable
@@ -635,16 +621,6 @@
   tags:
     - container
   description: An Iron Pot holds up to 1 gallon.
-- name: Potion of Healing
-  id: potion_of_healing
-  type: potion
-  weight: 0.5
-  cost: 50 gp
-  page: 378
-  rarity: common
-  tags:
-    - magic
-  description: This potion is a magic item. As a [r]Bonus Action[/r], you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.
 - name: Pouch
   id: pouch
   type: gear

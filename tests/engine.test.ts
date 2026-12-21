@@ -405,16 +405,34 @@ describe('item references', () => {
   })
 })
 
-describe('specific magic items', () => {
-  it('turns generic magic items into one item per valid base, with real stats', async () => {
-    const { buildRegistry } = await import('../src/engine/loader')
-    const reg = buildRegistry([])
-    const all = Object.values(reg.items)
-    const by = (n: string) => all.find((i) => i.name === n)
-    expect(by('+1 Longsword')).toMatchObject({ type: 'weapon', damage: '1d8', bonus: 1, rarity: 'uncommon' })
-    expect(by('Adamantine Chain Mail')).toMatchObject({ type: 'armor', ac: 16 })
-    expect(by('+2 Shield')).toMatchObject({ type: 'shield', ac: '2 + 2' })
-    expect(by('Adamantine Hide Armor')).toBeUndefined() // "Any Medium or Heavy, Except Hide Armor"
-    expect(all.filter((i) => i.name.startsWith('Weapon, +')).every((i) => i.generic)).toBe(true)
+describe('items with versions and a choice of base', () => {
+  it('resolves one entry + choices into a concrete item with real stats', async () => {
+    const { resolveItem } = await import('../src/engine/items')
+    const R = (id: string, variant?: string, baseId?: string) => resolveItem(reg, id, { variant, baseId })
+    expect(R('weapon_1_2_or_3', 'weapon_1', 'longsword')).toMatchObject({ name: '+1 Longsword', type: 'weapon', damage: '1d8', bonus: 1, rarity: 'uncommon' })
+    expect(R('weapon_1_2_or_3', 'weapon_3', 'longsword')).toMatchObject({ name: '+3 Longsword', bonus: 3, rarity: 'very rare' })
+    expect(R('shield_1_2_or_3', 'shield_2', 'shield')).toMatchObject({ name: '+2 Shield', ac: '2 + 2' })
+    expect(reg.items.adamantine_armor.baseOptions).toContain('chain_mail')
+    expect(reg.items.adamantine_armor.baseOptions).not.toContain('hide_armor') // "Any Medium or Heavy, Except Hide Armor"
+    expect(R('adamantine_armor', undefined, 'chain_mail')).toMatchObject({ name: 'Adamantine Chain Mail', type: 'armor', ac: 16 })
+    expect(R('enspelled_weapon', 'enspelled_weapon_level_2', 'dagger')).toMatchObject({ name: 'Enspelled Dagger (Level 2)', rarity: 'rare' })
+  })
+  it('keeps only the chosen version\'s text', async () => {
+    const { resolveItem } = await import('../src/engine/items')
+    const anchor = resolveItem(reg, 'quaals_feather_token', { variant: 'quaals_feather_token_anchor' })!
+    expect(anchor.name).toBe("Quaal's Feather Token (Anchor)")
+    expect(anchor.description).toMatch(/boat or ship/)
+    expect(anchor.description).not.toMatch(/Roc/)
+  })
+  it('still finds items saved under their old separate ids', async () => {
+    const { resolveItem } = await import('../src/engine/items')
+    expect(resolveItem(reg, 'weapon_1__longsword')).toMatchObject({ name: '+1 Longsword', familyId: 'weapon_1_2_or_3', variantId: 'weapon_1', baseId: 'longsword' })
+    expect(resolveItem(reg, 'belt_of_hill_giant_strength')).toMatchObject({ name: 'Belt of Giant Strength (Hill)', rarity: 'rare' })
+    expect(resolveItem(reg, 'flame_tongue__scimitar')).toMatchObject({ familyId: 'flame_tongue', baseId: 'scimitar', damage: '1d6' })
+  })
+  it('a Belt of Giant Strength version sets Strength in play', () => {
+    const c = base()
+    c.inventory = [{ uid: 'b', itemId: 'belt_of_giant_strength', variant: 'belt_of_giant_strength_fire', qty: 1, equipped: true }]
+    expect(compute(c, reg).stat('score.str')).toBe(25)
   })
 })

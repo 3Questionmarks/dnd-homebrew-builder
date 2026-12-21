@@ -1,5 +1,6 @@
 import { parseAllDocuments } from 'yaml'
 import type { ItemDef, Registry, RulesDef } from './types'
+import { applyBase } from './items'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
@@ -54,7 +55,7 @@ function slug(s: string) {
 export function buildRegistry(local: LocalFile[] = []): Registry {
   const reg: Registry = {
     rules: { abilities: [], skills: [], maxLevel: 20, formulas: {} },
-    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, glossary: {},
+    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, itemAlias: {}, glossary: {},
     errors: [], files: [],
   }
 
@@ -157,12 +158,11 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
 
 // ---- magic weapons / armor / ammunition made from a mundane item ----------------------------------
 // A magic item with `base:` ("Any Simple or Martial", "Longsword or Shortsword", "Any Medium or Heavy,
-// Except Hide Armor", "Any Ammunition", "Shield"…) becomes one specific item per valid base item, with
-// the base's real stats (damage, AC, properties, weight). The generic entry stays as `generic: true` and
-// isn't listed. A +N in the name becomes a real bonus (attack/damage for weapons, AC for armor/shields).
+// Except Hide Armor", "Any Ammunition", "Shield"…) lists the mundane items it can be made from in
+// `baseOptions`; each copy a character owns picks one (see engine/items.ts). A +N version becomes a real
+// bonus (attack/damage for weapons, AC for armor/shields).
 
 const normName = (s: string) => s.toLowerCase().replace(/[-’']/g, ' ').replace(/\s+armor$/, '').replace(/\s+/g, ' ').trim()
-const SINGULAR: Record<string, string> = { Arrows: 'Arrow', Bolts: 'Bolt', 'Firearm Bullets': 'Firearm Bullet', 'Sling Bullets': 'Sling Bullet', Needles: 'Needle' }
 
 export function basesFor(spec: string, items: ItemDef[]): ItemDef[] {
   const weapons = items.filter((i) => i.type === 'weapon' && !i.tags?.includes('magic'))
@@ -190,37 +190,17 @@ export function basesFor(spec: string, items: ItemDef[]): ItemDef[] {
   return [...out].filter((x) => !ex || normName(x.name) !== normName(ex[1]))
 }
 
-function specificName(name: string, base: ItemDef, many: boolean) {
-  const baseName = SINGULAR[base.name] ?? base.name
-  const plus = name.match(/^(Weapon|Armor|Ammunition|Shield), (\+\d)$/)
-  if (plus) return `${plus[2]} ${baseName}`
-  if (/\b(Weapon|Armor|Ammunition)\b/.test(name)) return name.replace(/\b(Weapon|Armor|Ammunition)\b/, baseName)
-  return many ? `${name} (${baseName})` : name
-}
-
 function expandMagicBases(reg: Registry) {
   const items = Object.values(reg.items)
   for (const g of items) {
-    if (!g.base || !g.tags?.includes('magic') || g.generic) continue
+    // versions merged into one entry: their old ids still resolve
+    for (const v of g.variants ?? []) if (v.id !== g.id) reg.itemAlias[v.id] = { itemId: g.id, variant: v.id }
+    if (!g.base || !g.tags?.includes('magic')) continue
     const bases = basesFor(g.base, items)
     if (bases.length === 0) continue
-    const bonus = +(g.name.match(/, \+(\d)$/)?.[1] ?? 0)
-    const single = bases.length === 1
-    for (const b of bases) {
-      const id = single ? g.id : `${g.id}__${b.id}`
-      const it: ItemDef = {
-        ...b, ...g, id, name: single && !/, \+\d$/.test(g.name) ? g.name : specificName(g.name, b, !single), type: b.type, base: b.name, baseId: b.id,
-        variantOf: single ? undefined : g.id,
-        // stats come from the base item (magic ammunition is single pieces)
-        category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties,
-        range: b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
-        weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: g.cost,
-      }
-      if (bonus && (b.type === 'weapon' || b.type === 'ammunition')) it.bonus = bonus
-      if (b.ac !== undefined) it.ac = bonus && (b.type === 'armor' || b.type === 'shield') ? `${b.ac} + ${bonus}` : b.ac
-      reg.items[id] = it
-    }
-    if (!single) reg.items[g.id] = { ...g, generic: true }
+    // one possible base and no versions: just bake the base's stats in (Sun Blade = a Longsword)
+    if (bases.length === 1 && !g.variants?.length) reg.items[g.id] = applyBase(g, bases[0], false)
+    else reg.items[g.id] = { ...g, baseOptions: bases.map((b) => b.id) }
   }
 }
 

@@ -51,54 +51,37 @@
     • Water, fresh · 8 gallons
     • Water, salt · 12 gallons
     • Wine · 1 gallon
-- name: Ammunition, +1
-  id: ammunition_1
+- name: Ammunition, +1, +2, or +3
+  id: ammunition_1_2_or_3
   type: magic weapon
-  rarity: uncommon
   tags:
     - magic
     - consumable
   page: 408
   base: Any Ammunition
-  value: 200
   description: |-
     You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.
 
     This ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.
-
-    This version: +1.
-- name: Ammunition, +2
-  id: ammunition_2
-  type: magic weapon
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 408
-  base: Any Ammunition
-  value: 2000
-  description: |-
-    You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.
-
-    This ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.
-
-    This version: +2.
-- name: Ammunition, +3
-  id: ammunition_3
-  type: magic weapon
-  rarity: very rare
-  tags:
-    - magic
-    - consumable
-  page: 408
-  base: Any Ammunition
-  value: 20000
-  description: |-
-    You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.
-
-    This ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.
-
-    This version: +3.
+  variants:
+    - id: ammunition_1
+      label: "+1"
+      name: Ammunition, +1
+      rarity: uncommon
+      value: 200
+      description: "**This version:** +1."
+    - id: ammunition_2
+      label: "+2"
+      name: Ammunition, +2
+      rarity: rare
+      value: 2000
+      description: "**This version:** +2."
+    - id: ammunition_3
+      label: "+3"
+      name: Ammunition, +3
+      rarity: very rare
+      value: 20000
+      description: "**This version:** +3."
 - name: Ammunition of Slaying
   id: ammunition_of_slaying
   type: magic weapon
@@ -191,45 +174,33 @@
     • 8 · The light turns off.
     • 9 · The apparatus sinks up to 20 feet if it's in liquid. · The apparatus rises up to 20 feet if it's in liquid.
     • 10 · The rear hatch unseals and opens. · The rear hatch closes and seals.
-- name: Armor, +1
-  id: armor_1
+- name: Armor, +1, +2, or +3
+  id: armor_1_2_or_3
   type: magic armor
-  rarity: rare
   tags:
     - magic
   page: 412
   base: Any Light, Medium, or Heavy
-  value: 4000
-  description: |-
-    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
-
-    This version: +1.
-- name: Armor, +2
-  id: armor_2
-  type: magic armor
-  rarity: very rare
-  tags:
-    - magic
-  page: 412
-  base: Any Light, Medium, or Heavy
-  value: 40000
-  description: |-
-    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
-
-    This version: +2.
-- name: Armor, +3
-  id: armor_3
-  type: magic armor
-  rarity: legendary
-  tags:
-    - magic
-  page: 412
-  base: Any Light, Medium, or Heavy
-  value: 200000
-  description: |-
-    You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
-
-    This version: +3.
+  description: You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.
+  variants:
+    - id: armor_1
+      label: "+1"
+      name: Armor, +1
+      rarity: rare
+      value: 4000
+      description: "**This version:** +1."
+    - id: armor_2
+      label: "+2"
+      name: Armor, +2
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +2."
+    - id: armor_3
+      label: "+3"
+      name: Armor, +3
+      rarity: legendary
+      value: 200000
+      description: "**This version:** +3."
 - name: Armor of Gleaming
   id: armor_of_gleaming
   type: magic armor
@@ -509,102 +480,69 @@
     **Darkvision.** You have [r]Darkvision[/r] with a range of 60 feet.
 
     **Resilience.** You have [r]Resistance[/r] to Poison damage. You also have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Poisoned[/c] condition.
-- name: Belt of Giant Strength (hill)
-  id: belt_of_hill_giant_strength
+- name: Belt of Giant Strength
+  id: belt_of_giant_strength
   type: wondrous
-  rarity: rare
   tags:
     - magic
   page: 421
   attunement: Requires Attunement
-  value: 4000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 21 · Rarity: Rare.
-  effects:
-    - atLeast:
-        score.str: 21
-- name: Belt of Giant Strength (frost)
-  id: belt_of_giant_strength_frost
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 421
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 23 · Rarity: Very Rare.
-  effects:
-    - atLeast:
-        score.str: 23
-- name: Belt of Giant Strength (stone)
-  id: belt_of_giant_strength_stone
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 421
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 23 · Rarity: Very Rare.
-  effects:
-    - atLeast:
-        score.str: 23
-- name: Belt of Giant Strength (fire)
-  id: belt_of_giant_strength_fire
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 421
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 25 · Rarity: Very Rare.
-  effects:
-    - atLeast:
-        score.str: 25
-- name: Belt of Giant Strength (cloud)
-  id: belt_of_giant_strength_cloud
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 421
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 27 · Rarity: Legendary.
-  effects:
-    - atLeast:
-        score.str: 27
-- name: Belt of Giant Strength (storm)
-  id: belt_of_giant_strength_storm
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 421
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
-
-    This version: Str.: 29 · Rarity: Legendary.
-  effects:
-    - atLeast:
-        score.str: 29
+  description: While wearing this belt, your Strength changes to a score granted by the belt. The type of giant determines the score (see the table below). The item has no effect on you if your Strength without the belt is equal to or greater than the belt's score.
+  variants:
+    - id: belt_of_hill_giant_strength
+      label: Hill
+      name: Belt of Giant Strength (Hill)
+      rarity: rare
+      value: 4000
+      effects:
+        - atLeast:
+            score.str: 21
+      description: "**This version:** Str.: 21."
+    - id: belt_of_giant_strength_frost
+      label: Frost
+      name: Belt of Giant Strength (Frost)
+      rarity: very rare
+      value: 40000
+      effects:
+        - atLeast:
+            score.str: 23
+      description: "**This version:** Str.: 23."
+    - id: belt_of_giant_strength_stone
+      label: Stone
+      name: Belt of Giant Strength (Stone)
+      rarity: very rare
+      value: 40000
+      effects:
+        - atLeast:
+            score.str: 23
+      description: "**This version:** Str.: 23."
+    - id: belt_of_giant_strength_fire
+      label: Fire
+      name: Belt of Giant Strength (Fire)
+      rarity: very rare
+      value: 40000
+      effects:
+        - atLeast:
+            score.str: 25
+      description: "**This version:** Str.: 25."
+    - id: belt_of_giant_strength_cloud
+      label: Cloud
+      name: Belt of Giant Strength (Cloud)
+      rarity: legendary
+      value: 200000
+      effects:
+        - atLeast:
+            score.str: 27
+      description: "**This version:** Str.: 27."
+    - id: belt_of_giant_strength_storm
+      label: Storm
+      name: Belt of Giant Strength (Storm)
+      rarity: legendary
+      value: 200000
+      effects:
+        - atLeast:
+            score.str: 29
+      description: "**This version:** Str.: 29."
 - name: Berserker Axe
   id: berserker_axe
   type: magic weapon
@@ -1701,411 +1639,203 @@
     **Arrow of Transport.** As a [a]Magic[/a] action, you can fire one energy arrow from this weapon at a target you can see within 60 feet of yourself. The target can be either a willing Medium or smaller creature or an object that isn't being worn or carried, provided the object is small enough to fit inside a 5-foot Cube. The arrow teleports the target to an unoccupied space you can see within 10 feet of you.
 
     **Energy Ladder.** As a [a]Magic[/a] action, you can loose a flurry of energy arrows from this weapon at a wall up to 60 feet away from yourself. The arrows become glowing rungs that stick out of the wall, forming a magical ladder up to 60 feet long on the wall. This ladder lasts for 1 minute before disappearing.
-- name: Enspelled Armor (Cantrip)
-  id: enspelled_armor_cantrip
+- name: Enspelled Armor
+  id: enspelled_armor
   type: magic armor
-  rarity: uncommon
   tags:
     - magic
   page: 461
   base: Any Light, Medium, or Heavy
   attunement: Requires Attunement
-  value: 400
   description: |-
     Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
 
     The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Armor (Level 1)
-  id: enspelled_armor_level_1
-  type: magic armor
-  rarity: uncommon
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 400
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Armor (Level 2)
-  id: enspelled_armor_level_2
-  type: magic armor
-  rarity: rare
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Armor (Level 3)
-  id: enspelled_armor_level_3
-  type: magic armor
-  rarity: rare
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Armor (Level 4)
-  id: enspelled_armor_level_4
-  type: magic armor
-  rarity: very rare
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Armor (Level 5)
-  id: enspelled_armor_level_5
-  type: magic armor
-  rarity: very rare
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Armor (Level 6)
-  id: enspelled_armor_level_6
-  type: magic armor
-  rarity: legendary
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Armor (Level 7)
-  id: enspelled_armor_level_7
-  type: magic armor
-  rarity: legendary
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
-- name: Enspelled Armor (Level 8)
-  id: enspelled_armor_level_8
-  type: magic armor
-  rarity: legendary
-  tags:
-    - magic
-  page: 461
-  base: Any Light, Medium, or Heavy
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this armor is a spell of level 8 or lower. The spell is determined when the armor is created and must belong to the Abjuration or Illusion school of magic. The armor has 6 charges and regains 1d6 expended charges daily at dawn. While wearing the armor, you can expend 1 charge to cast its spell.
-
-    The level of the spell bound into the armor determines the spell's saving throw DC and attack bonus, as well as the armor's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
-- name: Enspelled Staff (Cantrip)
-  id: enspelled_staff_cantrip
+  variants:
+    - id: enspelled_armor_cantrip
+      label: Cantrip
+      name: Enspelled Armor (Cantrip)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_armor_level_1
+      label: Level 1
+      name: Enspelled Armor (Level 1)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_armor_level_2
+      label: Level 2
+      name: Enspelled Armor (Level 2)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_armor_level_3
+      label: Level 3
+      name: Enspelled Armor (Level 3)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_armor_level_4
+      label: Level 4
+      name: Enspelled Armor (Level 4)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_armor_level_5
+      label: Level 5
+      name: Enspelled Armor (Level 5)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_armor_level_6
+      label: Level 6
+      name: Enspelled Armor (Level 6)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_armor_level_7
+      label: Level 7
+      name: Enspelled Armor (Level 7)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+    - id: enspelled_armor_level_8
+      label: Level 8
+      name: Enspelled Armor (Level 8)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+- name: Enspelled Staff
+  id: enspelled_staff
   type: staff
-  rarity: uncommon
   tags:
     - magic
   page: 462
   attunement: Requires Attunement by a Spellcaster
-  value: 400
   description: |-
     Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
 
     The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Staff (Level 1)
-  id: enspelled_staff_level_1
-  type: staff
-  rarity: uncommon
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 400
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Staff (Level 2)
-  id: enspelled_staff_level_2
-  type: staff
-  rarity: rare
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 4000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Staff (Level 3)
-  id: enspelled_staff_level_3
-  type: staff
-  rarity: rare
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 4000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Staff (Level 4)
-  id: enspelled_staff_level_4
-  type: staff
-  rarity: very rare
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 40000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Staff (Level 5)
-  id: enspelled_staff_level_5
-  type: staff
-  rarity: very rare
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 40000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Staff (Level 6)
-  id: enspelled_staff_level_6
-  type: staff
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 200000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Staff (Level 7)
-  id: enspelled_staff_level_7
-  type: staff
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 200000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
-- name: Enspelled Staff (Level 8)
-  id: enspelled_staff_level_8
-  type: staff
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  attunement: Requires Attunement by a Spellcaster
-  value: 200000
-  description: |-
-    Bound into this staff is a spell of level 8 or lower. The spell is determined when the staff is created and can be of any school of magic. The staff has 6 charges and regains 1d6 expended charges daily at dawn. While holding the staff, you can expend 1 charge to cast its spell. If you expend the staff's last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
-
-    The level of the spell bound into the staff determines the spell's saving throw DC and attack bonus, as well as the staff's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
-- name: Enspelled Weapon (Cantrip)
-  id: enspelled_weapon_cantrip
+  variants:
+    - id: enspelled_staff_cantrip
+      label: Cantrip
+      name: Enspelled Staff (Cantrip)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_staff_level_1
+      label: Level 1
+      name: Enspelled Staff (Level 1)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_staff_level_2
+      label: Level 2
+      name: Enspelled Staff (Level 2)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_staff_level_3
+      label: Level 3
+      name: Enspelled Staff (Level 3)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_staff_level_4
+      label: Level 4
+      name: Enspelled Staff (Level 4)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_staff_level_5
+      label: Level 5
+      name: Enspelled Staff (Level 5)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_staff_level_6
+      label: Level 6
+      name: Enspelled Staff (Level 6)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_staff_level_7
+      label: Level 7
+      name: Enspelled Staff (Level 7)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+    - id: enspelled_staff_level_8
+      label: Level 8
+      name: Enspelled Staff (Level 8)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+- name: Enspelled Weapon
+  id: enspelled_weapon
   type: magic weapon
-  rarity: uncommon
   tags:
     - magic
   page: 462
   base: Any Simple or Martial
   attunement: Requires Attunement
-  value: 400
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Weapon (Level 1)
-  id: enspelled_weapon_level_1
-  type: magic weapon
-  rarity: uncommon
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 400
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Uncommon · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Weapon (Level 2)
-  id: enspelled_weapon_level_2
-  type: magic weapon
-  rarity: rare
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 13 · Attack Bonus: +5.
-- name: Enspelled Weapon (Level 3)
-  id: enspelled_weapon_level_3
-  type: magic weapon
-  rarity: rare
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Weapon (Level 4)
-  id: enspelled_weapon_level_4
-  type: magic weapon
-  rarity: very rare
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 15 · Attack Bonus: +7.
-- name: Enspelled Weapon (Level 5)
-  id: enspelled_weapon_level_5
-  type: magic weapon
-  rarity: very rare
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Very Rare · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Weapon (Level 6)
-  id: enspelled_weapon_level_6
-  type: magic weapon
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 17 · Attack Bonus: +9.
-- name: Enspelled Weapon (Level 7)
-  id: enspelled_weapon_level_7
-  type: magic weapon
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
-- name: Enspelled Weapon (Level 8)
-  id: enspelled_weapon_level_8
-  type: magic weapon
-  rarity: legendary
-  tags:
-    - magic
-  page: 462
-  base: Any Simple or Martial
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
-
-    This version: Rarity: Legendary · Save DC: 18 · Attack Bonus: +10.
+  description: Bound into this weapon is a spell of level 8 or lower. The spell is determined when the weapon is created and must belong to the Conjuration, Divination, Evocation, Necromancy, or Transmutation school of magic. The weapon has 6 charges and regains 1d6 expended charges daily at dawn. While holding the weapon, you can expend 1 charge to cast its spell. The level of the spell bound into the weapon determines the spell's saving throw DC and attack bonus, as well as the weapon's rarity, as shown in the following table.
+  variants:
+    - id: enspelled_weapon_cantrip
+      label: Cantrip
+      name: Enspelled Weapon (Cantrip)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_weapon_level_1
+      label: Level 1
+      name: Enspelled Weapon (Level 1)
+      rarity: uncommon
+      value: 400
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_weapon_level_2
+      label: Level 2
+      name: Enspelled Weapon (Level 2)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 13 · Attack Bonus: +5."
+    - id: enspelled_weapon_level_3
+      label: Level 3
+      name: Enspelled Weapon (Level 3)
+      rarity: rare
+      value: 4000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_weapon_level_4
+      label: Level 4
+      name: Enspelled Weapon (Level 4)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 15 · Attack Bonus: +7."
+    - id: enspelled_weapon_level_5
+      label: Level 5
+      name: Enspelled Weapon (Level 5)
+      rarity: very rare
+      value: 40000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_weapon_level_6
+      label: Level 6
+      name: Enspelled Weapon (Level 6)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 17 · Attack Bonus: +9."
+    - id: enspelled_weapon_level_7
+      label: Level 7
+      name: Enspelled Weapon (Level 7)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+    - id: enspelled_weapon_level_8
+      label: Level 8
+      name: Enspelled Weapon (Level 8)
+      rarity: legendary
+      value: 200000
+      description: "**This version:** Save DC: 18 · Attack Bonus: +10."
 - name: Ersatz Eye
   id: ersatz_eye
   type: wondrous
@@ -2225,153 +1955,78 @@
   page: 466
   value: 400
   description: These crystal lenses fit over the eyes. While wearing them, you have [r]Advantage[/r] on Wisdom (Perception) checks that rely on sight. In conditions of clear visibility, you can make out details of even extremely distant creatures and objects as small as 2 feet across.
-- name: Figurine of Wondrous Power (Bronze Griffon)
-  id: figurine_of_wondrous_power_bronze_griffon
+- name: Figurine of Wondrous Power
+  id: figurine_of_wondrous_power
   type: wondrous
-  rarity: rare
   tags:
     - magic
   page: 467
-  value: 4000
   description: |-
     A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
 
     The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
 
     The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
+  variants:
+    - id: figurine_of_wondrous_power_bronze_griffon
+      label: Bronze Griffon
+      name: Figurine of Wondrous Power (Bronze Griffon)
+      rarity: rare
+      value: 4000
+      description: This bronze statuette is of a griffon rampant. It can become a Griffon for up to 6 hours. Once it has been used, it can't be used again until 5 days have passed.
+    - id: figurine_of_wondrous_power_ebony_fly
+      label: Ebony Fly
+      name: Figurine of Wondrous Power (Ebony Fly)
+      rarity: rare
+      value: 4000
+      description: This ebony statuette, carved in the likeness of a horsefly, can become a Giant Fly (see the accompanying stat block) for up to 12 hours and can be ridden as a mount. Once it has been used, it can't be used again until 2 days have passed.
+    - id: figurine_of_wondrous_power_golden_lions
+      label: Golden Lions
+      name: Figurine of Wondrous Power (Golden Lions)
+      rarity: rare
+      value: 4000
+      description: |-
+        These gold statuettes of lions are always created in pairs.
 
-    This bronze statuette is of a griffon rampant. It can become a Griffon for up to 6 hours. Once it has been used, it can't be used again until 5 days have passed.
-- name: Figurine of Wondrous Power (Ebony Fly)
-  id: figurine_of_wondrous_power_ebony_fly
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
+        You can use one figurine or both simultaneously. Each can become a Lion for up to 1 hour. Once a lion has been used, it can't be used again until 7 days have passed.
+    - id: figurine_of_wondrous_power_ivory_goats
+      label: Ivory Goats
+      name: Figurine of Wondrous Power (Ivory Goats)
+      rarity: rare
+      value: 4000
+    - id: figurine_of_wondrous_power_marble_elephant
+      label: Marble Elephant
+      name: Figurine of Wondrous Power (Marble Elephant)
+      rarity: rare
+      value: 4000
+      description: This marble statuette resembles a trumpeting elephant. It can become an Elephant for up to 24 hours. Once it has been used, it can't be used again until 7 days have passed.
+    - id: figurine_of_wondrous_power_obsidian_steed
+      label: Obsidian Steed
+      name: Figurine of Wondrous Power (Obsidian Steed)
+      rarity: very rare
+      value: 40000
+      description: |-
+        This polished obsidian horse can become a Nightmare for up to 24 hours. The nightmare fights only to defend itself. Once it has been used, it can't be used again until 5 days have passed.
 
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This ebony statuette, carved in the likeness of a horsefly, can become a Giant Fly (see the accompanying stat block) for up to 12 hours and can be ridden as a mount. Once it has been used, it can't be used again until 2 days have passed.
-- name: Figurine of Wondrous Power (Golden Lions)
-  id: figurine_of_wondrous_power_golden_lions
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    These gold statuettes of lions are always created in pairs.
-
-    You can use one figurine or both simultaneously. Each can become a Lion for up to 1 hour. Once a lion has been used, it can't be used again until 7 days have passed.
-- name: Figurine of Wondrous Power (Ivory Goats)
-  id: figurine_of_wondrous_power_ivory_goats
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |+
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-- name: Figurine of Wondrous Power (Marble Elephant)
-  id: figurine_of_wondrous_power_marble_elephant
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This marble statuette resembles a trumpeting elephant. It can become an Elephant for up to 24 hours. Once it has been used, it can't be used again until 7 days have passed.
-- name: Figurine of Wondrous Power (Obsidian Steed)
-  id: figurine_of_wondrous_power_obsidian_steed
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 467
-  value: 40000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This polished obsidian horse can become a Nightmare for up to 24 hours. The nightmare fights only to defend itself. Once it has been used, it can't be used again until 5 days have passed.
-
-    The figurine has a 10 percent chance each time you use it to ignore your orders, including a command to revert to figurine form. If you mount the nightmare while it is ignoring your orders, you and the nightmare are instantly transported to a random location on the plane of Hades, where the nightmare reverts to figurine form.
-- name: Figurine of Wondrous Power (Onyx Dog)
-  id: figurine_of_wondrous_power_onyx_dog
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This onyx statuette of a dog can become a Mastiff for up to 6 hours. The mastiff has an Intelligence of 8 and can speak Common. It also has [r]Blindsight[/r] with a range of 60 feet. Once it has been used, it can't be used again until 7 days have passed.
-- name: Figurine of Wondrous Power (Serpentine Owl)
-  id: figurine_of_wondrous_power_serpentine_owl
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 467
-  value: 4000
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This serpentine statuette of an owl can become a Giant Owl for up to 8 hours. The owl can communicate telepathically with you at any range if you and it are on the same plane of existence. Once it has been used, it can't be used again until 2 days have passed.
-- name: Figurine of Wondrous Power (Silver Raven)
-  id: figurine_of_wondrous_power_silver_raven
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-  page: 467
-  value: 400
-  description: |-
-    A Figurine of Wondrous Power is a statuette small enough to fit in a pocket. If you take a [a]Magic[/a] action to throw the figurine to a point on the ground within 60 feet of yourself, the figurine becomes a living creature specified in the figurine's description below. If the space where the creature would appear is occupied by other creatures or objects, or if there isn't enough space for the creature, the figurine doesn't become a creature.
-
-    The creature is Friendly to you and your allies. It understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. If you issue no commands, the creature defends itself but takes no other actions.
-
-    The creature exists for a duration specific to each figurine. At the end of the duration, the creature reverts to its figurine form. It reverts to a figurine early if its creature form drops to 0 Hit Points or if you take a [a]Magic[/a] action while touching the creature to make it revert to figurine form. When the creature becomes a figurine again, its property can't be used again until a certain amount of time has passed, as specified in the figurine's description.
-
-    This silver statuette of a raven can become a Raven for up to 12 hours. Once it has been used, it can't be used again until 2 days have passed. While in raven form, the figurine grants you the ability to cast Animal Messenger on it.
+        The figurine has a 10 percent chance each time you use it to ignore your orders, including a command to revert to figurine form. If you mount the nightmare while it is ignoring your orders, you and the nightmare are instantly transported to a random location on the plane of Hades, where the nightmare reverts to figurine form.
+    - id: figurine_of_wondrous_power_onyx_dog
+      label: Onyx Dog
+      name: Figurine of Wondrous Power (Onyx Dog)
+      rarity: rare
+      value: 4000
+      description: This onyx statuette of a dog can become a Mastiff for up to 6 hours. The mastiff has an Intelligence of 8 and can speak Common. It also has [r]Blindsight[/r] with a range of 60 feet. Once it has been used, it can't be used again until 7 days have passed.
+    - id: figurine_of_wondrous_power_serpentine_owl
+      label: Serpentine Owl
+      name: Figurine of Wondrous Power (Serpentine Owl)
+      rarity: rare
+      value: 4000
+      description: This serpentine statuette of an owl can become a Giant Owl for up to 8 hours. The owl can communicate telepathically with you at any range if you and it are on the same plane of existence. Once it has been used, it can't be used again until 2 days have passed.
+    - id: figurine_of_wondrous_power_silver_raven
+      label: Silver Raven
+      name: Figurine of Wondrous Power (Silver Raven)
+      rarity: uncommon
+      value: 400
+      description: This silver statuette of a raven can become a Raven for up to 12 hours. Once it has been used, it can't be used again until 2 days have passed. While in raven form, the figurine grants you the ability to cast Animal Messenger on it.
 - name: Flame Tongue
   id: flame_tongue
   type: magic weapon
@@ -2730,78 +2385,61 @@
   page: 480
   value: 100
   description: This horn has 4 charges and regains 1d4 expended charges daily at dawn. As a [a]Magic[/a] action, you can blow the horn while expending 1 charge. One creature of your choice hears the horn's blare, provided that creature is within 600 feet of the horn. No other creature hears the horn.
-- name: Horn of Valhalla (Silver)
-  id: horn_of_valhalla_silver
+- name: Horn of Valhalla
+  id: horn_of_valhalla
   type: wondrous
-  rarity: rare
   tags:
     - magic
   page: 481
-  value: 4000
   description: |-
     You can take a [a]Magic[/a] action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Once you use the horn, it can't be used again until 7 days have passed.
 
     Four types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The DM chooses the horn's type or determines it randomly by rolling on the following table.
+  variants:
+    - id: horn_of_valhalla_silver
+      label: Silver
+      name: Horn of Valhalla (Silver)
+      rarity: rare
+      value: 4000
+      description: |-
+        If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
+        • 1d100 · Horn Type · Spirits · Requirement
+        • 01–40 · Silver · 2 · None
 
-    If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-    • 1d100 · Horn Type · Spirits · Requirement
-    • 01–40 · Silver · 2 · None
+        **This version:** Silver.
+    - id: horn_of_valhalla_brass
+      label: Brass
+      name: Horn of Valhalla (Brass)
+      rarity: rare
+      value: 4000
+      description: |-
+        If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
+        • 1d100 · Horn Type · Spirits · Requirement
+        • 41–75 · Brass · 3 · Proficiency with all Simple weapons
 
-    This version: Silver.
-- name: Horn of Valhalla (Brass)
-  id: horn_of_valhalla_brass
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 481
-  value: 4000
-  description: |-
-    You can take a [a]Magic[/a] action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Once you use the horn, it can't be used again until 7 days have passed.
+        **This version:** Brass.
+    - id: horn_of_valhalla_bronze
+      label: Bronze
+      name: Horn of Valhalla (Bronze)
+      rarity: very rare
+      value: 40000
+      description: |-
+        If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
+        • 1d100 · Horn Type · Spirits · Requirement
+        • 76–90 · Bronze · 4 · Training with all Medium armor
 
-    Four types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The DM chooses the horn's type or determines it randomly by rolling on the following table.
+        **This version:** Bronze.
+    - id: horn_of_valhalla_iron
+      label: Iron
+      name: Horn of Valhalla (Iron)
+      rarity: legendary
+      value: 200000
+      description: |-
+        If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
+        • 1d100 · Horn Type · Spirits · Requirement
+        • 91–00 · Iron · 5 · Proficiency with all Martial weapons
 
-    If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-    • 1d100 · Horn Type · Spirits · Requirement
-    • 41–75 · Brass · 3 · Proficiency with all Simple weapons
-
-    This version: Brass.
-- name: Horn of Valhalla (Bronze)
-  id: horn_of_valhalla_bronze
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 481
-  value: 40000
-  description: |-
-    You can take a [a]Magic[/a] action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Once you use the horn, it can't be used again until 7 days have passed.
-
-    Four types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The DM chooses the horn's type or determines it randomly by rolling on the following table.
-
-    If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-    • 1d100 · Horn Type · Spirits · Requirement
-    • 76–90 · Bronze · 4 · Training with all Medium armor
-
-    This version: Bronze.
-- name: Horn of Valhalla (Iron)
-  id: horn_of_valhalla_iron
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 481
-  value: 200000
-  description: |-
-    You can take a [a]Magic[/a] action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Once you use the horn, it can't be used again until 7 days have passed.
-
-    Four types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The DM chooses the horn's type or determines it randomly by rolling on the following table.
-
-    If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-    • 1d100 · Horn Type · Spirits · Requirement
-    • 91–00 · Iron · 5 · Proficiency with all Martial weapons
-
-    This version: Iron.
+        **This version:** Iron.
 - name: Horseshoes of a Zephyr
   id: horseshoes_of_a_zephyr
   type: wondrous
@@ -2847,120 +2485,67 @@
   page: 483
   value: 100
   description: This musical instrument has 3 charges and regains all expended charges daily at dawn. While you are playing it, you can take a [a]Magic[/a] action to expend 1 charge and write a magical message on a nonmagical object or surface that you can see within 30 feet of yourself. The message can be up to six words long and is written in a language you know. If you are a Bard, you can scribe an additional seven words and make the message glow faintly, allowing it to be seen in nonmagical Darkness. Casting the Dispel Magic spell on the message erases it. Otherwise, the message fades away after 24 hours.
-- name: Instrument of the Bards (Anstruth Harp)
-  id: instrument_of_the_bards_anstruth_harp
+- name: Instrument of the Bards
+  id: instrument_of_the_bards
   type: wondrous
-  rarity: very rare
   tags:
     - magic
   page: 483
   attunement: Requires Attunement by a Bard
-  value: 40000
   description: |-
     An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
 
     You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 5), Ice Storm, Wall of Thorns.
-- name: Instrument of the Bards (Canaith Mandolin)
-  id: instrument_of_the_bards_canaith_mandolin
+  variants:
+    - id: instrument_of_the_bards_anstruth_harp
+      label: Anstruth Harp
+      name: Instrument of the Bards (Anstruth Harp)
+      rarity: very rare
+      value: 40000
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 5), Ice Storm, Wall of Thorns."
+    - id: instrument_of_the_bards_canaith_mandolin
+      label: Canaith Mandolin
+      name: Instrument of the Bards (Canaith Mandolin)
+      rarity: rare
+      value: 4000
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 3), Dispel Magic, Protection from Energy (Lightning damage only)."
+    - id: instrument_of_the_bards_cli_lyre
+      label: Cli Lyre
+      name: Instrument of the Bards (Cli Lyre)
+      rarity: rare
+      value: 4000
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Stone Shape, Wall of Fire, Wind Wall."
+    - id: instrument_of_the_bards_doss_lute
+      label: Doss Lute
+      name: Instrument of the Bards (Doss Lute)
+      rarity: uncommon
+      value: 400
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Animal Friendship, Protection from Energy (Fire damage only), Protection from Poison."
+    - id: instrument_of_the_bards_fochlucan_bandore
+      label: Fochlucan Bandore
+      name: Instrument of the Bards (Fochlucan Bandore)
+      rarity: uncommon
+      value: 400
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Entangle, Faerie Fire, Shillelagh, Speak with Animals."
+    - id: instrument_of_the_bards_mac_fuirmidh_cittern
+      label: Mac-Fuirmidh Cittern
+      name: Instrument of the Bards (Mac-Fuirmidh Cittern)
+      rarity: uncommon
+      value: 400
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Barkskin, Cure Wounds, Fog Cloud."
+    - id: instrument_of_the_bards_ollamh_harp
+      label: Ollamh Harp
+      name: Instrument of the Bards (Ollamh Harp)
+      rarity: legendary
+      value: 200000
+      description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Confusion, Control Weather, Fire Storm."
+- name: Ioun Stone
+  id: ioun_stone
   type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 4000
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 3), Dispel Magic, Protection from Energy (Lightning damage only).
-- name: Instrument of the Bards (Cli Lyre)
-  id: instrument_of_the_bards_cli_lyre
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 4000
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Stone Shape, Wall of Fire, Wind Wall.
-- name: Instrument of the Bards (Doss Lute)
-  id: instrument_of_the_bards_doss_lute
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 400
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Animal Friendship, Protection from Energy (Fire damage only), Protection from Poison.
-- name: Instrument of the Bards (Fochlucan Bandore)
-  id: instrument_of_the_bards_fochlucan_bandore
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 400
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Entangle, Faerie Fire, Shillelagh, Speak with Animals.
-- name: Instrument of the Bards (Mac-Fuirmidh Cittern)
-  id: instrument_of_the_bards_mac_fuirmidh_cittern
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 400
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Barkskin, Cure Wounds, Fog Cloud.
-- name: Instrument of the Bards (Ollamh Harp)
-  id: instrument_of_the_bards_ollamh_harp
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 483
-  attunement: Requires Attunement by a Bard
-  value: 200000
-  description: |-
-    An Instrument of the Bards is superior to an ordinary instrument in every way. Seven types of these instruments exist, each named after a bard college. The Instruments of the Bards table lists the spells common to all instruments, as well as the spells specific to each one and its rarity. A creature that attempts to play the instrument without being attuned to it must succeed on a DC 15 Wisdom saving throw or take 2d4 Psychic damage.
-
-    You can play the instrument to cast one of its spells. Once the instrument has been used to cast a spell, it can't be used to cast that spell again until the next dawn. The spells use your spellcasting ability and spell save DC.
-
-    Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Confusion, Control Weather, Fire Storm.
-- name: Ioun Stone (Absorption)
-  id: ioun_stone_absorption
-  type: wondrous
-  rarity: very rare
   tags:
     - magic
   page: 484
   attunement: Requires Attunement
-  value: 40000
   description: |-
     Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
 
@@ -2969,259 +2554,96 @@
     As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
 
     The type of stone determines its rarity and effects.
+  variants:
+    - id: ioun_stone_absorption
+      label: Absorption
+      name: Ioun Stone (Absorption)
+      rarity: very rare
+      value: 40000
+      description: While this pale lavender ellipsoid orbits your head, you can take a [r]Reaction[/r] to cancel a spell of level 4 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic.
+    - id: ioun_stone_agility
+      label: Agility
+      name: Ioun Stone (Agility)
+      rarity: very rare
+      value: 40000
+      description: Your Dexterity increases by 2, to a maximum of 20, while this deep-red sphere orbits your head.
+    - id: ioun_stone_awareness
+      label: Awareness
+      name: Ioun Stone (Awareness)
+      rarity: rare
+      value: 4000
+      description: While this dark-blue rhomboid orbits your head, you have [r]Advantage[/r] on Initiative rolls and Wisdom (Perception) checks.
+    - id: ioun_stone_fortitude
+      label: Fortitude
+      name: Ioun Stone (Fortitude)
+      rarity: very rare
+      value: 40000
+      description: Your Constitution increases by 2, to a maximum of 20, while this pink rhomboid orbits your head.
+    - id: ioun_stone_greater_absorption
+      label: Greater Absorption
+      name: Ioun Stone (Greater Absorption)
+      rarity: legendary
+      value: 200000
+      description: While this marbled lavender and green ellipsoid orbits your head, you can take a [r]Reaction[/r] to cancel a spell of level 8 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic.
+    - id: ioun_stone_insight
+      label: Insight
+      name: Ioun Stone (Insight)
+      rarity: very rare
+      value: 40000
+      description: Your Wisdom increases by 2, to a maximum of 20, while this incandescent blue sphere orbits your head.
+    - id: ioun_stone_intellect
+      label: Intellect
+      name: Ioun Stone (Intellect)
+      rarity: very rare
+      value: 40000
+      description: Your Intelligence increases by 2, to a maximum of 20, while this marbled scarlet and blue sphere orbits your head.
+    - id: ioun_stone_leadership
+      label: Leadership
+      name: Ioun Stone (Leadership)
+      rarity: very rare
+      value: 40000
+      description: Your Charisma increases by 2, to a maximum of 20, while this marbled pink and green sphere orbits your head.
+    - id: ioun_stone_mastery
+      label: Mastery
+      name: Ioun Stone (Mastery)
+      rarity: legendary
+      value: 200000
+      description: Your [r]Proficiency Bonus[/r] increases by 1 while this pale green prism orbits your head.
+    - id: ioun_stone_protection
+      label: Protection
+      name: Ioun Stone (Protection)
+      rarity: rare
+      value: 4000
+      description: You gain a +1 bonus to Armor Class while this dusty-rose prism orbits your head.
+    - id: ioun_stone_regeneration
+      label: Regeneration
+      name: Ioun Stone (Regeneration)
+      rarity: legendary
+      value: 200000
+      description: You regain 15 Hit Points at the end of each hour this pearly white spindle orbits your head if you have at least 1 Hit Point.
+    - id: ioun_stone_reserve
+      label: Reserve
+      name: Ioun Stone (Reserve)
+      rarity: rare
+      value: 4000
+      description: |-
+        This vibrant purple prism stores spells cast into it, holding them until you use them. The stone can store up to 4 levels of spells at a time. When found, it contains 1d4 levels of stored spells chosen by the DM.
 
-    While this pale lavender ellipsoid orbits your head, you can take a [r]Reaction[/r] to cancel a spell of level 4 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic.
-- name: Ioun Stone (Agility)
-  id: ioun_stone_agility
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
+        Any creature can cast a spell of level 1 through 4 into the stone by touching it as the spell is cast. The spell has no effect, other than to be stored in the stone. If the stone can't hold the spell, the spell is expended without effect. The level of the slot used to cast the spell determines how much space it uses.
 
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Dexterity increases by 2, to a maximum of 20, while this deep-red sphere orbits your head.
-- name: Ioun Stone (Awareness)
-  id: ioun_stone_awareness
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    While this dark-blue rhomboid orbits your head, you have [r]Advantage[/r] on Initiative rolls and Wisdom (Perception) checks.
-- name: Ioun Stone (Fortitude)
-  id: ioun_stone_fortitude
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Constitution increases by 2, to a maximum of 20, while this pink rhomboid orbits your head.
-- name: Ioun Stone (Greater Absorption)
-  id: ioun_stone_greater_absorption
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    While this marbled lavender and green ellipsoid orbits your head, you can take a [r]Reaction[/r] to cancel a spell of level 8 or lower cast by a creature you can see. A canceled spell has no effect, and any resources used to cast it are wasted. Once the stone has canceled 20 levels of spells, it burns out, turns dull gray, and loses its magic.
-- name: Ioun Stone (Insight)
-  id: ioun_stone_insight
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Wisdom increases by 2, to a maximum of 20, while this incandescent blue sphere orbits your head.
-- name: Ioun Stone (Intellect)
-  id: ioun_stone_intellect
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Intelligence increases by 2, to a maximum of 20, while this marbled scarlet and blue sphere orbits your head.
-- name: Ioun Stone (Leadership)
-  id: ioun_stone_leadership
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Charisma increases by 2, to a maximum of 20, while this marbled pink and green sphere orbits your head.
-- name: Ioun Stone (Mastery)
-  id: ioun_stone_mastery
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your [r]Proficiency Bonus[/r] increases by 1 while this pale green prism orbits your head.
-- name: Ioun Stone (Protection)
-  id: ioun_stone_protection
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    You gain a +1 bonus to Armor Class while this dusty-rose prism orbits your head.
-- name: Ioun Stone (Regeneration)
-  id: ioun_stone_regeneration
-  type: wondrous
-  rarity: legendary
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 200000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    You regain 15 Hit Points at the end of each hour this pearly white spindle orbits your head if you have at least 1 Hit Point.
-- name: Ioun Stone (Reserve)
-  id: ioun_stone_reserve
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    This vibrant purple prism stores spells cast into it, holding them until you use them. The stone can store up to 4 levels of spells at a time. When found, it contains 1d4 levels of stored spells chosen by the DM.
-
-    Any creature can cast a spell of level 1 through 4 into the stone by touching it as the spell is cast. The spell has no effect, other than to be stored in the stone. If the stone can't hold the spell, the spell is expended without effect. The level of the slot used to cast the spell determines how much space it uses.
-
-    While this stone orbits your head, you can cast any spell stored in it. The spell uses the slot level, spell save DC, spell attack bonus, and spellcasting ability of the original caster but is otherwise treated as if you cast the spell. The spell cast from the stone is no longer stored in it, freeing up space.
-- name: Ioun Stone (Strength)
-  id: ioun_stone_strength
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 40000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    Your Strength increases by 2, to a maximum of 20, while this pale blue rhomboid orbits your head.
-- name: Ioun Stone (Sustenance)
-  id: ioun_stone_sustenance
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 484
-  attunement: Requires Attunement
-  value: 4000
-  description: |-
-    Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
-
-    When you take a [a]Magic[/a] action to toss an Ioun Stone into the air, the stone orbits your head at a distance of 1d3 feet, conferring its benefit to you while doing so. You can have up to three Ioun Stones orbiting your head at the same time. Each Ioun Stone orbiting your head is considered to be an object you are wearing. The orbiting stone avoids contact with other creatures and objects, adjusting its orbit to avoid collisions and thwarting all attempts by other creatures to attack or snatch it.
-
-    As a [a]Utilize[/a] action, you can seize and stow any number of Ioun Stones orbiting your head. If your [r]Attunement[/r] to an Ioun Stone ends while it's orbiting your head, the stone falls as though you had dropped it.
-
-    The type of stone determines its rarity and effects.
-
-    You don't need to eat or drink while this clear spindle orbits your head.
+        While this stone orbits your head, you can cast any spell stored in it. The spell uses the slot level, spell save DC, spell attack bonus, and spellcasting ability of the original caster but is otherwise treated as if you cast the spell. The spell cast from the stone is no longer stored in it, freeing up space.
+    - id: ioun_stone_strength
+      label: Strength
+      name: Ioun Stone (Strength)
+      rarity: very rare
+      value: 40000
+      description: Your Strength increases by 2, to a maximum of 20, while this pale blue rhomboid orbits your head.
+    - id: ioun_stone_sustenance
+      label: Sustenance
+      name: Ioun Stone (Sustenance)
+      rarity: rare
+      value: 4000
+      description: You don't need to eat or drink while this clear spindle orbits your head.
 - name: Iron Bands of Bilarro
   id: iron_bands_of_bilarro
   type: wondrous
@@ -4004,96 +3426,54 @@
     When you drink this potion, you gain the effect of the Gaseous Form spell for 1 hour (no [r]Concentration[/r] required) or until you end the effect as a [r]Bonus Action[/r].
 
     This potion's container seems to hold fog that moves and pours like water.
-- name: Potion of Giant Strength (hill)
-  id: potion_of_giant_strength_hill
+- name: Potion of Giant Strength
+  id: potion_of_giant_strength
   type: potion
-  rarity: uncommon
   tags:
     - magic
     - consumable
   page: 513
-  value: 200
   description: |-
     When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
 
     This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 21 · Rarity: Uncommon.
-- name: Potion of Giant Strength (frost)
-  id: potion_of_giant_strength_frost
-  type: potion
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 513
-  value: 2000
-  description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
-
-    This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 23 · Rarity: Rare.
-- name: Potion of Giant Strength (stone)
-  id: potion_of_giant_strength_stone
-  type: potion
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 513
-  value: 2000
-  description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
-
-    This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 23 · Rarity: Rare.
-- name: Potion of Giant Strength (fire)
-  id: potion_of_giant_strength_fire
-  type: potion
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 513
-  value: 2000
-  description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
-
-    This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 25 · Rarity: Rare.
-- name: Potion of Giant Strength (cloud)
-  id: potion_of_giant_strength_cloud
-  type: potion
-  rarity: very rare
-  tags:
-    - magic
-    - consumable
-  page: 513
-  value: 20000
-  description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
-
-    This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 27 · Rarity: Very Rare.
-- name: Potion of Giant Strength (storm)
-  id: potion_of_giant_strength_storm
-  type: potion
-  rarity: legendary
-  tags:
-    - magic
-    - consumable
-  page: 513
-  value: 100000
-  description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
-
-    This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
-
-    This version: Str.: 29 · Rarity: Legendary.
+  variants:
+    - id: potion_of_giant_strength_hill
+      label: Hill
+      name: Potion of Giant Strength (Hill)
+      rarity: uncommon
+      value: 200
+      description: "**This version:** Str.: 21."
+    - id: potion_of_giant_strength_frost
+      label: Frost
+      name: Potion of Giant Strength (Frost)
+      rarity: rare
+      value: 2000
+      description: "**This version:** Str.: 23."
+    - id: potion_of_giant_strength_stone
+      label: Stone
+      name: Potion of Giant Strength (Stone)
+      rarity: rare
+      value: 2000
+      description: "**This version:** Str.: 23."
+    - id: potion_of_giant_strength_fire
+      label: Fire
+      name: Potion of Giant Strength (Fire)
+      rarity: rare
+      value: 2000
+      description: "**This version:** Str.: 25."
+    - id: potion_of_giant_strength_cloud
+      label: Cloud
+      name: Potion of Giant Strength (Cloud)
+      rarity: very rare
+      value: 20000
+      description: "**This version:** Str.: 27."
+    - id: potion_of_giant_strength_storm
+      label: Storm
+      name: Potion of Giant Strength (Storm)
+      rarity: legendary
+      value: 100000
+      description: "**This version:** Str.: 29."
 - name: Potion of Greater Invisibility
   id: potion_of_greater_invisibility
   type: potion
@@ -4117,51 +3497,59 @@
     When you drink this potion, you gain the "enlarge" effect of the Enlarge/Reduce spell for 10 minutes (no [r]Concentration[/r] required).
 
     The red in the potion's liquid continuously expands from a tiny bead to color the clear liquid around it and then contracts. Shaking the bottle fails to interrupt this process.
-- name: Potion of Healing (greater)
-  id: potion_of_healing_greater
+- name: Potion of Healing
+  id: potion_of_healing
   type: potion
-  rarity: uncommon
   tags:
     - magic
     - consumable
-  page: 514
-  value: 200
-  description: |-
-    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+  variants:
+    - id: potion_of_healing
+      label: Standard
+      name: Potion of Healing
+      weight: 0.5
+      cost: 50 gp
+      page: 378
+      rarity: common
+      book: Player's Handbook (2024)
+      link: equipment#AdventuringGear
+      description: This potion is a magic item. As a [r]Bonus Action[/r], you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.
+    - id: potion_of_healing_greater
+      label: Greater
+      name: Potion of Healing (Greater)
+      page: 514
+      rarity: uncommon
+      value: 200
+      description: |-
+        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
 
-    Whatever its potency, the potion's red liquid glimmers when agitated.
+        Whatever its potency, the potion's red liquid glimmers when agitated.
 
-    This version: HP Regained: 4d4 + 4 · Rarity: Uncommon.
-- name: Potion of Healing (superior)
-  id: potion_of_healing_superior
-  type: potion
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 514
-  value: 2000
-  description: |-
-    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+        **This version:** HP Regained: 4d4 + 4.
+    - id: potion_of_healing_superior
+      label: Superior
+      name: Potion of Healing (Superior)
+      page: 514
+      rarity: rare
+      value: 2000
+      description: |-
+        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
 
-    Whatever its potency, the potion's red liquid glimmers when agitated.
+        Whatever its potency, the potion's red liquid glimmers when agitated.
 
-    This version: HP Regained: 8d4 + 8 · Rarity: Rare.
-- name: Potion of Healing (supreme)
-  id: potion_of_healing_supreme
-  type: potion
-  rarity: very rare
-  tags:
-    - magic
-    - consumable
-  page: 514
-  value: 20000
-  description: |-
-    You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+        **This version:** HP Regained: 8d4 + 8.
+    - id: potion_of_healing_supreme
+      label: Supreme
+      name: Potion of Healing (Supreme)
+      page: 514
+      rarity: very rare
+      value: 20000
+      description: |-
+        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
 
-    Whatever its potency, the potion's red liquid glimmers when agitated.
+        Whatever its potency, the potion's red liquid glimmers when agitated.
 
-    This version: HP Regained: 10d4 + 20 · Rarity: Very Rare.
+        **This version:** HP Regained: 10d4 + 20.
 - name: Potion of Heroism
   id: potion_of_heroism
   type: potion
@@ -4329,86 +3717,54 @@
   page: 517
   value: 100
   description: This magic item replaces a lost limb—a hand, an arm, a foot, a leg, or a similar body part. While the prosthetic is attached, it functions identically to the part it replaces. You can detach or reattach it as a [a]Magic[/a] action, and it can't be removed against your will while you are alive.
-- name: Quaal's Feather Token (Anchor)
-  id: quaals_feather_token_anchor
+- name: Quaal's Feather Token
+  id: quaals_feather_token
   type: wondrous
-  rarity: uncommon
   tags:
     - magic
     - consumable
   page: 518
-  value: 200
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
+  description: This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
+  variants:
+    - id: quaals_feather_token_anchor
+      label: Anchor
+      name: Quaal's Feather Token (Anchor)
+      rarity: uncommon
+      value: 200
+      description: You can take a [a]Magic[/a] action to touch the token to a boat or ship. For the next 24 hours, the vessel can't be moved by any means. Touching the token to the vessel again ends the effect. When the effect ends, the token disappears.
+    - id: quaals_feather_token_bird
+      label: Bird
+      name: Quaal's Feather Token (Bird)
+      rarity: rare
+      value: 2000
+      description: You can take a [a]Magic[/a] action to toss the token 5 feet into the air. The token disappears and an enormous, multicolored bird takes its place. The bird has the statistics of a Roc, but it can't attack. It obeys your simple commands and can carry up to 500 pounds while flying at its maximum speed (16 miles per hour for a maximum of 144 miles per day, with a 1-hour rest for every 3 hours of flying) or 1,000 pounds at half that speed. The bird disappears after flying its maximum distance for a day or if it drops to 0 Hit Points. You can dismiss the bird as a [a]Magic[/a] action.
+    - id: quaals_feather_token_fan
+      label: Fan
+      name: Quaal's Feather Token (Fan)
+      rarity: uncommon
+      value: 200
+      description: If you are on a boat or ship, you can take a [a]Magic[/a] action to toss the token up to 10 feet in the air. The token disappears, and a giant flapping fan takes its place. The fan floats and creates a strong wind. This wind can fill the sails of one ship, increasing its speed by 5 miles per hour for 8 hours. You can dismiss the fan as a [a]Magic[/a] action.
+    - id: quaals_feather_token_swan_boat
+      label: Swan Boat
+      name: Quaal's Feather Token (Swan Boat)
+      rarity: rare
+      value: 2000
+      description: You can take a [a]Magic[/a] action to touch the token to a body of water at least 60 feet in diameter. The token disappears, and a 50-foot-long, 20-foot-wide boat shaped like a swan takes its place. The boat is self-propelled and moves across water at a speed of 6 miles per hour. You can take a [a]Magic[/a] action while on the boat to command it to move or to turn up to 90 degrees. The boat remains for 24 hours and then disappears. You can dismiss the boat as a [a]Magic[/a] action.
+    - id: quaals_feather_token_tree
+      label: Tree
+      name: Quaal's Feather Token (Tree)
+      rarity: uncommon
+      value: 200
+      description: You must be outdoors to use this token. You can take a [a]Magic[/a] action to touch it to an unoccupied space on the ground. The token disappears, and in its place a nonmagical oak tree springs into existence. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius.
+    - id: quaals_feather_token_whip
+      label: Whip
+      name: Quaal's Feather Token (Whip)
+      rarity: rare
+      value: 2000
+      description: |-
+        You can take a [a]Magic[/a] action to throw the token to a point within 10 feet of yourself. The token disappears, and a floating whip takes its place. You can then take a [r]Bonus Action[/r] to make a melee spell attack against a creature within 10 feet of the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 Force damage.
 
-    You can take a [a]Magic[/a] action to touch the token to a boat or ship. For the next 24 hours, the vessel can't be moved by any means. Touching the token to the vessel again ends the effect. When the effect ends, the token disappears.
-- name: Quaal's Feather Token (Bird)
-  id: quaals_feather_token_bird
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 518
-  value: 2000
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
-
-    You can take a [a]Magic[/a] action to toss the token 5 feet into the air. The token disappears and an enormous, multicolored bird takes its place. The bird has the statistics of a Roc, but it can't attack. It obeys your simple commands and can carry up to 500 pounds while flying at its maximum speed (16 miles per hour for a maximum of 144 miles per day, with a 1-hour rest for every 3 hours of flying) or 1,000 pounds at half that speed. The bird disappears after flying its maximum distance for a day or if it drops to 0 Hit Points. You can dismiss the bird as a [a]Magic[/a] action.
-- name: Quaal's Feather Token (Fan)
-  id: quaals_feather_token_fan
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-    - consumable
-  page: 518
-  value: 200
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
-
-    If you are on a boat or ship, you can take a [a]Magic[/a] action to toss the token up to 10 feet in the air. The token disappears, and a giant flapping fan takes its place. The fan floats and creates a strong wind. This wind can fill the sails of one ship, increasing its speed by 5 miles per hour for 8 hours. You can dismiss the fan as a [a]Magic[/a] action.
-- name: Quaal's Feather Token (Swan Boat)
-  id: quaals_feather_token_swan_boat
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 518
-  value: 2000
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
-
-    You can take a [a]Magic[/a] action to touch the token to a body of water at least 60 feet in diameter. The token disappears, and a 50-foot-long, 20-foot-wide boat shaped like a swan takes its place. The boat is self-propelled and moves across water at a speed of 6 miles per hour. You can take a [a]Magic[/a] action while on the boat to command it to move or to turn up to 90 degrees. The boat remains for 24 hours and then disappears. You can dismiss the boat as a [a]Magic[/a] action.
-- name: Quaal's Feather Token (Tree)
-  id: quaals_feather_token_tree
-  type: wondrous
-  rarity: uncommon
-  tags:
-    - magic
-    - consumable
-  page: 518
-  value: 200
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
-
-    You must be outdoors to use this token. You can take a [a]Magic[/a] action to touch it to an unoccupied space on the ground. The token disappears, and in its place a nonmagical oak tree springs into existence. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius.
-- name: Quaal's Feather Token (Whip)
-  id: quaals_feather_token_whip
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-    - consumable
-  page: 518
-  value: 2000
-  description: |-
-    This object looks like a feather. Different types of feather tokens exist, each with a different single-use effect. The DM chooses the kind of token or determines it randomly by rolling on the Quaal's Feather Tokens table. The type of token determines its rarity.
-
-    You can take a [a]Magic[/a] action to throw the token to a point within 10 feet of yourself. The token disappears, and a floating whip takes its place. You can then take a [r]Bonus Action[/r] to make a melee spell attack against a creature within 10 feet of the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 Force damage.
-
-    As a [r]Bonus Action[/r], you can direct the whip to fly up to 20 feet and repeat the attack against a creature within 10 feet of the whip. The whip disappears after 1 hour, when you take a [a]Magic[/a] action to dismiss it, or when you die or have the [c]Incapacitated[/c] condition.
+        As a [r]Bonus Action[/r], you can direct the whip to fly up to 20 feet and repeat the attack against a creature within 10 feet of the whip. The whip disappears after 1 hour, when you take a [a]Magic[/a] action to dismiss it, or when you die or have the [c]Incapacitated[/c] condition.
 - name: Quarterstaff of the Acrobat
   id: quarterstaff_of_the_acrobat
   type: magic weapon
@@ -4946,51 +4302,36 @@
     For each hour spent in the demiplane, a visitor regains Hit Points as if it had spent 1 Hit Point Die. Also, creatures don't age while there, although time passes normally. Visitors can remain there for up to 200 days divided by the number of creatures present (round down).
 
     When the time runs out or you take a [a]Magic[/a] action to end the effect, all visitors reappear in the location they occupied when you activated the rod or an unoccupied space nearest that location. Once used, this property can't be used again until 10 days have passed.
-- name: Rod of the Pact Keeper, +1
-  id: rod_of_the_pact_keeper_1
+- name: Rod of the Pact Keeper, +1, +2, or +3
+  id: rod_of_the_pact_keeper_1_2_or_3
   type: rod
-  rarity: uncommon
   tags:
     - magic
   page: 535
   attunement: Requires Attunement by a Warlock
-  value: 400
   description: |-
     While holding this rod, you gain a bonus to spell attack rolls and to the saving throw DCs of your Warlock spells. The bonus is determined by the rod's rarity.
 
     In addition, you can regain one spell slot as a [a]Magic[/a] action while holding the rod. You can't use this property again until you finish a [r]Long Rest[/r].
-
-    This version: +1.
-- name: Rod of the Pact Keeper, +2
-  id: rod_of_the_pact_keeper_2
-  type: rod
-  rarity: rare
-  tags:
-    - magic
-  page: 535
-  attunement: Requires Attunement by a Warlock
-  value: 4000
-  description: |-
-    While holding this rod, you gain a bonus to spell attack rolls and to the saving throw DCs of your Warlock spells. The bonus is determined by the rod's rarity.
-
-    In addition, you can regain one spell slot as a [a]Magic[/a] action while holding the rod. You can't use this property again until you finish a [r]Long Rest[/r].
-
-    This version: +2.
-- name: Rod of the Pact Keeper, +3
-  id: rod_of_the_pact_keeper_3
-  type: rod
-  rarity: very rare
-  tags:
-    - magic
-  page: 535
-  attunement: Requires Attunement by a Warlock
-  value: 40000
-  description: |-
-    While holding this rod, you gain a bonus to spell attack rolls and to the saving throw DCs of your Warlock spells. The bonus is determined by the rod's rarity.
-
-    In addition, you can regain one spell slot as a [a]Magic[/a] action while holding the rod. You can't use this property again until you finish a [r]Long Rest[/r].
-
-    This version: +3.
+  variants:
+    - id: rod_of_the_pact_keeper_1
+      label: "+1"
+      name: Rod of the Pact Keeper, +1
+      rarity: uncommon
+      value: 400
+      description: "**This version:** +1."
+    - id: rod_of_the_pact_keeper_2
+      label: "+2"
+      name: Rod of the Pact Keeper, +2
+      rarity: rare
+      value: 4000
+      description: "**This version:** +2."
+    - id: rod_of_the_pact_keeper_3
+      label: "+3"
+      name: Rod of the Pact Keeper, +3
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +3."
 - name: Rope of Climbing
   id: rope_of_climbing
   type: wondrous
@@ -5153,45 +4494,33 @@
   base: Shield
   value: 400
   description: While holding this Shield, you have [r]Advantage[/r] on Initiative rolls and Wisdom (Perception) checks. The Shield is emblazoned with a symbol of an eye.
-- name: Shield, +1
-  id: shield_1
+- name: Shield, +1, +2, or +3
+  id: shield_1_2_or_3
   type: magic armor
-  rarity: uncommon
   tags:
     - magic
   page: 539
   base: Shield
-  value: 400
-  description: |-
-    While holding this Shield, you have a bonus to Armor Class determined by the Shield's rarity, in addition to the Shield's normal bonus to AC.
-
-    This version: +1.
-- name: Shield, +2
-  id: shield_2
-  type: magic armor
-  rarity: rare
-  tags:
-    - magic
-  page: 539
-  base: Shield
-  value: 4000
-  description: |-
-    While holding this Shield, you have a bonus to Armor Class determined by the Shield's rarity, in addition to the Shield's normal bonus to AC.
-
-    This version: +2.
-- name: Shield, +3
-  id: shield_3
-  type: magic armor
-  rarity: very rare
-  tags:
-    - magic
-  page: 539
-  base: Shield
-  value: 40000
-  description: |-
-    While holding this Shield, you have a bonus to Armor Class determined by the Shield's rarity, in addition to the Shield's normal bonus to AC.
-
-    This version: +3.
+  description: While holding this Shield, you have a bonus to Armor Class determined by the Shield's rarity, in addition to the Shield's normal bonus to AC.
+  variants:
+    - id: shield_1
+      label: "+1"
+      name: Shield, +1
+      rarity: uncommon
+      value: 400
+      description: "**This version:** +1."
+    - id: shield_2
+      label: "+2"
+      name: Shield, +2
+      rarity: rare
+      value: 4000
+      description: "**This version:** +2."
+    - id: shield_3
+      label: "+3"
+      name: Shield, +3
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +3."
 - name: Shield of Expression
   id: shield_of_expression
   type: magic armor
@@ -6287,45 +5616,33 @@
   page: 570
   value: 400
   description: This wand has 3 charges and regains 1d3 expended charges daily at dawn. While holding it, you can take a [a]Magic[/a] action to expend 1 charge, and if a secret door or trap is within 60 feet of you, the wand pulses and points at the one nearest to you.
-- name: Wand of the War Mage, +1
-  id: wand_of_the_war_mage_1
+- name: Wand of the War Mage, +1, +2, or +3
+  id: wand_of_the_war_mage_1_2_or_3
   type: wand
-  rarity: uncommon
   tags:
     - magic
   page: 570
   attunement: Requires Attunement by a Spellcaster
-  value: 400
-  description: |-
-    While holding this wand, you gain a bonus to spell attack rolls determined by the wand's rarity. In addition, you ignore Half Cover when making a spell attack roll.
-
-    This version: +1.
-- name: Wand of the War Mage, +2
-  id: wand_of_the_war_mage_2
-  type: wand
-  rarity: rare
-  tags:
-    - magic
-  page: 570
-  attunement: Requires Attunement by a Spellcaster
-  value: 4000
-  description: |-
-    While holding this wand, you gain a bonus to spell attack rolls determined by the wand's rarity. In addition, you ignore Half Cover when making a spell attack roll.
-
-    This version: +2.
-- name: Wand of the War Mage, +3
-  id: wand_of_the_war_mage_3
-  type: wand
-  rarity: very rare
-  tags:
-    - magic
-  page: 570
-  attunement: Requires Attunement by a Spellcaster
-  value: 40000
-  description: |-
-    While holding this wand, you gain a bonus to spell attack rolls determined by the wand's rarity. In addition, you ignore Half Cover when making a spell attack roll.
-
-    This version: +3.
+  description: While holding this wand, you gain a bonus to spell attack rolls determined by the wand's rarity. In addition, you ignore Half Cover when making a spell attack roll.
+  variants:
+    - id: wand_of_the_war_mage_1
+      label: "+1"
+      name: Wand of the War Mage, +1
+      rarity: uncommon
+      value: 400
+      description: "**This version:** +1."
+    - id: wand_of_the_war_mage_2
+      label: "+2"
+      name: Wand of the War Mage, +2
+      rarity: rare
+      value: 4000
+      description: "**This version:** +2."
+    - id: wand_of_the_war_mage_3
+      label: "+3"
+      name: Wand of the War Mage, +3
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +3."
 - name: Wand of Web
   id: wand_of_web
   type: wand
@@ -6389,45 +5706,33 @@
     **Personality.** Wave zealously encourages mortals to worship sea gods and has a habit of humming sea chanteys. Conflict arises if the wielder fails to further the weapon's objectives in the world.
 
     **Destroying Wave.** Wave can be destroyed only on the island of Thunderforge, where it was forged. The weapon must be melted down by a storm giant or someone imbued with a storm giant's strength. Destroying Wave angers a god of the sea, who sends powerful agents to attack the island and punish the destroyers.
-- name: Weapon, +1
-  id: weapon_1
+- name: Weapon, +1, +2, or +3
+  id: weapon_1_2_or_3
   type: magic weapon
-  rarity: uncommon
   tags:
     - magic
   page: 573
   base: Any Simple or Martial
-  value: 400
-  description: |-
-    You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.
-
-    This version: +1.
-- name: Weapon, +2
-  id: weapon_2
-  type: magic weapon
-  rarity: rare
-  tags:
-    - magic
-  page: 573
-  base: Any Simple or Martial
-  value: 4000
-  description: |-
-    You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.
-
-    This version: +2.
-- name: Weapon, +3
-  id: weapon_3
-  type: magic weapon
-  rarity: very rare
-  tags:
-    - magic
-  page: 573
-  base: Any Simple or Martial
-  value: 40000
-  description: |-
-    You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.
-
-    This version: +3.
+  description: You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.
+  variants:
+    - id: weapon_1
+      label: "+1"
+      name: Weapon, +1
+      rarity: uncommon
+      value: 400
+      description: "**This version:** +1."
+    - id: weapon_2
+      label: "+2"
+      name: Weapon, +2
+      rarity: rare
+      value: 4000
+      description: "**This version:** +2."
+    - id: weapon_3
+      label: "+3"
+      name: Weapon, +3
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +3."
 - name: Weapon of Warning
   id: weapon_of_warning
   type: magic weapon
@@ -6514,39 +5819,29 @@
   attunement: Requires Attunement
   value: 4000
   description: While wearing this cloak, you can take a [a]Magic[/a] action to turn the cloak into a pair of wings on your back. The wings last for 1 hour or until you end the effect early as a [a]Magic[/a] action. The wings give you a Fly Speed of 60 feet. If you are aloft when the wings disappear, you fall. When the wings disappear, you can't use them again for 1d12 hours.
-- name: Wraps of Unarmed Power, +1
-  id: wraps_of_unarmed_power_1
+- name: Wraps of Unarmed Power, +1, +2, or +3
+  id: wraps_of_unarmed_power_1_2_or_3
   type: wondrous
-  rarity: uncommon
   tags:
     - magic
   page: 575
-  value: 400
-  description: |-
-    While wearing these wraps, you have a bonus to attack rolls and damage rolls made with your Unarmed Strikes. The bonus is determined by the wraps' rarity, and those strikes deal your choice of Force damage or their normal damage type.
-
-    This version: +1.
-- name: Wraps of Unarmed Power, +2
-  id: wraps_of_unarmed_power_2
-  type: wondrous
-  rarity: rare
-  tags:
-    - magic
-  page: 575
-  value: 4000
-  description: |-
-    While wearing these wraps, you have a bonus to attack rolls and damage rolls made with your Unarmed Strikes. The bonus is determined by the wraps' rarity, and those strikes deal your choice of Force damage or their normal damage type.
-
-    This version: +2.
-- name: Wraps of Unarmed Power, +3
-  id: wraps_of_unarmed_power_3
-  type: wondrous
-  rarity: very rare
-  tags:
-    - magic
-  page: 575
-  value: 40000
-  description: |-
-    While wearing these wraps, you have a bonus to attack rolls and damage rolls made with your Unarmed Strikes. The bonus is determined by the wraps' rarity, and those strikes deal your choice of Force damage or their normal damage type.
-
-    This version: +3.
+  description: While wearing these wraps, you have a bonus to attack rolls and damage rolls made with your Unarmed Strikes. The bonus is determined by the wraps' rarity, and those strikes deal your choice of Force damage or their normal damage type.
+  variants:
+    - id: wraps_of_unarmed_power_1
+      label: "+1"
+      name: Wraps of Unarmed Power, +1
+      rarity: uncommon
+      value: 400
+      description: "**This version:** +1."
+    - id: wraps_of_unarmed_power_2
+      label: "+2"
+      name: Wraps of Unarmed Power, +2
+      rarity: rare
+      value: 4000
+      description: "**This version:** +2."
+    - id: wraps_of_unarmed_power_3
+      label: "+3"
+      name: Wraps of Unarmed Power, +3
+      rarity: very rare
+      value: 40000
+      description: "**This version:** +3."

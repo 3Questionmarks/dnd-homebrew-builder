@@ -1,3 +1,4 @@
+import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
@@ -60,8 +61,8 @@ export interface Computed {
   equippedShield?: ItemDef
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef }): ItemDef | undefined {
-  return e.custom ?? (e.itemId ? reg.items[e.itemId] : undefined)
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string }): ItemDef | undefined {
+  return e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
 }
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')

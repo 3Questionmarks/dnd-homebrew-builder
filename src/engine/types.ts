@@ -231,10 +231,16 @@ export interface ItemDef {
   mastery?: string
   /** Ammunition a ranged weapon fires, e.g. "Arrows". */
   ammo?: string
-  /** A generic magic item ("Weapon, +1") that is listed through its specific versions instead. */
-  generic?: boolean
-  /** For specific versions: the generic item and the mundane item it's made from. */
-  variantOf?: string
+  /**
+   * Versions of this item, chosen per copy (Quaal's Feather Token: Anchor, Bird…; Weapon, +1/+2/+3).
+   * A variant overrides any field (rarity, cost, effects…); its description is added after the entry's.
+   */
+  variants?: ItemVariant[]
+  /** Filled in by the loader: mundane items a `base:` item can be made from (more than one = you choose). */
+  baseOptions?: string[]
+  /** On a resolved copy: the entry it came from, the chosen version and the chosen base item. */
+  familyId?: string
+  variantId?: string
   baseId?: string
   /** Pieces per purchase (ammunition): weight and cost are per bundle. */
   bundle?: number
@@ -341,6 +347,15 @@ export interface RulesDef {
   features?: Feature[]
 }
 
+export interface ItemVariant extends Partial<Omit<ItemDef, 'variants' | 'id' | 'name'>> {
+  /** Stable id (kept from when versions were separate items, so old saves still resolve). */
+  id: string
+  /** Short name in the version picker, e.g. "+1" or "Anchor". */
+  label: string
+  /** Full name of this version, e.g. "Weapon, +1" or "Quaal's Feather Token (Anchor)". */
+  name: string
+}
+
 export interface Registry {
   rules: RulesDef
   classes: Record<string, ClassDef>
@@ -349,6 +364,8 @@ export interface Registry {
   backgrounds: Record<string, BackgroundDef>
   feats: Record<string, FeatDef>
   items: Record<string, ItemDef>
+  /** Old item ids -> entry + version (from before versions were merged into one entry). */
+  itemAlias: Record<string, { itemId: string; variant?: string; baseId?: string }>
   glossary: Record<string, GlossaryEntry>
   errors: { file: string; message: string }[]
   files: { file: string; kind: string; ids: string[]; origin: 'bundled' | 'local' }[]
@@ -361,6 +378,9 @@ export interface InventoryEntry {
   itemId?: string
   /** A one-off custom item stored on the character. */
   custom?: ItemDef
+  /** For items with versions / a choice of base item. */
+  variant?: string
+  baseId?: string
   qty: number
   equipped?: boolean
   notes?: string
@@ -397,9 +417,9 @@ export interface Character {
   /** Which starting-equipment option was added to the inventory, per source (class / background). */
   startingApplied?: Record<string, { option: string; uids: string[]; gold: number; added?: { uid: string; qty: number }[] }>
   /** Higher-level magic item allowance: what was picked for each slot (kept even if the item is later used up). */
-  magicPicks?: { rarity: string; itemId: string; uid?: string }[]
+  magicPicks?: { rarity: string; itemId: string; variant?: string; uid?: string }[]
   /** Shopping cart: items waiting to be bought. priceCp overrides the list price for one unit. */
-  cart?: { uid: string; itemId: string; qty: number; priceCp?: number }[]
+  cart?: { uid: string; itemId: string; variant?: string; baseId?: string; qty: number; priceCp?: number }[]
   /** Discount (negative) or markup (positive) on the whole cart, in percent. */
   cartAdjust?: number
   /** Higher-level starting gold, once rolled and added. */
