@@ -4,6 +4,7 @@ import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
+import { toolInfo } from './tools'
 import { applyAdjust, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { ProfLevel } from '../engine/types'
 import { settingsOf } from '../engine/settings'
@@ -46,6 +47,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
   let rows: Row[] = [], total = 0, rollMod: number | null = null, rollLabel = ''
   let body: React.ReactNode = null
   let adjKey: string | undefined
+  let rollAdv = false
   const rules: string[] = []
 
   // a breakdown that adds up to the stat; anything the rules formulas add beyond the listed parts shows as "Other"
@@ -109,20 +111,21 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       rules.push(...(s.see ?? []), 'Skill')
     }
   } else if (detail.kind === 'tool') {
-    const cp = props.char.customProfs?.find((x) => x.key === `tool.${detail.id}`)
-    const t = toolOf(detail.id, reg) ?? (cp ? { id: detail.id, name: cp.name, ability: cp.ability, utilize: undefined } : undefined)
-    const isProf = comp.proficiencies.has(`tool.${detail.id}`)
-    title = t?.name ?? detail.id
-    if (t?.ability) { rows.push([`${ab(t.ability)?.name} modifier`, stat(t.ability)]); color = comp.colors[t.ability] }
-    if (isProf) rows.push(['Proficiency bonus', prof])
-    if (comp.expertise.has(`tool.${detail.id}`)) rows.push(['Expertise', prof])
+    const t = toolInfo(detail.id, props.char, reg, comp)
+    title = t.name
+    if (t.ability) { rows.push([`${ab(t.ability)?.name} modifier`, stat(t.ability)]); color = comp.colors[t.ability] }
+    rows.push(...profRows(t.key))
     total = rows.reduce((n, r) => n + r[1], 0)
-    rollMod = total; rollLabel = `${title} check`; adjKey = `tool.${detail.id}`
+    rollMod = total; rollLabel = `${title} check`; adjKey = t.key
+    rollAdv = t.advantage
     body = <>
-      {!isProf && <p className="muted">You aren't proficient with this tool, so its checks don't add your Proficiency Bonus.</p>}
-      {t?.utilize && <p><strong>Utilize:</strong> {t.utilize}</p>}
-      <p className="muted small">If you have proficiency in a skill that's also used for the check, you have Advantage on it.</p>
+      {t.advantage && <p className="adv-note"><span className="adv-tag">ADV</span> Advantage on checks with this tool: you're proficient in it and in {t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')}.</p>}
+      <ToolAbilityPicker {...props} tool={t} />
+      <ProfLevelPicker {...props} k={t.key} />
+      <ToolSkillsPicker {...props} tool={t} />
+      {t.utilize && <p><strong>Utilize:</strong> {t.utilize}</p>}
     </>
+    rules.push('Tool Proficiency')
   } else if (detail.kind === 'sense') {
     title = detail.id === 'all' ? 'Senses' : SENSE_NAMES[detail.id]
     body = <Senses {...props} only={detail.id === 'all' ? undefined : detail.id} />
@@ -194,7 +197,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
             </tbody>
           </table>
         )}
-        {rollMod !== null && <button className="sd-roll" onClick={() => roll(rollMod!, rollLabel)}>🎲 Roll {rollLabel} ({signed(rollMod)})</button>}
+        {rollMod !== null && <button className="sd-roll" onClick={() => rollAdv ? roller.roll(d20(rollMod!, roller.mode === 'disadvantage' ? 'normal' : 'advantage'), `${rollLabel} (Advantage)`) : roll(rollMod!, rollLabel)}>🎲 Roll {rollLabel} ({signed(rollMod)}){rollAdv && ' with Advantage'}</button>}
         {body}
         {[...new Set(rules)].map((r) => {
           const g = gloss(r)
@@ -465,5 +468,46 @@ function CustomProfs({ char, update, reg, focus }: TabProps & { focus: 'skill' |
           <button className="link danger" onClick={() => update((c) => ({ ...c, customProfs: (c.customProfs ?? []).filter((x) => x.key !== p.key) }))}>✕</button></li>)}
       </ul>
     </section>
+  )
+}
+
+/** The ability a tool uses: its usual one, or any ability as an override (marked with * on the sheet). */
+function ToolAbilityPicker({ update, comp, reg, tool }: TabProps & { tool: ReturnType<typeof toolInfo> }) {
+  const set = (a: string | undefined) => update((c) => {
+    const o = { ...(c.toolAbility ?? {}) }
+    if (a === undefined || a === tool.defaultAbility) delete o[tool.id]; else o[tool.id] = a
+    return { ...c, toolAbility: o }
+  })
+  return (
+    <div className="sd-field">
+      <h4>Ability {tool.abilityOverridden && <span className="ovr-tag">overridden</span>}</h4>
+      <div className="seg">
+        {reg.rules.abilities.map((a) => (
+          <button key={a.id} className={tool.ability === a.id ? 'on' : ''} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+            title={a.id === tool.defaultAbility ? 'Usual ability for this tool' : undefined} onClick={() => set(a.id)}>
+            {a.abbr}{a.id === tool.defaultAbility && <sup>•</sup>}
+          </button>
+        ))}
+      </div>
+      {tool.abilityOverridden && <p className="muted small"><button className="link" onClick={() => set(undefined)}>Back to {reg.rules.abilities.find((a) => a.id === tool.defaultAbility)?.name ?? 'the usual ability'}</button></p>}
+    </div>
+  )
+}
+
+/** Skills that go with this tool's checks: proficiency in the tool and one of these gives Advantage. */
+function ToolSkillsPicker({ char, update, comp, tool }: TabProps & { tool: ReturnType<typeof toolInfo> }) {
+  const set = (list: string[]) => update((c) => ({ ...c, toolSkills: { ...(c.toolSkills ?? {}), [tool.id]: list } }))
+  return (
+    <div className="sd-field">
+      <h4>Skills used with it</h4>
+      <div className="chips tool-skills">
+        {comp.skills.map((s) => {
+          const on = tool.skills.includes(s.id), prof = ['prof', 'expertise'].includes(comp.profLevel(`skill.${s.id}`))
+          return <button key={s.id} className={`chip ${on ? 'on' : ''} ${prof ? 'has-prof' : ''}`} title={prof ? 'You are proficient in this skill' : undefined}
+            onClick={() => set(on ? tool.skills.filter((x) => x !== s.id) : [...tool.skills, s.id])}>{s.name}{prof && ' •'}</button>
+        })}
+      </div>
+      <p className="muted small">If you're proficient with the tool and in a skill that's used with the check, you have Advantage on it (PHB). Pick the skills that apply in your game; • marks skills you're proficient in.{char.toolSkills?.[tool.id] ? '' : ''}</p>
+    </div>
   )
 }

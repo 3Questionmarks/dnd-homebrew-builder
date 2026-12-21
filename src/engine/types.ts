@@ -284,6 +284,8 @@ export interface ItemDef {
   ability?: string
   utilize?: string
   craft?: string
+  /** Tools: skills that usually go with its checks (proficiency in both gives Advantage). */
+  skills?: string[]
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
@@ -425,6 +427,10 @@ export interface Character {
   skillAbility?: Record<string, string>
   /** Sheet: proficiency level override for skill.x / save.x. */
   profOverride?: Record<string, ProfLevel>
+  /** Sheet: ability a tool uses (override). */
+  toolAbility?: Record<string, string>
+  /** Sheet: skills that go with a tool's checks (proficient in both = Advantage). */
+  toolSkills?: Record<string, string[]>
   /** Sheet: custom skills (computed like rules skills). */
   customSkills?: { id: string; name: string; ability: string }[]
   /** Sheet: custom proficiencies/training: key like tool.x, armor.x, weapon.x, language.x; name for display; ability for tools. */

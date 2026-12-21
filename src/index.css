@@ -845,3 +845,9 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-ab.ovr { color: var(--ab) !important; font-style: italic; }
 .ovr-num .s2-bonus { font-style: italic; }
 .ovr-num .s2-bonus::after { content: '*'; }
+.adv-tag { font-size: .58rem; font-weight: 700; letter-spacing: .05em; color: #4cb86a; border: 1px solid #4cb86a; border-radius: 4px; padding: 0 .25rem; margin-left: .4rem; vertical-align: middle; }
+.adv-note { background: color-mix(in srgb, #4cb86a 12%, transparent); border-left: 3px solid #4cb86a; padding: .35rem .6rem; border-radius: 4px; }
+.tool-skills { display: flex; flex-wrap: wrap; gap: .25rem; }
+.tool-skills .chip { font-size: .75rem; padding: .1rem .45rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text, #ddd); }
+.tool-skills .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.s2-bonus.ovr { font-style: italic; }

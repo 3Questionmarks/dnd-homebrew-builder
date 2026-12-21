@@ -2,8 +2,8 @@ import type React from 'react'
 import { useEffect, useState } from 'react'
 import { critRoll, critRuleOf, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
-import { profName, toolOf } from '../engine/describe'
-import { applyAdjust, itemOf } from '../engine/compute'
+import { profName } from '../engine/describe'
+import { itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
@@ -11,6 +11,7 @@ import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
+import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -48,13 +49,16 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const profTools = [...comp.proficiencies].filter((p) => p.startsWith('tool.')).map((p) => p.slice(5))
   const carried = char.inventory.map((e) => itemOf(reg, e)).filter((it) => it?.type === 'tool')
     .map((it) => it!.variantId ?? it!.id)
-  const tools = [...new Set([...profTools, ...carried])].map((id) => {
-    const cp = char.customProfs?.find((x) => x.key === `tool.${id}`)
-    const t = toolOf(id, reg) ?? { id, name: cp?.name ?? profName(`tool.${id}`, reg), ability: cp?.ability }
-    const prof = profTools.includes(id)
-    const bonus = applyAdjust(char, `tool.${id}`, (t.ability ? stat(t.ability) : 0) + (prof ? stat('prof') : 0) + (comp.expertise.has(`tool.${id}`) ? stat('prof') : 0))
-    return { ...t, prof, bonus }
-  }).sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
+  const tools = [...new Set([...profTools, ...carried, ...Object.keys(char.profOverride ?? {}).filter((k) => k.startsWith('tool.')).map((k) => k.slice(5))])]
+    .map((id) => { const t = toolInfo(id, char, reg, comp); return { ...t, prof: t.proficient } })
+    .sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
+  /** tool rolls: Advantage when proficient in the tool and a skill that goes with it (cancels with Disadvantage) */
+  const toolRoll = (t: { bonus: number; name: string; advantage: boolean; setOverride: boolean }) =>
+    <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} title={`Roll ${t.name} check${t.advantage ? ' with Advantage' : ''}`} onClick={(e) => {
+      e.stopPropagation()
+      const mode = !t.advantage ? roller.mode : roller.mode === 'disadvantage' ? 'normal' : 'advantage'
+      roller.roll(d20(t.bonus, mode), `${t.name} check${t.advantage ? ' (Advantage)' : ''}`)
+    }}>{signed(t.bonus)}</button>
 
   const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`))
     .map((p) => ({ key: p, name: char.customProfs?.find((x) => x.key === p)?.name ?? profName(p, reg), from: comp.profSources(p) }))
@@ -175,12 +179,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
               {tools.map((t) => (
                 <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}
-                  title={[t.prof ? 'Proficient' : 'Not proficient', t.utilize && `Utilize: ${t.utilize}`].filter(Boolean).join(' · ')}
+                  title={[t.utilize && `Utilize: ${t.utilize}`, t.advantage && `Advantage from ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`].filter(Boolean).join(' · ') || undefined}
                   style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
-                  <td><span className={`dot ${t.prof ? 'prof' : ''}`} /></td>
-                  <td className="s2-ab">{t.ability ? abbr(t.ability) : '—'}</td>
-                  <td>{t.name}</td>
-                  <td className="num">{rollBtn(t.bonus, `${t.name} check`)}</td>
+                  <td>{profDot(t.key)}</td>
+                  <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
+                  <td>{t.name}{t.advantage && <span className="adv-tag" title={`Advantage: proficient in ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')}`}>ADV</span>}</td>
+                  <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
                 </tr>
               ))}
             </tbody>
