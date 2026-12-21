@@ -454,3 +454,7 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .roll-value select { width: 100%; }
 .roll-group-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .7rem; }
 .reroll-note { min-height: .9rem; line-height: .9rem; }
+/* roll groups: each score is a card as wide as its dice, cards wrap instead of overlapping */
+.roll-values { display: flex; flex-wrap: wrap; gap: .6rem; }
+.roll-value { flex: 0 0 auto; min-width: 6.5rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.dice-chips { flex-wrap: wrap; justify-content: center; max-width: 11rem; row-gap: .45rem; }

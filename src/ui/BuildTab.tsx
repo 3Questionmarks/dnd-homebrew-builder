@@ -657,7 +657,6 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
                         </span>
                       ))}
                     </span>
-                    <span className="reroll-note">{v.dice.filter((d) => d.rolls.length > 1).map((d) => d.rolls.join('→')).join(', ')}</span>
                     <select value={owner} disabled={!arr.valid} onChange={(e) => setAssign(i, j, e.target.value)}>
                       <option value="">--</option>
                       {abilities.map((a) => <option key={a.id} value={a.id}>{abbr(a)}{assign[a.id] != null && assign[a.id] !== j ? ' (swap)' : ''}</option>)}
