@@ -469,6 +469,13 @@ function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'sk
   const addProf = (key: string, n: string, ab?: string) =>
     update((c) => ({ ...c, customProfs: [...(c.customProfs ?? []).filter((p) => p.key !== key), { key, name: n, ability: ab }] }))
   const removeProf = (key: string) => update((c) => ({ ...c, customProfs: (c.customProfs ?? []).filter((x) => x.key !== key) }))
+  /** take away (or give back) a proficiency the character gets from a class, species, feat… */
+  const setRemoved = (key: string, removed: boolean) => update((c) => {
+    const o = { ...(c.profOverride ?? {}) }
+    if (removed) o[key] = 'none'; else delete o[key]
+    return { ...c, profOverride: o }
+  })
+  const removedHere = (key: string) => char.profOverride?.[key] === 'none' && comp.profSources(key).length > 0
   const setSkillProf = (id: string, on: boolean) => update((c) => {
     const o = { ...(c.profOverride ?? {}) }
     if (on) o[`skill.${id}`] = 'prof'; else delete o[`skill.${id}`]
@@ -487,15 +494,19 @@ function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'sk
   return (
     <section className="sd-custom">
       <div className="seg">{kinds.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setQ('') }}>{l}</button>)}</div>
+      <p className="muted small">Click one to add it. Click one you already have to take it away (marked * and struck through on the sheet); click again to give it back.</p>
 
       {kind === 'skill' && (
         <ul className="prof-pick">
           {comp.skills.filter((s) => !s.custom).map((s) => {
-            const fromSheet = props_isSheet(char, `skill.${s.id}`)
-            const has = ['prof', 'expertise'].includes(comp.profLevel(`skill.${s.id}`))
-            return <li key={s.id}><button className={`chip ${has ? 'on' : ''} ${fromSheet ? 'sheet' : ''}`} disabled={has && !fromSheet}
-              title={has && !fromSheet ? `From ${comp.profSources(`skill.${s.id}`).join(', ')}` : undefined}
-              onClick={() => setSkillProf(s.id, !fromSheet)}>{s.name}{fromSheet && '*'}</button></li>
+            const k = `skill.${s.id}`
+            const fromSheet = props_isSheet(char, k)
+            const removed = removedHere(k)
+            const has = ['prof', 'expertise'].includes(comp.profLevel(k))
+            const given = has && !fromSheet
+            return <li key={s.id}><button className={`chip ${has ? 'on' : ''} ${fromSheet || removed ? 'sheet' : ''} ${removed ? 'removed' : ''}`}
+              title={removed ? `Removed on the sheet (normally from ${comp.profSources(k).join(', ')}). Click to give it back.` : given ? `From ${comp.profSources(k).join(', ')}. Click to remove it.` : undefined}
+              onClick={() => (removed ? setRemoved(k, false) : given ? setRemoved(k, true) : setSkillProf(s.id, !fromSheet))}>{s.name}{(fromSheet || removed) && '*'}</button></li>
           })}
         </ul>
       )}
@@ -510,9 +521,11 @@ function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'sk
                 {known.filter((x) => (x.group ?? '') === g).map((x) => {
                   const mine = added.some((p) => p.key === x.key)
                   const has = comp.proficiencies.has(x.key)
-                  return <li key={x.key}><button className={`chip ${has ? 'on' : ''} ${mine ? 'sheet' : ''}`} disabled={has && !mine}
-                    title={has && !mine ? `From ${comp.profSources(x.key).join(', ')}` : undefined}
-                    onClick={() => (mine ? removeProf(x.key) : addProf(x.key, x.name))}>{x.name}{mine && '*'}</button></li>
+                  const removed = removedHere(x.key)
+                  const given = has && !mine
+                  return <li key={x.key}><button className={`chip ${has ? 'on' : ''} ${mine || removed ? 'sheet' : ''} ${removed ? 'removed' : ''}`}
+                    title={removed ? `Removed on the sheet (normally from ${comp.profSources(x.key).join(', ')}). Click to give it back.` : given ? `From ${comp.profSources(x.key).join(', ')}. Click to remove it.` : undefined}
+                    onClick={() => (removed ? setRemoved(x.key, false) : given ? setRemoved(x.key, true) : mine ? removeProf(x.key) : addProf(x.key, x.name))}>{x.name}{(mine || removed) && '*'}</button></li>
                 })}
               </ul>
             </div>

@@ -70,8 +70,19 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
 
-  const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`))
-    .map((p) => ({ key: p, name: char.customProfs?.find((x) => x.key === p)?.name ?? profName(p, reg), from: comp.profSources(p) }))
+  // a weapon covered by a group you have (a longsword when you have martial weapons) isn't listed on its own
+  const coveredByGroup = (p: string) => {
+    if (!p.startsWith('weapon.')) return false
+    const cat = reg.items[p.slice(7)]?.category
+    return !!cat && comp.proficiencies.has(`weapon.${cat}`)
+  }
+  const profGroup = (head: string) => [
+    ...[...comp.proficiencies].filter((p) => p.startsWith(`${head}.`) && !coveredByGroup(p))
+      .map((p) => ({ key: p, name: char.customProfs?.find((x) => x.key === p)?.name ?? profName(p, reg), from: comp.profSources(p), removed: false })),
+    // ones you took away on the sheet, shown struck through
+    ...Object.entries(char.profOverride ?? {}).filter(([k, v]) => v === 'none' && k.startsWith(`${head}.`) && comp.profSources(k).length)
+      .map(([k]) => ({ key: k, name: profName(k, reg), from: comp.profSources(k), removed: true })),
+  ]
   const senses = SENSE_KINDS.map((k) => ({ k, v: stat(`sense.${k}`) })).filter((x) => x.v > 0)
   /** proficiency dot: none / half / proficient / expertise, ringed when set by hand on the sheet */
   const profDot = (k: string) => {
@@ -172,7 +183,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language'], ['Other', 'other']] as const).map(([label, head]) => {
               const list = profGroup(head)
               if (head === 'other' && list.length === 0) return null
-              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.from.length === 1 && x.from[0] === 'Added on the sheet' ? 'sheet' : ''}`} title={x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{x.from.length === 1 && x.from[0] === 'Added on the sheet' && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
+              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.removed ? 'removed' : ''} ${x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet') ? 'sheet' : ''}`}
+                title={x.removed ? `Removed on the sheet\nNormally from ${x.from.join(', ')}` : x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{(x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet')) && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
             })}
             <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
           </section>
