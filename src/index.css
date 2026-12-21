@@ -556,3 +556,6 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .inv-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; padding-bottom: .2rem; }
 .inv-table th.num, .inv-table td.num { text-align: right; white-space: nowrap; }
 .qty-in { width: 3.8rem; text-align: center; }
+.price.guide { font-style: italic; }
+.filter-chips .chip { text-transform: capitalize; }
+.filter-chips .chip { font-variant: normal; }

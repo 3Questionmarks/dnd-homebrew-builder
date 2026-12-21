@@ -62,6 +62,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const [cats, setCats] = useState<Set<string>>(new Set())
   const [flags, setFlags] = useState<Set<string>>(new Set())
   const [books, setBooks] = useState<Set<string>>(new Set())
+  const [rarities, setRarities] = useState<Set<string>>(new Set())
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
     const n = new Set(set)
     if (n.has(v)) n.delete(v)
@@ -93,9 +94,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         && (cats.size === 0 || cats.has(catOf(i)))
         && [...flags].every((f) => passFlag(i, f))
         && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
+        && (rarities.size === 0 || rarities.has(i.rarity?.toLowerCase() ?? ''))
     })
     .sort((a, b) => a.name.localeCompare(b.name))
-  const filtersOn = !!q || cats.size + flags.size + books.size > 0
+  const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
 
   const add = (itemId?: string, customItem?: ItemDef) => update((c) => {
     const it = itemId ? reg.items[itemId] : undefined
@@ -211,7 +213,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   })
   const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
     update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
-  const listCp = (itemId: string) => costCp(reg.items[itemId]?.cost) ?? 0
+  const listCp = (itemId: string) => priceCp(reg.items[itemId]) ?? 0
   const unitCp = (l: { itemId: string; priceCp?: number }) => l.priceCp ?? listCp(l.itemId)
   const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
   const adjust = char.cartAdjust ?? 0
@@ -328,7 +330,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
                 return (
                   <tr key={l.uid}>
-                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">list price {it?.cost ?? '—'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
+                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : it?.value ? `DMG guideline ${it.value.toLocaleString()} gp, set your price` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
                       <span>{l.qty}</span>
@@ -386,6 +388,13 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </button>
             ))}
           </div>
+          <span className="lbl">Rarity</span>
+          <div className="filter-chips">
+            {RARITIES.map((r) => {
+              const n = allItems.filter((i) => i.rarity?.toLowerCase() === r).length
+              return <button key={r} className={`chip ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
+            })}
+          </div>
           {itemBooks.length > 1 && <>
             <span className="lbl">Source</span>
             <div className="filter-chips src">
@@ -398,7 +407,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           </>}
           <div className="filter-foot">
             <span className="muted small">{results.length} of {allItems.length} items</span>
-            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()) }}>Clear filters</button>}
+            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()) }}>Clear filters</button>}
           </div>
         </div>
         {results.length === 0 && <p className="muted">No items match these filters.</p>}
@@ -410,8 +419,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 <small className="muted block">{describe(it, comp.units)}</small>
               </div>
               <span className="buy-actions">
-                {costCp(it.cost) !== undefined && <span className="price">{it.cost}</span>}
-                {costCp(it.cost) !== undefined && <button className="good" title={`Put in the cart (${it.cost})`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
+                {it.cost ? <span className="price">{it.cost}</span>
+                  : it.value ? <span className="price guide" title="DMG guideline value for this rarity, not a set price">≈ {it.value.toLocaleString()} gp</span> : null}
+                {priceCp(it) !== undefined && <button className="good" title={it.cost ? `Put in the cart (${it.cost})` : `Put in the cart at the DMG guideline value; set the real price in the cart`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
                 <button onClick={() => add(it.id)}>Add</button>
               </span>
             </div>
@@ -517,7 +527,12 @@ function describe(it: ItemDef | undefined, u: Units, short = false) {
   if (it.range) bits.push(u.range(it.range))
   if (it.weight) bits.push(u.weight(it.weight))
   if (it.contents?.length) bits.push(`unpacks into: ${it.contents.join(', ')}`)
-  else if (it.description) bits.push(u.text(it.description.split('\n')[0]).slice(0, 140) + (it.description.length > 140 ? '…' : ''))
+  else if (it.description) {
+    // variants ("Ioun Stone (Agility)", "Weapon, +2") share an intro; their own text is the last paragraph
+    const ps = it.description.split('\n\n')
+    const p = /\)$|, \+\d$/.test(it.name) && ps.length > 1 ? ps[ps.length - 1] : ps[0]
+    bits.push(u.text(p).slice(0, 140) + (p.length > 140 ? '…' : ''))
+  }
   return bits.join(' · ')
 }
 
@@ -579,6 +594,10 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
   )
 }
 
+const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
+/** A real list price, else the DMG guideline value for magic items. */
+const priceCp = (it?: ItemDef) => costCp(it?.cost) ?? (it?.value ? it.value * 100 : undefined)
+
 const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Other gear']
 const FLAGS: [string, string, string][] = [
   ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
@@ -603,10 +622,12 @@ export function catOf(it: ItemDef) {
 /** An item's name with a hover card: stats, cost and full description. */
 export function ItemName({ item }: { item?: ItemDef }) {
   const ctx = useContext(RichCtx)
+  const [pos, setPos] = useState<{ left: number; top?: number | 'auto'; bottom?: number | 'auto' }>({ left: 0 })
   if (!item) return <strong>?</strong>
   const u = ctx?.comp?.units
   const stats: [string, string][] = []
   if (item.cost) stats.push(['Cost', `${item.cost}${item.bundle ? ` per ${item.bundle}` : ''}`])
+  else if (item.value) stats.push(['Value', `≈ ${item.value.toLocaleString()} GP (DMG guideline, not a set price)`])
   if (item.weight) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
   if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
@@ -614,10 +635,16 @@ export function ItemName({ item }: { item?: ItemDef }) {
   if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
   const sub = [item.category, item.type, item.rarity, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
+  // fixed position so the card isn't clipped by scrolling lists; flips above when near the bottom
+  const place = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect()
+    const below = window.innerHeight - r.bottom > 340
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 440)), top: below ? r.bottom + 6 : 'auto', bottom: below ? 'auto' : window.innerHeight - r.top + 6 })
+  }
   return (
-    <span className="kw item-name" tabIndex={0}>
+    <span className="kw item-name" tabIndex={0} onMouseEnter={(e) => place(e.currentTarget)} onFocus={(e) => place(e.currentTarget)}>
       <strong>{item.name}</strong>
-      <span className="tip item-tip" role="tooltip">
+      <span className="tip item-tip" role="tooltip" style={{ position: 'fixed', ...pos }}>
         <strong>{item.name}</strong><span className="tip-cat">{sub}</span>
         {item.attunement && <span className="tip-src">{item.attunement}</span>}
         {stats.length > 0 && <span className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</span>}

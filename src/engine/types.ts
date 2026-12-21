@@ -221,6 +221,8 @@ export interface ItemDef {
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
+  /** DMG guideline value in GP (magic items): a suggestion for the DM, not a shop price. */
+  value?: number
   /** e.g. "Requires Attunement by a Spellcaster" */
   attunement?: string
   /** What a magic weapon/armor is made from, e.g. "Any Simple or Martial" */

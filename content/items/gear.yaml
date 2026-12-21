@@ -73,10 +73,7 @@
   weight: 1
   cost: 10 gp
   page: 370
-  description: |-
-    An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-
-    Arcane Focuses
+  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Arcane Focus (Orb)
   id: arcane_focus_orb
   type: gear
@@ -85,10 +82,7 @@
   weight: 3
   cost: 20 gp
   page: 370
-  description: |-
-    An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-
-    Arcane Focuses
+  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Arcane Focus (Rod)
   id: arcane_focus_rod
   type: gear
@@ -97,10 +91,7 @@
   weight: 2
   cost: 10 gp
   page: 370
-  description: |-
-    An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-
-    Arcane Focuses
+  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Arcane Focus (Staff)
   id: arcane_focus_staff
   type: gear
@@ -109,10 +100,7 @@
   weight: 4
   cost: 5 gp
   page: 370
-  description: |-
-    Staff (also a Quarterstaff). An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-
-    Arcane Focuses
+  description: Staff (also a Quarterstaff). An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Arcane Focus (Wand)
   id: arcane_focus_wand
   type: gear
@@ -121,10 +109,7 @@
   weight: 1
   cost: 10 gp
   page: 370
-  description: |-
-    An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
-
-    Arcane Focuses
+  description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Backpack
   id: backpack
   type: gear
@@ -350,10 +335,7 @@
   weight: 0
   cost: 1 gp
   page: 373
-  description: |-
-    A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
-
-    Druidic Focuses
+  description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
 - name: Druidic Focus (Wooden staff)
   id: druidic_focus_wooden_staff
   type: gear
@@ -362,10 +344,7 @@
   weight: 4
   cost: 5 gp
   page: 373
-  description: |-
-    Wooden staff (also a Quarterstaff). A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
-
-    Druidic Focuses
+  description: Wooden staff (also a Quarterstaff). A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
 - name: Druidic Focus (Yew wand)
   id: druidic_focus_yew_wand
   type: gear
@@ -374,10 +353,7 @@
   weight: 1
   cost: 10 gp
   page: 373
-  description: |-
-    A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
-
-    Druidic Focuses
+  description: A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus.
 - name: Dungeoneer's Pack
   id: dungeoneers_pack
   type: pack
@@ -538,20 +514,14 @@
   weight: 1
   cost: 5 sp
   page: 376
-  description: |-
-    A Lamp burns Oil as fuel to cast Bright Light in a 15-foot radius and Dim
-
-    Light for an additional 30 feet.
+  description: A Lamp burns Oil as fuel to cast Bright Light in a 15-foot radius and Dim Light for an additional 30 feet.
 - name: Bullseye Lantern
   id: bullseye_lantern
   type: gear
   weight: 2
   cost: 10 gp
   page: 376
-  description: |-
-    A Bullseye Lantern burns Oil as fuel to cast Bright Light in a 60-foot Cone
-
-    and Dim Light for an additional 60 feet.
+  description: A Bullseye Lantern burns Oil as fuel to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet.
 - name: Hooded Lantern
   id: hooded_lantern
   type: gear
@@ -839,11 +809,7 @@
   cost: 5 sp
   page: 381
   description: |-
-    A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry
-
-    cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp,
-
-    Lantern, or Torch—or anything else with exposed fuel—takes a Bonus Action.
+    A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch—or anything else with exposed fuel—takes a Bonus Action.
 
     Lighting any other fire takes 1 minute.
 - name: Torch
@@ -852,14 +818,7 @@
   weight: 1
   cost: 1 cp
   page: 381
-  description: |-
-    A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light
-
-    for an additional 20 feet. When you take the Attack action, you can attack with
-
-    the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire
-
-    damage.
+  description: A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.
 - name: Vial
   id: vial
   type: gear
