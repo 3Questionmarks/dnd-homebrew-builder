@@ -5,7 +5,7 @@ import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
-import { applyAdjust, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
+import { applyAdjust, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { ProfLevel } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
@@ -17,6 +17,7 @@ import type { TabProps } from './common'
 export type Detail =
   | { kind: 'ability' | 'save' | 'skill' | 'passive' | 'tool' | 'sense'; id: string }
   | { kind: 'custom'; id: 'skill' | 'prof' }
+  | { kind: 'defenses'; id: 'all' }
   | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
@@ -130,6 +131,10 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     title = detail.id === 'all' ? 'Senses' : SENSE_NAMES[detail.id]
     body = <Senses {...props} only={detail.id === 'all' ? undefined : detail.id} />
     rules.push(...(detail.id === 'all' ? SENSE_KINDS.map((k) => SENSE_NAMES[k]) : [SENSE_NAMES[detail.id]]))
+  } else if (detail.kind === 'defenses') {
+    title = 'Defenses'
+    body = <DefenseEditor {...props} />
+    rules.push('Resistance', 'Immunity', 'Vulnerability')
   } else if (detail.kind === 'custom') {
     title = detail.id === 'skill' ? 'Skills & tools' : 'Proficiencies & training'
     body = <CustomProfs {...props} focus={detail.id} />
@@ -572,5 +577,42 @@ function ToolSkillsPicker({ char, update, comp, tool }: TabProps & { tool: Retur
       </div>
       <p className="muted small">If you're proficient with the tool and in a skill that's used with the check, you have Advantage on it (PHB). Pick the skills that apply in your game; • marks skills you're proficient in.{char.toolSkills?.[tool.id] ? '' : ''}</p>
     </div>
+  )
+}
+
+/** Defenses: every damage type / condition per kind. Click to add one by hand (*), or to switch off one a feature gives. */
+function DefenseEditor({ char, update, comp, reg }: TabProps) {
+  const conditions = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
+  const byKey = new Map(comp.defenses.map((d) => [d.key, d]))
+  const toggle = (key: string) => update((c) => {
+    const add = new Set(c.defenses?.add ?? []), remove = new Set(c.defenses?.remove ?? [])
+    const d = byKey.get(key)
+    if (d && !d.manual) { if (remove.has(key)) remove.delete(key); else remove.add(key) }
+    else if (add.has(key)) add.delete(key)
+    else add.add(key)
+    return { ...c, defenses: { add: [...add], remove: [...remove] } }
+  })
+  const touched = (char.defenses?.add?.length ?? 0) + (char.defenses?.remove?.length ?? 0) > 0
+  return (
+    <section className="sd-custom">
+      {DEFENSE_KINDS.map(([kind, title]) => {
+        const types = kind === 'conditionImmune' ? conditions.map((g) => ({ id: g.id, name: g.name })) : DAMAGE_TYPES.map((t) => ({ id: t, name: t[0].toUpperCase() + t.slice(1) }))
+        return (
+          <div key={kind} className="sd-field">
+            <h4>{title}</h4>
+            <ul className="prof-pick">
+              {types.map((t) => {
+                const key = `${kind}.${t.id}`, d = byKey.get(key)
+                const cls = !d ? '' : d.suppressed ? 'suppressed' : d.manual ? 'on sheet' : 'on'
+                const tip = !d ? undefined : d.manual ? 'Added on the sheet' : `From ${d.sources.join(', ')}${d.suppressed ? ' (switched off on the sheet; click to turn back on)' : ' (click to switch off)'}`
+                return <li key={key}><button className={`chip ${cls}`} title={tip} onClick={() => toggle(key)}>{t.name}{d && (d.manual || d.suppressed) && '*'}</button></li>
+              })}
+            </ul>
+          </div>
+        )
+      })}
+      <p className="muted small">Filled: you have it. Italic *: changed on the sheet. Struck through: a feature gives it but you've switched it off.</p>
+      {touched && <button className="link small" onClick={() => update((c) => ({ ...c, defenses: undefined }))}>Undo all sheet changes</button>}
+    </section>
   )
 }

@@ -300,42 +300,72 @@
       label: Acid
       name: Armor of Resistance (Acid)
       description: "**Damage Type:** Acid."
+      effects:
+        - defense:
+            - resist.acid
     - id: armor_of_resistance_cold
       label: Cold
       name: Armor of Resistance (Cold)
       description: "**Damage Type:** Cold."
+      effects:
+        - defense:
+            - resist.cold
     - id: armor_of_resistance_fire
       label: Fire
       name: Armor of Resistance (Fire)
       description: "**Damage Type:** Fire."
+      effects:
+        - defense:
+            - resist.fire
     - id: armor_of_resistance_force
       label: Force
       name: Armor of Resistance (Force)
       description: "**Damage Type:** Force."
+      effects:
+        - defense:
+            - resist.force
     - id: armor_of_resistance_lightning
       label: Lightning
       name: Armor of Resistance (Lightning)
       description: "**Damage Type:** Lightning."
+      effects:
+        - defense:
+            - resist.lightning
     - id: armor_of_resistance_necrotic
       label: Necrotic
       name: Armor of Resistance (Necrotic)
       description: "**Damage Type:** Necrotic."
+      effects:
+        - defense:
+            - resist.necrotic
     - id: armor_of_resistance_poison
       label: Poison
       name: Armor of Resistance (Poison)
       description: "**Damage Type:** Poison."
+      effects:
+        - defense:
+            - resist.poison
     - id: armor_of_resistance_psychic
       label: Psychic
       name: Armor of Resistance (Psychic)
       description: "**Damage Type:** Psychic."
+      effects:
+        - defense:
+            - resist.psychic
     - id: armor_of_resistance_radiant
       label: Radiant
       name: Armor of Resistance (Radiant)
       description: "**Damage Type:** Radiant."
+      effects:
+        - defense:
+            - resist.radiant
     - id: armor_of_resistance_thunder
       label: Thunder
       name: Armor of Resistance (Thunder)
       description: "**Damage Type:** Thunder."
+      effects:
+        - defense:
+            - resist.thunder
 - name: Armor of Vulnerability
   id: armor_of_vulnerability
   type: magic armor
@@ -355,14 +385,23 @@
       label: Bludgeoning
       name: Armor of Vulnerability (Bludgeoning)
       description: "**Resistance:** Bludgeoning · **Vulnerability while cursed:** Piercing and Slashing."
+      effects:
+        - defense:
+            - resist.bludgeoning
     - id: armor_of_vulnerability_piercing
       label: Piercing
       name: Armor of Vulnerability (Piercing)
       description: "**Resistance:** Piercing · **Vulnerability while cursed:** Bludgeoning and Slashing."
+      effects:
+        - defense:
+            - resist.piercing
     - id: armor_of_vulnerability_slashing
       label: Slashing
       name: Armor of Vulnerability (Slashing)
       description: "**Resistance:** Slashing · **Vulnerability while cursed:** Bludgeoning and Piercing."
+      effects:
+        - defense:
+            - resist.slashing
 - name: Arrow-Catching Shield
   id: arrow_catching_shield
   type: magic armor
@@ -4310,42 +4349,72 @@
       label: Acid
       name: Ring of Resistance (Acid)
       description: "**Damage Type:** Acid · **Gemstone:** Pearl."
+      effects:
+        - defense:
+            - resist.acid
     - id: ring_of_resistance_cold
       label: Cold
       name: Ring of Resistance (Cold)
       description: "**Damage Type:** Cold · **Gemstone:** Tourmaline."
+      effects:
+        - defense:
+            - resist.cold
     - id: ring_of_resistance_fire
       label: Fire
       name: Ring of Resistance (Fire)
       description: "**Damage Type:** Fire · **Gemstone:** Garnet."
+      effects:
+        - defense:
+            - resist.fire
     - id: ring_of_resistance_force
       label: Force
       name: Ring of Resistance (Force)
       description: "**Damage Type:** Force · **Gemstone:** Sapphire."
+      effects:
+        - defense:
+            - resist.force
     - id: ring_of_resistance_lightning
       label: Lightning
       name: Ring of Resistance (Lightning)
       description: "**Damage Type:** Lightning · **Gemstone:** Citrine."
+      effects:
+        - defense:
+            - resist.lightning
     - id: ring_of_resistance_necrotic
       label: Necrotic
       name: Ring of Resistance (Necrotic)
       description: "**Damage Type:** Necrotic · **Gemstone:** Jet."
+      effects:
+        - defense:
+            - resist.necrotic
     - id: ring_of_resistance_poison
       label: Poison
       name: Ring of Resistance (Poison)
       description: "**Damage Type:** Poison · **Gemstone:** Amethyst."
+      effects:
+        - defense:
+            - resist.poison
     - id: ring_of_resistance_psychic
       label: Psychic
       name: Ring of Resistance (Psychic)
       description: "**Damage Type:** Psychic · **Gemstone:** Jade."
+      effects:
+        - defense:
+            - resist.psychic
     - id: ring_of_resistance_radiant
       label: Radiant
       name: Ring of Resistance (Radiant)
       description: "**Damage Type:** Radiant · **Gemstone:** Topaz."
+      effects:
+        - defense:
+            - resist.radiant
     - id: ring_of_resistance_thunder
       label: Thunder
       name: Ring of Resistance (Thunder)
       description: "**Damage Type:** Thunder · **Gemstone:** Spinel."
+      effects:
+        - defense:
+            - resist.thunder
 - name: Ring of Shooting Stars
   id: ring_of_shooting_stars
   type: ring

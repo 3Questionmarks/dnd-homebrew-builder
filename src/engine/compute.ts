@@ -44,6 +44,8 @@ export interface Computed {
   half: Set<string>
   /** Where a proficiency comes from (feature names, "Added on the sheet"). */
   profSources: (key: string) => string[]
+  /** Resistances, immunities, vulnerabilities, condition immunities (key like resist.fire) with sources; suppressed = switched off on the sheet. */
+  defenses: { key: string; sources: string[]; manual: boolean; suppressed: boolean }[]
   profLevel: (key: string) => ProfLevel
   /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
@@ -81,6 +83,8 @@ export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name
 
 /** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
 export const SPEED_KINDS = ['climb', 'swim', 'fly', 'burrow']
+export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
+export const DEFENSE_KINDS: [string, string][] = [['resist', 'Resistances'], ['immune', 'Immunities'], ['vulnerable', 'Vulnerabilities'], ['conditionImmune', 'Condition immunities']]
 /** Special senses; each is a stat `sense.<kind>` in feet (0 = none). */
 export const SENSE_KINDS = ['darkvision', 'blindsight', 'tremorsense', 'truesight']
 export const SENSE_NAMES: Record<string, string> = { darkvision: 'Darkvision', blindsight: 'Blindsight', tremorsense: 'Tremorsense', truesight: 'Truesight' }
@@ -513,6 +517,17 @@ export function compute(char: Character, reg: Registry): Computed {
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
     profSources: (k) => profs().src.get(k) ?? [],
+    defenses: (() => {
+      const map = new Map<string, string[]>()
+      for (const { effect, source } of effects) {
+        if (!effect.defense || !active(effect, source)) continue
+        for (const d of effect.defense) map.set(d, [...(map.get(d) ?? []), source])
+      }
+      const removed = new Set(char.defenses?.remove ?? [])
+      const list = [...map.entries()].map(([key, sources]) => ({ key, sources, manual: false, suppressed: removed.has(key) }))
+      for (const k of char.defenses?.add ?? []) if (!map.has(k)) list.push({ key: k, sources: [], manual: true, suppressed: false })
+      return list
+    })(),
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),

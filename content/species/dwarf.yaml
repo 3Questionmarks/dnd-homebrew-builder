@@ -24,7 +24,7 @@ features:
     page: 309
   - name: Dwarven Resilience
     description: "[r]Resistance[/r] to poison damage; [r]advantage[/r] on saves against being poisoned."
-    effects: [{ note: "Resistant to poison; advantage on saves vs. Poisoned" }]
+    effects: [{ defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }]
     page: 309
   - name: Dwarven Toughness
     description: Your hit point maximum increases by 1 per level.

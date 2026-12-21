@@ -195,6 +195,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum')}
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
+            <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
             <Conditions {...props} />
           </div>
 
@@ -309,6 +310,32 @@ function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetail
               </span>}</div>
       </div>
       <span className="s2-label s2-hp-label">Hit points</span>
+    </div>
+  )
+}
+
+/** Resistances, immunities, vulnerabilities and condition immunities; sheet-added ones in italics with *. */
+function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
+  const list = comp.defenses.filter((d) => !d.suppressed)
+  const label = (key: string) => {
+    const [kind, type] = key.split('.')
+    const name = kind === 'conditionImmune' ? (reg.glossary[type]?.name ?? type) : type[0].toUpperCase() + type.slice(1)
+    return { kind, name }
+  }
+  const ICON: Record<string, string> = { resist: '½', immune: '∅', vulnerable: '×2', conditionImmune: '∅' }
+  return (
+    <div className="s2-box s2-defenses" role="button" tabIndex={0} onClick={onEdit}>
+      <span className="s2-label">Defenses ✎</span>
+      <div className="s2-def-list">
+        {list.length === 0 && <span className="muted small">None</span>}
+        {list.map((d) => {
+          const { kind, name } = label(d.key)
+          const what = { resist: 'Resistance', immune: 'Immunity', vulnerable: 'Vulnerability', conditionImmune: 'Condition immunity' }[kind]
+          return <span key={d.key} className={`def-chip def-${kind} ${d.manual ? 'sheet' : ''}`} title={`${what} to ${name}${d.manual ? ' · added on the sheet' : ` · from ${d.sources.join(', ')}`}`}>
+            <b>{ICON[kind]}</b> {name}{d.manual && '*'}
+          </span>
+        })}
+      </div>
     </div>
   )
 }

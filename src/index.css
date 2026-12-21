@@ -862,3 +862,13 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .prof-pick .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .prof-pick .chip.on:disabled { opacity: .55; cursor: default; }
 .prof-pick .chip.sheet { font-style: italic; }
+.s2-defenses { cursor: pointer; align-items: flex-start; }
+.s2-def-list { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; }
+.def-chip { font-size: .75rem; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .45rem; }
+.def-chip b { font-size: .65rem; margin-right: .1rem; }
+.def-resist { border-color: #4a90e2; } .def-resist b { color: #4a90e2; }
+.def-immune, .def-conditionImmune { border-color: #4cb86a; } .def-immune b, .def-conditionImmune b { color: #4cb86a; }
+.def-vulnerable { border-color: var(--bad); } .def-vulnerable b { color: var(--bad); }
+.def-chip.sheet { font-style: italic; }
+.prof-pick .chip.suppressed { text-decoration: line-through; opacity: .6; font-style: italic; }
+.s2-combat { grid-template-columns: 96px 96px 1fr 1fr; }

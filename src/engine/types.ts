@@ -29,6 +29,8 @@ export interface Effect {
   attack?: AttackDef
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
   note?: string
+  /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
+  defense?: string[]
 }
 
 export interface AttackDef {
@@ -427,6 +429,8 @@ export interface Character {
   skillAbility?: Record<string, string>
   /** Sheet: proficiency level override for skill.x / save.x. */
   profOverride?: Record<string, ProfLevel>
+  /** Sheet: defenses added by hand, and feature-given ones switched off. Keys like resist.fire. */
+  defenses?: { add?: string[]; remove?: string[] }
   /** Sheet: ability a tool uses (override). */
   toolAbility?: Record<string, string>
   /** Sheet: skills that go with a tool's checks (proficient in both = Advantage). */
