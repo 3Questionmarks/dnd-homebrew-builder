@@ -70,7 +70,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
   // the formula box grows to fit the whole formula
   const grow = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => { const el = grow.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }, [expr, open])
-  const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label.trim() || describeExpr(expr)); setLabel('') }
+  const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label.trim() || describeExpr(expr)) }
   // Advantage / Disadvantage arm the next die button you press
   const [arm, setArm] = useState<Mode | null>(null)
   const pressDie = (d: string) => {
@@ -107,7 +107,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
           {['4', '6', '8', '10', '12', '20', '%'].map((d) => <button key={d} type="button" className={arm ? `armed ${arm === 'advantage' ? 'adv' : 'dis'}` : ''} onClick={() => pressDie(d)}>d{d === '%' ? '100' : d}</button>)}
           <button type="button" onClick={() => edit(bumpMod(expr, -1))}>−1</button>
           <button type="button" onClick={() => edit(bumpMod(expr, 1))}>+1</button>
-          <button type="button" onClick={() => setExpr('')}>Clear</button>
+          <button type="button" onClick={() => { setExpr(''); setLabel('') }}>Clear</button>
         </div>
         <div className="quick">
           <button type="button" className={arm === 'advantage' ? 'on adv' : ''} onClick={() => setArm(arm === 'advantage' ? null : 'advantage')}>Advantage</button>
