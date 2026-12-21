@@ -43,7 +43,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
   const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
-    <button className={cls} title={`Roll ${label}`} onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
+    <button className={cls} onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
   const rest = (kind: 'short' | 'long') => update((c) => {
     const used = { ...c.resourcesUsed }
@@ -64,7 +64,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   /** tool rolls: Advantage when proficient in the tool and a skill that goes with it (cancels with Disadvantage) */
   const toolAdv = (t: { advantage: boolean; advSkills: string[] }) => t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : []
   const toolRoll = (t: { id: string; ability?: string; bonus: number; name: string; advantage: boolean; advSkills: string[]; setOverride: boolean }) =>
-    <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} title={`Roll ${t.name} check${t.advantage ? ' with Advantage' : ''}`} onClick={(e) => {
+    <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} onClick={(e) => {
       e.stopPropagation()
       test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
@@ -123,7 +123,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
         <SpeedBox {...props} onClick={open({ kind: 'stat', id: 'speed' })} />
         <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
-          onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))} title="Heroic Inspiration">
+          onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))}>
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
           <span className="s2-label">Heroic Inspiration</span>
         </button>
@@ -164,7 +164,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 </div>
               )}
             </div>
-            <h3 className="s2-foot"><button className="s2-foot-btn" title="Edit senses: darkvision, blindsight, tremorsense, truesight" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
+            <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
           </section>
 
           <section className="card s2-profs">
@@ -173,7 +173,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               if (head === 'other' && list.length === 0) return null
               return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.from.length === 1 && x.from[0] === 'Added on the sheet' ? 'sheet' : ''}`} title={x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{x.from.length === 1 && x.from[0] === 'Added on the sheet' && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
             })}
-            <h3 className="s2-foot"><button className="s2-foot-btn" title="Add or remove proficiencies and training" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
+            <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
           </section>
         </div>
 
@@ -208,7 +208,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               ))}
             </tbody>
           </table>
-          <h3 className="s2-foot"><button className="s2-foot-btn" title="Add skills, tools or custom ones" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button><RollTags comp={comp} keys={K.check('')} /></h3>
+          <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button><RollTags comp={comp} keys={K.check('')} /></h3>
         </section>
 
         <div className="s2-col s2-main">

@@ -245,14 +245,14 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
             {list.map((s, i) => (
               <tr key={i} className={`mod-row ${i === act ? 'temp-active' : ''}`} style={{ '--src': sourceColor(list, i) } as React.CSSProperties}>
                 <td className="temp-src">
-                  <input type="color" className="temp-color" title="Colour for this source" value={sourceColor(list, i)} onChange={(e) => edit(i, { color: e.target.value })} />
+                  <input type="color" className="temp-color" value={sourceColor(list, i)} onChange={(e) => edit(i, { color: e.target.value })} />
                   <input className="mod-note" value={s.name} onChange={(e) => edit(i, { name: e.target.value })} />
                 </td>
                 <td className="num">
                   <input type="number" value={s.amount} min={0} onChange={(e) => edit(i, { amount: Math.max(0, +e.target.value) })} />
                   {mode === 'stacking' && <input type="number" className="temp-max" placeholder="max" title="Self-stacking maximum for this source (blank = doesn't stack with itself)"
                     value={s.max ?? ''} onChange={(e) => edit(i, { max: e.target.value === '' ? null : +e.target.value })} />}
-                  <button className="link danger" title="Remove" onClick={() => remove(i)}>✕</button>
+                  <button className="link danger" onClick={() => remove(i)}>✕</button>
                 </td>
               </tr>
             ))}
