@@ -165,9 +165,9 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
             <tbody>
               {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && detail.id === 'speed' ? (i === 0 ? comp.units.distance(n) : `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`) : detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp') && i === 0 ? n : signed(n)}</td></tr>)}
               {adjKey && <>
-                <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
+                <ModRows step={adjKey === 'speed' ? 5 : 1} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
                 <tr><td>Set value</td><td className="num">
-                  <input type="number" placeholder="—" value={adj.override?.[adjKey] ?? ''}
+                  <input type="number" step={adjKey === 'speed' ? 5 : 1} placeholder="—" value={adj.override?.[adjKey] ?? ''}
                     onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : +e.target.value } }))} />
                 </td></tr>
               </>}
@@ -271,13 +271,13 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
         <tbody>
           <tr><td>Base{match && <small className="muted"> · equal to walking speed</small>}</td><td className="num">{d(base)}</td></tr>
           {parts.map((c, i) => <tr key={i}><td>{c.source}</td><td className="num">{sd(c.amount)}</td></tr>)}
-          <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
+          <ModRows step={5} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
           <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
             <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}
               onClick={() => setAdj((a) => ({ ...a, matchWalk: { ...(a.matchWalk ?? {}), [key]: !match } }))}><span /></button>
           </td></tr>
           <tr><td>Set value</td><td className="num">
-            <input type="number" placeholder="—" value={adj.override?.[key] ?? ''}
+            <input type="number" step={5} placeholder="—" value={adj.override?.[key] ?? ''}
               onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
           </td></tr>
           <tr className="sd-total"><td>Total</td><td className="num">{v ? d(v) : '—'}</td></tr>

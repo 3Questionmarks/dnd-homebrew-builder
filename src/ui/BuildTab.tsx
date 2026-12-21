@@ -720,19 +720,19 @@ function BonusRows({ list }: { list: Contribution[] }) {
 }
 
 /** Editable list of extra modifiers, each with an optional source note. */
-export function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string }) {
+export function ModRows({ mods, onChange, label, step = 1 }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string; /** new modifiers start at, and the arrows move by, this */ step?: number }) {
   return <>
     {mods.length > 0 && <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
     {mods.map((m, i) => (
       <tr key={i} className="mod-row">
         <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
         <td className="num">
-          <input type="number" value={m.amount} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, amount: +e.target.value } : x)))} />
+          <input type="number" step={step} value={m.amount} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, amount: +e.target.value } : x)))} />
           <button className="link danger" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button>
         </td>
       </tr>
     ))}
-    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: 1, note: '' }])}>+ Add {label.toLowerCase().replace(/s$/, '')}</button></td></tr>
+    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: step, note: '' }])}>+ Add {label.toLowerCase().replace(/s$/, '')}</button></td></tr>
   </>
 }
 
