@@ -18,6 +18,7 @@ export type Detail =
   | { kind: 'ability' | 'save' | 'skill' | 'passive' | 'tool' | 'sense'; id: string }
   | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'defenses'; id: 'all' }
+  | { kind: 'conditions'; id: 'all' }
   | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
@@ -131,6 +132,9 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     title = detail.id === 'all' ? 'Senses' : SENSE_NAMES[detail.id]
     body = <Senses {...props} only={detail.id === 'all' ? undefined : detail.id} />
     rules.push(...(detail.id === 'all' ? SENSE_KINDS.map((k) => SENSE_NAMES[k]) : [SENSE_NAMES[detail.id]]))
+  } else if (detail.kind === 'conditions') {
+    title = 'Conditions & effects'
+    body = <ConditionEditor {...props} />
   } else if (detail.kind === 'defenses') {
     title = 'Defenses'
     body = <DefenseEditor {...props} />
@@ -143,7 +147,8 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     adjKey = id
     const parts = contrib(id)
     if (id === 'initiative') {
-      title = 'Initiative'; rows = [['Dexterity modifier', stat('dex')], ...parts]; finish(comp.baseStat('initiative'))
+      title = 'Initiative'; rows = [['Dexterity modifier', stat('dex')], ...profRows('initiative'), ...parts]; finish(comp.baseStat('initiative'))
+      body = <ProfLevelPicker {...props} k="initiative" />
       rollMod = total; rollLabel = 'Initiative'; rules.push('Initiative')
     } else if (id === 'ac') {
       title = 'Armor Class'
@@ -613,6 +618,62 @@ function DefenseEditor({ char, update, comp, reg }: TabProps) {
       })}
       <p className="muted small">Filled: you have it. Italic *: changed on the sheet. Struck through: a feature gives it but you've switched it off.</p>
       {touched && <button className="link small" onClick={() => update((c) => ({ ...c, defenses: undefined }))}>Undo all sheet changes</button>}
+    </section>
+  )
+}
+
+/** Conditions (with what each brings along) and effects. Auto ones (0 HP, Bloodied) show why; click to toggle. */
+function ConditionEditor({ char, update, comp, reg }: TabProps) {
+  const conds = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
+  const active = new Map(comp.conditions.map((c) => [c.id, c]))
+  const toggleCond = (id: string) => update((c) => {
+    if (id === 'exhaustion') return { ...c, exhaustion: (c.exhaustion ?? 0) > 0 ? 0 : 1, conditions: (c.conditions ?? []).filter((x) => x !== id) }
+    const on = c.conditions ?? []
+    return { ...c, conditions: on.includes(id) ? on.filter((x) => x !== id) : [...on, id] }
+  })
+  const ex = char.exhaustion ?? 0
+  const setEx = (n: number) => update((c) => ({ ...c, exhaustion: Math.max(0, Math.min(6, n)) }))
+  const defs = reg.rules.effects ?? []
+  const toggleEffect = (id: string) => update((c) => {
+    const on = c.activeEffects ?? [], off = c.effectsOff ?? []
+    const d = defs.find((x) => x.id === id)
+    if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
+    if (d?.auto && comp.activeEffects.includes(id)) return { ...c, effectsOff: [...off, id] }
+    if (off.includes(id)) return { ...c, effectsOff: off.filter((x) => x !== id) }
+    return { ...c, activeEffects: [...on, id] }
+  })
+  return (
+    <section className="sd-custom">
+      <div className="sd-field">
+        <h4>Conditions</h4>
+        <ul className="prof-pick">
+          {conds.map((g) => {
+            const a = active.get(g.id)
+            const brought = a && !a.manual
+            return <li key={g.id}><button className={`chip ${a ? 'on' : ''} ${brought ? 'brought' : ''}`}
+              title={[brought ? `From ${a!.from.join(', ')}` : undefined, g.description].filter(Boolean).join('\n\n')}
+              disabled={brought} onClick={() => toggleCond(g.id)}>{g.name}{g.id === 'exhaustion' && ex > 0 ? ` ${ex}` : ''}{brought && ` · ${a!.from.join(', ')}`}</button></li>
+          })}
+        </ul>
+        <div className="ex-row">
+          <span>Exhaustion level</span>
+          <button onClick={() => setEx(ex - 1)} disabled={ex <= 0}>−</button><b>{ex}</b><button onClick={() => setEx(ex + 1)} disabled={ex >= 6}>+</button>
+          {ex > 0 && <span className="muted small">D20 Tests −{2 * ex}, Speed −{comp.units.distance(5 * ex)}{ex >= 6 ? ' · level 6: you die' : ''}</span>}
+        </div>
+        <p className="muted small">Conditions another one brings (Unconscious → Incapacitated and Prone) switch on and off with it. Unconscious comes on by itself at 0 Hit Points.</p>
+      </div>
+      <div className="sd-field">
+        <h4>Effects</h4>
+        <ul className="prof-pick">
+          {defs.map((d) => {
+            const on = comp.activeEffects.includes(d.id), auto = d.auto && on && !(char.activeEffects ?? []).includes(d.id)
+            const off = (char.effectsOff ?? []).includes(d.id)
+            return <li key={d.id}><button className={`chip eff ${on ? 'on' : ''} ${off ? 'suppressed' : ''}`} title={[auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined, d.description].filter(Boolean).join('\n\n')}
+              onClick={() => toggleEffect(d.id)}>{d.name}{auto && ' · auto'}{off && '*'}</button></li>
+          })}
+        </ul>
+        <p className="muted small">Effects aren't rules conditions, but some change your numbers (Hasted: +2 AC and double Speed) or switch on features (Raging). Add your own in <code>rules.yaml</code> under <code>effects</code>.</p>
+      </div>
     </section>
   )
 }

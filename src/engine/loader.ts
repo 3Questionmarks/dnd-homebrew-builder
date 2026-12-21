@@ -216,6 +216,12 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features
   if (from.xpTable) into.xpTable = from.xpTable
+  if (from.conditionRules) into.conditionRules = { ...into.conditionRules, ...from.conditionRules }
+  if (from.effects) {
+    const byId = new Map((into.effects ?? []).map((e) => [e.id, e]))
+    for (const e of from.effects) byId.set(e.id, e)
+    into.effects = [...byId.values()]
+  }
   if (from.books) into.books = [...(into.books ?? []).filter((b) => !from.books!.some((x) => x.name === b.name)), ...from.books]
   if (from.options) {
     const byId = new Map((into.options ?? []).map((o) => [o.id, o]))

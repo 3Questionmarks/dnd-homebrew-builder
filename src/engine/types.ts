@@ -297,6 +297,17 @@ export interface SkillDef { id: string; name: string; ability: string; /** More 
 export interface LanguageDef { id?: string; name: string; category?: string; description?: string; origin?: string }
 
 /** A character-level setting declared in rules.yaml. Read it in formulas as option.<id>. */
+export interface EffectDef {
+  id: string
+  name: string
+  description?: string
+  /** formula; when true the effect is on without being added (e.g. Bloodied: "hp.current * 2 <= hp") */
+  auto?: string
+  effects?: Effect[]
+  /** glossary/rule text to show */
+  see?: string
+}
+
 export interface RuleOption {
   id: string
   name: string
@@ -353,6 +364,10 @@ export interface RulesDef {
   /** XP needed to reach each level, starting with level 1 (0). */
   xpTable?: number[]
   options?: RuleOption[]
+  /** Condition mechanics by glossary id: conditions they bring with them, and effects while active. */
+  conditionRules?: Record<string, { implies?: string[]; levels?: number; effects?: Effect[] }>
+  /** Effects that aren't conditions (Bloodied, Hasted, Raging…). `auto` turns one on by itself when its formula is true. */
+  effects?: EffectDef[]
   abilities: AbilityDef[]
   skills: SkillDef[]
   languages?: LanguageDef[]
@@ -441,6 +456,13 @@ export interface Character {
   customProfs?: { key: string; name: string; ability?: string }[]
   /** Sheet state: conditions currently on the character, and Heroic Inspiration. */
   conditions?: string[]
+  /** Exhaustion level (0–6). */
+  exhaustion?: number
+  /** Active effects (ids from rules.yaml effects), and auto effects switched off by hand. */
+  activeEffects?: string[]
+  effectsOff?: string[]
+  /** Death saving throws while at 0 HP. */
+  deathSaves?: { success: number; fail: number }
   inspiration?: boolean
   /** Sheet "other modifiers" and set values for any stat (save.dex, skill.stealth, passive.perception, tool.x, initiative, ac, speed, prof, hp). */
   statAdjust?: { others?: Record<string, { amount: number; note: string }[]>; override?: Record<string, number | null>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }

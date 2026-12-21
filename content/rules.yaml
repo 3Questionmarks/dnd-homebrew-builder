@@ -88,6 +88,31 @@ options:
     default: false
     showIf: { tempHp: sources }
 
+
+# What conditions do mechanically. implies: conditions that come with it (and go when it ends).
+conditionRules:
+  unconscious: { implies: [incapacitated, prone], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  paralyzed: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  petrified: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  stunned: { implies: [incapacitated] }
+  grappled: { effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  restrained: { effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  exhaustion: { levels: 6, effects: [{ add: { speed: "-5 * exhaustion" }, note: "D20 Tests: −{2 * exhaustion} (Exhaustion)" }] }
+
+# Effects: like conditions, but not the rules' named conditions. auto: on by itself while the formula is true.
+effects:
+  - { id: bloodied, name: Bloodied, auto: "hp.current * 2 <= hp", description: "A creature is Bloodied while it has half its Hit Points or fewer remaining. (PHB p. 621)" }
+  - { id: raging, name: Raging, description: "Barbarian Rage: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to Strength-based damage, and Advantage on Strength checks and saves. Features that work while raging switch on with it." }
+  - id: hasted
+    name: Hasted
+    description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
+    effects: [{ add: { ac: 2, speed: "speed.base" }, note: "Hasted: Advantage on Dexterity saves; extra action (one weapon attack, Dash, Disengage, Hide or Utilize)" }]
+  - { id: concentrating, name: Concentrating, description: "You're concentrating on a spell or effect. Taking damage forces a Constitution save (DC 10 or half the damage, whichever is higher, up to 30) to keep it.", see: Concentration }
+  - { id: dodging, name: Dodging, description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0)." }
+  - { id: blessed, name: Blessed, description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ note: "Blessed: +1d4 to attack rolls and saving throws" }] }
+  - { id: inspired, name: Bardic Inspiration, description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour." }
+  - { id: stable, name: Stable, description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
+
 abilities:
   # color: default colour for the ability (each character can change it in Settings)
   - { id: str, name: Strength, abbr: STR, color: "#e0524c", measures: "Physical might", see: ["Weapon Attacks", "Unarmed Strike", "Carrying Capacity", "Long Jump", "High Jump"] }

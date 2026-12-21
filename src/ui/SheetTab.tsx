@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critRoll, critRuleOf, d20, signed } from '../engine/dice'
+import { critRoll, critRuleOf, d20, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { itemOf } from '../engine/compute'
@@ -114,7 +114,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
           <span className="s2-label">Heroic Inspiration</span>
         </button>
-        <HitPoints {...props} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
+        <HitPoints {...props} roller={roller} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
       </section>
 
       <div className="s2-cols">
@@ -193,10 +193,11 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <div className="s2-combat">
             <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
               <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum')}
+              {comp.profLevel('initiative') !== 'none' && <span className="s2-init-prof">{profDot('initiative')}</span>}
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
             <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
-            <Conditions {...props} />
+            <Conditions {...props} onEdit={open({ kind: 'conditions', id: 'all' })} />
           </div>
 
           <section className="card s2-tabs">
@@ -241,7 +242,62 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
   )
 }
 
-function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {
+/** At 0 HP the HP box becomes death saves: three successes (Stable) or three failures (dead); healing brings you back. */
+function DeathSaves({ char, update, comp, roller }: TabProps & { roller: Roller }) {
+  const ds = char.deathSaves ?? { success: 0, fail: 0 }
+  const [amount, setAmount] = useState('')
+  const maxHp = comp.stat('hp')
+  const set = (d: { success: number; fail: number }) => update((c) => ({ ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }))
+  const heal = () => {
+    const n = parseInt(amount, 10) || 0; if (!n) return
+    update((c) => ({ ...c, hp: { ...c.hp, current: Math.min(maxHp, n) }, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }))
+    setAmount('')
+  }
+  const rollSave = () => {
+    const r = rollDice('1d20', 'Death saving throw')
+    const d = r.total
+    if (d === 20) {
+      update((c) => ({ ...c, hp: { ...c.hp, current: 1 }, deathSaves: undefined }))
+      roller.push({ ...r, label: 'Death saving throw — 20: you regain 1 HP' })
+      return
+    }
+    const next = d === 1 ? { ...ds, fail: ds.fail + 2 } : d >= 10 ? { ...ds, success: ds.success + 1 } : { ...ds, fail: ds.fail + 1 }
+    set(next)
+    roller.push({ ...r, label: `Death saving throw — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
+  }
+  const dead = ds.fail >= 3, stable = !dead && ds.success >= 3
+  const pips = (kind: 'success' | 'fail') => [0, 1, 2].map((i) => (
+    <button key={i} className={`ds-pip ${kind} ${ds[kind] > i ? 'on' : ''}`} aria-label={`${kind} ${i + 1}`}
+      onClick={(e) => { e.stopPropagation(); set({ ...ds, [kind]: ds[kind] > i ? i : i + 1 }) }} />
+  ))
+  return (
+    <div className="s2-box s2-hp s2-death">
+      <div className="s2-hp-ctl">
+        <button className="good" onClick={heal} title="Regain hit points: you're back up and the saves reset">Heal</button>
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount" onKeyDown={(e) => e.key === 'Enter' && heal()} />
+        <button className="danger" onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a failure (a critical hit is two)">Hit</button>
+      </div>
+      <div className="ds-body">
+        {dead ? <div className="ds-state dead">Dead</div> : stable ? <div className="ds-state stable">Stable</div> : (
+          <div className="ds-rows">
+            <div><span className="s2-label">Successes</span>{pips('success')}</div>
+            <div><span className="s2-label">Failures</span>{pips('fail')}</div>
+          </div>
+        )}
+        {!dead && !stable && <button className="ds-roll" onClick={rollSave}>Roll save</button>}
+        {(dead || stable) && <button className="link small" onClick={() => set({ success: 0, fail: 0 })}>Reset</button>}
+      </div>
+      <span className="s2-label s2-hp-label">Death saves · 0 HP</span>
+    </div>
+  )
+}
+
+function HitPoints(props: TabProps & { onDetails: (amount?: number) => void; roller: Roller }) {
+  if ((props.char.hp.current ?? 1) === 0) return <DeathSaves {...props} />
+  return <HitPointsBox {...props} />
+}
+
+function HitPointsBox({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {
   const mode = tempModeOf(settingsOf(char, reg).options)
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
@@ -252,7 +308,7 @@ function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetail
   const damage = () => {
     const d = n(); if (!d) return
     const r = damageTemp(char.hp, mode, d)
-    update((c) => ({ ...c, hp: { ...r.hp, current: Math.max(0, cur - r.left) } })); setAmount('')
+    update((c) => ({ ...c, hp: { ...r.hp, current: Math.max(0, cur - r.left) }, deathSaves: cur - r.left <= 0 ? { success: 0, fail: 0 } : c.deathSaves })); setAmount('')
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   // standard: keep the higher; source modes: open the panel to say where it comes from
@@ -319,7 +375,7 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   const list = comp.defenses.filter((d) => !d.suppressed)
   const label = (key: string) => {
     const [kind, type] = key.split('.')
-    const name = kind === 'conditionImmune' ? (reg.glossary[type]?.name ?? type) : type[0].toUpperCase() + type.slice(1)
+    const name = kind === 'conditionImmune' ? (reg.glossary[`condition:${type}`]?.name ?? type) : type[0].toUpperCase() + type.slice(1)
     return { kind, name }
   }
   const ICON: Record<string, string> = { resist: '½', immune: '∅', vulnerable: '×2', conditionImmune: '∅' }
@@ -340,22 +396,19 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   )
 }
 
-function Conditions({ char, update, reg }: TabProps) {
-  const all = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
-  const on = char.conditions ?? []
-  const set = (list: string[]) => update((c) => ({ ...c, conditions: list }))
+function Conditions({ comp, reg, char, onEdit }: TabProps & { onEdit: () => void }) {
+  const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id))
   return (
-    <div className="s2-box s2-conditions">
-      <span className="s2-label">Conditions</span>
-      <div className="s2-cond-list">
-        {on.map((id) => {
-          const g = reg.glossary[id]
-          return <span key={id} className="chip on" title={g?.description}>{g?.name ?? id} <button className="linkish" aria-label="Remove" onClick={() => set(on.filter((x) => x !== id))}>✕</button></span>
+    <div className="s2-box s2-conditions" role="button" tabIndex={0} onClick={onEdit}>
+      <span className="s2-label">Conditions ✎</span>
+      <div className="s2-def-list">
+        {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
+        {comp.conditions.map((c) => {
+          const g = reg.glossary[`condition:${c.id}`]
+          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} title={[c.manual ? undefined : `From ${c.from.join(', ')}`, g?.description].filter(Boolean).join('\n\n')}>
+            {g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</span>
         })}
-        <select value="" onChange={(e) => e.target.value && set([...on, e.target.value])} aria-label="Add condition">
-          <option value="">{on.length ? '+ Add' : 'Add active conditions'}</option>
-          {all.filter((g) => !on.includes(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        {effs.map((d) => <span key={d.id} className="def-chip eff-chip" title={d.description}>{d.name}</span>)}
       </div>
     </div>
   )

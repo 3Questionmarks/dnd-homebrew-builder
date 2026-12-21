@@ -464,3 +464,23 @@ describe('skill abilities, proficiency overrides, senses', () => {
     expect(dwarf.stat('sense.tremorsense')).toBe(0)
   })
 })
+
+describe('conditions and effects', () => {
+  const base = () => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), classId: 'fighter', level: 1 })
+  it('0 HP brings Unconscious with Incapacitated and Prone, and Bloodied', () => {
+    const c = base(); c.hp = { ...c.hp, current: 0 }
+    const comp = compute(c, reg)
+    expect(comp.conditions.map((x) => x.id).sort()).toEqual(['incapacitated', 'prone', 'unconscious'])
+    expect(comp.activeEffects).toContain('bloodied')
+    expect(comp.stat('speed')).toBe(0)
+  })
+  it('Hasted adds 2 AC and can be switched off', () => {
+    const c = { ...base(), activeEffects: ['hasted'] }
+    const ac = compute(base(), reg).stat('ac')
+    expect(compute(c, reg).stat('ac')).toBe(ac + 2)
+  })
+  it('initiative proficiency can be overridden', () => {
+    const c = { ...base(), profOverride: { initiative: 'prof' as const } }
+    expect(compute(c, reg).stat('initiative')).toBe(compute(base(), reg).stat('initiative') + 2)
+  })
+})

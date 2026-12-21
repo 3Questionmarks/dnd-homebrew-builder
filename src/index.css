@@ -872,3 +872,21 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .def-chip.sheet { font-style: italic; }
 .prof-pick .chip.suppressed { text-decoration: line-through; opacity: .6; font-style: italic; }
 .s2-combat { grid-template-columns: 96px 96px 1fr 1fr; }
+.s2-death .ds-body { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.ds-rows > div { display: flex; align-items: center; gap: .3rem; }
+.ds-rows .s2-label { width: 4.6rem; text-align: right; }
+.ds-pip { width: 14px; height: 14px; border-radius: 50%; padding: 0; border: 2px solid var(--muted); background: none; }
+.ds-pip.success.on { background: #4cb86a; border-color: #4cb86a; }
+.ds-pip.fail.on { background: var(--bad); border-color: var(--bad); }
+.ds-roll { padding: .1rem .6rem; font-size: .75rem; }
+.ds-state { font-weight: 700; font-size: 1.2rem; }
+.ds-state.dead { color: var(--bad); } .ds-state.stable { color: #4cb86a; }
+.s2-death { border-color: var(--bad); }
+.cond-chip { border-color: var(--accent2); }
+.cond-chip.brought { font-style: italic; opacity: .85; border-style: dashed; }
+.eff-chip { border-color: #b07be6; }
+.prof-pick .chip.brought { border-style: dashed; opacity: .8; }
+.prof-pick .chip.eff.on { background: #8a5cc4; border-color: #8a5cc4; }
+.ex-row { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
+.ex-row button { padding: 0 .5rem; }
+.s2-init-prof { position: absolute; top: .35rem; right: .4rem; }

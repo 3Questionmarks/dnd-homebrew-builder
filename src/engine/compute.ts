@@ -44,6 +44,10 @@ export interface Computed {
   half: Set<string>
   /** Where a proficiency comes from (feature names, "Added on the sheet"). */
   profSources: (key: string) => string[]
+  /** Active conditions: manual (added by hand) and/or brought by others or 0 HP (from). */
+  conditions: { id: string; manual: boolean; from: string[] }[]
+  /** Active effect ids, manual and automatic. */
+  activeEffects: string[]
   /** Resistances, immunities, vulnerabilities, condition immunities (key like resist.fire) with sources; suppressed = switched off on the sheet. */
   defenses: { key: string; sources: string[]; manual: boolean; suppressed: boolean }[]
   profLevel: (key: string) => ProfLevel
@@ -242,6 +246,29 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const e of it.effects ?? []) effects.push({ effect: e, source: it.name })
   }
 
+  // ---------- conditions & effects ----------
+  // manual conditions (+ Unconscious at 0 HP), then everything they bring with them; each remembers why it's on
+  const condRules = reg.rules.conditionRules ?? {}
+  const condWhy = new Map<string, string[]>()
+  const addCond = (id: string, why: string) => {
+    const had = condWhy.has(id)
+    condWhy.set(id, [...(condWhy.get(id) ?? []), why])
+    if (!had) for (const imp of condRules[id]?.implies ?? []) addCond(imp, reg.glossary[`condition:${id}`]?.name ?? id)
+  }
+  for (const id of char.conditions ?? []) addCond(id, 'manual')
+  if ((char.exhaustion ?? 0) > 0 && !condWhy.has('exhaustion')) addCond('exhaustion', 'manual')
+  if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
+  for (const [id, why] of condWhy) {
+    const name = reg.glossary[`condition:${id}`]?.name ?? id
+    for (const e of condRules[id]?.effects ?? []) effects.push({ effect: e, source: `Condition: ${name}` })
+    void why
+  }
+  const effectDefs = reg.rules.effects ?? []
+  for (const id of char.activeEffects ?? []) {
+    const d = effectDefs.find((x) => x.id === id)
+    for (const e of d?.effects ?? []) effects.push({ effect: e, source: `Effect: ${d!.name}` })
+  }
+
   // ---------- 2. lazy, memoised stat resolver ----------
   const memo = new Map<string, number>()
   const inProgress = new Set<string>()
@@ -335,6 +362,10 @@ export function compute(char: Character, reg: Registry): Computed {
 
   const raw = (name: string): number | undefined => {
     if (name === 'level') return char.level
+    if (name === 'exhaustion') return char.exhaustion ?? 0
+    if (name === 'hp.current') return char.hp.current ?? vars('hp')
+    if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0
+    if (name.startsWith('effect.')) return activeEffectIds().includes(name.slice(7)) ? 1 : 0
     if (name === 'hitDie') return cls?.hitDie ?? 0
     if (name === 'prof') return finalize('prof', rule('proficiencyBonus'))
     if (name === 'armored') return equippedArmor ? 1 : 0
@@ -408,7 +439,11 @@ export function compute(char: Character, reg: Registry): Computed {
       const adjust = settings.hpBonus + settings.hpAdjust.reduce((a, x) => a + (x.amount || 0), 0)
       return finalize('hp', base + adjust)
     }
-    if (name === 'initiative') return finalize('initiative', rule('initiative'))
+    if (name === 'initiative') {
+      const lv = char.profOverride?.initiative ?? (profs().x.has('initiative') ? 'expertise' : profs().p.has('initiative') ? 'prof' : 'none')
+      const p = vars('prof') ?? 0
+      return finalize('initiative', rule('initiative') + (lv === 'expertise' ? 2 * p : lv === 'prof' ? p : lv === 'half' ? Math.floor(p / 2) : 0))
+    }
     if (name === 'speed') return finalize('speed', rule('speed'))
     if (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6))) {
       if (char.statAdjust?.matchWalk?.[name]) return finalize(name, vars('speed') ?? 0)
@@ -438,6 +473,16 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const baseMemo = new Map<string, number>()
   const stat = (n: string) => vars(n) ?? 0
+  // effects on by hand, plus automatic ones whose formula holds (unless switched off)
+  let effCache: string[] | undefined
+  function activeEffectIds(): string[] {
+    if (effCache) return effCache
+    effCache = [...(char.activeEffects ?? [])]
+    for (const d of reg.rules.effects ?? []) {
+      if (d.auto && !(char.effectsOff ?? []).includes(d.id) && !effCache.includes(d.id) && ev(d.auto, `effect ${d.name}`)) effCache.push(d.id)
+    }
+    return effCache
+  }
   /** Replace {formula} parts of a text with their values. */
   const units = makeUnits(settings.units)
   // which kind of thing an effect came from, for grouping bonuses in the UI
@@ -517,6 +562,8 @@ export function compute(char: Character, reg: Registry): Computed {
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
     profSources: (k) => profs().src.get(k) ?? [],
+    conditions: [...condWhy.entries()].map(([id, why]) => ({ id, manual: why.includes('manual'), from: why.filter((w) => w !== 'manual') })),
+    activeEffects: activeEffectIds(),
     defenses: (() => {
       const map = new Map<string, string[]>()
       for (const { effect, source } of effects) {
