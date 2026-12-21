@@ -259,18 +259,23 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
   const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0)
   const adj = char.statAdjust ?? {}
   const mods = adj.others?.[key] ?? []
+  const match = !!adj.matchWalk?.[key]
   const setAdj = (fn: (a: NonNullable<typeof char.statAdjust>) => NonNullable<typeof char.statAdjust>) =>
     update((c) => ({ ...c, statAdjust: fn(c.statAdjust ?? {}) }))
   const d = (n: number) => comp.units.distance(n)
   const sd = (n: number) => `${n < 0 ? '−' : '+'}${d(Math.abs(n))}`
   return (
-    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null} style={{ '--sp': comp.speedColors[kind] } as React.CSSProperties}>
+    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null || match} style={{ '--sp': comp.speedColors[kind] } as React.CSSProperties}>
       <summary><span className="sp-name">{SPEED_NAMES[kind]}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
       <table className="sd-calc">
         <tbody>
-          <tr><td>Base</td><td className="num">{d(base)}</td></tr>
+          <tr><td>Base{match && <small className="muted"> · equal to walking speed</small>}</td><td className="num">{d(base)}</td></tr>
           {parts.map((c, i) => <tr key={i}><td>{c.source}</td><td className="num">{sd(c.amount)}</td></tr>)}
           <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
+          <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
+            <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}
+              onClick={() => setAdj((a) => ({ ...a, matchWalk: { ...(a.matchWalk ?? {}), [key]: !match } }))}><span /></button>
+          </td></tr>
           <tr><td>Set value</td><td className="num">
             <input type="number" placeholder="—" value={adj.override?.[key] ?? ''}
               onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
