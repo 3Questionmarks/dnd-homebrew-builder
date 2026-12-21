@@ -896,3 +896,18 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-hp-ctl button:disabled { opacity: .35; cursor: default; }
 .ds-rows { display: flex; flex-direction: column; gap: .3rem; } .ds-rows > div { gap: .35rem; }
 .s2-combat > .s2-box:first-child { position: relative; } .s2-init-prof .dot { display: block; width: 12px; height: 12px; }
+
+/* styled hover tips (replace the browser's title tooltips) */
+.ttip { display: none; position: fixed; z-index: 1200; max-width: 340px; pointer-events: none;
+  background: linear-gradient(180deg, #17181d, #0f1013); color: #cfd2d8; border: 1px solid #3a3d47; border-top: 2px solid var(--accent);
+  border-radius: 8px; padding: .5rem .7rem .55rem; font-size: .8rem; line-height: 1.45; box-shadow: 0 10px 28px #000c, 0 0 0 1px #0006;
+  animation: ttip-in .12s ease-out; white-space: normal; text-align: left; }
+@keyframes ttip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.ttip[data-side=above] { animation-name: ttip-in-up; }
+@keyframes ttip-in-up { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.ttip-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .45rem; }
+.ttip-head strong { color: #fff; font-weight: 650; font-size: .86rem; }
+.ttip-head + .ttip-body, .ttip-head + .ttip-src { margin-top: .3rem; padding-top: .3rem; border-top: 1px solid #2a2c33; }
+.ttip-sub { color: var(--accent2); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+.ttip-src { color: var(--muted); font-size: .74rem; font-style: italic; }
+.ttip-gap { margin-top: .4rem; }

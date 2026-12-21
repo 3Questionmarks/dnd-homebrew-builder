@@ -409,10 +409,10 @@ function Conditions({ comp, reg, char, onEdit }: TabProps & { onEdit: () => void
         {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
         {comp.conditions.map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
-          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} title={[c.manual ? undefined : `From ${c.from.join(', ')}`, g?.description].filter(Boolean).join('\n\n')}>
+          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} title={[g?.name ?? c.id, c.manual ? undefined : `From ${c.from.join(', ')}`, g?.description].filter(Boolean).join('\n')}>
             {g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</span>
         })}
-        {effs.map((d) => <span key={d.id} className="def-chip eff-chip" title={d.description}>{d.name}</span>)}
+        {effs.map((d) => <span key={d.id} className="def-chip eff-chip" title={`${d.name} · Effect\n${d.description}`}>{d.name}</span>)}
       </div>
     </div>
   )
