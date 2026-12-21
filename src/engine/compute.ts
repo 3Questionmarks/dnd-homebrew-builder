@@ -125,7 +125,7 @@ export function compute(char: Character, reg: Registry): Computed {
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key)))
       let selected = char.choices[key] ?? []
       // nothing to decide when there are no more options than picks: grant them all
-      if (!char.choices[key] && options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
+      if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
         selected = options.map((o) => o.id!)
       }
       choices.push({ key, choice, options, selected, source, feature: featureName })

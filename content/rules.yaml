@@ -126,6 +126,36 @@ languages:
   - { name: Thieves' Cant, category: rare, origin: criminal guilds }
   - { name: Undercommon, category: rare, origin: the Underdark }
 
+# Character details (Background page)
+alignments:
+  - { name: Lawful Good, abbr: LG, description: Does the right thing as society expects; protects the innocent. }
+  - { name: Neutral Good, abbr: NG, description: Does the best they can, working within rules without feeling bound by them. }
+  - { name: Chaotic Good, abbr: CG, description: Follows their conscience with little regard for what others expect. }
+  - { name: Lawful Neutral, abbr: LN, description: Acts by law, tradition or a personal code. }
+  - { name: Neutral, abbr: N, description: Avoids moral questions and doesn't take sides. }
+  - { name: Chaotic Neutral, abbr: CN, description: Follows their whims and values personal freedom above all. }
+  - { name: Lawful Evil, abbr: LE, description: Takes what they want within a code of tradition, loyalty or order. }
+  - { name: Neutral Evil, abbr: NE, description: Untroubled by the harm they cause pursuing their desires. }
+  - { name: Chaotic Evil, abbr: CE, description: Acts with arbitrary violence, driven by hatred or bloodlust. }
+  - { name: Unaligned, description: No moral or ethical stance (rare for player characters). }
+
+lifestyles:
+  - { name: Wretched, cost: Free, description: You get by on chance and charity, often sleeping outside. }
+  - { name: Squalid, cost: 1 SP/day, description: The bare minimum; unhealthy conditions and opportunistic criminals. }
+  - { name: Poor, cost: 2 SP/day, description: You spend frugally on necessities. }
+  - { name: Modest, cost: 1 GP/day, description: You support yourself at an average level. }
+  - { name: Comfortable, cost: 2 GP/day, description: Necessities plus a few luxuries. }
+  - { name: Wealthy, cost: 4 GP/day, description: The finer things in life, perhaps with servants. }
+  - { name: Aristocratic, cost: 10 GP/day, description: The best of everything, often with a staff; your wealth gets noticed. }
+
+# "Personality Traits by Alignment" (1d4 each)
+personalityByAlignment:
+  chaotic: [Boastful, Impulsive, Rebellious, Self-absorbed]
+  good: [Compassionate, Helpful, Honest, Kind]
+  evil: [Dishonest, Vengeful, Cruel, Greedy]
+  lawful: [Cooperative, Loyal, Judgmental, Methodical]
+  neutral: [Selfish, Disinterested, Laconic, Pragmatic]
+
 # Every character gets these
 features:
   - name: Languages

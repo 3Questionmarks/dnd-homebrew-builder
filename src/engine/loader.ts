@@ -101,6 +101,20 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
         ids.push('rules')
         continue
       }
+      // `patch: <id>` adds or replaces fields on an entry loaded earlier (e.g. lore on a bundled species)
+      if (d.patch) {
+        const coll = reg[COLLECTION[kind]] as unknown as Record<string, Record<string, unknown>>
+        const target = coll[String(d.patch)]
+        if (!target) {
+          reg.errors.push({ file: src.file, message: `patch: no ${kind} with id "${d.patch}"` })
+          continue
+        }
+        const { patch: _p, kind: _k, ...fields } = d
+        void _p; void _k
+        coll[String(d.patch)] = { ...target, ...fields }
+        ids.push(String(d.patch))
+        continue
+      }
       if (!d.name) {
         reg.errors.push({ file: src.file, message: `A ${kind} entry is missing \`name\`` })
         continue
@@ -144,6 +158,9 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.abilities) into.abilities = from.abilities
   if (from.skills) into.skills = from.skills
   if (from.languages) into.languages = from.languages
+  if (from.alignments) into.alignments = from.alignments
+  if (from.lifestyles) into.lifestyles = from.lifestyles
+  if (from.personalityByAlignment) into.personalityByAlignment = { ...into.personalityByAlignment, ...from.personalityByAlignment }
   if (from.maxLevel) into.maxLevel = from.maxLevel
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features

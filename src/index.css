@@ -388,3 +388,19 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 @media (max-width: 760px) { .details-grid { grid-template-columns: 1fr; } }
 .ext-link { font-size: .85rem; color: var(--muted); text-decoration: underline dotted; }
 .ext-link:hover { color: var(--text); }
+.button-like { display: inline-flex; align-items: center; cursor: pointer; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); font-size: .9rem; }
+.button-like:hover { border-color: var(--muted); }
+.granted-item { padding: .3rem 0; }
+.detail-fields { display: grid; gap: .8rem 1rem; }
+.detail-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.detail-fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.detail-fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.detail-fields label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--muted); }
+.detail-fields label input, .detail-fields label select, .detail-fields label textarea { color: var(--text); font-size: .95rem; width: 100%; }
+.detail-fields label small { line-height: 1.35; }
+.detail-fields .span2 { grid-column: span 2; }
+.personal-field { display: flex; flex-direction: column; gap: .4rem; }
+.suggest .opt-chips { margin-top: .3rem; }
+.small-btn { padding: .15rem .5rem; font-size: .8rem; }
+@media (max-width: 760px) { .detail-fields.two, .detail-fields.three, .detail-fields.four { grid-template-columns: 1fr; } .detail-fields .span2 { grid-column: auto; } }
+.detail-fields textarea { font-family: inherit; }

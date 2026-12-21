@@ -25,7 +25,7 @@ export function FeatTags({ ft }: { ft: FeatDef }) {
   )
 }
 
-function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry; comp: Computed; met: boolean }) {
+export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry; comp: Computed; met: boolean }) {
   const grants = ft.features.flatMap((f) => describeFeature(f, reg, comp.evalF)).map(comp.interp)
   return (
     <div className="feat-detail">

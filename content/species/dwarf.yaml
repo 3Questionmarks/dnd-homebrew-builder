@@ -9,14 +9,14 @@ sizeNote: "about 4–5 feet tall"
 details:
   Lifespan: "About 350 years"
   Height: "About 4–5 feet"
-  Weight: "Roughly 120–200 lb, heavy for their height"
+  Weight: "Roughly 120–200 lb, heavy for their height (estimate; the 2024 PHB gives no weights)"
   Darkvision: "120 feet"
 lore: |
-  Dwarves say the first of their kind were shaped from the bones of the earth by a god of the forge, and much of their culture still turns on stone and metal. Strongholds carved deep into mountains, generations-long grudges and oaths, and a love of masterwork craft are the classic picture.
+  Dwarves were raised from the earth in the elder days by a deity of the forge. Called by various names on different worlds—Moradin, Reorx, and others—that god gave dwarves an affinity for stone and metal and for living underground. The god also made them resilient like the mountains, with a life span of about 350 years.
 
-  Long lives mean dwarves think in centuries. A clan remembers both a debt and a slight for many lifetimes, and a dwarf will often spend decades perfecting a single craft.
+  Squat and often bearded, the original dwarves carved cities and strongholds into mountainsides and under the earth. Their oldest legends tell of conflicts with the monsters of mountaintops and the Underdark, whether those monsters were towering giants or subterranean horrors. Inspired by those tales, dwarves of any culture often sing of valorous deeds—especially of the little overcoming the mighty.
 
-  Dwarves are found well beyond the mountains, though. Many live in human cities as smiths, merchants, soldiers or adventurers, carrying their clan's name and traditions with them.
+  On some worlds in the multiverse, the first settlements of dwarves were built in hills or mountains, and the families who trace their ancestry to those settlements call themselves hill dwarves or mountain dwarves, respectively. The Greyhawk and Dragonlance settings have such communities.
 features:
   - name: Darkvision
     description: 120 feet.

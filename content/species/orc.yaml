@@ -7,16 +7,14 @@ creatureType: Humanoid
 size: Medium
 sizeNote: "about 6–7 feet tall"
 details:
-  Lifespan: "Similar to humans"
+  Lifespan: "About 80 years"
   Height: "About 6–7 feet"
-  Weight: "Roughly 180–300 lb, powerfully built"
+  Weight: "Roughly 180–300 lb, powerfully built (estimate; the 2024 PHB gives no weights)"
   Darkvision: "120 feet"
 lore: |
-  Orcs trace their origin to Gruumsh, a god who gave his people endurance and the strength to wander vast plains, cavern systems and seas. Many orcs feel a pull to keep moving and to see what lies past the horizon.
+  Orcs trace their creation to Gruumsh, a powerful god who roamed the wide open spaces of the Material Plane. Gruumsh equipped his children with gifts to help them wander great plains, vast caverns, and churning seas and to face the monsters that lurk there. Even when they turn their devotion to other gods, orcs retain Gruumsh’s gifts: endurance, determination, and the ability to see in darkness.
 
-  Orc communities prize resilience and loyalty to one's companions. Orcs are known for pushing on through wounds and hardship that would stop others.
-
-  Today orcs live in every kind of society, from nomadic clans to city neighbourhoods. An orc adventurer is as likely to be a scholar, sailor or priest as a warrior.
+  Orcs are, on average, tall and broad. They have gray skin, ears that are sharply pointed, and prominent lower canines that resemble small tusks. Orc youths on some worlds are told about their ancestors’ great travels and travails. Inspired by those tales, many of those orcs wonder when Gruumsh will call on them to match the heroic deeds of old and if they will prove worthy of his favor. Other orcs are happy to leave old tales in the past and find their own way.
 features:
   - name: Adrenaline Rush
     description: "[a]Dash[/a] as a [a]bonus action[/a] and gain [r]temporary HP[/r] equal to your proficiency bonus."

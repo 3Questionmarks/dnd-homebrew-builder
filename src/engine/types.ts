@@ -168,6 +168,8 @@ export interface BackgroundDef {
   id: string
   name: string
   description?: string
+  /** Suggestion tables for the personal characteristics, e.g. { traits: [...], ideals: [...], bonds: [...], flaws: [...] } */
+  personality?: Partial<Record<'traits' | 'ideals' | 'bonds' | 'flaws', string[]>>
   features: Feature[]
   source?: string
   /** Source book name, shown in Settings so it can be switched off. */
@@ -287,6 +289,10 @@ export interface RulesDef {
   abilities: AbilityDef[]
   skills: SkillDef[]
   languages?: LanguageDef[]
+  alignments?: { id?: string; name: string; abbr?: string; description?: string }[]
+  lifestyles?: { name: string; cost?: string; description?: string }[]
+  /** Personality trait ideas keyed by alignment part: lawful, chaotic, good, evil, neutral. */
+  personalityByAlignment?: Record<string, string[]>
   maxLevel: number
   /** Named formulas. Anything here can be overridden by an effect's `override`. */
   formulas: Record<string, Formula>
@@ -338,6 +344,8 @@ export interface Character {
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>
+  /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
+  details?: Record<string, string>
 }
 
 export type HpMode = 'fixed' | 'manual' | 'rolled'

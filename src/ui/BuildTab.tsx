@@ -7,7 +7,8 @@ import type { TabProps } from './common'
 import { hpForLevel, pointCost, rollAbility, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings } from '../engine/types'
 import { LevelControl } from './XpBar'
-import { FeatPicker } from './FeatPicker'
+import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
+import { CharacterDetails } from './CharacterDetails'
 import { HoldLock, useLock } from './HoldLock'
 import { featureLink, hasFormulas, refUrl, RichCtx, RichText, SourceSuffix } from './RichText'
 
@@ -57,6 +58,7 @@ export function BuildTab(props: TabProps) {
           prefix={(id) => `bg:${id}`} onSelect={(id) => set('backgroundId', id)} />
       )}
       {page === 'background' && char.backgroundId && <LanguagesCard {...props} />}
+      {page === 'background' && <CharacterDetails {...props} />}
       {page === 'species' && <SpeciesPage {...props} />}
       {page === 'abilities' && <AbilitiesPage {...props} />}
     </div>
@@ -671,6 +673,34 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
     return rest.length === 1 || (rest[0] === 'feat' && rest.length === 3)
   })
 
+  const nested = ch.selected.map((_, i) => children(i).map((c) => (
+    <div key={c.key} className="nested"><ChoiceBlock {...props} ch={c} /></div>
+  )))
+
+  // Nothing to decide (e.g. Acolyte's Origin feat is always Tough): show what's granted, no toggles.
+  const fixed = !dup && ch.options.length > 0 && ch.options.length <= n
+  if (fixed) {
+    return (
+      <div className="choice granted">
+        <div className="choice-label"><span>{ch.choice.name ?? 'Granted'}</span><span className="count done">Granted</span></div>
+        {ch.options.map((o) => {
+          const ft = o.feat ? reg.feats[o.feat] : undefined
+          if (ft) return <div key={o.id} className="feat-chosen"><FeatDetail ft={ft} reg={reg} comp={comp} met={featMet(ft, comp)} /></div>
+          const desc = optionDesc(o)
+          const grants = optionGrants(o)
+          return (
+            <div key={o.id} className="granted-item">
+              <strong>{o.name}</strong>
+              {desc && <span className="muted"> · <RichText text={desc} /></span>}
+              {grants.length > 0 && <div className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</div>}
+            </div>
+          )
+        })}
+        {nested}
+      </div>
+    )
+  }
+
   return (
     <div className={`choice ${ch.selected.length < n ? 'open' : ''}`}>
       <div className="choice-label">
@@ -712,9 +742,7 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
           {dup && <button className="link" onClick={() => setSel([])}>Clear</button>}
         </div>
       )}
-      {ch.selected.map((_, i) => children(i).map((c) => (
-        <div key={c.key} className="nested"><ChoiceBlock {...props} ch={c} /></div>
-      )))}
+      {nested}
     </div>
   )
 }
