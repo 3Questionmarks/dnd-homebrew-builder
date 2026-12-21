@@ -534,6 +534,8 @@ export interface CharacterSettings {
   historyColors: Record<string, string>
   /** clicking a roll on the sheet: roll it, or set it up in the roll panel */
   rollClick: 'roll' | 'prepare'
+  /** switch on crit for an attack's damage when its attack roll is a critical hit */
+  autoCrit: boolean
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */

@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
+import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { endCondition, itemOf } from '../engine/compute'
@@ -457,8 +457,31 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
 }
 
 function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
-  const opts = settingsOf(char, reg).options
-  const crit = critRuleOf(opts)
+  const st = settingsOf(char, reg)
+  const crit = critRuleOf(st.options)
+  // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
+  const [armed, setArmed] = useState<Set<string>>(new Set())
+  const arm = (name: string, on: boolean) => setArmed((s) => { const n = new Set(s); if (on) n.add(name); else n.delete(name); return n })
+  const critRange = comp.stat('critRange') || 20
+  // with the setting on, an attack roll that crits switches on crit for that attack's damage
+  useEffect(() => {
+    if (!st.autoCrit) return
+    const on = (e: Event) => {
+      const r = (e as CustomEvent<{ label: string; natural?: number }>).detail
+      const a = comp.attacks.find((x) => r.label.startsWith(`${x.name} attack`))
+      if (a && r.natural !== undefined) arm(a.name, r.natural >= critRange)
+    }
+    window.addEventListener('dnd-roll', on)
+    return () => window.removeEventListener('dnd-roll', on)
+  }, [st.autoCrit, comp.attacks, critRange])
+  const rollDamage = (name: string, dmg: string, label: string) => {
+    if (!armed.has(name)) return roller.roll(dmg, label)
+    const how = crit.rule === 'normal' ? 'double dice' : crit.rule === 'floor' ? 'extra dice floored' : crit.rule === 'crunchy' ? 'dice + maximum' : 'dice + average'
+    const ex = critExpr(dmg, crit.rule)
+    if (ex) roller.roll(ex, `${label} (CRIT: ${how})`)
+    else roller.push(critRoll(dmg, `${label} (CRIT: ${how})`, crit.rule, crit.floor))
+    arm(name, false)
+  }
   return (
     <div>
       <table className="s2-attacks">
@@ -472,9 +495,12 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
                 <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>
-                <button className="s2-dmg" onClick={() => roller.roll(a.damage, `${a.name} damage`)} title={a.damageType}>{a.damage}</button>
-                <button className="roll crit" title={`Critical hit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`} onClick={() => roller.push(critRoll(a.damage, `${a.name} CRIT damage`, crit.rule, crit.floor))}>crit</button>
-                {a.altDamage && <button className="roll" title="Two-handed" onClick={() => roller.roll(a.altDamage!, `${a.name} damage (2H)`)}>{a.altDamage} 2H</button>}
+                <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, a.damage, `${a.name} damage`)} title={a.damageType}>
+                  {armed.has(a.name) ? (critExpr(a.damage, crit.rule) ?? `${a.damage} crit`) : a.damage}</button>
+                <button className={`roll crit ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
+                  title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
+                  onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
+                {a.altDamage && <button className="roll" title="Two-handed" onClick={() => rollDamage(a.name, a.altDamage!, `${a.name} damage (2H)`)}>{armed.has(a.name) ? (critExpr(a.altDamage, crit.rule) ?? a.altDamage) : a.altDamage} 2H</button>}
                 {a.damageType && <small className="muted block">{a.damageType}</small>}
               </td>
               <td><small>{a.notes}</small></td>

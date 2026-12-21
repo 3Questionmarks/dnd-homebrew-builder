@@ -230,3 +230,19 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
 export function critDice(expr: string) {
   return expr.replace(/(\d*)d(\d+)/g, (_, n, s) => `${(parseInt(n || '1', 10)) * 2}d${s}`)
 }
+
+/**
+ * A crit as a formula the roll panel can show: normal doubles the dice ("2d6 + 3" -> "4d6 + 3"), crunchy adds the
+ * dice's maximum, crunchy (average) their average. The floor rule can't be written as a formula: null (use critRoll).
+ */
+export function critExpr(expr: string, rule: CritRule): string | null {
+  if (rule === 'normal') return critDice(expr)
+  if (rule === 'floor') return null
+  let extra = 0
+  for (const m of expr.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)/g)) {
+    const sign = m[1] === '-' ? -1 : 1
+    const n = parseInt(m[2] || '1', 10), sides = parseInt(m[3], 10)
+    extra += sign * (rule === 'crunchy' ? n * sides : Math.floor((n * (sides + 1)) / 2))
+  }
+  return extra ? `${expr} + ${extra}` : expr
+}

@@ -32,3 +32,13 @@ describe('AnyDice notation', () => {
     expect(() => rollStrict('[frobnicate d6]')).toThrow()
   })
 })
+
+import { critExpr } from '../src/engine/dice'
+describe('crit formulas', () => {
+  it('doubles dice, or adds max / average', () => {
+    expect(critExpr('2d6+3', 'normal')).toBe('4d6+3')
+    expect(critExpr('2d6+3', 'crunchy')).toBe('2d6+3 + 12')
+    expect(critExpr('2d6+3', 'crunchyAvg')).toBe('2d6+3 + 7')
+    expect(critExpr('2d6+3', 'floor')).toBeNull()
+  })
+})

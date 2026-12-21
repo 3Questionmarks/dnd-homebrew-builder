@@ -13,6 +13,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     speedColors: s.speedColors ?? {},
     historyColors: s.historyColors ?? {},
     rollClick: s.rollClick ?? 'roll',
+    autoCrit: s.autoCrit ?? true,
     skillAbilities: s.skillAbilities ?? {},
     splitSkills: s.splitSkills ?? false,
     xp: s.xp ?? 0,

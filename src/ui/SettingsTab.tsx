@@ -101,6 +101,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
           ['prepare', 'Set it up in the roll panel', 'Clicking a roll puts its formula in the roll panel (bottom right), where you can change it, add Advantage, rerolls and so on, then press Roll.'],
         ]} />
+        <div className="setting-row">
+          <div><strong>Switch on crit after a critical hit</strong><div className="muted small">When an attack roll is a critical hit (a natural 20, or lower if something widens your crit range), that attack's crit switch turns on, so its next damage roll is a crit.</div></div>
+          <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
+        </div>
       </section>
 
       <section className="card">

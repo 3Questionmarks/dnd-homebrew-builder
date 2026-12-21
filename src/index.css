@@ -1030,3 +1030,5 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dl-tool button { padding: .1rem .45rem; font-size: .74rem; margin-left: auto; }
 .dl-tool button + button { margin-left: 0; }
 .dl-tool label { display: inline-flex; flex-direction: row; align-items: center; gap: .2rem; margin: 0; font-size: .78rem; color: var(--text); }
+.roll.crit.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.s2-dmg.crit-on { border-color: var(--accent); color: #ffb3a8; box-shadow: 0 0 0 1px var(--accent) inset; }
