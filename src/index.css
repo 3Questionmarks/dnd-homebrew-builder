@@ -435,3 +435,22 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .ability-edit select { width: 5.5rem; max-width: 100%; }
 .score-calcs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .score-calcs { grid-template-columns: 1fr; } }
+/* dice roll groups (rolled arrays) */
+.roll-groups-head { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.roll-groups-head .grow { flex: 1; }
+.roll-group { border-top: 1px solid var(--line); padding: .8rem 0 .9rem; }
+.roll-group.applied { border-left: 3px solid var(--accent); padding-left: .8rem; }
+.roll-group.invalid .roll-total { text-decoration: line-through; color: var(--muted); }
+.roll-group-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+.roll-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .8rem; }
+.roll-value { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.roll-total { font-size: 1.7rem; font-weight: 700; line-height: 1; }
+.dice-chips { display: flex; gap: .2rem; }
+.dice-chips .chip { min-width: 1.35rem; height: 1.35rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;
+  background: var(--accent); color: #fff; font-size: .78rem; font-weight: 700; position: relative; cursor: default; }
+.dice-chips .chip.dropped { background: #5a5f6b; color: #c9ccd3; }
+.dice-chips .chip sup { position: absolute; top: -.45rem; right: -.35rem; font-size: .6rem; color: var(--accent2); }
+.reroll-note { font-size: .7rem; color: var(--muted); }
+.roll-value select { width: 100%; }
+.roll-group-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .7rem; }
+.reroll-note { min-height: .9rem; line-height: .9rem; }

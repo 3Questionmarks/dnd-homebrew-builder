@@ -352,7 +352,11 @@ export interface Character {
 
 export interface RolledDie { rolls: number[]; kept: boolean }
 export interface RolledValue { total: number; dice: RolledDie[] }
-export interface RolledArray { values: RolledValue[]; total: number; valid: boolean; attempt: number }
+export interface RolledArray {
+  values: RolledValue[]; total: number; valid: boolean; attempt: number
+  /** ability id -> index of the value assigned to it in this array */
+  assign?: Record<string, number>
+}
 
 export type HpMode = 'fixed' | 'manual' | 'rolled'
 

@@ -5,7 +5,7 @@ import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/typ
 import { signed } from '../engine/dice'
 import type { TabProps } from './common'
 import { hpForLevel, pointCost, rollArray, rollHitDieLog, settingsOf } from '../engine/settings'
-import type { CharacterSettings, RolledValue } from '../engine/types'
+import type { CharacterSettings, RolledArray } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
 import { CharacterDetails } from './CharacterDetails'
@@ -528,18 +528,6 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   const drops = [rollCfg.dropLowest && `the lowest ${rollCfg.dropLowest}`, rollCfg.dropHighest && `the highest ${rollCfg.dropHighest}`].filter(Boolean).join(' and ')
   const rollText = `Roll ${rollCfg.count}d${rollCfg.die}${rollCfg.rerollBelow ? `, re-rolling ${rollCfg.rerollBelow} or lower${rollCfg.rerollMax ? ` up to ${rollCfg.rerollMax}×` : ' until higher'}` : ''}${drops ? `, drop ${drops}` : ''}.`
   const setS = (patch: Partial<CharacterSettings>) => update((c) => ({ ...c, settings: { ...settingsOf(c, reg), ...patch } }))
-  const chosen = st.chosenArray != null ? st.rolledArrays[st.chosenArray] : undefined
-  const assignRolled = (abilityId: string, idx: number | null) => update((c) => {
-    const s = settingsOf(c, reg)
-    const assign = { ...s.rolledAssign }
-    // a value can only be used once: take it off whichever ability had it
-    for (const [k, v] of Object.entries(assign)) if (v === idx) delete assign[k]
-    if (idx == null) delete assign[abilityId]; else assign[abilityId] = idx
-    const arr = s.chosenArray != null ? s.rolledArrays[s.chosenArray] : undefined
-    const baseScores = { ...c.baseScores }
-    for (const a of reg.rules.abilities) baseScores[a.id] = arr && assign[a.id] != null ? arr.values[assign[a.id]].total : 10
-    return { ...c, baseScores, settings: { ...s, rolledAssign: assign } }
-  })
   const label = { manual: 'Manual', rolled: 'Rolled', standard: 'Standard array', pointbuy: 'Point buy' }[method]
 
   return (
@@ -550,11 +538,14 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
       )}
       {method === 'standard' && <p className="muted">Assign each value of {arr.join(', ')} once.</p>}
       {method === 'rolled' && (
-        <RolledArrays st={st} rollText={rollText} abilities={reg.rules.abilities.length}
-          setS={setS} onChoose={(i) => update((c) => ({
-            ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, 10])),
-            settings: { ...settingsOf(c, reg), chosenArray: i, rolledAssign: {} },
-          }))} />
+        <RolledArrays st={st} rollText={rollText} abilities={reg.rules.abilities} setS={setS}
+          apply={(i) => update((c) => {
+            const cs = settingsOf(c, reg)
+            const arr = cs.rolledArrays[i]
+            const baseScores = { ...c.baseScores }
+            for (const ab of reg.rules.abilities) baseScores[ab.id] = arr.values[arr.assign?.[ab.id] ?? -1]?.total ?? 10
+            return { ...c, baseScores, settings: { ...cs, chosenArray: i } }
+          })} />
       )}
       <div className="abilities-edit">
         {reg.rules.abilities.map((a) => {
@@ -576,14 +567,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
                   <button disabled={!canUp} onClick={() => setScore(a.id, base + 1)}>+</button>
                 </div>
               ) : method === 'rolled' ? (
-                <select value={st.rolledAssign[a.id] ?? ''} disabled={!chosen}
-                  onChange={(e) => assignRolled(a.id, e.target.value === '' ? null : +e.target.value)}>
-                  <option value="">{chosen ? '—' : 'Roll first'}</option>
-                  {chosen?.values.map((v, i) => {
-                    const usedBy = Object.entries(st.rolledAssign).find(([k, x]) => x === i && k !== a.id)
-                    return <option key={i} value={i}>{v.total}{usedBy ? ` (used by ${usedBy[0].toUpperCase()})` : ''}</option>
-                  })}
-                </select>
+                <span className="pb">{st.chosenArray != null ? base : '—'}</span>
               ) : (
                 <input type="number" value={base} onChange={(e) => setScore(a.id, +e.target.value)} />
               )}
@@ -606,73 +590,93 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   )
 }
 
-function DiceDetail({ v }: { v: RolledValue }) {
-  return (
-    <span className="dice-detail">
-      {v.dice.map((d, i) => (
-        <span key={i} className={`die ${d.kept ? '' : 'dropped'}`} title={d.kept ? (d.rolls.length > 1 ? 'Re-rolled' : 'Kept') : 'Dropped'}>
-          {d.rolls.length > 1 && <span className="rerolled">{d.rolls.slice(0, -1).join('→')}→</span>}{d.rolls.at(-1)}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-function RolledArrays({ st, rollText, abilities, setS, onChoose }: {
-  st: CharacterSettings; rollText: string; abilities: number
-  setS: (p: Partial<CharacterSettings>) => void; onChoose: (i: number) => void
+function RolledArrays({ st, rollText, abilities, setS, apply }: {
+  st: CharacterSettings; rollText: string; abilities: { id: string; name: string; abbr?: string }[]
+  setS: (p: Partial<CharacterSettings>) => void; apply: (i: number) => void
 }) {
   const rc = st.abilityRoll
   const arrays = st.rolledArrays
   const validCount = arrays.filter((a) => a.valid).length
-  const canRoll = validCount < rc.arrays
+  const canRoll = validCount < rc.arrays && !arrays.some((a) => !a.valid)
+  const save = (list: RolledArray[], extra: Partial<CharacterSettings> = {}) => setS({ rolledArrays: list, ...extra })
   const roll = (replace?: number) => {
     const prev = replace != null ? arrays[replace] : undefined
-    const next = rollArray(rc, abilities, (prev?.attempt ?? 0) + 1)
+    const next = rollArray(rc, abilities.length, (prev?.attempt ?? 0) + 1)
     const list = [...arrays]
     if (replace != null) list[replace] = next; else list.push(next)
-    const firstValid = list.findIndex((a) => a.valid)
-    // with one array allowed, use it straight away
-    setS({ rolledArrays: list, ...(rc.arrays === 1 && st.chosenArray == null && firstValid >= 0 ? { chosenArray: firstValid } : {}) })
+    save(list)
   }
+  const setAssign = (i: number, valueIdx: number, abilityId: string) => {
+    const arr = arrays[i]
+    const assign = { ...(arr.assign ?? {}) }
+    // one value per ability: picking an ability that's already used here swaps the two
+    const prevAbility = Object.entries(assign).find(([, v]) => v === valueIdx)?.[0]
+    const prevValue = abilityId ? assign[abilityId] : undefined
+    if (prevAbility) delete assign[prevAbility]
+    if (abilityId) {
+      if (prevValue != null && prevAbility && prevAbility !== abilityId) assign[prevAbility] = prevValue
+      assign[abilityId] = valueIdx
+    }
+    save(arrays.map((a, j) => (j === i ? { ...a, assign } : a)))
+  }
+  const abbr = (a: { id: string; abbr?: string }) => a.abbr ?? a.id.toUpperCase()
+
   return (
     <div className="rolled-arrays">
-      <p className="muted">
-        {rollText} Each array is {Math.max(abilities, rc.rollsPerArray)} scores
-        {rc.limitTotals && <> and must total {rc.validMin}–{rc.validMax}</>}. You can roll {rc.arrays} valid array{rc.arrays === 1 ? '' : 's'}
-        {rc.arrays > 1 && ', then pick one'}, and assign its scores below.
-      </p>
-      <div className="array-list">
-        {arrays.map((arr, i) => {
-          const on = st.chosenArray === i
-          return (
-            <div key={i} className={`array-card ${arr.valid ? '' : 'invalid'} ${on ? 'on' : ''}`}>
-              <div className="array-head">
-                <strong>Array {i + 1}</strong>
-                <span className={`count ${arr.valid ? 'done' : 'todo'}`}>Total {arr.total}{arr.valid ? '' : ' · invalid'}</span>
-                {arr.attempt > 1 && <span className="muted small">attempt {arr.attempt}</span>}
-                <span className="grow" />
-                {arr.valid
-                  ? (rc.arrays > 1 && <button className={on ? 'good' : ''} onClick={() => onChoose(i)}>{on ? 'Using this array' : 'Use this array'}</button>)
-                  : <button onClick={() => roll(i)}>Roll again</button>}
-              </div>
-              {!arr.valid && <p className="err small">Totals {arr.total}, outside {rc.validMin}–{rc.validMax}. Roll it again.</p>}
-              <div className="array-values">
-                {arr.values.map((v, j) => (
-                  <div key={j} className="array-value">
-                    <span className="array-total">{v.total}</span>
-                    <DiceDetail v={v} />
-                  </div>
-                ))}
-              </div>
+      <div className="roll-groups-head">
+        <span className="muted">{rollText}{rc.limitTotals && <> Arrays must total {rc.validMin}–{rc.validMax}.</>}</span>
+        <span className="grow" />
+        <span className="muted small">Arrays: {validCount} / {rc.arrays}</span>
+        <button className="good" disabled={!canRoll} onClick={() => roll()}>+ Roll array</button>
+      </div>
+      {arrays.length === 0 && <p className="muted small">No arrays yet.</p>}
+      {arrays.map((arr, i) => {
+        const assign = arr.assign ?? {}
+        const applied = st.chosenArray === i
+        const complete = abilities.every((a) => assign[a.id] != null)
+        return (
+          <div key={i} className={`roll-group ${arr.valid ? '' : 'invalid'} ${applied ? 'applied' : ''}`}>
+            <div className="roll-group-head">
+              <strong>Array {i + 1}</strong>
+              <span className={`count ${arr.valid ? 'done' : 'todo'}`}>Total {arr.total}{arr.valid ? '' : ' · invalid'}</span>
+              {arr.attempt > 1 && <span className="muted small">attempt {arr.attempt}</span>}
+              {applied && <span className="tag">Applied</span>}
             </div>
-          )
-        })}
-      </div>
-      <div className="row">
-        {canRoll && !arrays.some((a) => !a.valid) && <button className="good" onClick={() => roll()}>Roll {arrays.length ? 'another array' : 'an array'}</button>}
-        {!canRoll && <span className="muted small">All {rc.arrays} array{rc.arrays === 1 ? '' : 's'} rolled.</span>}
-      </div>
+            {!arr.valid && <p className="err small">This array totals {arr.total}, outside {rc.validMin}–{rc.validMax}, so it can't be used. Roll it again.</p>}
+            <div className="roll-values">
+              {arr.values.map((v, j) => {
+                const owner = Object.entries(assign).find(([, x]) => x === j)?.[0] ?? ''
+                return (
+                  <div key={j} className="roll-value">
+                    <span className="roll-total">{v.total}</span>
+                    <span className="dice-chips">
+                      {v.dice.map((d, k) => (
+                        <span key={k} className={`chip ${d.kept ? '' : 'dropped'}`}
+                          title={`${d.rolls.length > 1 ? `Rolled ${d.rolls.join(' → ')}` : `Rolled ${d.rolls[0]}`}${d.kept ? '' : ', dropped'}`}>
+                          {d.rolls.at(-1)}{d.rolls.length > 1 && <sup>↻</sup>}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="reroll-note">{v.dice.filter((d) => d.rolls.length > 1).map((d) => d.rolls.join('→')).join(', ')}</span>
+                    <select value={owner} disabled={!arr.valid} onChange={(e) => setAssign(i, j, e.target.value)}>
+                      <option value="">--</option>
+                      {abilities.map((a) => <option key={a.id} value={a.id}>{abbr(a)}{assign[a.id] != null && assign[a.id] !== j ? ' (swap)' : ''}</option>)}
+                    </select>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="roll-group-actions">
+              {!arr.valid
+                ? <button onClick={() => roll(i)}>Roll again</button>
+                : <>
+                  <button className="danger" disabled={Object.keys(assign).length === 0} onClick={() => save(arrays.map((a, j) => (j === i ? { ...a, assign: {} } : a)))}>Reset assignments</button>
+                  <button className="good" disabled={!complete} onClick={() => apply(i)}>{applied ? 'Re-apply ability scores' : 'Apply ability scores'}</button>
+                </>}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
