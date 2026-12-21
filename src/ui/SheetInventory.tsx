@@ -40,12 +40,13 @@ export function SheetInventory(props: TabProps) {
   const encAt = comp.stat('encumberedAt'), heavyAt = comp.stat('heavilyEncumberedAt')
   const fx = new Set(comp.activeEffects)
   const o = st.options as Record<string, number>
-  const pctOf = (k: string) => `${o[k] > 0 ? '+' : ''}${o[k]}% Speed`
-  const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? 'Over capacity: Speed at most 5 ft'
+  comp.stat('speed') // make sure the scaled walking speed has been worked out
+  const pctOf = (_k: string) => { const d = comp.scaled.speed ?? 0; return d ? `${d > 0 ? '+' : '−'}${comp.units.distance(Math.abs(d))} Speed` : 'no Speed change' }
+  const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? `Over capacity: Speed at most ${comp.units.distance(5)}`
     : fx.has('loadOver') ? `Overloaded: ${pctOf('encOverSpeed')}, Disadvantage on Str/Dex/Con checks, saves and attacks`
     : fx.has('loadHeavy') ? `Heavily encumbered: ${pctOf('encHeavySpeed')}, Disadvantage on Str/Dex/Con checks`
     : fx.has('loadEncumbered') ? `Encumbered: ${pctOf('encMidSpeed')}` : fx.has('lightLoad') ? `Travelling light: ${pctOf('encLightSpeed')}`
-    : fx.has('heavilyEncumbered') ? 'Heavily encumbered: −20 ft Speed, Disadvantage on Str/Dex/Con rolls' : fx.has('encumbered') ? 'Encumbered: −10 ft Speed' : 'Unencumbered'
+    : fx.has('heavilyEncumbered') ? `Heavily encumbered: −${comp.units.distance(20)} Speed, Disadvantage on Str/Dex/Con rolls` : fx.has('encumbered') ? `Encumbered: −${comp.units.distance(10)} Speed` : 'Unencumbered'
   const w = (lb: number) => comp.units.weight(Math.round(lb * 10) / 10)
   const scaleMax = Math.max(drag, weight) || 1
   const marks: [number, string][] = enc === 'none' ? [] : [

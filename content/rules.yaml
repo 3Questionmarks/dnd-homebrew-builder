@@ -153,6 +153,7 @@ conditionRules:
 # link/page: where it's described (opens on D&D Beyond from the hover tip).
 effects:
   - id: overCapacity
+    showWhen: "option.encumbrance.standard || option.encumbrance.variant"
     name: Over capacity
     auto: "(option.encumbrance.standard || option.encumbrance.variant) && carried > rule.carryingCapacity && carried <= rule.dragLimit"
     autoWhy: "carrying more than your carrying capacity"
@@ -161,6 +162,7 @@ effects:
     description: "While dragging, lifting or pushing more than you can carry (up to twice your carrying capacity), your Speed can be no more than 5 feet."
     effects: [{ atMost: { speed: 5, speed.climb: 5, speed.swim: 5, speed.fly: 5, speed.burrow: 5 } }]
   - id: immobileLoad
+    showWhen: "!option.encumbrance.none"
     name: Too heavy to move
     auto: "!option.encumbrance.none && carried > rule.dragLimit"
     autoWhy: "more than you can drag, lift or push"
@@ -169,36 +171,42 @@ effects:
     description: "You're carrying more than twice your carrying capacity: you can't move it."
     effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }]
   - id: encumbered
+    showWhen: "option.encumbrance.variant"
     name: Encumbered
     auto: "option.encumbrance.variant && carried > rule.encumberedAt && carried <= rule.heavilyEncumberedAt"
     autoWhy: "variant encumbrance: over Strength × 5 lb"
     description: "Variant encumbrance (2014 optional rule): your Speed drops by 10 feet."
     effects: [{ add: { speed: -10 } }]
   - id: heavilyEncumbered
+    showWhen: "option.encumbrance.variant"
     name: Heavily encumbered
     auto: "option.encumbrance.variant && carried > rule.heavilyEncumberedAt"
     autoWhy: "variant encumbrance: over Strength × 10 lb"
     description: "Variant encumbrance (2014 optional rule): your Speed drops by 20 feet, and you have Disadvantage on ability checks, attack rolls and saving throws that use Strength, Dexterity or Constitution."
     effects: [{ add: { speed: -20 }, disadvantage: [check.str, check.dex, check.con, save.str, save.dex, save.con, attack] }]
   - id: lightLoad
+    showWhen: "option.encumbrance.graded"
     name: Travelling light
     auto: "option.encumbrance.graded && carried <= rule.carryingCapacity * option.encLightAt / 100"
     autoWhy: "graded encumbrance: carrying very little"
     description: "Graded encumbrance (homebrew): you carry very little, so your Speed goes up (set in Build → Rules)."
     effects: [{ scale: { speed: option.encLightSpeed, speed.climb: option.encLightSpeed, speed.swim: option.encLightSpeed, speed.fly: option.encLightSpeed, speed.burrow: option.encLightSpeed } }]
   - id: loadEncumbered
+    showWhen: "option.encumbrance.graded"
     name: Encumbered
     auto: "option.encumbrance.graded && carried > rule.carryingCapacity * option.encMidAt / 100 && carried <= rule.carryingCapacity * option.encHeavyAt / 100"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops (set in Build → Rules)."
     effects: [{ scale: { speed: option.encMidSpeed, speed.climb: option.encMidSpeed, speed.swim: option.encMidSpeed, speed.fly: option.encMidSpeed, speed.burrow: option.encMidSpeed } }]
   - id: loadHeavy
+    showWhen: "option.encumbrance.graded"
     name: Heavily encumbered
     auto: "option.encumbrance.graded && carried > rule.carryingCapacity * option.encHeavyAt / 100 && carried <= rule.carryingCapacity"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops further, and you have Disadvantage on Strength, Dexterity and Constitution checks."
     effects: [{ scale: { speed: option.encHeavySpeed, speed.climb: option.encHeavySpeed, speed.swim: option.encHeavySpeed, speed.fly: option.encHeavySpeed, speed.burrow: option.encHeavySpeed }, disadvantage: [check.str, check.dex, check.con] }]
   - id: loadOver
+    showWhen: "option.encumbrance.graded"
     name: Overloaded
     auto: "option.encumbrance.graded && carried > rule.carryingCapacity && carried <= rule.dragLimit"
     autoWhy: "graded encumbrance: over your carrying capacity"

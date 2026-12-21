@@ -326,6 +326,8 @@ export interface EffectDef {
   description?: string
   /** formula; when true the effect is on without being added (e.g. Bloodied: "hp.current * 2 <= hp") */
   auto?: string
+  /** formula; when false the effect is hidden from the list (e.g. encumbrance tiers of other rules) */
+  showWhen?: string
   /** says why an auto effect came on, for the history ("at half HP or below") */
   autoWhy?: string
   effects?: Effect[]

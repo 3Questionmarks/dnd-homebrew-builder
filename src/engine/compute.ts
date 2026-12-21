@@ -68,6 +68,8 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** Feet (or points) a percentage `scale` effect changed each stat by, after rounding. */
+  scaled: Record<string, number>
   /** Display colour for each ability id (Settings override, else rules.yaml, else grey). */
   colors: Record<string, string>
   speedColors: Record<string, string>
@@ -316,6 +318,7 @@ export function compute(char: Character, reg: Registry): Computed {
     return t
   }
   const finalize = (stat: string, base: number) => finalizeSetOnly(stat, base + bonus(stat))
+  const scaled: Record<string, number> = {}
   const finalizeSetOnly = (stat: string, start: number) => {
     let v = start
     let set: number | undefined
@@ -333,7 +336,7 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const { effect, source } of effects) {
       if (effect.scale && stat in effect.scale && active(effect, source)) pct += ev(effect.scale[stat], source)
     }
-    if (pct && v > 0) { const d = (v * pct) / 100 / 5; v = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5) } // halves round away from 0
+    if (pct && v > 0) { const d = (v * pct) / 100 / 5; const nv = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5); scaled[stat] = nv - v; v = nv } // halves round away from 0
     for (const { effect, source } of effects) {
       if (effect.atMost && stat in effect.atMost && active(effect, source)) v = Math.min(v, ev(effect.atMost[stat], source))
     }
@@ -656,7 +659,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), units,
+    attacks, resources, notes, rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
