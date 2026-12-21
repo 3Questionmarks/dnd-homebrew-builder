@@ -11,6 +11,7 @@ import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { DEFAULT_QUICK_DICE, settingsOf, viewFor } from './engine/settings'
 import { RichCtx } from './ui/RichText'
+import { DEFAULT_RNG, setRng } from './engine/random'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
 type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
@@ -45,6 +46,8 @@ export default function App() {
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg])
   const comp = useMemo(() => (char ? compute(char, view) : null), [char, view])
   const itemNames = useItemNames(view, char)
+  const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
+  setRng(rng)
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {

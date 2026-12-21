@@ -1,4 +1,4 @@
-import { die } from './random'
+import { die, karmaHelps } from './random'
 
 export interface RollResult {
   id: number
@@ -162,11 +162,12 @@ class DiceParser {
 
 /** Parse and roll an AnyDice-style expression. Throws on a syntax error. */
 export function rollStrict(expr: string, label = ''): RollResult {
+  const before = karmaHelps()
   const p = new DiceParser(expr.trim())
   const r = p.expr()
   p.ws()
   if (p.i < expr.trim().length) throw new Error(`Unexpected "${expr.trim().slice(p.i, p.i + 8)}"`)
-  return { id: nextId++, label, expr: expr.trim(), total: r.v, detail: r.d, natural: p.natural.length === 1 ? p.natural[0] : undefined, time: Date.now() }
+  return { id: nextId++, label, expr: expr.trim(), total: r.v, detail: karmaHelps() > before ? `${r.d} · karmic dice` : r.d, natural: p.natural.length === 1 ? p.natural[0] : undefined, time: Date.now() }
 }
 
 /** Roll, never throwing: a bad expression gives total 0 and the error as its detail. */

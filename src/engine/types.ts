@@ -538,6 +538,8 @@ export interface CharacterSettings {
   autoCrit: boolean
   /** Quick-roll dice down the right edge, in order (sides; '%' = d100). Dice left out are hidden. */
   quickDice: string[]
+  /** How dice are rolled: fair (crypto), basic (Math.random) or karmic (bad-luck protection on d20s). */
+  rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */

@@ -106,6 +106,20 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
         </div>
         <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
+        <h3 className="mt">Randomness</h3>
+        <Choice value={saved.rng.method} onChange={(method) => setCosmetic({ rng: { ...saved.rng, method } })} options={[
+          ['fair', 'Fair (recommended)', "The browser's cryptographic random numbers. Every face of every die is exactly equally likely."],
+          ['basic', 'Basic', "The browser's ordinary random numbers (Math.random). Plenty random for dice, but not cryptographic."],
+          ['karmic', 'Karmic dice', 'Bad-luck protection, like Baldur\'s Gate 3. Fair dice, except that after a run of low d20s, each further d20 secretly rolls extra and keeps the highest, until one comes up above the low line. This changes the odds in your favour. Rolls it helped are marked "karmic dice" in their details.'],
+        ]} />
+        {saved.rng.method === 'karmic' && (
+          <div className="karma-cfg">
+            <label>Low roll: <input type="number" min={1} max={19} value={saved.rng.low} onChange={(e) => setCosmetic({ rng: { ...saved.rng, low: Math.min(19, Math.max(1, +e.target.value || 1)) } })} /> or lower on the d20</label>
+            <label>Steps in after <input type="number" min={1} max={10} value={saved.rng.streak} onChange={(e) => setCosmetic({ rng: { ...saved.rng, streak: Math.min(10, Math.max(1, +e.target.value || 1)) } })} /> low rolls in a row</label>
+            <label>Extra dice: <input type="number" min={1} max={3} value={saved.rng.extra} onChange={(e) => setCosmetic({ rng: { ...saved.rng, extra: Math.min(3, Math.max(1, +e.target.value || 1)) } })} /> (keeps the highest)</label>
+            <p className="muted small">With these numbers, once you've rolled {saved.rng.streak} d20s of {saved.rng.low} or lower in a row, your d20s are rolled as the best of {saved.rng.extra + 1} until one beats {saved.rng.low}. The roll panel's Stats show the fair odds, without karma.</p>
+          </div>
+        )}
       </section>
 
       <section className="card">

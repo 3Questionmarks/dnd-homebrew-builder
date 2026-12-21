@@ -16,3 +16,16 @@ describe('fair dice', () => {
     for (let i = 0; i < 10_000; i++) { const v = die(7); expect(v >= 1 && v <= 7).toBe(true) }
   })
 })
+
+import { setRng, DEFAULT_RNG } from '../src/engine/random'
+describe('karmic dice', () => {
+  it('raises the average d20 and cuts long low streaks', () => {
+    setRng({ method: 'karmic', low: 7, streak: 2, extra: 1 })
+    const N = 100_000
+    let sum = 0, run = 0, longest = 0
+    for (let i = 0; i < N; i++) { const v = die(20); sum += v; run = v <= 7 ? run + 1 : 0; longest = Math.max(longest, run) }
+    setRng(DEFAULT_RNG)
+    expect(sum / N).toBeGreaterThan(10.6)
+    expect(longest).toBeLessThan(10)
+  })
+})

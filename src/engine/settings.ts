@@ -1,4 +1,4 @@
-import { die } from './random'
+import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
 /** Quick dice order: d20 first, then the rest small to large with d100 before d12. */
@@ -20,6 +20,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rollClick: s.rollClick ?? 'roll',
     autoCrit: s.autoCrit ?? true,
     quickDice: s.quickDice ?? [...DEFAULT_QUICK_DICE],
+    rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     splitSkills: s.splitSkills ?? false,
     xp: s.xp ?? 0,
