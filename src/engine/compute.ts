@@ -329,6 +329,11 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const { effect, source } of effects) {
       if (effect.atLeast && stat in effect.atLeast && active(effect, source)) v = Math.max(v, ev(effect.atLeast[stat], source))
     }
+    let pct = 0
+    for (const { effect, source } of effects) {
+      if (effect.scale && stat in effect.scale && active(effect, source)) pct += ev(effect.scale[stat], source)
+    }
+    if (pct && v > 0) { const d = (v * pct) / 100 / 5; v = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5) } // halves round away from 0
     for (const { effect, source } of effects) {
       if (effect.atMost && stat in effect.atMost && active(effect, source)) v = Math.min(v, ev(effect.atMost[stat], source))
     }

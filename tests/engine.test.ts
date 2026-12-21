@@ -577,3 +577,22 @@ describe('containers', () => {
     expect(compute(c, reg).stat('carried')).toBe(5 + 5 + 10)
   })
 })
+
+describe('graded encumbrance', () => {
+  const load = (n: number) => {
+    const c = base()
+    c.baseScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
+    c.inventory = [{ uid: 'r', custom: { id: 'rock', name: 'Rock', type: 'gear', weight: n }, qty: 1 }]
+    c.settings = { ...(c.settings ?? {}), options: { ...(c.settings?.options ?? {}), encumbrance: 'graded' } } as typeof c.settings
+    return compute(c, reg)
+  }
+  it('steps speed with the load (capacity 150 lb, speed 30)', () => {
+    expect(load(10).stat('speed')).toBe(35)   // ≤10%: +10% → +3 → +5
+    expect(load(40).stat('speed')).toBe(30)   // normal
+    expect(load(60).stat('speed')).toBe(20)   // >33%: −25% → −7.5 → −10
+    expect(load(120).stat('speed')).toBe(15)  // >66%: −50%
+    expect(load(200).stat('speed')).toBe(5)   // >100%: −75% → −22.5 → −25
+    expect(load(200).rollMods(['save.con']).dis.length).toBeGreaterThan(0)
+    expect(load(320).stat('speed')).toBe(0)
+  })
+})

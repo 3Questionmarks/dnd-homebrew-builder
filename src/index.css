@@ -1158,3 +1158,4 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-row.inside td:nth-child(2) { padding-left: 1rem; }
 .sinv-group .bad { color: var(--bad); }
 .stored-in { margin: .2rem 0 .6rem; max-width: 22rem; }
+.sinv-load.good { color: #5fd08f; }

@@ -39,12 +39,18 @@ export function SheetInventory(props: TabProps) {
   const cap = comp.stat('carryingCapacity'), drag = comp.stat('dragLimit')
   const encAt = comp.stat('encumberedAt'), heavyAt = comp.stat('heavilyEncumberedAt')
   const fx = new Set(comp.activeEffects)
+  const o = st.options as Record<string, number>
+  const pctOf = (k: string) => `${o[k] > 0 ? '+' : ''}${o[k]}% Speed`
   const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? 'Over capacity: Speed at most 5 ft'
+    : fx.has('loadOver') ? `Overloaded: ${pctOf('encOverSpeed')}, Disadvantage on Str/Dex/Con checks, saves and attacks`
+    : fx.has('loadHeavy') ? `Heavily encumbered: ${pctOf('encHeavySpeed')}, Disadvantage on Str/Dex/Con checks`
+    : fx.has('loadEncumbered') ? `Encumbered: ${pctOf('encMidSpeed')}` : fx.has('lightLoad') ? `Travelling light: ${pctOf('encLightSpeed')}`
     : fx.has('heavilyEncumbered') ? 'Heavily encumbered: −20 ft Speed, Disadvantage on Str/Dex/Con rolls' : fx.has('encumbered') ? 'Encumbered: −10 ft Speed' : 'Unencumbered'
   const w = (lb: number) => comp.units.weight(Math.round(lb * 10) / 10)
   const scaleMax = Math.max(drag, weight) || 1
   const marks: [number, string][] = enc === 'none' ? [] : [
     ...(enc === 'variant' ? [[encAt, 'Encumbered'], [heavyAt, 'Heavily encumbered']] as [number, string][] : []),
+    ...(enc === 'graded' ? [[cap * o.encLightAt / 100, 'Light up to'], [cap * o.encMidAt / 100, 'Encumbered'], [cap * o.encHeavyAt / 100, 'Heavily encumbered']] as [number, string][] : []),
     [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
   ]
 
@@ -91,11 +97,11 @@ export function SheetInventory(props: TabProps) {
       <div className="sinv-top">
         <div className="sinv-weight">
           <strong>Weight carried: {w(weight)}</strong>
-          {load && <div className={`small sinv-load ${load !== 'Unencumbered' ? 'bad' : 'muted'}`}>{load}</div>}
+          {load && <div className={`small sinv-load ${load === 'Unencumbered' ? 'muted' : load.startsWith('Travelling') ? 'good' : 'bad'}`}>{load}</div>}
           {enc !== 'none' && (
             <>
               <div className="load-bar" title={marks.map(([v, l]) => `${l}: ${w(v)}`).join('\n')}>
-                <div className={`load-fill ${weight > cap ? 'over' : weight > encAt && enc === 'variant' ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
+                <div className={`load-fill ${weight > cap ? 'over' : (enc === 'variant' && weight > encAt) || (enc === 'graded' && weight > cap * o.encMidAt / 100) ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
                 {marks.map(([v, l]) => <span key={l} className="load-mark" style={{ left: `${(v / scaleMax) * 100}%` }} />)}
               </div>
               <div className="muted small load-legend">
