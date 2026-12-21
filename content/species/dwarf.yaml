@@ -21,13 +21,18 @@ features:
   - name: Darkvision
     description: 120 feet.
     effects: [{ note: "Darkvision 120 ft" }]
+    page: 309
   - name: Dwarven Resilience
     description: "[r]Resistance[/r] to poison damage; [r]advantage[/r] on saves against being poisoned."
     effects: [{ note: "Resistant to poison; advantage on saves vs. Poisoned" }]
+    page: 309
   - name: Dwarven Toughness
     description: Your hit point maximum increases by 1 per level.
     effects: [{ add: { hp: level } }]
+    page: 309
   - name: Stonecunning
     description: "[a]Bonus action[/a] [r]tremorsense[/r] (60 ft) on stone, proficiency-bonus times per [r]long rest[/r]."
     effects:
       - resource: { name: Stonecunning, max: prof, reset: long rest }
+    page: 309
+page: 308

@@ -20,10 +20,14 @@ features:
     description: "[a]Dash[/a] as a [a]bonus action[/a] and gain [r]temporary HP[/r] equal to your proficiency bonus."
     effects:
       - resource: { name: Adrenaline Rush, max: prof, reset: short rest }
+    page: 318
   - name: Darkvision
     description: 120 feet.
     effects: [{ note: "Darkvision 120 ft" }]
+    page: 318
   - name: Relentless Endurance
     description: When reduced to 0 HP but not killed, drop to 1 HP instead.
     effects:
       - resource: { name: Relentless Endurance, max: 1, reset: long rest }
+    page: 318
+page: 317

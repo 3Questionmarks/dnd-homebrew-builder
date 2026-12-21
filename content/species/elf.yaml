@@ -29,12 +29,17 @@ features:
   - name: Darkvision
     description: 60 feet.
     effects: [{ note: "Darkvision 60 ft" }]
+    page: 311
   - name: Fey Ancestry
     description: "[r]Advantage[/r] on saves to avoid or end being charmed."
     effects: [{ note: "Advantage on saves vs. Charmed" }]
+    page: 311
   - name: Keen Senses
     description: Proficiency in Insight, Perception, or Survival.
     choices:
       - { id: skill, name: Skill, from: skills, filter: [insight, perception, survival] }
+    page: 311
   - name: Trance
     description: You don't need to sleep; a [r]long rest[/r] takes 4 hours.
+    page: 311
+page: 310

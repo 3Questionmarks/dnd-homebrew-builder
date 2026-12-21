@@ -7,49 +7,49 @@
 - defaults: { book: "Player's Handbook (2024)" }
 
 # ---- actions ----
-- { category: action, name: Attack, description: "Make one attack roll with a weapon or an unarmed strike. Features like Extra Attack let you attack more than once." }
-- { category: action, name: Dash, description: "Gain extra movement equal to your speed for the current turn." }
-- { category: action, name: Disengage, description: "Your movement doesn't provoke [r]opportunity attacks[/r] for the rest of the turn." }
-- { category: action, name: Dodge, description: "Until your next turn, attack rolls against you have [r]disadvantage[/r] if you can see the attacker, and you make Dexterity saves with [r]advantage[/r]. Lost if you're [c]Incapacitated[/c] or your speed is 0." }
-- { category: action, name: Help, description: "Give an ally advantage on their next ability check or attack roll against a creature within 5 feet of you." }
-- { category: action, name: Hide, description: "Make a Dexterity (Stealth) check while heavily obscured or behind cover to gain the [c]Invisible[/c] condition." }
-- { category: action, name: Influence, description: "Use Charisma, Wisdom or Intelligence to alter a creature's attitude." }
-- { category: action, name: Magic, description: "Cast a spell, use a magic item, or use a magical feature." }
-- { category: action, name: Ready, description: "Prepare an action to take as a [r]reaction[/r] when a trigger you choose happens." }
-- { category: action, name: Search, description: "Make a Wisdom check (Insight, Medicine, Perception or Survival) to find something." }
-- { category: action, name: Study, description: "Make an Intelligence check (Arcana, History, Investigation, Nature or Religion) to recall or work something out." }
-- { category: action, name: Utilize, description: "Use a nonmagical object." }
+- { category: action, name: Attack, description: "Make one attack roll with a weapon or an unarmed strike. Features like Extra Attack let you attack more than once.", page: 619 }
+- { category: action, name: Dash, description: "Gain extra movement equal to your speed for the current turn.", page: 627 }
+- { category: action, name: Disengage, description: "Your movement doesn't provoke [r]opportunity attacks[/r] for the rest of the turn.", page: 629 }
+- { category: action, name: Dodge, description: "Until your next turn, attack rolls against you have [r]disadvantage[/r] if you can see the attacker, and you make Dexterity saves with [r]advantage[/r]. Lost if you're [c]Incapacitated[/c] or your speed is 0.", page: 629 }
+- { category: action, name: Help, description: "Give an ally advantage on their next ability check or attack roll against a creature within 5 feet of you.", page: 632 }
+- { category: action, name: Hide, description: "Make a Dexterity (Stealth) check while heavily obscured or behind cover to gain the [c]Invisible[/c] condition.", page: 633 }
+- { category: action, name: Influence, description: "Use Charisma, Wisdom or Intelligence to alter a creature's attitude.", page: 635 }
+- { category: action, name: Magic, description: "Cast a spell, use a magic item, or use a magical feature.", page: 637 }
+- { category: action, name: Ready, description: "Prepare an action to take as a [r]reaction[/r] when a trigger you choose happens.", page: 641 }
+- { category: action, name: Search, description: "Make a Wisdom check (Insight, Medicine, Perception or Survival) to find something.", page: 643 }
+- { category: action, name: Study, description: "Make an Intelligence check (Arcana, History, Investigation, Nature or Religion) to recall or work something out.", page: 646 }
+- { category: action, name: Utilize, description: "Use a nonmagical object.", page: 649 }
 
 # ---- action economy & rules ----
-- { category: rule, name: Bonus Action, description: "A special action you can take on your turn only when a feature, spell or ability lets you. You get one per turn." }
-- { category: rule, name: Reaction, description: "An instant response to a trigger, on your turn or someone else's. You get one per round; it comes back at the start of your turn." }
-- { category: rule, name: Advantage, description: "Roll two d20s and use the higher roll. Advantage and disadvantage cancel out." }
-- { category: rule, name: Disadvantage, description: "Roll two d20s and use the lower roll." }
-- { category: rule, name: Opportunity Attack, description: "When a creature you can see leaves your reach, you can use your [r]reaction[/r] to make one melee attack against it." }
-- { category: rule, name: Short Rest, description: "At least 1 hour of downtime. You can spend Hit Dice to regain hit points, and some features recharge." }
-- { category: rule, name: Long Rest, description: "At least 8 hours of downtime. You regain all hit points and spent Hit Dice (up to half), and most features recharge." }
-- { category: rule, name: Critical Hit, aliases: [crit], description: "Rolling a 20 on the d20 for an attack (or within your crit range) is a hit. Roll the attack's damage dice twice." }
-- { category: rule, name: Saving Throw, aliases: [save], description: "A d20 roll plus an ability modifier (and proficiency if you're proficient) to resist a threat, against a DC." }
-- { category: rule, name: Resistance, description: "Damage of that type is halved against you." }
-- { category: rule, name: Temporary Hit Points, description: "A buffer of hit points lost before your real ones. They don't stack; keep the higher amount. Gone after a long rest." }
-- { category: rule, name: Heroic Inspiration, description: "Spend it to reroll any one die; you must use the new roll." }
-- { category: rule, name: Proficiency Bonus, description: "Added to rolls you're proficient in. It's +{prof} for you." }
-- { category: rule, name: Darkvision, description: "You see in dim light within range as if it were bright light, and in darkness as if it were dim light (shades of gray only)." }
-- { category: rule, name: Tremorsense, description: "You can pinpoint creatures and objects in contact with the same surface as you within range." }
+- { category: rule, name: Bonus Action, description: "A special action you can take on your turn only when a feature, spell or ability lets you. You get one per turn.", page: 621 }
+- { category: rule, name: Reaction, description: "An instant response to a trigger, on your turn or someone else's. You get one per round; it comes back at the start of your turn.", page: 641 }
+- { category: rule, name: Advantage, description: "Roll two d20s and use the higher roll. Advantage and disadvantage cancel out.", page: 618 }
+- { category: rule, name: Disadvantage, description: "Roll two d20s and use the lower roll.", page: 629 }
+- { category: rule, name: Opportunity Attack, description: "When a creature you can see leaves your reach, you can use your [r]reaction[/r] to make one melee attack against it.", page: 639 }
+- { category: rule, name: Short Rest, description: "At least 1 hour of downtime. You can spend Hit Dice to regain hit points, and some features recharge.", page: 643 }
+- { category: rule, name: Long Rest, description: "At least 8 hours of downtime. You regain all hit points and spent Hit Dice (up to half), and most features recharge.", page: 637 }
+- { category: rule, name: Critical Hit, aliases: [crit], description: "Rolling a 20 on the d20 for an attack (or within your crit range) is a hit. Roll the attack's damage dice twice.", page: 625 }
+- { category: rule, name: Saving Throw, aliases: [save], description: "A d20 roll plus an ability modifier (and proficiency if you're proficient) to resist a threat, against a DC.", page: 642 }
+- { category: rule, name: Resistance, description: "Damage of that type is halved against you.", page: 641 }
+- { category: rule, name: Temporary Hit Points, description: "A buffer of hit points lost before your real ones. They don't stack; keep the higher amount. Gone after a long rest.", page: 648 }
+- { category: rule, name: Heroic Inspiration, description: "Spend it to reroll any one die; you must use the new roll.", page: 633 }
+- { category: rule, name: Proficiency Bonus, description: "Added to rolls you're proficient in. It's +{prof} for you.", page: 616 }
+- { category: rule, name: Darkvision, description: "You see in dim light within range as if it were bright light, and in darkness as if it were dim light (shades of gray only).", page: 627 }
+- { category: rule, name: Tremorsense, description: "You can pinpoint creatures and objects in contact with the same surface as you within range.", page: 648 }
 
 # ---- conditions ----
-- { category: condition, name: Blinded, description: "You can't see. Attacks against you have advantage; your attacks have disadvantage." }
-- { category: condition, name: Charmed, description: "You can't attack the charmer or target it with harmful effects, and it has advantage on social checks against you." }
-- { category: condition, name: Deafened, description: "You can't hear." }
-- { category: condition, name: Exhaustion, description: "Cumulative levels: each gives −2 to d20 tests and −5 ft speed. Level 6 is death. A long rest removes one level." }
-- { category: condition, name: Frightened, description: "Disadvantage on ability checks and attack rolls while the source of fear is in sight; you can't willingly move closer to it." }
-- { category: condition, name: Grappled, description: "Your speed is 0, and you have disadvantage on attacks against anything but the grappler." }
-- { category: condition, name: Incapacitated, description: "You can't take actions, bonus actions or reactions, and you lose concentration." }
-- { category: condition, name: Invisible, description: "You can't be seen. You have advantage on initiative and attacks; attacks against you have disadvantage." }
-- { category: condition, name: Paralyzed, description: "Incapacitated, speed 0, you fail Str and Dex saves, attacks against you have advantage, and hits from within 5 feet are critical hits." }
-- { category: condition, name: Petrified, description: "Turned to stone: incapacitated, resistant to all damage, immune to poison." }
-- { category: condition, name: Poisoned, description: "Disadvantage on attack rolls and ability checks." }
-- { category: condition, name: Prone, description: "You can only crawl or stand up (half your movement). Your attacks have disadvantage; melee attacks against you within 5 ft have advantage, ranged ones disadvantage." }
-- { category: condition, name: Restrained, description: "Speed 0, attacks against you have advantage, your attacks and Dex saves have disadvantage." }
-- { category: condition, name: Stunned, description: "Incapacitated, you fail Str and Dex saves, and attacks against you have advantage." }
-- { category: condition, name: Unconscious, description: "Incapacitated and prone, you drop what you hold, fail Str and Dex saves, and nearby hits are critical hits." }
+- { category: condition, name: Blinded, description: "You can't see. Attacks against you have advantage; your attacks have disadvantage.", page: 624 }
+- { category: condition, name: Charmed, description: "You can't attack the charmer or target it with harmful effects, and it has advantage on social checks against you.", page: 624 }
+- { category: condition, name: Deafened, description: "You can't hear.", page: 628 }
+- { category: condition, name: Exhaustion, description: "Cumulative levels: each gives −2 to d20 tests and −5 ft speed. Level 6 is death. A long rest removes one level.", page: 630 }
+- { category: condition, name: Frightened, description: "Disadvantage on ability checks and attack rolls while the source of fear is in sight; you can't willingly move closer to it.", page: 631 }
+- { category: condition, name: Grappled, description: "Your speed is 0, and you have disadvantage on attacks against anything but the grappler.", page: 631 }
+- { category: condition, name: Incapacitated, description: "You can't take actions, bonus actions or reactions, and you lose concentration.", page: 635 }
+- { category: condition, name: Invisible, description: "You can't be seen. You have advantage on initiative and attacks; attacks against you have disadvantage.", page: 636 }
+- { category: condition, name: Paralyzed, description: "Incapacitated, speed 0, you fail Str and Dex saves, attacks against you have advantage, and hits from within 5 feet are critical hits.", page: 639 }
+- { category: condition, name: Petrified, description: "Turned to stone: incapacitated, resistant to all damage, immune to poison.", page: 640 }
+- { category: condition, name: Poisoned, description: "Disadvantage on attack rolls and ability checks.", page: 640 }
+- { category: condition, name: Prone, description: "You can only crawl or stand up (half your movement). Your attacks have disadvantage; melee attacks against you within 5 ft have advantage, ranged ones disadvantage.", page: 640 }
+- { category: condition, name: Restrained, description: "Speed 0, attacks against you have advantage, your attacks and Dex saves have disadvantage.", page: 642 }
+- { category: condition, name: Stunned, description: "Incapacitated, you fail Str and Dex saves, and attacks against you have advantage.", page: 646 }
+- { category: condition, name: Unconscious, description: "Incapacitated and prone, you drop what you hold, fail Str and Dex saves, and nearby hits are critical hits.", page: 649 }

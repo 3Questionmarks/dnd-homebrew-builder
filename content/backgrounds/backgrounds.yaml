@@ -18,14 +18,18 @@
             - name: "+1 / +1 / +1"
               description: Increase all three listed scores by 1.
               effects: [{ add: { score.str: 1, score.dex: 1, score.con: 1 } }]
+      page: 304
     - name: Skill Proficiencies
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
+      page: 304
     - name: Origin Feat
       requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
+      page: 304
+  page: 304
 
 - name: Criminal
   link: character-origins#Criminal
@@ -45,14 +49,18 @@
             - name: "+1 / +1 / +1"
               description: Increase all three listed scores by 1.
               effects: [{ add: { score.dex: 1, score.con: 1, score.int: 1 } }]
+      page: 298
     - name: Skill Proficiencies
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth, tool.thieves_tools] }]
+      page: 298
     - name: Origin Feat
       requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [alert] }
+      page: 298
+  page: 298
 
 - name: Acolyte
   link: character-origins#Acolyte
@@ -72,11 +80,15 @@
             - name: "+1 / +1 / +1"
               description: Increase all three listed scores by 1.
               effects: [{ add: { score.int: 1, score.wis: 1, score.cha: 1 } }]
+      page: 296
     - name: Skill Proficiencies
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.insight, skill.religion] }]
+      page: 296
     - name: Origin Feat
       requires: option.originFeats
       description: Your background grants you this Origin feat.
       choices:
         - { id: feat, name: Feat, from: feats, filter: [tough] }
+      page: 296
+  page: 296

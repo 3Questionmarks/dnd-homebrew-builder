@@ -17,12 +17,16 @@ lore: |
 features:
   - name: Resourceful
     description: You gain [r]Heroic Inspiration[/r] whenever you finish a [r]long rest[/r].
+    page: 317
   - name: Skillful
     description: Gain proficiency in one skill of your choice.
     choices:
       - { id: skill, name: Skill, from: skills }
+    page: 317
   - name: Versatile
     requires: option.originFeats
     description: You gain an Origin feat of your choice.
     choices:
       - { id: feat, name: Origin feat, from: feats, category: origin }
+    page: 317
+page: 316

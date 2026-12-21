@@ -7,7 +7,10 @@ features:
     name: Improved Critical
     description: Your attack rolls with weapons and unarmed strikes score a [r]critical hit[/r] on a roll of 19 or 20 on the d20.
     effects: [{ set: { critRange: 19 } }]
+    page: 164
   - level: 3
     name: Remarkable Athlete
     description: You have [r]advantage[/r] on Initiative rolls and Strength (Athletics) checks. When you score a [r]critical hit[/r], you can move up to half your speed without provoking [r]opportunity attacks[/r].
     effects: [{ note: "Advantage on Initiative and Athletics checks" }]
+    page: 164
+page: 163
