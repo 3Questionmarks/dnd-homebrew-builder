@@ -23,7 +23,7 @@ const NOTES: Field[] = [
 ]
 
 /** Alignment, physical and personal characteristics, and notes. Shown on the Background page. */
-export function CharacterDetails({ char, update, reg }: TabProps) {
+export function CharacterDetails({ char, update, reg, comp }: TabProps) {
   const d = char.details ?? {}
   const set = (id: string, v: string) => update((c) => ({ ...c, details: { ...(c.details ?? {}), [id]: v } }))
   const species = char.speciesId ? reg.species[char.speciesId] : undefined
@@ -42,7 +42,8 @@ export function CharacterDetails({ char, update, reg }: TabProps) {
   }
   const placeholderFor = (id: string) => {
     const k = id === 'height' ? 'Height' : id === 'weight' ? 'Weight' : id === 'age' ? 'Lifespan' : null
-    const v = k && species?.details?.[k]
+    const rawV = k && species?.details?.[k]
+    const v = rawV && (k === 'Height' ? comp.units.sizeText(rawV) : comp.units.text(rawV))
     return v ? (id === 'age' ? `${species!.name} lifespan: ${v}` : `${species!.name}: ${v}`) : undefined
   }
 

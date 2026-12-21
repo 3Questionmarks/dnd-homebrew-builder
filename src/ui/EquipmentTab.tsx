@@ -1,3 +1,4 @@
+import type { Units } from '../engine/units'
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
 import type { ItemDef } from '../engine/types'
@@ -45,7 +46,6 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
   const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0) + coinLb
   const capacity = comp.stat('carryingCapacity')
-  const r1 = (n: number) => Math.round(n * 10) / 10
   let load = ''
   if (enc === 'standard' && weight > capacity) load = 'Over carrying capacity'
   if (enc === 'variant') {
@@ -57,9 +57,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     <div className="equipment">
       <section className="card">
         <h2>Inventory
-          {enc !== 'none' && <small className="muted">{r1(weight)} / {enc === 'variant' ? comp.stat('heavilyEncumberedAt') : capacity} lb{coinLb > 0 ? ` (coins ${r1(coinLb)} lb)` : ''}</small>}
+          {enc !== 'none' && <small className="muted">{comp.units.weightValue(weight)} / {comp.units.weight(enc === 'variant' ? comp.stat('heavilyEncumberedAt') : capacity)}{coinLb > 0 ? ` (coins ${comp.units.weight(coinLb)})` : ''}</small>}
         </h2>
-        {load && <p className="err">{load}</p>}
+        {load && <p className="err">{comp.units.text(load)}</p>}
         {char.inventory.length === 0 && <p className="muted">Empty. Add items from the list below.</p>}
         <table className="inv">
           <tbody>
@@ -77,7 +77,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                   <td>
                     <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>
                     {e.custom && <small className="tag">custom</small>}
-                    <small className="muted block">{describe(it)}</small>
+                    <small className="muted block">{describe(it, comp.units)}</small>
                   </td>
                   <td className="qty">
                     <button onClick={() => patch(e.uid, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
@@ -117,7 +117,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             <div key={it.id} className="catalog-item">
               <div>
                 <strong>{it.name}</strong> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}</small>
-                <small className="muted block">{describe(it)}</small>
+                <small className="muted block">{describe(it, comp.units)}</small>
               </div>
               <button onClick={() => add(it.id)}>Add</button>
             </div>
@@ -135,7 +135,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               {['gear', 'weapon', 'armor', 'shield', 'wondrous', 'consumable', 'tool'].map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
-          <label>Weight<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
+          <label>Weight (lb)<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
           {custom.type === 'weapon' && <>
             <label>Damage<input placeholder="1d8" value={custom.damage ?? ''} onChange={(e) => setCustom({ ...custom, damage: e.target.value })} /></label>
             <label>Damage type<input value={custom.damageType ?? ''} onChange={(e) => setCustom({ ...custom, damageType: e.target.value })} /></label>
@@ -173,13 +173,14 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   )
 }
 
-function describe(it?: ItemDef) {
+function describe(it: ItemDef | undefined, u: Units) {
   if (!it) return ''
   const bits: string[] = []
   if (it.damage) bits.push(`${it.damage}${it.bonus ? ` +${it.bonus}` : ''} ${it.damageType ?? ''}`.trim())
   if (it.ac !== undefined) bits.push(`AC ${it.type === 'shield' ? '+' : ''}${it.ac}`)
   if (it.properties?.length) bits.push(it.properties.join(', '))
-  if (it.weight) bits.push(`${it.weight} lb`)
-  if (it.description) bits.push(it.description)
+  if (it.range) bits.push(u.range(it.range))
+  if (it.weight) bits.push(u.weight(it.weight))
+  if (it.description) bits.push(u.text(it.description))
   return bits.join(' · ')
 }

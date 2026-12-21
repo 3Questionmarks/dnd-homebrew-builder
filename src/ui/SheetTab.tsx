@@ -57,7 +57,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
       <section className="stats">
         <Stat label="Armor Class" value={stat('ac')} />
         <Stat label="Initiative" value={signed(stat('initiative'))} onClick={() => check(stat('initiative'), 'Initiative')} />
-        <Stat label="Speed" value={`${stat('speed')} ft`} />
+        <Stat label="Speed" value={comp.units.distance(stat('speed'))} />
         <Stat label="Proficiency" value={signed(stat('prof'))} />
         <Stat label="Passive Perception" value={stat('passive.perception')} />
         <div className="stat hp">
@@ -125,7 +125,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
               <tbody>
                 {comp.attacks.map((a, i) => (
                   <tr key={i}>
-                    <td><strong>{a.name}</strong>{a.range && <small className="muted block">{a.range} ft</small>}</td>
+                    <td><strong>{a.name}</strong>{a.range && <small className="muted block">{comp.units.range(a.range)}</small>}</td>
                     <td>{a.toHit === null ? '—' : (
                       <button className="roll" onClick={() => roller.roll(d20(a.toHit!, roller.mode), `${a.name} attack`)}>{signed(a.toHit)}</button>
                     )}</td>

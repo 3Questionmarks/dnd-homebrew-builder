@@ -148,10 +148,10 @@ function SimplePage(props: TabProps & {
   )
 }
 
-const speciesFacts = (s: SpeciesDef, reg: TabProps['reg']) => [
+const speciesFacts = (s: SpeciesDef, reg: TabProps['reg'], comp: TabProps['comp']) => [
   `Creature type: ${s.creatureType ?? 'Humanoid'}`,
-  s.size && `Size: ${s.size}${s.sizeNote ? ` (${s.sizeNote})` : ''}`,
-  `Speed: ${s.speed ?? 30} ft`,
+  s.size && `Size: ${s.size}${s.sizeNote ? ` (${comp.units.sizeText(s.sizeNote)})` : ''}`,
+  `Speed: ${comp.units.distance(s.speed ?? 30)}`,
   s.languages?.length && `Languages: ${s.languages.map((l) => languageName(slug(l), reg)).join(', ')}`,
 ].filter(Boolean) as string[]
 
@@ -163,7 +163,7 @@ function SpeciesPage(props: TabProps) {
     return (
       <section className="card">
         <h2>Choose a species</h2>
-        <EntryPicker items={reg.species} facts={(id) => speciesFacts(reg.species[id], reg).slice(0, 3)} current={char.speciesId}
+        <EntryPicker items={reg.species} facts={(id) => speciesFacts(reg.species[id], reg, comp).slice(0, 3)} current={char.speciesId}
           onSelect={(id) => { update((c) => ({ ...c, speciesId: id })); setPicking(false) }} />
         {cur && <button className="mt" onClick={() => setPicking(false)}>Cancel</button>}
       </section>
@@ -173,7 +173,7 @@ function SpeciesPage(props: TabProps) {
   const readUrl = refUrl(reg, cur.book, cur.link)
   return (
     <>
-      <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg)} book={cur.book} page={cur.page} link={cur.link}
+      <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg, comp)} book={cur.book} page={cur.page} link={cur.link}
         onChange={() => setPicking(true)} changeLabel="Change species" lock="species" />
 
       {(cur.lore || details.length > 0) && (
@@ -185,9 +185,9 @@ function SpeciesPage(props: TabProps) {
           <div className="details-grid">
             <dl className="details-list">
               <div><dt>Creature type</dt><dd>{cur.creatureType ?? 'Humanoid'}</dd></div>
-              {cur.size && <div><dt>Size</dt><dd>{cur.size}{cur.sizeNote && <span className="muted"> · {cur.sizeNote}</span>}</dd></div>}
-              <div><dt>Speed</dt><dd>{cur.speed ?? 30} ft</dd></div>
-              {details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><RichText text={v} /></dd></div>)}
+              {cur.size && <div><dt>Size</dt><dd>{cur.size}{cur.sizeNote && <span className="muted"> · {comp.units.sizeText(cur.sizeNote)}</span>}</dd></div>}
+              <div><dt>Speed</dt><dd>{comp.units.distance(cur.speed ?? 30)}</dd></div>
+              {details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^height$/i.test(k) ? comp.units.sizeText(v) : <RichText text={v} />}</dd></div>)}
             </dl>
             {cur.lore && (
               <div className="lore">

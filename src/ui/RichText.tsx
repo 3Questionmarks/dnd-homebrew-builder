@@ -57,11 +57,12 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
   if (!ctx) return <>{text}</>
   const { reg, comp, roll } = ctx
   const ev = (f: string) => (comp ? comp.evalF(f) : NaN)
+  const conv = (t: string) => (comp ? comp.units.text(t) : t)
   const out: ReactNode[] = []
   let last = 0
   let i = 0
   for (const m of text.matchAll(TOKEN)) {
-    if (m.index! > last) out.push(text.slice(last, m.index))
+    if (m.index! > last) out.push(conv(text.slice(last, m.index)))
     last = m.index! + m[0].length
     const key = i++
     if (m[1]) {
@@ -130,7 +131,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       )
     }
   }
-  if (last < text.length) out.push(text.slice(last))
+  if (last < text.length) out.push(conv(text.slice(last)))
   return <>{out}</>
 }
 

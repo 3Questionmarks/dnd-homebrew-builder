@@ -8,6 +8,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   }
   return {
     advancement: s.advancement ?? 'milestone',
+    units: s.units ?? 'imperial',
+    unitsWeight: s.unitsWeight ?? 'imperial',
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),

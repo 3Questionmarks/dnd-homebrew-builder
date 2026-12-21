@@ -1,0 +1,82 @@
+// Measurement systems. Content is always written in D&D's imperial units; this converts for display.
+//   imperial  — feet, pounds, gallons (the books)
+//   squares   — distances as 5-ft grid squares; weight and volume use `weights` (lb or kg)
+//   metric    — rough metric like Baldur's Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L
+export type UnitSystem = 'imperial' | 'squares' | 'metric'
+export type WeightSystem = 'imperial' | 'metric'
+
+export interface Units {
+  system: UnitSystem
+  /** A game distance in feet, e.g. speed or range. */
+  distance: (ft: number) => string
+  /** A real-world length in feet, e.g. a creature's height. Never shown as squares. */
+  length: (ft: number) => string
+  weight: (lb: number) => string
+  /** Unit label for weights, e.g. for "12 / 150 lb". */
+  weightUnit: string
+  /** Convert a weight in pounds to the display unit's number. */
+  weightValue: (lb: number) => number
+  /** Rewrite measurements inside free text. */
+  text: (s: string) => string
+  /** Text about body sizes (heights): metric converts, squares keeps feet. */
+  sizeText: (s: string) => string
+  /** A weapon range like "20/60" (feet). */
+  range: (r: string) => string
+}
+
+const round = (n: number, dp = 1) => { const f = 10 ** dp; return Math.round(n * f) / f }
+const num = (n: number) => String(round(n)).replace(/\.0$/, '')
+const plural = (n: number, one: string, many: string) => (Math.abs(n) === 1 ? one : many)
+
+export function makeUnits(system: UnitSystem = 'imperial', weights: WeightSystem = 'imperial'): Units {
+  const metricWeight = system === 'metric' || (system === 'squares' && weights === 'metric')
+  const m = (ft: number) => ft * 0.3 // 5 ft = 1.5 m
+  const distance = (ft: number) =>
+    system === 'squares' ? `${num(ft / 5)} ${plural(ft / 5, 'square', 'squares')}` : system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`
+  const length = (ft: number) => (system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`)
+  const weightValue = (lb: number) => (metricWeight ? round(lb * 0.5) : round(lb))
+  const weightUnit = metricWeight ? 'kg' : 'lb'
+  const weight = (lb: number) => `${num(weightValue(lb))} ${weightUnit}`
+
+  const text = (s: string) => {
+    if (system === 'imperial' || !s) return s
+    let out = s
+    // heights and other body sizes: "about 4–5 feet tall" stay feet in squares mode
+    const range = String.raw`(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?`
+    const kept: string[] = []
+    out = out.replace(new RegExp(`${range}[ -](?:feet|foot|ft\\.?)(\\s+tall)`, 'gi'), (all, a, b, tall) => {
+      kept.push(system === 'metric' ? `${num(m(+a))}${b ? `–${num(m(+b))}` : ''} m${tall}` : all)
+      return `\u0000${kept.length - 1}\u0000`
+    })
+    // "60-foot radius", "a 10-foot pole"
+    out = out.replace(new RegExp(`${range}-(?:foot|feet)\\b`, 'gi'), (_, a, b) =>
+      system === 'metric' ? `${num(m(+a))}${b ? `–${num(m(+b))}` : ''}-meter` : `${num(+a / 5)}${b ? `–${num(+b / 5)}` : ''}-square`)
+    // "30 feet", "120 ft", "5 to 10 feet"
+    out = out.replace(new RegExp(`${range}\\s*(?:feet|foot|ft\\.?)(?![a-z])`, 'gi'), (_, a, b) => {
+      if (system === 'metric') return `${num(m(+a))}${b ? `–${num(m(+b))}` : ''} m`
+      const sa = +a / 5, sb = b ? +b / 5 : undefined
+      return `${num(sa)}${sb !== undefined ? `–${num(sb)}` : ''} ${plural(sb ?? sa, 'square', 'squares')}`
+    })
+    if (system === 'metric') {
+      out = out.replace(/(\d+(?:\.\d+)?)\s*(?:miles?|mi\.)(?![a-z])/gi, (_, a) => `${num(+a * 1.5)} km`)
+      out = out.replace(/(\d+(?:\.\d+)?)[ -](?:inch(?:es)?|in\.)(?![a-z])/gi, (_, a) => `${num(+a * 2.5)} cm`)
+    }
+    if (metricWeight) {
+      out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) =>
+        `${num(+a * 0.5)}${b ? `–${num(+b * 0.5)}` : ''} kg`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*gallons?(?![a-z])/gi, (_, a) => `${num(+a * 4)} L`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*pints?(?![a-z])/gi, (_, a) => `${num(+a * 0.5)} L`)
+      out = out.replace(/(\d+(?:\.\d+)?)\s*(?:cubic feet|cubic foot)/gi, (_, a) => `${num(+a * 28)} L`)
+    }
+    return out.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[+i])
+  }
+  const range = (r: string) => {
+    const parts = r.split('/').map((x) => +x)
+    if (parts.some(isNaN)) return r
+    if (system === 'squares') return `${parts.map((p) => num(p / 5)).join('/')} sq`
+    if (system === 'metric') return `${parts.map((p) => num(m(p))).join('/')} m`
+    return `${r} ft`
+  }
+  const sizeText = (s: string) => (system === 'squares' ? s : text(s))
+  return { system, distance, length, weight, weightUnit, weightValue, text, range, sizeText }
+}

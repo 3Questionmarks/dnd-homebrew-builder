@@ -1,3 +1,4 @@
+import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
 import type {
@@ -46,6 +47,8 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** Display helpers for the character's measurement system. */
+  units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
   contributions: (stat: string) => { source: string; amount: number }[]
   equippedArmor?: ItemDef
@@ -334,10 +337,11 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const stat = (n: string) => vars(n) ?? 0
   /** Replace {formula} parts of a text with their values. */
-  const interp = (text: string) => text
+  const units = makeUnits(settings.units, settings.unitsWeight)
+  const interp = (text: string) => units.text(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text)))
+    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text))))
 
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []
@@ -397,7 +401,7 @@ export function compute(char: Character, reg: Registry): Computed {
 
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
-    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'),
+    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
     contributions: (stat) => effects
       .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
       .map(({ effect, source }) => ({ source, amount: ev(effect.add![stat], source) })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
