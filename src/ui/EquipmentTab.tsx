@@ -768,11 +768,15 @@ function Charges({ it, e, patch }: {
   e: TabProps['char']['inventory'][number]
   patch: (fn: (x: TabProps['char']['inventory'][number]) => void) => void
 }) {
+  const [restoreN, setRestoreN] = useState('')
+  const [lastRoll, setLastRoll] = useState('')
   const ch = chargesOf(it)
   if (!ch) return null
   const max = ch.max ?? e.chargesMax
   const used = Math.min(e.chargesUsed ?? 0, max ?? Infinity)
   const setUsed = (n: number) => patch((x) => { x.chargesUsed = Math.max(0, Math.min(max ?? n, n)) })
+  const restore = () => { const n = Math.floor(+restoreN); if (n > 0) { setUsed(used - n); setRestoreN(''); setLastRoll('') } }
+  const regainDice = ch.regain?.match(/\d+d\d+(?: ?[+-] ?\d+)?/)?.[0]
   return (
     <div className="charges" onClick={(ev) => ev.stopPropagation()}>
       <span className="charges-label">Charges</span>
@@ -802,8 +806,26 @@ function Charges({ it, e, patch }: {
       {max !== undefined && <span className="muted small charges-count">{max - used} / {max} left</span>}
       {ch.dice && e.chargesMax !== undefined && <button className="linkish small" onClick={() => patch((x) => { x.chargesMax = undefined; x.chargesUsed = 0 })}>re-roll max</button>}
       {/* always rendered (hidden when full) so spending a charge never changes the row's size */}
-      <button className="linkish small" style={{ visibility: used > 0 ? 'visible' : 'hidden' }} onClick={() => setUsed(0)} title={ch.regain}>Restore all</button>
+      <span className="charges-restore" style={{ visibility: used > 0 ? 'visible' : 'hidden' }}>
+        <input type="number" min={1} max={used || 1} className="qty-in" placeholder="#" value={restoreN}
+          onChange={(ev) => setRestoreN(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') restore() }} />
+        <button className="small" onClick={restore} disabled={!(+restoreN > 0)}>Restore</button>
+        {regainDice && <button className="small" onClick={() => {
+          const n = rollDice(regainDice); setLastRoll(`Rolled ${regainDice}: ${n}`); setUsed(used - n)
+        }} title={ch.regain}>Roll {regainDice}</button>}
+        <button className="linkish small" onClick={() => setUsed(0)}>Restore all</button>
+      </span>
+      {lastRoll && <span className="muted small">{lastRoll}</span>}
       {ch.regain && <span className="muted small charges-regain">{ch.regain}</span>}
     </div>
   )
+}
+
+/** Roll a simple "NdM + K" expression. */
+function rollDice(expr: string) {
+  const m = expr.replace(/\s/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/)
+  if (!m) return 0
+  let t = +(m[3] ?? 0)
+  for (let i = 0; i < +m[1]; i++) t += 1 + Math.floor(Math.random() * +m[2])
+  return Math.max(0, t)
 }
