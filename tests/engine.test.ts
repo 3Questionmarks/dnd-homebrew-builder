@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
-import { compute } from '../src/engine/compute'
+import { compute, endCondition } from '../src/engine/compute'
 import { evaluate } from '../src/engine/formula'
 import { newCharacter } from '../src/state'
 
@@ -482,5 +482,13 @@ describe('conditions and effects', () => {
   it('initiative proficiency can be overridden', () => {
     const c = { ...base(), profOverride: { initiative: 'prof' as const } }
     expect(compute(c, reg).stat('initiative')).toBe(compute(base(), reg).stat('initiative') + 2)
+  })
+})
+
+describe('condition endings', () => {
+  it('manual Unconscious brings its conditions; ending it leaves Prone', () => {
+    const c = { ...newCharacter(reg.rules.abilities.map((a) => a.id)), classId: 'fighter', conditions: ['unconscious'] }
+    expect(compute(c, reg).conditions.map((x) => x.id).sort()).toEqual(['incapacitated', 'prone', 'unconscious'])
+    expect(endCondition(reg, c.conditions, 'unconscious')).toEqual(['prone'])
   })
 })

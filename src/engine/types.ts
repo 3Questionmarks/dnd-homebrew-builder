@@ -365,7 +365,7 @@ export interface RulesDef {
   xpTable?: number[]
   options?: RuleOption[]
   /** Condition mechanics by glossary id: conditions they bring with them, and effects while active. */
-  conditionRules?: Record<string, { implies?: string[]; levels?: number; effects?: Effect[] }>
+  conditionRules?: Record<string, { implies?: string[]; /** implied conditions that stay when this one ends (Prone after Unconscious) */ remains?: string[]; levels?: number; effects?: Effect[] }>
   /** Effects that aren't conditions (Bloodied, Hasted, Raging…). `auto` turns one on by itself when its formula is true. */
   effects?: EffectDef[]
   abilities: AbilityDef[]

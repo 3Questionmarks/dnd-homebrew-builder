@@ -895,3 +895,4 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-hp-ctl input[type=number] { text-align: center; padding: .1rem 0 .1rem .9rem; }
 .s2-hp-ctl button:disabled { opacity: .35; cursor: default; }
 .ds-rows { display: flex; flex-direction: column; gap: .3rem; } .ds-rows > div { gap: .35rem; }
+.s2-combat > .s2-box:first-child { position: relative; } .s2-init-prof .dot { display: block; width: 12px; height: 12px; }

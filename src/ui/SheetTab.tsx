@@ -1,9 +1,10 @@
+import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { critRoll, critRuleOf, d20, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
-import { itemOf } from '../engine/compute'
+import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
@@ -193,7 +194,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <div className="s2-combat">
             <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
               <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum')}
-              {comp.profLevel('initiative') !== 'none' && <span className="s2-init-prof">{profDot('initiative')}</span>}
+              <span className="s2-init-prof">{profDot('initiative')}</span>
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
             <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
@@ -243,21 +244,23 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
 }
 
 /** At 0 HP the HP box becomes death saves: three successes (Stable) or three failures (dead); healing brings you back. */
-function DeathSaves({ char, update, comp, roller }: TabProps & { roller: Roller }) {
+function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
   const [amount, setAmount] = useState('')
   const maxHp = comp.stat('hp')
   const set = (d: { success: number; fail: number }) => update((c) => ({ ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }))
+  // waking from 0 HP ends Unconscious (unless you added it yourself); what it leaves behind (Prone) stays
+  const wake = (c: Character) => (c.conditions ?? []).some((x) => x.replace(/^condition:/, '') === 'unconscious') ? c.conditions : endCondition(reg, c.conditions, 'unconscious')
   const heal = () => {
     const n = parseInt(amount, 10) || 0; if (!n) return
-    update((c) => ({ ...c, hp: { ...c.hp, current: Math.min(maxHp, n) }, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }))
+    update((c) => ({ ...c, hp: { ...c.hp, current: Math.min(maxHp, n) }, deathSaves: undefined, conditions: wake(c), activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }))
     setAmount('')
   }
   const rollSave = () => {
     const r = rollDice('1d20', 'Death saving throw')
     const d = r.total
     if (d === 20) {
-      update((c) => ({ ...c, hp: { ...c.hp, current: 1 }, deathSaves: undefined }))
+      update((c) => ({ ...c, hp: { ...c.hp, current: 1 }, deathSaves: undefined, conditions: wake(c) }))
       roller.push({ ...r, label: 'Death saving throw — 20: you regain 1 HP' })
       return
     }

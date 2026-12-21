@@ -5,7 +5,7 @@ import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
-import { applyAdjust, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
+import { applyAdjust, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { ProfLevel } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
@@ -628,8 +628,8 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   const active = new Map(comp.conditions.map((c) => [c.id, c]))
   const toggleCond = (id: string) => update((c) => {
     if (id === 'exhaustion') return { ...c, exhaustion: (c.exhaustion ?? 0) > 0 ? 0 : 1, conditions: (c.conditions ?? []).filter((x) => x !== id) }
-    const on = c.conditions ?? []
-    return { ...c, conditions: on.includes(id) ? on.filter((x) => x !== id) : [...on, id] }
+    const on = (c.conditions ?? []).map((x) => x.replace(/^condition:/, ''))
+    return { ...c, conditions: on.includes(id) ? endCondition(reg, on, id) : [...on, id] }
   })
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: Math.max(0, Math.min(6, n)) }))
@@ -647,7 +647,8 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
       <div className="sd-field">
         <h4>Conditions</h4>
         <ul className="prof-pick">
-          {conds.map((g) => {
+          {conds.map((g0) => {
+            const g = { ...g0, id: g0.id.replace(/^condition:/, '') }
             const a = active.get(g.id)
             const brought = a && !a.manual
             return <li key={g.id}><button className={`chip ${a ? 'on' : ''} ${brought ? 'brought' : ''}`}
@@ -660,7 +661,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
           <button onClick={() => setEx(ex - 1)} disabled={ex <= 0}>−</button><b>{ex}</b><button onClick={() => setEx(ex + 1)} disabled={ex >= 6}>+</button>
           {ex > 0 && <span className="muted small">D20 Tests −{2 * ex}, Speed −{comp.units.distance(5 * ex)}{ex >= 6 ? ' · level 6: you die' : ''}</span>}
         </div>
-        <p className="muted small">Conditions another one brings (Unconscious → Incapacitated and Prone) switch on and off with it. Unconscious comes on by itself at 0 Hit Points.</p>
+        <p className="muted small">Conditions another one brings (Unconscious → Incapacitated and Prone) come on with it. Most end with it too, but Prone stays when Unconscious ends, since you wake up on the ground. Unconscious comes on by itself at 0 Hit Points.</p>
       </div>
       <div className="sd-field">
         <h4>Effects</h4>

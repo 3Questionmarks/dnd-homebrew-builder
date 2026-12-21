@@ -89,9 +89,10 @@ options:
     showIf: { tempHp: sources }
 
 
-# What conditions do mechanically. implies: conditions that come with it (and go when it ends).
+# What conditions do mechanically. implies: conditions that come with it (and go when it ends),
+# remains: implied ones that stay on afterwards (you're still Prone when you wake up).
 conditionRules:
-  unconscious: { implies: [incapacitated, prone], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
+  unconscious: { implies: [incapacitated, prone], remains: [prone], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
   paralyzed: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
   petrified: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
   stunned: { implies: [incapacitated] }

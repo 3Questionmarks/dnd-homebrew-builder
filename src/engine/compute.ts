@@ -255,7 +255,7 @@ export function compute(char: Character, reg: Registry): Computed {
     condWhy.set(id, [...(condWhy.get(id) ?? []), why])
     if (!had) for (const imp of condRules[id]?.implies ?? []) addCond(imp, reg.glossary[`condition:${id}`]?.name ?? id)
   }
-  for (const id of char.conditions ?? []) addCond(id, 'manual')
+  for (const id of char.conditions ?? []) addCond(id.replace(/^condition:/, ''), 'manual')
   if ((char.exhaustion ?? 0) > 0 && !condWhy.has('exhaustion')) addCond('exhaustion', 'manual')
   if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
   for (const [id, why] of condWhy) {
@@ -586,4 +586,11 @@ export function compute(char: Character, reg: Registry): Computed {
       .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
       .map(({ effect, source, key }) => ({ source, amount: ev(effect.add![stat], source), group: groupOf(key, source), label: source.split(': ').at(-1)! })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
+}
+
+/** Conditions to keep (as manual) when `id` ends: its `remains` list, e.g. Prone after Unconscious. */
+export function endCondition(reg: Registry, conds: string[] | undefined, id: string): string[] {
+  const on = (conds ?? []).map((x) => x.replace(/^condition:/, '')).filter((x) => x !== id)
+  for (const r of reg.rules.conditionRules?.[id]?.remains ?? []) if (!on.includes(r)) on.push(r)
+  return on
 }
