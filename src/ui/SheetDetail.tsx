@@ -37,7 +37,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
   }, [onClose])
   const ab = (id: string) => reg.rules.abilities.find((a) => a.id === id)
   const gloss = (name: string) => Object.values(reg.glossary).find((g) => g.name === name)
-  const contrib = (s: string): Row[] => comp.contributions(s).map((c) => [c.source, c.amount, c.label])
+  const contrib = (s: string): Row[] => comp.contributions(s).map((c) => { const src = c.source.replace(/^Effect: /, ''); return [src, c.amount, c.label === src ? undefined : c.label] })
   const prof = stat('prof')
   const roll = (mod: number, label: string) => roller.roll(d20(mod, roller.mode), label)
   const profRows = (k: string): Row[] => {
@@ -162,7 +162,10 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     } else if (id === 'speed') {
       title = 'Speed'; color = comp.speedColors.walk
       const extra = parts.reduce((n, r) => n + r[1], 0)
-      rows = [['Base walking speed', comp.baseStat('speed') - extra], ...parts]; finish(comp.baseStat('speed')); rules.push('Speed')
+      comp.baseStat('speed') // works out the adjustments below
+      const later = (comp.adjusted.speed ?? []).map(({ source, delta }) => [source.split(': ').at(-1)!, delta] as [string, number])
+      const lateSum = later.reduce((n, r) => n + r[1], 0)
+      rows = [['Base walking speed', comp.baseStat('speed') - extra - lateSum], ...parts, ...later]; finish(comp.baseStat('speed')); rules.push('Speed')
       body = <Speeds {...props} />
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
@@ -289,7 +292,8 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
   const key = `speed.${kind}`
   const v = comp.stat(key)
   const parts = comp.contributions(key)
-  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0)
+  const later = comp.adjusted[key] ?? []
+  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0) - later.reduce((n, c) => n + c.delta, 0)
   const adj = char.statAdjust ?? {}
   const mods = adj.others?.[key] ?? []
   const match = !!adj.matchWalk?.[key]
@@ -303,7 +307,8 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
       <table className="sd-calc">
         <tbody>
           <tr><td>Base{match && <small className="muted"> · equal to walking speed</small>}</td><td className="num">{d(base)}</td></tr>
-          {parts.map((c, i) => <tr key={i}><td>{c.source}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          {parts.map((c, i) => <tr key={i}><td>{c.source.replace(/^Effect: /, '')}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          {later.map((c, i) => <tr key={`l${i}`}><td>{c.source.split(': ').at(-1)}</td><td className="num">{sd(c.delta)}</td></tr>)}
           <ModRows step={5} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
           <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
             <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}

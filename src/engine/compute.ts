@@ -70,6 +70,8 @@ export interface Computed {
   evalF: (f: string | number) => number
   /** Feet (or points) a percentage `scale` effect changed each stat by, after rounding. */
   scaled: Record<string, number>
+  /** Changes made after the additions (set values, % scaling, caps), with their sources, for breakdowns. */
+  adjusted: Record<string, { source: string; delta: number }[]>
   /** Display colour for each ability id (Settings override, else rules.yaml, else grey). */
   colors: Record<string, string>
   speedColors: Record<string, string>
@@ -319,27 +321,36 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const finalize = (stat: string, base: number) => finalizeSetOnly(stat, base + bonus(stat))
   const scaled: Record<string, number> = {}
+  const adjusted: Record<string, { source: string; delta: number }[]> = {}
   const finalizeSetOnly = (stat: string, start: number) => {
     let v = start
-    let set: number | undefined
+    const adj: { source: string; delta: number }[] = []
+    const note = (source: string, nv: number) => { if (nv !== v) adj.push({ source, delta: nv - v }); v = nv }
+    let set: { v: number; source: string } | undefined
     for (const { effect, source } of effects) {
       if (effect.set && stat in effect.set && active(effect, source)) {
         const s = ev(effect.set[stat], source)
-        set = set === undefined ? s : Math.max(set, s)
+        if (!set || s > set.v) set = { v: s, source }
       }
     }
-    if (set !== undefined) v = set
+    if (set) note(set.source, set.v)
     for (const { effect, source } of effects) {
-      if (effect.atLeast && stat in effect.atLeast && active(effect, source)) v = Math.max(v, ev(effect.atLeast[stat], source))
+      if (effect.atLeast && stat in effect.atLeast && active(effect, source)) note(source, Math.max(v, ev(effect.atLeast[stat], source)))
     }
     let pct = 0
+    const pctFrom: string[] = []
     for (const { effect, source } of effects) {
-      if (effect.scale && stat in effect.scale && active(effect, source)) pct += ev(effect.scale[stat], source)
+      if (effect.scale && stat in effect.scale && active(effect, source)) { pct += ev(effect.scale[stat], source); pctFrom.push(source) }
     }
-    if (pct && v > 0) { const d = (v * pct) / 100 / 5; const nv = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5); scaled[stat] = nv - v; v = nv } // halves round away from 0
+    if (pct && v > 0) { // halves round away from 0
+      const d = (v * pct) / 100 / 5
+      const nv = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5)
+      scaled[stat] = nv - v; note(pctFrom.join(', '), nv)
+    }
     for (const { effect, source } of effects) {
-      if (effect.atMost && stat in effect.atMost && active(effect, source)) v = Math.min(v, ev(effect.atMost[stat], source))
+      if (effect.atMost && stat in effect.atMost && active(effect, source)) note(source, Math.min(v, ev(effect.atMost[stat], source)))
     }
+    adjusted[stat] = adj
     return v
   }
 
@@ -666,7 +677,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, units,
+    attacks, resources, notes, rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
