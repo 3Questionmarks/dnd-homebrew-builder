@@ -74,7 +74,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
           <span className="tip" role="tooltip">
             {g ? <>
               <strong>{g.name}</strong> <span className="tip-cat">{g.category}</span>
-              <span className="tip-body"><RichText text={g.description} /></span>
+              <span className="tip-body"><RichDoc text={g.description} /></span>
               {g.book && <span className="tip-src">
                 <SourceSuffix book={g.book} page={g.page}
                   link={g.link ?? `rules-glossary#${anchorOf(g.name)}${g.category === 'condition' ? 'Condition' : g.category === 'action' ? 'Action' : ''}`} />

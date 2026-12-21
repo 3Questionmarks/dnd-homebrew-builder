@@ -758,3 +758,6 @@ button.s2-rollnum { font-size: 1.9rem; font-weight: 700; }
 .sd-uses b { float: right; }
 .sd-rule { border-top: 1px solid var(--line); margin-top: .8rem; }
 .sd-panel .score-calc.bare { width: 100%; }
+/* roll targets always outlined */
+button.s2-mod, button.s2-val, button.s2-rollnum { border-color: color-mix(in srgb, var(--ab, var(--accent2)) 55%, var(--line)); background: var(--panel2); }
+button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color: var(--ab, var(--accent2)); }

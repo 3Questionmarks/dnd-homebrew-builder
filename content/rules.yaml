@@ -52,32 +52,32 @@ options:
 
 abilities:
   # color: default colour for the ability (each character can change it in Settings)
-  - { id: str, name: Strength, abbr: STR, color: "#e0524c", measures: "Physical might" }
-  - { id: dex, name: Dexterity, abbr: DEX, color: "#4cb86a", measures: "Agility, reflexes, and balance" }
-  - { id: con, name: Constitution, abbr: CON, color: "#ea8f35", measures: "Health and stamina" }
-  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory" }
-  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude" }
-  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm" }
+  - { id: str, name: Strength, abbr: STR, color: "#e0524c", measures: "Physical might", see: ["Weapon Attacks", "Unarmed Strike", "Carrying Capacity", "Long Jump", "High Jump"] }
+  - { id: dex, name: Dexterity, abbr: DEX, color: "#4cb86a", measures: "Agility, reflexes, and balance", see: ["Weapon Attacks", "Armor Class", "Initiative", "Hide"] }
+  - { id: con, name: Constitution, abbr: CON, color: "#ea8f35", measures: "Health and stamina", see: ["Hit Points", "Hit Point Dice", "Concentration"] }
+  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory", see: ["Study"] }
+  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude", see: ["Search", "Passive Perception"] }
+  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm", see: ["Influence"] }
 
 skills:
-  - { id: acrobatics, name: Acrobatics, ability: dex, uses: "Stay on your feet in a tricky situation, or perform an acrobatic stunt." }
-  - { id: animal_handling, name: Animal Handling, ability: wis, uses: "Calm or train an animal, or get an animal to behave in a certain way." }
-  - { id: arcana, name: Arcana, ability: int, uses: "Recall lore about spells, magic items, and the planes of existence." }
-  - { id: athletics, name: Athletics, ability: str, uses: "Jump farther than normal, stay afloat in rough water, or break something." }
-  - { id: deception, name: Deception, ability: cha, uses: "Tell a convincing lie, or wear a disguise convincingly." }
-  - { id: history, name: History, ability: int, uses: "Recall lore about historical events, people, nations, and cultures." }
-  - { id: insight, name: Insight, ability: wis, uses: "Discern a person's mood and intentions." }
-  - { id: intimidation, name: Intimidation, ability: cha, uses: "Awe or threaten someone into doing what you want." }
-  - { id: investigation, name: Investigation, ability: int, uses: "Find obscure information in books, or deduce how something works." }
-  - { id: medicine, name: Medicine, ability: wis, uses: "Diagnose an illness, or determine what killed the recently slain." }
-  - { id: nature, name: Nature, ability: int, uses: "Recall lore about terrain, plants, animals, and weather." }
-  - { id: perception, name: Perception, ability: wis, uses: "Using a combination of senses, notice something that's easy to miss." }
-  - { id: performance, name: Performance, ability: cha, uses: "Act, tell a story, perform music, or dance." }
-  - { id: persuasion, name: Persuasion, ability: cha, uses: "Honestly and graciously convince someone of something." }
-  - { id: religion, name: Religion, ability: int, uses: "Recall lore about gods, religious rituals, and holy symbols." }
+  - { id: acrobatics, name: Acrobatics, ability: dex, uses: "Stay on your feet in a tricky situation, or perform an acrobatic stunt.", see: ["Long Jump"] }
+  - { id: animal_handling, name: Animal Handling, ability: wis, uses: "Calm or train an animal, or get an animal to behave in a certain way.", see: ["Influence"] }
+  - { id: arcana, name: Arcana, ability: int, uses: "Recall lore about spells, magic items, and the planes of existence.", see: ["Study"] }
+  - { id: athletics, name: Athletics, ability: str, uses: "Jump farther than normal, stay afloat in rough water, or break something.", see: ["Climbing", "Swimming", "Long Jump"] }
+  - { id: deception, name: Deception, ability: cha, uses: "Tell a convincing lie, or wear a disguise convincingly.", see: ["Influence"] }
+  - { id: history, name: History, ability: int, uses: "Recall lore about historical events, people, nations, and cultures.", see: ["Study"] }
+  - { id: insight, name: Insight, ability: wis, uses: "Discern a person's mood and intentions.", see: ["Search"] }
+  - { id: intimidation, name: Intimidation, ability: cha, uses: "Awe or threaten someone into doing what you want.", see: ["Influence"] }
+  - { id: investigation, name: Investigation, ability: int, uses: "Find obscure information in books, or deduce how something works.", see: ["Study"] }
+  - { id: medicine, name: Medicine, ability: wis, uses: "Diagnose an illness, or determine what killed the recently slain.", see: ["Search"] }
+  - { id: nature, name: Nature, ability: int, uses: "Recall lore about terrain, plants, animals, and weather.", see: ["Study"] }
+  - { id: perception, name: Perception, ability: wis, uses: "Using a combination of senses, notice something that's easy to miss.", see: ["Search", "Hide", "Passive Perception"] }
+  - { id: performance, name: Performance, ability: cha, uses: "Act, tell a story, perform music, or dance.", see: ["Influence"] }
+  - { id: persuasion, name: Persuasion, ability: cha, uses: "Honestly and graciously convince someone of something.", see: ["Influence"] }
+  - { id: religion, name: Religion, ability: int, uses: "Recall lore about gods, religious rituals, and holy symbols.", see: ["Study"] }
   - { id: sleight_of_hand, name: Sleight of Hand, ability: dex, uses: "Pick a pocket, conceal a handheld object, or perform legerdemain." }
-  - { id: stealth, name: Stealth, ability: dex, uses: "Escape notice by moving quietly and hiding behind things." }
-  - { id: survival, name: Survival, ability: wis, uses: "Follow tracks, forage, find a trail, or avoid natural hazards." }
+  - { id: stealth, name: Stealth, ability: dex, uses: "Escape notice by moving quietly and hiding behind things.", see: ["Hide"] }
+  - { id: survival, name: Survival, ability: wis, uses: "Follow tracks, forage, find a trail, or avoid natural hazards.", see: ["Search"] }
 
 # PHB "Starting Equipment at Higher Levels" (p. 75 of the PDF). Gold and magic items on top of
 # normal starting equipment, by starting level.

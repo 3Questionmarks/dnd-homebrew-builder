@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
-import { RichText, SourceSuffix } from './RichText'
+import { RichDoc, SourceSuffix } from './RichText'
 import { AbilityCalc } from './BuildTab'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
@@ -63,7 +63,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         </ul>
       </>
     )
-    rules.push('Ability Check', 'Ability Score and Modifier')
+    rules.push(...(a.see ?? []), 'Ability Check', 'Ability Score and Modifier')
   } else if (detail.kind === 'save') {
     const a = ab(detail.id)!
     title = `${a.name} saving throw`; color = comp.colors[a.id]
@@ -88,7 +88,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     } else {
       title = `${s.name} (${a.abbr})`; rollMod = total; rollLabel = s.name
       body = s.uses && <p><strong>Example uses:</strong> {s.uses}</p>
-      rules.push('Skill')
+      rules.push(...(s.see ?? []), 'Skill')
     }
   } else if (detail.kind === 'tool') {
     const t = toolOf(detail.id, reg)
@@ -150,9 +150,9 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         )}
         {rollMod !== null && <button className="sd-roll" onClick={() => roll(rollMod!, rollLabel)}>🎲 Roll {rollLabel} ({signed(rollMod)})</button>}
         {body}
-        {rules.map((r) => {
+        {[...new Set(rules)].map((r) => {
           const g = gloss(r)
-          return g ? <div key={r} className="sd-rule"><h4>{g.name}</h4><p><RichText text={g.description} /></p><SourceSuffix book={g.book} page={g.page} link={g.link} /></div> : null
+          return g ? <div key={r} className="sd-rule"><h4>{g.name}</h4><RichDoc text={g.description} /><SourceSuffix book={g.book} page={g.page} link={g.link} /></div> : null
         })}
       </aside>
     </div>
