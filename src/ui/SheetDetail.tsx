@@ -5,12 +5,15 @@ import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { applyAdjust } from '../engine/compute'
+import { settingsOf } from '../engine/settings'
+import { gainTemp, setSources, tempModeOf, tempSourcesOf } from '../engine/temphp'
+import { useState } from 'react'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
 export type Detail =
   | { kind: 'ability' | 'save' | 'skill' | 'passive' | 'tool'; id: string }
-  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' }
+  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
 
@@ -132,6 +135,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       title = 'Hit Points'
       const extra = parts.reduce((n, r) => n + r[1], 0)
       rows = [['From your class levels (hit die + Constitution)', comp.baseStat('hp') - extra], ...parts]; finish(comp.baseStat('hp')); rules.push('Hit Points', 'Temporary Hit Points')
+      body = <TempHp {...props} start={(detail as { amount?: number }).amount} />
     }
   }
   // the sheet's own other modifiers / set value
@@ -176,5 +180,55 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         })}
       </aside>
     </div>
+  )
+}
+
+/** Temporary hit points: one pool (standard) or a list of sources (homebrew modes). */
+function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
+  const mode = tempModeOf(settingsOf(char, reg).options.tempHp)
+  const [name, setName] = useState('')
+  const [amount, setAmount] = useState(start ? String(start) : '')
+  const list = tempSourcesOf(char.hp)
+  const n = parseInt(amount, 10) || 0
+  const add = () => { if (n) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n, name) })); setAmount('') } }
+  const edit = (i: number, patch: Partial<{ name: string; amount: number; max: number | null }>) =>
+    update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).map((s, j) => (j === i ? { ...s, ...patch } : s))) }))
+  const remove = (i: number) => update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).filter((_, j) => j !== i)) }))
+  const known = [...new Set(list.map((s) => s.name))]
+  const same = list.find((s) => s.name.toLowerCase() === (name.trim() || 'Temporary hit points').toLowerCase())
+  const preview = !n ? '' : mode === 'standard' ? (n > char.hp.temp ? `Temp HP becomes ${n}` : `You keep your ${char.hp.temp} (higher)`)
+    : !same ? `New source: +${n}` : mode === 'stacking' && same.max ? `Stacks to ${Math.min(same.max, same.amount + n)} (max ${same.max})` : n > same.amount ? `Replaces ${same.amount} with ${n}` : `Keeps ${same.amount} (higher)`
+  return (
+    <section className="sd-temp">
+      <h4>Temporary hit points <span className="muted small">· {mode === 'standard' ? 'standard rule' : mode === 'sources' ? 'separate sources' : 'sources + self-stacking'}</span></h4>
+      {mode !== 'standard' && (list.length === 0 ? <p className="muted small">No temporary hit points.</p> : (
+        <table className="sd-calc temp-list">
+          <thead><tr><th>Source</th><th className="num">Amount{mode === 'stacking' ? ' · Max' : ''}</th></tr></thead>
+          <tbody>
+            {list.map((s, i) => (
+              <tr key={i} className="mod-row">
+                <td><input className="mod-note" value={s.name} onChange={(e) => edit(i, { name: e.target.value })} /></td>
+                <td className="num">
+                  <input type="number" value={s.amount} min={0} onChange={(e) => edit(i, { amount: Math.max(0, +e.target.value) })} />
+                  {mode === 'stacking' && <input type="number" className="temp-max" placeholder="max" title="Self-stacking maximum for this source (blank = doesn't stack with itself)"
+                    value={s.max ?? ''} onChange={(e) => edit(i, { max: e.target.value === '' ? null : +e.target.value })} />}
+                  <button className="link danger" title="Remove" onClick={() => remove(i)}>✕</button>
+                </td>
+              </tr>
+            ))}
+            <tr className="sd-total"><td>Total</td><td className="num">{char.hp.temp}</td></tr>
+          </tbody>
+        </table>
+      ))}
+      <div className="temp-add">
+        {mode !== 'standard' && <input list="temp-sources" placeholder="Source (e.g. Heroism)" value={name} onChange={(e) => setName(e.target.value)} />}
+        <input type="number" min={0} placeholder="Amount" value={amount} autoFocus={!!start || undefined}
+          onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <button onClick={add} disabled={!n}>Gain</button>
+        <datalist id="temp-sources">{known.map((k) => <option key={k} value={k} />)}</datalist>
+      </div>
+      {preview && <p className="muted small">{preview}</p>}
+      {mode === 'stacking' && <p className="muted small">Give a source a max to let it stack with itself up to that amount. Without one, the same source keeps the higher amount.</p>}
+    </section>
   )
 }

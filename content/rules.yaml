@@ -49,6 +49,14 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: tempHp
+    name: Temporary hit points
+    type: select
+    default: standard
+    values:
+      - { id: standard, name: Standard, description: "One pool. Gaining temporary hit points while you have some keeps whichever is higher (PHB)." }
+      - { id: sources, name: Separate sources, description: "Homebrew. Each source is tracked separately and different sources stack. The same source again keeps the higher amount." }
+      - { id: stacking, name: Sources + self-stacking, description: "As Separate sources, but a source can be given a maximum: gaining from it again adds on top, up to that maximum." }
 
 abilities:
   # color: default colour for the ability (each character can change it in Settings)

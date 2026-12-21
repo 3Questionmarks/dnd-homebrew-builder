@@ -4,6 +4,7 @@ import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
 import { applyAdjust, itemOf } from '../engine/compute'
+import { damageTemp, gainTemp, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
@@ -94,7 +95,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
           <span className="s2-label">Heroic Inspiration</span>
         </button>
-        <HitPoints {...props} onDetails={open({ kind: 'stat', id: 'hp' })} />
+        <HitPoints {...props} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
       </section>
 
       <div className="s2-cols">
@@ -194,29 +195,34 @@ function Box({ label, foot, value, onClick }: { label: string; foot?: string; va
   return <div className="s2-box" role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
 }
 
-function HitPoints({ char, update, comp, onDetails }: TabProps & { onDetails: () => void }) {
+function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {
+  const mode = tempModeOf(settingsOf(char, reg).options.tempHp)
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
   const [amount, setAmount] = useState('')
   const setHp = (current: number, temp = char.hp.temp) =>
-    update((c) => ({ ...c, hp: { current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
+    update((c) => ({ ...c, hp: { ...c.hp, current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
   const n = () => parseInt(amount, 10) || 0
   const damage = () => {
-    let d = n(); if (!d) return
-    const fromTemp = Math.min(char.hp.temp, d); d -= fromTemp
-    setHp(cur - d, char.hp.temp - fromTemp); setAmount('')
+    const d = n(); if (!d) return
+    const r = damageTemp(char.hp, mode, d)
+    update((c) => ({ ...c, hp: { ...r.hp, current: Math.max(0, cur - r.left) } })); setAmount('')
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
-  const addTemp = () => { if (n()) { setHp(cur, char.hp.temp + n()); setAmount('') } }
+  // standard: keep the higher; source modes: open the panel to say where it comes from
+  const addTemp = () => {
+    if (mode !== 'standard') { onDetails(n() || undefined); setAmount(''); return }
+    if (n()) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n()) })); setAmount('') }
+  }
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   const pct = maxHp > 0 ? cur / maxHp : 0
   const curCls = cur === 0 ? 'hp-down' : pct <= 0.25 ? 'hp-low' : pct <= 0.5 ? 'hp-mid' : 'hp-ok'
   return (
     <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} title="Hit point details"
-      onClick={onDetails} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
+      onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
-        <button className="temp" onClick={addTemp} title="Add the amount as temporary hit points">Temp</button>
+        <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
         <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount"
           onKeyDown={(e) => e.key === 'Enter' && damage()} />
         <button className="danger" onClick={damage}>Damage</button>
@@ -226,8 +232,12 @@ function HitPoints({ char, update, comp, onDetails }: TabProps & { onDetails: ()
         <span className="s2-slash">/</span>
         <div><span className="s2-label">Max</span><span className="s2-big">{maxHp}</span></div>
         <div><span className="s2-label">Temp</span>
-          <input className={`s2-temp ${char.hp.temp ? 'has' : ''}`} onClick={stop} value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
-            onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} /></div>
+          {mode === 'standard'
+            ? <input className={`s2-temp ${char.hp.temp ? 'has' : ''}`} onClick={stop} value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
+                onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} />
+            : <span className={`s2-temp s2-temp-sum ${char.hp.temp ? 'has' : ''}`} title={tempSourcesOf(char.hp).map((s) => `${s.name}: ${s.amount}`).join('\n') || 'No temporary hit points'}>
+                {char.hp.temp || '--'}{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length > 1 && <small>{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length} sources</small>}
+              </span>}</div>
       </div>
       <span className="s2-label s2-hp-label">Hit points</span>
     </div>

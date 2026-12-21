@@ -408,7 +408,7 @@ export interface Character {
   /** Choice key -> selected option ids. */
   choices: Record<string, string[]>
   inventory: InventoryEntry[]
-  hp: { current: number | null; temp: number }
+  hp: { current: number | null; temp: number; /** temp HP per source (homebrew temp HP modes) */ tempSources?: { name: string; amount: number; max?: number | null }[] }
   resourcesUsed: Record<string, number>
   currency: Record<string, number>
   notes: string
