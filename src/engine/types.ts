@@ -530,6 +530,8 @@ export interface CharacterSettings {
   abilityColors: Record<string, string>
   /** Per-speed colour overrides: walk, climb, swim, fly, burrow. */
   speedColors: Record<string, string>
+  /** history entry colours by kind (add, remove, damage, heal, temp, death, roll) */
+  historyColors: Record<string, string>
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */

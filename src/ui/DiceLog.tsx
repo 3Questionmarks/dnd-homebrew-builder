@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 
-export function DiceLog({ rolls, clear, roller, critRange }: {
+export function DiceLog({ rolls, roller, critRange }: {
   rolls: RollResult[]; clear: () => void; roller: Roller; critRange: number
 }) {
   const [expr, setExpr] = useState('1d20')
@@ -22,13 +22,13 @@ export function DiceLog({ rolls, clear, roller, critRange }: {
         <form className="row tight" onSubmit={(e) => { e.preventDefault(); roller.roll(expr, expr) }}>
           <input value={expr} onChange={(e) => setExpr(e.target.value)} />
           <button type="submit">Roll</button>
-          <button type="button" onClick={clear}>Clear</button>
         </form>
         <div className="quick">
           {[4, 6, 8, 10, 12, 20, 100].map((d) => <button key={d} onClick={() => roller.roll(`1d${d}`, `d${d}`)}>d{d}</button>)}
         </div>
+        {/* earlier rolls are in the History widget; this shows the latest */}
         <ol className="rolls">
-          {rolls.map((r) => (
+          {rolls.slice(0, 1).map((r) => (
             <li key={r.id} className={r.natural !== undefined && r.natural >= critRange ? 'nat20' : r.natural === 1 ? 'nat1' : ''}>
               <div className="r-top"><span>{r.label}</span><b>{r.total}</b></div>
               <small className="muted">{r.detail}</small>

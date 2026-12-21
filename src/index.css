@@ -996,3 +996,21 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ch-menu { width: 400px; }
 .prof-pick .chip.eff.blocked { opacity: .5; cursor: not-allowed; border-style: dashed; text-decoration: line-through; text-decoration-color: var(--bad); }
 .prof-pick .chip.eff.blocked .blocked-by { text-decoration: none; display: inline-block; color: var(--bad); font-size: .72rem; }
+
+/* history widget: top right, opens like the Rolls widget */
+.history-widget { position: fixed; top: .5rem; right: 1rem; width: 380px; z-index: 950; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .8rem; box-shadow: 0 6px 20px #0008; }
+.hw-head { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .85rem; }
+.hw-head .spacer { flex: 1; }
+.hw-last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 230px; color: var(--muted); font-size: .78rem; border-left: 3px solid var(--hc); padding-left: .4rem; }
+.hw-filters { display: flex; flex-wrap: wrap; gap: .3rem; margin: .45rem 0 .35rem; align-items: center; }
+.hw-filter { font-size: .7rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--hc); color: var(--muted); background: none; }
+.hw-filter.on { background: color-mix(in srgb, var(--hc) 22%, transparent); color: var(--text); }
+.hw-clear { margin-left: auto; }
+.hw-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow: auto; }
+.hw-list li { display: grid; grid-template-columns: auto 1fr auto auto; gap: .45rem; align-items: center; padding: .28rem .2rem .28rem .45rem; border-top: 1px solid #2a2c33; font-size: .8rem; border-left: 3px solid var(--hc); }
+.hw-list li .ct-icon { background: color-mix(in srgb, var(--hc) 25%, transparent); color: var(--hc); }
+.hw-list li.roll { cursor: help; }
+.change-toasts { top: 3.4rem; right: 1rem; }
+.history-widget.open ~ .change-toasts { right: 410px; }
+.history-widget:not(.open) { width: auto; padding: .35rem .7rem; }
+.hw-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--hc); }

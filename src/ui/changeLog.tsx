@@ -153,36 +153,60 @@ export function ChangeToasts({ toasts, dismiss }: { toasts: (LogEntry & { id: nu
     </div>, document.body)
 }
 
-/** History button with a menu of every condition/effect change, yours and the sheet's. */
-export function ChangeHistory({ log, clear }: { log: LogEntry[]; clear: () => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
-  return (
-    <div className="change-history" ref={ref}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} title="History: rolls, damage, healing, conditions">History{log.length > 0 && <b>{Math.min(log.length, 99)}</b>}</button>
-      {open && (
-        <div className="ch-menu">
-          <div className="ch-head"><strong>History</strong>{log.length > 0 && <button className="linkish small" onClick={clear}>Clear</button>}</div>
-          {log.length === 0 ? <p className="muted small">Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.</p> : (
-            <ul>
-              {log.map((e, i) => (
-                <li key={i} className={e.kind} title={e.detail ? `${e.text}\n${e.detail}` : undefined}>
-                  <span className="ct-icon">{ICON[e.kind]}</span>
-                  <span className="ch-text">{e.text}</span>
-                  {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
-                  <span className="ch-time">{hhmm(e.time)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+export const HISTORY_KINDS: { id: LogEntry['kind']; name: string; color: string }[] = [
+  { id: 'roll', name: 'Rolls', color: '#9aa3b5' },
+  { id: 'damage', name: 'Damage', color: '#e0524c' },
+  { id: 'heal', name: 'Healing', color: '#4cb86a' },
+  { id: 'temp', name: 'Temp HP', color: '#5aaee8' },
+  { id: 'death', name: 'Death saves', color: '#a46be0' },
+  { id: 'add', name: 'Condition / effect on', color: '#e3c43c' },
+  { id: 'remove', name: 'Condition / effect off', color: '#ea8f35' },
+]
+const FILTERS: { id: string; name: string; kinds: LogEntry['kind'][] }[] = [
+  { id: 'roll', name: 'Rolls', kinds: ['roll'] },
+  { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp'] },
+  { id: 'death', name: 'Death saves', kinds: ['death'] },
+  { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove'] },
+]
+
+/** History widget (top right, opens and closes like the Rolls one): every roll, hit point change, death save and condition change. */
+export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: () => void; colors: Record<string, string> }) {
+  const [open, setOpenState] = useState(() => localStorage.getItem('dnd.historyOpen') === '1')
+  const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.historyOpen', v ? '1' : '0') }
+  const [off, setOff] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dnd.historyFilters') ?? '[]') } catch { return [] } })
+  const toggle = (id: string) => { const n = off.includes(id) ? off.filter((x) => x !== id) : [...off, id]; setOff(n); localStorage.setItem('dnd.historyFilters', JSON.stringify(n)) }
+  const hidden = new Set(FILTERS.filter((f) => off.includes(f.id)).flatMap((f) => f.kinds))
+  const shown = log.filter((e) => !hidden.has(e.kind))
+  const color = (k: string) => colors[k] ?? HISTORY_KINDS.find((x) => x.id === k)?.color
+  const last = log[0]
+  return createPortal(
+    <aside className={`history-widget ${open ? 'open' : ''}`}>
+      <div className="hw-head" onClick={() => setOpen(!open)}>
+        <strong>History</strong>
+        {!open && last && <span className="hw-dot" style={{ '--hc': color(last.kind) } as React.CSSProperties} title={`Latest: ${last.text}${last.result !== undefined ? ` (${last.result})` : ''}`} />}
+        {open && <span className="spacer" />}
+        <span>{open ? '▴' : '▾'}</span>
+      </div>
+      {open && <>
+        <div className="hw-filters">
+          {FILTERS.map((f) => (
+            <button key={f.id} className={`hw-filter ${off.includes(f.id) ? '' : 'on'}`} aria-pressed={!off.includes(f.id)} onClick={() => toggle(f.id)}
+              style={{ '--hc': color(f.kinds[0]) } as React.CSSProperties}>{f.name}</button>
+          ))}
+          {log.length > 0 && <button className="linkish small hw-clear" onClick={clear}>Clear</button>}
         </div>
-      )}
-    </div>
-  )
+        {shown.length === 0 ? <p className="muted small">{log.length ? 'Nothing matches the filters.' : 'Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.'}</p> : (
+          <ul className="hw-list">
+            {shown.map((e, i) => (
+              <li key={i} className={e.kind} style={{ '--hc': color(e.kind) } as React.CSSProperties} title={e.detail ? `${e.text}\n${e.detail}` : undefined}>
+                <span className="ct-icon">{ICON[e.kind]}</span>
+                <span className="ch-text">{e.text}</span>
+                {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
+                <span className="ch-time">{hhmm(e.time)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>}
+    </aside>, document.body)
 }

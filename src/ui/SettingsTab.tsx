@@ -1,3 +1,4 @@
+import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useState } from 'react'
@@ -76,6 +77,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           })}
         </div>
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
+      </section>
+
+      <section className="card">
+        <h2>History colours</h2>
+        <div className="color-grid">
+          {HISTORY_KINDS.map((k) => {
+            const color = saved.historyColors[k.id] ?? k.color
+            return (
+              <label key={k.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setCosmetic({ historyColors: { ...saved.historyColors, [k.id]: e.target.value } })} />
+                <span>{k.name}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(saved.historyColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ historyColors: {} })}>Reset to default colours</button>}
       </section>
 
       <section className="card">
