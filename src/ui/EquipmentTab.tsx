@@ -27,6 +27,8 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
   const it = find(name) ?? (paren ? find(paren[1]) : undefined) ?? singulars(name).map(find).find(Boolean)
     ?? (paren ? singulars(paren[1]).map(find).find(Boolean) : undefined)
     ?? items.find((i) => norm(i.name).startsWith(`${norm(name)} (`))
+    // a family by its own name ("Gaming Set"): its versions are named differently ("Dice Set")
+    ?? items.find((i) => i.familyId && norm(reg.items[i.familyId]?.name ?? '') === norm(name))
   return { item: it, name, qty, note: it && paren && norm(it.name) !== norm(name) ? paren[2] : undefined }
 }
 
@@ -707,6 +709,9 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
   if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
   if (item.mastery) stats.push(['Mastery', item.mastery])
+  if (item.ability) stats.push(['Ability', ctx?.reg.rules.abilities.find((a) => a.id === item.ability)?.name ?? item.ability])
+  if (item.utilize) stats.push(['Utilize', item.utilize])
+  if (item.craft) stats.push(['Craft', item.craft])
   const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
   const tags = item.tags ?? []

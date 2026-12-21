@@ -94,6 +94,18 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
           description: l.description ?? [l.category && `${l.category[0].toUpperCase()}${l.category.slice(1)} language`, l.origin && `spoken by ${l.origin}`].filter(Boolean).join(', ') + '.',
           effects: [{ proficiency: [`language.${l.id}`] }],
         }))
+    case 'tools':
+      // every tool, or one kind ("gaming", "musical", "artisan"); a family's versions are separate tools
+      return Object.values(reg.items)
+        .filter((it) => it.type === 'tool' && (!choice.category || [choice.category].flat().includes(it.toolKind ?? '')))
+        .flatMap((it) => it.variants?.length ? it.variants.map((v) => ({ id: v.id, name: v.name ?? v.label, utilize: it.utilize, ability: it.ability })) : [{ id: it.id, name: it.name, utilize: it.utilize, ability: it.ability }])
+        .filter((t) => keep(t.id))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((t) => ({
+          id: t.id, name: t.name,
+          description: `Proficiency with ${t.name}${t.ability ? ` (${reg.rules.abilities.find((a) => a.id === t.ability)?.name ?? t.ability} checks)` : ''}.${t.utilize ? ` Utilize: ${t.utilize}.` : ''}`,
+          effects: [{ proficiency: [`tool.${t.id}`] }],
+        }))
     case 'feats':
       return Object.values(reg.feats)
         .filter((ft) => keep(ft.id) && (!choice.category || [choice.category].flat().includes(ft.category ?? '')))

@@ -273,6 +273,11 @@ export interface ItemDef {
   link?: string
   /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
   charges?: number | string
+  /** Tools: the ability their checks use, what Utilize does, what they craft. */
+  toolKind?: 'artisan' | 'gaming' | 'musical' | 'other' | string
+  ability?: string
+  utilize?: string
+  craft?: string
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string }
@@ -407,6 +412,9 @@ export interface Character {
   resourcesUsed: Record<string, number>
   currency: Record<string, number>
   notes: string
+  /** Sheet state: conditions currently on the character, and Heroic Inspiration. */
+  conditions?: string[]
+  inspiration?: boolean
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>

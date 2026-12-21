@@ -1,35 +1,31 @@
 import type React from 'react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
-import { profName } from '../engine/describe'
+import { profName, toolOf } from '../engine/describe'
+import { itemOf } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
+import { CharacterDetails } from './CharacterDetails'
+import { ItemName } from './EquipmentTab'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
-export function SheetTab({ char, update, reg, comp, roller }: TabProps & { roller: Roller }) {
+type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
+
+// Laid out like D&D Beyond's sheet: abilities and vitals across the top, saves/senses/proficiencies on the
+// left, skills and tools in the middle, combat and tabs on the right. Everything with a bonus rolls on click.
+export function SheetTab(props: TabProps & { roller: Roller }) {
+  const { char, update, reg, comp, roller } = props
   const { stat } = comp
-  const maxHp = stat('hp')
-  const cur = char.hp.current ?? maxHp
-  const [amount, setAmount] = useState('')
+  const st = settingsOf(char, reg)
   const cls = char.classId ? reg.classes[char.classId] : undefined
   const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
   const check = (mod: number, label: string) => roller.roll(d20(mod, roller.mode), label)
+  const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
+  const [tab, setTab] = useState<SheetTabId>('actions')
 
-  const setHp = (current: number, temp = char.hp.temp) =>
-    update((c) => ({ ...c, hp: { current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
-  const damage = () => {
-    let n = parseInt(amount, 10)
-    if (!n) return
-    const fromTemp = Math.min(char.hp.temp, n)
-    n -= fromTemp
-    setHp(cur - n, char.hp.temp - fromTemp)
-    setAmount('')
-  }
-  const heal = () => { const n = parseInt(amount, 10); if (n) { setHp(cur + n); setAmount('') } }
   const rest = (kind: 'short' | 'long') => update((c) => {
     const used = { ...c.resourcesUsed }
     for (const r of comp.resources) {
@@ -39,40 +35,34 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
     return { ...c, resourcesUsed: used, hp: kind === 'long' ? { current: null, temp: 0 } : c.hp }
   })
 
+  // tools: every tool you're proficient with, plus tools you carry without proficiency
+  const profTools = [...comp.proficiencies].filter((p) => p.startsWith('tool.')).map((p) => p.slice(5))
+  const carried = char.inventory.map((e) => itemOf(reg, e)).filter((it) => it?.type === 'tool')
+    .map((it) => it!.variantId ?? it!.id)
+  const tools = [...new Set([...profTools, ...carried])].map((id) => {
+    const t = toolOf(id, reg) ?? { id, name: profName(`tool.${id}`, reg) }
+    const prof = profTools.includes(id)
+    const bonus = (t.ability ? stat(t.ability) : 0) + (prof ? stat('prof') : 0) + (comp.expertise.has(`tool.${id}`) ? stat('prof') : 0)
+    return { ...t, prof, bonus }
+  }).sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
+
+  const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`)).map((p) => profName(p, reg))
+  const darkvision = sp?.details?.Darkvision
+
   return (
-    <div className="sheet">
-      <section className="card sheet-head">
+    <div className="sheet2">
+      <header className="s2-head card">
         <div>
           <h1>{char.name}</h1>
-          <div className="muted">
-            {[sp?.name, cls ? `${cls.name} ${char.level}` : `Level ${char.level}`, sub?.name].filter(Boolean).join(' · ')}
-          </div>
+          <div className="muted">{[sp?.name, cls?.name, sub?.name].filter(Boolean).join(' · ')}</div>
+          <div className="small">Level {char.level}</div>
         </div>
-        {settingsOf(char, reg).advancement === 'xp' && <div className="sheet-xp"><XpBar xp={settingsOf(char, reg).xp} reg={reg} compact /></div>}
+        {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">
           <button onClick={() => rest('short')}>Short rest</button>
           <button onClick={() => rest('long')}>Long rest</button>
         </div>
-      </section>
-
-      <section className="stats">
-        <Stat label="Armor Class" value={stat('ac')} />
-        <Stat label="Initiative" value={signed(stat('initiative'))} onClick={() => check(stat('initiative'), 'Initiative')} />
-        <Stat label="Speed" value={comp.units.distance(stat('speed'))} />
-        <Stat label="Proficiency" value={signed(stat('prof'))} />
-        <Stat label="Passive Perception" value={stat('passive.perception')} />
-        <div className="stat hp">
-          <div className="label">Hit Points</div>
-          <div className="value">{cur}<small> / {maxHp}</small>{char.hp.temp > 0 && <small className="temp"> +{char.hp.temp} temp</small>}</div>
-          <div className="row tight">
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="#" inputMode="numeric"
-              onKeyDown={(e) => e.key === 'Enter' && damage()} />
-            <button className="danger" onClick={damage}>Dmg</button>
-            <button className="good" onClick={heal}>Heal</button>
-            <button onClick={() => { const n = parseInt(amount, 10); if (n) { setHp(cur, Math.max(char.hp.temp, n)); setAmount('') } }}>Temp</button>
-          </div>
-        </div>
-      </section>
+      </header>
 
       {(comp.warnings.length > 0 || comp.errors.length > 0) && (
         <section className="card warn">
@@ -81,110 +71,110 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
         </section>
       )}
 
-      <div className="sheet-cols">
-        <div className="col">
+      <section className="s2-top">
+        {reg.rules.abilities.map((a) => (
+          <button key={a.id} className="s2-ability" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+            title={`Roll a ${a.name} check`} onClick={() => check(stat(a.id), `${a.name} check`)}>
+            <span className="s2-label">{a.name}</span>
+            <span className="s2-mod">{signed(stat(a.id))}</span>
+            <span className="s2-score">{stat(`score.${a.id}`)}</span>
+          </button>
+        ))}
+        <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} />
+        <Box label="Walking" foot="Speed" value={comp.units.distance(stat('speed'))} />
+        <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
+          onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))} title="Heroic Inspiration">
+          <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
+          <span className="s2-label">Heroic Inspiration</span>
+        </button>
+        <HitPoints {...props} />
+      </section>
+
+      <div className="s2-cols">
+        <div className="s2-col">
           <section className="card">
-            <h2>Abilities</h2>
-            <div className="abilities">
+            <div className="s2-saves">
               {reg.rules.abilities.map((a) => (
-                <button key={a.id} className="ability" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties} onClick={() => check(stat(a.id), `${a.name} check`)}>
-                  <span className="abbr">{a.abbr}</span>
-                  <span className="mod">{signed(stat(a.id))}</span>
-                  <span className="score">{stat(`score.${a.id}`)}</span>
+                <button key={a.id} className="s2-save" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+                  onClick={() => check(stat(`save.${a.id}`), `${a.name} save`)}>
+                  <span className={`dot ${comp.proficiencies.has(`save.${a.id}`) ? 'prof' : ''}`} />
+                  <span className="s2-ab">{a.abbr}</span>
+                  <span className="s2-val">{signed(stat(`save.${a.id}`))}</span>
                 </button>
               ))}
             </div>
+            <h3 className="s2-foot">Saving throws</h3>
           </section>
+
           <section className="card">
-            <h2>Saving throws</h2>
-            <div className="list">
-              {reg.rules.abilities.map((a) => (
-                <RollRow key={a.id} name={a.name} color={comp.colors[a.id]} value={stat(`save.${a.id}`)}
-                  prof={comp.proficiencies.has(`save.${a.id}`)}
-                  onRoll={() => check(stat(`save.${a.id}`), `${a.name} save`)} />
-              ))}
-            </div>
+            {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
+              <div key={s} className="s2-passive"><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
+            ))}
+            {darkvision && <p className="s2-sense">Darkvision {comp.units.text(darkvision)}</p>}
+            <h3 className="s2-foot">Senses</h3>
           </section>
-          <section className="card">
-            <h2>Skills</h2>
-            <div className="list">
-              {reg.rules.skills.map((s) => (
-                <RollRow key={s.id} name={s.name} sub={reg.rules.abilities.find((a) => a.id === s.ability)?.abbr} color={comp.colors[s.ability]}
-                  value={stat(`skill.${s.id}`)} prof={comp.proficiencies.has(`skill.${s.id}`)}
-                  expert={comp.expertise.has(`skill.${s.id}`)}
-                  onRoll={() => check(stat(`skill.${s.id}`), s.name)} />
-              ))}
-            </div>
+
+          <section className="card s2-profs">
+            {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language']] as const).map(([label, head]) => {
+              const list = profGroup(head)
+              return <div key={head}><h4>{label}</h4><p>{list.length ? list.join(', ') : <span className="muted">None</span>}</p></div>
+            })}
+            <h3 className="s2-foot">Proficiencies &amp; training</h3>
           </section>
         </div>
 
-        <div className="col wide">
-          <section className="card">
-            <h2>Attacks</h2>
-            <table className="attacks">
-              <thead><tr><th>Name</th><th>Hit</th><th>Damage</th><th>Notes</th></tr></thead>
-              <tbody>
-                {comp.attacks.map((a, i) => (
-                  <tr key={i}>
-                    <td><strong>{a.name}</strong>{a.range && <small className="muted block">{comp.units.range(a.range)}</small>}</td>
-                    <td>{a.toHit === null ? '—' : (
-                      <button className="roll" onClick={() => roller.roll(d20(a.toHit!, roller.mode), `${a.name} attack`)}>{signed(a.toHit)}</button>
-                    )}</td>
-                    <td>
-                      <button className="roll" onClick={() => roller.roll(a.damage, `${a.name} damage`)}>{a.damage}</button>
-                      <button className="roll crit" title="Critical hit (double dice)" onClick={() => roller.roll(critDice(a.damage), `${a.name} CRIT damage`)}>crit</button>
-                      {a.altDamage && <button className="roll" title="Two-handed" onClick={() => roller.roll(a.altDamage!, `${a.name} damage (2H)`)}>{a.altDamage} 2H</button>}
-                      {a.damageType && <small className="muted block">{a.damageType}</small>}
-                    </td>
-                    <td><small>{a.notes}</small></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="muted small">Equip weapons on the Equipment tab to add them here.</p>
-          </section>
-
-          {comp.resources.length > 0 && (
-            <section className="card">
-              <h2>Limited uses</h2>
-              {comp.resources.map((r) => {
-                const used = char.resourcesUsed[r.name] ?? 0
+        <section className="card s2-col s2-skills">
+          <table>
+            <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
+            <tbody>
+              {reg.rules.skills.map((s) => {
+                const v = stat(`skill.${s.id}`)
+                const ex = comp.expertise.has(`skill.${s.id}`)
                 return (
-                  <div key={r.name} className="resource">
-                    <span>{r.name} <small className="muted">{r.reset}</small></span>
-                    <span className="pips">
-                      {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
-                        <input key={i} type="checkbox" checked={i < used} title={i < used ? 'Used' : 'Available'}
-                          onChange={() => update((c) => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [r.name]: i < used ? i : i + 1 } }))} />
-                      ))}
-                    </span>
-                  </div>
+                  <tr key={s.id} onClick={() => check(v, s.name)} style={{ '--ab': comp.colors[s.ability] } as React.CSSProperties}>
+                    <td><span className={`dot ${ex ? 'expert' : comp.proficiencies.has(`skill.${s.id}`) ? 'prof' : ''}`} title={ex ? 'Expertise' : undefined} /></td>
+                    <td className="s2-ab">{abbr(s.ability)}</td>
+                    <td>{s.name}</td>
+                    <td className="num"><button className="s2-bonus">{signed(v)}</button></td>
+                  </tr>
                 )
               })}
-            </section>
-          )}
+              {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
+              {tools.map((t) => (
+                <tr key={t.id} onClick={() => check(t.bonus, `${t.name} check`)} className={t.prof ? '' : 'unprof'}
+                  title={[t.prof ? 'Proficient' : 'Not proficient', t.utilize && `Utilize: ${t.utilize}`].filter(Boolean).join(' · ')}
+                  style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
+                  <td><span className={`dot ${t.prof ? 'prof' : ''}`} /></td>
+                  <td className="s2-ab">{t.ability ? abbr(t.ability) : '—'}</td>
+                  <td>{t.name}</td>
+                  <td className="num"><button className="s2-bonus">{signed(t.bonus)}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 className="s2-foot">Skills &amp; tools</h3>
+        </section>
 
-          {comp.notes.length > 0 && (
-            <section className="card">
-              <h2>Reminders</h2>
-              <ul className="notes">{comp.notes.map((n, i) => <li key={i}>{n.text} <small className="muted">— {n.source}</small></li>)}</ul>
-            </section>
-          )}
+        <div className="s2-col s2-main">
+          <div className="s2-combat">
+            <button className="s2-box" onClick={() => check(stat('initiative'), 'Initiative')} title="Roll initiative">
+              <span className="s2-label">Initiative</span><span className="s2-big">{signed(stat('initiative'))}</span>
+            </button>
+            <div className="s2-box s2-ac"><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
+            <Conditions {...props} />
+          </div>
 
-          <section className="card">
-            <h2>Features &amp; traits</h2>
-            <FeatureList comp={comp} />
-          </section>
-
-          <section className="card">
-            <h2>Proficiencies</h2>
-            <p className="small">{[...comp.proficiencies].filter((p) => !p.startsWith('skill.') && !p.startsWith('save.'))
-              .map((p) => profName(p, reg)).join(' · ') || '—'}</p>
-          </section>
-
-          <section className="card">
-            <h2>Notes</h2>
-            <textarea rows={6} value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} />
+          <section className="card s2-tabs">
+            <nav>
+              {([['actions', 'Actions'], ['inventory', 'Inventory'], ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+                <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+              ))}
+            </nav>
+            {tab === 'actions' && <Actions {...props} />}
+            {tab === 'inventory' && <Inventory {...props} />}
+            {tab === 'features' && <FeatureList comp={comp} />}
+            {tab === 'background' && <CharacterDetails {...props} />}
+            {tab === 'notes' && <textarea rows={14} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} />}
           </section>
         </div>
       </div>
@@ -192,40 +182,163 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
   )
 }
 
-function Stat({ label, value, onClick }: { label: string; value: ReactNode; onClick?: () => void }) {
-  const Tag = onClick ? 'button' : 'div'
+function Box({ label, foot, value }: { label: string; foot?: string; value: React.ReactNode }) {
+  return <div className="s2-box"><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
+}
+
+function HitPoints({ char, update, comp }: TabProps) {
+  const maxHp = comp.stat('hp')
+  const cur = char.hp.current ?? maxHp
+  const [amount, setAmount] = useState('')
+  const setHp = (current: number, temp = char.hp.temp) =>
+    update((c) => ({ ...c, hp: { current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
+  const n = () => parseInt(amount, 10) || 0
+  const damage = () => {
+    let d = n(); if (!d) return
+    const fromTemp = Math.min(char.hp.temp, d); d -= fromTemp
+    setHp(cur - d, char.hp.temp - fromTemp); setAmount('')
+  }
+  const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   return (
-    <Tag className={`stat ${onClick ? 'clickable' : ''}`} onClick={onClick}>
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </Tag>
+    <div className="s2-box s2-hp">
+      <div className="s2-hp-ctl">
+        <button className="good" onClick={heal}>Heal</button>
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount"
+          onKeyDown={(e) => e.key === 'Enter' && damage()} />
+        <button className="danger" onClick={damage}>Damage</button>
+      </div>
+      <div className="s2-hp-vals">
+        <div><span className="s2-label">Current</span><span className="s2-big">{cur}</span></div>
+        <span className="s2-slash">/</span>
+        <div><span className="s2-label">Max</span><span className="s2-big">{maxHp}</span></div>
+        <div><span className="s2-label">Temp</span>
+          <input className="s2-temp" value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
+            onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} /></div>
+      </div>
+      <span className="s2-label">Hit points</span>
+    </div>
   )
 }
 
-function RollRow({ name, sub, value, prof, expert, onRoll, color }: {
-  name: string; sub?: string; value: number; prof: boolean; expert?: boolean; onRoll: () => void; color?: string
-}) {
+function Conditions({ char, update, reg }: TabProps) {
+  const all = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
+  const on = char.conditions ?? []
+  const set = (list: string[]) => update((c) => ({ ...c, conditions: list }))
   return (
-    <button className="rollrow" style={color ? { '--ab': color } as React.CSSProperties : undefined} onClick={onRoll}>
-      <span className={`dot ${expert ? 'expert' : prof ? 'prof' : ''}`} />
-      <span className="name">{name} {sub && <small className="ab-tag">{sub}</small>}</span>
-      <span className="val">{signed(value)}</span>
-    </button>
+    <div className="s2-box s2-conditions">
+      <span className="s2-label">Conditions</span>
+      <div className="s2-cond-list">
+        {on.map((id) => {
+          const g = reg.glossary[id]
+          return <span key={id} className="chip on" title={g?.description}>{g?.name ?? id} <button className="linkish" aria-label="Remove" onClick={() => set(on.filter((x) => x !== id))}>✕</button></span>
+        })}
+        <select value="" onChange={(e) => e.target.value && set([...on, e.target.value])} aria-label="Add condition">
+          <option value="">{on.length ? '+ Add' : 'Add active conditions'}</option>
+          {all.filter((g) => !on.includes(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+function Actions({ char, update, comp, roller }: TabProps & { roller: Roller }) {
+  return (
+    <div>
+      <table className="s2-attacks">
+        <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
+        <tbody>
+          {comp.attacks.map((a, i) => (
+            <tr key={i}>
+              <td><strong>{a.name}</strong><small className="muted block">{a.source}</small></td>
+              <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
+              <td>{a.toHit === null ? '—' : (
+                <button className="s2-bonus" onClick={() => roller.roll(d20(a.toHit!, roller.mode), `${a.name} attack`)}>{signed(a.toHit)}</button>
+              )}</td>
+              <td>
+                <button className="s2-dmg" onClick={() => roller.roll(a.damage, `${a.name} damage`)} title={a.damageType}>{a.damage}</button>
+                <button className="roll crit" title="Critical hit (double dice)" onClick={() => roller.roll(critDice(a.damage), `${a.name} CRIT damage`)}>crit</button>
+                {a.altDamage && <button className="roll" title="Two-handed" onClick={() => roller.roll(a.altDamage!, `${a.name} damage (2H)`)}>{a.altDamage} 2H</button>}
+                {a.damageType && <small className="muted block">{a.damageType}</small>}
+              </td>
+              <td><small>{a.notes}</small></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
+
+      {comp.resources.length > 0 && (
+        <>
+          <h3 className="s2-sec">Limited use</h3>
+          {comp.resources.map((r) => {
+            const used = char.resourcesUsed[r.name] ?? 0
+            return (
+              <div key={r.name} className="resource">
+                <span>{r.name} <small className="muted">{r.reset}</small></span>
+                <span className="pips">
+                  {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
+                    <button key={i} className={`pip ${i < r.max - used ? 'on' : ''}`} aria-label={`Use ${i + 1}`}
+                      onClick={() => update((c) => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [r.name]: i < r.max - used ? r.max - i : r.max - i - 1 } }))} />
+                  ))}
+                </span>
+              </div>
+            )
+          })}
+        </>
+      )}
+      {comp.notes.length > 0 && (
+        <>
+          <h3 className="s2-sec">Reminders</h3>
+          <ul className="notes">{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {n.source}</small></li>)}</ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Inventory({ char, update, reg, comp }: TabProps) {
+  const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0)
+  return (
+    <div>
+      <p className="muted small">Carrying {comp.units.weight(Math.round(weight * 10) / 10)} · {Object.entries(char.currency).filter(([, v]) => v).map(([k, v]) => `${v} ${k.toUpperCase()}`).join(' · ') || 'no coins'}</p>
+      <table className="inv">
+        <thead><tr><th>Active</th><th>Item</th><th className="num">Weight</th><th className="num">Qty</th></tr></thead>
+        <tbody>
+          {char.inventory.map((e) => {
+            const it = itemOf(reg, e)
+            return (
+              <tr key={e.uid}>
+                <td><input type="checkbox" checked={!!e.equipped} title="Equipped"
+                  onChange={() => update((c) => { const x = c.inventory.find((y) => y.uid === e.uid); if (x) x.equipped = !x.equipped; return c })} /></td>
+                <td>{it ? <ItemName item={it} /> : e.itemId}</td>
+                <td className="num muted">{it?.weight ? comp.units.weight(it.weight * e.qty) : '—'}</td>
+                <td className="num">{e.qty}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="muted small">Add or change items in Build → Equipment.</p>
+    </div>
   )
 }
 
 function FeatureList({ comp }: { comp: TabProps['comp'] }) {
   if (comp.features.length === 0) return <p className="muted">None yet.</p>
+  const groups = new Map<string, typeof comp.features>()
+  for (const f of comp.features) groups.set(f.source, [...(groups.get(f.source) ?? []), f])
   return (
     <div className="features">
-      {comp.features.map((f) => (
-        <details key={f.key} className="feature">
-          <summary>
-            <span>{f.feature.name}</span>
-            <small className="muted">{f.source}{f.feature.level ? ` · Lv ${f.feature.level}` : ''}</small>
-          </summary>
-          {f.feature.description && <p><RichText text={f.feature.description} /></p>}
-        </details>
+      {[...groups].map(([src, list]) => (
+        <div key={src}>
+          <h3 className="s2-sec">{src}</h3>
+          {list.map((f) => (
+            <details key={f.key} className="feature">
+              <summary><span>{f.feature.name}</span>{f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}</summary>
+              {f.feature.description && <p><RichText text={f.feature.description} /></p>}
+            </details>
+          ))}
+        </div>
       ))}
     </div>
   )

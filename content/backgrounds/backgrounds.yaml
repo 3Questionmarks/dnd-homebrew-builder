@@ -26,6 +26,11 @@
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
       page: 304
+    - name: Tool Proficiency
+      description: Choose one kind of Gaming Set.
+      choices:
+        - { id: tool, name: Gaming Set, from: tools, category: gaming }
+      page: 304
     - name: Origin Feat
       requires: option.originFeats
       description: Your background grants you this Origin feat.
@@ -58,7 +63,11 @@
       page: 298
     - name: Skill Proficiencies
       description: You gain proficiency in the skills (and tools) your background trained you in.
-      effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth, tool.thieves_tools] }]
+      effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth] }]
+      page: 299
+    - name: Tool Proficiency
+      description: Thieves' Tools.
+      effects: [{ proficiency: [tool.thieves_tools] }]
       page: 298
     - name: Origin Feat
       requires: option.originFeats
@@ -93,6 +102,10 @@
     - name: Skill Proficiencies
       description: You gain proficiency in the skills (and tools) your background trained you in.
       effects: [{ proficiency: [skill.insight, skill.religion] }]
+      page: 296
+    - name: Tool Proficiency
+      description: Calligrapher's Supplies.
+      effects: [{ proficiency: [tool.calligraphers_supplies] }]
       page: 296
     - name: Origin Feat
       requires: option.originFeats

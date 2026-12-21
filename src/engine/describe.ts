@@ -33,7 +33,7 @@ export function profName(p: string, reg: Registry): string {
   if (head === 'skill' || head === 'save') return statName(p, reg)
   if (head === 'armor') return rest === 'shield' ? 'Shields' : `${pretty(rest)} armor`
   if (head === 'weapon') return rest === 'simple' || rest === 'martial' ? `${pretty(rest)} weapons` : pretty(rest)
-  if (head === 'tool') return pretty(rest)
+  if (head === 'tool') return toolOf(rest, reg)?.name ?? pretty(rest)
   if (head === 'language') return languageName(rest, reg)
   return pretty(p)
 }
@@ -86,4 +86,15 @@ export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
 
 export function describeFeature(f: Feature, reg: Registry, ev?: Ev): string[] {
   return (f.effects ?? []).flatMap((e) => describeEffect(e, reg, ev))
+}
+
+/** A tool by proficiency id: an item, or one version of a family (Dice Set in Gaming Set). */
+export function toolOf(id: string, reg: Registry): { id: string; name: string; ability?: string; utilize?: string } | undefined {
+  const it = reg.items[id]
+  if (it) return { id, name: it.name, ability: it.ability, utilize: it.utilize }
+  for (const f of Object.values(reg.items)) {
+    const v = f.type === 'tool' ? f.variants?.find((x) => x.id === id) : undefined
+    if (v) return { id, name: v.name ?? v.label, ability: f.ability, utilize: f.utilize }
+  }
+  return undefined
 }

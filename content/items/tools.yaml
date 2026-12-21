@@ -1,4 +1,260 @@
 - defaults: { book: "Player's Handbook (2024)", link: "equipment#Tools" }
-- { name: Thieves' Tools, id: thieves_tools, type: tool, weight: 1, cost: 25 gp, page: 366 }
-- { name: Calligrapher's Supplies, id: calligraphers_supplies, type: tool, weight: 5, cost: 10 gp }
-- { name: Gaming Set, id: gaming_set, type: tool, weight: 0, cost: 1 sp, description: "Dice, dragonchess, playing cards or three-dragon ante." }
+- name: "Alchemist's Supplies"
+  id: alchemists_supplies
+  type: tool
+  toolKind: artisan
+  weight: 8
+  cost: 50 gp
+  page: 362
+  ability: int
+  utilize: "Identify a substance (DC 15), or start a fire (DC 15)"
+  craft: "Acid, Alchemist's Fire, Component Pouch, Oil, Paper, Perfume"
+- name: "Brewer's Supplies"
+  id: brewers_supplies
+  type: tool
+  toolKind: artisan
+  weight: 9
+  cost: 20 gp
+  page: 362
+  ability: int
+  utilize: "Detect poisoned drink (DC 15), or identify alcohol (DC 10)"
+  craft: "Antitoxin"
+- name: "Calligrapher's Supplies"
+  id: calligraphers_supplies
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 10 gp
+  page: 362
+  ability: dex
+  utilize: "Write text with impressive flourishes that guard against forgery (DC 15)"
+  craft: "Ink, Spell Scroll"
+- name: "Carpenter's Tools"
+  id: carpenters_tools
+  type: tool
+  toolKind: artisan
+  weight: 6
+  cost: 8 gp
+  page: 363
+  ability: str
+  utilize: "Seal or pry open a door or container (DC 20)"
+  craft: "Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch"
+- name: "Cartographer's Tools"
+  id: cartographers_tools
+  type: tool
+  toolKind: artisan
+  weight: 6
+  cost: 15 gp
+  page: 363
+  ability: wis
+  utilize: "Draft a map of a small area (DC 15)"
+  craft: "Map"
+- name: "Cobbler's Tools"
+  id: cobblers_tools
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 5 gp
+  page: 363
+  ability: dex
+  utilize: "Modify footwear to give Advantage on the wearer's next Dexterity (Acrobatics) check (DC 10)"
+  craft: "Climber's Kit"
+- name: "Cook's Utensils"
+  id: cooks_utensils
+  type: tool
+  toolKind: artisan
+  weight: 8
+  cost: 1 gp
+  page: 363
+  ability: wis
+  utilize: "Improve food's flavor (DC 10), or detect spoiled or poisoned food (DC 15)"
+  craft: "Rations"
+- name: "Glassblower's Tools"
+  id: glassblowers_tools
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 30 gp
+  page: 363
+  ability: int
+  utilize: "Discern what a glass object held in the past 24 hours (DC 15)"
+  craft: "Glass Bottle, Magnifying Glass, Spyglass, Vial"
+- name: "Jeweler's Tools"
+  id: jewelers_tools
+  type: tool
+  toolKind: artisan
+  weight: 2
+  cost: 25 gp
+  page: 363
+  ability: int
+  utilize: "Discern a gem's value (DC 15)"
+  craft: "Arcane Focus, Holy Symbol"
+- name: "Leatherworker's Tools"
+  id: leatherworkers_tools
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 5 gp
+  page: 364
+  ability: dex
+  utilize: "Add a design to a leather item (DC 10)"
+  craft: "Sling, Whip, Hide Armor, Leather Armor, Studded Leather Armor, Backpack, Crossbow Bolt Case, Map or Scroll Case, Parchment, Pouch, Quiver, Waterskin"
+- name: "Mason's Tools"
+  id: masons_tools
+  type: tool
+  toolKind: artisan
+  weight: 8
+  cost: 10 gp
+  page: 364
+  ability: str
+  utilize: "Chisel a symbol or hole in stone (DC 10)"
+  craft: "Block and Tackle"
+- name: "Painter's Supplies"
+  id: painters_supplies
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 10 gp
+  page: 364
+  ability: wis
+  utilize: "Paint a recognizable image of something you've seen (DC 10)"
+  craft: "Druidic Focus, Holy Symbol"
+- name: "Potter's Tools"
+  id: potters_tools
+  type: tool
+  toolKind: artisan
+  weight: 3
+  cost: 10 gp
+  page: 364
+  ability: int
+  utilize: "Discern what a ceramic object held in the past 24 hours (DC 15)"
+  craft: "Jug, Lamp"
+- name: "Smith's Tools"
+  id: smiths_tools
+  type: tool
+  toolKind: artisan
+  weight: 8
+  cost: 20 gp
+  page: 364
+  ability: str
+  utilize: "Pry open a door or container (DC 20)"
+  craft: "Any Melee weapon (except Club, Greatclub, Quarterstaff, and Whip), Medium armor (except Hide), Heavy armor, Ball Bearings, Bucket, Caltrops, Chain, Crowbar, Firearm Bullets, Grappling Hook, Iron Pot, Iron Spikes, Sling Bullets"
+- name: "Tinker's Tools"
+  id: tinkers_tools
+  type: tool
+  toolKind: artisan
+  weight: 10
+  cost: 50 gp
+  page: 364
+  ability: dex
+  utilize: "Assemble a Tiny item composed of scrap, which falls apart in 1 minute (DC 20)"
+  craft: "Musket, Pistol, Bell, Bullseye Lantern, Flask, Hooded Lantern, Hunting Trap, Lock, Manacles, Mirror, Shovel, Signal Whistle, Tinderbox"
+- name: "Weaver's Tools"
+  id: weavers_tools
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 1 gp
+  page: 365
+  ability: dex
+  utilize: "Mend a tear in clothing (DC 10), or sew a Tiny design (DC 10)"
+  craft: "Padded Armor, Basket, Bedroll, Blanket, Fine Clothes, Net, Robe, Rope, Sack, String, Tent, Traveler's Clothes"
+- name: "Woodcarver's Tools"
+  id: woodcarvers_tools
+  type: tool
+  toolKind: artisan
+  weight: 5
+  cost: 1 gp
+  page: 365
+  ability: dex
+  utilize: "Carve a pattern in wood (DC 10)"
+  craft: "Club, Greatclub, Quarterstaff, Ranged weapons (except Pistol, Musket, and Sling), Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles These tools support adventure and other pursuits."
+- name: "Disguise Kit"
+  id: disguise_kit
+  type: tool
+  toolKind: other
+  weight: 3
+  cost: 25 gp
+  page: 365
+  ability: cha
+  utilize: "Apply makeup (DC 10)"
+  craft: "Costume"
+- name: "Forgery Kit"
+  id: forgery_kit
+  type: tool
+  toolKind: other
+  weight: 5
+  cost: 15 gp
+  page: 365
+  ability: dex
+  utilize: "Mimic 10 or fewer words of someone else's handwriting (DC 15), or duplicate a wax seal (DC 20)"
+- name: Gaming Set
+  id: gaming_set
+  type: tool
+  toolKind: gaming
+  page: 365
+  ability: wis
+  utilize: "Discern whether someone is cheating (DC 10), or win the game (DC 20)"
+  description: Each kind requires a separate proficiency.
+  variants:
+    - { id: dice_set, label: "Dice Set", name: "Dice Set", cost: 1 sp, weight: 0 }
+    - { id: dragonchess_set, label: "Dragonchess Set", name: "Dragonchess Set", cost: 1 gp, weight: 0 }
+    - { id: playing_card_set, label: "Playing Card Set", name: "Playing Card Set", cost: 5 sp, weight: 0 }
+    - { id: three_dragon_ante_set, label: "Three-Dragon Ante Set", name: "Three-Dragon Ante Set", cost: 1 gp, weight: 0 }
+- name: "Herbalism Kit"
+  id: herbalism_kit
+  type: tool
+  toolKind: other
+  weight: 3
+  cost: 5 gp
+  page: 365
+  ability: int
+  utilize: "Identify a plant (DC 10)"
+  craft: "Antitoxin, Candle, Healer's Kit, Potion of Healing"
+- name: Musical Instrument
+  id: musical_instrument
+  type: tool
+  toolKind: musical
+  page: 366
+  ability: cha
+  utilize: "Play a known tune (DC 10), or improvise a song (DC 15)"
+  description: Each kind requires a separate proficiency.
+  variants:
+    - { id: bagpipes, label: "Bagpipes", name: "Bagpipes", cost: 30 gp, weight: 6 }
+    - { id: drum, label: "Drum", name: "Drum", cost: 6 gp, weight: 3 }
+    - { id: dulcimer, label: "Dulcimer", name: "Dulcimer", cost: 25 gp, weight: 10 }
+    - { id: flute, label: "Flute", name: "Flute", cost: 2 gp, weight: 1 }
+    - { id: horn, label: "Horn", name: "Horn", cost: 3 gp, weight: 2 }
+    - { id: lute, label: "Lute", name: "Lute", cost: 35 gp, weight: 2 }
+    - { id: lyre, label: "Lyre", name: "Lyre", cost: 30 gp, weight: 2 }
+    - { id: pan_flute, label: "Pan flute", name: "Pan flute", cost: 12 gp, weight: 2 }
+    - { id: shawm, label: "Shawm", name: "Shawm", cost: 2 gp, weight: 1 }
+    - { id: viol, label: "Viol", name: "Viol", cost: 30 gp, weight: 1 }
+- name: "Navigator's Tools"
+  id: navigators_tools
+  type: tool
+  toolKind: other
+  weight: 2
+  cost: 25 gp
+  page: 366
+  ability: wis
+  utilize: "Plot a course (DC 10), or determine position by stargazing (DC 15)"
+- name: "Poisoner's Kit"
+  id: poisoners_kit
+  type: tool
+  toolKind: other
+  weight: 2
+  cost: 50 gp
+  page: 366
+  ability: int
+  utilize: "Detect a poisoned object (DC 10)"
+  craft: "Basic Poison"
+- name: "Thieves' Tools"
+  id: thieves_tools
+  type: tool
+  toolKind: other
+  weight: 1
+  cost: 25 gp
+  page: 366
+  ability: dex
+  utilize: "Pick a lock (DC 15), or disarm a trap (DC 15)"
