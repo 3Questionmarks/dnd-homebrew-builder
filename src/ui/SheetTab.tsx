@@ -476,10 +476,9 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
   }, [st.autoCrit, comp.attacks, critRange])
   const rollDamage = (name: string, dmg: string, label: string) => {
     if (!armed.has(name)) return roller.roll(dmg, label)
-    const how = crit.rule === 'normal' ? 'double dice' : crit.rule === 'floor' ? 'extra dice floored' : crit.rule === 'crunchy' ? 'dice + maximum' : 'dice + average'
     const ex = critExpr(dmg, crit.rule)
-    if (ex) roller.roll(ex, `${label} (CRIT: ${how})`)
-    else roller.push(critRoll(dmg, `${label} (CRIT: ${how})`, crit.rule, crit.floor))
+    if (ex) roller.roll(ex, `${label} (Crit)`)
+    else roller.push(critRoll(dmg, `${label} (Crit)`, crit.rule, crit.floor))
     arm(name, false)
   }
   return (
