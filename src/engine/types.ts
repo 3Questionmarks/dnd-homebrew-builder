@@ -240,6 +240,10 @@ export interface ItemDef {
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
+  /** Name colour set on the sheet (overrides the rarity colour). */
+  color?: string
+  /** Extra damage dice of other types, e.g. [{ dice: '1d6', type: 'fire' }] (weapons). */
+  extraDamage?: { dice: string; type: string }[]
   /** DMG guideline value in GP (magic items): a suggestion for the DM, not a shop price. */
   value?: number
   /** e.g. "Requires Attunement by a Spellcaster" */
@@ -440,6 +444,8 @@ export interface InventoryEntry {
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number
   chargesMax?: number
+  /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
+  edits?: Partial<ItemDef>
 }
 
 export interface Character {

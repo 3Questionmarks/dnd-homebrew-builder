@@ -100,8 +100,11 @@ export const SENSE_NAMES: Record<string, string> = { darkvision: 'Darkvision', b
 export const SPEED_COLORS: Record<string, string> = { walk: '#d8dbe0', climb: '#e0a84a', swim: '#4a90e2', fly: '#9ad8f0', burrow: '#b0805a' }
 export const SPEED_NAMES: Record<string, string> = { walk: 'Walk', climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string }): ItemDef | undefined {
-  return e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef> }): ItemDef | undefined {
+  const it = e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
+  if (!it || !e.edits) return it
+  const ed = Object.fromEntries(Object.entries(e.edits).filter(([, v]) => v !== undefined && v !== ''))
+  return { ...it, ...ed }
 }
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
@@ -519,6 +522,7 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []
+  const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ` + ${x.dice.trim()}`).join('')
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
 
@@ -542,9 +546,9 @@ export function compute(char: Character, reg: Registry): Computed {
     const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
     attacks.push({
       name: it.name, ranged: !!it.ranged, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
-      damage: fmtDmg(it.damage, dmgB + dmgExtra),
-      altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) : undefined,
-      damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined,
+      damage: fmtDmg(it.damage, dmgB + dmgExtra) + extraDice(it),
+      altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) + extraDice(it) : undefined,
+      damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
       source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon',
     })

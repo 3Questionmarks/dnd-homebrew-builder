@@ -74,53 +74,9 @@ export function addToInventory(reg: TabProps['reg'], inv: Inv, it: ItemDef, qty:
 }
 
 export function EquipmentTab({ char, update, reg, comp }: TabProps) {
-  const [q, setQ] = useState('')
-  const [cats, setCats] = useState<Set<string>>(new Set())
-  const [flags, setFlags] = useState<Set<string>>(new Set())
-  const [books, setBooks] = useState<Set<string>>(new Set())
-  const [rarities, setRarities] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
-  const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
-    const n = new Set(set)
-    if (n.has(v)) n.delete(v)
-    else n.add(v)
-    setter(n)
-  }
   const [custom, setCustom] = useState<Partial<ItemDef>>({ type: 'gear' })
-  const allItems = Object.values(reg.items)
-  // choices made in the item list's version / base pickers, per entry
-  const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
-  const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
-  const [limit, setLimit] = useState(150)
-  const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
-  const proficient = (it: ItemDef) => {
-    const p = comp.proficiencies
-    if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
-    if (it.type === 'armor') return p.has(`armor.${it.armorType}`)
-    if (it.type === 'shield') return p.has('armor.shield')
-    if (it.type === 'tool') return p.has(`tool.${it.id}`)
-    return true
-  }
-  const passFlag = (it: ItemDef, f: string) =>
-    f === 'proficient' ? proficient(it)
-      : f === 'nonmagical' ? !isMagic(it)
-        : f === 'magical' ? isMagic(it)
-          : f === 'container' ? !!it.tags?.includes('container')
-            : true
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
-  const results = allItems
-    .filter((i) => {
-      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
-      return words.every((w) => hay.includes(w))
-        && (cats.size === 0 || cats.has(catOf(i)))
-        && [...flags].every((f) => passFlag(i, f))
-        && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
-        && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
-    })
-    .sort((a, b) => a.name.localeCompare(b.name))
-  const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
-
   const add = (it?: ItemDef, customItem?: ItemDef) => update((c) => {
     if (it) addToInventory(reg, c.inventory, it, it.bundle || 1)
     else c.inventory.push({ uid: uid(), custom: customItem, qty: 1 })
@@ -420,56 +376,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
       <section className="card">
         <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
         {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. <strong>Add to cart</strong> collects what you want to buy, and the cart above pays for it all at once; <strong>Add</strong> gives an item for free.</p>}
-        <div className="item-filters">
-          <input className="item-search" type="search" placeholder="Weapon, Longsword, Potion of Healing, finesse…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <span className="lbl">Type</span>
-          <div className="filter-chips">
-            {ITEM_CATS.map((c) => {
-              const n = allItems.filter((i) => catOf(i) === c).length
-              return <button key={c} className={`chip ${cats.has(c) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(cats, setCats, c)}>{c}{n ? <small> {n}</small> : null}</button>
-            })}
-          </div>
-          <div className="filter-flags">
-            {FLAGS.map(([id, label, tip]) => (
-              <button key={id} title={tip} className={`flag ${flags.has(id) ? 'on' : ''}`} onClick={() => toggle(flags, setFlags, id)}>
-                <span className="box" />{label}
-              </button>
-            ))}
-          </div>
-          <span className="lbl">Rarity</span>
-          <div className="filter-chips">
-            {RARITIES.map((r) => {
-              const n = allItems.filter((i) => i.rarity?.toLowerCase() === r).length
-              return <button key={r} className={`chip rar-chip ${rarityClass(r)} ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
-            })}
-          </div>
-          {itemBooks.length > 1 && <>
-            <span className="lbl">Source</span>
-            <div className="filter-chips src">
-              {itemBooks.map((b) => (
-                <button key={b} title={b} className={`chip ${books.has(b) ? 'on' : ''}`} onClick={() => toggle(books, setBooks, b)}>
-                  {reg.rules.books?.find((x) => x.name === b)?.name ?? b}
-                </button>
-              ))}
-            </div>
-          </>}
-          <div className="filter-foot">
-            <span className="muted small">{results.length} of {allItems.length} items</span>
-            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()) }}>Clear filters</button>}
-          </div>
-        </div>
-        {results.length === 0 && <p className="muted">No items match these filters.</p>}
-        <div className="catalog">
-          {results.slice(0, limit).map((it) => (
-            <div key={it.id} className={`catalog-item ${open.has(it.id) ? 'expanded' : ''}`}>
-              <div>
-                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <ItemMeta it={it} />
-              </div>
-              {(() => {
-                const pv = preview(it)
-                const blocked = needsBase(it) && !drafts[it.id]?.baseId
-                const choose = () => setOpen((o) => new Set(o).add(it.id))
-                return (
+        <ItemCatalog reg={reg} comp={comp} actions={
+                (it, pv, { blocked, choose }) => (
                   <span className="buy-actions">
                     {pv.cost && <span className="price">{pv.cost}</span>}
                     {costCp(pv.cost) !== undefined && <button className="good" title={`Put in the cart (${pv.cost})`} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
@@ -477,14 +385,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                       : <button onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add</button>}
                   </span>
                 )
-              })()}
-              {open.has(it.id) && <ItemDetails item={preview(it)} title={isConfigurable(it) ? preview(it).name : undefined}>
-                {isConfigurable(it) && <Configurator reg={reg} fam={it} value={drafts[it.id] ?? {}} onChange={(cfg) => setDrafts((d) => ({ ...d, [it.id]: cfg }))} />}
-              </ItemDetails>}
-            </div>
-          ))}
-          {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
-        </div>
+        } />
       </section>
 
       <section className="card">
@@ -570,7 +471,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
 }
 
 /** The collapsed row: type and rarity only; everything else is in the expanded panel. */
-function ItemMeta({ it }: { it: ItemDef }) {
+export function ItemMeta({ it }: { it: ItemDef }) {
   const rs = raritiesOf(it)
   const type = it.type === 'weapon' || it.type === 'armor' ? [it.category ?? it.armorType, it.type].filter(Boolean).join(' ') : it.type
   return (
@@ -769,7 +670,7 @@ function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemD
 }
 
 /** Charge tracker: one box per charge (filled = available), or a counter for big pools. */
-function Charges({ it, e, patch }: {
+export function Charges({ it, e, patch }: {
   it: ItemDef
   e: TabProps['char']['inventory'][number]
   patch: (fn: (x: TabProps['char']['inventory'][number]) => void) => void
@@ -836,4 +737,114 @@ function rollDice(expr: string) {
   let t = +(m[3] ?? 0)
   for (let i = 0; i < +m[1]; i++) t += die(+m[2])
   return Math.max(0, t)
+}
+
+/** The searchable, filterable item list (Build → Equipment and the Sheet's Add items). `actions` renders each row's buttons. */
+export function ItemCatalog({ reg, comp, actions }: {
+  reg: Registry; comp: TabProps['comp']
+  actions: (it: ItemDef, pv: ItemDef, ctx: { blocked: boolean; choose: () => void }) => ReactNode
+}) {
+  const [q, setQ] = useState('')
+  const [cats, setCats] = useState<Set<string>>(new Set())
+  const [flags, setFlags] = useState<Set<string>>(new Set())
+  const [books, setBooks] = useState<Set<string>>(new Set())
+  const [rarities, setRarities] = useState<Set<string>>(new Set())
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
+  const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
+    const n = new Set(set)
+    if (n.has(v)) n.delete(v)
+    else n.add(v)
+    setter(n)
+  }
+  const allItems = Object.values(reg.items)
+  // choices made in the item list's version / base pickers, per entry
+  const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
+  const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
+  const [limit, setLimit] = useState(150)
+  const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
+  const proficient = (it: ItemDef) => {
+    const p = comp.proficiencies
+    if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
+    if (it.type === 'armor') return p.has(`armor.${it.armorType}`)
+    if (it.type === 'shield') return p.has('armor.shield')
+    if (it.type === 'tool') return p.has(`tool.${it.id}`)
+    return true
+  }
+  const passFlag = (it: ItemDef, f: string) =>
+    f === 'proficient' ? proficient(it)
+      : f === 'nonmagical' ? !isMagic(it)
+        : f === 'magical' ? isMagic(it)
+          : f === 'container' ? !!it.tags?.includes('container')
+            : true
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const results = allItems
+    .filter((i) => {
+      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+        && (cats.size === 0 || cats.has(catOf(i)))
+        && [...flags].every((f) => passFlag(i, f))
+        && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
+        && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
+
+  return (
+    <>
+        <div className="item-filters">
+          <input className="item-search" type="search" placeholder="Weapon, Longsword, Potion of Healing, finesse…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="lbl">Type</span>
+          <div className="filter-chips">
+            {ITEM_CATS.map((c) => {
+              const n = allItems.filter((i) => catOf(i) === c).length
+              return <button key={c} className={`chip ${cats.has(c) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(cats, setCats, c)}>{c}{n ? <small> {n}</small> : null}</button>
+            })}
+          </div>
+          <div className="filter-flags">
+            {FLAGS.map(([id, label, tip]) => (
+              <button key={id} title={tip} className={`flag ${flags.has(id) ? 'on' : ''}`} onClick={() => toggle(flags, setFlags, id)}>
+                <span className="box" />{label}
+              </button>
+            ))}
+          </div>
+          <span className="lbl">Rarity</span>
+          <div className="filter-chips">
+            {RARITIES.map((r) => {
+              const n = allItems.filter((i) => i.rarity?.toLowerCase() === r).length
+              return <button key={r} className={`chip rar-chip ${rarityClass(r)} ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
+            })}
+          </div>
+          {itemBooks.length > 1 && <>
+            <span className="lbl">Source</span>
+            <div className="filter-chips src">
+              {itemBooks.map((b) => (
+                <button key={b} title={b} className={`chip ${books.has(b) ? 'on' : ''}`} onClick={() => toggle(books, setBooks, b)}>
+                  {reg.rules.books?.find((x) => x.name === b)?.name ?? b}
+                </button>
+              ))}
+            </div>
+          </>}
+          <div className="filter-foot">
+            <span className="muted small">{results.length} of {allItems.length} items</span>
+            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()) }}>Clear filters</button>}
+          </div>
+        </div>
+        {results.length === 0 && <p className="muted">No items match these filters.</p>}
+        <div className="catalog">
+          {results.slice(0, limit).map((it) => (
+            <div key={it.id} className={`catalog-item ${open.has(it.id) ? 'expanded' : ''}`}>
+              <div>
+                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <ItemMeta it={it} />
+              </div>
+              {actions(it, preview(it), { blocked: needsBase(it) && !drafts[it.id]?.baseId, choose: () => setOpen((o) => new Set(o).add(it.id)) })}
+              {open.has(it.id) && <ItemDetails item={preview(it)} title={isConfigurable(it) ? preview(it).name : undefined}>
+                {isConfigurable(it) && <Configurator reg={reg} fam={it} value={drafts[it.id] ?? {}} onChange={(cfg) => setDrafts((d) => ({ ...d, [it.id]: cfg }))} />}
+              </ItemDetails>}
+            </div>
+          ))}
+          {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
+        </div>
+    </>
+  )
 }

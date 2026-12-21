@@ -4,7 +4,7 @@ import type { Character, Registry } from '../engine/types'
 import { rarityClass } from './EquipmentTab'
 
 /** Item names that have a rarity (magic items), with their rarity; longest first so "+1 Longsword" beats "Longsword". */
-type Names = { re: RegExp | null; rarity: Map<string, string> }
+type Names = { re: RegExp | null; rarity: Map<string, string>; color?: Map<string, string> }
 export const ItemNamesCtx = createContext<Names>({ re: null, rarity: new Map() })
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -14,16 +14,21 @@ export function useItemNames(reg: Registry, char?: Character): Names {
     const rarity = new Map<string, string>()
     for (const it of Object.values(reg.items)) if (it.rarity) rarity.set(it.name, it.rarity)
     // the character's own items: configured versions ("+2 Longsword", "Feather Token (Tree)") and custom ones
-    for (const e of char?.inventory ?? []) { const it = itemOf(reg, e); if (it?.rarity) rarity.set(it.name, it.rarity) }
+    const color = new Map<string, string>()
+    for (const e of char?.inventory ?? []) {
+      const it = itemOf(reg, e)
+      if (it?.rarity) rarity.set(it.name, it.rarity)
+      if (it?.color) { color.set(it.name, it.color); if (!rarity.has(it.name)) rarity.set(it.name, '') }
+    }
     const names = [...rarity.keys()].sort((a, b) => b.length - a.length)
     const re = names.length ? new RegExp(`(?<![\\w+])(${names.map(esc).join('|')})(?!\\w)`, 'g') : null
-    return { re, rarity }
+    return { re, rarity, color }
   }, [reg, char?.inventory])
 }
 
 /** Text with magic item names in their rarity colour, and "(Crit)" highlighted. */
 export function ItemText({ text }: { text: string }) {
-  const { re, rarity } = useContext(ItemNamesCtx)
+  const { re, rarity, color } = useContext(ItemNamesCtx)
   const out: ReactNode[] = []
   const crit = /\((?:Crit)\)/g
   const push = (s: string, k: string) => {
@@ -39,7 +44,7 @@ export function ItemText({ text }: { text: string }) {
   let last = 0
   for (const m of text.matchAll(re)) {
     if (m.index! > last) push(text.slice(last, m.index), `t${last}`)
-    out.push(<span key={`i${m.index}`} className={`item-name ${rarityClass(rarity.get(m[1]))}`}>{m[1]}</span>)
+    out.push(<span key={`i${m.index}`} className={`item-name ${rarityClass(rarity.get(m[1]) || undefined)}`} style={color?.get(m[1]) ? { color: color.get(m[1]) } : undefined}>{m[1]}</span>)
     last = m.index! + m[0].length
   }
   if (last < text.length) push(text.slice(last), `t${last}`)

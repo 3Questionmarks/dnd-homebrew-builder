@@ -1,0 +1,275 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { itemOf } from '../engine/compute'
+import { COIN_CP, walletCp } from '../engine/coins'
+import { settingsOf } from '../engine/settings'
+import type { ItemDef } from '../engine/types'
+import { uid } from '../state'
+import type { TabProps } from './common'
+import { addToInventory, catOf, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass } from './EquipmentTab'
+import { isConfigurable } from '../engine/items'
+
+type Inv = TabProps['char']['inventory'][number]
+type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | null
+
+const COINS: [string, string][] = [['pp', 'Platinum'], ['gp', 'Gold'], ['ep', 'Electrum'], ['sp', 'Silver'], ['cp', 'Copper']]
+const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
+const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
+const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ['backpack', 'Backpack'], ['attunement', 'Attunement'], ['other', 'Other possessions']]
+
+/** Short type line under an item's name: "Light Armor", "Martial Weapon", "Wondrous item"… */
+function typeLine(it: ItemDef) {
+  if (it.type === 'weapon' || it.type === 'magic weapon') return [it.category && `${it.category[0].toUpperCase()}${it.category.slice(1)}`, it.ranged ? 'Ranged' : 'Melee', 'Weapon'].filter(Boolean).join(' ')
+  if (it.type === 'armor' || it.type === 'magic armor') return `${it.armorType ? `${it.armorType[0].toUpperCase()}${it.armorType.slice(1)} ` : ''}Armor`
+  if (it.type === 'shield') return 'Shield'
+  return catOf(it) === 'Other gear' ? (it.type === 'gear' ? 'Adventuring gear' : it.type[0].toUpperCase() + it.type.slice(1)) : catOf(it)
+}
+const needsAttune = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
+
+/** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
+export function SheetInventory(props: TabProps) {
+  const { char, update, reg, comp } = props
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [panel, setPanel] = useState<Panel>(null)
+  const st = settingsOf(char, reg)
+  const enc = String(st.options.encumbrance ?? 'standard')
+  const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+  const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
+  const weight = char.inventory.reduce((w, e) => w + pieceWeight(itemOf(reg, e)) * e.qty, 0) + coinLb
+  const load = enc === 'none' ? '' : enc === 'variant'
+    ? (weight > comp.stat('heavilyEncumberedAt') ? 'Heavily encumbered' : weight > comp.stat('encumberedAt') ? 'Encumbered' : 'Unencumbered')
+    : weight > comp.stat('carryingCapacity') ? 'Over capacity' : 'Unencumbered'
+
+  const patch = (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
+  const toggleEquip = (u: string) => update((c) => {
+    const e = c.inventory.find((x) => x.uid === u)!
+    const it = itemOf(reg, e)
+    const on = !e.equipped
+    if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
+    e.equipped = on
+    return c
+  })
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ e, it }) => {
+    const hay = `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''} ${(it?.tags ?? []).join(' ')} ${e.notes ?? ''}`.toLowerCase()
+    if (!words.every((w) => hay.includes(w))) return false
+    if (filter === 'equipment') return !!e.equipped
+    if (filter === 'backpack') return !e.equipped
+    if (filter === 'attunement') return needsAttune(it)
+    if (filter === 'other') return false
+    return true
+  })
+  const possessions = (char.possessions ?? []).filter((p) => (filter === 'all' || filter === 'other') && words.every((w) => `${p.name} ${p.note ?? ''}`.toLowerCase().includes(w)))
+  const groups: [string, typeof rows][] = filter === 'all' ? [['Equipment', rows.filter((r) => r.e.equipped)], ['Backpack', rows.filter((r) => !r.e.equipped)]] : [[FILTERS.find(([f]) => f === filter)![1], rows]]
+
+  return (
+    <div className="sinv">
+      <div className="sinv-top">
+        <div>
+          <strong>Weight carried: {comp.units.weight(Math.round(weight * 10) / 10)}</strong>
+          {load && <div className={`muted small sinv-load ${load !== 'Unencumbered' ? 'bad' : ''}`}>{load}</div>}
+        </div>
+        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
+          {COINS.filter(([k]) => char.currency[k]).map(([k]) => <span key={k}><b>{(char.currency[k] ?? 0).toLocaleString()}</b><i className={`coin-dot coin-${k}`} />{k.toUpperCase()}</span>)}
+          {!coins && <span className="muted">No coins</span>}
+        </button>
+      </div>
+      <div className="sinv-search">
+        <input type="search" placeholder="Search item names, types, rarities or tags" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="primary" onClick={() => setPanel({ kind: 'add' })}>Add items</button>
+      </div>
+      <div className="filter-chips sinv-filters">
+        {FILTERS.map(([id, label]) => <button key={id} className={`chip ${filter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
+      </div>
+      <table className="inv sinv-table">
+        <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
+        {groups.map(([label, list]) => (
+          <tbody key={label}>
+            {filter === 'all' && <tr className="sinv-group"><td /><td colSpan={5}><b>{label}</b> <span className="muted">({list.length})</span>
+              <span className="muted small"> · {comp.units.weight(Math.round(list.reduce((w, r) => w + pieceWeight(r.it) * r.e.qty, 0) * 10) / 10)}</span></td></tr>}
+            {list.map(({ e, it }) => (
+              <tr key={e.uid} className="sinv-row" onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
+                <td onClick={(ev) => ev.stopPropagation()}><button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} /></td>
+                <td>
+                  <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
+                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
+                  {needsAttune(it) && <span className="muted small" title="Requires attunement"> ◈</span>}
+                  {it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
+                </td>
+                <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
+                <td className="num">{e.qty}</td>
+                <td className="num muted">{it?.rarity && !it.cost ? '—' : it?.cost ?? '—'}</td>
+                <td className="muted small">{[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`, e.notes].filter(Boolean).join(', ')}</td>
+              </tr>
+            ))}
+            {list.length === 0 && filter !== 'all' && <tr><td /><td colSpan={5} className="muted">Nothing here.</td></tr>}
+          </tbody>
+        ))}
+        {possessions.length > 0 && (
+          <tbody>
+            <tr className="sinv-group"><td /><td colSpan={5}><b>Other possessions</b> <span className="muted">({possessions.length})</span></td></tr>
+            {possessions.map((p) => <tr key={p.uid}><td /><td>{p.name || <span className="muted">Unnamed</span>}</td><td /><td className="num">{p.qty}</td><td /><td className="muted small">{p.note}</td></tr>)}
+          </tbody>
+        )}
+      </table>
+      {char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
+
+      {panel && createPortal(
+        <div className="sd-backdrop" onClick={() => setPanel(null)}>
+          <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">
+            {panel.kind === 'add' && <AddItems {...props} onClose={() => setPanel(null)} />}
+            {panel.kind === 'coins' && <Coins {...props} onClose={() => setPanel(null)} />}
+            {panel.kind === 'item' && <ItemPanel {...props} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
+          </aside>
+        </div>, document.body)}
+    </div>
+  )
+}
+
+function PanelHead({ title, onClose }: { title: React.ReactNode; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return <header><h3>{title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+}
+
+/** The item catalog, for adding straight to the inventory from the sheet. */
+function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: () => void }) {
+  const [added, setAdded] = useState<Record<string, number>>({})
+  const add = (it: ItemDef) => {
+    update((c) => { addToInventory(reg, c.inventory, it, it.bundle || 1); return c })
+    setAdded((a) => ({ ...a, [it.id + (it.variantId ?? '') + (it.baseId ?? '')]: (a[it.id + (it.variantId ?? '') + (it.baseId ?? '')] ?? 0) + 1 }))
+  }
+  const [name, setName] = useState('')
+  void char
+  return (
+    <>
+      <PanelHead title="Add items" onClose={onClose} />
+      <div className="temp-add">
+        <input placeholder="Or add a custom item by name" value={name} onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') } }} />
+        <button disabled={!name.trim()} onClick={() => { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') }}>Add</button>
+      </div>
+      <ItemCatalog reg={reg} comp={comp} actions={(it, pv, { blocked, choose }) => {
+        const n = added[pv.id + (pv.variantId ?? '') + (pv.baseId ?? '')]
+        return (
+          <span className="buy-actions">
+            {blocked ? <button onClick={choose}>Choose…</button>
+              : <button className="good" onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{n ? ` (${n})` : ''}</button>}
+          </span>
+        )
+      }} />
+    </>
+  )
+}
+
+/** Coins: each kind, adjust by an amount, total worth. */
+function Coins({ char, update, onClose }: TabProps & { onClose: () => void }) {
+  const [amt, setAmt] = useState<Record<string, string>>({})
+  const set = (k: string, v: number) => update((c) => ({ ...c, currency: { ...c.currency, [k]: Math.max(0, v) } }))
+  const worth = walletCp(char.currency) / 100
+  return (
+    <>
+      <PanelHead title="Currency" onClose={onClose} />
+      <table className="coin-table">
+        <tbody>
+          {COINS.map(([k, name]) => {
+            const n = parseInt(amt[k] ?? '', 10) || 0
+            return (
+              <tr key={k}>
+                <td><i className={`coin-dot big coin-${k}`} /></td>
+                <td><b>{name}</b><small className="muted block">{k.toUpperCase()} · {COIN_CP[k] >= 100 ? `${COIN_CP[k] / 100} GP` : `${COIN_CP[k]} CP`}</small></td>
+                <td><input type="number" min={0} className="qty-in" value={char.currency[k] ?? 0} onChange={(e) => set(k, +e.target.value || 0)} /></td>
+                <td className="coin-adj">
+                  <input type="number" min={0} placeholder="±" className="qty-in" value={amt[k] ?? ''} onChange={(e) => setAmt({ ...amt, [k]: e.target.value })} />
+                  <button disabled={!n} onClick={() => { set(k, (char.currency[k] ?? 0) + n); setAmt({ ...amt, [k]: '' }) }}>Add</button>
+                  <button disabled={!n || n > (char.currency[k] ?? 0)} onClick={() => { set(k, (char.currency[k] ?? 0) - n); setAmt({ ...amt, [k]: '' }) }}>Spend</button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="coin-total">Total worth <b>{(Math.round(worth * 100) / 100).toLocaleString()} GP</b></p>
+    </>
+  )
+}
+
+/** One item: its details, quantity, equip, remove, and everything about it you can change for this character. */
+function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: TabProps & {
+  u: string; patch: (u: string, fn: (e: Inv) => void) => void; toggleEquip: (u: string) => void; onClose: () => void
+}) {
+  const e = char.inventory.find((x) => x.uid === u)
+  if (!e) return <PanelHead title="Item removed" onClose={onClose} />
+  const it = itemOf(reg, e)
+  const base = itemOf(reg, { ...e, edits: undefined })
+  const ed = e.edits ?? {}
+  const setEdit = (k: keyof ItemDef, v: unknown) => patch(u, (x) => {
+    const n = { ...(x.edits ?? {}) } as Record<string, unknown>
+    if (v === undefined || v === '' || (base && JSON.stringify(base[k]) === JSON.stringify(v))) delete n[k]; else n[k] = v
+    x.edits = Object.keys(n).length ? n as Partial<ItemDef> : undefined
+  })
+  const isWeapon = !!it?.damage || it?.type === 'weapon' || it?.type === 'magic weapon'
+  const extra = it?.extraDamage ?? []
+  const mark = (k: keyof ItemDef) => (k in ed ? <span className="ovr-tag">changed</span> : null)
+  return (
+    <>
+      <PanelHead title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{it?.name ?? e.itemId}</span>} onClose={onClose} />
+      <div className="sinv-actions">
+        <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>
+        <span className="qty">
+          <button onClick={() => patch(u, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
+          <input type="number" className="qty-in" min={1} value={e.qty} onChange={(ev) => patch(u, (x) => { x.qty = Math.max(1, Math.floor(+ev.target.value || 1)) })} />
+          <button onClick={() => patch(u, (x) => { x.qty += 1 })}>+</button>
+        </span>
+        <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u) })); onClose() }}>Remove</button>
+      </div>
+      {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
+      {it && <ItemDetails item={it} />}
+
+      <h4 className="mt">Customize <span className="muted small">· changes this item for this character only (marked * in the list)</span></h4>
+      <div className="sinv-edit">
+        <label>Name {mark('name')}<input value={it?.name ?? ''} onChange={(ev) => setEdit('name', ev.target.value)} /></label>
+        <label>Colour {mark('color')}
+          <span className="row tight"><input type="color" value={it?.color ?? '#d8dbe0'} onChange={(ev) => setEdit('color', ev.target.value)} />
+            {'color' in ed && <button className="linkish small" onClick={() => setEdit('color', undefined)}>use rarity colour</button>}</span>
+        </label>
+        <label>Rarity {mark('rarity')}
+          <select value={it?.rarity ?? ''} onChange={(ev) => setEdit('rarity', ev.target.value || undefined)}>
+            <option value="">None (mundane)</option>
+            {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+        <label>Cost {mark('cost')}<input placeholder="e.g. 15 gp" value={it?.cost ?? ''} onChange={(ev) => setEdit('cost', ev.target.value)} /></label>
+        <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
+          onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
+        <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
+        {isWeapon && <>
+          <label>Damage {mark('damage')}<input placeholder="e.g. 1d8" value={it?.damage ?? ''} onChange={(ev) => setEdit('damage', ev.target.value)} /></label>
+          <label>Damage type {mark('damageType')}
+            <select value={it?.damageType ?? ''} onChange={(ev) => setEdit('damageType', ev.target.value)}>
+              {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <div className="wide">
+            <span className="lbl">Extra damage {mark('extraDamage')}</span>
+            {extra.map((x, i) => (
+              <div key={i} className="row tight extra-dmg">
+                <input placeholder="1d6" value={x.dice} onChange={(ev) => setEdit('extraDamage', extra.map((y, j) => (j === i ? { ...y, dice: ev.target.value } : y)))} />
+                <select value={x.type} onChange={(ev) => setEdit('extraDamage', extra.map((y, j) => (j === i ? { ...y, type: ev.target.value } : y)))}>
+                  {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <button className="link danger" onClick={() => setEdit('extraDamage', extra.filter((_, j) => j !== i))}>✕</button>
+              </div>
+            ))}
+            <button className="small" onClick={() => setEdit('extraDamage', [...extra, { dice: '1d6', type: 'fire' }])}>+ Add damage</button>
+          </div>
+        </>}
+      </div>
+      {e.edits && <button className="mt" onClick={() => patch(u, (x) => { x.edits = undefined })}>Undo all changes</button>}
+    </>
+  )
+}

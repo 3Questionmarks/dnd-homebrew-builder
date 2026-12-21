@@ -1111,3 +1111,40 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .hw-list li b.die-max, .rolls li b.die-max, .roll-toast b.die-max, .dice-head b.die-max { color: #5fd08f; } .hw-list li b.die-min, .rolls li b.die-min, .roll-toast b.die-min, .dice-head b.die-min { color: #ff8a7a; }
 /* proficiencies taken away on the sheet */
 .prof-name.removed, .prof-pick .chip.removed { text-decoration: line-through; opacity: .7; }
+
+/* Sheet inventory */
+.sinv-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: .4rem 0 .6rem; }
+.sinv-load.bad { color: var(--bad); }
+.sinv-coins { display: flex; gap: .7rem; align-items: center; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .6rem; }
+.sinv-coins span { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; color: var(--muted); }
+.sinv-coins b { color: var(--text); font-size: .95rem; }
+.coin-dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; border: 1px solid #0006; box-shadow: inset 0 -2px 0 #0003; }
+.coin-dot.big { width: 1.5rem; height: 1.5rem; }
+.coin-dot.coin-pp { background: #d9dde3; } .coin-dot.coin-gp { background: #e8b33a; } .coin-dot.coin-ep { background: #b9c6b0; }
+.coin-dot.coin-sp { background: #a9b0b8; } .coin-dot.coin-cp { background: #c47a45; }
+.sinv-search { display: flex; gap: .5rem; } .sinv-search input { flex: 1; }
+.sinv-filters { margin: .5rem 0; }
+.sinv-table { width: 100%; }
+.sinv-table th { font-size: .72rem; text-transform: uppercase; color: var(--muted); text-align: left; }
+.sinv-table th.num { text-align: right; }
+.sinv-group td { padding-top: .7rem; border-bottom: 1px solid var(--line); }
+.sinv-row { cursor: pointer; } .sinv-row:hover { background: #ffffff08; }
+.sinv-row td { padding: .35rem .3rem; border-bottom: 1px solid #2a2c33; vertical-align: middle; }
+.sinv-name { font-weight: 600; } .sinv-name.rar { color: var(--rar); } .sinv-name.edited { font-style: italic; }
+.act-box { width: 1.1rem; height: 1.1rem; padding: 0; border: 2px solid var(--accent); border-radius: 3px; background: transparent; }
+.act-box.on { background: var(--accent); box-shadow: inset 0 0 0 2px var(--panel); }
+.sinv-panel { width: min(560px, 96vw); }
+.sinv-panel .catalog { max-height: none; }
+.sinv-actions { display: flex; gap: .6rem; align-items: center; margin: .3rem 0 .6rem; flex-wrap: wrap; }
+.sinv-edit { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .8rem; }
+.sinv-edit .wide { grid-column: 1 / -1; }
+.sinv-edit .lbl { display: block; color: var(--muted); font-size: .85rem; margin-bottom: .2rem; }
+.extra-dmg { margin-bottom: .3rem; } .extra-dmg input { width: 6rem; }
+.coin-table { width: 100%; border-collapse: collapse; }
+.coin-table td { padding: .45rem .3rem; border-bottom: 1px solid #2a2c33; vertical-align: middle; }
+.coin-table .coin-adj { display: flex; gap: .3rem; justify-content: flex-end; }
+.coin-total { text-align: right; margin-top: .6rem; }
+/* side panels cover the History widget, quick dice and roll panel */
+.sd-backdrop { z-index: 960; }
+.coin-table input.qty-in { width: 5.5rem; }
+.sinv-edit label .ovr-tag { align-self: flex-start; }

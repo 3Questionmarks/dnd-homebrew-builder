@@ -532,3 +532,14 @@ describe('champion crits', () => {
     expect(at(15)).toBe(18)
   })
 })
+
+describe('item edits', () => {
+  it('changes an inventory item and its attack', () => {
+    const c = base()
+    c.inventory = [{ uid: 'x', itemId: 'longsword', qty: 1, equipped: true, edits: { name: 'Frostbite', damage: '1d10', extraDamage: [{ dice: '1d6', type: 'cold' }] } }]
+    const a = compute(c, reg).attacks.find((x) => x.name === 'Frostbite')!
+    expect(a.damage.startsWith('1d10')).toBe(true)
+    expect(a.damage.endsWith(' + 1d6')).toBe(true)
+    expect(a.damageType).toBe('slashing + 1d6 cold')
+  })
+})

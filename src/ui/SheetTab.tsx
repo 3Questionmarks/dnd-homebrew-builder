@@ -13,12 +13,12 @@ import { RichText, conditionTip, effectTip } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
 import { ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
-import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
 import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
+import { SheetInventory } from './SheetInventory'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
@@ -243,7 +243,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               ))}
             </nav>
             {tab === 'actions' && <Actions {...props} />}
-            {tab === 'inventory' && <Inventory {...props} />}
+            {tab === 'inventory' && <SheetInventory {...props} />}
             {tab === 'features' && <FeatureList comp={comp} />}
             {tab === 'background' && <CharacterDetails {...props} />}
             {tab === 'notes' && <textarea rows={14} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} />}
@@ -541,33 +541,6 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
           })}
         </>
       )}
-    </div>
-  )
-}
-
-function Inventory({ char, update, reg, comp }: TabProps) {
-  const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0)
-  return (
-    <div>
-      <p className="muted small">Carrying {comp.units.weight(Math.round(weight * 10) / 10)} · {Object.entries(char.currency).filter(([, v]) => v).map(([k, v]) => `${v} ${k.toUpperCase()}`).join(' · ') || 'no coins'}</p>
-      <table className="inv">
-        <thead><tr><th>Active</th><th>Item</th><th className="num">Weight</th><th className="num">Qty</th></tr></thead>
-        <tbody>
-          {char.inventory.map((e) => {
-            const it = itemOf(reg, e)
-            return (
-              <tr key={e.uid}>
-                <td><input type="checkbox" checked={!!e.equipped} title="Equipped"
-                  onChange={() => update((c) => { const x = c.inventory.find((y) => y.uid === e.uid); if (x) x.equipped = !x.equipped; return c })} /></td>
-                <td>{it ? <ItemName item={it} /> : e.itemId}</td>
-                <td className="num muted">{it?.weight ? comp.units.weight(it.weight * e.qty) : '—'}</td>
-                <td className="num">{e.qty}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <p className="muted small">Add or change items in Build → Equipment.</p>
     </div>
   )
 }
