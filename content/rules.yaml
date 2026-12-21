@@ -19,6 +19,7 @@ maxLevel: 20
 # `book: <name>` on an entry, or `- defaults: { book: <name> }` at the top of a file.
 books:
   - { name: "Player's Handbook (2024)", abbr: PHB, required: true, url: "https://www.dndbeyond.com/sources/dnd/phb-2024" }
+  - { name: "Dungeon Master's Guide (2024)", abbr: DMG, url: "https://www.dndbeyond.com/sources/dnd/dmg-2024" }
   - { name: Homebrew, abbr: HB }
 
 # XP needed for each level (index 0 = level 1). Used when a character's advancement is set to XP.

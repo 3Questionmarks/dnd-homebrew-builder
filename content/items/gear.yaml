@@ -1,5 +1,5 @@
 - defaults: { book: "Player's Handbook (2024)", link: "equipment#AdventuringGear" }
-- { name: Backpack, type: gear, weight: 5, cost: 2 gp, page: 367 }
+- { name: Backpack, type: gear, tags: [container], weight: 5, cost: 2 gp, page: 367 }
 - { name: Bedroll, type: gear, weight: 7, cost: 1 gp, page: 367 }
 - { name: Rope (50 ft), id: rope, type: gear, weight: 5, cost: 1 gp, page: 369 }
 - { name: Torch, type: gear, weight: 1, cost: 1 cp, page: 369 }
@@ -13,8 +13,8 @@
 - { name: Dungeoneer's Pack, id: dungeoneers_pack, type: gear, weight: 55, cost: 12 gp, description: "Backpack, caltrops, crowbar, 2 flasks of oil, 10 days of rations, rope, tinderbox, 10 torches, waterskin." }
 - { name: Burglar's Pack, id: burglars_pack, type: gear, weight: 42, cost: 16 gp, description: "Backpack, ball bearings, bell, 10 candles, crowbar, hooded lantern, 7 flasks of oil, 5 days of rations, rope, tinderbox, waterskin." }
 - { name: Priest's Pack, id: priests_pack, type: gear, weight: 29, cost: 33 gp, description: "Backpack, blanket, holy water, lamp, 7 days of rations, robe, tinderbox." }
-- { name: Quiver, type: gear, weight: 1, cost: 1 gp }
-- { name: Pouch, type: gear, weight: 1, cost: 5 sp }
+- { name: Quiver, type: gear, tags: [container], weight: 1, cost: 1 gp }
+- { name: Pouch, type: gear, tags: [container], weight: 1, cost: 5 sp }
 - { name: Crowbar, type: gear, weight: 5, cost: 2 gp }
 - { name: Book, type: gear, weight: 5, cost: 25 gp }
 - { name: Parchment, type: gear, weight: 0, cost: 1 sp, description: One sheet. }
@@ -28,6 +28,8 @@
 - { name: Healer's Kit, id: healers_kit, type: gear, weight: 3, cost: 5 gp, page: 368 }
 - { name: Potion of Healing, type: consumable, rarity: common, description: "Regain 2d4 + 2 HP.", weight: 0.5, cost: 50 gp, page: 369 }
 - name: Ring of Protection
+  book: "Dungeon Master's Guide (2024)"
+  link: ""
   type: wondrous
   rarity: rare
   tags: [magic]
@@ -35,6 +37,8 @@
   effects:
     - add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }
 - name: Belt of Hill Giant Strength
+  book: "Dungeon Master's Guide (2024)"
+  link: ""
   type: wondrous
   rarity: rare
   tags: [magic]

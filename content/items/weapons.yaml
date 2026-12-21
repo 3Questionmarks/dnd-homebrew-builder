@@ -25,4 +25,4 @@
 - { name: Hand Crossbow, type: weapon, category: martial, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, light, loading], range: "30/120", weight: 3, cost: 75 gp, page: 354 }
 - { name: Heavy Crossbow, type: weapon, category: martial, ranged: true, damage: 1d10, damageType: piercing, properties: [ammunition, heavy, loading, two-handed], range: "100/400", weight: 18, cost: 50 gp, page: 354 }
 - { name: Longbow, type: weapon, category: martial, ranged: true, damage: 1d8, damageType: piercing, properties: [ammunition, heavy, two-handed], range: "150/600", weight: 2, cost: 50 gp, page: 354 }
-- { name: "+1 Longsword", id: longsword_plus1, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile, magic], bonus: 1, weight: 3, tags: [magic], rarity: uncommon }
+- { name: "+1 Longsword", id: longsword_plus1, book: "Dungeon Master's Guide (2024)", link: "", type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: slashing, properties: [versatile, magic], bonus: 1, weight: 3, tags: [magic], rarity: uncommon }

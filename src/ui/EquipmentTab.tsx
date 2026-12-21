@@ -7,6 +7,7 @@ import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
 import { costCp, formatCp, pay, refund, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
+import { SourceSuffix } from './RichText'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous'])
 
@@ -27,12 +28,43 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
 
 export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const [q, setQ] = useState('')
-  const [type, setType] = useState('')
+  const [cats, setCats] = useState<Set<string>>(new Set())
+  const [flags, setFlags] = useState<Set<string>>(new Set())
+  const [books, setBooks] = useState<Set<string>>(new Set())
+  const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
+    const n = new Set(set)
+    if (n.has(v)) n.delete(v)
+    else n.add(v)
+    setter(n)
+  }
   const [custom, setCustom] = useState<Partial<ItemDef>>({ type: 'gear' })
-  const types = [...new Set(Object.values(reg.items).map((i) => i.type))].sort()
-  const results = Object.values(reg.items)
-    .filter((i) => (!type || i.type === type) && i.name.toLowerCase().includes(q.toLowerCase()))
+  const allItems = Object.values(reg.items)
+  const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
+  const proficient = (it: ItemDef) => {
+    const p = comp.proficiencies
+    if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
+    if (it.type === 'armor') return p.has(`armor.${it.armorType}`)
+    if (it.type === 'shield') return p.has('armor.shield')
+    if (it.type === 'tool') return p.has(`tool.${it.id}`)
+    return true
+  }
+  const passFlag = (it: ItemDef, f: string) =>
+    f === 'proficient' ? proficient(it)
+      : f === 'common' ? !isMagic(it) || it.rarity?.toLowerCase() === 'common'
+        : f === 'magical' ? isMagic(it)
+          : f === 'container' ? !!it.tags?.includes('container')
+            : true
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const results = allItems
+    .filter((i) => {
+      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${i.rarity ?? ''} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+        && (cats.size === 0 || cats.has(catOf(i)))
+        && [...flags].every((f) => passFlag(i, f))
+        && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
+    })
     .sort((a, b) => a.name.localeCompare(b.name))
+  const filtersOn = !!q || cats.size + flags.size + books.size > 0
 
   const add = (itemId?: string, customItem?: ItemDef) => update((c) => {
     const existing = itemId && c.inventory.find((e) => e.itemId === itemId && !EQUIPPABLE.has(reg.items[itemId]?.type))
@@ -230,13 +262,38 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
       <section className="card">
         <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
         {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. Use <strong>Buy</strong> to spend it on gear; <strong>Add</strong> gives an item for free.</p>}
-        <div className="row">
-          <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">All types</option>
-            {types.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+        <div className="item-filters">
+          <input className="item-search" type="search" placeholder="Weapon, Longsword, Potion of Healing, finesse…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="lbl">Type</span>
+          <div className="filter-chips">
+            {ITEM_CATS.map((c) => {
+              const n = allItems.filter((i) => catOf(i) === c).length
+              return <button key={c} className={`chip ${cats.has(c) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(cats, setCats, c)}>{c}{n ? <small> {n}</small> : null}</button>
+            })}
+          </div>
+          <div className="filter-flags">
+            {FLAGS.map(([id, label, tip]) => (
+              <button key={id} title={tip} className={`flag ${flags.has(id) ? 'on' : ''}`} onClick={() => toggle(flags, setFlags, id)}>
+                <span className="box" />{label}
+              </button>
+            ))}
+          </div>
+          {itemBooks.length > 1 && <>
+            <span className="lbl">Source</span>
+            <div className="filter-chips src">
+              {itemBooks.map((b) => (
+                <button key={b} title={b} className={`chip ${books.has(b) ? 'on' : ''}`} onClick={() => toggle(books, setBooks, b)}>
+                  {reg.rules.books?.find((x) => x.name === b)?.name ?? b}
+                </button>
+              ))}
+            </div>
+          </>}
+          <div className="filter-foot">
+            <span className="muted small">{results.length} of {allItems.length} items</span>
+            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()) }}>Clear filters</button>}
+          </div>
         </div>
+        {results.length === 0 && <p className="muted">No items match these filters.</p>}
         <div className="catalog">
           {results.map((it) => (
             <div key={it.id} className="catalog-item">
@@ -360,7 +417,7 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, count }: {
     : ''
   return (
     <div className="start-src higher">
-      <h3>Starting at level {level} <small className="muted">levels {row.minLevel}–{row.maxLevel} · PHB p. 75</small></h3>
+      <h3>Starting at level {level} <small className="muted">levels {row.minLevel}–{row.maxLevel}</small> <SourceSuffix book="Player's Handbook (2024)" page={75} link="creating-a-character#StartingatHigherLevels" /></h3>
       <div className="higher-grid">
         <div>
           <span className="lbl">Extra money</span>
@@ -384,4 +441,25 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, count }: {
       </div>
     </div>
   )
+}
+
+const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Other gear']
+const FLAGS: [string, string, string][] = [
+  ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
+  ['common', 'Common', 'Mundane items and Common magic items'],
+  ['magical', 'Magical', 'Magic items only'],
+  ['container', 'Container', 'Things that hold other things: backpacks, pouches, quivers…'],
+]
+const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic') || !!it.bonus
+
+/** D&D Beyond-style item category. An item's `type` wins; otherwise the name decides ("Potion of…", "Ring of…"). */
+export function catOf(it: ItemDef) {
+  const t = it.type.toLowerCase(), n = it.name.toLowerCase()
+  if (t === 'armor' || t === 'shield') return 'Armor'
+  if (t === 'weapon') return 'Weapon'
+  for (const c of ['potion', 'ring', 'rod', 'scroll', 'staff', 'wand']) {
+    if (t === c || n.startsWith(`${c} `)) return c[0].toUpperCase() + c.slice(1)
+  }
+  if (t === 'wondrous') return 'Wondrous'
+  return 'Other gear'
 }
