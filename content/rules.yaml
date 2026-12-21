@@ -128,25 +128,25 @@ languages:
 
 # Character details (Background page)
 alignments:
-  - { name: Lawful Good, abbr: LG, description: Does the right thing as society expects; protects the innocent. }
-  - { name: Neutral Good, abbr: NG, description: Does the best they can, working within rules without feeling bound by them. }
-  - { name: Chaotic Good, abbr: CG, description: Follows their conscience with little regard for what others expect. }
-  - { name: Lawful Neutral, abbr: LN, description: Acts by law, tradition or a personal code. }
-  - { name: Neutral, abbr: N, description: Avoids moral questions and doesn't take sides. }
-  - { name: Chaotic Neutral, abbr: CN, description: Follows their whims and values personal freedom above all. }
-  - { name: Lawful Evil, abbr: LE, description: Takes what they want within a code of tradition, loyalty or order. }
-  - { name: Neutral Evil, abbr: NE, description: Untroubled by the harm they cause pursuing their desires. }
-  - { name: Chaotic Evil, abbr: CE, description: Acts with arbitrary violence, driven by hatred or bloodlust. }
-  - { name: Unaligned, description: No moral or ethical stance (rare for player characters). }
+  - { name: Lawful Good, abbr: LG, description: "Lawful Good creatures endeavor to do the right thing as expected by society. Someone who fights injustice and protects the innocent without hesitation is probably Lawful Good." }
+  - { name: Neutral Good, abbr: NG, description: "Neutral Good creatures do the best they can, working within rules but not feeling bound by them. A kindly person who helps others according to their needs is probably Neutral Good." }
+  - { name: Chaotic Good, abbr: CG, description: "Chaotic Good creatures act as their conscience directs with little regard for what others expect. A rebel who waylays a cruel baron’s tax collectors and uses the stolen money to help the poor is probably Chaotic Good." }
+  - { name: Lawful Neutral, abbr: LN, description: "Lawful Neutral individuals act in accordance with law, tradition, or personal codes. Someone who follows a disciplined rule of life—and isn’t swayed either by the demands of those in need or by the temptations of evil—is probably Lawful Neutral." }
+  - { name: Neutral, abbr: N, description: "Neutral is the alignment of those who prefer to avoid moral questions and don’t take sides, doing what seems best at the time. Someone who’s bored by moral debate is probably Neutral." }
+  - { name: Chaotic Neutral, abbr: CN, description: "Chaotic Neutral creatures follow their whims, valuing their personal freedom above all else. A scoundrel who wanders the land living by their wits is probably Chaotic Neutral." }
+  - { name: Lawful Evil, abbr: LE, description: "Lawful Evil creatures methodically take what they want within the limits of a code of tradition, loyalty, or order. An aristocrat exploiting citizens while scheming for power is probably Lawful Evil." }
+  - { name: Neutral Evil, abbr: NE, description: "Neutral Evil is the alignment of those who are untroubled by the harm they cause as they pursue their desires. A criminal who robs and murders as they please is probably Neutral Evil." }
+  - { name: Chaotic Evil, abbr: CE, description: "Chaotic Evil creatures act with arbitrary violence, spurred by their hatred or bloodlust. A villain pursuing schemes of vengeance and havoc is probably Chaotic Evil." }
+  - { name: Unaligned, description: "No moral or ethical stance. Most player characters have an alignment." }
 
 lifestyles:
-  - { name: Wretched, cost: Free, description: You get by on chance and charity, often sleeping outside. }
-  - { name: Squalid, cost: 1 SP/day, description: The bare minimum; unhealthy conditions and opportunistic criminals. }
-  - { name: Poor, cost: 2 SP/day, description: You spend frugally on necessities. }
-  - { name: Modest, cost: 1 GP/day, description: You support yourself at an average level. }
-  - { name: Comfortable, cost: 2 GP/day, description: Necessities plus a few luxuries. }
-  - { name: Wealthy, cost: 4 GP/day, description: The finer things in life, perhaps with servants. }
-  - { name: Aristocratic, cost: 10 GP/day, description: The best of everything, often with a staff; your wealth gets noticed. }
+  - { name: Wretched, cost: Free, description: "You survive via chance and charity. You’re often exposed to natural dangers as a result of sleeping outside." }
+  - { name: Squalid, cost: 1 SP/day, description: "You spend the bare minimum for your necessities. You might be exposed to unhealthy conditions and opportunistic criminals." }
+  - { name: Poor, cost: 2 SP/day, description: "You spend frugally for your necessities." }
+  - { name: Modest, cost: 1 GP/day, description: "You support yourself at an average level." }
+  - { name: Comfortable, cost: 2 GP/day, description: "You spend modestly for your necessities and enjoy a few luxuries." }
+  - { name: Wealthy, cost: 4 GP/day, description: "You’re accustomed to the finer things in life and might have servants." }
+  - { name: Aristocratic, cost: 10 GP/day, description: "You pay for the best and might have a staff that supports your lifestyle. Others notice your wealth and might encourage you to share it, either legally or otherwise." }
 
 # "Personality Traits by Alignment" (1d4 each)
 personalityByAlignment:

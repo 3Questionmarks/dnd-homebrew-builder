@@ -404,3 +404,4 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .small-btn { padding: .15rem .5rem; font-size: .8rem; }
 @media (max-width: 760px) { .detail-fields.two, .detail-fields.three, .detail-fields.four { grid-template-columns: 1fr; } .detail-fields .span2 { grid-column: auto; } }
 .detail-fields textarea { font-family: inherit; }
+.detail-fields label small { font-size: .88rem; color: var(--text); opacity: .85; margin-top: .2rem; }
