@@ -59,6 +59,7 @@ export function SheetInventory(props: TabProps) {
     const e = c.inventory.find((x) => x.uid === u)!
     const it = itemOf(reg, e)
     const on = !e.equipped
+    if (on && e.in) return c // must be on your person to equip
     if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
     e.equipped = on
     return c
@@ -268,7 +269,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
     <>
       <PanelHead title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{it?.name ?? e.itemId}</span>} onClose={onClose} />
       <div className="sinv-actions">
-        <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>
+        {e.in && !e.equipped
+          ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
+          : <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>}
         <span className="qty">
           <button onClick={() => patch(u, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
           <input type="number" className="qty-in" min={1} value={e.qty} onChange={(ev) => patch(u, (x) => { x.qty = Math.max(1, Math.floor(+ev.target.value || 1)) })} />

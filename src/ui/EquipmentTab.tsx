@@ -91,6 +91,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     const e = c.inventory.find((x) => x.uid === u)!
     const it = itemOf(reg, e)
     const on = !e.equipped
+    if (on && e.in) return c // must be on your person to equip
     // only one suit of armor and one shield at a time
     if (on && it && (it.type === 'armor' || it.type === 'shield')) {
       for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
@@ -285,7 +286,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 <Fragment key={e.uid}>
                 <tr className={`${e.equipped ? 'equipped' : ''} ${it && open.has(e.uid) ? 'expanded' : ''}`}>
                   <td>
-                    {it && EQUIPPABLE.has(it.type) ? (
+                    {it && EQUIPPABLE.has(it.type) && e.in && !e.equipped ? (
+                      <span title="In a container. Take it out to equip it"><button className="equip" disabled>Equip</button></span>
+                    ) : it && EQUIPPABLE.has(it.type) ? (
                       <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(e.uid)}>
                         {e.equipped ? 'Equipped' : 'Equip'}
                       </button>

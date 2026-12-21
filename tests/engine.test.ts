@@ -596,3 +596,16 @@ describe('graded encumbrance', () => {
     expect(load(320).stat('speed')).toBe(0)
   })
 })
+
+describe('equipping from containers', () => {
+  it('armor inside a container gives no AC even if flagged equipped', () => {
+    const c = base()
+    c.inventory = [
+      { uid: 'pack', itemId: 'backpack', qty: 1, equipped: true },
+      { uid: 'sh', itemId: 'shield', qty: 1, equipped: true, in: 'pack' },
+    ]
+    const inBag = compute(c, reg).stat('ac')
+    c.inventory[1].in = undefined
+    expect(compute(c, reg).stat('ac')).toBe(inBag + 2)
+  })
+})

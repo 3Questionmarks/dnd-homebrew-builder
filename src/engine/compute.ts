@@ -252,7 +252,7 @@ export function compute(char: Character, reg: Registry): Computed {
   let equippedShield: ItemDef | undefined
   const equippedItems: ItemDef[] = []
   for (const entry of char.inventory) {
-    if (!entry.equipped) continue
+    if (!entry.equipped || entry.in) continue // items in containers can't be equipped
     const it = itemOf(reg, entry)
     if (!it) continue
     equippedItems.push(it)
