@@ -3,6 +3,7 @@ import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useState } from 'react'
 import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
+import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { DistChart } from './DistChart'
@@ -110,14 +111,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
         <Choice value={saved.rng.method} onChange={(method) => setCosmetic({ rng: { ...saved.rng, method } })} options={[
           ['fair', 'Fair (recommended)', "The browser's cryptographic random numbers. Every face of every die is exactly equally likely."],
           ['basic', 'Basic', "The browser's ordinary random numbers (Math.random). Plenty random for dice, but not cryptographic."],
-          ['karmic', 'Karmic dice', 'Bad-luck protection, like Baldur\'s Gate 3. Fair dice, except that after a run of low d20s, each further d20 secretly rolls extra and keeps the highest, until one comes up above the low line. This changes the odds in your favour. Rolls it helped are marked "karmic dice" in their details.'],
+          ['karmic', 'Karmic dice', 'Bad-luck protection, like Baldur\'s Gate 3. Fair dice, except that after a run of low rolls, each further die of that size secretly rolls extra and keeps the highest, until one comes up above the low line. Works on every die, each size keeping its own streak. This changes the odds in your favour. Rolls it helped are marked "karmic dice" in their details.'],
         ]} />
         {saved.rng.method === 'karmic' && (
           <div className="karma-cfg">
-            <label>Low roll: <input type="number" min={1} max={19} value={saved.rng.low} onChange={(e) => setCosmetic({ rng: { ...saved.rng, low: Math.min(19, Math.max(1, +e.target.value || 1)) } })} /> or lower on the d20</label>
+            <label>Low roll: <input type="number" min={1} max={19} value={saved.rng.low} onChange={(e) => setCosmetic({ rng: { ...saved.rng, low: Math.min(19, Math.max(1, +e.target.value || 1)) } })} /> or lower on the d20 <span className="muted small">(scaled for other dice: {[4, 6, 8, 10, 12, 100].map((n) => `d${n} ≤${lowLine(n, saved.rng.low)}`).join(', ')}; a die whose line works out below 1 isn't affected)</span></label>
             <label>Steps in after <input type="number" min={1} max={10} value={saved.rng.streak} onChange={(e) => setCosmetic({ rng: { ...saved.rng, streak: Math.min(10, Math.max(1, +e.target.value || 1)) } })} /> low rolls in a row</label>
             <label>Extra dice: <input type="number" min={1} max={3} value={saved.rng.extra} onChange={(e) => setCosmetic({ rng: { ...saved.rng, extra: Math.min(3, Math.max(1, +e.target.value || 1)) } })} /> (keeps the highest)</label>
-            <p className="muted small">With these numbers, once you've rolled {saved.rng.streak} d20s of {saved.rng.low} or lower in a row, your d20s are rolled as the best of {saved.rng.extra + 1} until one beats {saved.rng.low}. The roll panel's Stats show the fair odds, without karma.</p>
+            <p className="muted small">With these numbers, once you've rolled {saved.rng.streak} d20s of {saved.rng.low} or lower in a row, your d20s are rolled as the best of {saved.rng.extra + 1} until one beats {saved.rng.low}; other dice work the same with their own line. It applies to every roll: attacks, damage, hit dice and ability scores too. The roll panel's Stats show the fair odds, without karma.</p>
           </div>
         )}
       </section>

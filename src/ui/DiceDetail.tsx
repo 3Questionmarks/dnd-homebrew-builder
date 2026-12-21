@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { exprDist } from '../engine/diceDist'
 
 /**
  * A roll's dice detail with the highest and lowest possible results picked out, e.g. 4d6[6, 1, 3, 5]:
@@ -30,4 +31,18 @@ export function DiceDetail({ text }: { text: string }) {
   }
   if (last < text.length) out.push(text.slice(last))
   return <>{out}</>
+}
+
+const ranges = new Map<string, { min: number; max: number } | null>()
+/** The lowest and highest total a formula can give (cached). */
+function rangeOf(expr: string) {
+  if (!ranges.has(expr)) { const d = exprDist(expr); ranges.set(expr, d && !d.sampled ? { min: d.min, max: d.max } : null) }
+  return ranges.get(expr)!
+}
+
+/** A roll's total, green when it's the highest the formula can give and red when it's the lowest. */
+export function RollTotal({ expr, total, className = '' }: { expr: string; total: number; className?: string }) {
+  const r = rangeOf(expr)
+  const cls = r && r.max !== r.min ? (total === r.max ? 'die-max' : total === r.min ? 'die-min' : '') : ''
+  return <b className={`${className} ${cls}`.trim()}>{total}</b>
 }

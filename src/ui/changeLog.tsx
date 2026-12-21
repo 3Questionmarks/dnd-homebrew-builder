@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
-import { DiceDetail } from './DiceDetail'
+import { DiceDetail, RollTotal } from './DiceDetail'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -206,7 +206,7 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
                 onClick={e.detail ? () => setOpenRow(openRow === e.time ? null : e.time) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
-                {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
+                {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
                 {e.detail && openRow === e.time && (
                   <span className="ch-detail">{e.detail.split('\n').map((l, j) => <span key={j}>{j === 0 ? <code>{l}</code> : <DiceDetail text={l} />}</span>)}</span>

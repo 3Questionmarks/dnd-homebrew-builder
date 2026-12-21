@@ -2,9 +2,11 @@
 //  fair:   the browser's cryptographic generator (crypto.getRandomValues), mapped to 1..n by rejection
 //          sampling so every face is exactly equally likely (no modulo bias).
 //  basic:  Math.random(), the browser's ordinary generator.
-//  karmic: fair, except for d20s after a run of low rolls (our own take on Baldur's Gate 3's Karmic Dice):
-//          once `streak` d20s in a row came up at or below `low`, each further d20 rolls `extra` hidden
-//          extra dice and keeps the highest, until a d20 comes up above `low`. This changes the odds.
+//  karmic: fair, except after a run of low rolls (our own take on Baldur's Gate 3's Karmic Dice):
+//          once `streak` dice of one size in a row came up low, each further die of that size rolls `extra`
+//          hidden extra dice and keeps the highest, until one comes up above the low line. "Low" is `low` or
+//          less on a d20, scaled to other dice (7 on a d20 = the bottom 35%: 1 on a d4, 2 on a d6…).
+//          Every die size keeps its own streak. This changes the odds.
 
 export interface RngConfig { method: 'fair' | 'basic' | 'karmic'; low: number; streak: number; extra: number }
 export const DEFAULT_RNG: RngConfig = { method: 'fair', low: 7, streak: 2, extra: 1 }
@@ -30,21 +32,24 @@ function fair(n: number): number {
 }
 
 // karmic state: how many low d20s in a row, and how many times karma has stepped in (so a roll can say so)
-let lowRun = (() => { try { return parseInt(localStorage.getItem('dnd.karma') ?? '0', 10) || 0 } catch { return 0 } })()
+const lowRun: Record<number, number> = (() => { try { const v = JSON.parse(localStorage.getItem('dnd.karma') ?? '{}'); return typeof v === 'object' && v ? v : {} } catch { return {} } })()
+/** the low line for an n-sided die, scaled from the d20 setting */
+export const lowLine = (n: number, low: number) => (n === 20 ? low : Math.floor((n * low) / 20))
 let helped = 0
 export const karmaHelps = () => helped
 
 /** A roll of an n-sided die: 1..n, using the chosen method. */
 export function die(n: number): number {
   if (cfg.method === 'basic') return 1 + Math.floor(Math.random() * n)
-  if (cfg.method !== 'karmic' || n !== 20) return fair(n)
-  let v = fair(20)
-  if (lowRun >= cfg.streak) {
+  const line = lowLine(n, cfg.low)
+  if (cfg.method !== 'karmic' || n <= 1 || line < 1) return fair(n)
+  let v = fair(n)
+  if ((lowRun[n] ?? 0) >= cfg.streak) {
     const first = v
-    for (let i = 0; i < cfg.extra; i++) v = Math.max(v, fair(20))
+    for (let i = 0; i < cfg.extra; i++) v = Math.max(v, fair(n))
     if (v !== first) helped++
   }
-  lowRun = v <= cfg.low ? lowRun + 1 : 0
-  try { localStorage.setItem('dnd.karma', String(lowRun)) } catch { /* no storage */ }
+  lowRun[n] = v <= line ? (lowRun[n] ?? 0) + 1 : 0
+  try { localStorage.setItem('dnd.karma', JSON.stringify(lowRun)) } catch { /* no storage */ }
   return v
 }
