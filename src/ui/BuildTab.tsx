@@ -737,7 +737,20 @@ function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) 
 }
 
 /** Like D&D Beyond's score calculations: base, bonuses by source, other modifiers, override, and the score maximum. */
-function ScoreCalculations({ char, update, reg, comp }: TabProps) {
+function ScoreCalculations(props: TabProps) {
+  return (
+    <section className="card">
+      <h2>Score calculations</h2>
+      <div className="score-calcs">
+        {props.reg.rules.abilities.map((a) => <AbilityCalc key={a.id} {...props} abilityId={a.id} />)}
+      </div>
+    </section>
+  )
+}
+
+/** One ability's calculation: base, bonuses by source, other modifiers, override, and its maximum. */
+export function AbilityCalc({ char, update, reg, comp, abilityId, bare }: TabProps & { abilityId: string; bare?: boolean }) {
+  const a = reg.rules.abilities.find((x) => x.id === abilityId)!
   const adj = char.abilityAdjust ?? {}
   type Adj = NonNullable<Character['abilityAdjust']>
   const patch = (fn: (a: Adj) => Adj) => update((c) => ({ ...c, abilityAdjust: fn(c.abilityAdjust ?? {}) }))
@@ -749,50 +762,41 @@ function ScoreCalculations({ char, update, reg, comp }: TabProps) {
   const setOverride = (kind: 'override' | 'maxOverride', id: string, v: number | null) =>
     patch((a) => ({ ...a, [kind]: { ...(a[kind] ?? {}), [id]: v } }))
   const baseMax = comp.evalF(reg.rules.formulas.abilityMax ?? 20)
+  const base = char.baseScores[a.id] ?? 10
+  const bonuses = comp.contributions(`score.${a.id}`)
+  const bonus = bonuses.reduce((n, s) => n + s.amount, 0)
+  const others = othersOf(a.id)
+  const total = comp.stat(`score.${a.id}`)
+  const max = comp.stat(`max.${a.id}`)
+  const raw = base + bonus + others.reduce((n, m) => n + (m.amount || 0), 0)
+  const maxBonuses = comp.contributions(`max.${a.id}`)
   return (
-    <section className="card">
-      <h2>Score calculations</h2>
-      <div className="score-calcs">
-        {reg.rules.abilities.map((a) => {
-          const base = char.baseScores[a.id] ?? 10
-          const bonuses = comp.contributions(`score.${a.id}`)
-          const bonus = bonuses.reduce((n, s) => n + s.amount, 0)
-          const others = othersOf(a.id)
-          const total = comp.stat(`score.${a.id}`)
-          const max = comp.stat(`max.${a.id}`)
-          const raw = base + bonus + others.reduce((n, m) => n + (m.amount || 0), 0)
-          const maxBonuses = comp.contributions(`max.${a.id}`)
-          return (
-            <table key={a.id} className="score-calc" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}>
-              <thead><tr><th colSpan={2}>{a.name}</th></tr></thead>
-              <tbody>
-                <tr className="hl-row"><td>Total score</td><td className="num">{total}</td></tr>
-                <tr className="hl-row"><td>Modifier</td><td className="num">{signed(comp.stat(a.id))}</td></tr>
-                <tr><td>Base score</td><td className="num">{base}</td></tr>
-                {bonuses.length > 0 && <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>}
-                <BonusRows list={bonuses} />
-                <ModRows label="Other modifiers" mods={others} onChange={(m) => setOthers(a.id, m)} />
-                <tr><td>Override score</td><td className="num">
-                  <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setOverride('override', a.id, e.target.value === '' ? null : +e.target.value)} />
-                </td></tr>
-                {raw > max && adj.override?.[a.id] == null && <tr className="cap-row"><td colSpan={2}>Capped at {max} (would be {raw})</td></tr>}
+    <table className={`score-calc ${bare ? 'bare' : ''}`} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}>
+      {!bare && <thead><tr><th colSpan={2}>{a.name}</th></tr></thead>}
+      <tbody>
+        <tr className="hl-row"><td>Total score</td><td className="num">{total}</td></tr>
+        <tr className="hl-row"><td>Modifier</td><td className="num">{signed(comp.stat(a.id))}</td></tr>
+        <tr><td>Base score</td><td className="num">{base}</td></tr>
+        {bonuses.length > 0 && <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>}
+        <BonusRows list={bonuses} />
+        <ModRows label="Other modifiers" mods={others} onChange={(m) => setOthers(a.id, m)} />
+        <tr><td>Override score</td><td className="num">
+          <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setOverride('override', a.id, e.target.value === '' ? null : +e.target.value)} />
+        </td></tr>
+        {raw > max && adj.override?.[a.id] == null && <tr className="cap-row"><td colSpan={2}>Capped at {max} (would be {raw})</td></tr>}
 
-                <tr className="hl-row sub-head"><td>Maximum</td><td className="num">{max}</td></tr>
-                <tr><td>Base maximum</td><td className="num">{baseMax}</td></tr>
-                {maxBonuses.length > 0 && <>
-                  <tr><td>Bonus</td><td className="num">{signed(maxBonuses.reduce((n, s) => n + s.amount, 0))}</td></tr>
-                  <BonusRows list={maxBonuses} />
-                </>}
-                <ModRows label="Other modifiers" mods={adj.maxOthers?.[a.id] ?? []} onChange={(m) => setMaxOthers(a.id, m)} />
-                <tr><td>Override maximum</td><td className="num">
-                  <input type="number" placeholder="—" value={adj.maxOverride?.[a.id] ?? ''} onChange={(e) => setOverride('maxOverride', a.id, e.target.value === '' ? null : +e.target.value)} />
-                </td></tr>
-              </tbody>
-            </table>
-          )
-        })}
-      </div>
-    </section>
+        <tr className="hl-row sub-head"><td>Maximum</td><td className="num">{max}</td></tr>
+        <tr><td>Base maximum</td><td className="num">{baseMax}</td></tr>
+        {maxBonuses.length > 0 && <>
+          <tr><td>Bonus</td><td className="num">{signed(maxBonuses.reduce((n, s) => n + s.amount, 0))}</td></tr>
+          <BonusRows list={maxBonuses} />
+        </>}
+        <ModRows label="Other modifiers" mods={adj.maxOthers?.[a.id] ?? []} onChange={(m) => setMaxOthers(a.id, m)} />
+        <tr><td>Override maximum</td><td className="num">
+          <input type="number" placeholder="—" value={adj.maxOverride?.[a.id] ?? ''} onChange={(e) => setOverride('maxOverride', a.id, e.target.value === '' ? null : +e.target.value)} />
+        </td></tr>
+      </tbody>
+    </table>
   )
 }
 

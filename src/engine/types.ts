@@ -280,8 +280,8 @@ export interface ItemDef {
   craft?: string
 }
 
-export interface AbilityDef { id: string; name: string; abbr: string; color?: string }
-export interface SkillDef { id: string; name: string; ability: string }
+export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string }
+export interface SkillDef { id: string; name: string; ability: string; /** Example uses (PHB). */ uses?: string }
 
 /** A language in rules.yaml. category is usually standard or rare. */
 export interface LanguageDef { id?: string; name: string; category?: string; description?: string; origin?: string }

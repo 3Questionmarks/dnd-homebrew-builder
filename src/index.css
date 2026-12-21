@@ -727,3 +727,34 @@ button.equip { min-width: 6.2rem; text-align: center; }
 .s2-top > .s2-ability { justify-content: center; padding-bottom: .8rem; }
 .s2-ability .s2-label { position: absolute; top: .45rem; left: 0; right: 0; margin: 0; }
 .s2-mod { margin-top: .5rem; }
+
+/* sheet: numbers roll, boxes open details */
+.s2-top [role=button], .s2-combat [role=button], .s2-save, .s2-passive { cursor: pointer; }
+.s2-box[role=button]:hover, .s2-save:hover, .s2-passive:hover { border-color: var(--accent2); }
+button.s2-mod, button.s2-val, button.s2-rollnum { background: none; border: 1px solid transparent; padding: 0 .35rem; border-radius: 6px; line-height: 1.1; }
+button.s2-mod { font-size: 2.3rem; font-weight: 700; margin-top: .5rem; }
+button.s2-val { font-weight: 700; font-size: 1rem; }
+button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color: var(--ab, var(--accent2)); background: var(--panel2); }
+button.s2-rollnum { font-size: 1.9rem; font-weight: 700; }
+.s2-hp-label { position: absolute; bottom: .35rem; left: 0; right: 0; background: none; border: none; padding: 0; text-decoration: none; }
+.s2-hp-label:hover { color: var(--text); }
+.s2-passive { border-radius: 999px; padding-left: .2rem; border: 1px solid transparent; }
+
+.sd-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 50; display: flex; justify-content: flex-end; }
+.sd-panel { width: min(440px, 100vw); height: 100%; overflow-y: auto; background: var(--panel); border-left: 3px solid var(--ab, var(--accent)); padding: 1rem 1.1rem 2rem;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, .4); animation: sd-in .14s ease-out; }
+@keyframes sd-in { from { transform: translateX(30px); opacity: .4; } }
+.sd-panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .7rem; }
+.sd-panel h3 { margin: 0; font-size: 1.25rem; }
+.sd-value { color: var(--muted); font-weight: 400; margin-left: .3rem; }
+.sd-panel h4 { margin: 1rem 0 .3rem; color: var(--accent2); text-transform: uppercase; font-size: .8rem; letter-spacing: .05em; }
+.sd-calc { width: 100%; border-collapse: collapse; margin-bottom: .6rem; }
+.sd-calc td { padding: .4rem .55rem; border: 1px solid var(--line); }
+.sd-calc td.num { text-align: right; font-weight: 600; width: 5rem; }
+.sd-total td { font-weight: 700; background: var(--panel2); }
+.sd-roll { width: 100%; margin: .3rem 0 .4rem; padding: .5rem; font-weight: 600; border-color: var(--ab, var(--accent)); }
+.sd-uses { list-style: none; padding: 0; margin: 0; }
+.sd-uses li { padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.sd-uses b { float: right; }
+.sd-rule { border-top: 1px solid var(--line); margin-top: .8rem; }
+.sd-panel .score-calc.bare { width: 100%; }

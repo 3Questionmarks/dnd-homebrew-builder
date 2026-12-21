@@ -8,6 +8,7 @@ import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
+import { SheetDetail, type Detail } from './SheetDetail'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -25,6 +26,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const check = (mod: number, label: string) => roller.roll(d20(mod, roller.mode), label)
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
+  const [detail, setDetail] = useState<Detail | null>(null)
+  // clicking a number rolls it; clicking anywhere else on the box opens its details
+  const open = (d: Detail) => () => setDetail(d)
+  const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
+  const rollBtn = (mod: number, label: string, cls = 's2-bonus') =>
+    <button className={cls} title={`Roll ${label}`} onClick={(e) => { e.stopPropagation(); check(mod, label) }}>{signed(mod)}</button>
 
   const rest = (kind: 'short' | 'long') => update((c) => {
     const used = { ...c.resourcesUsed }
@@ -73,21 +80,21 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
-          <button key={a.id} className="s2-ability" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
-            title={`Roll a ${a.name} check`} onClick={() => check(stat(a.id), `${a.name} check`)}>
+          <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+            title={`${a.name}: details`} onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
             <span className="s2-label">{a.name}</span>
-            <span className="s2-mod">{signed(stat(a.id))}</span>
+            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod')}
             <span className="s2-score">{stat(`score.${a.id}`)}</span>
-          </button>
+          </div>
         ))}
-        <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} />
-        <Box label="Walking" foot="Speed" value={comp.units.distance(stat('speed'))} />
+        <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
+        <Box label="Walking" foot="Speed" value={comp.units.distance(stat('speed'))} onClick={open({ kind: 'stat', id: 'speed' })} />
         <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
           onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))} title="Heroic Inspiration">
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
           <span className="s2-label">Heroic Inspiration</span>
         </button>
-        <HitPoints {...props} />
+        <HitPoints {...props} onDetails={open({ kind: 'stat', id: 'hp' })} />
       </section>
 
       <div className="s2-cols">
@@ -95,12 +102,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <section className="card">
             <div className="s2-saves">
               {reg.rules.abilities.map((a) => (
-                <button key={a.id} className="s2-save" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
-                  onClick={() => check(stat(`save.${a.id}`), `${a.name} save`)}>
+                <div key={a.id} className="s2-save" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+                  onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
                   <span className={`dot ${comp.proficiencies.has(`save.${a.id}`) ? 'prof' : ''}`} />
                   <span className="s2-ab">{a.abbr}</span>
-                  <span className="s2-val">{signed(stat(`save.${a.id}`))}</span>
-                </button>
+                  {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val')}
+                </div>
               ))}
             </div>
             <h3 className="s2-foot">Saving throws</h3>
@@ -108,7 +115,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
           <section className="card">
             {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
-              <div key={s} className="s2-passive"><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
+              <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
             ))}
             {darkvision && <p className="s2-sense">Darkvision {comp.units.text(darkvision)}</p>}
             <h3 className="s2-foot">Senses</h3>
@@ -131,23 +138,23 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 const v = stat(`skill.${s.id}`)
                 const ex = comp.expertise.has(`skill.${s.id}`)
                 return (
-                  <tr key={s.id} onClick={() => check(v, s.name)} style={{ '--ab': comp.colors[s.ability] } as React.CSSProperties}>
+                  <tr key={s.id} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[s.ability] } as React.CSSProperties}>
                     <td><span className={`dot ${ex ? 'expert' : comp.proficiencies.has(`skill.${s.id}`) ? 'prof' : ''}`} title={ex ? 'Expertise' : undefined} /></td>
                     <td className="s2-ab">{abbr(s.ability)}</td>
                     <td>{s.name}</td>
-                    <td className="num"><button className="s2-bonus">{signed(v)}</button></td>
+                    <td className="num">{rollBtn(v, s.name)}</td>
                   </tr>
                 )
               })}
               {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
               {tools.map((t) => (
-                <tr key={t.id} onClick={() => check(t.bonus, `${t.name} check`)} className={t.prof ? '' : 'unprof'}
+                <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}
                   title={[t.prof ? 'Proficient' : 'Not proficient', t.utilize && `Utilize: ${t.utilize}`].filter(Boolean).join(' · ')}
                   style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
                   <td><span className={`dot ${t.prof ? 'prof' : ''}`} /></td>
                   <td className="s2-ab">{t.ability ? abbr(t.ability) : '—'}</td>
                   <td>{t.name}</td>
-                  <td className="num"><button className="s2-bonus">{signed(t.bonus)}</button></td>
+                  <td className="num">{rollBtn(t.bonus, `${t.name} check`)}</td>
                 </tr>
               ))}
             </tbody>
@@ -157,10 +164,10 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
         <div className="s2-col s2-main">
           <div className="s2-combat">
-            <button className="s2-box" onClick={() => check(stat('initiative'), 'Initiative')} title="Roll initiative">
-              <span className="s2-label">Initiative</span><span className="s2-big">{signed(stat('initiative'))}</span>
-            </button>
-            <div className="s2-box s2-ac"><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
+            <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
+              <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum')}
+            </div>
+            <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
             <Conditions {...props} />
           </div>
 
@@ -178,15 +185,16 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           </section>
         </div>
       </div>
+      {detail && <SheetDetail {...props} detail={detail} onClose={() => setDetail(null)} onOpen={setDetail} roller={roller} />}
     </div>
   )
 }
 
-function Box({ label, foot, value }: { label: string; foot?: string; value: React.ReactNode }) {
-  return <div className="s2-box"><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
+function Box({ label, foot, value, onClick }: { label: string; foot?: string; value: React.ReactNode; onClick?: () => void }) {
+  return <div className="s2-box" role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
 }
 
-function HitPoints({ char, update, comp }: TabProps) {
+function HitPoints({ char, update, comp, onDetails }: TabProps & { onDetails: () => void }) {
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
   const [amount, setAmount] = useState('')
@@ -215,7 +223,7 @@ function HitPoints({ char, update, comp }: TabProps) {
           <input className="s2-temp" value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
             onChange={(e) => setHp(cur, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)} /></div>
       </div>
-      <span className="s2-label">Hit points</span>
+      <button className="s2-label linkish s2-hp-label" onClick={onDetails}>Hit points</button>
     </div>
   )
 }
