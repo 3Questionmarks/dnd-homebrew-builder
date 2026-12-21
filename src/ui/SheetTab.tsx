@@ -5,7 +5,7 @@ import { settingsOf } from '../engine/settings'
 import { profName, toolOf } from '../engine/describe'
 import { applyAdjust, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
-import { SPEED_KINDS } from '../engine/compute'
+import { SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichText } from './RichText'
 import { CharacterDetails } from './CharacterDetails'
@@ -90,8 +90,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           </div>
         ))}
         <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
-        <Box label="Walking" value={comp.units.distance(stat('speed'))} onClick={open({ kind: 'stat', id: 'speed' })}
-          foot={SPEED_KINDS.filter((k) => stat(`speed.${k}`) > 0).map((k) => `${k[0].toUpperCase()}${k.slice(1)} ${comp.units.distance(stat(`speed.${k}`))}`).join(' · ') || 'Speed'} />
+        <SpeedBox {...props} onClick={open({ kind: 'stat', id: 'speed' })} />
         <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
           onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))} title="Heroic Inspiration">
           <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
@@ -195,6 +194,25 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
 function Box({ label, foot, value, onClick }: { label: string; foot?: string; value: React.ReactNode; onClick?: () => void }) {
   return <div className="s2-box" role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
+}
+
+/** Walking speed big; any other speeds as small coloured chips (C/S/F/B) so the box never grows. */
+function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
+  const others = SPEED_KINDS.map((k) => ({ k, v: comp.stat(`speed.${k}`) })).filter((x) => x.v > 0)
+  const num = (ft: number) => comp.units.distance(ft).replace(/\s*[a-z]+\.?$/i, '')
+  return (
+    <div className="s2-box s2-speed" role="button" tabIndex={0} onClick={onClick}
+      title={[`Walk ${comp.units.distance(comp.stat('speed'))}`, ...others.map((x) => `${SPEED_NAMES[x.k]} ${comp.units.distance(x.v)}`)].join('\n')}
+      style={{ '--sp': comp.speedColors.walk } as React.CSSProperties}>
+      <span className="s2-label">Walking</span>
+      <span className="s2-big">{comp.units.distance(comp.stat('speed'))}</span>
+      {others.length === 0 ? <span className="s2-label">Speed</span> : (
+        <span className={`sp-chips ${others.length > 1 ? 'two' : ''}`}>
+          {others.map((x) => <span key={x.k} className="sp-chip" style={{ '--sp': comp.speedColors[x.k] } as React.CSSProperties}><b>{SPEED_NAMES[x.k]}</b> {num(x.v)}</span>)}
+        </span>
+      )}
+    </div>
+  )
 }
 
 function HitPoints({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {

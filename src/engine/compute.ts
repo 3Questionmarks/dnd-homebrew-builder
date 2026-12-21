@@ -53,6 +53,7 @@ export interface Computed {
   evalF: (f: string | number) => number
   /** Display colour for each ability id (Settings override, else rules.yaml, else grey). */
   colors: Record<string, string>
+  speedColors: Record<string, string>
   /** Display helpers for the character's measurement system. */
   units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
@@ -74,6 +75,8 @@ export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name
 
 /** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
 export const SPEED_KINDS = ['climb', 'swim', 'fly', 'burrow']
+export const SPEED_COLORS: Record<string, string> = { walk: '#d8dbe0', climb: '#e0a84a', swim: '#4a90e2', fly: '#9ad8f0', burrow: '#b0805a' }
+export const SPEED_NAMES: Record<string, string> = { walk: 'Walk', climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
 
 export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string }): ItemDef | undefined {
   return e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
@@ -471,6 +474,7 @@ export function compute(char: Character, reg: Registry): Computed {
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
     attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
+    speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
     contributions: (stat) => effects

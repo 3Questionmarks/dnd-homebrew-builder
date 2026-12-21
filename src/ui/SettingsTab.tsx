@@ -1,3 +1,4 @@
+import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useState } from 'react'
 import { allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
@@ -59,6 +60,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           })}
         </div>
         {Object.keys(saved.abilityColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ abilityColors: {} })}>Reset to default colours</button>}
+      </section>
+
+      <section className="card">
+        <h2>Speed colours</h2>
+        <div className="color-grid">
+          {Object.keys(SPEED_COLORS).map((k) => {
+            const color = saved.speedColors[k] ?? SPEED_COLORS[k]
+            return (
+              <label key={k} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setCosmetic({ speedColors: { ...saved.speedColors, [k]: e.target.value } })} />
+                <span>{SPEED_NAMES[k]}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
       </section>
 
     </div>

@@ -463,6 +463,8 @@ export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
   /** Per-ability colour overrides, e.g. { str: '#ff0000' } */
   abilityColors: Record<string, string>
+  /** Per-speed colour overrides: walk, climb, swim, fly, burrow. */
+  speedColors: Record<string, string>
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

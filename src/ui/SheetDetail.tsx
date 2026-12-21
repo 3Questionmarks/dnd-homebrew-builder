@@ -4,7 +4,7 @@ import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
 import { RichDoc, SourceSuffix, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
-import { applyAdjust, SPEED_KINDS } from '../engine/compute'
+import { applyAdjust, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
@@ -126,7 +126,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       if (shield) rows.push([shield.name, sh])
       rows.push(...parts); finish(comp.baseStat('ac')); rules.push('Armor Class')
     } else if (id === 'speed') {
-      title = 'Speed'
+      title = 'Speed'; color = comp.speedColors.walk
       const extra = parts.reduce((n, r) => n + r[1], 0)
       rows = [['Base walking speed', comp.baseStat('speed') - extra], ...parts]; finish(comp.baseStat('speed')); rules.push('Speed')
       body = <Speeds {...props} />
@@ -238,36 +238,44 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
   )
 }
 
-const SPEED_NAMES: Record<string, string> = { climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
-
-/** Every kind of speed, each with its own set value (e.g. a Fly Speed from a spell or item). */
-function Speeds({ char, update, comp }: TabProps) {
-  const adj = char.statAdjust ?? {}
-  const setOverride = (key: string, v: number | null) =>
-    update((c) => ({ ...c, statAdjust: { ...(c.statAdjust ?? {}), override: { ...(c.statAdjust?.override ?? {}), [key]: v } } }))
-  const metric = comp.units.system !== 'imperial'
+/** The other kinds of speed, each worked out and editable like walking: base, bonuses, other modifiers, set value. */
+function Speeds(props: TabProps) {
+  const { comp } = props
   return (
     <section className="sd-speeds">
-      <h4>All speeds</h4>
+      <h4>Other speeds</h4>
+      {SPEED_KINDS.map((k) => <SpeedCalc key={k} {...props} kind={k} />)}
+      <p className="muted small">Without a Climb or Swim Speed, each foot of climbing or swimming costs 1 extra foot.{comp.units.system !== 'imperial' ? ' Modifiers and set values are entered in feet.' : ''}</p>
+    </section>
+  )
+}
+
+function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
+  const key = `speed.${kind}`
+  const v = comp.stat(key)
+  const parts = comp.contributions(key)
+  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0)
+  const adj = char.statAdjust ?? {}
+  const mods = adj.others?.[key] ?? []
+  const setAdj = (fn: (a: NonNullable<typeof char.statAdjust>) => NonNullable<typeof char.statAdjust>) =>
+    update((c) => ({ ...c, statAdjust: fn(c.statAdjust ?? {}) }))
+  const d = (n: number) => comp.units.distance(n)
+  const sd = (n: number) => `${n < 0 ? '−' : '+'}${d(Math.abs(n))}`
+  return (
+    <details className="sd-speed" open={v > 0 || mods.length > 0 || adj.override?.[key] != null} style={{ '--sp': comp.speedColors[kind] } as React.CSSProperties}>
+      <summary><span className="sp-name">{SPEED_NAMES[kind]}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
       <table className="sd-calc">
-        <thead><tr><th>Kind</th><th className="num">Speed</th><th className="num">Set{metric ? ' (ft)' : ''}</th></tr></thead>
         <tbody>
-          <tr><td>Walk</td><td className="num">{comp.units.distance(comp.stat('speed'))}</td><td className="num muted small">above</td></tr>
-          {SPEED_KINDS.map((k) => {
-            const key = `speed.${k}`, v = comp.stat(key)
-            const from = comp.contributions(key).map((c) => c.label)
-            return (
-              <tr key={k} className={v ? '' : 'muted'}>
-                <td>{SPEED_NAMES[k]}{from.length > 0 && <small className="muted"> · {from.join(', ')}</small>}</td>
-                <td className="num">{v ? comp.units.distance(v) : '—'}</td>
-                <td className="num"><input type="number" placeholder="—" value={adj.override?.[key] ?? ''}
-                  onChange={(e) => setOverride(key, e.target.value === '' ? null : Math.max(0, +e.target.value))} /></td>
-              </tr>
-            )
-          })}
+          <tr><td>Base</td><td className="num">{d(base)}</td></tr>
+          {parts.map((c, i) => <tr key={i}><td>{c.source}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          <ModRows label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
+          <tr><td>Set value</td><td className="num">
+            <input type="number" placeholder="—" value={adj.override?.[key] ?? ''}
+              onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
+          </td></tr>
+          <tr className="sd-total"><td>Total</td><td className="num">{v ? d(v) : '—'}</td></tr>
         </tbody>
       </table>
-      <p className="muted small">Without a Climb or Swim Speed, each foot of climbing or swimming costs 1 extra foot.{metric ? ' Modifiers and set values are entered in feet.' : ''}</p>
-    </section>
+    </details>
   )
 }
