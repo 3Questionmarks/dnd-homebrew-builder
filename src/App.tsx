@@ -26,7 +26,7 @@ export default function App() {
 
   const [chars, setChars] = useStored<Character[]>('chars', [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
-  const [tab, setTab] = useState<Tab>('settings')
+  const [tab, setTab] = useState<Tab>('build')
   const [mode, setMode] = useState<RollMode>('normal')
   const [rolls, setRolls] = useState<RollResult[]>([])
   // unsaved Settings edits, per character
@@ -45,11 +45,18 @@ export default function App() {
     roll: (expr, label) => setRolls((r) => [roll(expr, label), ...r].slice(0, 50)),
   }
 
+  const setDraft = (d: CharacterSettings | null) => char && setDrafts((all) => {
+    const next = { ...all }
+    if (d) next[char.id] = d
+    else delete next[char.id]
+    return next
+  })
+
   const create = () => {
     const c = newCharacter(abilityIds)
     setChars((cs) => [...cs, c])
     setActiveId(c.id)
-    setTab('settings')
+    setTab('build')
   }
   const remove = () => {
     if (!char || !confirm(`Delete ${char.name}? This cannot be undone.`)) return
@@ -93,7 +100,7 @@ export default function App() {
         {(['settings', 'build', 'sheet', 'homebrew'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
-            {t === 'settings' && char && drafts[char.id] && <span className="badge" title="Unsaved changes">•</span>}
+            {t === 'build' && char && drafts[char.id] && <span className="badge" title="Unsaved rule changes">•</span>}
             {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
           </button>
         ))}
@@ -109,18 +116,14 @@ export default function App() {
             <button onClick={create}>Create a character</button>
           </div>
         ) : tab === 'build' ? (
-          <BuildTab char={char} update={update} reg={view} comp={comp} />
+          <BuildTab char={char} update={update} reg={view} comp={comp} rulesDirty={!!drafts[char.id]}
+            rulesPage={<SettingsTab mode="rules" char={char} update={update} reg={view} fullReg={reg} comp={comp}
+              draft={drafts[char.id] ?? null} setDraft={setDraft} />} />
         ) : tab === 'sheet' ? (
           <SheetTab char={char} update={update} reg={view} comp={comp} roller={roller} />
         ) : (
-          <SettingsTab char={char} update={update} reg={view} fullReg={reg} comp={comp}
-            draft={drafts[char.id] ?? null}
-            setDraft={(d) => setDrafts((all) => {
-              const next = { ...all }
-              if (d) next[char.id] = d
-              else delete next[char.id]
-              return next
-            })} />
+          <SettingsTab mode="cosmetic" char={char} update={update} reg={view} fullReg={reg} comp={comp}
+            draft={drafts[char.id] ?? null} setDraft={setDraft} />
         )}
       </main>
       </RichCtx.Provider>

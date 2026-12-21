@@ -8,7 +8,9 @@ import type { CharacterSettings, Registry } from '../engine/types'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: TabProps & {
+// mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode }: TabProps & {
+  mode: 'cosmetic' | 'rules'
   fullReg: Registry
   draft: CharacterSettings | null
   setDraft: (d: CharacterSettings | null) => void
@@ -18,6 +20,11 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
   const st = draft ?? saved
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved)
   const setS = (patch: Partial<CharacterSettings>) => setDraft({ ...st, ...patch })
+  // display settings can't lose anything, so they apply straight away (and into any open rules draft)
+  const setCosmetic = (patch: Partial<CharacterSettings>) => {
+    update((c) => applySettings(c, { ...saved, ...patch }, reg))
+    if (draft) setDraft({ ...draft, ...patch })
+  }
   const setStart = (lv: number) => setS({ startingLevel: Math.max(1, Math.min(reg.rules.maxLevel, lv)) })
   const warnings = dirty ? settingsWarnings(char, st, reg) : []
   const save = () => { update((c) => applySettings(c, st, reg)); setDraft(null) }
@@ -26,6 +33,36 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
   const cls = char.classId ? reg.classes[char.classId] : undefined
   const [previewDie, setPreviewDie] = useState<number | null>(null)
   const hpDie = previewDie ?? cls?.hitDie ?? 10
+
+  if (mode === 'cosmetic') return (
+    <div className="settings">
+      <section className="card">
+        <h2>Measurement system</h2>
+        <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
+          ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
+          ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
+          ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
+        ]} />
+      </section>
+
+      <section className="card">
+        <h2>Ability colours</h2>
+        <div className="color-grid">
+          {reg.rules.abilities.map((a) => {
+            const color = saved.abilityColors[a.id] ?? a.color ?? '#9aa0ab'
+            return (
+              <label key={a.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setCosmetic({ abilityColors: { ...saved.abilityColors, [a.id]: e.target.value } })} />
+                <span>{a.name}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(saved.abilityColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ abilityColors: {} })}>Reset to default colours</button>}
+      </section>
+
+    </div>
+  )
 
   return (
     <div className="settings">
@@ -48,31 +85,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
           ['milestone', 'Milestone', 'Your DM tells you when to level up.'],
           ['xp', 'Experience points', 'Track XP on the Build tab; your level follows from it.'],
         ]} />
-      </section>
-
-      <section className="card">
-        <h2>Measurement system</h2>
-        <Choice value={st.units} onChange={(v) => setS({ units: v })} options={[
-          ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
-          ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
-          ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
-        ]} />
-      </section>
-
-      <section className="card">
-        <h2>Ability colours</h2>
-        <div className="color-grid">
-          {reg.rules.abilities.map((a) => {
-            const color = st.abilityColors[a.id] ?? a.color ?? '#9aa0ab'
-            return (
-              <label key={a.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setS({ abilityColors: { ...st.abilityColors, [a.id]: e.target.value } })} />
-                <span>{a.name}</span>
-              </label>
-            )
-          })}
-        </div>
-        {Object.keys(st.abilityColors).length > 0 && <button className="mt" onClick={() => setS({ abilityColors: {} })}>Reset to default colours</button>}
       </section>
 
       <section className="card">

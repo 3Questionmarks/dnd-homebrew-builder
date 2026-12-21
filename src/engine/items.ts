@@ -88,3 +88,20 @@ export function rarityRange(it: ItemDef): string | undefined {
 }
 export const raritiesOf = (it: ItemDef) =>
   [...new Set([it.rarity, ...(it.variants ?? []).map((v) => v.rarity)].filter(Boolean).map((r) => r!.toLowerCase()))]
+
+const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20 }
+const CHARGES = new RegExp(`\\b(?:has|have|starts with|with|holds|of its) (\\d+d\\d+(?: ?\\+ ?\\d+)?|\\d+|${Object.keys(WORDS).join('|')}) charges?\\b`, 'i')
+const REGAIN = /\bregains? ([^.]*?) (?:expended )?charges? ([^.]*?)(?:\.|$)/i
+
+/** How many charges an item has: a fixed number, a dice expression to be rolled, or nothing. */
+export function chargesOf(it: ItemDef): { max?: number; dice?: string; regain?: string } | null {
+  let raw: string | number | undefined = it.charges
+  const text = (it.description ?? '').replace(/\[\/?[a-z]\]/g, '').replace(/\*\*/g, '')
+  if (raw === undefined) raw = text.match(CHARGES)?.[1]
+  if (raw === undefined || raw === '') return null
+  const r = String(raw).toLowerCase()
+  const n = WORDS[r] ?? (/^\d+$/.test(r) ? +r : undefined)
+  const g = text.match(REGAIN)
+  const regain = g ? `Regains ${g[1]} charge${/^(1|one|its|an?)$/i.test(g[1]) ? "" : "s"} ${g[2]}`.replace(/\s+/g, ' ').trim() : undefined
+  return n !== undefined ? { max: n, regain } : { dice: String(raw), regain }
+}

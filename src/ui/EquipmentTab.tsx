@@ -7,7 +7,7 @@ import { settingsOf } from '../engine/settings'
 import { costCp, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
-import { hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
+import { chargesOf, hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
 
@@ -301,7 +301,13 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               const e = p.uid ? char.inventory.find((x) => x.uid === p.uid) : undefined
               return { index: i, rarity: p.rarity, item: e ? itemOf(reg, e) : resolveItem(reg, p.itemId, { variant: p.variant }) }
             })}
-            options={magicOf} onPick={pickMagic} onUnpick={unpick} />}
+            options={magicOf} onPick={pickMagic} onUnpick={unpick}
+            onBase={(i, baseId) => update((c) => {
+              const p = (c.magicPicks ?? [])[i]
+              const e = p?.uid ? c.inventory.find((x) => x.uid === p.uid) : undefined
+              if (e) e.baseId = baseId
+              return c
+            })} />}
         </section>
       )}
 
@@ -330,6 +336,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     {it ? <><ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> <ItemMeta it={it} /></> : <strong>Missing item ({e.itemId})</strong>}
                     {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId && <button className="linkish choose-base" onClick={() => setOpen((o) => new Set(o).add(e.uid))}>choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}</button>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
+                    {it && <Charges it={it} e={e} patch={(fn) => patch(e.uid, fn)} />}
 
                   </td>
                   <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
@@ -573,14 +580,17 @@ function ItemMeta({ it }: { it: ItemDef }) {
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'very rare', 'legendary']
 
-function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, onUnpick }: {
+function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, onUnpick, onBase }: {
   row: StartingWealthRow; level: number; lw: Character['levelWealth']
   onRoll: () => void; onUndo: () => void
   picks: { index: number; rarity: string; item?: ItemDef }[]
   options: (rarity: string) => ItemDef[]
   onPick: (rarity: string, itemId: string) => void
   onUnpick: (index: number) => void
+  onBase: (index: number, baseId?: string) => void
 }) {
+  const reg = useContext(RichCtx)!.reg
+  const [openSlot, setOpenSlot] = useState<number | null>(null)
   const magic = Object.entries(row.magicItems ?? {}).sort((a, b) => RARITY_ORDER.indexOf(a[0]) - RARITY_ORDER.indexOf(b[0]))
   const goldText = row.gold || row.dice
     ? [row.gold ? `${row.gold.toLocaleString()} GP` : '', row.dice ? `${row.dice} × ${row.multiplier ?? 1} GP` : ''].filter(Boolean).join(' + ')
@@ -610,7 +620,17 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
                 return (
                   <div key={`${r}${i}`} className={`magic-slot ${p ? 'done' : ''} ${i >= n ? 'over' : ''}`}>
                     <span className="cap rarity">{r}</span>
-                    {p ? <><ItemName item={p.item} /><button onClick={() => onUnpick(p.index)}>Change</button></>
+                    {p ? <>
+                      <ItemName item={p.item} open={openSlot === p.index} onToggle={() => setOpenSlot(openSlot === p.index ? null : p.index)} />
+                      {p.item?.familyId && needsBase(reg.items[p.item.familyId]) && !p.item.baseId && openSlot !== p.index &&
+                        <button className="linkish choose-base" onClick={() => setOpenSlot(p.index)}>choose {baseWord(reg, reg.items[p.item.familyId]).toLowerCase()}</button>}
+                      <button className="slot-change" onClick={() => onUnpick(p.index)}>Change</button>
+                      {openSlot === p.index && p.item && <div className="slot-details"><ItemDetails item={p.item}>
+                        {p.item.familyId && needsBase(reg.items[p.item.familyId]) &&
+                          <Configurator reg={reg} fam={{ ...reg.items[p.item.familyId], variants: undefined }} value={{ baseId: p.item.baseId }}
+                            onChange={(cfg) => onBase(p.index, cfg.baseId)} />}
+                      </ItemDetails></div>}
+                    </>
                       : opts.length === 0 ? <span className="muted small">No {r} items in your content yet</span>
                         : (
                           <select value="" onChange={(e) => e.target.value && onPick(r, e.target.value)}>
@@ -738,6 +758,51 @@ function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemD
           })}
         </select>
       </label>}
+    </div>
+  )
+}
+
+/** Charge tracker: one box per charge (filled = available), or a counter for big pools. */
+function Charges({ it, e, patch }: {
+  it: ItemDef
+  e: TabProps['char']['inventory'][number]
+  patch: (fn: (x: TabProps['char']['inventory'][number]) => void) => void
+}) {
+  const ch = chargesOf(it)
+  if (!ch) return null
+  const max = ch.max ?? e.chargesMax
+  const used = Math.min(e.chargesUsed ?? 0, max ?? Infinity)
+  const setUsed = (n: number) => patch((x) => { x.chargesUsed = Math.max(0, Math.min(max ?? n, n)) })
+  return (
+    <div className="charges" onClick={(ev) => ev.stopPropagation()}>
+      <span className="charges-label">Charges</span>
+      {max === undefined ? (
+        <label className="muted small">Rolled {ch.dice}:
+          <input type="number" min={1} className="qty-in" placeholder="max"
+            onChange={(ev) => { const v = Math.floor(+ev.target.value); patch((x) => { x.chargesMax = v > 0 ? v : undefined }) }} />
+        </label>
+      ) : max <= 20 ? (
+        <span className="pips">
+          {Array.from({ length: max }, (_, i) => {
+            const avail = i < max - used
+            return <button key={i} className={`pip ${avail ? 'on' : ''}`} aria-label={`Charge ${i + 1}`}
+              title={avail ? 'Click to spend' : 'Click to restore'}
+              onClick={() => setUsed(avail ? max - i : max - i - 1)} />
+          })}
+        </span>
+      ) : (
+        <span className="qty">
+          <button onClick={() => setUsed(used + 1)}>−</button>
+          <input type="number" className="qty-in" value={max - used} min={0} max={max}
+            onChange={(ev) => setUsed(max - Math.floor(+ev.target.value || 0))} />
+          <span className="muted small">/ {max}</span>
+          <button onClick={() => setUsed(used - 1)}>+</button>
+        </span>
+      )}
+      {max !== undefined && <span className="muted small">{max - used} / {max} left</span>}
+      {ch.dice && e.chargesMax !== undefined && <button className="linkish small" onClick={() => patch((x) => { x.chargesMax = undefined; x.chargesUsed = 0 })}>re-roll max</button>}
+      {used > 0 && <button className="linkish small" onClick={() => setUsed(0)} title={ch.regain}>Restore all</button>}
+      {ch.regain && <span className="muted small charges-regain">{ch.regain}</span>}
     </div>
   )
 }

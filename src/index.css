@@ -529,12 +529,18 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .filter-chips.src { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .filter-chips.src .chip { text-transform: none; font-size: .85rem; }
 .magic-slots { display: flex; flex-direction: column; gap: .35rem; margin-top: .3rem; }
-.magic-slot { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: 5px; padding: .3rem .5rem; }
+.magic-slot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: 5px; padding: .3rem .5rem; }
+.magic-slot .rarity { flex: 0 0 6.5rem; }
+.magic-slot > .item-name { flex: 1 1 auto; min-width: 0; text-align: left; }
+.magic-slot > .slot-change { margin-left: auto; }
+.magic-slot > .slot-details { flex: 0 0 100%; border-top: 1px solid var(--line); padding-top: .4rem; }
+.magic-slot > .slot-details .item-details { margin: 0; max-width: none; }
 .magic-slot.done { border-color: var(--good); }
 .magic-slot.over { border-color: var(--accent); }
 .magic-slot .rarity { font-size: .78rem; color: var(--muted); }
 .magic-slot select { width: 100%; }
-.magic-slot select, .magic-slot > .muted { grid-column: 2 / 4; }
+.magic-slot > select, .magic-slot > .muted { flex: 1 1 0; }
+.magic-slot .item-config select { width: auto; }
 .flag.on { background: none; border: none; color: var(--text); }
 .cart-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
 .cart-table .num { text-align: right; }
@@ -610,3 +616,12 @@ tr.details-row > td { padding-top: 0; background: rgba(255,255,255,.03); }
 .rich-table tbody tr:nth-child(odd) td { background: rgba(255,255,255,.025); }
 .rich-table td:first-child, .rich-table th:first-child { white-space: nowrap; }
 .rich-text-block + .rich-text-block { margin-top: .6rem; }
+/* the label changes Equip <-> Equipped; keep the width fixed so the row doesn't shift */
+button.equip { min-width: 6.2rem; text-align: center; }
+.charges { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .3rem; }
+.charges-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pips { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.pip { width: 14px; height: 14px; padding: 0; border-radius: 3px; border: 1.5px solid var(--accent); background: transparent; cursor: pointer; }
+.pip.on { background: var(--accent); }
+.charges-regain { flex-basis: 100%; }
+.charges .qty-in { width: 3.5rem; }

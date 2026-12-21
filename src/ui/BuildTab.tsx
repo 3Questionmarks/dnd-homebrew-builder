@@ -1,4 +1,5 @@
 import type React from 'react'
+import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
 import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
@@ -14,18 +15,19 @@ import { EquipmentTab } from './EquipmentTab'
 import { HoldLock, useLock } from './HoldLock'
 import { featureLink, hasFormulas, refUrl, RichCtx, RichText, SourceSuffix } from './RichText'
 
-type Page = 'class' | 'background' | 'species' | 'abilities' | 'equipment'
+type Page = 'rules' | 'class' | 'background' | 'species' | 'abilities' | 'equipment'
 
 const openCount = (list: ResolvedChoice[]) =>
   list.reduce((n, c) => n + Math.max(0, (c.choice.choose ?? 1) - c.selected.length), 0)
 
-export function BuildTab(props: TabProps) {
+export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rulesPage: ReactNode; rulesDirty: boolean }) {
   const { char, update, reg, comp } = props
-  const [page, setPage] = useState<Page>('class')
+  const [page, setPage] = useState<Page>('rules')
   const set = <K extends keyof Character>(k: K, v: Character[K]) => update((c) => ({ ...c, [k]: v }))
 
   const open = (prefixes: string[]) => openCount(comp.choices.filter((c) => prefixes.some((p) => c.key.startsWith(p))))
   const pages: { id: Page; label: string; value?: string; open: number }[] = [
+    { id: 'rules', label: 'Rules', value: rulesDirty ? 'Unsaved changes' : `Start at level ${settingsOf(char, reg).startingLevel}`, open: 0 },
     { id: 'class', label: 'Class', value: char.classId && reg.classes[char.classId]?.name, open: open(['class:', 'subclass:']) },
     { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
     { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:', 'rules/languages']) },
@@ -55,6 +57,7 @@ export function BuildTab(props: TabProps) {
         ))}
       </nav>
 
+      {page === 'rules' && rulesPage}
       {page === 'class' && <ClassPage {...props} />}
       {page === 'background' && (
         <SimplePage {...props} kind="background" items={reg.backgrounds} selected={char.backgroundId}

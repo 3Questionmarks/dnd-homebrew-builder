@@ -271,6 +271,8 @@ export interface ItemDef {
   page?: number | string
   /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
   link?: string
+  /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
+  charges?: number | string
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string }
@@ -384,6 +386,9 @@ export interface InventoryEntry {
   qty: number
   equipped?: boolean
   notes?: string
+  /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
+  chargesUsed?: number
+  chargesMax?: number
 }
 
 export interface Character {
