@@ -1,4 +1,3 @@
-import type { Units } from '../engine/units'
 import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
@@ -102,7 +101,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   }
   const passFlag = (it: ItemDef, f: string) =>
     f === 'proficient' ? proficient(it)
-      : f === 'common' ? !isMagic(it) || raritiesOf(it).includes('common')
+      : f === 'nonmagical' ? !isMagic(it)
         : f === 'magical' ? isMagic(it)
           : f === 'container' ? !!it.tags?.includes('container')
             : true
@@ -328,10 +327,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     ) : null}
                   </td>
                   <td>
-                    {it ? <ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> : <strong>Missing item ({e.itemId})</strong>}
+                    {it ? <><ItemName item={it} open={open.has(e.uid)} onToggle={() => toggleOpen(e.uid)} /> <ItemMeta it={it} /></> : <strong>Missing item ({e.itemId})</strong>}
                     {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId && <button className="linkish choose-base" onClick={() => setOpen((o) => new Set(o).add(e.uid))}>choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}</button>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
-                    <small className="muted block">{describe(it, comp.units, true)}</small>
+
                   </td>
                   <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                   <td className="qty">
@@ -367,7 +366,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 return (
                   <Fragment key={l.uid}>
                   <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
-                    <td>{it ? <ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> : <strong>{l.itemId}</strong>}<small className="muted block">{it?.cost ? `list price ${it.cost}` : 'no list price'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
+                    <td>{it ? <><ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> <ItemMeta it={it} /></> : <strong>{l.itemId}</strong>}</td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
                       <span>{l.qty}</span>
@@ -454,9 +453,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {results.slice(0, limit).map((it) => (
             <div key={it.id} className={`catalog-item ${open.has(it.id) ? 'expanded' : ''}`}>
               <div>
-                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>{' '}{rarityRange(it) && <small className={`rar-tag ${rarityClass(raritiesOf(it).length === 1 ? raritiesOf(it)[0] : undefined)}`}>{rarityRange(it)}</small>}
-                {isConfigurable(it) && <small className="tag">{[hasVersions(it) && `${it.variants!.length} versions`, needsBase(it) && `any of ${it.baseOptions!.length} ${baseWord(reg, it).toLowerCase()}s`].filter(Boolean).join(' · ')}</small>}
-                <small className="muted block">{describe(isConfigurable(it) && it.description ? it : preview(it), comp.units)}</small>
+                <ItemName item={it} open={open.has(it.id)} onToggle={() => toggleOpen(it.id)} /> <ItemMeta it={it} />
               </div>
               {(() => {
                 const pv = preview(it)
@@ -562,31 +559,16 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   )
 }
 
-function describe(it: ItemDef | undefined, u: Units, short = false) {
-  if (!it) return ''
-  const bits: string[] = []
-  if (short) {
-    if (it.damage) bits.push(`${it.damage}${it.bonus ? ` +${it.bonus}` : ''} ${it.damageType ?? ''}`.trim())
-    if (it.ac !== undefined) bits.push(`AC ${it.type === 'shield' ? '+' : ''}${it.ac}`)
-    if (it.properties?.length) bits.push(it.properties.join(', '))
-    if (it.rarity) bits.push(it.rarity + (it.attunement ? ' · attunement' : ''))
-    return bits.join(' · ')
-  }
-  if (it.damage) bits.push(`${it.damage}${it.bonus ? ` +${it.bonus}` : ''} ${it.damageType ?? ''}`.trim())
-  if (it.ac !== undefined) bits.push(`AC ${it.type === 'shield' ? '+' : ''}${it.ac}`)
-  if (it.properties?.length) bits.push(it.properties.join(', '))
-  if (it.range) bits.push(u.range(it.range))
-  if (it.weight) bits.push(u.weight(it.weight))
-  if (it.contents?.length) bits.push(`unpacks into: ${it.contents.join(', ')}`)
-  else if (it.description) {
-    // variants ("Ioun Stone (Agility)", "Weapon, +2") share an intro; their own text is the last paragraph
-    const ps = it.description.split('\n\n')
-    const p = /\)$|, \+\d$/.test(it.name) && ps.length > 1 ? ps[ps.length - 1] : ps[0]
-    // one-line summary: plain text, no keyword / bold markup
-    const t = u.text(p).replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2').replace(/\*\*/g, '').replace(/\{([^}|]+)(?:\|([^}]+))?\}/g, (_m, f, l) => l ?? f)
-    bits.push(t.slice(0, 140) + (t.length > 140 ? '…' : ''))
-  }
-  return bits.join(' · ')
+/** The collapsed row: type and rarity only; everything else is in the expanded panel. */
+function ItemMeta({ it }: { it: ItemDef }) {
+  const rs = raritiesOf(it)
+  const type = it.type === 'weapon' || it.type === 'armor' ? [it.category ?? it.armorType, it.type].filter(Boolean).join(' ') : it.type
+  return (
+    <>
+      <small className="muted">{type}</small>{' '}
+      {rarityRange(it) && <small className={`rar-tag ${rarityClass(rs.length === 1 ? rs[0] : undefined)}`}>{rarityRange(it)}</small>}
+    </>
+  )
 }
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'very rare', 'legendary']
@@ -654,7 +636,7 @@ const priceCp = (it?: ItemDef) => costCp(it?.cost)
 const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Other gear']
 const FLAGS: [string, string, string][] = [
   ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
-  ['common', 'Common', 'Mundane items and Common magic items'],
+  ['nonmagical', 'Non-magical', 'Hide magic items'],
   ['magical', 'Magical', 'Magic items only'],
   ['container', 'Container', 'Things that hold other things: backpacks, pouches, quivers…'],
 ]
