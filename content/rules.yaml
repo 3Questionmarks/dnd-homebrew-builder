@@ -78,6 +78,14 @@ skills:
   - { id: stealth, name: Stealth, ability: dex }
   - { id: survival, name: Survival, ability: wis }
 
+# PHB "Starting Equipment at Higher Levels" (p. 75 of the PDF). Gold and magic items on top of
+# normal starting equipment, by starting level.
+startingWealth:
+  - { minLevel: 2, maxLevel: 4, magicItems: { common: 1 } }
+  - { minLevel: 5, maxLevel: 10, gold: 500, dice: 1d10, multiplier: 25, magicItems: { common: 1, uncommon: 1 } }
+  - { minLevel: 11, maxLevel: 16, gold: 5000, dice: 1d10, multiplier: 250, magicItems: { common: 2, uncommon: 3, rare: 1 } }
+  - { minLevel: 17, maxLevel: 20, gold: 20000, dice: 1d10, multiplier: 250, magicItems: { common: 2, uncommon: 4, rare: 3, very rare: 1 } }
+
 formulas:
   # `score` is the ability score being converted
   abilityModifier: "floor((score - 10) / 2)"

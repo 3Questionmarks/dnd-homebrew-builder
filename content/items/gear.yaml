@@ -26,15 +26,17 @@
 - { name: Calligrapher's Supplies, id: calligraphers_supplies, type: tool, weight: 5, cost: 10 gp }
 - { name: Gaming Set, id: gaming_set, type: tool, weight: 0, cost: 1 sp, description: "Dice, dragonchess, playing cards or three-dragon ante." }
 - { name: Healer's Kit, id: healers_kit, type: gear, weight: 3, cost: 5 gp, page: 368 }
-- { name: Potion of Healing, type: consumable, description: "Regain 2d4 + 2 HP.", weight: 0.5, cost: 50 gp, page: 369 }
+- { name: Potion of Healing, type: consumable, rarity: common, description: "Regain 2d4 + 2 HP.", weight: 0.5, cost: 50 gp, page: 369 }
 - name: Ring of Protection
   type: wondrous
+  rarity: rare
   tags: [magic]
   description: +1 to AC and saving throws while worn.
   effects:
     - add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }
 - name: Belt of Hill Giant Strength
   type: wondrous
+  rarity: rare
   tags: [magic]
   description: Your Strength score is 21 while you wear this belt.
   effects:

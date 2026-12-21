@@ -219,6 +219,8 @@ export interface ItemDef {
   tags?: string[]
   weight?: number
   cost?: string
+  /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
+  rarity?: string
   description?: string
   // weapon
   damage?: string
@@ -285,7 +287,22 @@ export interface GlossaryEntry {
   link?: string
 }
 
+export interface StartingWealthRow {
+  /** Starting levels this row covers. */
+  minLevel: number
+  maxLevel: number
+  /** Flat gold on top of normal starting equipment. */
+  gold?: number
+  /** Extra rolled gold: dice × multiplier, e.g. 1d10 × 25. */
+  dice?: string
+  multiplier?: number
+  /** Magic item allowance by rarity, e.g. { common: 1, uncommon: 1 }. */
+  magicItems?: Record<string, number>
+}
+
 export interface RulesDef {
+  /** Extra starting equipment for characters who start above level 1 (PHB "Starting Equipment at Higher Levels"). */
+  startingWealth?: StartingWealthRow[]
   /** Known source books, with the short name shown next to features. */
   books?: BookDef[]
   /** XP needed to reach each level, starting with level 1 (0). */
@@ -328,6 +345,9 @@ export interface InventoryEntry {
   qty: number
   equipped?: boolean
   notes?: string
+  /** Units of this stack bought with coins, and what they cost in total (copper), for refunds. */
+  bought?: number
+  paidCp?: number
 }
 
 export interface Character {
@@ -360,6 +380,8 @@ export interface Character {
   }
   /** Which starting-equipment option was added to the inventory, per source (class / background). */
   startingApplied?: Record<string, { option: string; uids: string[]; gold: number }>
+  /** Higher-level starting gold, once rolled and added. */
+  levelWealth?: { level: number; rolls: number[]; gold: number }
   /** Things carried that aren't items with rules: keepsakes, letters, deeds… */
   possessions?: { uid: string; name: string; qty: number; note?: string }[]
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */

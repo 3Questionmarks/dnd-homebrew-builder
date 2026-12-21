@@ -1,10 +1,12 @@
 import type { Units } from '../engine/units'
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
-import type { ItemDef, StartingOption } from '../engine/types'
+import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
+import { costCp, formatCp, pay, refund, walletCp } from '../engine/coins'
+import { roll } from '../engine/dice'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous'])
 
@@ -96,6 +98,50 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     c.startingApplied = rest
     return c
   })
+  const startLevel = st.startingLevel ?? 1
+  const wealthRow = startLevel > 1 ? reg.rules.startingWealth?.find((w) => startLevel >= w.minLevel && startLevel <= w.maxLevel) : undefined
+  const lw = char.levelWealth
+  const rollWealth = () => {
+    if (!wealthRow) return
+    const r = wealthRow.dice ? roll(wealthRow.dice) : undefined
+    const gold = (wealthRow.gold ?? 0) + (r ? r.total * (wealthRow.multiplier ?? 1) : 0)
+    update((c) => ({ ...c, currency: { ...c.currency, gp: (c.currency.gp ?? 0) + gold }, levelWealth: { level: startLevel, rolls: r ? [r.total] : [], gold } }))
+  }
+  const undoWealth = () => update((c) => {
+    if (!c.levelWealth) return c
+    const { levelWealth, ...rest } = c
+    return { ...rest, currency: { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - levelWealth.gold) } }
+  })
+  const rarityCount = (r: string) => char.inventory.filter((e) => itemOf(reg, e)?.rarity?.toLowerCase() === r).reduce((n, e) => n + e.qty, 0)
+
+  const purse = walletCp(char.currency)
+  const goldOption = sources.map(({ key, entry }) => {
+    const a = char.startingApplied?.[key]
+    const opt = a && entry!.startingEquipment!.find((o) => o.label === a.option)
+    return opt && !opt.items?.length ? `${entry!.name} option ${opt.label}` : undefined
+  }).filter(Boolean)
+  const buy = (it: ItemDef) => update((c) => {
+    const price = costCp(it.cost)
+    if (price === undefined) return c
+    const next = pay(c.currency, price)
+    if (!next) return c
+    c.currency = next
+    const existing = c.inventory.find((e) => e.itemId === it.id && !EQUIPPABLE.has(it.type))
+    if (existing) { existing.qty += 1; existing.bought = (existing.bought ?? 0) + 1; existing.paidCp = (existing.paidCp ?? 0) + price }
+    else c.inventory.push({ uid: uid(), itemId: it.id, qty: 1, bought: 1, paidCp: price })
+    return c
+  })
+  const refundOne = (u: string) => update((c) => {
+    const e = c.inventory.find((x) => x.uid === u)
+    if (!e?.bought || !e.paidCp) return c
+    const each = Math.round(e.paidCp / e.bought)
+    c.currency = refund(c.currency, each)
+    e.bought -= 1; e.paidCp -= each
+    if (e.qty <= 1) c.inventory = c.inventory.filter((x) => x.uid !== u)
+    else e.qty -= 1
+    return c
+  })
+
   const possessions = char.possessions ?? []
   const setPossessions = (list: NonNullable<TabProps['char']['possessions']>) => update((c) => ({ ...c, possessions: list }))
   const COINS = [['cp', 'Copper', 0.01], ['sp', 'Silver', 0.1], ['ep', 'Electrum', 0.5], ['gp', 'Gold', 1], ['pp', 'Platinum', 10]] as const
@@ -115,17 +161,19 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                   {entry!.startingEquipment!.map((opt) => {
                     const on = applied?.option === opt.label
                     const lines = (opt.items ?? []).map((raw) => resolveStartItem(reg, raw))
+                    const goldOnly = !opt.items?.length && !!opt.gold
                     return (
                       <div key={opt.label} className={`opt-card start-opt ${on ? 'on' : ''}`}>
-                        <span className="opt-head"><strong>Option {opt.label}</strong><span className="opt-tick" /></span>
+                        <span className="opt-head"><strong>Option {opt.label}{goldOnly ? ' · Buy your own gear' : ''}</strong><span className="opt-tick" /></span>
                         <span className="opt-desc">
                           {lines.map((l, i) => <span key={i} className="start-item">{l.qty > 1 ? `${l.qty} × ` : ''}{l.item?.name ?? l.name}{l.note ? ` (${l.note})` : ''}</span>)}
                           {opt.gold ? <span className="start-item gold">{opt.gold} GP</span> : null}
+                          {goldOnly && <span className="start-note">Take {opt.gold} GP instead of equipment, then buy what you want under <em>Buy equipment</em> below.</span>}
                           {opt.description && <span className="muted">{opt.description}</span>}
                         </span>
                         <span className="start-actions">
-                          {on ? <button onClick={() => undoStart(key)}>Remove from inventory</button>
-                            : <button className="good" disabled={!!applied} onClick={() => applyStart(key, opt)}>Add to inventory</button>}
+                          {on ? <button onClick={() => undoStart(key)}>{goldOnly ? 'Give the gold back' : 'Remove from inventory'}</button>
+                            : <button className="good" disabled={!!applied} onClick={() => applyStart(key, opt)}>{goldOnly ? `Take ${opt.gold} GP` : 'Add to inventory'}</button>}
                         </span>
                       </div>
                     )
@@ -134,6 +182,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </div>
             )
           })}
+          {wealthRow && <HigherLevel row={wealthRow} level={startLevel} lw={lw} onRoll={rollWealth} onUndo={undoWealth} count={rarityCount} />}
         </section>
       )}
 
@@ -159,6 +208,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                   <td>
                     <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
+                    {e.bought ? <small className="tag">bought ×{e.bought}</small> : null}
                     <small className="muted block">{describe(it, comp.units)}</small>
                   </td>
                   <td className="qty">
@@ -166,7 +216,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <span>{e.qty}</span>
                     <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button>
                   </td>
-                  <td><button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button></td>
+                  <td className="row-actions">
+                    {e.bought ? <button title={`Sell back one for ${formatCp(Math.round(e.paidCp! / e.bought))}`} onClick={() => refundOne(e.uid)}>Refund</button> : null}
+                    <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
+                  </td>
                 </tr>
               )
             })}
@@ -175,7 +228,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
       </section>
 
       <section className="card">
-        <h2>Add items</h2>
+        <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
+        {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. Use <strong>Buy</strong> to spend it on gear; <strong>Add</strong> gives an item for free.</p>}
         <div className="row">
           <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={type} onChange={(e) => setType(e.target.value)}>
@@ -187,10 +241,14 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {results.map((it) => (
             <div key={it.id} className="catalog-item">
               <div>
-                <strong>{it.name}</strong> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}</small>
+                <strong>{it.name}</strong> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.rarity ? ` · ${it.rarity}` : ''}</small>
                 <small className="muted block">{describe(it, comp.units)}</small>
               </div>
-              <button onClick={() => add(it.id)}>Add</button>
+              <span className="buy-actions">
+                {costCp(it.cost) !== undefined && <span className="price">{it.cost}</span>}
+                {costCp(it.cost) !== undefined && <button className="good" disabled={costCp(it.cost)! > purse} title={costCp(it.cost)! > purse ? `Costs ${it.cost}; you have ${formatCp(purse)}` : `Pay ${it.cost}`} onClick={() => buy(it)}>Buy</button>}
+                <button onClick={() => add(it.id)}>Add</button>
+              </span>
             </div>
           ))}
         </div>
@@ -288,4 +346,42 @@ function describe(it: ItemDef | undefined, u: Units) {
   if (it.weight) bits.push(u.weight(it.weight))
   if (it.description) bits.push(u.text(it.description))
   return bits.join(' · ')
+}
+
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'very rare', 'legendary']
+
+function HigherLevel({ row, level, lw, onRoll, onUndo, count }: {
+  row: StartingWealthRow; level: number; lw: Character['levelWealth']
+  onRoll: () => void; onUndo: () => void; count: (rarity: string) => number
+}) {
+  const magic = Object.entries(row.magicItems ?? {}).sort((a, b) => RARITY_ORDER.indexOf(a[0]) - RARITY_ORDER.indexOf(b[0]))
+  const goldText = row.gold || row.dice
+    ? [row.gold ? `${row.gold.toLocaleString()} GP` : '', row.dice ? `${row.dice} × ${row.multiplier ?? 1} GP` : ''].filter(Boolean).join(' + ')
+    : ''
+  return (
+    <div className="start-src higher">
+      <h3>Starting at level {level} <small className="muted">levels {row.minLevel}–{row.maxLevel} · PHB p. 75</small></h3>
+      <div className="higher-grid">
+        <div>
+          <span className="lbl">Extra money</span>
+          {!goldText ? <p className="muted small">None at this level; normal starting equipment only.</p> : lw ? (
+            <p><strong>{lw.gold.toLocaleString()} GP</strong> added{lw.rolls.length ? <span className="muted"> ({row.gold?.toLocaleString()} + rolled {lw.rolls.join(', ')} × {row.multiplier})</span> : null}
+              {lw.level !== level && <span className="err"> · rolled for level {lw.level}</span>}
+              {' '}<button onClick={onUndo}>Remove</button></p>
+          ) : (
+            <p>{goldText} <button className="good" onClick={onRoll}>{row.dice ? `Roll ${row.dice} and add` : 'Add gold'}</button></p>
+          )}
+        </div>
+        {magic.length > 0 && <div>
+          <span className="lbl">Magic items allowed</span>
+          <ul className="magic-allow">
+            {magic.map(([r, n]) => {
+              const have = count(r)
+              return <li key={r} className={have > n ? 'over' : have === n ? 'done' : ''}><span className="cap">{r}</span> {have} / {n}</li>
+            })}
+          </ul>
+        </div>}
+      </div>
+    </div>
+  )
 }

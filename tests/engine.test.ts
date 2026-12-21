@@ -356,3 +356,18 @@ describe('score maximum', () => {
     expect(compute(c, reg).stat('score.str')).toBe(22)
   })
 })
+
+import { costCp, pay, walletCp } from '../src/engine/coins'
+describe('coins', () => {
+  it('parses costs', () => {
+    expect(costCp('1,500 gp')).toBe(150000)
+    expect(costCp('5 sp')).toBe(50)
+    expect(costCp('—')).toBeUndefined()
+  })
+  it('pays with change and refuses when short', () => {
+    const after = pay({ gp: 10, sp: 0, cp: 3 }, 255)!
+    expect(walletCp(after)).toBe(1003 - 255)
+    expect(after.cp! >= 0 && after.sp! >= 0 && after.gp! >= 0).toBe(true)
+    expect(pay({ gp: 1 }, 101)).toBeNull()
+  })
+})

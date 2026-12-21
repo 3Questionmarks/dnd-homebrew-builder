@@ -161,6 +161,7 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.alignments) into.alignments = from.alignments
   if (from.lifestyles) into.lifestyles = from.lifestyles
   if (from.personalityByAlignment) into.personalityByAlignment = { ...into.personalityByAlignment, ...from.personalityByAlignment }
+  if (from.startingWealth) into.startingWealth = from.startingWealth
   if (from.maxLevel) into.maxLevel = from.maxLevel
   if (from.formulas) into.formulas = { ...into.formulas, ...from.formulas }
   if (from.features) into.features = from.features
