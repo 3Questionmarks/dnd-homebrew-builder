@@ -104,6 +104,7 @@
       description: An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus.
 - name: Backpack
   id: backpack
+  capacity: 30
   type: gear
   weight: 5
   cost: 2 gp
@@ -129,6 +130,7 @@
   description: A Barrel holds up to 40 gallons of liquid or up to 4 cubic feet of dry goods.
 - name: Basket
   id: basket
+  capacity: 40
   type: gear
   weight: 2
   cost: 4 sp
@@ -623,6 +625,7 @@
   description: An Iron Pot holds up to 1 gallon.
 - name: Pouch
   id: pouch
+  capacity: 6
   type: gear
   weight: 1
   cost: 5 sp
@@ -687,6 +690,7 @@
     You can bind an unwilling creature with the Rope only if the creature has the [c]Grappled[/c], [c]Incapacitated[/c], or [c]Restrained[/c] condition. If the creature's legs are bound, the creature has the [c]Restrained[/c] condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.
 - name: Sack
   id: sack
+  capacity: 30
   type: gear
   weight: 0.5
   cost: 1 cp

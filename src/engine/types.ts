@@ -242,6 +242,10 @@ export interface ItemDef {
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
+  /** Containers: how much weight (lb) they hold. */
+  capacity?: number
+  /** Containers whose contents don't count toward what you carry (Bag of Holding…). */
+  weightless?: boolean
   /** Name colour set on the sheet (overrides the rarity colour). */
   color?: string
   /** Extra damage dice of other types, e.g. [{ dice: '1d6', type: 'fire' }] (weapons). */
@@ -446,6 +450,8 @@ export interface InventoryEntry {
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number
   chargesMax?: number
+  /** The container (inventory uid) this item is stored in. */
+  in?: string
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
   edits?: Partial<ItemDef>
 }

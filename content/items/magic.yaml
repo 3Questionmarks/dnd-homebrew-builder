@@ -516,10 +516,14 @@
     The extradimensional creature attached to the bag can sense whatever is placed inside the bag. Animal or vegetable matter placed wholly in the bag is devoured and lost forever. When part of a living creature is placed in the bag, as happens when someone reaches inside it, there is a 50 percent chance that the creature is pulled inside the bag. A creature inside the bag can take an action to try to escape, doing so with a successful DC 15 Strength (Athletics) check. Another creature can take an action to reach into the bag to pull a creature out, doing so with a successful DC 20 Strength (Athletics) check, provided the puller isn't pulled inside the bag first. Any creature that starts its turn inside the bag is devoured, its body destroyed. Inanimate objects can be stored in the bag, which can hold a cubic foot of such material. However, once each day, the bag swallows any objects inside it and spits them out into another plane of existence. The DM determines the time and plane. If the bag is pierced or torn, it is destroyed, and anything contained within it is transported to a random location on the Astral Plane.
 - name: Bag of Holding
   id: bag_of_holding
+  capacity: 500
+  weightless: true
+  weight: 5
   type: wondrous
   rarity: uncommon
   tags:
     - magic
+    - container
   page: 418
   value: 400
   description: |-
@@ -2659,10 +2663,14 @@
   description: This helm has 3 charges. While wearing it, you can expend 1 charge to cast Teleport from it. The helm regains 1d3 expended charges daily at dawn.
 - name: Heward's Handy Haversack
   id: hewards_handy_haversack
+  capacity: 900
+  weightless: true
+  weight: 5
   type: wondrous
   rarity: rare
   tags:
     - magic
+    - container
   page: 479
   value: 4000
   description: |-
@@ -3659,10 +3667,13 @@
   description: This item functions as a Pole. While holding it, you can take a [a]Magic[/a] action to collapse it into a 1-foot-long rod for ease of storage (the pole's weight doesn't change) or cause the 1-foot-long rod to revert to a Pole. The rod elongates only as far as the surrounding space allows.
 - name: Portable Hole
   id: portable_hole
+  weightless: true
+  weight: 0
   type: wondrous
   rarity: rare
   tags:
     - magic
+    - container
   page: 511
   value: 4000
   description: |-
@@ -4169,10 +4180,13 @@
     **Ranged Weapon (Quarterstaff Form Only).** This weapon has the Thrown property with a normal range of 30 feet and a long range of 120 feet. Immediately after you make a ranged attack with the weapon, it flies back to your hand.
 - name: Quiver of Ehlonna
   id: quiver_of_ehlonna
+  weightless: true
+  weight: 2
   type: wondrous
   rarity: uncommon
   tags:
     - magic
+    - container
   page: 520
   value: 400
   description: |-

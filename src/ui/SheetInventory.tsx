@@ -15,7 +15,7 @@ type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' }
 const COINS: [string, string][] = [['pp', 'Platinum'], ['gp', 'Gold'], ['ep', 'Electrum'], ['sp', 'Silver'], ['cp', 'Copper']]
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
-const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ['backpack', 'Backpack'], ['attunement', 'Attunement'], ['other', 'Other possessions']]
+export const isContainer = (it?: ItemDef) => !!it && (!!it.tags?.includes('container') || it.capacity !== undefined)
 
 /** Short type line under an item's name: "Light Armor", "Martial Weapon", "Wondrous item"… */
 function typeLine(it: ItemDef) {
@@ -58,17 +58,33 @@ export function SheetInventory(props: TabProps) {
     return c
   })
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
+  const parentOf = (e: Inv) => (e.in && byUid.has(e.in) ? e.in : undefined)
+  // containers get their own section when worn, or when something is in them
+  const containers = char.inventory.filter((e) => isContainer(itemOf(reg, e)) && (e.equipped || char.inventory.some((x) => x.in === e.uid)))
+  const contName = containers.length === 1 ? itemOf(reg, containers[0])?.name ?? 'Container' : 'Containers'
+  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ['attunement', 'Attunement'], ['other', 'Other possessions']]
+  const shownFilter = FILTERS.some(([f]) => f === filter) ? filter : 'all'
   const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ e, it }) => {
     const hay = `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''} ${(it?.tags ?? []).join(' ')} ${e.notes ?? ''}`.toLowerCase()
     if (!words.every((w) => hay.includes(w))) return false
-    if (filter === 'equipment') return !!e.equipped
-    if (filter === 'backpack') return !e.equipped
-    if (filter === 'attunement') return needsAttune(it)
-    if (filter === 'other') return false
+    if (shownFilter === 'equipment') return !!e.equipped && !parentOf(e)
+    if (shownFilter === 'containers') return !!parentOf(e)
+    if (shownFilter === 'attunement') return needsAttune(it)
+    if (shownFilter === 'other') return false
     return true
   })
-  const possessions = (char.possessions ?? []).filter((p) => (filter === 'all' || filter === 'other') && words.every((w) => `${p.name} ${p.note ?? ''}`.toLowerCase().includes(w)))
-  const groups: [string, typeof rows][] = filter === 'all' ? [['Equipment', rows.filter((r) => r.e.equipped)], ['Backpack', rows.filter((r) => !r.e.equipped)]] : [[FILTERS.find(([f]) => f === filter)![1], rows]]
+  const possessions = (char.possessions ?? []).filter((p) => (shownFilter === 'all' || shownFilter === 'other') && words.every((w) => `${p.name} ${p.note ?? ''}`.toLowerCase().includes(w)))
+  type Group = { key: string; label: string; list: typeof rows; cont?: Inv }
+  const groups: Group[] = shownFilter === 'all' || shownFilter === 'containers'
+    ? ([
+      ...(shownFilter === 'all' ? [{ key: 'eq', label: 'Equipment', list: rows.filter((r) => r.e.equipped && !parentOf(r.e)) }] : []),
+      ...containers.map((c) => ({ key: c.uid, label: itemOf(reg, c)?.name ?? 'Container', list: rows.filter((r) => parentOf(r.e) === c.uid), cont: c })),
+      ...(shownFilter === 'all' ? [{ key: 'loose', label: 'Not equipped', list: rows.filter((r) => !r.e.equipped && !parentOf(r.e)) }] : []),
+    ] as Group[]).filter((g) => g.list.length || g.cont)
+    : [{ key: shownFilter, label: FILTERS.find(([f]) => f === shownFilter)![1], list: rows }]
+  const weightOf = (list: typeof rows) => list.reduce((w, r) => w + pieceWeight(r.it) * r.e.qty, 0)
+  const contentsWeight = (u: string) => char.inventory.filter((x) => x.in === u).reduce((w, x) => w + pieceWeight(itemOf(reg, x)) * x.qty, 0)
 
   return (
     <div className="sinv">
@@ -99,17 +115,24 @@ export function SheetInventory(props: TabProps) {
         <button className="primary" onClick={() => setPanel({ kind: 'add' })}>Add items</button>
       </div>
       <div className="filter-chips sinv-filters">
-        {FILTERS.map(([id, label]) => <button key={id} className={`chip ${filter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
+        {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
       <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
-        {groups.map(([label, list]) => (
-          <tbody key={label}>
-            {filter === 'all' && <tr className="sinv-group"><td /><td colSpan={5}><b>{label}</b> <span className="muted">({list.length})</span>
-              <span className="muted small"> · {comp.units.weight(Math.round(list.reduce((w, r) => w + pieceWeight(r.it) * r.e.qty, 0) * 10) / 10)}</span></td></tr>}
+        {groups.map(({ key, label, list, cont }) => {
+          const cit = cont && itemOf(reg, cont)
+          const used = cont ? contentsWeight(cont.uid) : weightOf(list)
+          return (
+          <tbody key={key}>
+            {(shownFilter === 'all' || shownFilter === 'containers') && <tr className="sinv-group"><td /><td colSpan={5}><b className={rarityClass(cit?.rarity)} style={cit?.color ? { color: cit.color } : undefined}>{label}</b> <span className="muted">({list.length})</span>
+              {cit?.capacity !== undefined
+                ? <span className={`small ${used > cit.capacity ? 'bad' : 'muted'}`}> · {w(used)} / {w(cit.capacity)}{used > cit.capacity ? ' · over capacity' : ''}</span>
+                : <span className="muted small"> · {w(used)}</span>}
+              {cit?.weightless && <span className="muted small"> · doesn't count toward your load</span>}
+              {cont && !cont.equipped && <span className="muted small"> · not equipped</span>}</td></tr>}
             {list.map(({ e, it }) => (
-              <tr key={e.uid} className="sinv-row" onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
-                <td onClick={(ev) => ev.stopPropagation()}><button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} /></td>
+              <tr key={e.uid} className={`sinv-row ${parentOf(e) ? 'inside' : ''}`} onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
+                <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
@@ -122,9 +145,10 @@ export function SheetInventory(props: TabProps) {
                 <td className="muted small">{[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`, e.notes].filter(Boolean).join(', ')}</td>
               </tr>
             ))}
-            {list.length === 0 && filter !== 'all' && <tr><td /><td colSpan={5} className="muted">Nothing here.</td></tr>}
+            {list.length === 0 && <tr><td /><td colSpan={5} className="muted small">{cont ? 'Empty. Open an item and choose "Stored in" to put it here.' : 'Nothing here.'}</td></tr>}
           </tbody>
-        ))}
+          )
+        })}
         {possessions.length > 0 && (
           <tbody>
             <tr className="sinv-group"><td /><td colSpan={5}><b>Other possessions</b> <span className="muted">({possessions.length})</span></td></tr>
@@ -244,8 +268,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
           <input type="number" className="qty-in" min={1} value={e.qty} onChange={(ev) => patch(u, (x) => { x.qty = Math.max(1, Math.floor(+ev.target.value || 1)) })} />
           <button onClick={() => patch(u, (x) => { x.qty += 1 })}>+</button>
         </span>
-        <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u) })); onClose() }}>Remove</button>
+        <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u).map((x) => (x.in === u ? { ...x, in: undefined } : x)) })); onClose() }}>Remove</button>
       </div>
+      <StoredIn char={char} reg={reg} e={e} patch={patch} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
 
@@ -290,5 +315,20 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       </div>
       {e.edits && <button className="mt" onClick={() => patch(u, (x) => { x.edits = undefined })}>Undo all changes</button>}
     </>
+  )
+}
+
+/** Which container an item is in. Putting it in one unequips it; a container can't go inside itself or its own contents. */
+function StoredIn({ char, reg, e, patch }: Pick<TabProps, 'char' | 'reg'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
+  const inside = (c: Inv): boolean => { const seen = new Set<string>(); for (let x: Inv | undefined = c; x && !seen.has(x.uid); x = char.inventory.find((y) => y.uid === x!.in)) { if (x.uid === e.uid) return true; seen.add(x.uid) } return false }
+  const options = char.inventory.filter((c) => c.uid !== e.uid && isContainer(itemOf(reg, c)) && !inside(c))
+  if (!options.length) return null
+  return (
+    <label className="stored-in">Stored in
+      <select value={e.in ?? ''} onChange={(ev) => patch(e.uid, (x) => { x.in = ev.target.value || undefined; if (x.in) x.equipped = false })}>
+        <option value="">On you (not in a container)</option>
+        {options.map((c) => { const it = itemOf(reg, c); return <option key={c.uid} value={c.uid}>{it?.name}{it?.capacity !== undefined ? ` (holds ${it.capacity} lb)` : ''}{c.equipped ? '' : ' · not equipped'}</option> })}
+      </select>
+    </label>
   )
 }

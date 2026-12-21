@@ -3,7 +3,7 @@ import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
 import type {
-  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, Registry,
+  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Registry,
 } from './types'
 
 export interface ResolvedChoice {
@@ -505,7 +505,17 @@ export function compute(char: Character, reg: Registry): Computed {
   /** Weight carried in lb: every inventory item, plus coins when the coin-weight rule is on. */
   const carriedWeight = () => {
     let w = 0
-    for (const e of char.inventory) { const it = itemOf(reg, e); w += ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }
+    const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
+    // anything inside a weightless container (at any depth) doesn't count
+    const hidden = (e: InventoryEntry): boolean => {
+      const seen = new Set<string>()
+      for (let c = e.in ? byUid.get(e.in) : undefined; c && !seen.has(c.uid); c = c.in ? byUid.get(c.in) : undefined) {
+        seen.add(c.uid)
+        if (itemOf(reg, c)?.weightless) return true
+      }
+      return false
+    }
+    for (const e of char.inventory) { if (hidden(e)) continue; const it = itemOf(reg, e); w += ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }
     if (settings.options.coinWeight) {
       const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
       w += coins * ev(reg.rules.formulas.coinWeight ?? 0.02, 'rule coinWeight')

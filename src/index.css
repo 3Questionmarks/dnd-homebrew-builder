@@ -1155,3 +1155,6 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .load-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .6; }
 .load-legend { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
 .load-legend b { color: var(--text); font-weight: 600; }
+.sinv-row.inside td:nth-child(2) { padding-left: 1rem; }
+.sinv-group .bad { color: var(--bad); }
+.stored-in { margin: .2rem 0 .6rem; max-width: 22rem; }

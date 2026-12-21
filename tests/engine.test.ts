@@ -564,3 +564,16 @@ describe('encumbrance', () => {
     expect(h.rollMods(['save.dex']).dis.length).toBeGreaterThan(0)
   })
 })
+
+describe('containers', () => {
+  it("doesn't count what's in a Bag of Holding", () => {
+    const c = base()
+    c.inventory = [
+      { uid: 'bag', itemId: 'bag_of_holding', qty: 1, equipped: true },
+      { uid: 'pack', itemId: 'backpack', qty: 1, equipped: true },
+      { uid: 'r1', custom: { id: 'rock', name: 'Rock', type: 'gear', weight: 100 }, qty: 1, in: 'bag' },
+      { uid: 'r2', custom: { id: 'rock2', name: 'Rock', type: 'gear', weight: 10 }, qty: 1, in: 'pack' },
+    ]
+    expect(compute(c, reg).stat('carried')).toBe(5 + 5 + 10)
+  })
+})
