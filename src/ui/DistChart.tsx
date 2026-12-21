@@ -39,9 +39,8 @@ export function DistChart({ dist, label, modes = false }: { dist: Dist; label: s
       <div className="dist-plot" role="img" aria-label={`${label}: average ${dist.mean.toFixed(2)}, range ${dist.min} to ${dist.max}`}>
         <div className="dist-bars">
           {entries.map(([v], i) => (
-            <div key={v} className="dist-col" tabIndex={0}>
+            <div key={v} className="dist-col" tabIndex={0} title={`${v}${word ? ` ${word}` : ''} · ${pct(shownQ[i])}`}>
               <div className="dist-bar" style={{ height: `${(shownQ[i] / barTop) * 100}%` }} />
-              <span className="dist-tip"><b>{v}{word && ` ${word}`}</b> · {pct(shownQ[i])}</span>
             </div>
           ))}
         </div>
