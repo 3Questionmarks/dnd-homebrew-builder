@@ -545,9 +545,8 @@ export function compute(char: Character, reg: Registry): Computed {
       damage: fmtDmg(it.damage, dmgB + dmgExtra),
       altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) : undefined,
       damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined,
-      // magic weapons show what they are (Blackrazor: Greatsword); plain ones their kind (Martial Melee Weapon)
-      source: it.base && it.base !== it.name ? it.base
-        : [it.category && it.category[0].toUpperCase() + it.category.slice(1), it.ranged ? 'Ranged' : 'Melee', 'Weapon'].filter(Boolean).join(' '),
+      // the attack type, as D&D Beyond shows it
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon',
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
