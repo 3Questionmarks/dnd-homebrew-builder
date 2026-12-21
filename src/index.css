@@ -469,3 +469,16 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .score-calc tr.cap-row td { color: var(--accent2); font-size: .78rem; }
 .score-calc tr.sub-head td { border-top: 2px solid var(--line); }
 .attempt-switch { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; }
+/* ability colours (--ab set per element) */
+.ability-edit { border-top: 3px solid var(--ab, var(--line)); }
+.ability-edit .abbr { color: var(--ab, var(--accent2)); }
+.ability { border-top: 3px solid var(--ab, var(--line)) !important; }
+.ability .abbr { color: var(--ab, var(--accent2)); }
+.score-calc th { border-left: 4px solid var(--ab, transparent); color: var(--ab, inherit); }
+.rollrow { border-left: 3px solid var(--ab, transparent); }
+.ab-tag { color: var(--ab, var(--muted)); font-weight: 700; font-size: .72rem; }
+.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.color-pick { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-left: 4px solid var(--ab); border-radius: 6px; cursor: pointer; }
+.color-pick input[type=color] { width: 2rem; height: 1.6rem; padding: 0; border: none; background: none; cursor: pointer; }
+.color-pick span { color: var(--ab); font-weight: 600; }
+.color-pick { flex-direction: row !important; justify-content: flex-start; }

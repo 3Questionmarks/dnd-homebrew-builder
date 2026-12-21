@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useState } from 'react'
 import { allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
 import { abilityDist, hpDist } from '../engine/distribution'
@@ -56,6 +57,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
           ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
           ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
         ]} />
+      </section>
+
+      <section className="card">
+        <h2>Ability colours</h2>
+        <div className="color-grid">
+          {reg.rules.abilities.map((a) => {
+            const color = st.abilityColors[a.id] ?? a.color ?? '#9aa0ab'
+            return (
+              <label key={a.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setS({ abilityColors: { ...st.abilityColors, [a.id]: e.target.value } })} />
+                <span>{a.name}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(st.abilityColors).length > 0 && <button className="mt" onClick={() => setS({ abilityColors: {} })}>Reset to default colours</button>}
       </section>
 
       <section className="card">

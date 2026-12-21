@@ -241,7 +241,7 @@ export interface ItemDef {
   link?: string
 }
 
-export interface AbilityDef { id: string; name: string; abbr: string }
+export interface AbilityDef { id: string; name: string; abbr: string; color?: string }
 export interface SkillDef { id: string; name: string; ability: string }
 
 /** A language in rules.yaml. category is usually standard or rare. */
@@ -371,6 +371,8 @@ export type HpMode = 'fixed' | 'manual' | 'rolled'
 
 export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
+  /** Per-ability colour overrides, e.g. { str: '#ff0000' } */
+  abilityColors: Record<string, string>
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

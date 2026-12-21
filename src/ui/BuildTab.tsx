@@ -1,3 +1,4 @@
+import type React from 'react'
 import { Fragment, useContext, useState } from 'react'
 import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
@@ -538,7 +539,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
       )}
       {method === 'standard' && <p className="muted">Assign each value of {arr.join(', ')} once.</p>}
       {method === 'rolled' && (
-        <RolledArrays st={st} rollText={rollText} abilities={reg.rules.abilities} setS={setS}
+        <RolledArrays st={st} rollText={rollText} abilities={reg.rules.abilities} setS={setS} colors={comp.colors}
           apply={(i) => update((c) => {
             const cs = settingsOf(c, reg)
             const arr = cs.rolledArrays[i]
@@ -553,7 +554,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
           const total = comp.stat(`score.${a.id}`)
           const canUp = base < pb.max && spent - cost(base) + cost(base + 1) <= pb.budget
           return (
-            <div key={a.id} className="ability-edit">
+            <div key={a.id} className="ability-edit" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}>
               <span className="abbr">{a.name}</span>
               {method === 'standard' ? (
                 <select value={arr.includes(base) ? base : ''} onChange={(e) => setScore(a.id, +e.target.value)}>
@@ -590,8 +591,8 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   )
 }
 
-function RolledArrays({ st, rollText, abilities, setS, apply }: {
-  st: CharacterSettings; rollText: string; abilities: { id: string; name: string; abbr?: string }[]
+function RolledArrays({ st, rollText, abilities, setS, apply, colors }: {
+  st: CharacterSettings; rollText: string; abilities: { id: string; name: string; abbr?: string }[]; colors: Record<string, string>
   setS: (p: Partial<CharacterSettings>) => void; apply: (i: number) => void
 }) {
   const rc = st.abilityRoll
@@ -673,7 +674,7 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
                         </span>
                       ))}
                     </span>
-                    <select value={owner} disabled={!arr.valid || old} onChange={(e) => setAssign(i, j, e.target.value)}>
+                    <select value={owner} disabled={!arr.valid || old} style={owner ? { color: colors[owner], borderColor: colors[owner] } : undefined} onChange={(e) => setAssign(i, j, e.target.value)}>
                       <option value="">--</option>
                       {abilities.map((a) => <option key={a.id} value={a.id}>{abbr(a)}{assign[a.id] != null && assign[a.id] !== j ? ' (swap)' : ''}</option>)}
                     </select>
@@ -755,7 +756,7 @@ function ScoreCalculations({ char, update, reg, comp }: TabProps) {
           const raw = base + bonus + others.reduce((n, m) => n + (m.amount || 0), 0)
           const maxBonuses = comp.contributions(`max.${a.id}`)
           return (
-            <table key={a.id} className="score-calc">
+            <table key={a.id} className="score-calc" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}>
               <thead><tr><th colSpan={2}>{a.name}</th></tr></thead>
               <tbody>
                 <tr className="hl-row"><td>Total score</td><td className="num">{total}</td></tr>

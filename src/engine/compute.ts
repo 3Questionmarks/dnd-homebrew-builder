@@ -50,6 +50,8 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** Display colour for each ability id (Settings override, else rules.yaml, else grey). */
+  colors: Record<string, string>
   /** Display helpers for the character's measurement system. */
   units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
@@ -433,6 +435,7 @@ export function compute(char: Character, reg: Registry): Computed {
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x,
     attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
+    colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     contributions: (stat) => effects
       .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
       .map(({ effect, source, key }) => ({ source, amount: ev(effect.add![stat], source), group: groupOf(key, source), label: source.split(': ').at(-1)! })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,

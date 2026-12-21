@@ -50,12 +50,13 @@ options:
     default: false
 
 abilities:
-  - { id: str, name: Strength, abbr: STR }
-  - { id: dex, name: Dexterity, abbr: DEX }
-  - { id: con, name: Constitution, abbr: CON }
-  - { id: int, name: Intelligence, abbr: INT }
-  - { id: wis, name: Wisdom, abbr: WIS }
-  - { id: cha, name: Charisma, abbr: CHA }
+  # color: default colour for the ability (each character can change it in Settings)
+  - { id: str, name: Strength, abbr: STR, color: "#e0524c" }
+  - { id: dex, name: Dexterity, abbr: DEX, color: "#4cb86a" }
+  - { id: con, name: Constitution, abbr: CON, color: "#ea8f35" }
+  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2" }
+  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c" }
+  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0" }
 
 skills:
   - { id: acrobatics, name: Acrobatics, ability: dex }

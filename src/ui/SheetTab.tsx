@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { critDice, d20, signed } from '../engine/dice'
@@ -86,7 +87,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
             <h2>Abilities</h2>
             <div className="abilities">
               {reg.rules.abilities.map((a) => (
-                <button key={a.id} className="ability" onClick={() => check(stat(a.id), `${a.name} check`)}>
+                <button key={a.id} className="ability" style={{ '--ab': comp.colors[a.id] } as React.CSSProperties} onClick={() => check(stat(a.id), `${a.name} check`)}>
                   <span className="abbr">{a.abbr}</span>
                   <span className="mod">{signed(stat(a.id))}</span>
                   <span className="score">{stat(`score.${a.id}`)}</span>
@@ -98,7 +99,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
             <h2>Saving throws</h2>
             <div className="list">
               {reg.rules.abilities.map((a) => (
-                <RollRow key={a.id} name={a.name} value={stat(`save.${a.id}`)}
+                <RollRow key={a.id} name={a.name} color={comp.colors[a.id]} value={stat(`save.${a.id}`)}
                   prof={comp.proficiencies.has(`save.${a.id}`)}
                   onRoll={() => check(stat(`save.${a.id}`), `${a.name} save`)} />
               ))}
@@ -108,7 +109,7 @@ export function SheetTab({ char, update, reg, comp, roller }: TabProps & { rolle
             <h2>Skills</h2>
             <div className="list">
               {reg.rules.skills.map((s) => (
-                <RollRow key={s.id} name={s.name} sub={reg.rules.abilities.find((a) => a.id === s.ability)?.abbr}
+                <RollRow key={s.id} name={s.name} sub={reg.rules.abilities.find((a) => a.id === s.ability)?.abbr} color={comp.colors[s.ability]}
                   value={stat(`skill.${s.id}`)} prof={comp.proficiencies.has(`skill.${s.id}`)}
                   expert={comp.expertise.has(`skill.${s.id}`)}
                   onRoll={() => check(stat(`skill.${s.id}`), s.name)} />
@@ -201,13 +202,13 @@ function Stat({ label, value, onClick }: { label: string; value: ReactNode; onCl
   )
 }
 
-function RollRow({ name, sub, value, prof, expert, onRoll }: {
-  name: string; sub?: string; value: number; prof: boolean; expert?: boolean; onRoll: () => void
+function RollRow({ name, sub, value, prof, expert, onRoll, color }: {
+  name: string; sub?: string; value: number; prof: boolean; expert?: boolean; onRoll: () => void; color?: string
 }) {
   return (
-    <button className="rollrow" onClick={onRoll}>
+    <button className="rollrow" style={color ? { '--ab': color } as React.CSSProperties : undefined} onClick={onRoll}>
       <span className={`dot ${expert ? 'expert' : prof ? 'prof' : ''}`} />
-      <span className="name">{name} {sub && <small className="muted">{sub}</small>}</span>
+      <span className="name">{name} {sub && <small className="ab-tag">{sub}</small>}</span>
       <span className="val">{signed(value)}</span>
     </button>
   )
