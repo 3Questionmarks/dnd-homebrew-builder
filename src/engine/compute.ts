@@ -544,7 +544,10 @@ export function compute(char: Character, reg: Registry): Computed {
       name: it.name, ranged: !!it.ranged, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
       damage: fmtDmg(it.damage, dmgB + dmgExtra),
       altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) : undefined,
-      damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined, source: it.name,
+      damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined,
+      // magic weapons show what they are (Blackrazor: Greatsword); plain ones their kind (Martial Melee Weapon)
+      source: it.base && it.base !== it.name ? it.base
+        : [it.category && it.category[0].toUpperCase() + it.category.slice(1), it.ranged ? 'Ranged' : 'Melee', 'Weapon'].filter(Boolean).join(' '),
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -554,7 +557,8 @@ export function compute(char: Character, reg: Registry): Computed {
     const { toHit, dmgB } = attackFrom(a, source)
     attacks.push({
       name: a.name, toHit: a.damageOnly ? null : toHit, damage: a.damage ? fmtDmg(interp(a.damage), dmgB) : '—',
-      damageType: a.damageType, range: a.range, notes: a.notes && interp(a.notes), source,
+      damageType: a.damageType, range: a.range, notes: a.notes && interp(a.notes),
+      source: source === a.name ? (a.range && !/reach/i.test(a.range) ? 'Ranged Attack' : 'Melee Attack') : source,
     })
   }
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
