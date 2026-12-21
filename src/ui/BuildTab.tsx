@@ -572,7 +572,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
                 <input type="number" value={base} onChange={(e) => setScore(a.id, +e.target.value)} />
               )}
               {method === 'pointbuy' && <span className="muted small">cost {cost(base)}</span>}
-              <span className="muted small">{total !== base ? `${signed(total - base)} from bonuses` : 'no bonuses'}</span>
+              {total !== base && <span className="muted small">{signed(total - base)} from bonuses</span>}
               <span className="final">{total} <small>({signed(comp.stat(a.id))})</small></span>
             </div>
           )
@@ -714,7 +714,7 @@ function BonusRows({ list }: { list: Contribution[] }) {
 /** Editable list of extra modifiers, each with an optional source note. */
 function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string }) {
   return <>
-    <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>
+    {mods.length > 0 && <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
     {mods.map((m, i) => (
       <tr key={i} className="mod-row">
         <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
@@ -724,7 +724,7 @@ function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) 
         </td>
       </tr>
     ))}
-    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: 1, note: '' }])}>+ Add modifier</button></td></tr>
+    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: 1, note: '' }])}>+ Add {label.toLowerCase().replace(/s$/, '')}</button></td></tr>
   </>
 }
 
@@ -761,7 +761,7 @@ function ScoreCalculations({ char, update, reg, comp }: TabProps) {
                 <tr className="hl-row"><td>Total score</td><td className="num">{total}</td></tr>
                 <tr className="hl-row"><td>Modifier</td><td className="num">{signed(comp.stat(a.id))}</td></tr>
                 <tr><td>Base score</td><td className="num">{base}</td></tr>
-                <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>
+                {bonuses.length > 0 && <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>}
                 <BonusRows list={bonuses} />
                 <ModRows label="Other modifiers" mods={others} onChange={(m) => setOthers(a.id, m)} />
                 <tr><td>Override score</td><td className="num">
