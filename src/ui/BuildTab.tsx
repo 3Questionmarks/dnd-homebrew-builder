@@ -707,7 +707,8 @@ function BonusRows({ list }: { list: Contribution[] }) {
   return <>{[...groups].map(([g, items]) => (
     <Fragment key={g}>
       <tr className="grp-row"><td>{g}</td><td className="num">{signed(items.reduce((n, c) => n + c.amount, 0))}</td></tr>
-      {items.map((c, i) => <tr key={i} className="src-row"><td>{c.label}</td><td className="num">({signed(c.amount)})</td></tr>)}
+      {/* a single bonus is already described by its group line */}
+      {items.length > 1 && items.map((c, i) => <tr key={i} className="src-row"><td>{c.label}</td><td className="num">({signed(c.amount)})</td></tr>)}
     </Fragment>
   ))}</>
 }
