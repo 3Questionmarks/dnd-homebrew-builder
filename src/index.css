@@ -1086,3 +1086,21 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dicelog .rolls li small { display: block; overflow-wrap: anywhere; }
 .dicelog .rolls li.nat20 { border-left-color: #3fa36b; }
 .dicelog .rolls li.nat1 { border-left-color: var(--bad); }
+
+/* highest / lowest possible die results in roll details */
+.die-max { color: #5fd08f; font-weight: 700; }
+.die-min { color: #ff8a7a; font-weight: 700; }
+.hw-list li.has-detail { cursor: pointer; }
+.hw-list li .ch-detail { grid-column: 1 / -1; display: flex; flex-direction: column; gap: .1rem; font-size: .75rem; color: var(--muted); padding: .2rem 0 .1rem 1.6rem; overflow-wrap: anywhere; }
+.hw-list li .ch-detail code { font-size: .72rem; }
+
+/* roll panel stats */
+.dl-stats { margin: .4rem 0; padding-top: .4rem; border-top: 1px solid var(--line); }
+.dl-stats .dist figcaption { display: flex; flex-direction: column; gap: .2rem; }
+.dl-stats .dist-stats { flex-wrap: wrap; gap: .2rem .8rem; font-size: .78rem; }
+.dl-stats .dist-plot { height: 110px; margin-top: 1rem; }
+.dl-stats .dist-table table { max-width: none; width: 100%; }
+.dl-stats .dist-table { max-height: 220px; overflow: auto; }
+.dist-modes { display: flex; gap: .3rem; margin-top: .35rem; }
+.dist-modes .chip { font-size: .75rem; }
+.dicelog.open { max-height: calc(100vh - 1rem); overflow-y: auto; }

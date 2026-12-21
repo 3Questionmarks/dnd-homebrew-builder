@@ -13,7 +13,7 @@ export interface Dist {
   sampled: boolean
 }
 
-function finish(p: Map<number, number>, sampled: boolean): Dist {
+export function finish(p: Map<number, number>, sampled: boolean): Dist {
   const keys = [...p.keys()].sort((a, b) => a - b)
   const sorted = new Map(keys.map((k) => [k, p.get(k)!]))
   let mean = 0

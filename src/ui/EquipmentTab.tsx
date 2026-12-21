@@ -1,3 +1,4 @@
+import { die } from '../engine/random'
 import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
@@ -833,6 +834,6 @@ function rollDice(expr: string) {
   const m = expr.replace(/\s/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/)
   if (!m) return 0
   let t = +(m[3] ?? 0)
-  for (let i = 0; i < +m[1]; i++) t += 1 + Math.floor(Math.random() * +m[2])
+  for (let i = 0; i < +m[1]; i++) t += die(+m[2])
   return Math.max(0, t)
 }

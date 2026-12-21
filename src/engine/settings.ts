@@ -1,3 +1,4 @@
+import { die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
 /** Quick dice order: d20 first, then the rest small to large with d100 before d12. */
@@ -125,7 +126,7 @@ export function hpForLevel(st: CharacterSettings, hitDie: number, i: number) {
   return v ?? avg
 }
 
-const d = (n: number) => 1 + Math.floor(Math.random() * n)
+const d = die
 
 /** Roll one hit die with the character's re-roll rules. Returns the kept value and every die rolled. */
 export function rollHitDieLog(st: CharacterSettings, hitDie: number) {

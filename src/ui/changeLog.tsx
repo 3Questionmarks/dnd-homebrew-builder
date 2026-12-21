@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
+import { DiceDetail } from './DiceDetail'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -178,6 +179,7 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
   const toggle = (id: string) => { const n = off.includes(id) ? off.filter((x) => x !== id) : [...off, id]; setOff(n); localStorage.setItem('dnd.historyFilters', JSON.stringify(n)) }
   const hidden = new Set(FILTERS.filter((f) => off.includes(f.id)).flatMap((f) => f.kinds))
   const shown = log.filter((e) => !hidden.has(e.kind))
+  const [openRow, setOpenRow] = useState<number | null>(null)
   const color = (k: string) => colors[k] ?? HISTORY_KINDS.find((x) => x.id === k)?.color
   const last = log[0]
   return createPortal(
@@ -199,11 +201,16 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
         {shown.length === 0 ? <p className="muted small">{log.length ? 'Nothing matches the filters.' : 'Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.'}</p> : (
           <ul className="hw-list">
             {shown.map((e, i) => (
-              <li key={i} className={e.kind} style={{ '--hc': color(e.kind) } as React.CSSProperties} title={e.detail ? `${e.text}\n${e.detail}` : undefined}>
+              <li key={i} className={`${e.kind} ${e.detail ? 'has-detail' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
+                title={e.detail && openRow !== e.time ? `${e.text}\n${e.detail}\nClick to show the dice` : undefined}
+                onClick={e.detail ? () => setOpenRow(openRow === e.time ? null : e.time) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
                 {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
+                {e.detail && openRow === e.time && (
+                  <span className="ch-detail">{e.detail.split('\n').map((l, j) => <span key={j}>{j === 0 ? <code>{l}</code> : <DiceDetail text={l} />}</span>)}</span>
+                )}
               </li>
             ))}
           </ul>

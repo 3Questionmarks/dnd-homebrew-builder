@@ -57,3 +57,20 @@ describe('readable roll names', () => {
     expect(describeExpr('[reroll 1 or below on d6 up to 0 times]')).toBe('d6 (reroll 1s every time)')
   })
 })
+
+import { exprDist } from '../src/engine/diceDist'
+describe('roll distributions', () => {
+  const close = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-9)
+  it('works out common formulas exactly', () => {
+    close(exprDist('2d6 + 3')!.mean, 10)
+    close(exprDist('2d6')!.p.get(7)!, 6 / 36)
+    close(exprDist('[highest 1 of 2d20]')!.mean, 13.825)
+    close(exprDist('[lowest 1 of 2d20]')!.mean, 7.175)
+    close(exprDist('[highest 3 of 4d6]')!.mean, 12.244598765432098)
+    close(exprDist('[reroll 2 or below on d6]')!.mean, (1 + 2) * (2 / 6) / 6 + (3 + 4 + 5 + 6) * (1 + 2 / 6) / 6)
+    close(exprDist('[reroll 1 or below on d6 up to 0 times]')!.mean, 4)
+    close(exprDist('[treat 1 or below as 2 on d4]')!.mean, 2.75)
+    expect(exprDist('2d6')!.sampled).toBe(false)
+  })
+  it('rejects nonsense', () => { expect(exprDist('2d6 +')).toBeNull() })
+})

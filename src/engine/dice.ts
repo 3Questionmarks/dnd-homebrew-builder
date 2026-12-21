@@ -1,3 +1,4 @@
+import { die } from './random'
 
 export interface RollResult {
   id: number
@@ -11,7 +12,7 @@ export interface RollResult {
 }
 
 let nextId = 1
-const rnd = (sides: number) => 1 + Math.floor(Math.random() * sides)
+const rnd = die
 
 /*
  * Dice expressions use AnyDice notation:

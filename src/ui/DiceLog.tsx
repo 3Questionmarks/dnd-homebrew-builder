@@ -1,7 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 import { ItemText } from './ItemText'
+import { DiceDetail } from './DiceDetail'
+import { DistChart } from './DistChart'
+import { exprDist } from '../engine/diceDist'
 
 /** A dice token: 2d6, d20, d%, d{1,2,3} */
 const DIE = /\d*d(?:\d+|%|\{[^}]*\})/g
@@ -50,6 +53,8 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
   const [label, setLabel] = useState('')
   const [open, setOpen] = useState(false)
   const [tools, setTools] = useState(false)
+  const [stats, setStats] = useState(() => localStorage.getItem('dnd.rollStats') === '1')
+  useEffect(() => { localStorage.setItem('dnd.rollStats', stats ? '1' : '0') }, [stats])
   const [rr, setRr] = useState({ below: 1, times: 1 })
   const [tr, setTr] = useState({ below: 1, as: 2 })
   const last = rolls[0]
@@ -83,7 +88,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
       {toast && !open && (
         <div className={`roll-toast ${toast.natural !== undefined && toast.natural >= critRange ? 'nat20' : toast.natural === 1 ? 'nat1' : ''}`} role="status" onClick={() => setToast(null)}>
           <div className="r-top"><span><ItemText text={toast.label} /></span><b>{toast.total}</b></div>
-          <small className="muted">{toast.detail}</small>
+          <small className="muted"><DiceDetail text={toast.detail} /></small>
         </div>
       )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
@@ -114,6 +119,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
           <button type="button" className={arm === 'advantage' ? 'on adv' : ''} onClick={() => setArm(arm === 'advantage' ? null : 'advantage')}>Advantage</button>
           <button type="button" className={arm === 'disadvantage' ? 'on dis' : ''} onClick={() => setArm(arm === 'disadvantage' ? null : 'disadvantage')}>Disadvantage</button>
           <button type="button" className={tools ? 'on' : ''} onClick={() => setTools(!tools)}>More…</button>
+          <button type="button" className={stats ? 'on' : ''} onClick={() => setStats(!stats)}>Stats</button>
         </div>
         {arm && <div className="dl-hint">Pick a die to add it with {arm === 'advantage' ? 'Advantage' : 'Disadvantage'}.</div>}
         {tools && (
@@ -139,11 +145,12 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
             <p className="muted small">These change the last dice in the formula. Written the way AnyDice writes them, so you can also type them.</p>
           </div>
         )}
+        {stats && <RollStats expr={expr} />}
         {last && (
           <ol className="rolls">
             <li key={rolls.length} className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
               <div className="r-top"><span><ItemText text={last.label} /></span><b>{last.total}</b></div>
-              <small className="muted">{last.detail}</small>
+              <small className="muted"><DiceDetail text={last.detail} /></small>
             </li>
           </ol>
         )}
@@ -169,4 +176,13 @@ export function QuickDice({ roller, dice }: { roller: Roller; dice: string[] }) 
       ))}
     </nav>
   )
+}
+
+/** Expected values for the formula in the box, like AnyDice: average, spread, range and a chart. */
+function RollStats({ expr }: { expr: string }) {
+  const e = useDeferredValue(expr)
+  const dist = useMemo(() => exprDist(e), [e])
+  if (!expr.trim()) return null
+  if (!dist) return <p className="muted small dl-stats">Stats show once the formula can be read.</p>
+  return <div className="dl-stats"><DistChart dist={dist} label={describeExpr(e)} modes /></div>
 }
