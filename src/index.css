@@ -941,3 +941,7 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-ability .roll-tags, .s2-combat .roll-tags { top: auto; bottom: .35rem; left: .35rem; }
 .roll-summary { display: flex; align-items: center; gap: .2rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; margin: .1rem 0 .4rem; }
 .s2-saves + .roll-summary { justify-content: center; margin: .4rem 0 0; }
+.skill-abs tr.changed td:first-child { color: inherit; }
+.skill-abs .sk-name { display: inline; }
+.skill-abs .sk-reset { margin-left: .5rem; padding: 0 .4rem; font-size: .72rem; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; }
+.skill-abs .sk-reset:hover { background: var(--accent); color: #fff; }

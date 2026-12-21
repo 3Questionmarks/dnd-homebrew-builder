@@ -78,6 +78,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
       </section>
 
+      <section className="card">
+        <h2>Sheet layout</h2>
+        <div className="setting-row">
+          <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
+          <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
+        </div>
+      </section>
+
     </div>
   )
 
@@ -272,10 +280,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
       <section className="card">
         <h2>Skill abilities</h2>
         <p className="muted small">Which abilities each skill can use. With more than one, the highest is used, unless you pick one on the sheet.</p>
-        <div className="setting-row">
-          <div><strong>List multi-ability skills separately</strong><div className="muted small">Show a skill once per ability, e.g. Athletics (STR) and Athletics (DEX).</div></div>
-          <button className={`switch ${st.splitSkills ? 'on' : ''}`} aria-pressed={st.splitSkills} onClick={() => setS({ splitSkills: !st.splitSkills })}><span /></button>
-        </div>
         <table className="skill-abs">
           <tbody>
             {reg.rules.skills.map((sk) => {
@@ -290,7 +294,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
               }
               return (
                 <tr key={sk.id} className={changed ? 'changed' : ''}>
-                  <td>{sk.name}{changed && <button className="link small" onClick={() => { const n = { ...st.skillAbilities }; delete n[sk.id]; setS({ skillAbilities: n }) }}> reset</button>}</td>
+                  <td><span className="sk-name">{sk.name}</span>
+                    <button className="sk-reset" style={{ visibility: changed ? 'visible' : 'hidden' }} tabIndex={changed ? 0 : -1}
+                      onClick={() => { const n = { ...st.skillAbilities }; delete n[sk.id]; setS({ skillAbilities: n }) }}>reset</button></td>
                   <td>
                     <div className="seg ab-chips">
                       {reg.rules.abilities.map((a) => (
