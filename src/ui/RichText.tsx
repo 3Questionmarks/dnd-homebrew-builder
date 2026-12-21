@@ -175,3 +175,39 @@ export function SourceSuffix({ book, page, extra, link }: { book?: string; page?
     </span>
   )
 }
+
+/**
+ * Longer text with tables: lines starting with "| " are table rows (cells split by " | "), and the first
+ * row of each run is the header. Everything else renders as RichText.
+ *   | 1d100 | Effect
+ *   | 01–20 | You cast a spell…
+ */
+export function RichDoc({ text }: { text?: string }) {
+  if (!text) return null
+  const blocks: { table?: string[][]; text?: string }[] = []
+  for (const line of text.split('\n')) {
+    const last = blocks[blocks.length - 1]
+    if (line.startsWith('| ')) {
+      const cells = line.slice(2).split(' | ').map((c) => c.trim())
+      if (last?.table) last.table.push(cells)
+      else blocks.push({ table: [cells] })
+    } else if (last && last.text !== undefined) last.text += '\n' + line
+    else blocks.push({ text: line })
+  }
+  return (
+    <>
+      {blocks.map((b, i) => b.table ? (
+        <table key={i} className="rich-table">
+          {b.table.length > 1 && <thead><tr>{b.table[0].map((c, j) => <th key={j}>{c.replace(/\[(\w+)[^\]]*\]([\s\S]*?)\[\/\1\]/g, "$2")}</th>)}</tr></thead>}
+          <tbody>
+            {b.table.slice(b.table.length > 1 ? 1 : 0).map((r, k) => (
+              <tr key={k}>{r.map((c, j) => <td key={j}><RichText text={c} /></td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div key={i} className="rich-text-block"><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} /></div>
+      ))}
+    </>
+  )
+}

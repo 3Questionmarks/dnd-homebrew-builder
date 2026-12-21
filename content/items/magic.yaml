@@ -40,17 +40,17 @@
     You can take a [a]Magic[/a] action and name one liquid from the Alchemy Jug Liquids table to cause the jug to produce the chosen liquid. Afterward, you can uncork the jug as a [a]Utilize[/a] action and pour that liquid out, up to 2 gallons per minute. The maximum amount of liquid the jug can produce depends on the liquid you named.
 
     Once the jug starts producing a liquid, it can't produce a different one, or more of one that has reached its maximum, until the next dawn.
-    • Liquid · Max. Amount
-    • Acid · 8 ounces
-    • Basic Poison · 4 ounces
-    • Beer · 4 gallons
-    • Honey · 1 gallon
-    • Mayonnaise · 2 gallons
-    • Oil · 1 quart
-    • Vinegar · 2 gallons
-    • Water, fresh · 8 gallons
-    • Water, salt · 12 gallons
-    • Wine · 1 gallon
+    | Liquid | Max. Amount
+    | Acid | 8 ounces
+    | Basic Poison | 4 ounces
+    | Beer | 4 gallons
+    | Honey | 1 gallon
+    | Mayonnaise | 2 gallons
+    | Oil | 1 quart
+    | Vinegar | 2 gallons
+    | Water, fresh | 8 gallons
+    | Water, salt | 12 gallons
+    | Wine | 1 gallon
 - name: Ammunition, +1, +2, or +3
   id: ammunition_1_2_or_3
   type: magic weapon
@@ -96,8 +96,63 @@
     This magic ammunition is meant to slay creatures of a particular type, which the DM chooses or determines randomly by rolling on the table below. If a creature of that type takes damage from the ammunition, the creature makes a DC 17 Constitution saving throw, taking an extra 6d10 Force damage on a failed save or half as much extra damage on a successful one.
 
     After dealing its extra damage to a creature, the ammunition becomes nonmagical.
-
-    Amulet of Proof Against Detection and Location, Ammunition of Slaying (Arrow), Amulet of Health
+  variants:
+    - id: ammunition_of_slaying_aberrations
+      label: Aberrations
+      name: Ammunition of Slaying (Aberrations)
+      description: "**Creature Type:** Aberrations."
+    - id: ammunition_of_slaying_beasts
+      label: Beasts
+      name: Ammunition of Slaying (Beasts)
+      description: "**Creature Type:** Beasts."
+    - id: ammunition_of_slaying_celestials
+      label: Celestials
+      name: Ammunition of Slaying (Celestials)
+      description: "**Creature Type:** Celestials."
+    - id: ammunition_of_slaying_constructs
+      label: Constructs
+      name: Ammunition of Slaying (Constructs)
+      description: "**Creature Type:** Constructs."
+    - id: ammunition_of_slaying_dragons
+      label: Dragons
+      name: Ammunition of Slaying (Dragons)
+      description: "**Creature Type:** Dragons."
+    - id: ammunition_of_slaying_elementals
+      label: Elementals
+      name: Ammunition of Slaying (Elementals)
+      description: "**Creature Type:** Elementals."
+    - id: ammunition_of_slaying_humanoids
+      label: Humanoids
+      name: Ammunition of Slaying (Humanoids)
+      description: "**Creature Type:** Humanoids."
+    - id: ammunition_of_slaying_fey
+      label: Fey
+      name: Ammunition of Slaying (Fey)
+      description: "**Creature Type:** Fey."
+    - id: ammunition_of_slaying_fiends
+      label: Fiends
+      name: Ammunition of Slaying (Fiends)
+      description: "**Creature Type:** Fiends."
+    - id: ammunition_of_slaying_giants
+      label: Giants
+      name: Ammunition of Slaying (Giants)
+      description: "**Creature Type:** Giants."
+    - id: ammunition_of_slaying_monstrosities
+      label: Monstrosities
+      name: Ammunition of Slaying (Monstrosities)
+      description: "**Creature Type:** Monstrosities."
+    - id: ammunition_of_slaying_oozes
+      label: Oozes
+      name: Ammunition of Slaying (Oozes)
+      description: "**Creature Type:** Oozes."
+    - id: ammunition_of_slaying_plants
+      label: Plants
+      name: Ammunition of Slaying (Plants)
+      description: "**Creature Type:** Plants."
+    - id: ammunition_of_slaying_undead
+      label: Undead
+      name: Ammunition of Slaying (Undead)
+      description: "**Creature Type:** Undead."
 - name: Amulet of Health
   id: amulet_of_health
   type: wondrous
@@ -129,9 +184,12 @@
   value: 40000
   description: |-
     While wearing this amulet, you can take a [a]Magic[/a] action to name a location that you are familiar with on another plane of existence. Then make a DC 15 Intelligence (Arcana) check. On a successful check, you cast Plane Shift. On a failed check, you and each creature and object within 15 feet of you travel to a random destination determined by rolling 1d100 and consulting the following table.
-    • 1d100 · Destination
-    • 01–60 · Random location on the plane you named
-    • 91–00 · Random location on the Astral Plane
+    | 1d100 | Destination
+    | 01–60 | Random location on the plane you named
+    | 61–70 | Random location on an Inner Plane determined by rolling 1d6: on a 1, the Plane of Air; on a 2, the Plane of Earth; on a 3, the Plane of Fire; on a 4, the Plane of Water; on a 5, the Feywild; on a 6, the Shadowfell
+    | 71–80 | Random location on an Outer Plane determined by rolling 1d8: on a 1, Arborea; on a 2, Arcadia; on a 3, the Beastlands; on a 4, Bytopia; on a 5, Elysium; on a 6, Mechanus; on a 7, Mount Celestia; on an 8, Ysgard
+    | 81–90 | Random location on an Outer Plane determined by rolling 1d8: on a 1, the Abyss; on a 2, Acheron; on a 3, Carceri; on a 4, Gehenna; on a 5, Hades; on a 6, Limbo; on a 7, the Nine Hells; on an 8, Pandemonium
+    | 91–00 | Random location on the Astral Plane
 - name: Animated Shield
   id: animated_shield
   type: magic armor
@@ -161,19 +219,19 @@
     The apparatus floats on water. It can also go underwater to a depth of 900 feet. Below that, the vehicle takes 2d6 Bludgeoning damage each minute from pressure.
 
     A creature in the compartment can take a [a]Utilize[/a] action to move as many as two of the apparatus's levers up or down. After each use, a lever goes back to its neutral position. Each lever, from left to right, functions as shown in the Apparatus of Kwalish Levers table.
-    • Lever · Up · Down
-    • 1 · Legs extend, allowing the apparatus to walk and swim. · Speed to 0 and making it unable to benefit from
-    • 2 · Forward window shutter opens. · Forward window shutter closes.
-    • 3 · Side window shutters open (two per side). · Side window shutters close (two per side).
-    • 4 · Two claws extend from the front side of the apparatus. · The claws retract.
-    • 5 · +8 to hit, reach 5 ft. Hit: The target has the [c]Grappled[/c]
-    • The apparatus walks or swims forward provided its legs · The apparatus walks or swims backward provided its
-    • are extended. · legs are extended.
-    • The apparatus turns 90 degrees counterclockwise · The apparatus turns 90 degrees clockwise provided its
-    • provided its legs are extended. · legs are extended.
-    • 8 · The light turns off.
-    • 9 · The apparatus sinks up to 20 feet if it's in liquid. · The apparatus rises up to 20 feet if it's in liquid.
-    • 10 · The rear hatch unseals and opens. · The rear hatch closes and seals.
+    | Lever | Up | Down
+    | 1 | Legs extend, allowing the apparatus to walk and swim. | Speed to 0 and making it unable to benefit from
+    | 2 | Forward window shutter opens. | Forward window shutter closes.
+    | 3 | Side window shutters open (two per side). | Side window shutters close (two per side).
+    | 4 | Two claws extend from the front side of the apparatus. | The claws retract.
+    | 5 | +8 to hit, reach 5 ft. Hit: The target has the [c]Grappled[/c]
+    | The apparatus walks or swims forward provided its legs | The apparatus walks or swims backward provided its
+    | are extended. | legs are extended.
+    | The apparatus turns 90 degrees counterclockwise | The apparatus turns 90 degrees clockwise provided its
+    | provided its legs are extended. | legs are extended.
+    | 8 | The light turns off.
+    | 9 | The apparatus sinks up to 20 feet if it's in liquid. | The apparatus rises up to 20 feet if it's in liquid.
+    | 10 | The rear hatch unseals and opens. | The rear hatch closes and seals.
 - name: Armor, +1, +2, or +3
   id: armor_1_2_or_3
   type: magic armor
@@ -239,17 +297,47 @@
     You have [r]Resistance[/r] to one type of damage while you wear this armor.
 
     The DM chooses the type or determines it randomly by rolling on the following table.
-    • 1d10 · Damage Type
-    • 1 · Acid
-    • 2 · Cold
-    • 3 · Fire
-    • 4 · Force
-    • 5 · Lightning
-    • 6 · Necrotic
-    • 7 · Poison
-    • 8 · Psychic
-    • 9 · Radiant
-    • 10 · Thunder
+  variants:
+    - id: armor_of_resistance_acid
+      label: Acid
+      name: Armor of Resistance (Acid)
+      description: "**Damage Type:** Acid."
+    - id: armor_of_resistance_cold
+      label: Cold
+      name: Armor of Resistance (Cold)
+      description: "**Damage Type:** Cold."
+    - id: armor_of_resistance_fire
+      label: Fire
+      name: Armor of Resistance (Fire)
+      description: "**Damage Type:** Fire."
+    - id: armor_of_resistance_force
+      label: Force
+      name: Armor of Resistance (Force)
+      description: "**Damage Type:** Force."
+    - id: armor_of_resistance_lightning
+      label: Lightning
+      name: Armor of Resistance (Lightning)
+      description: "**Damage Type:** Lightning."
+    - id: armor_of_resistance_necrotic
+      label: Necrotic
+      name: Armor of Resistance (Necrotic)
+      description: "**Damage Type:** Necrotic."
+    - id: armor_of_resistance_poison
+      label: Poison
+      name: Armor of Resistance (Poison)
+      description: "**Damage Type:** Poison."
+    - id: armor_of_resistance_psychic
+      label: Psychic
+      name: Armor of Resistance (Psychic)
+      description: "**Damage Type:** Psychic."
+    - id: armor_of_resistance_radiant
+      label: Radiant
+      name: Armor of Resistance (Radiant)
+      description: "**Damage Type:** Radiant."
+    - id: armor_of_resistance_thunder
+      label: Thunder
+      name: Armor of Resistance (Thunder)
+      description: "**Damage Type:** Thunder."
 - name: Armor of Vulnerability
   id: armor_of_vulnerability
   type: magic armor
@@ -315,6 +403,9 @@
     **Conjure Earth Elemental.** While holding the axe, you can take a [a]Magic[/a] action to summon an Earth Elemental. It appears in an unoccupied space you choose within 30 feet of yourself, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. The elemental disappears after 24 hours, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. You can't use this property again until the next dawn.
 
     **Random Properties.** The axe has the following random properties (see "Artifacts" in this chapter):
+    • 2 minor beneficial properties
+    • 1 major beneficial property
+    • 2 minor detrimental properties
 
     **Travel the Depths.** You can take a [a]Magic[/a] action to touch the axe to a fixed piece of dwarven stonework and cast Teleport from the axe. If your intended destination is underground, there is no chance of a mishap or arriving somewhere unexpected. You can't use this property again until 3 days have passed.
 
@@ -348,14 +439,19 @@
     If you dump one or more beans out of the bag, they explode in a 10-foot-radius Sphere centered on them. All the dumped beans are destroyed in the explosion, and each creature in the Sphere, including you, makes a DC 15 Dexterity saving throw, taking 5d4 Force damage on a failed save or half as much damage on a successful one.
 
     If you remove a bean from the bag, plant it in dirt or sand, and then water it, the bean disappears as it produces an effect 1 minute later from the ground where it was planted. The DM can choose an effect from the following table or determine it randomly.
-    • 1d100 · Effect
-    • 01 · Constitution saving throw or take 5d6 Poison damage and have the [c]Poisoned[/c] condition for 1 hour. On an even roll, the
-    • 11–20 · A Treant sprouts. Roll any die. On an odd roll, the treant is Chaotic Evil. On an even roll, the treant is Chaotic Good.
-    • 31–40 · A campfire with green flames springs forth and burns for 24 hours or until it is extinguished.
-    • 41–50 · Three Shrieker Fungi sprout.
-    • 51–60 · DM's choice that acts in accordance with its alignment and nature. The monster remains for 1 minute, then disappears
-    • 61–70 · A hungry Bulette burrows up and attacks.
-    • 81–90 · throw. On a successful save, a creature permanently increases its lowest ability score by 1, randomly choosing among
+    | 1d100 | Effect
+    | 01 | 5d4 toadstools sprout. If a creature eats a toadstool, roll any die. On an odd roll, the eater must succeed on a DC 15 Constitution saving throw or take 5d6 Poison damage and have the [c]Poisoned[/c] condition for 1 hour. On an even roll, the eater gains 5d6 [r]Temporary Hit Points[/r] for 1 hour.
+    | 02–10 | A geyser erupts and spouts water, beer, mayonnaise, tea, vinegar, wine, or oil (DM's choice) 30 feet into the air for 1d4
+    | 11–20 | minutes. A Treant sprouts. Roll any die. On an odd roll, the treant is Chaotic Evil. On an even roll, the treant is Chaotic Good. An animate but immobile stone statue in your likeness rises and makes verbal threats against you. If you leave it and
+    | 21–30 | others come near, it describes you as the most heinous of villains and directs the newcomers to find and attack you. If you are on the same plane of existence as the statue, it knows where you are. The statue becomes inanimate after 24
+    | 31–40 | hours. A campfire with green flames springs forth and burns for 24 hours or until it is extinguished.
+    | 41–50 | Three Shrieker Fungi sprout.
+    | 51–60 | 1d4 + 4 bright-pink toads crawl forth. Whenever a toad is touched, it transforms into a Large or smaller monster of the DM's choice that acts in accordance with its alignment and nature. The monster remains for 1 minute, then disappears
+    | 61–70 | in a puff of bright-pink smoke. A hungry Bulette burrows up and attacks.
+    | 71–80 | A fruit tree grows. It has 1d10 + 20 fruit, 1d8 of which act as randomly determined potions. The tree vanishes after 1 hour. Picked fruit remains, retaining any magic for 30 days.
+    | 81–90 | A nest of 1d4 + 3 rainbow-colored eggs springs up. Any creature that eats an egg makes a DC 20 Constitution saving throw. On a successful save, a creature permanently increases its lowest ability score by 1, randomly choosing among equally low scores. On a failed save, the creature takes 10d6 Force damage from an internal explosion.
+    | 91–95 | A pyramid with a 60-foot-square base bursts upward. Inside is a burial chamber containing a Mummy, a Mummy Lord, or some other Undead of the DM's choice. Its sarcophagus contains treasure of the DM's choice.
+    | 96–00 | A giant beanstalk sprouts, growing to a height of the DM's choice. The top leads where the DM chooses, such as to a great view, a cloud giant's castle, or another plane of existence.
 - name: Bag of Devouring
   id: bag_of_devouring
   type: wondrous
@@ -398,31 +494,15 @@
     The creature is Friendly to you and your allies, and it acts immediately after you on your Initiative count. You can take a [r]Bonus Action[/r] to command how the creature moves and what action it takes on its next turn, such as attacking an enemy. In the absence of such orders, the creature acts in a fashion appropriate to its nature.
 
     Once three fuzzy objects have been pulled from the bag, the bag can't be used again until the next dawn.
-    • 1d8 · Creature
-    • 1 · Weasel
-    • 2 · Giant Rat
-    • 3 · Badger
-    • 4 · Boar
-    • 5 · Panther
-    • 6 · Giant Badger
-    • 7 · Dire Wolf
-    • 8 · Giant Elk
-    • 1 · Rat
-    • 2 · Owl
-    • 3 · Mastiff
-    • 4 · Goat
-    • 5 · Giant Goat
-    • 6 · Giant Boar
-    • 7 · Lion
-    • 8 · Brown Bear
-    • 1 · Jackal
-    • 2 · Ape
-    • 3 · Baboon
-    • 4 · Axe Beak
-    • 5 · Black Bear
-    • 6 · Giant Weasel
-    • 7 · Giant Hyena
-    • 8 · Tiger
+    | 1d8 | Creature
+    | 1 | Jackal
+    | 2 | Ape
+    | 3 | Baboon
+    | 4 | Axe Beak
+    | 5 | Black Bear
+    | 6 | Giant Weasel
+    | 7 | Giant Hyena
+    | 8 | Tiger
 - name: Bead of Force
   id: bead_of_force
   type: wondrous
@@ -624,6 +704,8 @@
     **Halo.** After you spend the requisite amount of time reading and studying the book, you gain a protective halo. This halo sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. You can dismiss or manifest the halo as a [r]Bonus Action[/r]. While present, the halo gives you [r]Advantage[/r] on Charisma (Persuasion) checks. In addition, Fiends and Undead within the halo's Bright Light make attack rolls against you with [r]Disadvantage[/r].
 
     **Random Properties.** The Book of Exalted Deeds has the following random properties (see "Artifacts" in this chapter):
+    • 2 minor beneficial properties
+    • 2 major beneficial properties
 
     **Destroying the Book.** The Book of Exalted Deeds can't be destroyed. However, drowning the book in the River Styx removes all writing and imagery from its pages and renders the book powerless for 1d100 years.
 - name: Book of Vile Darkness
@@ -654,8 +736,16 @@
     **Tireless Form.** While the book is on your person, you have [r]Immunity[/r] to the [c]Exhaustion[/c] condition.
 
     **Random Properties.** The Book of Vile Darkness has the following random properties (see "Artifacts" in this chapter):
+    • 3 minor beneficial properties
+    • 1 major beneficial property
+    • 3 minor detrimental properties
+    • 2 major detrimental properties
 
     **Spells.** While attuned to the book, you can cast the following spells (save DC 18) from it:
+    • Animate Dead
+    • Circle of Death
+    • Dominate Monster
+    • Finger of Death
 
     Once you use the book to cast a spell, you can't cast that spell again from it until the next dawn.
 
@@ -817,23 +907,71 @@
     This candle's magic is activated when the candle is lit, which requires a [a]Magic[/a] action. After burning for 4 hours, the candle is destroyed. You can snuff it out early for use at a later time. Deduct the time it burned in increments of 1 minute from its total burn time.
 
     While lit, the candle sheds Dim Light in a 30-foot radius. While you are within that light, you have [r]Advantage[/r] on D20 Tests. In addition, a Cleric or Druid in the light can cast level 1 spells they have prepared without expending spell slots. Alternatively, when you light the candle for the first time, you can cast Gate with it. Doing so destroys the candle. The portal created by the spell links to a particular Outer Plane chosen by the DM or determined by rolling on the following table.
-    • 1d100 · Outer Plane
-    • 01–05 · Abyss
-    • 06–10 · Acheron
-    • 11–17 · Arborea
-    • 18–25 · Arcadia
-    • 26–33 · Beastlands
-    • 34–41 · Bytopia
-    • 42–46 · Carceri
-    • 47–54 · Elysium
-    • 55–59 · Gehenna
-    • 60–64 · Hades
-    • 65–69 · Limbo
-    • 70–77 · Mechanus
-    • 78–85 · Mount Celestia
-    • 86–90 · Nine Hells
-    • 91–95 · Pandemonium
-    • 96–00 · Ysgard
+  variants:
+    - id: candle_of_invocation_abyss
+      label: Abyss
+      name: Candle of Invocation (Abyss)
+      description: "**Outer Plane:** Abyss."
+    - id: candle_of_invocation_acheron
+      label: Acheron
+      name: Candle of Invocation (Acheron)
+      description: "**Outer Plane:** Acheron."
+    - id: candle_of_invocation_arborea
+      label: Arborea
+      name: Candle of Invocation (Arborea)
+      description: "**Outer Plane:** Arborea."
+    - id: candle_of_invocation_arcadia
+      label: Arcadia
+      name: Candle of Invocation (Arcadia)
+      description: "**Outer Plane:** Arcadia."
+    - id: candle_of_invocation_beastlands
+      label: Beastlands
+      name: Candle of Invocation (Beastlands)
+      description: "**Outer Plane:** Beastlands."
+    - id: candle_of_invocation_bytopia
+      label: Bytopia
+      name: Candle of Invocation (Bytopia)
+      description: "**Outer Plane:** Bytopia."
+    - id: candle_of_invocation_carceri
+      label: Carceri
+      name: Candle of Invocation (Carceri)
+      description: "**Outer Plane:** Carceri."
+    - id: candle_of_invocation_elysium
+      label: Elysium
+      name: Candle of Invocation (Elysium)
+      description: "**Outer Plane:** Elysium."
+    - id: candle_of_invocation_gehenna
+      label: Gehenna
+      name: Candle of Invocation (Gehenna)
+      description: "**Outer Plane:** Gehenna."
+    - id: candle_of_invocation_hades
+      label: Hades
+      name: Candle of Invocation (Hades)
+      description: "**Outer Plane:** Hades."
+    - id: candle_of_invocation_limbo
+      label: Limbo
+      name: Candle of Invocation (Limbo)
+      description: "**Outer Plane:** Limbo."
+    - id: candle_of_invocation_mechanus
+      label: Mechanus
+      name: Candle of Invocation (Mechanus)
+      description: "**Outer Plane:** Mechanus."
+    - id: candle_of_invocation_mount_celestia
+      label: Mount Celestia
+      name: Candle of Invocation (Mount Celestia)
+      description: "**Outer Plane:** Mount Celestia."
+    - id: candle_of_invocation_nine_hells
+      label: Nine Hells
+      name: Candle of Invocation (Nine Hells)
+      description: "**Outer Plane:** Nine Hells."
+    - id: candle_of_invocation_pandemonium
+      label: Pandemonium
+      name: Candle of Invocation (Pandemonium)
+      description: "**Outer Plane:** Pandemonium."
+    - id: candle_of_invocation_ysgard
+      label: Ysgard
+      name: Candle of Invocation (Ysgard)
+      description: "**Outer Plane:** Ysgard."
 - name: Candle of the Deep
   id: candle_of_the_deep
   type: wondrous
@@ -876,11 +1014,23 @@
     You can make this carpet hover and fly by taking a [a]Magic[/a] action and using the carpet's command word. It moves according to your directions if you are within 30 feet of it.
 
     Four sizes of Carpet of Flying exist. The DM chooses the size of a given carpet or determines it randomly by rolling on the following table. A carpet can carry up to twice the weight shown on the table, but its Fly Speed is halved if it carries more than its normal capacity.
-    • 1d100 · Size · Capacity · Fly Speed
-    • 01–20 · 3 ft. × 5 ft. · 200 lb. · 80 feet
-    • 21–55 · 4 ft. × 6 ft. · 400 lb. · 60 feet
-    • 56–80 · 5 ft. × 7 ft. · 600 lb. · 40 feet
-    • 81–00 · 6 ft. × 9 ft. · 800 lb. · 30 feet
+  variants:
+    - id: carpet_of_flying_3_ft_5_ft
+      label: 3 ft. × 5 ft.
+      name: Carpet of Flying (3 ft. × 5 ft.)
+      description: "**Size:** 3 ft. × 5 ft. · **Capacity:** 200 lb. · **Fly Speed:** 80 feet."
+    - id: carpet_of_flying_4_ft_6_ft
+      label: 4 ft. × 6 ft.
+      name: Carpet of Flying (4 ft. × 6 ft.)
+      description: "**Size:** 4 ft. × 6 ft. · **Capacity:** 400 lb. · **Fly Speed:** 60 feet."
+    - id: carpet_of_flying_5_ft_7_ft
+      label: 5 ft. × 7 ft.
+      name: Carpet of Flying (5 ft. × 7 ft.)
+      description: "**Size:** 5 ft. × 7 ft. · **Capacity:** 600 lb. · **Fly Speed:** 40 feet."
+    - id: carpet_of_flying_6_ft_9_ft
+      label: 6 ft. × 9 ft.
+      name: Carpet of Flying (6 ft. × 9 ft.)
+      description: "**Size:** 6 ft. × 9 ft. · **Capacity:** 800 lb. · **Fly Speed:** 30 feet."
 - name: Cast-Off Armor
   id: cast_off_armor
   type: magic armor
@@ -1072,7 +1222,8 @@
   value: 100
   description: |-
     This elegant outfit magically mends itself to counteract daily wear and tear. Pieces of the outfit that are destroyed can't be repaired in this way.
-    • Crystal Ball · sensor.
+
+    Crystal Ball sensor.
 - name: Cube of Force
   id: cube_of_force
   type: wondrous
@@ -1086,13 +1237,13 @@
     This cube is about an inch across. Each face has a distinct marking on it. You can press one of those faces, expend the number of charges required for it, and thereby cast the spell associated with it (save DC 17), as shown in the Cube of Force Faces table.
 
     The cube starts with 10 charges, and it regains 1d6 expended charges daily at dawn.
-    • Spell · Charge Cost
-    • Mage Armor · 1
-    • Shield · 1
-    • Leomund's Tiny Hut · 3
-    • Mordenkainen's Private Sanctum · 4
-    • Otiluke's Resilient Sphere · 4
-    • Wall of Force · 5
+    | Spell | Charge Cost
+    | Mage Armor | 1
+    | Shield | 1
+    | Leomund's Tiny Hut | 3
+    | Mordenkainen's Private Sanctum | 4
+    | Otiluke's Resilient Sphere | 4
+    | Wall of Force | 5
 - name: Cube of Summoning
   id: cube_of_summoning
   type: wondrous
@@ -1107,13 +1258,13 @@
     Roll on the Cube of Summoning table to determine which spell the cube casts to summon the creature. The spell is cast at level 5 (save DC 17, +9 attack bonus) and doesn't require [r]Concentration[/r], but you otherwise function as the spell's caster.
 
     Once the cube summons a creature, the cube can't do so again until the next dawn.
-    • 1d6 · Spell
-    • 1 · Summon Aberration
-    • 2 · Summon Beast
-    • 3 · Summon Construct
-    • 4 · Summon Dragon
-    • 5 · Summon Elemental
-    • 6 · Summon Fey · Daern's Instant Fortress, Cubic Gate,
+    | 1d6 | Spell
+    | 1 | Summon Aberration
+    | 2 | Summon Beast
+    | 3 | Summon Construct
+    | 4 | Summon Dragon
+    | 5 | Summon Elemental
+    | 6 | Summon Fey
 - name: Cubic Gate
   id: cubic_gate
   type: wondrous
@@ -1217,42 +1368,42 @@
     The magic of the deck functions only if its cards are drawn at random. You can take a [a]Magic[/a] action to draw a card at random from the deck and throw it to the ground at a point within 30 feet of yourself. An illusion of a creature, determined by rolling on the Deck of Illusions table, forms over the thrown card and remains until dispelled. The illusory creature created by the card looks and behaves like a real creature of its kind, except that it can do no harm. While you are within 120 feet of the illusory creature and can see it, you can take a [a]Magic[/a] action to move it anywhere within 30 feet of its card.
 
     Any physical interaction with the illusory creature reveals it to be false, because objects pass through it. A creature that takes a [a]Study[/a] action to visually inspect the illusory creature identifies it as an illusion with a successful DC 15 Intelligence (Investigation) check. The illusion lasts until its card is moved or the illusion is dispelled (using a Dispel Magic spell or a similar effect). When the illusion ends, the image on its card disappears, and that card can't be used again.
-    • 1d100 · Illusion*
-    • 01–03 · Adult Red Dragon
-    • 04–06 · Archmage
-    • 07–09 · Assassin
-    • 10–12 · Bandit Captain
-    • 13–15 · Beholder
-    • 16–18 · Berserker
-    • 19–21 · Bugbear Warrior
-    • 22–24 · Cloud Giant
-    • 25–27 · Druid
+    | 1d100 | Illusion*
+    | 01–03 | Adult Red Dragon
+    | 04–06 | Archmage
+    | 07–09 | Assassin
+    | 10–12 | Bandit Captain
+    | 13–15 | Beholder
+    | 16–18 | Berserker
+    | 19–21 | Bugbear Warrior
+    | 22–24 | Cloud Giant
+    | 25–27 | Druid
+    | 28–30 | Erinyes
+    | 31–33 | Ettin
+    | 34–36 | Fire Giant
+    | 37–39 | Frost Giant
+    | 40–42 | Gnoll Warrior
+    | 43–45 | Goblin Warrior
+    | 46–48 | Guardian Naga
+    | 49–51 | Hill Giant
+    | 52–54 | Hobgoblin Warrior
+    | 55–57 | Incubus
+    | 58–60 | Iron Golem
+    | 61–63 | Knight
+    | 64–66 | Kobold Warrior
+    | 67–69 | Lich
+    | 70–72 | Medusa
+    | 73–75 | Night Hag
+    | 76–78 | Ogre
+    | 79–81 | Oni
+    | 82–84 | Priest
+    | 85–87 | Succubus
+    | 88–90 | Troll
+    | 91–93 | Warrior Veteran
+    | 94–96 | Wyvern
+    | 97–00 | The card drawer
 
     *Stat blocks for these creatures (except the card drawer) appear in the Monster Manual.
-    • 28–30 · Erinyes
-    • 31–33 · Ettin
-    • 34–36 · Fire Giant
-    • 37–39 · Frost Giant
-    • 40–42 · Gnoll Warrior
-    • 43–45 · Goblin Warrior
-    • 46–48 · Guardian Naga
-    • 49–51 · Hill Giant
-    • 52–54 · Hobgoblin Warrior
-    • 55–57 · Incubus
-    • 58–60 · Iron Golem
-    • 61–63 · Knight
-    • 64–66 · Kobold Warrior
-    • 67–69 · Lich
-    • 70–72 · Medusa
-    • 73–75 · Night Hag
-    • 76–78 · Ogre
-    • 79–81 · Oni
-    • 82–84 · Priest
-    • 85–87 · Succubus
-    • 88–90 · Troll
-    • 91–93 · Warrior Veteran
-    • 94–96 · Wyvern
-    • 97–00 · The card drawer
 
     *Stat blocks for these creatures (except the card drawer) appear in the Monster Manual.
 - name: Deck of Many Things
@@ -1269,31 +1420,31 @@
     Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any cards drawn in excess of this number have no effect. Otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck on their own and take effect all at once.
 
     Once a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice. (Once the Fool or Jester has left the deck, reroll on the table if that card comes up again.) Deck of Many Things
-    • 1d100 · 1d100
-    • (13-Card · (22-Card · Card
-    • Deck) · Deck)
-    • — · 01–05 · Balance
-    • — · 06–10 · Comet
-    • — · 11–14 · Donjon
-    • 01–08 · 15–18 · Euryale
-    • — · 19–23 · Fates
-    • 09–16 · 24–27 · Flames
-    • — · 28–31 · Fool
-    • — · 32–36 · Gem
-    • 17–24 · 37–41 · Jester
-    • 25–32 · 42–46 · Key
-    • 33–40 · 47–51 · Knight
-    • 41–48 · 52–56 · Moon
-    • — · 57–60 · Puzzle
-    • 49–56 · 61–64 · Rogue
-    • 57–64 · 65–68 · Ruin
-    • — · 69–73 · Sage
-    • 65–72 · 74–77 · Skull
-    • 73–80 · 78–82 · Star
-    • 81–88 · 83–87 · Sun
-    • — · 88–91 · Talons
-    • 89–96 · 92–96 · Throne
-    • 97–00 · 97–00 · Void
+    | 1d100 | 1d100
+    | (13-Card | (22-Card | Card
+    | Deck) | Deck)
+    | — | 01–05 | Balance
+    | — | 06–10 | Comet
+    | — | 11–14 | Donjon
+    | 01–08 | 15–18 | Euryale
+    | — | 19–23 | Fates
+    | 09–16 | 24–27 | Flames
+    | — | 28–31 | Fool
+    | — | 32–36 | Gem
+    | 17–24 | 37–41 | Jester
+    | 25–32 | 42–46 | Key
+    | 33–40 | 47–51 | Knight
+    | 41–48 | 52–56 | Moon
+    | — | 57–60 | Puzzle
+    | 49–56 | 61–64 | Rogue
+    | 57–64 | 65–68 | Ruin
+    | — | 69–73 | Sage
+    | 65–72 | 74–77 | Skull
+    | 73–80 | 78–82 | Star
+    | 81–88 | 83–87 | Sun
+    | — | 88–91 | Talons
+    | 89–96 | 92–96 | Throne
+    | 97–00 | 97–00 | Void
 
     Each card's effect is described below.
 
@@ -1330,10 +1481,10 @@
     Skull An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.
 
     Avatar of Death Medium Undead, Neutral Evil AC 20        Initiative +3 (13) HP Half the HP maximum of its summoner
-    • Mod · Save · Mod · Save · Traits
-    • STR · 16 · +3 · +3 · INT · 16 · +3 · +3
-    • DEX · 16 · +3 · +3 · WIS · 16 · +3 · +3 · creatures and objects as if they were [r]Difficult Terrain[/r]. It takes 5
-    • CON · 16 · +3 · +3 · CHA · 16 · +3 · +3
+    | Mod | Save | Mod | Save | Traits
+    | STR | 16 | +3 | +3 | INT | 16 | +3 | +3
+    | DEX | 16 | +3 | +3 | WIS | 16 | +3 | +3 | creatures and objects as if they were [r]Difficult Terrain[/r]. It takes 5
+    | CON | 16 | +3 | +3 | CHA | 16 | +3 | +3
 
     Immunities Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c] Senses [r]Truesight[/r] 60 ft.; Passive Perception 13 Languages All languages known to its summoner CR None (XP 0; PB equals its summoner's) Star Increase one of your ability scores by 2, to a maximum of 24.
 
@@ -1396,16 +1547,19 @@
     **Fiendish Scourging.** While carrying the book, when you make a damage roll for a spell you cast against a Fiend, you use the maximum possible result instead of rolling.
 
     **Random Properties.** The Artifact has the following random properties (see "Artifacts" in this chapter):
+    • 2 minor beneficial properties
+    • 1 minor detrimental property
+    • 1 major detrimental property
 
     **Spells.** The book has 8 charges and regains 1d8 expended charges daily at dawn. While holding the book, you can take a [a]Magic[/a] action to cast one of the spells (save DC 20) on the following table. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Magic Circle · 1
-    • Magic Jar · 3
-    • Planar Ally · 3
-    • Planar Binding · 2
-    • Plane Shift (to the Abyss only) · 3
-    • Summon Fiend · 3
-    • Tasha's Hideous Laughter · 0
+    | Spell | Charge Cost
+    | Magic Circle | 1
+    | Magic Jar | 3
+    | Planar Ally | 3
+    | Planar Binding | 2
+    | Plane Shift (to the Abyss only) | 3
+    | Summon Fiend | 3
+    | Tasha's Hideous Laughter | 0
 
     **Destroying the Demonomicon.** To destroy the book, six different demon lords must each tear out a sixth of the book's pages. If this occurs, the pages reappear after 24 hours. Before all those hours pass, anyone who opens the book's remaining binding is transported to a nascent layer of the Abyss that lies hidden within the book. At the heart of this deadly, semisentient domain lies a long-lost Artifact, Fraz-Urb'luu's Staff. If the staff is dragged from the pocket plane, the tome is reduced to a mundane and out-of-date copy of the Tome of Zyx, the work that served as the foundation of the Demonomicon of Iggwilv. The Tome of Zyx can be destroyed like any ordinary book. Once the staff emerges, the demon lord Fraz-Urb'luu knows instantly.
 - name: Dimensional Shackles
@@ -1434,17 +1588,47 @@
     Dragon Scale Mail is made of the scales of one kind of dragon. Sometimes dragons collect their cast-off scales and gift them. Other times, hunters carefully preserve the hide of a dead dragon. In either case, Dragon Scale Mail is highly valued. While wearing this armor, you gain a +1 bonus to Armor Class, you have [r]Advantage[/r] on saving throws against the breath weapons of Dragons, and you have [r]Resistance[/r] to one damage type determined by the kind of dragon that provided the scales (see the accompanying table).
 
     Additionally, you can focus your senses as a [a]Magic[/a] action to discern the distance and direction to the closest dragon within 30 miles of yourself that is of the same type as the armor. This action can't be used again until the next dawn.
-    • Dragon · [r]Resistance[/r]
-    • Black · Acid
-    • Blue · Lightning
-    • Brass · Fire
-    • Bronze · Lightning
-    • Copper · Acid
-    • Gold · Fire
-    • Green · Poison
-    • Red · Fire
-    • Silver · Cold
-    • White · Cold
+  variants:
+    - id: dragon_scale_mail_black
+      label: Black
+      name: Dragon Scale Mail (Black)
+      description: "**Dragon:** Black · **Resistance:** Acid."
+    - id: dragon_scale_mail_blue
+      label: Blue
+      name: Dragon Scale Mail (Blue)
+      description: "**Dragon:** Blue · **Resistance:** Lightning."
+    - id: dragon_scale_mail_brass
+      label: Brass
+      name: Dragon Scale Mail (Brass)
+      description: "**Dragon:** Brass · **Resistance:** Fire."
+    - id: dragon_scale_mail_bronze
+      label: Bronze
+      name: Dragon Scale Mail (Bronze)
+      description: "**Dragon:** Bronze · **Resistance:** Lightning."
+    - id: dragon_scale_mail_copper
+      label: Copper
+      name: Dragon Scale Mail (Copper)
+      description: "**Dragon:** Copper · **Resistance:** Acid."
+    - id: dragon_scale_mail_gold
+      label: Gold
+      name: Dragon Scale Mail (Gold)
+      description: "**Dragon:** Gold · **Resistance:** Fire."
+    - id: dragon_scale_mail_green
+      label: Green
+      name: Dragon Scale Mail (Green)
+      description: "**Dragon:** Green · **Resistance:** Poison."
+    - id: dragon_scale_mail_red
+      label: Red
+      name: Dragon Scale Mail (Red)
+      description: "**Dragon:** Red · **Resistance:** Fire."
+    - id: dragon_scale_mail_silver
+      label: Silver
+      name: Dragon Scale Mail (Silver)
+      description: "**Dragon:** Silver · **Resistance:** Cold."
+    - id: dragon_scale_mail_white
+      label: White
+      name: Dragon Scale Mail (White)
+      description: "**Dragon:** White · **Resistance:** Cold."
 - name: Dragon Slayer
   id: dragon_slayer
   type: magic weapon
@@ -1558,9 +1742,10 @@
     When you take a [a]Magic[/a] action to remove the stopper of this painted brass bottle, a cloud of thick smoke flows out of it. At the end of your turn, the smoke disappears with a flash of harmless fire, and an Efreeti appears in an unoccupied space within 30 feet of you.
 
     The first time the bottle is opened, the DM rolls on the following table to determine what happens.
-    • 1d10 · Effect
-    • 2–9 · The stopper can't be removed for 24 hours. The next two times the bottle
-    • 10 · It disappears when it grants the wish or after 1 hour, and the bottle loses
+    | 1d10 | Effect
+    | 1 | The efreeti attacks you. After fighting for 5 rounds, the efreeti disappears, and the bottle loses its magic.
+    | 2–9 | The efreeti understands your languages and obeys your commands for 1 hour, after which it returns to the bottle, and a new stopper contains it. The stopper can't be removed for 24 hours. The next two times the bottle is opened, the same effect occurs. If the bottle is opened a fourth time,
+    | 10 | the efreeti escapes and disappears, and the bottle loses its magic. The efreeti understands your languages and can cast Wish once for you. It disappears when it grants the wish or after 1 hour, and the bottle loses its magic.
 - name: Efreeti Chain
   id: efreeti_chain
   type: magic armor
@@ -1584,11 +1769,11 @@
     This gem contains a mote of elemental energy. When you take a [a]Utilize[/a] action to break the gem, an elemental is summoned (see the Monster Manual for its stat block), and the gem ceases to be magical. The elemental appears in an unoccupied space as close to the broken gem as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count.
 
     The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The type of gem determines the elemental, as shown in the following table.
-    • Gem · Summoned Elemental
-    • Blue sapphire · Air Elemental
-    • Emerald · Water Elemental
-    • Red corundum · Fire Elemental
-    • Yellow diamond · Earth Elemental
+    | Gem | Summoned Elemental
+    | Blue sapphire | Air Elemental
+    | Emerald | Water Elemental
+    | Red corundum | Fire Elemental
+    | Yellow diamond | Earth Elemental
 - name: Elixir of Health
   id: elixir_of_health
   type: potion
@@ -1888,15 +2073,16 @@
     A treacherous lieutenant named Kas brought Vecna's rule to an end in a terrible battle. Of Vecna, all that remained were one hand and one eye, grisly Artifacts that still seek to work Vecna's will in the world.
 
     The Eye of Vecna and the Hand of Vecna are separate Artifacts that might be found together or separately. The eye looks like a bloodshot organ torn free from the socket. The hand is a shriveled left extremity.
-    • Eye and Hand of Vecna · [r]Truesight[/r]. You have [r]Truesight[/r] out to 240 feet.
+
+    **Truesight.** You have [r]Truesight[/r] out to 240 feet.
 
     **Spellcasting.** The eye has 8 charges and regains 1d4 + 4 expended charges daily at dawn. You can cast a spell on the Eye of Vecna Spells table from the eye (save DC 18). The table indicates how many charges you must expend to cast the spell. Each time you cast a spell from the eye, there is a 5 percent chance that Vecna tears your soul from your body, devours it, and then takes control of the body like a puppet. If that happens, you become an NPC under the DM's control.
-    • Spell · Charge Cost
-    • Clairvoyance · 2
-    • Crown of Madness · 1
-    • Disintegrate · 4
-    • Dominate Monster · 5
-    • Eyebite · 4
+    | Spell | Charge Cost
+    | Clairvoyance | 2
+    | Crown of Madness | 1
+    | Disintegrate | 4
+    | Dominate Monster | 5
+    | Eyebite | 4
 
     **X-ray Vision.** You can take a [a]Magic[/a] action to gain X-ray vision with a range of 30 feet for 1 minute. To you, solid objects within that radius appear transparent and don't prevent light from passing through themselves. The vision can penetrate 1 foot of stone, 1 inch of common metal, or up to 3 feet of wood or dirt. Thicker substances block the vision, as does a thin sheet of lead.
 
@@ -1909,10 +2095,10 @@
     **Icy Touch.** Any melee spell attack you make with the hand and any melee attack made with a weapon held by it deals an extra 2d8 Cold damage on a hit.
 
     **Spellcasting.** The hand has 8 charges and regains 1d4 + 4 expended charges daily at dawn. You can cast a spell on the Hand of Vecna Spells table from the hand (save DC 18). The table indicates how many charges you must expend to cast the spell. Each time you cast a spell from it, the hand casts Suggestion on you (save DC 18; no [r]Concentration[/r] required), demanding that you commit an evil act. The hand might have a specific act in mind or leave it up to you.
-    • Finger of Death · 5
-    • Sleep · 1
-    • Slow · 2
-    • Teleport · 3
+    | Finger of Death | 5
+    | Sleep | 1
+    | Slow | 2
+    | Teleport | 3
 
     **Properties of the Eye and Hand.** While attuned to both the hand and eye, you gain the following additional benefits:
 
@@ -2231,14 +2417,18 @@
     Then, to determine whether you cast the spell, make an Intelligence (Arcana) check (DC 10 plus the spell's level). On a successful check, you cast the spell using its normal casting time, and you can't use this property again until you finish a Short or [r]Long Rest[/r]. On a failed check, you fail to cast the spell and a random effect occurs instead, determined by rolling on the following table.
 
     Any spell you cast from the hat uses your spell save DC and spell attack bonus.
-    • 1d100 · Effect
-    • 01–50 · (reduce effect); on a 3, Faerie Fire; on a 4, Fireball; on a 5, Gust of Wind; on a 6, Invisibility (cast on yourself); on a 7,
-    • 51–55 · You have the [c]Stunned[/c] condition until the end of your next turn, believing something awesome just happened.
-    • 56–60 · A harmless swarm of butterflies fills a 10-foot Cube within 30 feet of yourself. The swarm disperses after 1 minute.
-    • 66–70 · You suffer a bout of "magic sickness" and have the [c]Poisoned[/c] condition for 1 hour.
-    • 71–75 · You have the [c]Petrified[/c] condition until the end of your next turn.
-    • 81–85 · as it normally would, and it disappears after 1 hour or when it drops to 0 Hit Points. Roll 1d4 to determine the creature:
-    • 86–90 · A Hostile Swarm of Bats flies out of the hat, occupies your space, and attacks you.
+    | 1d100 | Effect
+    | 01–50 | You cast a random spell determined by rolling 1d10: on a 1, Enlarge/Reduce (enlarge effect); on a 2, Enlarge/Reduce (reduce effect); on a 3, Faerie Fire; on a 4, Fireball; on a 5, Gust of Wind; on a 6, Invisibility (cast on yourself); on a 7, Lightning Bolt; on an 8, Phantasmal Force; on a 9, Polymorph; on a 10, Stinking Cloud.
+    | 51–55 | You have the [c]Stunned[/c] condition until the end of your next turn, believing something awesome just happened.
+    | 56–60 | A harmless swarm of butterflies fills a 10-foot Cube within 30 feet of yourself. The swarm disperses after 1 minute.
+    | 61–65 | You pull a nonmagical object out of the hat. Roll 1d4 to determine the object: on a 1, a vial of Acid; on a 2, a flask of Alchemist's Fire; on a 3, a Crowbar; on a 4, a lit Torch.
+    | 66–70 | You suffer a bout of "magic sickness" and have the [c]Poisoned[/c] condition for 1 hour.
+    | 71–75 | You have the [c]Petrified[/c] condition until the end of your next turn.
+    | 76–80 | You pull a nonmagical object out of the hat. Roll 1d4 to determine the object: on a 1, a Dagger; on a 2, a Rope with a Grappling Hook tied to one end; on a 3, a bag of Caltrops; on a 4, a gem worth 50 GP.
+    | 81–85 | A creature appears in an unoccupied space as close to you as possible. The creature isn't under your control and acts as it normally would, and it disappears after 1 hour or when it drops to 0 Hit Points. Roll 1d4 to determine the creature: on a 1, a Camel; on a 2, a Constrictor Snake; on a 3, an Elephant; on a 4, a Mule.
+    | 86–90 | A Hostile Swarm of Bats flies out of the hat, occupies your space, and attacks you.
+    | 91–95 | A vertical, 10-foot-diameter, two-way portal to another plane of existence opens in an unoccupied space within 30 feet of you and remains open until the end of your next turn. The DM determines where it leads.
+    | 96–00 | You pull a magic item out of the hat. Roll 1d6 to determine the item's rarity: on a 1–3, Common; on a 4–5, Uncommon; on a 6, Rare. The DM chooses the item, which disappears after 1 hour if it's not consumed or destroyed before then.
 - name: Hat of Vermin
   id: hat_of_vermin
   type: wondrous
@@ -2403,8 +2593,8 @@
       value: 4000
       description: |-
         If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-        • 1d100 · Horn Type · Spirits · Requirement
-        • 01–40 · Silver · 2 · None
+        | 1d100 | Horn Type | Spirits | Requirement
+        | 01–40 | Silver | 2 | None
 
         **This version:** Silver.
     - id: horn_of_valhalla_brass
@@ -2414,8 +2604,8 @@
       value: 4000
       description: |-
         If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-        • 1d100 · Horn Type · Spirits · Requirement
-        • 41–75 · Brass · 3 · Proficiency with all Simple weapons
+        | 1d100 | Horn Type | Spirits | Requirement
+        | 41–75 | Brass | 3 | Proficiency with all Simple weapons
 
         **This version:** Brass.
     - id: horn_of_valhalla_bronze
@@ -2425,8 +2615,8 @@
       value: 40000
       description: |-
         If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-        • 1d100 · Horn Type · Spirits · Requirement
-        • 76–90 · Bronze · 4 · Training with all Medium armor
+        | 1d100 | Horn Type | Spirits | Requirement
+        | 76–90 | Bronze | 4 | Training with all Medium armor
 
         **This version:** Bronze.
     - id: horn_of_valhalla_iron
@@ -2436,8 +2626,8 @@
       value: 200000
       description: |-
         If you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.
-        • 1d100 · Horn Type · Spirits · Requirement
-        • 91–00 · Iron · 5 · Proficiency with all Martial weapons
+        | 1d100 | Horn Type | Spirits | Requirement
+        | 91–00 | Iron | 5 | Proficiency with all Martial weapons
 
         **This version:** Iron.
 - name: Horseshoes of a Zephyr
@@ -2674,37 +2864,37 @@
     You can take a [a]Magic[/a] action to remove the flask's stopper and release the creature in the flask. The creature then obeys your commands for 1 hour, understanding those commands even if it doesn't know the language in which the commands are given. If you issue no commands or give the creature a command that is likely to result in its death or imprisonment, it defends itself but otherwise takes no actions. At the end of the duration, the creature acts in accordance with its normal disposition and alignment.
 
     An Identify spell reveals if the flask contains a creature, but the only way to determine the type of creature is to open the flask. A newly discovered Iron Flask might already contain a creature chosen by the DM or determined randomly by rolling on the following table (see the Monster Manual for the creature's stat block).
-    • 1d100 · Contents
-    • 01–50 · No creature
-    • 51 · Arcanaloth
-    • 52–54 · Bone Devil
-    • 55–56 · Cambion
-    • 57–58 · Dao
-    • 59 · Deva
-    • 60–61 · Djinni
-    • 62–63 · Efreeti
-    • 64–65 · Erinyes
-    • 66–67 · Fomorian
-    • 68 · Githyanki Knight
-    • 69 · Githzerai Zerth
-    • 70–71 · Glabrezu
-    • 72–74 · Hezrou
-    • 75 · Incubus
-    • 76–77 · [c]Invisible[/c] Stalker
-    • 78–79 · Marid
-    • 80 · Marilith
-    • 81–82 · Mezzoloth
-    • 83–84 · Nalfeshnee
-    • 85–86 · Night Hag
-    • 87–88 · Nycaloth
-    • 89 · Planetar
-    • 90–91 · Red Slaad
-    • 92–93 · Salamander
-    • 94 · Solar
-    • 95 · Succubus
-    • 96 · Ultroloth
-    • 97–99 · Vrock
-    • 00 · Xorn
+    | 1d100 | Contents
+    | 01–50 | No creature
+    | 51 | Arcanaloth
+    | 52–54 | Bone Devil
+    | 55–56 | Cambion
+    | 57–58 | Dao
+    | 59 | Deva
+    | 60–61 | Djinni
+    | 62–63 | Efreeti
+    | 64–65 | Erinyes
+    | 66–67 | Fomorian
+    | 68 | Githyanki Knight
+    | 69 | Githzerai Zerth
+    | 70–71 | Glabrezu
+    | 72–74 | Hezrou
+    | 75 | Incubus
+    | 76–77 | [c]Invisible[/c] Stalker
+    | 78–79 | Marid
+    | 80 | Marilith
+    | 81–82 | Mezzoloth
+    | 83–84 | Nalfeshnee
+    | 85–86 | Night Hag
+    | 87–88 | Nycaloth
+    | 89 | Planetar
+    | 90–91 | Red Slaad
+    | 92–93 | Salamander
+    | 94 | Solar
+    | 95 | Succubus
+    | 96 | Ultroloth
+    | 97–99 | Vrock
+    | 00 | Xorn
 - name: Javelin of Lightning
   id: javelin_of_lightning
   type: magic weapon
@@ -2857,11 +3047,23 @@
     To create a golem, you must spend the time shown on the table, working without interruption with the manual at hand and resting no more than 8 hours per day. You must also pay the specified cost to purchase supplies.
 
     Once you finish creating the golem, the book is consumed in eldritch flames. The golem becomes animate when the ashes of the manual are sprinkled on it. See the Monster Manual for the golem's stat block. The golem is under your control, and it understands and obeys your commands.
-    • 1d20 · Golem · Time · Cost
-    • 1–5 · Clay Golem · 30 days · 65,000 GP
-    • 6–17 · Flesh Golem · 60 days · 50,000 GP
-    • 18 · Iron Golem · 120 days · 100,000 GP
-    • 19–20 · Stone Golem · 90 days · 80,000 GP
+  variants:
+    - id: manual_of_golems_clay_golem
+      label: Clay Golem
+      name: Manual of Golems (Clay Golem)
+      description: "**Golem:** Clay Golem · **Time:** 30 days · **Cost:** 65,000 GP."
+    - id: manual_of_golems_flesh_golem
+      label: Flesh Golem
+      name: Manual of Golems (Flesh Golem)
+      description: "**Golem:** Flesh Golem · **Time:** 60 days · **Cost:** 50,000 GP."
+    - id: manual_of_golems_iron_golem
+      label: Iron Golem
+      name: Manual of Golems (Iron Golem)
+      description: "**Golem:** Iron Golem · **Time:** 120 days · **Cost:** 100,000 GP."
+    - id: manual_of_golems_stone_golem
+      label: Stone Golem
+      name: Manual of Golems (Stone Golem)
+      description: "**Golem:** Stone Golem · **Time:** 90 days · **Cost:** 80,000 GP."
 - name: Manual of Quickness of Action
   id: manual_of_quickness_of_action
   type: wondrous
@@ -2947,10 +3149,13 @@
     The weapon communicates by transmitting emotions, sending a tingling sensation through the wielder's hand when it wants to communicate something it has sensed. It can communicate through visions or dreams when the wielder is either in a trance or asleep.
 
     **Personality.** A Moonblade has a personality similar to that of its creator. Once a Moonblade has decided on an owner, it believes that only that person should wield it, even if the bearer's alignment differs from that of the weapon's or the bearer's goals later clash with the weapon's goals.
-    • 1d100 · Property
-    • 61–75 · gains this property after the first, the extra damage increases by 1d6, to a maximum of 3d6. Reroll if the Moonblade
-    • 81–85 · The Moonblade scores a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20.
-    • 96–99 · The Moonblade has the properties of a Ring of Spell Storing.
+    | 1d100 | Property
+    | 01–60 | Increase the weapon's bonus to attack rolls and damage rolls by 1, to a maximum of +3. Reroll if the Moonblade already has a +3 bonus.
+    | 61–75 | When you hit with an attack roll using the Moonblade, you deal an extra 1d6 Force damage. Each time the weapon gains this property after the first, the extra damage increases by 1d6, to a maximum of 3d6. Reroll if the Moonblade already deals an extra 3d6 Force damage on a hit.
+    | 76–80 | The Moonblade gains the Thrown property with a normal range of 20 feet and a long range of 60 feet. Each time you throw the weapon, it flies back to your hand after the attack.
+    | 81–85 | The Moonblade scores a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20.
+    | 86–95 | You can take a [r]Bonus Action[/r] to cause the Moonblade to flash brightly. Each other creature that is within 30 feet of you and not behind Total Cover must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success. You can't use this property again until you finish a Short or [r]Long Rest[/r].
+    | 96–99 | The Moonblade has the properties of a Ring of Spell Storing.
 - name: Moon-Touched Sword
   id: moon_touched_sword
   type: magic weapon
@@ -3018,13 +3223,13 @@
     This necklace has 1d4 + 2 magic beads made from aquamarine, black pearl, or topaz. It also has many nonmagical beads made from stones such as amber, bloodstone, citrine, coral, jade, pearl, or quartz. If a magic bead is removed from the necklace, that bead loses its magic.
 
     Six types of magic beads exist. The DM decides the type of each bead on the necklace or determines it randomly by rolling on the table below. A necklace can have more than one bead of the same type. To use one, you must be wearing the necklace. Each bead contains a spell that you can cast from it as a [r]Bonus Action[/r] (using your spell save DC if a save is necessary). Once a magic bead's spell is cast, that bead can't be used again until the next dawn.
-    • 1d20 · Bead · Spell
-    • 1–6 · Bead of Blessing · Bless
-    • 7–12 · Bead of Curing · Cure Wounds (level 2 version)
-    • 13–16 · Bead of Favor · Greater Restoration
-    • 17–18 · Bead of Smiting · Shining Smite
-    • 19 · Bead of Summons · Guardian of Faith
-    • 20 · Bead of Wind Walking · Wind Walk
+    | 1d20 | Bead | Spell
+    | 1–6 | Bead of Blessing | Bless
+    | 7–12 | Bead of Curing | Cure Wounds (level 2 version)
+    | 13–16 | Bead of Favor | Greater Restoration
+    | 17–18 | Bead of Smiting | Shining Smite
+    | 19 | Bead of Summons | Guardian of Faith
+    | 20 | Bead of Wind Walking | Wind Walk
 - name: Nine Lives Stealer
   id: nine_lives_stealer
   type: magic weapon
@@ -3058,7 +3263,7 @@
 
     No object created by a pot of pigment can have a value greater than 25 GP, and the total value of all objects created by a pot of pigment can't exceed 500 GP. If you paint objects of greater value (such as a large pile of gold), they look authentic, but close inspection reveals they're made from paste, cookies, or some other worthless material.
 
-    If you paint a form of energy such as fire or lightning, the energy dissipates as soon as you complete the painting, doing no harm.           Necklace of Fireballs, Nature's Mantle, Magic Items (O)
+    If you paint a form of energy such as fire or lightning, the energy dissipates as soon as you complete the painting, doing no harm.
 - name: Oathbow
   id: oathbow
   type: magic weapon
@@ -3150,14 +3355,17 @@
     While you are [c]Charmed[/c] by the orb, you can't voluntarily end your [r]Attunement[/r] to it, and the orb casts Suggestion on you at will (save DC 18), urging you to work toward the evil ends it desires. The dragon essence within the orb might want many things: the annihilation of a particular society or organization, freedom from the orb, to spread suffering in the world, to advance the worship of Tiamat, or something else the DM decides.
 
     **Random Properties.** An Orb of Dragonkind has the following random properties (see "Artifacts" in this chapter):
+    • 2 minor beneficial properties
+    • 1 minor detrimental property
+    • 1 major detrimental property
 
     **Spells.** The orb has 7 charges and regains 1d4 + 3 expended charges daily at dawn. If you control the orb, you can cast one of the spells on the following table from it. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Cure Wounds (level 9 version) · 4
-    • Daylight · 1
-    • Death Ward · 2
-    • Detect Magic · 0
-    • Scrying (save DC 18) · 3
+    | Spell | Charge Cost
+    | Cure Wounds (level 9 version) | 4
+    | Daylight | 1
+    | Death Ward | 2
+    | Detect Magic | 0
+    | Scrying (save DC 18) | 3
 
     **Call Dragons.** While you control the orb, you can take a [a]Magic[/a] action to cause the orb to issue a telepathic call that extends in all directions for 40 miles. Chromatic dragons in range feel compelled to come to the orb as soon as possible by the most direct route. Dragon deities such as Tiamat are unaffected by this call. Chromatic dragons drawn to the orb might be Hostile toward you for compelling them against their will. Once you have used this property, it can't be used again for 1 hour.
 
@@ -3373,7 +3581,7 @@
   description: |-
     When you drink this potion, you gain the effect of the Comprehend Languages spell for 1 hour.
 
-    This potion's liquid is a clear concoction with bits of salt and soot swirling in it.        Fire Breath, Plate Armor of
+    This potion's liquid is a clear concoction with bits of salt and soot swirling in it.
 - name: Potion of Diminution
   id: potion_of_diminution
   type: potion
@@ -3644,19 +3852,48 @@
     - consumable
   page: 516
   value: 200
-  description: |-
-    When you drink this potion, you have [r]Resistance[/r] to one type of damage for 1 hour. The DM chooses the type or determines it randomly by rolling on the following table.
-    • 1d10 · Damage Type
-    • 1 · Acid
-    • 2 · Cold
-    • 3 · Fire
-    • 4 · Force
-    • 5 · Lightning
-    • 6 · Necrotic
-    • 7 · Poison
-    • 8 · Psychic
-    • 9 · Radiant
-    • 10 · Thunder
+  description: When you drink this potion, you have [r]Resistance[/r] to one type of damage for 1 hour. The DM chooses the type or determines it randomly by rolling on the following table.
+  variants:
+    - id: potion_of_resistance_acid
+      label: Acid
+      name: Potion of Resistance (Acid)
+      description: "**Damage Type:** Acid."
+    - id: potion_of_resistance_cold
+      label: Cold
+      name: Potion of Resistance (Cold)
+      description: "**Damage Type:** Cold."
+    - id: potion_of_resistance_fire
+      label: Fire
+      name: Potion of Resistance (Fire)
+      description: "**Damage Type:** Fire."
+    - id: potion_of_resistance_force
+      label: Force
+      name: Potion of Resistance (Force)
+      description: "**Damage Type:** Force."
+    - id: potion_of_resistance_lightning
+      label: Lightning
+      name: Potion of Resistance (Lightning)
+      description: "**Damage Type:** Lightning."
+    - id: potion_of_resistance_necrotic
+      label: Necrotic
+      name: Potion of Resistance (Necrotic)
+      description: "**Damage Type:** Necrotic."
+    - id: potion_of_resistance_poison
+      label: Poison
+      name: Potion of Resistance (Poison)
+      description: "**Damage Type:** Poison."
+    - id: potion_of_resistance_psychic
+      label: Psychic
+      name: Potion of Resistance (Psychic)
+      description: "**Damage Type:** Psychic."
+    - id: potion_of_resistance_radiant
+      label: Radiant
+      name: Potion of Resistance (Radiant)
+      description: "**Damage Type:** Radiant."
+    - id: potion_of_resistance_thunder
+      label: Thunder
+      name: Potion of Resistance (Thunder)
+      description: "**Damage Type:** Thunder."
 - name: Potion of Speed
   id: potion_of_speed
   type: potion
@@ -3807,7 +4044,11 @@
     - magic
   page: 521
   value: 4000
-  description: "This ring has 3 charges, and it regains 1d3 expended charges daily at dawn. While wearing the ring, you can expend 1 charge to cast one of the following spells (save DC 13) from it:"
+  description: |-
+    This ring has 3 charges, and it regains 1d3 expended charges daily at dawn. While wearing the ring, you can expend 1 charge to cast one of the following spells (save DC 13) from it:
+    • Animal Friendship
+    • Fear (affects Beasts only)
+    • Speak with Animals
 - name: Ring of Djinni Summoning
   id: ring_of_djinni_summoning
   type: ring
@@ -3852,10 +4093,10 @@
     **Water.** You know Aquan, you gain a Swim Speed of 60 feet, and you can breathe underwater.
 
     **Spellcasting.** The ring has 5 charges and regains 1d4 + 1 expended charges daily at dawn. While wearing the ring, you can cast a spell from it. Choose the spell from the list of available spells based on the Elemental Plane the ring is linked to, as shown in the following table. The table indicates how many charges you must expend to cast the spell, which has a save DC of 18.
-    • Plane · Spells (Charges)
-    • Air · Chain Lightning (3 charges), Feather Fall (0 charges), Gust of Wind (2 charges), Wind Wall (1 charge)
-    • Earth · Earthquake (5 charges), Stone Shape (2 charges), Stoneskin (3 charges), Wall of Stone (3 charges)
-    • Fire · Burning Hands (1 charge), Fireball (2 charges), Fire Storm (4 charges), Wall of Fire (3 charges)
+    | Plane | Spells (Charges)
+    | Air | Chain Lightning (3 charges), Feather Fall (0 charges), Gust of Wind (2 charges), Wind Wall (1 charge)
+    | Earth | Earthquake (5 charges), Stone Shape (2 charges), Stoneskin (3 charges), Wall of Stone (3 charges)
+    | Fire | Burning Hands (1 charge), Fireball (2 charges), Fire Storm (4 charges), Wall of Fire (3 charges)
 - name: Ring of Evasion
   id: ring_of_evasion
   type: ring
@@ -3958,19 +4199,48 @@
     - magic
   page: 524
   value: 4000
-  description: |-
-    You have [r]Resistance[/r] to one damage type while wearing this ring. The gemstone in the ring indicates the type, which the DM chooses or determines randomly by rolling on the following table.
-    • 1d10 · Damage Type · Gemstone
-    • 1 · Acid · Pearl
-    • 2 · Cold · Tourmaline
-    • 3 · Fire · Garnet
-    • 4 · Force · Sapphire
-    • 5 · Lightning · Citrine
-    • 6 · Necrotic · Jet
-    • 7 · Poison · Amethyst
-    • 8 · Psychic · Jade
-    • 9 · Radiant · Topaz
-    • 10 · Thunder · Spinel
+  description: You have [r]Resistance[/r] to one damage type while wearing this ring. The gemstone in the ring indicates the type, which the DM chooses or determines randomly by rolling on the following table.
+  variants:
+    - id: ring_of_resistance_acid
+      label: Acid
+      name: Ring of Resistance (Acid)
+      description: "**Damage Type:** Acid · **Gemstone:** Pearl."
+    - id: ring_of_resistance_cold
+      label: Cold
+      name: Ring of Resistance (Cold)
+      description: "**Damage Type:** Cold · **Gemstone:** Tourmaline."
+    - id: ring_of_resistance_fire
+      label: Fire
+      name: Ring of Resistance (Fire)
+      description: "**Damage Type:** Fire · **Gemstone:** Garnet."
+    - id: ring_of_resistance_force
+      label: Force
+      name: Ring of Resistance (Force)
+      description: "**Damage Type:** Force · **Gemstone:** Sapphire."
+    - id: ring_of_resistance_lightning
+      label: Lightning
+      name: Ring of Resistance (Lightning)
+      description: "**Damage Type:** Lightning · **Gemstone:** Citrine."
+    - id: ring_of_resistance_necrotic
+      label: Necrotic
+      name: Ring of Resistance (Necrotic)
+      description: "**Damage Type:** Necrotic · **Gemstone:** Jet."
+    - id: ring_of_resistance_poison
+      label: Poison
+      name: Ring of Resistance (Poison)
+      description: "**Damage Type:** Poison · **Gemstone:** Amethyst."
+    - id: ring_of_resistance_psychic
+      label: Psychic
+      name: Ring of Resistance (Psychic)
+      description: "**Damage Type:** Psychic · **Gemstone:** Jade."
+    - id: ring_of_resistance_radiant
+      label: Radiant
+      name: Ring of Resistance (Radiant)
+      description: "**Damage Type:** Radiant · **Gemstone:** Topaz."
+    - id: ring_of_resistance_thunder
+      label: Thunder
+      name: Ring of Resistance (Thunder)
+      description: "**Damage Type:** Thunder · **Gemstone:** Spinel."
 - name: Ring of Shooting Stars
   id: ring_of_shooting_stars
   type: ring
@@ -3990,11 +4260,11 @@
     **Lightning Spheres.** You can expend 2 charges as a [a]Magic[/a] action to create up to four 3-foot-diameter spheres of lightning. Each sphere appears in an unoccupied space you can see within 120 feet of yourself. The spheres last as long as you maintain [r]Concentration[/r], up to 1 minute. Each sphere sheds Dim Light in a 30-foot radius.
 
     As a [r]Bonus Action[/r], you can move each sphere up to 30 feet, but no farther than 120 feet away from yourself. The first time the sphere comes within 5 feet of a creature other than you that isn't behind Total Cover, the sphere discharges lightning at that creature and disappears. That creature makes a DC 15 Dexterity saving throw. On a failed save, the creature takes Lightning damage based on the number of spheres you created, as shown in the following table. On a successful save, the creature takes half as much damage.
-    • Number of Spheres · Lightning Damage
-    • 1 · 4d12
-    • 2 · 5d4
-    • 3 · 2d6
-    • 4 · 2d4
+    | Number of Spheres | Lightning Damage
+    | 1 | 4d12
+    | 2 | 5d4
+    | 3 | 2d6
+    | 4 | 2d4
 
     **Shooting Stars.** You can expend 1 to 3 charges as a [a]Magic[/a] action. For every charge you expend, you launch a glowing mote of light from the ring at a point you can see within 60 feet of yourself. Each creature in a 15-foot Cube originating from that point is showered in sparks and makes a DC 15 Dexterity saving throw, taking 5d4 Radiant damage on a failed save or half as much damage on a successful one.
 - name: Ring of Spell Storing
@@ -4187,21 +4457,28 @@
     This robe has cloth patches of various shapes and colors covering it. While wearing the robe, you can take a [a]Magic[/a] action to detach one of the patches, causing it to become the object or creature it represents. Once the last patch is removed, the robe becomes an ordinary garment.
 
     The robe has two of each of the following patches:
+    • Bullseye Lantern (filled and lit)
+    • Dagger
+    • Mirror
+    • Pole
+    • Rope (coiled)
+    • Sack
 
     In addition, the robe has 4d4 other patches. The DM chooses the patches or determines them randomly by rolling on the following table.
-    • 1d100 · Patch
-    • 01–08 · Bag of 100 GP
-    • 09–15 · Silver coffer (1 foot long, 6 inches wide and deep) worth 500 GP
-    • 23–30 · 10 gems worth 100 GP each
-    • 31–44 · Wooden ladder (24 feet long)
-    • 45–51 · Riding Horse with a Riding Saddle
-    • 52–59 · Open pit (a 10-foot Cube), which you can place on the ground within 10 feet of yourself
-    • 60–68 · 4 Potions of Healing
-    • 69–75 · Rowboat (12 feet long)
-    • 76–83 · Spell Scroll containing one spell of level 1, 2, or 3 (your choice)
-    • 84–90 · 2 Mastiffs
-    • 91–96 · Window (2 feet by 4 feet, up to 2 feet deep), which you can place on a vertical surface you can reach
-    • 97–00 · Portable Ram
+    | 1d100 | Patch
+    | 01–08 | Bag of 100 GP
+    | 09–15 | Silver coffer (1 foot long, 6 inches wide and deep) worth 500 GP
+    | 16–22 | Iron door (up to 10 feet wide and 10 feet high, barred on one side of your choice), which you can place in an opening you can reach; it conforms to fit the opening, attaching and hinging itself
+    | 23–30 | 10 gems worth 100 GP each
+    | 31–44 | Wooden ladder (24 feet long)
+    | 45–51 | Riding Horse with a Riding Saddle
+    | 52–59 | Open pit (a 10-foot Cube), which you can place on the ground within 10 feet of yourself
+    | 60–68 | 4 Potions of Healing
+    | 69–75 | Rowboat (12 feet long)
+    | 76–83 | Spell Scroll containing one spell of level 1, 2, or 3 (your choice)
+    | 84–90 | 2 Mastiffs
+    | 91–96 | Window (2 feet by 4 feet, up to 2 feet deep), which you can place on a vertical surface you can reach
+    | 97–00 | Portable Ram
 - name: Rod of Absorption
   id: rod_of_absorption
   type: rod
@@ -4232,6 +4509,10 @@
     **Alertness.** While holding the rod, you have [r]Advantage[/r] on Wisdom (Perception) checks and on Initiative rolls.
 
     **Spells.** While holding the rod, you can cast the following spells from it:
+    • Detect Evil and Good
+    • Detect Magic
+    • Detect Poison and Disease
+    • See Invisibility
 
     **Protective Aura.** As a [a]Magic[/a] action, you can plant the haft end of the rod in the ground, whereupon the rod's head sheds Bright Light in a 60-foot radius and Dim Light for an additional 60 feet. While in that Bright Light, you and your allies gain a +1 bonus to Armor Class and saving throws and can sense the location of any [c]Invisible[/c] creature that is also in the Bright Light. The rod's head stops glowing and the effect ends after 10 minutes or when a creature takes a [a]Magic[/a] action to pull the rod from the ground. Once used, this property can't be used again until the next dawn.
 - name: Rod of Lordly Might
@@ -4432,25 +4713,67 @@
   value: 4000
   description: |-
     Each Scroll of Protection works against creatures of a specific creature type chosen by the DM or determined by rolling on the following table.
-    • 1d100 · Creature Type
-    • 01–10 · Aberrations
-    • 11–15 · Beasts
-    • 16–20 · Celestials
-    • 21–25 · Constructs
-    • 26–35 · Dragons
-    • 36–45 · Elementals
-    • 46–50 · Humanoids
-    • 51–60 · Fey
-    • 61–70 · Fiends
-    • 71–75 · Giants
-    • 76–80 · Monstrosities
-    • 81–85 · Oozes
-    • 86–90 · Plants
-    • 91–00 · Undead
 
     Using a [a]Magic[/a] action to read the scroll creates a 5-foot Emanation originating from you. For 5 minutes, creatures of the specified type can't enter or affect anything in the area. However, if you move in such a way that a creature of the specified type would be inside the area, the effect ends.
 
     As a [a]Magic[/a] action, a creature within 5 feet of the Emanation can attempt to overcome it, which forces the creature to make a DC 15 Charisma saving throw. On a successful save, the creature ceases to be affected by the Emanation.
+  variants:
+    - id: scroll_of_protection_aberrations
+      label: Aberrations
+      name: Scroll of Protection (Aberrations)
+      description: "**Creature Type:** Aberrations."
+    - id: scroll_of_protection_beasts
+      label: Beasts
+      name: Scroll of Protection (Beasts)
+      description: "**Creature Type:** Beasts."
+    - id: scroll_of_protection_celestials
+      label: Celestials
+      name: Scroll of Protection (Celestials)
+      description: "**Creature Type:** Celestials."
+    - id: scroll_of_protection_constructs
+      label: Constructs
+      name: Scroll of Protection (Constructs)
+      description: "**Creature Type:** Constructs."
+    - id: scroll_of_protection_dragons
+      label: Dragons
+      name: Scroll of Protection (Dragons)
+      description: "**Creature Type:** Dragons."
+    - id: scroll_of_protection_elementals
+      label: Elementals
+      name: Scroll of Protection (Elementals)
+      description: "**Creature Type:** Elementals."
+    - id: scroll_of_protection_humanoids
+      label: Humanoids
+      name: Scroll of Protection (Humanoids)
+      description: "**Creature Type:** Humanoids."
+    - id: scroll_of_protection_fey
+      label: Fey
+      name: Scroll of Protection (Fey)
+      description: "**Creature Type:** Fey."
+    - id: scroll_of_protection_fiends
+      label: Fiends
+      name: Scroll of Protection (Fiends)
+      description: "**Creature Type:** Fiends."
+    - id: scroll_of_protection_giants
+      label: Giants
+      name: Scroll of Protection (Giants)
+      description: "**Creature Type:** Giants."
+    - id: scroll_of_protection_monstrosities
+      label: Monstrosities
+      name: Scroll of Protection (Monstrosities)
+      description: "**Creature Type:** Monstrosities."
+    - id: scroll_of_protection_oozes
+      label: Oozes
+      name: Scroll of Protection (Oozes)
+      description: "**Creature Type:** Oozes."
+    - id: scroll_of_protection_plants
+      label: Plants
+      name: Scroll of Protection (Plants)
+      description: "**Creature Type:** Plants."
+    - id: scroll_of_protection_undead
+      label: Undead
+      name: Scroll of Protection (Undead)
+      description: "**Creature Type:** Undead."
 - name: Scroll of Titan Summoning
   id: scroll_of_titan_summoning
   type: scroll
@@ -4464,14 +4787,35 @@
     When you take a [a]Magic[/a] action to read this scroll, a particular titan named in the scroll appears in an unoccupied space on the ground or in water that you can see within 1 mile of yourself. The DM picks a suitable titan or determines it randomly by rolling on the table below (see the Monster Manual for the creature's stat block).
 
     The titan is Hostile toward all other creatures and disappears when it drops to 0 Hit Points. If the titan is summoned into a space that isn't large enough to contain it, the summoning fails, and the scroll is wasted.
-    • 1d100 · Titan
-    • 01–15 · Animal Lord
-    • 16–30 · Blob of Annihilation
-    • 31–45 · Colossus
-    • 46–60 · Elemental Cataclysm
-    • 61–75 · Empyrean
-    • 76–90 · Kraken (a kraken requires a body of water large enough to contain it, or the summoning fails and the scroll is wasted)
-    • 91–00 · Tarrasque
+  variants:
+    - id: scroll_of_titan_summoning_animal_lord
+      label: Animal Lord
+      name: Scroll of Titan Summoning (Animal Lord)
+      description: "**Titan:** Animal Lord."
+    - id: scroll_of_titan_summoning_blob_of_annihilation
+      label: Blob of Annihilation
+      name: Scroll of Titan Summoning (Blob of Annihilation)
+      description: "**Titan:** Blob of Annihilation."
+    - id: scroll_of_titan_summoning_colossus
+      label: Colossus
+      name: Scroll of Titan Summoning (Colossus)
+      description: "**Titan:** Colossus."
+    - id: scroll_of_titan_summoning_elemental_cataclysm
+      label: Elemental Cataclysm
+      name: Scroll of Titan Summoning (Elemental Cataclysm)
+      description: "**Titan:** Elemental Cataclysm."
+    - id: scroll_of_titan_summoning_empyrean
+      label: Empyrean
+      name: Scroll of Titan Summoning (Empyrean)
+      description: "**Titan:** Empyrean."
+    - id: scroll_of_titan_summoning_kraken
+      label: Kraken
+      name: Scroll of Titan Summoning (Kraken)
+      description: "**Titan:** Kraken (a kraken requires a body of water large enough to contain it, or the summoning fails and the scroll is wasted)."
+    - id: scroll_of_titan_summoning_tarrasque
+      label: Tarrasque
+      name: Scroll of Titan Summoning (Tarrasque)
+      description: "**Titan:** Tarrasque."
 - name: Sending Stones
   id: sending_stones
   type: wondrous
@@ -4781,9 +5125,10 @@
     While in control of the sphere, you can take a [r]Bonus Action[/r] to cause it to move in one direction of your choice, up to a number of feet equal to 5 times your Intelligence modifier (minimum 5 feet). Any creature whose space the sphere enters must succeed on a DC 19 Dexterity saving throw or be touched by it, taking 8d10 Force damage. A creature reduced to 0 Hit Points by this damage is obliterated, leaving its possessions behind but no other physical remains.
 
     **Sphere Interactions.** If the sphere comes into contact with a planar portal (such as that created by the Gate spell) or an extradimensional space (such as that within a Portable Hole), the DM determines randomly what happens using the following table.
-    • 1d100 · Result
-    • 01–50 · The sphere is destroyed.
-    • 51–85 · The sphere moves through the portal or into the extradimensional space.
+    | 1d100 | Result
+    | 01–50 | The sphere is destroyed.
+    | 51–85 | The sphere moves through the portal or into the extradimensional space.
+    | 86–00 | A spatial rift sends the sphere and each creature and object within 180 feet of the sphere to a random plane of existence.
 - name: Spirit Board
   id: spirit_board
   type: wondrous
@@ -4796,9 +5141,9 @@
     This ornate wooden board has the letters of the Common alphabet printed on one side, alongside the words "Yes" and "No" and symbols representing "Weal" and "Woe." The board comes with a heart-shaped, wooden planchette. This planchette must be resting on the lettered side of the board for the board's magic to function.
 
     This board has 3 charges and regains 1 expended charge daily at dawn. While touching the planchette, you can take 1 minute to cast one of the spells on the table below. The table indicates how many charges you must expend to cast the spell. As you cast the spell, you call on the spirits of the dead to guide the planchette across the board's surface, answering your questions by pointing to the letters or words on the board.
-    • Spell · Charge Cost
-    • Augury · 1
-    • Commune · 3
+    | Spell | Charge Cost
+    | Augury | 1
+    | Commune | 3
 - name: Staff of Adornment
   id: staff_of_adornment
   type: staff
@@ -4852,10 +5197,10 @@
     You have [r]Resistance[/r] to Fire damage while you hold this staff.
 
     **Spells.** The staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Burning Hands · 1
-    • Wall of Fire · 4
-    • Fireball · 3
+    | Spell | Charge Cost
+    | Burning Hands | 1
+    | Wall of Fire | 4
+    | Fireball | 3
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff crumbles into cinders and is destroyed.
 - name: Staff of Flowers
@@ -4883,11 +5228,11 @@
     You have [r]Resistance[/r] to Cold damage while you hold this staff.
 
     **Spells.** The staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Cone of Cold · 5
-    • Fog Cloud · 1
-    • Ice Storm · 4
-    • Wall of Ice · 4
+    | Spell | Charge Cost
+    | Cone of Cold | 5
+    | Fog Cloud | 1
+    | Ice Storm | 4
+    | Wall of Ice | 4
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff turns to water and is destroyed.
 - name: Staff of Healing
@@ -4901,7 +5246,6 @@
   value: 4000
   description: |-
     This staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spellcasting ability modifier. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff vanishes in a flash of light, lost forever.
 - name: Staff of Power
@@ -4917,23 +5261,22 @@
     This staff has 20 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it. While holding it, you gain a +2 bonus to Armor Class, saving throws, and spell attack rolls.
 
     **Spells.** While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Cone of Cold · 5
-    • Fireball (level 5 version) · 5
-    • Globe of Invulnerability · 6
-    • Hold Monster · 5
-    • Levitate · 2
-    • Lightning Bolt (level 5 version) · 5
-    • Magic Missile · 1
-    • Ray of Enfeeblement · 1
-    • Wall of Force · 5
+    | Spell | Charge Cost
+    | Cone of Cold | 5
+    | Fireball (level 5 version) | 5
+    | Globe of Invulnerability | 6
+    | Hold Monster | 5
+    | Levitate | 2
+    | Lightning Bolt (level 5 version) | 5
+    | Magic Missile | 1
+    | Ray of Enfeeblement | 1
+    | Wall of Force | 5
 
     **Regaining Charges.** The staff regains 2d8 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff retains its +2 bonus to attack rolls and damage rolls but loses all other properties. On a 20, the staff regains 1d8 + 2 charges.
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 4 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
-    • of Flowers, Staff of Power · indicates how many charges you must expend to cast the spell.
-    • Giant Insect · 4
-    • Insect Plague · 5
+    | Giant Insect | 4
+    | Insect Plague | 5
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, a swarm of insects consumes and destroys the staff, then disperses.
 - name: Staff of the Adder
@@ -4968,26 +5311,26 @@
     **Spell Absorption.** While holding the staff, you have [r]Advantage[/r] on saving throws against spells. In addition, you can take a [r]Reaction[/r] when another creature casts a spell that targets only you. If you do, the staff absorbs the magic of the spell, canceling its effect and gaining a number of charges equal to the absorbed spell's level. However, if doing so brings the staff's total number of charges above 50, the staff explodes as if you activated its Retributive Strike (see below).
 
     **Spells.** While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Arcane Lock · 0
-    • Conjure Elemental · 7
-    • Detect Magic · 0
-    • Dispel Magic · 3
-    • Enlarge/Reduce · 0
-    • Fireball (level 7 version) · 7
-    • Flaming Sphere · 2
-    • Ice Storm · 4
-    • Invisibility · 2
-    • Knock · 2
-    • Light · 0
-    • Lightning Bolt (level 7 version) · 7
-    • Mage Hand · 0
-    • Passwall · 5
-    • Plane Shift · 7
-    • Protection from Evil and Good · 0
-    • Telekinesis · 5
-    • Wall of Fire · 4
-    • Web · 2
+    | Spell | Charge Cost
+    | Arcane Lock | 0
+    | Conjure Elemental | 7
+    | Detect Magic | 0
+    | Dispel Magic | 3
+    | Enlarge/Reduce | 0
+    | Fireball (level 7 version) | 7
+    | Flaming Sphere | 2
+    | Ice Storm | 4
+    | Invisibility | 2
+    | Knock | 2
+    | Light | 0
+    | Lightning Bolt (level 7 version) | 7
+    | Mage Hand | 0
+    | Passwall | 5
+    | Plane Shift | 7
+    | Protection from Evil and Good | 0
+    | Telekinesis | 5
+    | Wall of Fire | 4
+    | Web | 2
 
     **Regaining Charges.** The staff regains 4d6 + 2 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 20, the staff regains 1d12 + 1 charges.
 
@@ -5020,15 +5363,15 @@
     This staff has 6 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it. While holding it, you have a +2 bonus to spell attack rolls.
 
     **Spells.** While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Animal Friendship · 1
-    • Awaken · 5
-    • Barkskin · 2
-    • Locate Animals or Plants · 2
-    • Pass without Trace · 2
-    • Speak with Animals · 1
-    • Speak with Plants · 3
-    • Wall of Thorns · 6
+    | Spell | Charge Cost
+    | Animal Friendship | 1
+    | Awaken | 5
+    | Barkskin | 2
+    | Locate Animals or Plants | 2
+    | Pass without Trace | 2
+    | Speak with Animals | 1
+    | Speak with Plants | 3
+    | Wall of Thorns | 6
 
     **Tree Form.** You can take a [a]Magic[/a] action to plant one end of the staff in earth in an unoccupied space and expend 1 charge to transform the staff into a healthy tree. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius. The tree appears ordinary but radiates a faint aura of Transmutation magic that can be discerned with the Detect Magic spell. While touching the tree and using a [a]Magic[/a] action, you return the staff to its normal form. Any creature in the tree falls when the tree reverts to a staff.
 
@@ -5130,8 +5473,15 @@
     **Magic Weapon.** You gain a +3 bonus to attack rolls and damage rolls made with the sword, which scores a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20 and deals an extra 2d10 Slashing damage to Undead.
 
     **Random Properties.** The sword has the following random properties (see "Artifacts" in this chapter):
+    • 1 minor beneficial property
+    • 1 major beneficial property
+    • 1 minor detrimental property
+    • 1 major detrimental property
 
     **Spells.** While the sword is on your person, you can cast the following spells (save DC 18) from it:
+    • Call Lightning
+    • Divine Word
+    • Finger of Death
 
     Once you use the sword to cast a spell, you can't cast that spell again from it until the next dawn.
 
@@ -5425,9 +5775,9 @@
     This wand has 7 charges.
 
     **Spells.** While holding the wand, you can cast one of the spells (save DC 17) on the following table from it. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Hold Monster · 5
-    • Hold Person · 2
+    | Spell | Charge Cost
+    | Hold Monster | 5
+    | Hold Person | 2
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
 - name: Wand of Conducting
@@ -5468,9 +5818,9 @@
     This wand has 7 charges.
 
     **Spells.** While holding the wand, you can cast one of the spells (save DC 15) on the following table from it. The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Command ("flee" or "grovel" only) · 1
-    • Fear (60-foot Cone) · 3
+    | Spell | Charge Cost
+    | Command ("flee" or "grovel" only) | 1
+    | Fear (60-foot Cone) | 3
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
 - name: Wand of Fireballs
@@ -5538,19 +5888,23 @@
     **Magic Weapon.** You can wield the wand as a magic Mace that grants a +3 bonus to attack rolls and damage rolls made with it. The wand deals an extra 2d12 Necrotic damage on a hit.
 
     **Random Properties.** The Wand of Orcus has the following random properties (see "Artifacts" in this chapter):
+    • 2 minor beneficial properties
+    • 1 major beneficial property
+    • 2 minor detrimental properties
+    • 1 major detrimental property
 
     The detrimental properties of the Wand of Orcus are suppressed while the wand is attuned to Orcus.
 
     **Protection.** You gain a +3 bonus to Armor Class while holding the wand.
 
     **Spells.** The wand has 7 charges and regains 1d4 + 3 expended charges daily at dawn. While holding the wand, you can cast one of the spells on the following table from it (save DC 18). The table indicates how many charges you must expend to cast the spell.
-    • Spell · Charge Cost
-    • Animate Dead · 1
-    • Blight · 2
-    • Circle of Death · 3
-    • Finger of Death · 3
-    • Power Word Kill · 4
-    • Speak with Dead · 1
+    | Spell | Charge Cost
+    | Animate Dead | 1
+    | Blight | 2
+    | Circle of Death | 3
+    | Finger of Death | 3
+    | Power Word Kill | 4
+    | Speak with Dead | 1
 
     While attuned to the wand, Orcus or a follower blessed by him can cast each of the wand's spells using 2 fewer charges (minimum of 0).
 
@@ -5669,14 +6023,25 @@
     This wand has 7 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge while choosing a point within 120 feet of yourself. That location becomes the point of origin of a spell or other magical effect determined by rolling on the Wand of Wonder Effects table. Spells cast from the wand have a save DC of 15. If a spell's maximum range is normally less than 120 feet, it becomes 120 feet when cast from the wand. If an effect has multiple possible subjects, the DM determines randomly which among them are affected.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into dust and is destroyed.
-    • 1d100 · Effect
-    • 26–30 · You cast Gust of Wind. The Line created by the spell extends from you to the chosen point of origin.
-    • 31–35 · Nothing happens at the chosen point of origin. Instead, you take 1d6 Psychic damage.
-    • 46–50 · You cast Lightning Bolt. The Line created by the spell extends from you to the chosen point of origin.
-    • 65–68 · 120 feet of the chosen point of origin, and no larger than 10 feet in any dimension. If there are no such objects in range,
-    • 83–87 · Nothing happens at the chosen point of origin. Instead, you cast Invisibility on yourself.
-    • 88–92 · wand's tip in a Line 30 feet long and 5 feet wide toward the chosen point of origin. Each gem deals 1 Bludgeoning
-    • 98–00 · the save at the end of its next turn. On a successful save, the effect ends. On a failed save, the creature has the
+    | 1d100 | Effect
+    | 01–20 | You cast a spell originating from the chosen point. Roll 1d10 to determine the spell: on a 1–2, Darkness; on a 3–4, Faerie Fire; on a 5–6, Fireball; on a 7–8, Slow; on a 9–10, Stinking Cloud.
+    | 21–25 | Nothing happens at the chosen point of origin. Instead, you have the [c]Stunned[/c] condition until the start of your next turn, believing something awesome just happened.
+    | 26–30 | You cast Gust of Wind. The Line created by the spell extends from you to the chosen point of origin.
+    | 31–35 | Nothing happens at the chosen point of origin. Instead, you take 1d6 Psychic damage.
+    | 36–40 | Heavy rain falls for 1 minute in a 120-foot-high, 60-foot-radius Cylinder centered on the chosen point of origin. During that time, the area of effect is Lightly Obscured.
+    | 41–45 | A cloud of 600 oversized butterflies fills a 60-foot-high, 30-foot-radius Cylinder centered on the chosen point of origin. The butterflies remain for 10 minutes, during which time the area of effect is Heavily Obscured.
+    | 46–50 | You cast Lightning Bolt. The Line created by the spell extends from you to the chosen point of origin.
+    | 51–55 | The creature closest to the chosen point of origin is enlarged as if you had cast Enlarge/Reduce on it. If the target isn't you and can't be affected by that spell, you become the target instead.
+    | 56–60 | A magically formed creature appears in an unoccupied space as close to the chosen point of origin as possible. The creature isn't under your control, acts as it normally would, and disappears after 1 hour or when it drops to 0 Hit Points. Roll 1d4 to determine which creature appears. On a 1, a Rhinoceros appears; on a 2, an Elephant appears; and on a 3– 4, a Rat appears.
+    | 61–64 | Grass covers a 60-foot-radius circle of ground, with the center of that circle as close to the chosen point of origin as possible. Grass that's already there grows to ten times its normal size and remains overgrown for 1 minute.
+    | 65–68 | An object of the DM's choice disappears into the Ethereal Plane. The object must be neither worn nor carried, within 120 feet of the chosen point of origin, and no larger than 10 feet in any dimension. If there are no such objects in range, nothing happens.
+    | 69–72 | Nothing happens at the chosen point of origin. Instead, you shrink as if you had cast Enlarge/Reduce on yourself and remain in that state for 1 minute.
+    | 73–77 | Leaves grow from the creature nearest to the chosen point of origin. Unless they are picked off, the leaves turn brown and fall off after 24 hours.
+    | 78–82 | Nothing happens at the chosen point of origin. Instead, a burst of colorful, shimmering light extends from you in a 30- foot Emanation. Each creature in the area must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success.
+    | 83–87 | Nothing happens at the chosen point of origin. Instead, you cast Invisibility on yourself.
+    | 88–92 | Nothing happens at the chosen point of origin. Instead, a stream of 1d4 × 10 gems, each worth 1 GP, shoots from the wand's tip in a Line 30 feet long and 5 feet wide toward the chosen point of origin. Each gem deals 1 Bludgeoning damage, and the total damage of the gems is divided equally among all creatures in the Line.
+    | 93–97 | You cast Polymorph, targeting the creature closest to the chosen point of origin. Roll 1d4 to determine the target's new form. On a 1, the new form is a Black Bear; on a 2, the new form is a Giant Wasp; on a 3–4, the new form is a Frog.
+    | 98–00 | The creature closest to the chosen point of origin makes a DC 15 Constitution saving throw. On a failed save, the creature has the [c]Restrained[/c] condition and begins to turn to stone. While [c]Restrained[/c] in this way, the creature repeats the save at the end of its next turn. On a successful save, the effect ends. On a failed save, the creature has the [c]Petrified[/c] condition instead of the [c]Restrained[/c] condition. The petrification lasts until the creature is freed by the Greater Restoration spell or similar magic.
 - name: Wave
   id: wave
   type: magic weapon

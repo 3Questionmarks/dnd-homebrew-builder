@@ -6,7 +6,7 @@ import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
 import { costCp, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
-import { anchorOf, RichCtx, RichText, SourceSuffix } from './RichText'
+import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import { hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
@@ -700,7 +700,7 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
       </div>
       {stats.length > 0 && <div className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</div>}
       {item.contents?.length ? <p className="tip-body">Unpacks into: {item.contents.join(', ')}.</p> : null}
-      {item.description && <div className="tip-body pre"><RichText text={item.description} /></div>}
+      {item.description && <div className="tip-body pre"><RichDoc text={item.description} /></div>}
       <div className="item-details-foot">
         {tags.length > 0 && <span className="item-tags">{tags.map((t) => <small key={t} className="tag">{t}</small>)}</span>}
         <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
