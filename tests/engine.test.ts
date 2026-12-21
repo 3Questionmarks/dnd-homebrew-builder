@@ -388,3 +388,19 @@ describe('inventory', () => {
     expect(q('arrows')).toBe(20)
   })
 })
+
+import { resolveStartItem } from '../src/ui/EquipmentTab'
+describe('item references', () => {
+  it('every pack content and starting item resolves to a real item', async () => {
+    const { buildRegistry } = await import('../src/engine/loader')
+    const reg = buildRegistry([])
+    const refs: string[] = []
+    for (const it of Object.values(reg.items)) for (const c of it.contents ?? []) refs.push(c)
+    for (const e of [...Object.values(reg.classes), ...Object.values(reg.backgrounds)])
+      for (const o of e.startingEquipment ?? []) for (const i of o.items ?? []) refs.push(typeof i === 'string' ? i : i.item)
+    const missing = refs.filter((r) => !resolveStartItem(reg, r).item)
+    expect(missing).toEqual([])
+    expect(resolveStartItem(reg, '10 Candles').item?.id).toBe('candle')
+    expect(resolveStartItem(reg, '10 Torches').item?.id).toBe('torch')
+  })
+})

@@ -23,7 +23,10 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
   const items = Object.values(reg.items)
   const find = (n: string) => items.find((i) => norm(i.name) === norm(n) || i.id === n)
   const paren = name.match(/^(.*?)\s*\(([^)]*)\)$/)
-  const it = find(name) ?? (paren ? find(paren[1]) : undefined) ?? find(name.replace(/e?s$/, ''))
+  // plurals: "Candles" -> Candle, "Torches" -> Torch, "Daggers" -> Dagger, "Berries" -> Berry
+  const singulars = (n: string) => [n.replace(/s$/, ''), n.replace(/es$/, ''), n.replace(/ies$/, 'y')].filter((x) => x !== n)
+  const it = find(name) ?? (paren ? find(paren[1]) : undefined) ?? singulars(name).map(find).find(Boolean)
+    ?? (paren ? singulars(paren[1]).map(find).find(Boolean) : undefined)
     ?? items.find((i) => norm(i.name).startsWith(`${norm(name)} (`))
   return { item: it, name, qty, note: it && paren && norm(it.name) !== norm(name) ? paren[2] : undefined }
 }
