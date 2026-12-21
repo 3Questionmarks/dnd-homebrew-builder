@@ -152,14 +152,14 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
 }
 
 /** Quick-roll dice down the right edge: click a die to roll it, or its ▲ / ▼ for Advantage / Disadvantage. */
-export function QuickDice({ roller }: { roller: Roller }) {
+export function QuickDice({ roller, dice }: { roller: Roller; dice: string[] }) {
   const [open, setOpen] = useState(() => localStorage.getItem('dnd.quickDice') !== '0')
   const toggle = () => { localStorage.setItem('dnd.quickDice', open ? '0' : '1'); setOpen(!open) }
   const name = (d: string) => `d${d === '%' ? '100' : d}`
   return (
     <nav className={`quick-dice ${open ? 'open' : ''}`} aria-label="Quick dice">
       <button type="button" className="qd-toggle" onClick={toggle} aria-expanded={open}>{open ? '›' : '🎲'}</button>
-      {open && ['4', '6', '8', '10', '12', '20', '%'].map((d) => (
+      {open && dice.map((d) => (
         <div key={d} className="qd-die">
           <button type="button" className="qd-adv" aria-label={`${name(d)} with Advantage`} onClick={() => roller.rollNow(advDie(d, 'advantage'), `${name(d)} with Advantage`)}>▲</button>
           <button type="button" className="qd-main" onClick={() => roller.rollNow(`d${d}`, name(d))}>{name(d)}</button>

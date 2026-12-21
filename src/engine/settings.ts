@@ -1,5 +1,9 @@
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
+/** Quick dice order: d20 first, then the rest small to large with d100 before d12. */
+export const DEFAULT_QUICK_DICE = ['20', '4', '6', '8', '10', '%', '12'] as const
+export const ALL_DICE = ['4', '6', '8', '10', '12', '20', '%'] as const
+
 export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   const s = char.settings ?? {}
   const options: Record<string, boolean | string | number | null> = {}
@@ -14,6 +18,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     historyColors: s.historyColors ?? {},
     rollClick: s.rollClick ?? 'roll',
     autoCrit: s.autoCrit ?? true,
+    quickDice: s.quickDice ?? [...DEFAULT_QUICK_DICE],
     skillAbilities: s.skillAbilities ?? {},
     splitSkills: s.splitSkills ?? false,
     xp: s.xp ?? 0,

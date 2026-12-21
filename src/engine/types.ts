@@ -536,6 +536,8 @@ export interface CharacterSettings {
   rollClick: 'roll' | 'prepare'
   /** switch on crit for an attack's damage when its attack roll is a critical hit */
   autoCrit: boolean
+  /** Quick-roll dice down the right edge, in order (sides; '%' = d100). Dice left out are hidden. */
+  quickDice: string[]
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */

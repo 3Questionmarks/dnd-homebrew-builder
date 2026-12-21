@@ -9,7 +9,7 @@ import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
-import { settingsOf, viewFor } from './engine/settings'
+import { DEFAULT_QUICK_DICE, settingsOf, viewFor } from './engine/settings'
 import { RichCtx } from './ui/RichText'
 
 type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
@@ -142,7 +142,7 @@ export default function App() {
       </main>
       </RichCtx.Provider>
 
-      <QuickDice roller={roller} />
+      <QuickDice roller={roller} dice={char ? settingsOf(char, reg).quickDice : [...DEFAULT_QUICK_DICE]} />
       <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
     </div>
   )

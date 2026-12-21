@@ -1065,11 +1065,12 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .roll-toast.nat1 { border-left-color: var(--bad); }
 @keyframes rt-in { from { opacity: 0; transform: translateY(6px); } }
 
-/* quick dice: coloured Advantage / Disadvantage arrows */
-.quick-dice .qd-die .qd-adv { background: #2e7d4f; color: #fff; }
-.quick-dice .qd-die .qd-dis { background: #a8372b; color: #fff; }
-.quick-dice .qd-die .qd-adv:hover { background: #3a9a62; }
-.quick-dice .qd-die .qd-dis:hover { background: #c4463a; }
+
 
 /* the roll panel (and its notice) sits above the quick dice */
 .dicelog { z-index: 50; }
+
+.qd-order-list { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.qd-order-list li { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--line); border-radius: 6px; padding: .15rem .4rem; }
+.qd-order-list li b { margin: 0 .2rem; }
+.qd-order-list button:disabled { opacity: .25; }

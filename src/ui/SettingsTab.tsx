@@ -2,7 +2,7 @@ import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useState } from 'react'
-import { allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
+import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { DistChart } from './DistChart'
@@ -105,6 +105,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           <div><strong>Switch on crit after a critical hit</strong><div className="muted small">When an attack roll is a critical hit (a natural 20, or lower if something widens your crit range), that attack's crit switch turns on, so its next damage roll is a crit.</div></div>
           <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
         </div>
+        <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
       </section>
 
       <section className="card">
@@ -415,6 +416,39 @@ function Choice<T extends string>({ value, onChange, options }: {
           <span className="opt-desc">{desc}</span>
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Order (and show / hide) the quick-roll dice. */
+function QuickDiceOrder({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const hidden = ALL_DICE.filter((d) => !value.includes(d))
+  const move = (i: number, by: number) => {
+    const next = [...value]; const j = i + by
+    if (j < 0 || j >= next.length) return
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+  }
+  const name = (d: string) => `d${d === '%' ? '100' : d}`
+  const isDefault = value.join() === DEFAULT_QUICK_DICE.join()
+  return (
+    <div className="setting-row qd-order">
+      <div>
+        <strong>Quick dice</strong>
+        <div className="muted small">The dice down the right edge of the screen, first to last is top to bottom. Use the arrows to reorder and × to hide one.</div>
+        <ol className="qd-order-list">
+          {value.map((d, i) => (
+            <li key={d}>
+              <button type="button" className="linkish" aria-label={`Move ${name(d)} earlier`} disabled={i === 0} onClick={() => move(i, -1)}>◀</button>
+              <button type="button" className="linkish" aria-label={`Move ${name(d)} later`} disabled={i === value.length - 1} onClick={() => move(i, 1)}>▶</button>
+              <b>{name(d)}</b>
+              <button type="button" className="linkish" aria-label={`Hide ${name(d)}`} onClick={() => onChange(value.filter((x) => x !== d))}>×</button>
+            </li>
+          ))}
+        </ol>
+        {hidden.length > 0 && <div className="row tight mt"><span className="muted small">Hidden:</span>{hidden.map((d) => <button key={d} type="button" className="small" onClick={() => onChange([...value, d])}>+ {name(d)}</button>)}</div>}
+        {!isDefault && <button className="mt" onClick={() => onChange([...DEFAULT_QUICK_DICE])}>Reset to default order</button>}
+      </div>
     </div>
   )
 }
