@@ -7,7 +7,7 @@ import { download, newCharacter, useStored, type LocalFile } from './state'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
-import { DiceLog } from './ui/DiceLog'
+import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { settingsOf, viewFor } from './engine/settings'
 import { RichCtx } from './ui/RichText'
@@ -142,6 +142,7 @@ export default function App() {
       </main>
       </RichCtx.Provider>
 
+      <QuickDice roller={roller} />
       <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
     </div>
   )

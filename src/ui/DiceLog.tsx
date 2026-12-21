@@ -33,21 +33,10 @@ function bumpMod(expr: string, by: number) {
   return n === 0 ? base : `${base} ${n > 0 ? '+' : '-'} ${Math.abs(n)}`
 }
 
-/** Advantage / Disadvantage: turn the d20 into [highest|lowest 1 of 2d20] (keeping any reroll / treat on it), or back. */
-const OUTER = /\[(highest|lowest) 1 of (\[[^[\]]*\]|2d20)\]/
-const WRAPPED_D20 = /\[(?:reroll|treat)[^[\]]*?(?<![\w{])1?d20(?!\d)[^[\]]*\]/
-const PLAIN_D20 = /(?<![\w{])1?d20(?!\d)/
-function setD20(expr: string, mode: 'advantage' | 'disadvantage' | 'normal') {
-  const wrap = (twoDice: string) => (mode === 'normal' ? twoDice.replace(/2d20/, 'd20') : `[${mode === 'advantage' ? 'highest' : 'lowest'} 1 of ${twoDice}]`)
-  const o = expr.match(OUTER)
-  if (o) return expr.replace(OUTER, wrap(o[2]))
-  const w = expr.match(WRAPPED_D20)
-  if (w) return expr.replace(WRAPPED_D20, wrap(w[0].replace(PLAIN_D20, '2d20')))
-  if (PLAIN_D20.test(expr)) return expr.replace(PLAIN_D20, wrap('2d20'))
-  if (mode === 'normal') return expr
-  return expr.trim() ? `${wrap('2d20')} + ${expr.trim()}` : wrap('2d20')
-}
-const d20Mode = (expr: string) => { const o = expr.match(OUTER); return !o ? 'normal' : o[1] === 'highest' ? 'advantage' : 'disadvantage' }
+type Mode = 'advantage' | 'disadvantage'
+/** A die with Advantage / Disadvantage in AnyDice notation: [highest 1 of 2d6] */
+export const advDie = (sides: string, mode: Mode) => `[${mode === 'advantage' ? 'highest' : 'lowest'} 1 of 2d${sides}]`
+const appendTerm = (expr: string, term: string) => (expr.trim() ? `${expr.trim()} + ${term}` : term)
 
 /**
  * The roll panel (bottom right). Formulas use AnyDice notation; type one or build it with the buttons,
@@ -71,7 +60,11 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
   try { if (expr.trim()) rollStrict(expr) } catch (e) { error = (e as Error).message }
   const edit = (next: string) => { setExpr(next); setLabel((l) => l) }
   const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label || expr); setLabel('') }
-  const mode = d20Mode(expr)
+  // Advantage / Disadvantage arm the next die button you press
+  const [arm, setArm] = useState<Mode | null>(null)
+  const pressDie = (d: string) => {
+    if (arm) { edit(appendTerm(expr, advDie(d, arm))); setArm(null) } else edit(addDie(expr, d))
+  }
 
   return (
     <aside className={`dicelog ${open ? 'open' : ''}`}>
@@ -89,16 +82,17 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         </form>
         {error && <div className="dl-error">{error}</div>}
         <div className="quick">
-          {['4', '6', '8', '10', '12', '20', '%'].map((d) => <button key={d} type="button" onClick={() => edit(addDie(expr, d))}>d{d === '%' ? '100' : d}</button>)}
+          {['4', '6', '8', '10', '12', '20', '%'].map((d) => <button key={d} type="button" className={arm ? `armed ${arm === 'advantage' ? 'adv' : 'dis'}` : ''} onClick={() => pressDie(d)}>d{d === '%' ? '100' : d}</button>)}
           <button type="button" onClick={() => edit(bumpMod(expr, -1))}>−1</button>
           <button type="button" onClick={() => edit(bumpMod(expr, 1))}>+1</button>
           <button type="button" onClick={() => { setExpr(''); setLabel('') }}>Clear</button>
         </div>
         <div className="quick">
-          <button type="button" className={mode === 'advantage' ? 'on adv' : ''} onClick={() => edit(setD20(expr, mode === 'advantage' ? 'normal' : 'advantage'))}>Advantage</button>
-          <button type="button" className={mode === 'disadvantage' ? 'on dis' : ''} onClick={() => edit(setD20(expr, mode === 'disadvantage' ? 'normal' : 'disadvantage'))}>Disadvantage</button>
+          <button type="button" className={arm === 'advantage' ? 'on adv' : ''} onClick={() => setArm(arm === 'advantage' ? null : 'advantage')}>Advantage</button>
+          <button type="button" className={arm === 'disadvantage' ? 'on dis' : ''} onClick={() => setArm(arm === 'disadvantage' ? null : 'disadvantage')}>Disadvantage</button>
           <button type="button" className={tools ? 'on' : ''} onClick={() => setTools(!tools)}>More…</button>
         </div>
+        {arm && <div className="dl-hint">Pick a die to add it with {arm === 'advantage' ? 'Advantage' : 'Disadvantage'}.</div>}
         {tools && (
           <div className="dl-tools">
             <div className="dl-tool">
@@ -132,5 +126,24 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         )}
       </>}
     </aside>
+  )
+}
+
+/** Quick-roll dice down the right edge: click a die to roll it, or its ▲ / ▼ for Advantage / Disadvantage. */
+export function QuickDice({ roller }: { roller: Roller }) {
+  const [open, setOpen] = useState(() => localStorage.getItem('dnd.quickDice') !== '0')
+  const toggle = () => { localStorage.setItem('dnd.quickDice', open ? '0' : '1'); setOpen(!open) }
+  const name = (d: string) => `d${d === '%' ? '100' : d}`
+  return (
+    <nav className={`quick-dice ${open ? 'open' : ''}`} aria-label="Quick dice">
+      <button type="button" className="qd-toggle" onClick={toggle} aria-expanded={open}>{open ? '›' : '🎲'}</button>
+      {open && ['4', '6', '8', '10', '12', '20', '%'].map((d) => (
+        <div key={d} className="qd-die">
+          <button type="button" className="qd-adv" aria-label={`${name(d)} with Advantage`} onClick={() => roller.rollNow(advDie(d, 'advantage'), `${name(d)} (Advantage)`)}>▲</button>
+          <button type="button" className="qd-main" onClick={() => roller.rollNow(`d${d}`, name(d))}>{name(d)}</button>
+          <button type="button" className="qd-dis" aria-label={`${name(d)} with Disadvantage`} onClick={() => roller.rollNow(advDie(d, 'disadvantage'), `${name(d)} (Disadvantage)`)}>▼</button>
+        </div>
+      ))}
+    </nav>
   )
 }

@@ -519,3 +519,16 @@ describe('advantage engine', () => {
     expect(comp.rollMods(['d20', 'attack', 'attack.melee']).bonus.map((b) => b.expr).sort()).toEqual(['-4', '1d4'])
   })
 })
+
+describe('champion crits', () => {
+  it('lowers the crit range at levels 3 and 15', () => {
+    const at = (level: number) => {
+      const c = base()
+      Object.assign(c, { level, classId: 'fighter', subclassId: 'champion', speciesId: 'dwarf', backgroundId: 'soldier' })
+      return compute(c, reg).stat('critRange')
+    }
+    expect(at(2)).toBe(20)
+    expect(at(3)).toBe(19)
+    expect(at(15)).toBe(18)
+  })
+})

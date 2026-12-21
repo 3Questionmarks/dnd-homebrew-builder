@@ -1032,3 +1032,18 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dl-tool label { display: inline-flex; flex-direction: row; align-items: center; gap: .2rem; margin: 0; font-size: .78rem; color: var(--text); }
 .roll.crit.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .s2-dmg.crit-on { border-color: var(--accent); color: #ffb3a8; box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* roll panel: armed Advantage / Disadvantage */
+.dicelog .quick button.armed.adv { border-color: #3fa36b; }
+.dicelog .quick button.armed.dis { border-color: var(--accent); }
+.dl-hint { font-size: .78rem; color: var(--muted); margin: .1rem 0 .3rem; }
+
+/* quick dice down the right edge */
+.quick-dice { position: fixed; right: .5rem; top: 50%; transform: translateY(-50%); z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.quick-dice .qd-toggle { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.quick-dice .qd-die { display: flex; flex-direction: column; align-items: stretch; width: 3rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px #0004; }
+.quick-dice .qd-die button { border: 0; border-radius: 0; background: transparent; color: var(--text); padding: .1rem 0; font-size: .7rem; line-height: 1; }
+.quick-dice .qd-die .qd-main { font-weight: 700; font-size: .85rem; padding: .3rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.quick-dice .qd-die .qd-adv { color: #5fd08f; }
+.quick-dice .qd-die .qd-dis { color: #ff8a7a; }
+.quick-dice .qd-die button:hover { background: #ffffff14; }
