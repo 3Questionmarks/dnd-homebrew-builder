@@ -492,3 +492,12 @@ describe('condition endings', () => {
     expect(endCondition(reg, c.conditions, 'unconscious')).toEqual(['prone'])
   })
 })
+
+describe('stable', () => {
+  it('three successes at 0 HP make you Stable', () => {
+    const c = { ...newCharacter(reg.rules.abilities.map((a) => a.id)), classId: 'fighter' }
+    c.hp = { ...c.hp, current: 0 }
+    expect(compute(c, reg).activeEffects).not.toContain('stable')
+    expect(compute({ ...c, deathSaves: { success: 3, fail: 1 } }, reg).activeEffects).toContain('stable')
+  })
+})

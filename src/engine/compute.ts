@@ -364,6 +364,8 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'level') return char.level
     if (name === 'exhaustion') return char.exhaustion ?? 0
     if (name === 'hp.current') return char.hp.current ?? vars('hp')
+    if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
+    if (name === 'deathSaves.fail') return char.deathSaves?.fail ?? 0
     if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0
     if (name.startsWith('effect.')) return activeEffectIds().includes(name.slice(7)) ? 1 : 0
     if (name === 'hitDie') return cls?.hitDie ?? 0

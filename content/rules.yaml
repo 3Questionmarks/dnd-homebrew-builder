@@ -112,7 +112,7 @@ effects:
   - { id: dodging, name: Dodging, description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0)." }
   - { id: blessed, name: Blessed, description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ note: "Blessed: +1d4 to attack rolls and saving throws" }] }
   - { id: inspired, name: Bardic Inspiration, description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour." }
-  - { id: stable, name: Stable, description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
+  - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
 
 abilities:
   # color: default colour for the ability (each character can change it in Settings)
