@@ -969,3 +969,22 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-attack-hit .roll-tags { position: absolute; left: 0; top: -.55rem; margin: 0; }
 .s2-foot .roll-tags, .roll-summary .roll-tags { margin-left: .3rem; }
 .s2-attack-hit .roll-tags { top: 50%; left: 3.3rem; transform: translateY(-50%); flex-direction: column; gap: .1rem; }
+
+/* condition / effect change notices and history */
+.change-toasts { position: fixed; top: 4.2rem; right: 1rem; z-index: 1150; display: flex; flex-direction: column; gap: .35rem; align-items: flex-end; }
+.change-toast { display: flex; align-items: center; gap: .5rem; max-width: 340px; text-align: left; font-size: .82rem; padding: .45rem .7rem;
+  background: linear-gradient(180deg, #17181d, #0f1013); border: 1px solid #3a3d47; border-left: 3px solid #4cb86a; border-radius: 8px; box-shadow: 0 8px 22px #000b; animation: ct-in .18s ease-out; }
+.change-toast.remove { border-left-color: var(--bad); }
+@keyframes ct-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+.ct-icon { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; font-weight: 700; font-size: .8rem; flex: none; background: #4cb86a33; color: #6fd18a; }
+.remove > .ct-icon { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
+.change-history { position: relative; display: inline-block; }
+.change-history > button b { margin-left: .35rem; padding: 0 .3rem; border-radius: 8px; background: var(--line); font-size: .7rem; }
+.ch-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 1000; width: 360px; max-height: 60vh; overflow: auto; padding: .55rem .7rem;
+  background: linear-gradient(180deg, #17181d, #0f1013); border: 1px solid #3a3d47; border-top: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 12px 30px #000c; text-align: left; }
+.ch-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .4rem; }
+.ch-menu ul { list-style: none; margin: 0; padding: 0; }
+.ch-menu li { display: grid; grid-template-columns: auto 1fr auto auto; gap: .45rem; align-items: center; padding: .25rem 0; border-top: 1px solid #2a2c33; font-size: .8rem; }
+.ch-by { font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ch-by.auto { color: var(--accent2); }
+.ch-time { font-size: .7rem; color: var(--muted); }

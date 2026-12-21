@@ -91,6 +91,7 @@ options:
 
 # What conditions do mechanically. implies: conditions that come with it (and go when it ends),
 # remains: implied ones that stay on afterwards (you're still Prone when you wake up).
+# ends: effects it switches off when it comes on (Incapacitated breaks Concentration).
 # advantage / disadvantage / rollBonus / autoFail apply to your own rolls on the sheet (keys: see Effect in types.ts).
 conditionRules:
   blinded: { effects: [{ disadvantage: [attack], note: "Blinded: attacks against you have Advantage; you fail checks that need sight" }] }
@@ -98,7 +99,7 @@ conditionRules:
   deafened: { effects: [{ note: "Deafened: you fail checks that need hearing" }] }
   frightened: { effects: [{ disadvantage: [attack, check], note: "Frightened: can't willingly move closer to the source of your fear" }] }
   grappled: { effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, note: "Grappled: Disadvantage on attacks against anyone other than the grappler" }] }
-  incapacitated: { effects: [{ note: "Incapacitated: no actions, Bonus Actions or Reactions; you can't speak; Concentration is broken" }] }
+  incapacitated: { ends: [concentrating, dodging], effects: [{ note: "Incapacitated: no actions, Bonus Actions or Reactions; you can't speak; Concentration is broken" }] }
   invisible: { effects: [{ advantage: [attack, initiative], note: "Invisible: attacks against you have Disadvantage" }] }
   paralyzed: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, autoFail: [save.str, save.dex], note: "Paralyzed: attacks against you have Advantage; hits from within 5 ft are critical" }] }
   petrified: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, autoFail: [save.str, save.dex], defense: [resist.acid, resist.bludgeoning, resist.cold, resist.fire, resist.force, resist.lightning, resist.necrotic, resist.piercing, resist.poison, resist.psychic, resist.radiant, resist.slashing, resist.thunder, conditionImmune.poisoned], note: "Petrified: attacks against you have Advantage" }] }
@@ -112,11 +113,12 @@ conditionRules:
 # Effects: like conditions, but not the rules' named conditions. auto: on by itself while the formula is true.
 # link/page: where it's described (opens on D&D Beyond from the hover tip).
 effects:
-  - { id: bloodied, name: Bloodied, auto: "hp.current * 2 <= hp", page: 621, link: "rules-glossary#Bloodied", description: "A creature is Bloodied while it has half its Hit Points or fewer remaining." }
+  - { id: bloodied, name: Bloodied, auto: "hp.current * 2 <= hp", autoWhy: "half Hit Points or fewer", page: 621, link: "rules-glossary#Bloodied", description: "A creature is Bloodied while it has half its Hit Points or fewer remaining." }
   - id: raging
     name: Raging
     page: 91
     link: "character-classes#Level1Rage"
+    ends: [concentrating]
     description: "Barbarian Rage: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to Strength-based damage, and Advantage on Strength checks and saves. Features that work while raging switch on with it."
     effects: [{ advantage: [check.str, save.str], add: { damage.str: "level >= 16 ? 4 : level >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
   - id: hasted
@@ -129,7 +131,7 @@ effects:
   - { id: dodging, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
   - { id: blessed, name: Blessed, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
   - { id: inspired, name: Bardic Inspiration, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }
-  - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", link: "rules-glossary#Stable", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
+  - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", autoWhy: "three death save successes", link: "rules-glossary#Stable", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
 
 abilities:
   # color: default colour for the ability (each character can change it in Settings)

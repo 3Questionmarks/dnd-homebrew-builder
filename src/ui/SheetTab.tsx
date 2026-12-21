@@ -11,6 +11,7 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichText, conditionTip, effectTip } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
+import { ChangeHistory, ChangeToasts, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -37,6 +38,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
   const [detail, setDetail] = useState<Detail | null>(null)
+  const history = useChangeLog(char, comp, reg, update)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
@@ -93,6 +95,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">
+          <ChangeHistory log={history.log} clear={history.clear} />
           <button onClick={() => rest('short')}>Short rest</button>
           <button onClick={() => rest('long')}>Long rest</button>
         </div>
@@ -106,6 +109,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       )}
 
       <Reminders comp={comp} />
+      <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}

@@ -314,9 +314,13 @@ export interface EffectDef {
   description?: string
   /** formula; when true the effect is on without being added (e.g. Bloodied: "hp.current * 2 <= hp") */
   auto?: string
+  /** says why an auto effect came on, for the history ("at half HP or below") */
+  autoWhy?: string
   effects?: Effect[]
   /** glossary/rule text to show */
   see?: string
+  /** effects this switches off when it comes on (Raging ends Concentrating) */
+  ends?: string[]
   /** where it's described: a D&D Beyond path (relative to the PHB) and PDF page */
   link?: string
   page?: number
@@ -379,7 +383,7 @@ export interface RulesDef {
   xpTable?: number[]
   options?: RuleOption[]
   /** Condition mechanics by glossary id: conditions they bring with them, and effects while active. */
-  conditionRules?: Record<string, { implies?: string[]; /** implied conditions that stay when this one ends (Prone after Unconscious) */ remains?: string[]; levels?: number; effects?: Effect[] }>
+  conditionRules?: Record<string, { implies?: string[]; /** implied conditions that stay when this one ends (Prone after Unconscious) */ remains?: string[]; /** effects this switches off (Incapacitated ends Concentrating) */ ends?: string[]; levels?: number; effects?: Effect[] }>
   /** Effects that aren't conditions (Bloodied, Hasted, Raging…). `auto` turns one on by itself when its formula is true. */
   effects?: EffectDef[]
   abilities: AbilityDef[]
