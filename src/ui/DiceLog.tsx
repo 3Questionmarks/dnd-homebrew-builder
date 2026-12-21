@@ -141,7 +141,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         )}
         {last && (
           <ol className="rolls">
-            <li className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
+            <li key={rolls.length} className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
               <div className="r-top"><span><ItemText text={last.label} /></span><b>{last.total}</b></div>
               <small className="muted">{last.detail}</small>
             </li>

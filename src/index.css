@@ -1078,3 +1078,11 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 /* magic item names in their rarity colour wherever they appear; crit text */
 .item-name.rar { color: var(--rar); font-weight: 600; }
 .crit-text { color: var(--accent); font-weight: 700; }
+
+/* latest roll in the open panel: styled like the roll notice */
+.dicelog .rolls li { outline: none; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent2); border-radius: 8px; padding: .5rem .7rem; box-shadow: 0 4px 16px #0006; animation: rt-in .18s ease-out; }
+.dicelog .rolls li .r-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.dicelog .rolls li .r-top b { font-size: 1.4rem; }
+.dicelog .rolls li small { display: block; overflow-wrap: anywhere; }
+.dicelog .rolls li.nat20 { border-left-color: #3fa36b; }
+.dicelog .rolls li.nat1 { border-left-color: var(--bad); }
