@@ -144,7 +144,13 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     const { levelWealth, ...rest } = c
     return { ...rest, currency: { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - levelWealth.gold) } }
   })
-  const rarityCount = (r: string) => char.inventory.filter((e) => itemOf(reg, e)?.rarity?.toLowerCase() === r).reduce((n, e) => n + e.qty, 0)
+  const picks = char.inventory.filter((e) => e.allowance)
+  const magicOf = (r: string) => allItems.filter((i) => i.rarity?.toLowerCase() === r).sort((a, b) => a.name.localeCompare(b.name))
+  const pickMagic = (r: string, itemId: string) => update((c) => {
+    c.inventory.push({ uid: uid(), itemId, qty: 1, allowance: r })
+    return c
+  })
+  const unpick = (u: string) => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u) }))
 
   const purse = walletCp(char.currency)
   const goldOption = sources.map(({ key, entry }) => {
@@ -214,7 +220,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </div>
             )
           })}
-          {wealthRow && <HigherLevel row={wealthRow} level={startLevel} lw={lw} onRoll={rollWealth} onUndo={undoWealth} count={rarityCount} />}
+          {wealthRow && <HigherLevel row={wealthRow} level={startLevel} lw={lw} onRoll={rollWealth} onUndo={undoWealth}
+            picks={picks.map((e) => ({ uid: e.uid, rarity: e.allowance!, name: itemOf(reg, e)?.name ?? '?' }))}
+            options={magicOf} onPick={pickMagic} onUnpick={unpick} />}
         </section>
       )}
 
@@ -241,6 +249,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
                     {e.bought ? <small className="tag">bought ×{e.bought}</small> : null}
+                    {e.allowance ? <small className="tag">starting {e.allowance} item</small> : null}
                     <small className="muted block">{describe(it, comp.units)}</small>
                   </td>
                   <td className="qty">
@@ -407,9 +416,13 @@ function describe(it: ItemDef | undefined, u: Units) {
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'very rare', 'legendary']
 
-function HigherLevel({ row, level, lw, onRoll, onUndo, count }: {
+function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, onUnpick }: {
   row: StartingWealthRow; level: number; lw: Character['levelWealth']
-  onRoll: () => void; onUndo: () => void; count: (rarity: string) => number
+  onRoll: () => void; onUndo: () => void
+  picks: { uid: string; rarity: string; name: string }[]
+  options: (rarity: string) => ItemDef[]
+  onPick: (rarity: string, itemId: string) => void
+  onUnpick: (uid: string) => void
 }) {
   const magic = Object.entries(row.magicItems ?? {}).sort((a, b) => RARITY_ORDER.indexOf(a[0]) - RARITY_ORDER.indexOf(b[0]))
   const goldText = row.gold || row.dice
@@ -431,12 +444,28 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, count }: {
         </div>
         {magic.length > 0 && <div>
           <span className="lbl">Magic items allowed</span>
-          <ul className="magic-allow">
-            {magic.map(([r, n]) => {
-              const have = count(r)
-              return <li key={r} className={have > n ? 'over' : have === n ? 'done' : ''}><span className="cap">{r}</span> {have} / {n}</li>
+          <div className="magic-slots">
+            {magic.flatMap(([r, n]) => {
+              const mine = picks.filter((p) => p.rarity === r)
+              const opts = options(r)
+              return Array.from({ length: Math.max(n, mine.length) }, (_, i) => {
+                const p = mine[i]
+                return (
+                  <div key={`${r}${i}`} className={`magic-slot ${p ? 'done' : ''} ${i >= n ? 'over' : ''}`}>
+                    <span className="cap rarity">{r}</span>
+                    {p ? <><strong>{p.name}</strong><button onClick={() => onUnpick(p.uid)}>Change</button></>
+                      : opts.length === 0 ? <span className="muted small">No {r} items in your content yet</span>
+                        : (
+                          <select value="" onChange={(e) => e.target.value && onPick(r, e.target.value)}>
+                            <option value="">Choose {/^[aeiou]/.test(r) ? "an" : "a"} {r} item…</option>
+                            {opts.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                          </select>
+                        )}
+                  </div>
+                )
+              })
             })}
-          </ul>
+          </div>
         </div>}
       </div>
     </div>

@@ -346,6 +346,8 @@ export interface InventoryEntry {
   equipped?: boolean
   notes?: string
   /** Units of this stack bought with coins, and what they cost in total (copper), for refunds. */
+  /** Taken as part of the higher-level magic item allowance (rarity). */
+  allowance?: string
   bought?: number
   paidCp?: number
 }

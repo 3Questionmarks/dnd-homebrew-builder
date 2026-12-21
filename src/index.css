@@ -528,3 +528,10 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .chip { background: var(--panel2); }
 .filter-chips.src { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .filter-chips.src .chip { text-transform: none; font-size: .85rem; }
+.magic-slots { display: flex; flex-direction: column; gap: .35rem; margin-top: .3rem; }
+.magic-slot { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: 5px; padding: .3rem .5rem; }
+.magic-slot.done { border-color: var(--good); }
+.magic-slot.over { border-color: var(--accent); }
+.magic-slot .rarity { font-size: .78rem; color: var(--muted); }
+.magic-slot select { width: 100%; }
+.magic-slot select, .magic-slot > .muted { grid-column: 2 / 4; }
