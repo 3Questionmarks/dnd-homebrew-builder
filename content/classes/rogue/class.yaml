@@ -8,7 +8,7 @@ savingThrows: [dex, int]
 subclassLevel: 3
 subclassLabel: Roguish Archetype
 startingEquipment:
-  - { label: A, items: [Leather Armor, 2 Dagger, Shortsword, Shortbow, Arrows (20), Quiver, Thieves' Tools, Burglar's Pack], gold: 8 }
+  - { label: A, items: [Leather Armor, 2 Dagger, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack], gold: 8 }
   - { label: B, gold: 100 }
 features:
   - level: 1

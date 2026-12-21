@@ -1,5 +1,5 @@
 import type { Units } from '../engine/units'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
@@ -7,9 +7,9 @@ import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
 import { costCp, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
-import { SourceSuffix } from './RichText'
+import { anchorOf, RichCtx, RichText, SourceSuffix } from './RichText'
 
-const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous'])
+const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 
@@ -23,7 +23,38 @@ export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: str
   const find = (n: string) => items.find((i) => norm(i.name) === norm(n) || i.id === n)
   const paren = name.match(/^(.*?)\s*\(([^)]*)\)$/)
   const it = find(name) ?? (paren ? find(paren[1]) : undefined) ?? find(name.replace(/e?s$/, ''))
+    ?? items.find((i) => norm(i.name).startsWith(`${norm(name)} (`))
   return { item: it, name, qty, note: it && paren && norm(it.name) !== norm(name) ? paren[2] : undefined }
+}
+
+type Inv = TabProps['char']['inventory']
+/** Weight of one piece (ammunition weight is per bundle). */
+export const pieceWeight = (it?: ItemDef) => (it?.weight ?? 0) / (it?.bundle || 1)
+
+/**
+ * Put `qty` of an item into an inventory, unpacking packs into their contents and stacking
+ * things that aren't equipped individually. Returns what was added, for undo.
+ */
+export function addToInventory(reg: TabProps['reg'], inv: Inv, it: ItemDef, qty: number, note?: string, depth = 0): { uid: string; qty: number }[] {
+  if (it.type === 'pack' && it.contents?.length && depth < 4) {
+    const out: { uid: string; qty: number }[] = []
+    for (let n = 0; n < qty; n++) {
+      for (const raw of it.contents) {
+        const r = resolveStartItem(reg, raw)
+        if (r.item) out.push(...addToInventory(reg, inv, r.item, r.qty, r.note, depth + 1))
+        else { const u = uid(); inv.push({ uid: u, custom: { id: `custom_${u}`, name: r.name, type: 'gear' }, qty: r.qty }); out.push({ uid: u, qty: r.qty }) }
+      }
+    }
+    return out
+  }
+  if (EQUIPPABLE.has(it.type)) {
+    return Array.from({ length: qty }, () => { const u = uid(); inv.push({ uid: u, itemId: it.id, qty: 1, notes: note }); return { uid: u, qty: 1 } })
+  }
+  const stack = inv.find((e) => e.itemId === it.id && (e.notes ?? '') === (note ?? ''))
+  if (stack) { stack.qty += qty; return [{ uid: stack.uid, qty }] }
+  const u = uid()
+  inv.push({ uid: u, itemId: it.id, qty, notes: note })
+  return [{ uid: u, qty }]
 }
 
 export function EquipmentTab({ char, update, reg, comp }: TabProps) {
@@ -67,9 +98,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const filtersOn = !!q || cats.size + flags.size + books.size > 0
 
   const add = (itemId?: string, customItem?: ItemDef) => update((c) => {
-    const existing = itemId && c.inventory.find((e) => e.itemId === itemId && !EQUIPPABLE.has(reg.items[itemId]?.type))
-    if (existing) existing.qty += 1
-    else c.inventory.push({ uid: uid(), itemId, custom: customItem, qty: 1 })
+    const it = itemId ? reg.items[itemId] : undefined
+    if (it) addToInventory(reg, c.inventory, it, it.bundle || 1)
+    else c.inventory.push({ uid: uid(), custom: customItem, qty: 1 })
     return c
   })
   const patch = (u: string, fn: (e: TabProps['char']['inventory'][number]) => void) => update((c) => {
@@ -93,7 +124,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const enc = String(st.options.encumbrance ?? 'standard')
   const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
   const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
-  const weight = char.inventory.reduce((w, e) => w + (itemOf(reg, e)?.weight ?? 0) * e.qty, 0) + coinLb
+  const weight = char.inventory.reduce((w, e) => w + pieceWeight(itemOf(reg, e)) * e.qty, 0) + coinLb
   const capacity = comp.stat('carryingCapacity')
   let load = ''
   if (enc === 'standard' && weight > capacity) load = 'Over carrying capacity'
@@ -107,23 +138,25 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     { key: 'background', label: 'Background', entry: char.backgroundId ? reg.backgrounds[char.backgroundId] : undefined },
   ].filter((x) => x.entry?.startingEquipment?.length)
   const applyStart = (key: string, opt: StartingOption) => update((c) => {
-    const uids: string[] = []
+    const added: { uid: string; qty: number }[] = []
     for (const raw of opt.items ?? []) {
       const r = resolveStartItem(reg, raw)
-      const u = uid()
-      uids.push(u)
-      c.inventory.push(r.item
-        ? { uid: u, itemId: r.item.id, qty: r.qty, notes: r.note }
-        : { uid: u, custom: { id: `custom_${u}`, name: r.name, type: 'gear' }, qty: r.qty })
+      if (r.item) added.push(...addToInventory(reg, c.inventory, r.item, r.qty, r.note))
+      else { const u = uid(); c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: r.name, type: 'gear' }, qty: r.qty }); added.push({ uid: u, qty: r.qty }) }
     }
     c.currency = { ...c.currency, gp: (c.currency.gp ?? 0) + (opt.gold ?? 0) }
-    c.startingApplied = { ...(c.startingApplied ?? {}), [key]: { option: opt.label, uids, gold: opt.gold ?? 0 } }
+    c.startingApplied = { ...(c.startingApplied ?? {}), [key]: { option: opt.label, uids: [], added, gold: opt.gold ?? 0 } }
     return c
   })
   const undoStart = (key: string) => update((c) => {
     const a = c.startingApplied?.[key]
     if (!a) return c
     c.inventory = c.inventory.filter((e) => !a.uids.includes(e.uid))
+    for (const x of a.added ?? []) {
+      const e = c.inventory.find((y) => y.uid === x.uid)
+      if (e) e.qty -= x.qty
+    }
+    c.inventory = c.inventory.filter((e) => e.qty > 0)
     c.currency = { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - a.gold) }
     const rest = { ...(c.startingApplied ?? {}) }
     delete rest[key]
@@ -144,13 +177,23 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     const { levelWealth, ...rest } = c
     return { ...rest, currency: { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - levelWealth.gold) } }
   })
-  const picks = char.inventory.filter((e) => e.allowance)
+  const picks = char.magicPicks ?? []
   const magicOf = (r: string) => allItems.filter((i) => i.rarity?.toLowerCase() === r).sort((a, b) => a.name.localeCompare(b.name))
   const pickMagic = (r: string, itemId: string) => update((c) => {
-    c.inventory.push({ uid: uid(), itemId, qty: 1, allowance: r })
+    const it = reg.items[itemId]
+    const added = it ? addToInventory(reg, c.inventory, it, 1) : []
+    c.magicPicks = [...(c.magicPicks ?? []), { rarity: r, itemId, uid: added[0]?.uid }]
     return c
   })
-  const unpick = (u: string) => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u) }))
+  /** Change a pick: the slot opens again; the old item leaves the inventory only if it's still there untouched. */
+  const unpick = (index: number) => update((c) => {
+    const p = (c.magicPicks ?? [])[index]
+    if (!p) return c
+    const e = p.uid ? c.inventory.find((x) => x.uid === p.uid && x.itemId === p.itemId) : undefined
+    if (e) { e.qty -= 1; if (e.qty <= 0) c.inventory = c.inventory.filter((x) => x !== e) }
+    c.magicPicks = (c.magicPicks ?? []).filter((_, i) => i !== index)
+    return c
+  })
 
   const purse = walletCp(char.currency)
   const goldOption = sources.map(({ key, entry }) => {
@@ -179,10 +222,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     c.currency = next
     for (const l of c.cart ?? []) {
       const it = reg.items[l.itemId]
-      const stack = it && !EQUIPPABLE.has(it.type) && c.inventory.find((e) => e.itemId === l.itemId && !e.allowance)
-      if (stack) stack.qty += l.qty
-      else if (it && EQUIPPABLE.has(it.type)) for (let k = 0; k < l.qty; k++) c.inventory.push({ uid: uid(), itemId: l.itemId, qty: 1 })
-      else c.inventory.push({ uid: uid(), itemId: l.itemId, qty: l.qty })
+      if (it) addToInventory(reg, c.inventory, it, l.qty * (it.bundle || 1))
     }
     c.cart = []
     c.cartAdjust = 0
@@ -230,7 +270,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             )
           })}
           {wealthRow && <HigherLevel row={wealthRow} level={startLevel} lw={lw} onRoll={rollWealth} onUndo={undoWealth}
-            picks={picks.map((e) => ({ uid: e.uid, rarity: e.allowance!, name: itemOf(reg, e)?.name ?? '?' }))}
+            picks={picks.map((p, i) => ({ index: i, rarity: p.rarity, item: reg.items[p.itemId] }))}
             options={magicOf} onPick={pickMagic} onUnpick={unpick} />}
         </section>
       )}
@@ -241,7 +281,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         </h2>
         {load && <p className="err">{comp.units.text(load)}</p>}
         {char.inventory.length === 0 && <p className="muted">Empty. Add items from the list below.</p>}
-        <table className="inv">
+        <table className="inv inv-table">
+          {char.inventory.length > 0 && <thead><tr><th /><th>Item</th><th className="num">Weight</th><th className="num">Quantity</th><th /></tr></thead>}
           <tbody>
             {char.inventory.map((e) => {
               const it = itemOf(reg, e)
@@ -255,14 +296,15 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     ) : null}
                   </td>
                   <td>
-                    <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>{e.notes && <span className="muted"> ({e.notes})</span>}
+                    {it ? <ItemName item={it} /> : <strong>Missing item ({e.itemId})</strong>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
-                    {e.allowance ? <small className="tag">starting {e.allowance} item</small> : null}
-                    <small className="muted block">{describe(it, comp.units)}</small>
+                    <small className="muted block">{describe(it, comp.units, true)}</small>
                   </td>
+                  <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                   <td className="qty">
                     <button onClick={() => patch(e.uid, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
-                    <span>{e.qty}</span>
+                    <input type="number" min={1} className="qty-in" value={e.qty}
+                      onChange={(ev) => { const v = Math.max(1, Math.floor(+ev.target.value || 1)); patch(e.uid, (x) => { x.qty = v }) }} />
                     <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button>
                   </td>
                   <td className="row-actions">
@@ -286,7 +328,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
                 return (
                   <tr key={l.uid}>
-                    <td><strong>{it?.name ?? l.itemId}</strong><small className="muted block">list price {it?.cost ?? '—'}</small></td>
+                    <td>{it ? <ItemName item={it} /> : <strong>{l.itemId}</strong>}<small className="muted block">list price {it?.cost ?? '—'}{it?.bundle ? ` per ${it.bundle}` : ''}{it?.type === 'pack' ? ' · unpacks into separate items' : ''}</small></td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
                       <span>{l.qty}</span>
@@ -364,7 +406,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {results.map((it) => (
             <div key={it.id} className="catalog-item">
               <div>
-                <strong>{it.name}</strong> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.rarity ? ` · ${it.rarity}` : ''}</small>
+                <ItemName item={it} /> <small className="muted">{it.type}{it.category ? ` · ${it.category}` : ''}{it.rarity ? ` · ${it.rarity}` : ''}{it.bundle ? ` · bundle of ${it.bundle}` : ''}</small>
                 <small className="muted block">{describe(it, comp.units)}</small>
               </div>
               <span className="buy-actions">
@@ -459,15 +501,23 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   )
 }
 
-function describe(it: ItemDef | undefined, u: Units) {
+function describe(it: ItemDef | undefined, u: Units, short = false) {
   if (!it) return ''
   const bits: string[] = []
+  if (short) {
+    if (it.damage) bits.push(`${it.damage}${it.bonus ? ` +${it.bonus}` : ''} ${it.damageType ?? ''}`.trim())
+    if (it.ac !== undefined) bits.push(`AC ${it.type === 'shield' ? '+' : ''}${it.ac}`)
+    if (it.properties?.length) bits.push(it.properties.join(', '))
+    if (it.rarity) bits.push(it.rarity + (it.attunement ? ' · attunement' : ''))
+    return bits.join(' · ')
+  }
   if (it.damage) bits.push(`${it.damage}${it.bonus ? ` +${it.bonus}` : ''} ${it.damageType ?? ''}`.trim())
   if (it.ac !== undefined) bits.push(`AC ${it.type === 'shield' ? '+' : ''}${it.ac}`)
   if (it.properties?.length) bits.push(it.properties.join(', '))
   if (it.range) bits.push(u.range(it.range))
   if (it.weight) bits.push(u.weight(it.weight))
-  if (it.description) bits.push(u.text(it.description))
+  if (it.contents?.length) bits.push(`unpacks into: ${it.contents.join(', ')}`)
+  else if (it.description) bits.push(u.text(it.description.split('\n')[0]).slice(0, 140) + (it.description.length > 140 ? '…' : ''))
   return bits.join(' · ')
 }
 
@@ -476,10 +526,10 @@ const RARITY_ORDER = ['common', 'uncommon', 'rare', 'very rare', 'legendary']
 function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, onUnpick }: {
   row: StartingWealthRow; level: number; lw: Character['levelWealth']
   onRoll: () => void; onUndo: () => void
-  picks: { uid: string; rarity: string; name: string }[]
+  picks: { index: number; rarity: string; item?: ItemDef }[]
   options: (rarity: string) => ItemDef[]
   onPick: (rarity: string, itemId: string) => void
-  onUnpick: (uid: string) => void
+  onUnpick: (index: number) => void
 }) {
   const magic = Object.entries(row.magicItems ?? {}).sort((a, b) => RARITY_ORDER.indexOf(a[0]) - RARITY_ORDER.indexOf(b[0]))
   const goldText = row.gold || row.dice
@@ -510,7 +560,7 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
                 return (
                   <div key={`${r}${i}`} className={`magic-slot ${p ? 'done' : ''} ${i >= n ? 'over' : ''}`}>
                     <span className="cap rarity">{r}</span>
-                    {p ? <><strong>{p.name}</strong><button onClick={() => onUnpick(p.uid)}>Change</button></>
+                    {p ? <><ItemName item={p.item} /><button onClick={() => onUnpick(p.index)}>Change</button></>
                       : opts.length === 0 ? <span className="muted small">No {r} items in your content yet</span>
                         : (
                           <select value="" onChange={(e) => e.target.value && onPick(r, e.target.value)}>
@@ -548,4 +598,33 @@ export function catOf(it: ItemDef) {
   }
   if (t === 'wondrous') return 'Wondrous'
   return 'Other gear'
+}
+
+/** An item's name with a hover card: stats, cost and full description. */
+export function ItemName({ item }: { item?: ItemDef }) {
+  const ctx = useContext(RichCtx)
+  if (!item) return <strong>?</strong>
+  const u = ctx?.comp?.units
+  const stats: [string, string][] = []
+  if (item.cost) stats.push(['Cost', `${item.cost}${item.bundle ? ` per ${item.bundle}` : ''}`])
+  if (item.weight) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
+  if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
+  if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
+  if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
+  if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
+  const sub = [item.category, item.type, item.rarity, item.base].filter(Boolean).join(' · ')
+  const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
+  return (
+    <span className="kw item-name" tabIndex={0}>
+      <strong>{item.name}</strong>
+      <span className="tip item-tip" role="tooltip">
+        <strong>{item.name}</strong><span className="tip-cat">{sub}</span>
+        {item.attunement && <span className="tip-src">{item.attunement}</span>}
+        {stats.length > 0 && <span className="item-stats">{stats.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}</span>}
+        {item.contents?.length ? <span className="tip-body">Unpacks into: {item.contents.join(', ')}.</span> : null}
+        {item.description && <span className="tip-body pre"><RichText text={item.description} /></span>}
+        <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
+      </span>
+    </span>
+  )
 }

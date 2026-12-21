@@ -1,0 +1,4 @@
+- defaults: { book: "Player's Handbook (2024)", link: "equipment#Tools" }
+- { name: Thieves' Tools, id: thieves_tools, type: tool, weight: 1, cost: 25 gp, page: 366 }
+- { name: Calligrapher's Supplies, id: calligraphers_supplies, type: tool, weight: 5, cost: 10 gp }
+- { name: Gaming Set, id: gaming_set, type: tool, weight: 0, cost: 1 sp, description: "Dice, dragonchess, playing cards or three-dragon ante." }

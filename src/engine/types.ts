@@ -221,6 +221,14 @@ export interface ItemDef {
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
+  /** e.g. "Requires Attunement by a Spellcaster" */
+  attunement?: string
+  /** What a magic weapon/armor is made from, e.g. "Any Simple or Martial" */
+  base?: string
+  /** Pieces per purchase (ammunition): weight and cost are per bundle. */
+  bundle?: number
+  /** type: pack - items it unpacks into, e.g. ["Backpack", "10 Torches"]. */
+  contents?: string[]
   description?: string
   // weapon
   damage?: string
@@ -345,8 +353,6 @@ export interface InventoryEntry {
   qty: number
   equipped?: boolean
   notes?: string
-  /** Taken as part of the higher-level magic item allowance (rarity). */
-  allowance?: string
 }
 
 export interface Character {
@@ -378,7 +384,9 @@ export interface Character {
     maxOverride?: Record<string, number | null>
   }
   /** Which starting-equipment option was added to the inventory, per source (class / background). */
-  startingApplied?: Record<string, { option: string; uids: string[]; gold: number }>
+  startingApplied?: Record<string, { option: string; uids: string[]; gold: number; added?: { uid: string; qty: number }[] }>
+  /** Higher-level magic item allowance: what was picked for each slot (kept even if the item is later used up). */
+  magicPicks?: { rarity: string; itemId: string; uid?: string }[]
   /** Shopping cart: items waiting to be bought. priceCp overrides the list price for one unit. */
   cart?: { uid: string; itemId: string; qty: number; priceCp?: number }[]
   /** Discount (negative) or markup (positive) on the whole cart, in percent. */

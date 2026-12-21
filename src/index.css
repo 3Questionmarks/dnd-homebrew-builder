@@ -547,3 +547,12 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .cart-total { font-size: 1.15rem; font-weight: 700; }
 .card.cart { border-color: var(--accent2); }
 .cart-table .linkish { margin-left: .5rem; }
+.item-name { text-decoration: none; cursor: help; }
+.item-name > strong { border-bottom: 1px dotted var(--muted); }
+.item-tip { max-width: 420px; min-width: 260px; }
+.item-tip .pre { white-space: pre-line; max-height: 320px; overflow: auto; }
+.item-stats { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .3rem; font-size: .78rem; color: var(--muted); }
+.item-stats b { color: var(--text); font-weight: 600; }
+.inv-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; padding-bottom: .2rem; }
+.inv-table th.num, .inv-table td.num { text-align: right; white-space: nowrap; }
+.qty-in { width: 3.8rem; text-align: center; }

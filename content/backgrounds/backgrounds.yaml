@@ -4,7 +4,7 @@
   link: character-origins#Soldier
   description: You trained for war.
   startingEquipment:
-    - { label: A, items: [Spear, Shortbow, Arrows (20), Gaming Set, Healer's Kit, Quiver, Traveler's Clothes], gold: 14 }
+    - { label: A, items: [Spear, Shortbow, 20 Arrows, Gaming Set, Healer's Kit, Quiver, Traveler's Clothes], gold: 14 }
     - { label: B, gold: 50 }
   features:
     - name: Ability Scores

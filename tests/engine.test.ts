@@ -371,3 +371,20 @@ describe('coins', () => {
     expect(pay({ gp: 1 }, 101)).toBeNull()
   })
 })
+
+import { addToInventory } from '../src/ui/EquipmentTab'
+describe('inventory', () => {
+  it('unpacks packs and adds ammunition by the piece', async () => {
+    const { buildRegistry } = await import('../src/engine/loader')
+    const reg = buildRegistry([])
+    const inv: { uid: string; itemId?: string; qty: number }[] = []
+    addToInventory(reg, inv as never, reg.items.dungeoneers_pack, 1)
+    const q = (id: string) => inv.filter((e) => e.itemId === id).reduce((n, e) => n + e.qty, 0)
+    expect(q('dungeoneers_pack')).toBe(0)
+    expect(q('torch')).toBe(10)
+    expect(q('rations')).toBe(10)
+    expect(q('backpack')).toBe(1)
+    addToInventory(reg, inv as never, reg.items.arrows, 20)
+    expect(q('arrows')).toBe(20)
+  })
+})
