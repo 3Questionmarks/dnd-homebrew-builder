@@ -4,8 +4,8 @@ import { describeEffect, describeFeature, languageName } from '../engine/describ
 import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
 import type { TabProps } from './common'
-import { hpForLevel, pointCost, rollAbility, rollHitDieLog, settingsOf } from '../engine/settings'
-import type { CharacterSettings } from '../engine/types'
+import { hpForLevel, pointCost, rollArray, rollHitDieLog, settingsOf } from '../engine/settings'
+import type { CharacterSettings, RolledValue } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
 import { CharacterDetails } from './CharacterDetails'
@@ -61,6 +61,7 @@ export function BuildTab(props: TabProps) {
       {page === 'background' && <CharacterDetails {...props} />}
       {page === 'species' && <SpeciesPage {...props} />}
       {page === 'abilities' && <AbilitiesPage {...props} />}
+      {page === 'abilities' && <ScoreCalculations {...props} />}
     </div>
     </RichCtx.Provider>
   )
@@ -526,7 +527,19 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   const rollCfg = st.abilityRoll
   const drops = [rollCfg.dropLowest && `the lowest ${rollCfg.dropLowest}`, rollCfg.dropHighest && `the highest ${rollCfg.dropHighest}`].filter(Boolean).join(' and ')
   const rollText = `Roll ${rollCfg.count}d${rollCfg.die}${rollCfg.rerollBelow ? `, re-rolling ${rollCfg.rerollBelow} or lower${rollCfg.rerollMax ? ` up to ${rollCfg.rerollMax}×` : ' until higher'}` : ''}${drops ? `, drop ${drops}` : ''}.`
-  const rollOne = () => rollAbility(rollCfg).total
+  const setS = (patch: Partial<CharacterSettings>) => update((c) => ({ ...c, settings: { ...settingsOf(c, reg), ...patch } }))
+  const chosen = st.chosenArray != null ? st.rolledArrays[st.chosenArray] : undefined
+  const assignRolled = (abilityId: string, idx: number | null) => update((c) => {
+    const s = settingsOf(c, reg)
+    const assign = { ...s.rolledAssign }
+    // a value can only be used once: take it off whichever ability had it
+    for (const [k, v] of Object.entries(assign)) if (v === idx) delete assign[k]
+    if (idx == null) delete assign[abilityId]; else assign[abilityId] = idx
+    const arr = s.chosenArray != null ? s.rolledArrays[s.chosenArray] : undefined
+    const baseScores = { ...c.baseScores }
+    for (const a of reg.rules.abilities) baseScores[a.id] = arr && assign[a.id] != null ? arr.values[assign[a.id]].total : 10
+    return { ...c, baseScores, settings: { ...s, rolledAssign: assign } }
+  })
   const label = { manual: 'Manual', rolled: 'Rolled', standard: 'Standard array', pointbuy: 'Point buy' }[method]
 
   return (
@@ -536,7 +549,13 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
         <p className={spent > pb.budget ? 'err' : 'muted'}>Points spent: {spent} / {pb.budget} · scores start at {pb.start}, up to {pb.max}</p>
       )}
       {method === 'standard' && <p className="muted">Assign each value of {arr.join(', ')} once.</p>}
-      {method === 'rolled' && <p className="muted">{rollText}</p>}
+      {method === 'rolled' && (
+        <RolledArrays st={st} rollText={rollText} abilities={reg.rules.abilities.length}
+          setS={setS} onChoose={(i) => update((c) => ({
+            ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, 10])),
+            settings: { ...settingsOf(c, reg), chosenArray: i, rolledAssign: {} },
+          }))} />
+      )}
       <div className="abilities-edit">
         {reg.rules.abilities.map((a) => {
           const base = char.baseScores[a.id] ?? 10
@@ -557,10 +576,14 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
                   <button disabled={!canUp} onClick={() => setScore(a.id, base + 1)}>+</button>
                 </div>
               ) : method === 'rolled' ? (
-                <div className="row tight">
-                  <span className="pb">{base}</span>
-                  <button onClick={() => setScore(a.id, rollOne())}>Roll</button>
-                </div>
+                <select value={st.rolledAssign[a.id] ?? ''} disabled={!chosen}
+                  onChange={(e) => assignRolled(a.id, e.target.value === '' ? null : +e.target.value)}>
+                  <option value="">{chosen ? '—' : 'Roll first'}</option>
+                  {chosen?.values.map((v, i) => {
+                    const usedBy = Object.entries(st.rolledAssign).find(([k, x]) => x === i && k !== a.id)
+                    return <option key={i} value={i}>{v.total}{usedBy ? ` (used by ${usedBy[0].toUpperCase()})` : ''}</option>
+                  })}
+                </select>
               ) : (
                 <input type="number" value={base} onChange={(e) => setScore(a.id, +e.target.value)} />
               )}
@@ -572,15 +595,123 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
         })}
       </div>
       <div className="row">
-        {method === 'rolled' && <button onClick={() => update((c) => ({
-          ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, rollOne()])),
-        }))}>Roll all</button>}
         {method === 'standard' && <button onClick={() => update((c) => ({
           ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id, arr[i] ?? 10])),
         }))}>Fill in order</button>}
         {method === 'pointbuy' && <button onClick={() => update((c) => ({
           ...c, baseScores: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, pb.start])),
         }))}>Reset to {pb.start}s</button>}
+      </div>
+    </section>
+  )
+}
+
+function DiceDetail({ v }: { v: RolledValue }) {
+  return (
+    <span className="dice-detail">
+      {v.dice.map((d, i) => (
+        <span key={i} className={`die ${d.kept ? '' : 'dropped'}`} title={d.kept ? (d.rolls.length > 1 ? 'Re-rolled' : 'Kept') : 'Dropped'}>
+          {d.rolls.length > 1 && <span className="rerolled">{d.rolls.slice(0, -1).join('→')}→</span>}{d.rolls.at(-1)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function RolledArrays({ st, rollText, abilities, setS, onChoose }: {
+  st: CharacterSettings; rollText: string; abilities: number
+  setS: (p: Partial<CharacterSettings>) => void; onChoose: (i: number) => void
+}) {
+  const rc = st.abilityRoll
+  const arrays = st.rolledArrays
+  const validCount = arrays.filter((a) => a.valid).length
+  const canRoll = validCount < rc.arrays
+  const roll = (replace?: number) => {
+    const prev = replace != null ? arrays[replace] : undefined
+    const next = rollArray(rc, abilities, (prev?.attempt ?? 0) + 1)
+    const list = [...arrays]
+    if (replace != null) list[replace] = next; else list.push(next)
+    const firstValid = list.findIndex((a) => a.valid)
+    // with one array allowed, use it straight away
+    setS({ rolledArrays: list, ...(rc.arrays === 1 && st.chosenArray == null && firstValid >= 0 ? { chosenArray: firstValid } : {}) })
+  }
+  return (
+    <div className="rolled-arrays">
+      <p className="muted">
+        {rollText} Each array is {Math.max(abilities, rc.rollsPerArray)} scores
+        {rc.limitTotals && <> and must total {rc.validMin}–{rc.validMax}</>}. You can roll {rc.arrays} valid array{rc.arrays === 1 ? '' : 's'}
+        {rc.arrays > 1 && ', then pick one'}, and assign its scores below.
+      </p>
+      <div className="array-list">
+        {arrays.map((arr, i) => {
+          const on = st.chosenArray === i
+          return (
+            <div key={i} className={`array-card ${arr.valid ? '' : 'invalid'} ${on ? 'on' : ''}`}>
+              <div className="array-head">
+                <strong>Array {i + 1}</strong>
+                <span className={`count ${arr.valid ? 'done' : 'todo'}`}>Total {arr.total}{arr.valid ? '' : ' · invalid'}</span>
+                {arr.attempt > 1 && <span className="muted small">attempt {arr.attempt}</span>}
+                <span className="grow" />
+                {arr.valid
+                  ? (rc.arrays > 1 && <button className={on ? 'good' : ''} onClick={() => onChoose(i)}>{on ? 'Using this array' : 'Use this array'}</button>)
+                  : <button onClick={() => roll(i)}>Roll again</button>}
+              </div>
+              {!arr.valid && <p className="err small">Totals {arr.total}, outside {rc.validMin}–{rc.validMax}. Roll it again.</p>}
+              <div className="array-values">
+                {arr.values.map((v, j) => (
+                  <div key={j} className="array-value">
+                    <span className="array-total">{v.total}</span>
+                    <DiceDetail v={v} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="row">
+        {canRoll && !arrays.some((a) => !a.valid) && <button className="good" onClick={() => roll()}>Roll {arrays.length ? 'another array' : 'an array'}</button>}
+        {!canRoll && <span className="muted small">All {rc.arrays} array{rc.arrays === 1 ? '' : 's'} rolled.</span>}
+      </div>
+    </div>
+  )
+}
+
+/** Like D&D Beyond's score calculations: base, bonuses with sources, other modifier and override per ability. */
+function ScoreCalculations({ char, update, reg, comp }: TabProps) {
+  const adj = char.abilityAdjust ?? {}
+  const setAdj = (kind: 'other' | 'override', id: string, v: number | null) => update((c) => {
+    const a = c.abilityAdjust ?? {}
+    return { ...c, abilityAdjust: { ...a, [kind]: { ...(a[kind] ?? {}), [id]: v } } }
+  })
+  return (
+    <section className="card">
+      <h2>Score calculations</h2>
+      <div className="score-calcs">
+        {reg.rules.abilities.map((a) => {
+          const base = char.baseScores[a.id] ?? 10
+          const sources = comp.contributions(`score.${a.id}`)
+          const bonus = sources.reduce((n, s) => n + s.amount, 0)
+          const total = comp.stat(`score.${a.id}`)
+          return (
+            <table key={a.id} className="score-calc">
+              <thead><tr><th colSpan={2}>{a.name}</th></tr></thead>
+              <tbody>
+                <tr className="hl-row"><td>Total score</td><td className="num">{total}</td></tr>
+                <tr className="hl-row"><td>Modifier</td><td className="num">{signed(comp.stat(a.id))}</td></tr>
+                <tr><td>Base score</td><td className="num">{base}</td></tr>
+                <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>
+                {sources.map((s, i) => <tr key={i} className="src-row"><td>{s.source}</td><td className="num">({signed(s.amount)})</td></tr>)}
+                <tr><td>Other modifier</td><td className="num">
+                  <input type="number" placeholder="—" value={adj.other?.[a.id] ?? ''} onChange={(e) => setAdj('other', a.id, e.target.value === '' ? null : +e.target.value)} />
+                </td></tr>
+                <tr><td>Override score</td><td className="num">
+                  <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setAdj('override', a.id, e.target.value === '' ? null : +e.target.value)} />
+                </td></tr>
+              </tbody>
+            </table>
+          )
+        })}
       </div>
     </section>
   )

@@ -286,7 +286,9 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('rule.')) return rule(name.slice(5))
     if (name.startsWith('score.')) {
       const id = name.slice(6)
-      return finalize(name, char.baseScores[id] ?? 10)
+      const override = char.abilityAdjust?.override?.[id]
+      if (override != null) return override
+      return finalize(name, (char.baseScores[id] ?? 10) + (char.abilityAdjust?.other?.[id] ?? 0))
     }
     if (abilityIds.has(name)) return finalize(`mod.${name}`, rule('abilityModifier', { score: vars(`score.${name}`)! }))
     if (name.startsWith('save.')) {

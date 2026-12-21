@@ -407,3 +407,31 @@ mark.hl { background: none; color: var(--accent2); font-weight: 700; }
 .detail-fields label small { font-size: .88rem; color: var(--text); opacity: .85; margin-top: .2rem; }
 /* textareas only grow downwards, so they can't be dragged over a neighbouring box */
 textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
+/* rolled arrays */
+.rolled-arrays { margin-bottom: .8rem; }
+.array-list { display: grid; gap: .6rem; margin: .5rem 0; }
+.array-card { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; background: var(--panel2); }
+.array-card.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.array-card.invalid { opacity: .75; border-style: dashed; }
+.array-card.invalid .array-total { text-decoration: line-through; color: var(--muted); }
+.array-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.array-head .grow { flex: 1; }
+.array-values { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.array-value { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.array-total { font-size: 1.35rem; font-weight: 700; }
+.dice-detail { display: flex; gap: .25rem; font-size: .75rem; color: var(--muted); }
+.dice-detail .die { padding: 0 .1rem; color: var(--text); }
+.dice-detail .die.dropped { text-decoration: line-through; color: var(--muted); opacity: .6; }
+.dice-detail .rerolled { color: var(--muted); text-decoration: line-through; margin-right: .1rem; }
+/* score calculations */
+.score-calcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+.score-calc { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.score-calc th { text-align: left; background: #0e0f12; padding: .45rem .6rem; text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+.score-calc td { padding: .3rem .6rem; border-bottom: 1px solid var(--line); }
+.score-calc td.num { text-align: right; width: 5rem; }
+.score-calc tr.hl-row td { background: rgba(200,72,59,.14); font-weight: 600; }
+.score-calc tr.src-row td { color: var(--muted); font-size: .8rem; padding-left: 1.2rem; }
+.score-calc input { width: 4.2rem; text-align: right; padding: .15rem .3rem; }
+.ability-edit select { width: 5.5rem; max-width: 100%; }
+.score-calcs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .score-calcs { grid-template-columns: 1fr; } }

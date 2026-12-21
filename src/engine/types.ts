@@ -344,9 +344,15 @@ export interface Character {
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>
+  /** Per-ability "other modifier" and "override score" from the score calculations panel. */
+  abilityAdjust?: { other?: Record<string, number>; override?: Record<string, number | null> }
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
   details?: Record<string, string>
 }
+
+export interface RolledDie { rolls: number[]; kept: boolean }
+export interface RolledValue { total: number; dice: RolledDie[] }
+export interface RolledArray { values: RolledValue[]; total: number; valid: boolean; attempt: number }
 
 export type HpMode = 'fixed' | 'manual' | 'rolled'
 
@@ -377,7 +383,23 @@ export interface CharacterSettings {
   pointBuy: { budget: number; start: number; max: number; steps: Record<number, number> }
   standardArray: number[]
   /** Roll `count` d`die`, re-roll dice <= rerollBelow up to rerollMax times (0 = until higher), then drop dice. */
-  abilityRoll: { count: number; die: number; dropLowest: number; dropHighest: number; rerollBelow: number; rerollMax: number }
+  abilityRoll: {
+    count: number; die: number; dropLowest: number; dropHighest: number; rerollBelow: number; rerollMax: number
+    /** How many valid arrays the player may roll. */
+    arrays: number
+    /** Scores rolled per array (at least one per ability). */
+    rollsPerArray: number
+    /** Reject arrays whose total of all values falls outside validMin–validMax. */
+    limitTotals: boolean
+    validMin: number
+    validMax: number
+  }
+  /** Rolled arrays (rolled ability score method). Invalid ones can be rolled again. */
+  rolledArrays: RolledArray[]
+  /** Index into rolledArrays of the array being assigned. */
+  chosenArray: number | null
+  /** ability id -> index of the value in the chosen array */
+  rolledAssign: Record<string, number>
   /** Values for rules.yaml options. */
   options: Record<string, boolean | string>
   /** Books switched off for this character. */

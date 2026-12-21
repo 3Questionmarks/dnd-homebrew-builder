@@ -316,3 +316,27 @@ describe('measurement systems', () => {
     expect(me.text('holds 4 gallons')).toBe('holds 16 L')
   })
 })
+
+import { rollArray, settingsOf as so } from '../src/engine/settings'
+describe('rolled arrays', () => {
+  it('rolls detailed values and checks the total range', () => {
+    const cfg = { ...so(base(), reg).abilityRoll, rollsPerArray: 7, validMin: 70, validMax: 85, limitTotals: true, rerollBelow: 1 }
+    for (let n = 0; n < 50; n++) {
+      const a = rollArray(cfg, 6)
+      expect(a.values).toHaveLength(7)
+      for (const v of a.values) {
+        expect(v.dice.filter((d) => !d.kept)).toHaveLength(1)
+        expect(v.dice.every((d) => d.rolls.slice(0, -1).every((r) => r === 1) && d.rolls.at(-1)! > 1)).toBe(true)
+        expect(v.total).toBe(v.dice.filter((d) => d.kept).reduce((s, d) => s + d.rolls.at(-1)!, 0))
+      }
+      expect(a.valid).toBe(a.total >= 70 && a.total <= 85)
+    }
+  })
+  it('override and other modifier change the score', () => {
+    const c = base()
+    c.abilityAdjust = { other: { str: 2 }, override: { dex: 19 } }
+    const comp = compute(c, reg)
+    expect(comp.stat('score.str')).toBe(12)
+    expect(comp.stat('score.dex')).toBe(19)
+  })
+})

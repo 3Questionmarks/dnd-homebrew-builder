@@ -162,8 +162,26 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
                   <input type="number" min={0} value={rc.rerollMax} onChange={(e) => setR({ rerollMax: num(e.target.value) })} />
                 </div>
               )}
+              <div className="setting-row">
+                <div><strong>Arrays</strong><div className="muted small">How many valid arrays you can roll. You pick one of them and assign its values.</div></div>
+                <input type="number" min={1} max={10} value={rc.arrays} onChange={(e) => setR({ arrays: Math.min(10, num(e.target.value, 1)) })} />
+              </div>
+              <div className="setting-row">
+                <div><strong>Scores per array</strong><div className="muted small">How many scores each array rolls (at least {reg.rules.abilities.length}). Extras are left over when you assign.</div></div>
+                <input type="number" min={reg.rules.abilities.length} max={12} value={rc.rollsPerArray}
+                  onChange={(e) => setR({ rollsPerArray: Math.min(12, Math.max(reg.rules.abilities.length, num(e.target.value, 6))) })} />
+              </div>
+              <div className="setting-row">
+                <div><strong>Valid total</strong><div className="muted small">An array whose scores add up to less than the minimum or more than the maximum is invalid and must be rolled again.</div></div>
+                <div className="row tight">
+                  <label className="inline"><input type="checkbox" checked={rc.limitTotals} onChange={(e) => setR({ limitTotals: e.target.checked })} /> Limit</label>
+                  <input type="number" value={rc.validMin} disabled={!rc.limitTotals} onChange={(e) => setR({ validMin: num(e.target.value) })} />
+                  <span>to</span>
+                  <input type="number" value={rc.validMax} disabled={!rc.limitTotals} onChange={(e) => setR({ validMax: num(e.target.value) })} />
+                </div>
+              </div>
               <DistChart dist={abilityDist(rc)} label="Each ability score" />
-              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0 })}>Reset to 4d6 drop lowest</button>
+              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0, arrays: 1, rollsPerArray: 6, limitTotals: true, validMin: 70, validMax: 85 })}>Reset to 4d6 drop lowest</button>
             </div>
           )
         })()}

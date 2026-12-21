@@ -1,4 +1,4 @@
-import type { Character, CharacterSettings, Registry } from './types'
+import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
 export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   const s = char.settings ?? {}
@@ -26,6 +26,9 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     },
     standardArray: s.standardArray ?? [15, 14, 13, 12, 10, 8],
     abilityRoll: migrateRoll(s.abilityRoll),
+    rolledArrays: s.rolledArrays ?? [],
+    chosenArray: s.chosenArray ?? null,
+    rolledAssign: s.rolledAssign ?? {},
     options,
     disabledBooks: s.disabledBooks ?? [],
   }
@@ -132,10 +135,37 @@ function migrateRoll(r?: Partial<CharacterSettings['abilityRoll']> & { drop?: nu
     dropHighest: old.dropHighest ?? (old.drop !== undefined && old.dropWhich === 'highest' ? old.drop : 0),
     rerollBelow: old.rerollBelow ?? 0,
     rerollMax: old.rerollMax ?? (old.rerollOnce ? 1 : 0),
+    arrays: old.arrays ?? 1,
+    rollsPerArray: Math.max(6, old.rollsPerArray ?? 6),
+    limitTotals: old.limitTotals ?? true,
+    validMin: old.validMin ?? 70,
+    validMax: old.validMax ?? 85,
   }
 }
 
 /** Roll one ability score with the character's rolling rules. Returns the total and a readable breakdown. */
+/** One ability score with every die shown: each die's rolls (re-rolls after the first) and whether it was kept. */
+export function rollAbilityDetail(cfg: CharacterSettings['abilityRoll']): RolledValue {
+  const below = Math.min(cfg.rerollBelow, cfg.die - 1)
+  const dice = Array.from({ length: Math.max(1, cfg.count) }, () => {
+    const rolls = [d(cfg.die)]
+    while (below > 0 && rolls.at(-1)! <= below && (cfg.rerollMax === 0 || rolls.length - 1 < cfg.rerollMax)) rolls.push(d(cfg.die))
+    return { rolls, kept: true }
+  })
+  const order = dice.map((x, i) => ({ v: x.rolls.at(-1)!, i })).sort((a, b) => a.v - b.v)
+  const low = Math.min(cfg.dropLowest, dice.length - 1)
+  const high = Math.min(cfg.dropHighest, dice.length - 1 - low)
+  for (const o of [...order.slice(0, low), ...order.slice(order.length - high)]) dice[o.i].kept = false
+  return { total: dice.filter((x) => x.kept).reduce((a, x) => a + x.rolls.at(-1)!, 0), dice }
+}
+
+export function rollArray(cfg: CharacterSettings['abilityRoll'], abilities: number, attempt = 1): RolledArray {
+  const values = Array.from({ length: Math.max(abilities, cfg.rollsPerArray) }, () => rollAbilityDetail(cfg))
+  const total = values.reduce((a, v) => a + v.total, 0)
+  const valid = !cfg.limitTotals || (total >= cfg.validMin && total <= cfg.validMax)
+  return { values, total, valid, attempt }
+}
+
 export function rollAbility(cfg: CharacterSettings['abilityRoll']) {
   const below = Math.min(cfg.rerollBelow, cfg.die - 1)
   const dice = Array.from({ length: Math.max(1, cfg.count) }, () => {
@@ -166,6 +196,8 @@ export function settingsWarnings(char: Character, next: CharacterSettings, reg: 
     w.push(`${rolls} saved hit point roll${rolls === 1 ? '' : 's'} will be cleared.`)
   }
   if (scoresReset(char, cur, next, reg)) w.push('Your ability scores will be reset for the new method.')
+  const arrays = cur.rolledArrays.filter((a) => a.valid).length
+  if (arrays > 0 && rollRulesChanged(cur, next)) w.push(`${arrays} rolled ability array${arrays === 1 ? '' : 's'} will be cleared.`)
   const off = new Set(next.disabledBooks)
   const picked = [
     char.classId && reg.classes[char.classId], char.subclassId && reg.subclasses[char.subclassId],
@@ -193,7 +225,11 @@ function scoresReset(char: Character, cur: CharacterSettings, next: CharacterSet
 /** Apply saved settings to a character, doing the resets the warnings described. */
 export function applySettings(char: Character, next: CharacterSettings, reg: Registry): Character {
   const cur = settingsOf(char, reg)
-  const c: Character = { ...char, settings: { ...next } }
+  // rolls made on the Build tab since the draft was started are kept, not overwritten by the draft
+  const c: Character = { ...char, settings: {
+    ...next, hpRolls: cur.hpRolls, hpRollLog: cur.hpRollLog,
+    rolledArrays: cur.rolledArrays, chosenArray: cur.chosenArray, rolledAssign: cur.rolledAssign,
+  } }
   if (next.startingLevel !== cur.startingLevel) {
     c.level = next.startingLevel
     if (next.advancement === 'xp') c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
@@ -201,9 +237,15 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
   if (next.advancement === 'xp') c.level = levelForXp(c.settings!.xp ?? 0, reg)
   if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) { c.settings!.hpRolls = []; c.settings!.hpRollLog = [] }
+  if (rollRulesChanged(cur, next)) { c.settings!.rolledArrays = []; c.settings!.chosenArray = null; c.settings!.rolledAssign = {} }
   if (scoresReset(char, cur, next, reg)) {
     c.baseScores = Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id,
       next.abilityMethod === 'pointbuy' ? next.pointBuy.start : next.standardArray[i] ?? 10]))
   }
   return c
+}
+
+/** Rolled arrays only stay valid while the rolling rules are unchanged. */
+function rollRulesChanged(cur: CharacterSettings, next: CharacterSettings) {
+  return next.abilityMethod !== cur.abilityMethod || JSON.stringify(next.abilityRoll) !== JSON.stringify(cur.abilityRoll)
 }
