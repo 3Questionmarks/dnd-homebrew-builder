@@ -165,9 +165,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                   <tr key={k} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[ab] } as React.CSSProperties}>
                     <td>{profDot(`skill.${s.id}`)}</td>
                     <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
-                      {abbr(ab)}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
+                      {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
                     <td>{s.name}{s.custom && <small className="muted"> · custom</small>}</td>
-                    <td className="num">{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name)}</td>
+                    <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name)}</td>
                   </tr>
                 )
               })}

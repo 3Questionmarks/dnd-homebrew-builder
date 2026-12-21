@@ -842,3 +842,6 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sd-custom-list { list-style: none; padding: 0; }
 .sd-custom-list li { display: flex; gap: .4rem; align-items: baseline; padding: .25rem 0; border-bottom: 1px solid var(--line); }
 .sd-custom-list li button { margin-left: auto; }
+.s2-ab.ovr { color: var(--ab) !important; font-style: italic; }
+.ovr-num .s2-bonus { font-style: italic; }
+.ovr-num .s2-bonus::after { content: '*'; }
