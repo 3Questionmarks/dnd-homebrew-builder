@@ -177,7 +177,13 @@ export function compute(char: Character, reg: Registry): Computed {
     const at = featsTaken.get(featId)
     return !!at && [...at].some((k) => k !== key)
   }
-  const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number) => {
+  // where an effect comes from, as specific as we can say: "Fighter level 1: Proficiencies", "Dwarf: Dwarven Resilience", "Tough (feat)"
+  const where = (source: string, f: Feature) => {
+    if (source.startsWith('Feat: ')) { const n = source.slice(6); return f.name === n ? `${n} (feat)` : `${n} (feat): ${f.name}` }
+    if (source === 'Core rules' || source === 'Custom') return f.name
+    return f.level ? `${source} level ${f.level}: ${f.name}` : `${source}: ${f.name}`
+  }
+  const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number, origin = featureName) => {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
@@ -193,7 +199,7 @@ export function compute(char: Character, reg: Registry): Computed {
         const opt = options.find((o) => o.id === id)
         if (!opt) return
         const optPrefix = `${key}/${i}`
-        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${featureName}: ${opt.name}`, key: optPrefix })
+        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${origin}: ${opt.name}`, key: optPrefix })
         if (opt.feat) {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
@@ -201,7 +207,7 @@ export function compute(char: Character, reg: Registry): Computed {
           if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1)
           else errors.push(`Unknown feat "${opt.feat}"`)
         }
-        walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1)
+        walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1, `${origin}: ${opt.name}`)
       })
     }
   }
@@ -209,8 +215,9 @@ export function compute(char: Character, reg: Registry): Computed {
     if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
     if (!f.hidden) features.push({ key, feature: f, source })
-    for (const e of f.effects ?? []) effects.push({ effect: e, source: f.name, key })
-    walkChoices(f.choices, key, source, f.name, depth)
+    const origin = where(source, f)
+    for (const e of f.effects ?? []) effects.push({ effect: e, source: origin, key })
+    walkChoices(f.choices, key, source, f.name, depth, origin)
   }
 
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
@@ -229,7 +236,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (sc && sc.class === cls.id && char.level >= (cls.subclassLevel ?? 3)) {
       for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, char.level)
     }
-    for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: cls.name })
+    for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: `${cls.name} level 1: Saving Throw Proficiencies` })
   }
   for (const f of char.customFeatures) walkFeature(f, 'custom', 'Custom')
   }

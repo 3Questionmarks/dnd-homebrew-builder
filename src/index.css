@@ -945,3 +945,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .skill-abs .sk-name { display: inline; }
 .skill-abs .sk-reset { margin-left: .5rem; padding: 0 .4rem; font-size: .72rem; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; }
 .skill-abs .sk-reset:hover { background: var(--accent); color: #fff; }
+/* defenses & conditions: title at the top, a fixed height like the boxes beside them, and a scroll bar when the list is long */
+.s2-combat { grid-auto-rows: 6rem; align-items: stretch; }
+.s2-defenses, .s2-conditions { justify-content: flex-start; align-items: stretch; text-align: left; padding: .5rem .7rem; min-height: 0; overflow: hidden; }
+.s2-defenses .s2-def-list, .s2-conditions .s2-def-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; align-content: flex-start; padding-right: .2rem;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
