@@ -43,8 +43,8 @@ options:
     default: standard
     values:
       - { id: none, name: "Off", description: "Don't track weight at all." }
-      - { id: standard, name: Standard, description: "You can carry Strength × 15 lb." }
-      - { id: variant, name: Variant, description: "Encumbered over Str × 5 lb (−10 ft speed), heavily encumbered over Str × 10 lb (−20 ft, disadvantage)." }
+      - { id: standard, name: Standard (2024), description: "Carrying capacity is Strength × 15 lb (by size). Over it, your Speed is at most 5 ft; past Strength × 30 lb you can't move." }
+      - { id: variant, name: Variant (2014 optional rule), description: "As Standard, and also: over Strength × 5 lb you're Encumbered (−10 ft Speed); over Strength × 10 lb you're Heavily Encumbered (−20 ft Speed and Disadvantage on Strength, Dexterity and Constitution checks, saves and attack rolls)." }
   - id: coinWeight
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
@@ -113,6 +113,34 @@ conditionRules:
 # Effects: like conditions, but not the rules' named conditions. auto: on by itself while the formula is true.
 # link/page: where it's described (opens on D&D Beyond from the hover tip).
 effects:
+  - id: overCapacity
+    name: Over capacity
+    auto: "!option.encumbrance.none && carried > rule.carryingCapacity && carried <= rule.dragLimit"
+    autoWhy: "carrying more than your carrying capacity"
+    page: 622
+    link: "rules-glossary#CarryingCapacity"
+    description: "While dragging, lifting or pushing more than you can carry (up to twice your carrying capacity), your Speed can be no more than 5 feet."
+    effects: [{ atMost: { speed: 5, speed.climb: 5, speed.swim: 5, speed.fly: 5, speed.burrow: 5 } }]
+  - id: immobileLoad
+    name: Too heavy to move
+    auto: "!option.encumbrance.none && carried > rule.dragLimit"
+    autoWhy: "more than you can drag, lift or push"
+    page: 622
+    link: "rules-glossary#CarryingCapacity"
+    description: "You're carrying more than twice your carrying capacity: you can't move it."
+    effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }]
+  - id: encumbered
+    name: Encumbered
+    auto: "option.encumbrance.variant && carried > rule.encumberedAt && carried <= rule.heavilyEncumberedAt"
+    autoWhy: "variant encumbrance: over Strength × 5 lb"
+    description: "Variant encumbrance (2014 optional rule): your Speed drops by 10 feet."
+    effects: [{ add: { speed: -10 } }]
+  - id: heavilyEncumbered
+    name: Heavily encumbered
+    auto: "option.encumbrance.variant && carried > rule.heavilyEncumberedAt"
+    autoWhy: "variant encumbrance: over Strength × 10 lb"
+    description: "Variant encumbrance (2014 optional rule): your Speed drops by 20 feet, and you have Disadvantage on ability checks, attack rolls and saving throws that use Strength, Dexterity or Constitution."
+    effects: [{ add: { speed: -20 }, disadvantage: [check.str, check.dex, check.con, save.str, save.dex, save.con, attack] }]
   - { id: bloodied, name: Bloodied, auto: "hp.current * 2 <= hp", autoWhy: "half Hit Points or fewer", page: 621, link: "rules-glossary#Bloodied", description: "A creature is Bloodied while it has half its Hit Points or fewer remaining." }
   - id: raging
     name: Raging
@@ -191,9 +219,10 @@ formulas:
   # `mod` and `proficient` are provided for attacks
   attackBonus: "mod + (proficient ? prof : 0)"
   damageBonus: "mod"
-  carryingCapacity: "score.str * 15"
-  encumberedAt: "score.str * 5"
-  heavilyEncumberedAt: "score.str * 10"
+  carryingCapacity: "score.str * 15 * carryMult"
+  dragLimit: "score.str * 30 * carryMult"
+  encumberedAt: "score.str * 5 * carryMult"
+  heavilyEncumberedAt: "score.str * 10 * carryMult"
   # pounds per coin when the coin weight option is on
   coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit

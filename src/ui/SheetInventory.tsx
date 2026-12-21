@@ -35,11 +35,18 @@ export function SheetInventory(props: TabProps) {
   const st = settingsOf(char, reg)
   const enc = String(st.options.encumbrance ?? 'standard')
   const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
-  const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
-  const weight = char.inventory.reduce((w, e) => w + pieceWeight(itemOf(reg, e)) * e.qty, 0) + coinLb
-  const load = enc === 'none' ? '' : enc === 'variant'
-    ? (weight > comp.stat('heavilyEncumberedAt') ? 'Heavily encumbered' : weight > comp.stat('encumberedAt') ? 'Encumbered' : 'Unencumbered')
-    : weight > comp.stat('carryingCapacity') ? 'Over capacity' : 'Unencumbered'
+  const weight = comp.stat('carried')
+  const cap = comp.stat('carryingCapacity'), drag = comp.stat('dragLimit')
+  const encAt = comp.stat('encumberedAt'), heavyAt = comp.stat('heavilyEncumberedAt')
+  const fx = new Set(comp.activeEffects)
+  const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? 'Over capacity: Speed at most 5 ft'
+    : fx.has('heavilyEncumbered') ? 'Heavily encumbered: −20 ft Speed, Disadvantage on Str/Dex/Con rolls' : fx.has('encumbered') ? 'Encumbered: −10 ft Speed' : 'Unencumbered'
+  const w = (lb: number) => comp.units.weight(Math.round(lb * 10) / 10)
+  const scaleMax = Math.max(drag, weight) || 1
+  const marks: [number, string][] = enc === 'none' ? [] : [
+    ...(enc === 'variant' ? [[encAt, 'Encumbered'], [heavyAt, 'Heavily encumbered']] as [number, string][] : []),
+    [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
+  ]
 
   const patch = (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
   const toggleEquip = (u: string) => update((c) => {
@@ -66,9 +73,21 @@ export function SheetInventory(props: TabProps) {
   return (
     <div className="sinv">
       <div className="sinv-top">
-        <div>
-          <strong>Weight carried: {comp.units.weight(Math.round(weight * 10) / 10)}</strong>
-          {load && <div className={`muted small sinv-load ${load !== 'Unencumbered' ? 'bad' : ''}`}>{load}</div>}
+        <div className="sinv-weight">
+          <strong>Weight carried: {w(weight)}</strong>
+          {load && <div className={`small sinv-load ${load !== 'Unencumbered' ? 'bad' : 'muted'}`}>{load}</div>}
+          {enc !== 'none' && (
+            <>
+              <div className="load-bar" title={marks.map(([v, l]) => `${l}: ${w(v)}`).join('\n')}>
+                <div className={`load-fill ${weight > cap ? 'over' : weight > encAt && enc === 'variant' ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
+                {marks.map(([v, l]) => <span key={l} className="load-mark" style={{ left: `${(v / scaleMax) * 100}%` }} />)}
+              </div>
+              <div className="muted small load-legend">
+                {marks.map(([v, l]) => <span key={l}>{l} <b>{w(v)}</b></span>)}
+                {st.options.coinWeight ? <span>includes coins</span> : null}
+              </div>
+            </>
+          )}
         </div>
         <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
           {COINS.filter(([k]) => char.currency[k]).map(([k]) => <span key={k}><b>{(char.currency[k] ?? 0).toLocaleString()}</b><i className={`coin-dot coin-${k}`} />{k.toUpperCase()}</span>)}

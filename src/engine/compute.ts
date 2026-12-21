@@ -283,6 +283,11 @@ export function compute(char: Character, reg: Registry): Computed {
     const d = effectDefs.find((x) => x.id === id)
     for (const e of d?.effects ?? []) effects.push({ effect: e, source: `Effect: ${d!.name}` })
   }
+  // automatic effects (e.g. encumbrance) apply their mechanics while their formula holds
+  for (const d of effectDefs) {
+    if (!d.auto || !d.effects?.length || (char.activeEffects ?? []).includes(d.id) || (char.effectsOff ?? []).includes(d.id)) continue
+    for (const e of d.effects) effects.push({ effect: { ...e, when: e.when ? `(${d.auto}) && (${e.when})` : String(d.auto) }, source: `Effect: ${d.name}` })
+  }
 
   // ---------- 2. lazy, memoised stat resolver ----------
   const memo = new Map<string, number>()
@@ -323,6 +328,9 @@ export function compute(char: Character, reg: Registry): Computed {
     if (set !== undefined) v = set
     for (const { effect, source } of effects) {
       if (effect.atLeast && stat in effect.atLeast && active(effect, source)) v = Math.max(v, ev(effect.atLeast[stat], source))
+    }
+    for (const { effect, source } of effects) {
+      if (effect.atMost && stat in effect.atMost && active(effect, source)) v = Math.min(v, ev(effect.atMost[stat], source))
     }
     return v
   }
@@ -396,6 +404,12 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'shield.base') return equippedShield ? ev(equippedShield.ac ?? 2, equippedShield.name) : 0
     if (name === 'unarmored') return unarmored()
     if (name === 'speed.base') return sp?.speed ?? 30
+    if (name === 'carried') return carriedWeight()
+    if (name === 'carryMult') {
+      // 2024 PHB Carrying Capacity table: Tiny ×½, Small/Medium ×1, Large ×2, Huge ×4, Gargantuan ×8
+      const size = String(sp?.size ?? 'Medium')
+      return /gargantuan/i.test(size) ? 8 : /huge/i.test(size) ? 4 : /large/i.test(size) ? 2 : /tiny/i.test(size) ? 0.5 : 1
+    }
     if (name.startsWith('option.')) return optionVar(name, settings, reg)
     if (name === 'xp') return settings.xp
     if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0
@@ -487,6 +501,16 @@ export function compute(char: Character, reg: Registry): Computed {
       memo.set(name, v)
     }
     return v
+  }
+  /** Weight carried in lb: every inventory item, plus coins when the coin-weight rule is on. */
+  const carriedWeight = () => {
+    let w = 0
+    for (const e of char.inventory) { const it = itemOf(reg, e); w += ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }
+    if (settings.options.coinWeight) {
+      const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+      w += coins * ev(reg.rules.formulas.coinWeight ?? 0.02, 'rule coinWeight')
+    }
+    return Math.round(w * 100) / 100
   }
   const baseMemo = new Map<string, number>()
   const stat = (n: string) => vars(n) ?? 0

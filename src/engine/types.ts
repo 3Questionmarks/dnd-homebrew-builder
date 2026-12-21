@@ -15,6 +15,8 @@ export interface Effect {
   set?: Record<string, Formula>
   /** Raise a stat to at least this value (e.g. a belt that makes Strength 21). */
   atLeast?: Record<string, Formula>
+  /** caps a stat, e.g. { speed: 5 } */
+  atMost?: Record<string, Formula>
   /** Grant proficiency, e.g. ["skill.athletics", "save.wis", "armor.heavy", "weapon.martial", "tool.thieves"] */
   proficiency?: string[]
   /** Double proficiency bonus on these skills. */
