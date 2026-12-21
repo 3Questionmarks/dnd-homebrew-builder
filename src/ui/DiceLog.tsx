@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 
@@ -58,7 +58,10 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
 
   let error = ''
   try { if (expr.trim()) rollStrict(expr) } catch (e) { error = (e as Error).message }
-  const edit = (next: string) => { setExpr(next); setLabel((l) => l) }
+  const edit = (next: string) => setExpr(next)
+  // the formula box grows to fit the whole formula
+  const grow = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => { const el = grow.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }, [expr, open])
   const doRoll = () => { if (!expr.trim() || error) return; roller.rollNow(expr, label || expr); setLabel('') }
   // Advantage / Disadvantage arm the next die button you press
   const [arm, setArm] = useState<Mode | null>(null)
@@ -75,9 +78,14 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         <span>{open ? '▾' : '▴'}</span>
       </div>
       {open && <>
-        {label && <div className="dl-label">{label} <button className="linkish small" onClick={() => setLabel('')}>×</button></div>}
-        <form className="row tight" onSubmit={(e) => { e.preventDefault(); doRoll() }}>
-          <input value={expr} onChange={(e) => setExpr(e.target.value)} placeholder="e.g. [highest 1 of 2d20] + 5" spellCheck={false} className={error ? 'bad' : ''} />
+        <form className="dl-form" onSubmit={(e) => { e.preventDefault(); doRoll() }}>
+          <input className="dl-for" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Roll for… (optional, e.g. Greatsword damage)" aria-label="What the roll is for" />
+          <textarea
+            ref={grow} rows={1} value={expr} spellCheck={false} className={error ? 'bad' : ''} aria-label="Roll formula"
+            placeholder="e.g. [highest 1 of 2d20] + 5"
+            onChange={(e) => setExpr(e.target.value.replace(/\n/g, ' '))}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); doRoll() } }}
+          />
           <button type="submit" className="primary" disabled={!!error || !expr.trim()}>Roll</button>
         </form>
         {error && <div className="dl-error">{error}</div>}
@@ -85,7 +93,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
           {['4', '6', '8', '10', '12', '20', '%'].map((d) => <button key={d} type="button" className={arm ? `armed ${arm === 'advantage' ? 'adv' : 'dis'}` : ''} onClick={() => pressDie(d)}>d{d === '%' ? '100' : d}</button>)}
           <button type="button" onClick={() => edit(bumpMod(expr, -1))}>−1</button>
           <button type="button" onClick={() => edit(bumpMod(expr, 1))}>+1</button>
-          <button type="button" onClick={() => { setExpr(''); setLabel('') }}>Clear</button>
+          <button type="button" onClick={() => setExpr('')}>Clear</button>
         </div>
         <div className="quick">
           <button type="button" className={arm === 'advantage' ? 'on adv' : ''} onClick={() => setArm(arm === 'advantage' ? null : 'advantage')}>Advantage</button>

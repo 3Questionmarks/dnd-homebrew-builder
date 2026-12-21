@@ -1047,3 +1047,11 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .quick-dice .qd-die .qd-adv { color: #5fd08f; }
 .quick-dice .qd-die .qd-dis { color: #ff8a7a; }
 .quick-dice .qd-die button:hover { background: #ffffff14; }
+
+/* roll panel: wider, "roll for" field, formula box that grows */
+.dicelog { width: 400px; }
+.dl-form { display: grid; grid-template-columns: 1fr auto; gap: .35rem; margin: .35rem 0 .2rem; }
+.dl-form .dl-for { grid-column: 1 / -1; font-size: .82rem; }
+.dl-form textarea { resize: none; overflow: hidden; min-height: 2.1rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; line-height: 1.35; padding: .4rem .5rem; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; width: 100%; box-sizing: border-box; }
+.dl-form textarea.bad { border-color: var(--bad); }
+.dl-form button[type=submit] { align-self: start; }
