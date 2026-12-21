@@ -9,10 +9,10 @@ const PHYSICAL: Field[] = [
   { id: 'hair', label: 'Hair' }, { id: 'eyes', label: 'Eyes' }, { id: 'skin', label: 'Skin' }, { id: 'gender', label: 'Gender' },
 ]
 const PERSONAL: (Field & { table: 'traits' | 'ideals' | 'bonds' | 'flaws' })[] = [
-  { id: 'personality', label: 'Personality traits', table: 'traits' },
-  { id: 'ideals', label: 'Ideals', table: 'ideals' },
-  { id: 'bonds', label: 'Bonds', table: 'bonds' },
-  { id: 'flaws', label: 'Flaws', table: 'flaws' },
+  { id: 'personality', label: 'Personality traits', table: 'traits', placeholder: 'I quote old proverbs for every occasion. I am slow to trust strangers.' },
+  { id: 'ideals', label: 'Ideals', table: 'ideals', placeholder: 'Charity. I always try to help those in need, whatever it costs me.' },
+  { id: 'bonds', label: 'Bonds', table: 'bonds', placeholder: 'I owe my life to the priest who took me in when I was orphaned.' },
+  { id: 'flaws', label: 'Flaws', table: 'flaws', placeholder: 'I can never resist a gamble, even when the odds are terrible.' },
 ]
 const NOTES: Field[] = [
   { id: 'organizations', label: 'Organizations', placeholder: 'Guilds, temples, orders, factions…' },
@@ -86,16 +86,10 @@ export function CharacterDetails({ char, update, reg }: TabProps) {
         <h2>Personal characteristics</h2>
         <div className="detail-fields two">
           {PERSONAL.map((f) => (
-            <PersonalField key={f.id} label={f.label} value={d[f.id] ?? ''} onChange={(v) => set(f.id, v)}
+            <PersonalField key={f.id} label={f.label} placeholder={f.placeholder} value={d[f.id] ?? ''} onChange={(v) => set(f.id, v)}
               suggestions={suggestions(f.table)} />
           ))}
         </div>
-        {!bg?.personality && (
-          <p className="muted small">
-            2024 backgrounds don't include personality tables. Trait ideas come from your alignment. To give a background its own
-            tables, add <code>personality: {'{'} traits, ideals, bonds, flaws {'}'}</code> to it.
-          </p>
-        )}
       </section>
 
       <section className="card">
@@ -113,8 +107,8 @@ export function CharacterDetails({ char, update, reg }: TabProps) {
   )
 }
 
-function PersonalField({ label, value, onChange, suggestions }: {
-  label: string; value: string; onChange: (v: string) => void
+function PersonalField({ label, value, onChange, suggestions, placeholder }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string
   suggestions: { list: string[]; from: string } | null
 }) {
   const [rolled, setRolled] = useState<string | null>(null)
@@ -122,7 +116,7 @@ function PersonalField({ label, value, onChange, suggestions }: {
   return (
     <div className="personal-field">
       <label>{label}
-        <textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea rows={3} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       </label>
       {suggestions && (
         <div className="suggest">

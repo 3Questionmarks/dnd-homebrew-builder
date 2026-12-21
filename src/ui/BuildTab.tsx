@@ -537,7 +537,6 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
       )}
       {method === 'standard' && <p className="muted">Assign each value of {arr.join(', ')} once.</p>}
       {method === 'rolled' && <p className="muted">{rollText}</p>}
-      {method === 'manual' && <p className="muted">Type in your base scores. Bonuses from your background, feats and items are added on top.</p>}
       <div className="abilities-edit">
         {reg.rules.abilities.map((a) => {
           const base = char.baseScores[a.id] ?? 10
