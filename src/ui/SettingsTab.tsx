@@ -53,7 +53,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft }: Tab
         <h2>Measurement system</h2>
         <Choice value={st.units} onChange={(v) => setS({ units: v })} options={[
           ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
-          ['squares', 'Standardized', 'Everything in generic units: distances and heights in 5-foot squares (30 ft = 6 squares), weight in wt (1 lb = 1 wt), volume in vol (1 gallon = 1 vol).'],
+          ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
           ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
         ]} />
       </section>

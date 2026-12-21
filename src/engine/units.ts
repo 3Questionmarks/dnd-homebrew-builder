@@ -1,7 +1,7 @@
 // Measurement systems. Content is always written in D&D's imperial units; this converts for display.
 //   imperial  — feet, pounds, gallons (the books)
-//   squares   — standardized: distances (and heights) as 5-ft grid squares; weight in generic
-//               weight units (1 wt = 1 lb) and volume in generic volume units (1 vol = 1 gallon)
+//   squares   — standardized generic units: SQUARE (sq) = 5 ft for movement and ranges, HT = 1 ft for
+//               heights, TU = 1 mile for travel, WT = 1 lb for weight, VOL = 1 gallon for volume
 //   metric    — rough metric like Baldur's Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L
 export type UnitSystem = 'imperial' | 'squares' | 'metric'
 
@@ -47,7 +47,7 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
     const kept: string[] = []
     out = out.replace(new RegExp(`${range}[ -](?:feet|foot|ft\\.?)(\\s+tall)`, 'gi'), (_m, a, b, tall) => {
       kept.push(system === 'metric' ? `${num(m(+a))}${b ? `–${num(m(+b))}` : ''} m${tall}`
-        : `${num(+a / 5)}${b ? `–${num(+b / 5)}` : ''} ${plural(b ? +b / 5 : +a / 5, 'square', 'squares')}${tall}`)
+        : `${num(+a)}${b ? `–${num(+b)}` : ''} ht${tall}`)
       return `\u0000${kept.length - 1}\u0000`
     })
     // "60-foot radius", "a 10-foot pole"
@@ -63,6 +63,7 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
       out = out.replace(/(\d+(?:\.\d+)?)\s*(?:miles?|mi\.)(?![a-z])/gi, (_, a) => `${num(+a * 1.5)} km`)
       out = out.replace(/(\d+(?:\.\d+)?)[ -](?:inch(?:es)?|in\.)(?![a-z])/gi, (_, a) => `${num(+a * 2.5)} cm`)
     }
+    if (system === 'squares') out = out.replace(/(\d+(?:\.\d+)?)\s*(?:miles?|mi\.)(?![a-z])/gi, (_, a) => `${num(+a)} tu`)
     if (genericWeight) {
       out = out.replace(new RegExp(`${range}\\s*(?:pounds?|lbs?\\.?)(?![a-z])`, 'gi'), (_, a, b) => `${num(+a)}${b ? `–${num(+b)}` : ''} wt`)
       out = out.replace(/(\d+(?:\.\d+)?)\s*gallons?(?![a-z])/gi, (_, a) => `${num(+a)} vol`)
@@ -85,6 +86,8 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
     if (system === 'metric') return `${parts.map((p) => num(m(p))).join('/')} m`
     return `${r} ft`
   }
-  const sizeText = text
+  // heights: generic HT in standardized mode, never squares
+  const sizeText = (s: string) => system !== 'squares' ? text(s)
+    : s.replace(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?[ -](?:feet|foot|ft\.?)(?![a-z])/gi, (_, a, b) => `${num(+a)}${b ? `–${num(+b)}` : ''} ht`)
   return { system, distance, length, weight, weightUnit, weightValue, text, range, sizeText }
 }
