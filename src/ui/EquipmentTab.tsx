@@ -5,7 +5,7 @@ import type { Character, ItemDef, StartingOption, StartingWealthRow } from '../e
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
-import { costCp, formatCp, pay, refund, walletCp } from '../engine/coins'
+import { costCp, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { SourceSuffix } from './RichText'
 
@@ -158,25 +158,34 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     const opt = a && entry!.startingEquipment!.find((o) => o.label === a.option)
     return opt && !opt.items?.length ? `${entry!.name} option ${opt.label}` : undefined
   }).filter(Boolean)
-  const buy = (it: ItemDef) => update((c) => {
-    const price = costCp(it.cost)
-    if (price === undefined) return c
-    const next = pay(c.currency, price)
+  const cart = char.cart ?? []
+  const addToCart = (it: ItemDef) => update((c) => {
+    const list = [...(c.cart ?? [])]
+    const i = list.findIndex((x) => x.itemId === it.id)
+    if (i >= 0) list[i] = { ...list[i], qty: list[i].qty + 1 }
+    else list.push({ uid: uid(), itemId: it.id, qty: 1 })
+    return { ...c, cart: list }
+  })
+  const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
+    update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
+  const listCp = (itemId: string) => costCp(reg.items[itemId]?.cost) ?? 0
+  const unitCp = (l: { itemId: string; priceCp?: number }) => l.priceCp ?? listCp(l.itemId)
+  const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
+  const adjust = char.cartAdjust ?? 0
+  const cartTotal = Math.max(0, Math.round(subtotal * (1 + adjust / 100)))
+  const checkout = () => update((c) => {
+    const next = pay(c.currency, cartTotal)
     if (!next) return c
     c.currency = next
-    const existing = c.inventory.find((e) => e.itemId === it.id && !EQUIPPABLE.has(it.type))
-    if (existing) { existing.qty += 1; existing.bought = (existing.bought ?? 0) + 1; existing.paidCp = (existing.paidCp ?? 0) + price }
-    else c.inventory.push({ uid: uid(), itemId: it.id, qty: 1, bought: 1, paidCp: price })
-    return c
-  })
-  const refundOne = (u: string) => update((c) => {
-    const e = c.inventory.find((x) => x.uid === u)
-    if (!e?.bought || !e.paidCp) return c
-    const each = Math.round(e.paidCp / e.bought)
-    c.currency = refund(c.currency, each)
-    e.bought -= 1; e.paidCp -= each
-    if (e.qty <= 1) c.inventory = c.inventory.filter((x) => x.uid !== u)
-    else e.qty -= 1
+    for (const l of c.cart ?? []) {
+      const it = reg.items[l.itemId]
+      const stack = it && !EQUIPPABLE.has(it.type) && c.inventory.find((e) => e.itemId === l.itemId && !e.allowance)
+      if (stack) stack.qty += l.qty
+      else if (it && EQUIPPABLE.has(it.type)) for (let k = 0; k < l.qty; k++) c.inventory.push({ uid: uid(), itemId: l.itemId, qty: 1 })
+      else c.inventory.push({ uid: uid(), itemId: l.itemId, qty: l.qty })
+    }
+    c.cart = []
+    c.cartAdjust = 0
     return c
   })
 
@@ -206,7 +215,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                         <span className="opt-desc">
                           {lines.map((l, i) => <span key={i} className="start-item">{l.qty > 1 ? `${l.qty} × ` : ''}{l.item?.name ?? l.name}{l.note ? ` (${l.note})` : ''}</span>)}
                           {opt.gold ? <span className="start-item gold">{opt.gold} GP</span> : null}
-                          {goldOnly && <span className="start-note">Take {opt.gold} GP instead of equipment, then buy what you want under <em>Buy equipment</em> below.</span>}
+                          {goldOnly && <span className="start-note">Take {opt.gold} GP instead of equipment, then put what you want in the cart under <em>Buy equipment</em> below.</span>}
                           {opt.description && <span className="muted">{opt.description}</span>}
                         </span>
                         <span className="start-actions">
@@ -248,7 +257,6 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                   <td>
                     <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
-                    {e.bought ? <small className="tag">bought ×{e.bought}</small> : null}
                     {e.allowance ? <small className="tag">starting {e.allowance} item</small> : null}
                     <small className="muted block">{describe(it, comp.units)}</small>
                   </td>
@@ -258,7 +266,6 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button>
                   </td>
                   <td className="row-actions">
-                    {e.bought ? <button title={`Sell back one for ${formatCp(Math.round(e.paidCp! / e.bought))}`} onClick={() => refundOne(e.uid)}>Refund</button> : null}
                     <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
                   </td>
                 </tr>
@@ -268,9 +275,59 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         </table>
       </section>
 
+      {cart.length > 0 && (
+        <section className="card cart">
+          <h2>Cart <small className="muted">{cart.reduce((n, l) => n + l.qty, 0)} items</small></h2>
+          <table className="inv cart-table">
+            <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
+            <tbody>
+              {cart.map((l) => {
+                const it = reg.items[l.itemId]
+                const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l.itemId)
+                return (
+                  <tr key={l.uid}>
+                    <td><strong>{it?.name ?? l.itemId}</strong><small className="muted block">list price {it?.cost ?? '—'}</small></td>
+                    <td className="qty">
+                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
+                      <span>{l.qty}</span>
+                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
+                    </td>
+                    <td>
+                      <input type="number" min={0} step={0.01} className={`price-in ${overridden ? 'changed' : ''}`} value={unitCp(l) / 100}
+                        onChange={(e) => { const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
+                      {overridden && <button className="linkish" onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: undefined } : x)))}>reset</button>}
+                    </td>
+                    <td className="num">{formatCp(unitCp(l) * l.qty)}</td>
+                    <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <div className="cart-foot">
+            <label className="cart-adjust">Discount / markup
+              <span className="row">
+                <input type="number" step={5} value={adjust} onChange={(e) => update((c) => ({ ...c, cartAdjust: +e.target.value || 0 }))} />%
+              </span>
+              <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
+            </label>
+            <div className="cart-sum">
+              <div><span className="muted">Subtotal</span> {formatCp(subtotal)}</div>
+              {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}{formatCp(Math.abs(cartTotal - subtotal))}</div>}
+              <div className="cart-total"><span className="muted">Total</span> {formatCp(cartTotal)}</div>
+              <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
+              <span className="row">
+                <button onClick={() => update((c) => ({ ...c, cart: [], cartAdjust: 0 }))}>Empty cart</button>
+                <button className="good" disabled={cartTotal > purse} onClick={checkout}>Buy for {formatCp(cartTotal)}</button>
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="card">
         <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
-        {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. Use <strong>Buy</strong> to spend it on gear; <strong>Add</strong> gives an item for free.</p>}
+        {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. <strong>Add to cart</strong> collects what you want to buy, and the cart above pays for it all at once; <strong>Add</strong> gives an item for free.</p>}
         <div className="item-filters">
           <input className="item-search" type="search" placeholder="Weapon, Longsword, Potion of Healing, finesse…" value={q} onChange={(e) => setQ(e.target.value)} />
           <span className="lbl">Type</span>
@@ -312,7 +369,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </div>
               <span className="buy-actions">
                 {costCp(it.cost) !== undefined && <span className="price">{it.cost}</span>}
-                {costCp(it.cost) !== undefined && <button className="good" disabled={costCp(it.cost)! > purse} title={costCp(it.cost)! > purse ? `Costs ${it.cost}; you have ${formatCp(purse)}` : `Pay ${it.cost}`} onClick={() => buy(it)}>Buy</button>}
+                {costCp(it.cost) !== undefined && <button className="good" title={`Put in the cart (${it.cost})`} onClick={() => addToCart(it)}>Add to cart{cart.find((l) => l.itemId === it.id) ? ` (${cart.find((l) => l.itemId === it.id)!.qty})` : ''}</button>}
                 <button onClick={() => add(it.id)}>Add</button>
               </span>
             </div>

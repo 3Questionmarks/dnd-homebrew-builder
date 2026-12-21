@@ -345,11 +345,8 @@ export interface InventoryEntry {
   qty: number
   equipped?: boolean
   notes?: string
-  /** Units of this stack bought with coins, and what they cost in total (copper), for refunds. */
   /** Taken as part of the higher-level magic item allowance (rarity). */
   allowance?: string
-  bought?: number
-  paidCp?: number
 }
 
 export interface Character {
@@ -382,6 +379,10 @@ export interface Character {
   }
   /** Which starting-equipment option was added to the inventory, per source (class / background). */
   startingApplied?: Record<string, { option: string; uids: string[]; gold: number }>
+  /** Shopping cart: items waiting to be bought. priceCp overrides the list price for one unit. */
+  cart?: { uid: string; itemId: string; qty: number; priceCp?: number }[]
+  /** Discount (negative) or markup (positive) on the whole cart, in percent. */
+  cartAdjust?: number
   /** Higher-level starting gold, once rolled and added. */
   levelWealth?: { level: number; rolls: number[]; gold: number }
   /** Things carried that aren't items with rules: keepsakes, letters, deeds… */

@@ -34,8 +34,3 @@ export function pay(cur: Record<string, number>, cp: number): Record<string, num
   next.cp = (next.cp ?? 0) + (change % 10)
   return next
 }
-
-/** Give `cp` back as gp/sp/cp. */
-export function refund(cur: Record<string, number>, cp: number) {
-  return { ...cur, gp: (cur.gp ?? 0) + Math.floor(cp / 100), sp: (cur.sp ?? 0) + Math.floor((cp % 100) / 10), cp: (cur.cp ?? 0) + (cp % 10) }
-}

@@ -535,3 +535,15 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .magic-slot .rarity { font-size: .78rem; color: var(--muted); }
 .magic-slot select { width: 100%; }
 .magic-slot select, .magic-slot > .muted { grid-column: 2 / 4; }
+.flag.on { background: none; border: none; color: var(--text); }
+.cart-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+.cart-table .num { text-align: right; }
+.price-in { width: 6rem; }
+.price-in.changed { border-color: var(--accent2); }
+.cart-foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; flex-wrap: wrap; }
+.cart-adjust { display: flex; flex-direction: column; gap: .2rem; }
+.cart-adjust input { width: 5rem; }
+.cart-sum { text-align: right; display: flex; flex-direction: column; gap: .2rem; align-items: flex-end; }
+.cart-total { font-size: 1.15rem; font-weight: 700; }
+.card.cart { border-color: var(--accent2); }
+.cart-table .linkish { margin-left: .5rem; }
