@@ -816,3 +816,4 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sp-chips { font-size: .66rem; margin-top: .2rem; }
 .sp-chips.two { display: grid; grid-template-columns: auto auto; column-gap: .5rem; row-gap: .1rem; }
 .sp-chip b { font-size: inherit; font-weight: 600; opacity: .8; margin: 0; }
+.prof-table tr.current td { background: color-mix(in srgb, var(--accent2) 16%, transparent); font-weight: 700; }

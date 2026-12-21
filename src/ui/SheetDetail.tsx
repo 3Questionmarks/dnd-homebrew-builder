@@ -8,6 +8,7 @@ import { applyAdjust, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
+import { evaluate } from '../engine/formula'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 
@@ -132,6 +133,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       body = <Speeds {...props} />
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
+      body = <ProfTable {...props} />
     } else {
       title = 'Hit Points'
       const extra = parts.reduce((n, r) => n + r[1], 0)
@@ -277,5 +279,33 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
         </tbody>
       </table>
     </details>
+  )
+}
+
+/** Proficiency Bonus by level, worked out from rules.yaml's formula (so homebrew changes show here too). */
+function ProfTable({ reg, char }: TabProps) {
+  const f = reg.rules.formulas.proficiencyBonus
+  const ranges: { from: number; to: number; bonus: number }[] = []
+  for (let lv = 1; lv <= 20; lv++) {
+    const bonus = evaluate(f, (n) => (n === 'level' ? lv : undefined))
+    const last = ranges[ranges.length - 1]
+    if (last && last.bonus === bonus) last.to = lv
+    else ranges.push({ from: lv, to: lv, bonus })
+  }
+  return (
+    <section>
+      <h4>Proficiency Bonus by level</h4>
+      <table className="sd-calc prof-table">
+        <thead><tr><th>Levels</th><th className="num">Bonus</th></tr></thead>
+        <tbody>
+          {ranges.map((r) => (
+            <tr key={r.from} className={char.level >= r.from && char.level <= r.to ? 'current' : ''}>
+              <td>{r.from === r.to ? r.from : `${r.from}–${r.to}`}{char.level >= r.from && char.level <= r.to && <small className="muted"> · you</small>}</td>
+              <td className="num">{signed(r.bonus)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }
