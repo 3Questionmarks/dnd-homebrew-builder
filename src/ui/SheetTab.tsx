@@ -274,8 +274,9 @@ function DeathSaves({ char, update, comp, roller }: TabProps & { roller: Roller 
     <div className="s2-box s2-hp s2-death">
       <div className="s2-hp-ctl">
         <button className="good" onClick={heal} title="Regain hit points: you're back up and the saves reset">Heal</button>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount" onKeyDown={(e) => e.key === 'Enter' && heal()} />
-        <button className="danger" onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a failure (a critical hit is two)">Hit</button>
+        <button className="temp" disabled title="Temporary hit points don't wake you up: heal first">Temp</button>
+        <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount" onKeyDown={(e) => e.key === 'Enter' && heal()} />
+        <button className="danger" onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a death save failure (a critical hit is two)">Damage</button>
       </div>
       <div className="ds-body">
         {dead ? <div className="ds-state dead">Dead</div> : stable ? <div className="ds-state stable">Stable</div> : (
@@ -349,7 +350,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails }: TabProps & { onDet
           </div>
         )}
         <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Amount"
+        <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount"
           onKeyDown={(e) => e.key === 'Enter' && damage()} />
         <button className="danger" onClick={damage}>Damage</button>
       </div>

@@ -890,3 +890,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ex-row { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
 .ex-row button { padding: 0 .5rem; }
 .s2-init-prof { position: absolute; top: .35rem; right: .4rem; }
+/* HP controls: same size whether alive or making death saves; amount box keeps its arrows, centred */
+.s2-top > .s2-hp .s2-hp-ctl { width: 4.6rem; flex: 0 0 auto; }
+.s2-hp-ctl input[type=number] { text-align: center; padding: .1rem 0 .1rem .9rem; }
+.s2-hp-ctl button:disabled { opacity: .35; cursor: default; }
+.ds-rows { display: flex; flex-direction: column; gap: .3rem; } .ds-rows > div { gap: .35rem; }
