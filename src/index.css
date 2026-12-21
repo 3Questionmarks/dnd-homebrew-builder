@@ -851,3 +851,14 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .tool-skills .chip { font-size: .75rem; padding: .1rem .45rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text, #ddd); }
 .tool-skills .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .s2-bonus.ovr { font-style: italic; }
+.s2-foot-btn { background: none; border: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: .1rem .4rem; border-radius: 4px; }
+.s2-foot-btn:hover { background: var(--panel2); color: var(--accent2); }
+.prof-name.sheet, td.sheet { font-style: italic; }
+.prof-search { width: 100%; margin: .5rem 0; box-sizing: border-box; }
+.prof-pick-groups { max-height: 22rem; overflow: auto; }
+.prof-pick-groups h5 { margin: .5rem 0 .2rem; color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+.prof-pick { list-style: none; padding: 0; margin: .3rem 0; display: flex; flex-wrap: wrap; gap: .25rem; }
+.prof-pick .chip { font-size: .78rem; padding: .12rem .5rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.prof-pick .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.prof-pick .chip.on:disabled { opacity: .55; cursor: default; }
+.prof-pick .chip.sheet { font-style: italic; }

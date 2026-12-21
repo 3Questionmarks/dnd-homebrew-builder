@@ -131,7 +131,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     body = <Senses {...props} only={detail.id === 'all' ? undefined : detail.id} />
     rules.push(...(detail.id === 'all' ? SENSE_KINDS.map((k) => SENSE_NAMES[k]) : [SENSE_NAMES[detail.id]]))
   } else if (detail.kind === 'custom') {
-    title = detail.id === 'skill' ? 'Custom skills & tools' : 'Proficiencies & training'
+    title = detail.id === 'skill' ? 'Skills & tools' : 'Proficiencies & training'
     body = <CustomProfs {...props} focus={detail.id} />
   } else {
     const id = detail.id
@@ -179,7 +179,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel" style={{ '--ab': color } as React.CSSProperties} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <header>
-          <h3>{title} <span className="sd-value">{value}</span></h3>
+          <h3>{title} {(rows.length > 0 || rollMod !== null) && <span className="sd-value">{value}</span>}</h3>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </header>
         {rows.length > 0 && (
@@ -429,47 +429,110 @@ function RangeCalc({ char, update, comp, statKey: key, name, color }: TabProps &
   )
 }
 
-const PROF_KINDS: [string, string][] = [['tool', 'Tool'], ['armor', 'Armor'], ['weapon', 'Weapon'], ['language', 'Language'], ['other', 'Other training']]
+const PROF_KINDS: [string, string][] = [['tool', 'Tools'], ['armor', 'Armor'], ['weapon', 'Weapons'], ['language', 'Languages'], ['other', 'Other training']]
 
-/** Add custom skills, tools and other proficiencies straight from the sheet. */
-function CustomProfs({ char, update, reg, focus }: TabProps & { focus: 'skill' | 'prof' }) {
+/** Known entries of a kind, to pick from (tools include variants such as each Gaming Set). */
+function knownProfs(kind: string, reg: TabProps['reg']): { key: string; name: string; group?: string }[] {
+  const items = Object.values(reg.items)
+  if (kind === 'armor') return [['light', 'Light armor'], ['medium', 'Medium armor'], ['heavy', 'Heavy armor'], ['shield', 'Shields']].map(([id, n]) => ({ key: `armor.${id}`, name: n }))
+  if (kind === 'weapon') return [
+    { key: 'weapon.simple', name: 'Simple weapons', group: 'Categories' }, { key: 'weapon.martial', name: 'Martial weapons', group: 'Categories' },
+    ...items.filter((i) => i.type === 'weapon' && !i.rarity && !i.variants).sort((a, b) => a.name.localeCompare(b.name))
+      .map((i) => ({ key: `weapon.${i.id}`, name: i.name, group: i.category === 'martial' ? 'Martial' : 'Simple' })),
+  ]
+  if (kind === 'tool') return items.filter((i) => i.type === 'tool').flatMap((i) => i.variants?.length
+    ? i.variants.map((v) => ({ key: `tool.${v.id}`, name: v.name ?? v.id, group: i.name }))
+    : [{ key: `tool.${i.id}`, name: i.name, group: i.toolKind === 'artisan' ? "Artisan's tools" : 'Other tools' }]).sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '') || a.name.localeCompare(b.name))
+  if (kind === 'language') return (reg.rules.languages ?? []).map((l) => ({ key: `language.${l.id}`, name: l.name, group: (l as { category?: string }).category === 'rare' ? 'Rare languages' : 'Standard languages' }))
+  return []
+}
+
+/** Add proficiencies from the game's lists (or custom ones) straight from the sheet. Anything added here is marked * on the sheet. */
+function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'skill' | 'prof' }) {
   const [kind, setKind] = useState(focus === 'skill' ? 'skill' : 'tool')
   const [name, setName] = useState('')
   const [ability, setAbility] = useState('int')
+  const [q, setQ] = useState('')
   const skills = char.customSkills ?? []
-  const profs = char.customProfs ?? []
-  const add = () => {
+  const added = char.customProfs ?? []
+  const addProf = (key: string, n: string, ab?: string) =>
+    update((c) => ({ ...c, customProfs: [...(c.customProfs ?? []).filter((p) => p.key !== key), { key, name: n, ability: ab }] }))
+  const removeProf = (key: string) => update((c) => ({ ...c, customProfs: (c.customProfs ?? []).filter((x) => x.key !== key) }))
+  const setSkillProf = (id: string, on: boolean) => update((c) => {
+    const o = { ...(c.profOverride ?? {}) }
+    if (on) o[`skill.${id}`] = 'prof'; else delete o[`skill.${id}`]
+    return { ...c, profOverride: o }
+  })
+  const addCustom = () => {
     const n = name.trim(); if (!n) return
     const id = slug(n)
     if (kind === 'skill') update((c) => ({ ...c, customSkills: [...(c.customSkills ?? []).filter((s) => s.id !== `custom_${id}`), { id: `custom_${id}`, name: n, ability }] }))
-    else update((c) => ({ ...c, customProfs: [...(c.customProfs ?? []).filter((p) => p.key !== `${kind}.${id}`), { key: `${kind}.${id}`, name: n, ability: kind === 'tool' ? ability : undefined }] }))
+    else addProf(`${kind}.${id}`, n, kind === 'tool' ? ability : undefined)
     setName('')
   }
-  const kinds: [string, string][] = [['skill', 'Skill'], ...PROF_KINDS]
+  const known = knownProfs(kind, reg).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase()) || x.group?.toLowerCase().includes(q.toLowerCase()))
+  const kinds: [string, string][] = [['skill', 'Skills'], ...PROF_KINDS]
+  const groups = [...new Set(known.map((x) => x.group ?? ''))]
   return (
     <section className="sd-custom">
-      <div className="seg">{kinds.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>
+      <div className="seg">{kinds.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setQ('') }}>{l}</button>)}</div>
+
+      {kind === 'skill' && (
+        <ul className="prof-pick">
+          {comp.skills.filter((s) => !s.custom).map((s) => {
+            const fromSheet = props_isSheet(char, `skill.${s.id}`)
+            const has = ['prof', 'expertise'].includes(comp.profLevel(`skill.${s.id}`))
+            return <li key={s.id}><button className={`chip ${has ? 'on' : ''} ${fromSheet ? 'sheet' : ''}`} disabled={has && !fromSheet}
+              title={has && !fromSheet ? `From ${comp.profSources(`skill.${s.id}`).join(', ')}` : undefined}
+              onClick={() => setSkillProf(s.id, !fromSheet)}>{s.name}{fromSheet && '*'}</button></li>
+          })}
+        </ul>
+      )}
+
+      {kind !== 'skill' && kind !== 'other' && <>
+        <input type="search" className="prof-search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="prof-pick-groups">
+          {groups.map((g) => (
+            <div key={g}>
+              {g && <h5>{g}</h5>}
+              <ul className="prof-pick">
+                {known.filter((x) => (x.group ?? '') === g).map((x) => {
+                  const mine = added.some((p) => p.key === x.key)
+                  const has = comp.proficiencies.has(x.key)
+                  return <li key={x.key}><button className={`chip ${has ? 'on' : ''} ${mine ? 'sheet' : ''}`} disabled={has && !mine}
+                    title={has && !mine ? `From ${comp.profSources(x.key).join(', ')}` : undefined}
+                    onClick={() => (mine ? removeProf(x.key) : addProf(x.key, x.name))}>{x.name}{mine && '*'}</button></li>
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </>}
+
+      <h4>{kind === 'other' ? 'Add training' : 'Or add a custom one'}</h4>
       <div className="temp-add">
-        <input placeholder={kind === 'skill' ? 'Skill name, e.g. Cooking' : kind === 'tool' ? "Tool, e.g. Jeweler's Tools" : 'Name'} value={name}
-          onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input placeholder={kind === 'skill' ? 'Skill name, e.g. Cooking' : kind === 'tool' ? 'Tool name' : 'Name'} value={name}
+          onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addCustom()} />
         {(kind === 'skill' || kind === 'tool') && (
           <select value={ability} onChange={(e) => setAbility(e.target.value)}>
             {reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.abbr}</option>)}
           </select>
         )}
-        <button onClick={add} disabled={!name.trim()}>Add</button>
+        <button onClick={addCustom} disabled={!name.trim()}>Add</button>
       </div>
-      <p className="muted small">{kind === 'skill' ? 'Custom skills show in the skills list and roll like any other. Set proficiency in the skill’s panel.' : kind === 'tool' ? 'You get proficiency in it, and it shows under Tools with the ability you pick.' : 'Listed under Proficiencies & training.'}</p>
-      {(skills.length > 0 || profs.length > 0) && <h4>Added on the sheet</h4>}
+
+      {(skills.length > 0 || added.length > 0) && <h4>Added on the sheet</h4>}
       <ul className="sd-custom-list">
-        {skills.map((s) => <li key={s.id}>{s.name} <small className="muted">skill · {reg.rules.abilities.find((a) => a.id === s.ability)?.abbr}</small>
+        {skills.map((s) => <li key={s.id}>{s.name} <small className="muted">custom skill · {reg.rules.abilities.find((a) => a.id === s.ability)?.abbr}</small>
           <button className="link danger" onClick={() => update((c) => ({ ...c, customSkills: (c.customSkills ?? []).filter((x) => x.id !== s.id) }))}>✕</button></li>)}
-        {profs.map((p) => <li key={p.key}>{p.name} <small className="muted">{PROF_KINDS.find(([k]) => k === p.key.split('.')[0])?.[1]?.toLowerCase()}{p.ability ? ` · ${reg.rules.abilities.find((a) => a.id === p.ability)?.abbr}` : ''}</small>
-          <button className="link danger" onClick={() => update((c) => ({ ...c, customProfs: (c.customProfs ?? []).filter((x) => x.key !== p.key) }))}>✕</button></li>)}
+        {added.map((p) => <li key={p.key}>{p.name} <small className="muted">{PROF_KINDS.find(([k]) => k === p.key.split('.')[0])?.[1]?.toLowerCase()}{p.ability ? ` · ${reg.rules.abilities.find((a) => a.id === p.ability)?.abbr}` : ''}</small>
+          <button className="link danger" onClick={() => removeProf(p.key)}>✕</button></li>)}
       </ul>
     </section>
   )
 }
+
+const props_isSheet = (char: TabProps['char'], k: string) => char.profOverride?.[k] === 'prof' || char.profOverride?.[k] === 'expertise'
 
 /** The ability a tool uses: its usual one, or any ability as an override (marked with * on the sheet). */
 function ToolAbilityPicker({ update, comp, reg, tool }: TabProps & { tool: ReturnType<typeof toolInfo> }) {

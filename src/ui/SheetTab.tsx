@@ -150,10 +150,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language'], ['Other', 'other']] as const).map(([label, head]) => {
               const list = profGroup(head)
               if (head === 'other' && list.length === 0) return null
-              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className="prof-name" title={x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}</span></span>) : <span className="muted">None</span>}</p></div>
+              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.from.length === 1 && x.from[0] === 'Added on the sheet' ? 'sheet' : ''}`} title={x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{x.from.length === 1 && x.from[0] === 'Added on the sheet' && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
             })}
-            <button className="link small" onClick={open({ kind: 'custom', id: 'prof' })}>+ Add proficiency or training</button>
-            <h3 className="s2-foot">Proficiencies &amp; training</h3>
+            <h3 className="s2-foot"><button className="s2-foot-btn" title="Add or remove proficiencies and training" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
           </section>
         </div>
 
@@ -175,7 +174,6 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                   </tr>
                 )
               })}
-              <tr className="s2-subhead s2-add"><td colSpan={4}><button className="link small" onClick={(e) => { e.stopPropagation(); setDetail({ kind: 'custom', id: 'skill' }) }}>+ Add custom skill or tool</button></td></tr>
               {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
               {tools.map((t) => (
                 <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}
@@ -183,13 +181,13 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                   style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
                   <td>{profDot(t.key)}</td>
                   <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
-                  <td>{t.name}{t.advantage && <span className="adv-tag" title={`Advantage: proficient in ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')}`}>ADV</span>}</td>
+                  <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}{t.advantage && <span className="adv-tag" title={`Advantage: proficient in ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')}`}>ADV</span>}</td>
                   <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <h3 className="s2-foot">Skills &amp; tools</h3>
+          <h3 className="s2-foot"><button className="s2-foot-btn" title="Add skills, tools or custom ones" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button></h3>
         </section>
 
         <div className="s2-col s2-main">
