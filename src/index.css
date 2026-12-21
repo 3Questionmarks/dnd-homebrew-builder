@@ -625,3 +625,4 @@ button.equip { min-width: 6.2rem; text-align: center; }
 .pip.on { background: var(--accent); }
 .charges-regain { flex-basis: 100%; }
 .charges .qty-in { width: 3.5rem; }
+.charges-count { display: inline-block; min-width: 5.5em; font-variant-numeric: tabular-nums; }
