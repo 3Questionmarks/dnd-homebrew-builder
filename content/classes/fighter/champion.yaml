@@ -11,6 +11,6 @@ features:
   - level: 3
     name: Remarkable Athlete
     description: You have [r]advantage[/r] on Initiative rolls and Strength (Athletics) checks. When you score a [r]critical hit[/r], you can move up to half your speed without provoking [r]opportunity attacks[/r].
-    effects: [{ note: "Advantage on Initiative and Athletics checks" }]
+    effects: [{ advantage: [initiative, skill.athletics] }]
     page: 164
 page: 163

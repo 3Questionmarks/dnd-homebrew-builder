@@ -23,7 +23,6 @@ features:
     page: 318
   - name: Darkvision
     description: 120 feet.
-    effects: [{ note: "Darkvision 120 ft" }]
     page: 318
   - name: Relentless Endurance
     description: When reduced to 0 HP but not killed, drop to 1 HP instead.

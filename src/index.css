@@ -914,3 +914,30 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip.has-link { pointer-events: auto; }
 .ttip-link { display: inline-block; margin-top: .45rem; color: var(--accent2); font-size: .76rem; text-decoration: none; border-bottom: 1px dotted; }
 .ttip-link:hover { color: #fff; }
+
+/* reminders: a tab hanging from the top edge of the screen; opens a panel of things the sheet can't do for you */
+.reminders { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; align-items: center; width: min(560px, 92vw); pointer-events: none; }
+.reminders > * { pointer-events: auto; }
+.reminders-tab { border-radius: 0 0 10px 10px; border-top: 0; padding: .2rem .9rem .3rem; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em;
+  background: #17181d; border-color: var(--accent); color: var(--text); box-shadow: 0 6px 16px #0008; }
+.reminders-tab b { display: inline-block; min-width: 1.3em; margin-left: .25rem; padding: 0 .3rem; border-radius: 8px; background: var(--accent); color: #fff; font-size: .7rem; }
+.reminders-panel { width: 100%; max-height: 50vh; overflow: auto; background: linear-gradient(180deg, #17181d, #0f1013); border: 1px solid var(--accent); border-top: 0;
+  border-radius: 0 0 10px 10px; box-shadow: 0 12px 30px #000c; padding: .5rem .8rem; animation: ttip-in .12s ease-out; }
+.reminders.open .reminders-tab { border-radius: 0 0 10px 10px; margin-top: -1px; }
+.reminders-panel ul { margin: 0; padding-left: 1.1rem; font-size: .84rem; line-height: 1.5; }
+.reminders-panel li + li { margin-top: .2rem; }
+
+.roll-tags { display: inline-flex; gap: .2rem; margin-left: .3rem; vertical-align: middle; }
+.roll-tags .adv-tag { margin-left: 0; }
+.adv-tag.dis { color: var(--bad); border-color: var(--bad); }
+.adv-tag.both { color: var(--muted); border-color: var(--muted); }
+.adv-tag.fail { color: #fff; background: var(--bad); border-color: var(--bad); }
+.adv-tag.bonus { color: #8fc7f0; border-color: #5aaee8; }
+.s2-ability .roll-tags, .s2-combat .roll-tags { position: absolute; top: .3rem; left: .35rem; margin: 0; }
+.s2-ability { position: relative; }
+.def-chip.removable { cursor: pointer; font: inherit; font-size: inherit; }
+.def-chip.removable .x { margin-left: .3rem; opacity: .45; }
+.def-chip.removable:hover .x { opacity: 1; color: var(--bad); }
+.s2-ability .roll-tags, .s2-combat .roll-tags { top: auto; bottom: .35rem; left: .35rem; }
+.roll-summary { display: flex; align-items: center; gap: .2rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; margin: .1rem 0 .4rem; }
+.s2-saves + .roll-summary { justify-content: center; margin: .4rem 0 0; }

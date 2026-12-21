@@ -1,0 +1,68 @@
+import type { Computed } from '../engine/compute'
+import { d20, type RollMode } from '../engine/dice'
+
+/** Roll keys for each kind of D20 Test (matched against Effect.advantage / disadvantage / rollBonus / autoFail). */
+export const K = {
+  check: (ab: string) => ['d20', 'check', `check.${ab}`],
+  save: (ab: string) => ['d20', 'save', `save.${ab}`],
+  skill: (id: string, ab: string) => ['d20', 'check', `check.${ab}`, `skill.${id}`],
+  tool: (id: string, ab?: string) => ['d20', 'check', ...(ab ? [`check.${ab}`] : []), `tool.${id}`],
+  initiative: ['d20', 'check', 'check.dex', 'initiative'],
+  attack: (ranged?: boolean) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee'],
+  deathSave: ['d20', 'save', 'deathSave'],
+}
+
+const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
+
+/**
+ * Everything that applies to one D20 Test: Advantage/Disadvantage from effects (plus any extra sources, and the
+ * roll-mode toggle), bonus dice, automatic failure. Advantage and Disadvantage cancel, as in the rules.
+ */
+export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = []) {
+  const m = comp.rollMods(keys)
+  const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
+  if (globalMode === 'advantage') adv.push('roll mode')
+  if (globalMode === 'disadvantage') dis.push('roll mode')
+  const mode: RollMode = adv.length && dis.length ? 'normal' : adv.length ? 'advantage' : dis.length ? 'disadvantage' : 'normal'
+  const expr = d20(mod, mode) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
+  const notes: string[] = []
+  if (m.autoFail.length) notes.push(`automatic failure: ${m.autoFail.map(short).join(', ')}`)
+  if (adv.length && dis.length) notes.push(`Advantage (${adv.join(', ')}) and Disadvantage (${dis.join(', ')}) cancel`)
+  else if (adv.length) notes.push(`Advantage: ${adv.join(', ')}`)
+  else if (dis.length) notes.push(`Disadvantage: ${dis.join(', ')}`)
+  for (const b of m.bonus) notes.push(`${short(b.source)} ${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}`)
+  return { expr, mode, suffix: notes.length ? ` (${notes.join('; ')})` : '', autoFail: m.autoFail.length > 0 }
+}
+
+/** Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL. */
+export function RollTags({ comp, keys, extraAdv = [], except }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[] }) {
+  const all = comp.rollMods(keys)
+  // `except`: leave out what already applies to every roll of that kind (shown once in a summary instead)
+  const g = except ? comp.rollMods(except) : undefined
+  const m = !g ? all : {
+    adv: all.adv.filter((s) => !g.adv.includes(s)), dis: all.dis.filter((s) => !g.dis.includes(s)),
+    autoFail: all.autoFail.filter((s) => !g.autoFail.includes(s)),
+    bonus: all.bonus.filter((b) => !g.bonus.some((x) => x.source === b.source && x.expr === b.expr)),
+  }
+  const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
+  if (!adv.length && !dis.length && !m.bonus.length && !m.autoFail.length) return null
+  return (
+    <span className="roll-tags" onClick={(e) => e.stopPropagation()}>
+      {m.autoFail.length > 0 && <span className="adv-tag fail" title={`Automatic failure\nFrom ${m.autoFail.map(short).join(', ')}`}>FAIL</span>}
+      {adv.length > 0 && dis.length > 0
+        ? <span className="adv-tag both" title={`Advantage and Disadvantage cancel\nAdvantage from ${adv.join(', ')}\nDisadvantage from ${dis.join(', ')}`}>A/D</span>
+        : <>
+          {adv.length > 0 && <span className="adv-tag" title={`Advantage\nFrom ${adv.join(', ')}`}>ADV</span>}
+          {dis.length > 0 && <span className="adv-tag dis" title={`Disadvantage\nFrom ${dis.join(', ')}`}>DIS</span>}
+        </>}
+      {m.bonus.map((b, i) => <span key={i} className="adv-tag bonus" title={`Added to the roll\nFrom ${short(b.source)}`}>{/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}</span>)}
+    </span>
+  )
+}
+
+/** One line for what applies to every roll of a kind, e.g. "All checks: DIS (Poisoned) −4 (Exhaustion)". */
+export function RollSummary({ comp, keys, label }: { comp: Computed; keys: string[]; label: string }) {
+  const m = comp.rollMods(keys)
+  if (!m.adv.length && !m.dis.length && !m.bonus.length && !m.autoFail.length) return null
+  return <div className="roll-summary"><span className="muted">{label}</span><RollTags comp={comp} keys={keys} /></div>
+}

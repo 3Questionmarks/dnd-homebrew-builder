@@ -1,14 +1,16 @@
+import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critRoll, critRuleOf, d20, roll as rollDice, signed } from '../engine/dice'
+import { critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
-import { RichText, conditionTip } from './RichText'
+import { RichText, conditionTip, effectTip } from './RichText'
+import { d20Test, K, RollSummary, RollTags } from './rolls'
 import { CharacterDetails } from './CharacterDetails'
 import { ItemName } from './EquipmentTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -27,15 +29,19 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const cls = char.classId ? reg.classes[char.classId] : undefined
   const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
-  const check = (mod: number, label: string) => roller.roll(d20(mod, roller.mode), label)
+  // every D20 Test goes through d20Test: Advantage/Disadvantage and bonus dice from effects and conditions
+  const test = (mod: number, label: string, keys: string[], extraAdv?: string[]) => {
+    const t = d20Test(comp, roller.mode, mod, keys, extraAdv)
+    roller.roll(t.expr, label + t.suffix)
+  }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
   const [detail, setDetail] = useState<Detail | null>(null)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
-  const rollBtn = (mod: number, label: string, cls = 's2-bonus') =>
-    <button className={cls} title={`Roll ${label}`} onClick={(e) => { e.stopPropagation(); check(mod, label) }}>{signed(mod)}</button>
+  const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
+    <button className={cls} title={`Roll ${label}`} onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
   const rest = (kind: 'short' | 'long') => update((c) => {
     const used = { ...c.resourcesUsed }
@@ -54,11 +60,11 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
     .map((id) => { const t = toolInfo(id, char, reg, comp); return { ...t, prof: t.proficient } })
     .sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
   /** tool rolls: Advantage when proficient in the tool and a skill that goes with it (cancels with Disadvantage) */
-  const toolRoll = (t: { bonus: number; name: string; advantage: boolean; setOverride: boolean }) =>
+  const toolAdv = (t: { advantage: boolean; advSkills: string[] }) => t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : []
+  const toolRoll = (t: { id: string; ability?: string; bonus: number; name: string; advantage: boolean; advSkills: string[]; setOverride: boolean }) =>
     <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} title={`Roll ${t.name} check${t.advantage ? ' with Advantage' : ''}`} onClick={(e) => {
       e.stopPropagation()
-      const mode = !t.advantage ? roller.mode : roller.mode === 'disadvantage' ? 'normal' : 'advantage'
-      roller.roll(d20(t.bonus, mode), `${t.name} check${t.advantage ? ' (Advantage)' : ''}`)
+      test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
 
   const profGroup = (head: string) => [...comp.proficiencies].filter((p) => p.startsWith(`${head}.`))
@@ -99,12 +105,14 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </section>
       )}
 
+      <Reminders comp={comp} />
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
-            title={`${a.name}: details`} onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
+            onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
             <span className="s2-label">{a.name}</span>
-            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod')}
+            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod', K.check(a.id))}
+            <RollTags comp={comp} keys={K.check(a.id)} except={K.check('')} />
             <span className="s2-score">{stat(`score.${a.id}`)}</span>
           </div>
         ))}
@@ -127,10 +135,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                   onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
                   {profDot(`save.${a.id}`)}
                   <span className="s2-ab">{a.abbr}</span>
-                  {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val')}
+                  {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val', K.save(a.id))}
+                  <RollTags comp={comp} keys={K.save(a.id)} except={K.save('')} />
                 </div>
               ))}
             </div>
+            <RollSummary comp={comp} keys={K.save('')} label="All saves" />
             <h3 className="s2-foot">Saving throws</h3>
           </section>
 
@@ -157,6 +167,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </div>
 
         <section className="card s2-col s2-skills">
+          <RollSummary comp={comp} keys={K.check('')} label="All ability checks" />
           <table>
             <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
             <tbody>
@@ -169,8 +180,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                     <td>{profDot(`skill.${s.id}`)}</td>
                     <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
                       {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
-                    <td>{s.name}{s.custom && <small className="muted"> · custom</small>}</td>
-                    <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name)}</td>
+                    <td>{s.name}{s.custom && <small className="muted"> · custom</small>}<RollTags comp={comp} keys={K.skill(s.id, ab)} except={K.check('')} /></td>
+                    <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab))}</td>
                   </tr>
                 )
               })}
@@ -181,7 +192,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                   style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
                   <td>{profDot(t.key)}</td>
                   <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
-                  <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}{t.advantage && <span className="adv-tag" title={`Advantage: proficient in ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')}`}>ADV</span>}</td>
+                  <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}<RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></td>
                   <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
                 </tr>
               ))}
@@ -193,7 +204,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         <div className="s2-col s2-main">
           <div className="s2-combat">
             <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
-              <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum')}
+              <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
+              <RollTags comp={comp} keys={K.initiative} except={K.check('')} />
               <span className="s2-init-prof">{profDot('initiative')}</span>
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
@@ -257,16 +269,17 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
     setAmount('')
   }
   const rollSave = () => {
-    const r = rollDice('1d20', 'Death saving throw')
-    const d = r.total
+    const t = d20Test(comp, roller.mode, 0, K.deathSave)
+    const r = rollDice(t.expr, 'Death saving throw' + t.suffix)
+    const nat = r.natural ?? r.total, d = nat === 20 || nat === 1 ? nat : r.total
     if (d === 20) {
       update((c) => ({ ...c, hp: { ...c.hp, current: 1 }, deathSaves: undefined, conditions: wake(c) }))
-      roller.push({ ...r, label: 'Death saving throw — 20: you regain 1 HP' })
+      roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP` })
       return
     }
     const next = d === 1 ? { ...ds, fail: ds.fail + 2 } : d >= 10 ? { ...ds, success: ds.success + 1 } : { ...ds, fail: ds.fail + 1 }
     set(next)
-    roller.push({ ...r, label: `Death saving throw — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
+    roller.push({ ...r, label: `Death saving throw${t.suffix} — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
   }
   const dead = ds.fail >= 3, stable = !dead && ds.success >= 3
   const pips = (kind: 'success' | 'fail') => [0, 1, 2].map((i) => (
@@ -336,7 +349,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails }: TabProps & { onDet
   const pct = maxHp > 0 ? cur / maxHp : 0
   const curCls = cur === 0 ? 'hp-down' : pct <= 0.25 ? 'hp-low' : pct <= 0.5 ? 'hp-mid' : 'hp-ok'
   return (
-    <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} title="Hit point details"
+    <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} 
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
@@ -400,8 +413,13 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   )
 }
 
-function Conditions({ comp, reg, char, onEdit }: TabProps & { onEdit: () => void }) {
+function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
   const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id))
+  // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
+  const removeCond = (id: string) => update((c) => id === 'exhaustion'
+    ? { ...c, exhaustion: Math.max(0, (c.exhaustion ?? 0) - 1) }
+    : { ...c, conditions: endCondition(reg, c.conditions, id) })
+  const removeEffect = (id: string) => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== id) }))
   return (
     <div className="s2-box s2-conditions" role="button" tabIndex={0} onClick={onEdit}>
       <span className="s2-label">Conditions ✎</span>
@@ -409,10 +427,20 @@ function Conditions({ comp, reg, char, onEdit }: TabProps & { onEdit: () => void
         {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
         {comp.conditions.map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
-          return <span key={c.id} className={`def-chip cond-chip ${c.manual ? '' : 'brought'}`} {...conditionTip(reg, c.id, c.manual ? undefined : c.from)}>
-            {g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</span>
+          const tip = conditionTip(reg, c.id, c.manual ? undefined : c.from)
+          const label = <>{g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</>
+          return c.manual
+            ? <button key={c.id} className="def-chip cond-chip removable" {...tip} title={`${tip.title}\n${c.id === 'exhaustion' ? 'Click to lower the level by 1' : 'Click to remove'}`}
+              onClick={(e) => { e.stopPropagation(); removeCond(c.id) }}>{label}<span className="x">×</span></button>
+            : <span key={c.id} className="def-chip cond-chip brought" {...tip}>{label}</span>
         })}
-        {effs.map((d) => <span key={d.id} className="def-chip eff-chip" title={`${d.name} · Effect\n${d.description}`}>{d.name}</span>)}
+        {effs.map((d) => {
+          const manual = (char.activeEffects ?? []).includes(d.id)
+          const tip = effectTip(reg, d, manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
+          return manual
+            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}<span className="x">×</span></button>
+            : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
+        })}
       </div>
     </div>
   )
@@ -431,7 +459,7 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
               <td><strong>{a.name}</strong><small className="muted block">{a.source}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td>{a.toHit === null ? '—' : (
-                <button className="s2-bonus" onClick={() => roller.roll(d20(a.toHit!, roller.mode), `${a.name} attack`)}>{signed(a.toHit)}</button>
+                <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>
                 <button className="s2-dmg" onClick={() => roller.roll(a.damage, `${a.name} damage`)} title={a.damageType}>{a.damage}</button>
@@ -463,12 +491,6 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
               </div>
             )
           })}
-        </>
-      )}
-      {comp.notes.length > 0 && (
-        <>
-          <h3 className="s2-sec">Reminders</h3>
-          <ul className="notes">{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {n.source}</small></li>)}</ul>
         </>
       )}
     </div>
@@ -521,4 +543,22 @@ function FeatureList({ comp }: { comp: TabProps['comp'] }) {
       ))}
     </div>
   )
+}
+
+/** Reminders: things the sheet can't do for you, in a tab hanging from the top of the screen that opens or hides. */
+function Reminders({ comp }: { comp: TabProps['comp'] }) {
+  const [open, setOpenState] = useState(() => localStorage.getItem('dnd.remindersOpen') === '1')
+  const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.remindersOpen', v ? '1' : '0') }
+  if (comp.notes.length === 0) return null
+  const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
+  return createPortal(<div className={`reminders ${open ? 'open' : ''}`}>
+      {open && (
+        <div className="reminders-panel">
+          <ul>{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {short(n.source)}</small></li>)}</ul>
+        </div>
+      )}
+      <button className="reminders-tab" onClick={() => setOpen(!open)} aria-expanded={open}>
+        Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
+      </button>
+    </div>, document.body)
 }

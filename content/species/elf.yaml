@@ -28,7 +28,6 @@ lore: |
 features:
   - name: Darkvision
     description: 60 feet.
-    effects: [{ note: "Darkvision 60 ft" }]
     page: 311
   - name: Fey Ancestry
     description: "[r]Advantage[/r] on saves to avoid or end being charmed."

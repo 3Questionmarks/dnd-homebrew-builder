@@ -28,7 +28,6 @@ features:
     description: "As a [a]bonus action[/a] you can enter a Rage for up to 10 minutes if you aren't wearing heavy armor. While raging you have [r]resistance[/r] to bludgeoning, piercing and slashing damage, deal +{level >= 16 ? 4 : level >= 9 ? 3 : 2|your Rage Damage bonus} damage with Strength-based weapon attacks, and have [r]advantage[/r] on Strength checks and saving throws. You can't cast or concentrate on spells. The rage ends early if you don't attack, take damage or extend it with a [a]bonus action[/a] on your turn."
     effects:
       - resource: { name: Rage, max: "level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2", reset: long rest }
-      - note: "Rage damage bonus: +{level >= 16 ? 4 : level >= 9 ? 3 : 2}"
       - { when: "effect.raging", defense: [resist.bludgeoning, resist.piercing, resist.slashing] }
     page: 91
   - level: 1
@@ -44,7 +43,7 @@ features:
   - level: 2
     name: Danger Sense
     description: "[r]Advantage[/r] on Dexterity saves unless incapacitated."
-    effects: [{ note: "Advantage on Dexterity saving throws" }]
+    effects: [{ when: "!condition.incapacitated", advantage: [save.dex] }]
     page: 92
   - level: 2
     name: Reckless Attack

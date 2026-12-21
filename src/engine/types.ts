@@ -31,6 +31,17 @@ export interface Effect {
   note?: string
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
+  /**
+   * Advantage / Disadvantage on your own D20 Tests, applied when you roll on the sheet. Keys:
+   * d20 (every D20 Test), check, check.<ability>, skill.<id>, tool.<id>, initiative,
+   * save, save.<ability>, deathSave, attack, attack.melee, attack.ranged
+   */
+  advantage?: string[]
+  disadvantage?: string[]
+  /** Extra dice or numbers on those rolls (same keys), e.g. { attack: "1d4", save: "1d4" } or { d20: "-2 * exhaustion" } */
+  rollBonus?: Record<string, Formula>
+  /** Rolls that fail automatically (same keys), e.g. [save.str, save.dex] while Paralyzed */
+  autoFail?: string[]
 }
 
 export interface AttackDef {
@@ -306,6 +317,9 @@ export interface EffectDef {
   effects?: Effect[]
   /** glossary/rule text to show */
   see?: string
+  /** where it's described: a D&D Beyond path (relative to the PHB) and PDF page */
+  link?: string
+  page?: number
 }
 
 export interface RuleOption {

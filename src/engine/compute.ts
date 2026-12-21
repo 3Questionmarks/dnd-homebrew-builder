@@ -22,9 +22,12 @@ export interface SourcedEffect { effect: Effect; source: string; key?: string }
 /** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
 export interface Contribution { source: string; amount: number; group: string; label: string }
 
+export interface RollMods { adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
+
 export interface ComputedAttack {
   name: string
   toHit: number | null
+  ranged?: boolean
   damage: string
   altDamage?: string
   damageType?: string
@@ -56,6 +59,8 @@ export interface Computed {
   attacks: ComputedAttack[]
   resources: { name: string; max: number; reset?: string; source: string }[]
   notes: { text: string; source: string }[]
+  /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
+  rollMods: (keys: string[]) => RollMods
   warnings: string[]
   errors: string[]
   interp: (text: string) => string
@@ -527,9 +532,9 @@ export function compute(char: Character, reg: Registry): Computed {
     const proficient = p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
     const extra = (it.bonus ?? 0) + bonus(`attack.${it.id}`)
     const { toHit, dmgB } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
-    const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee'))
+    const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
     attacks.push({
-      name: it.name, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
+      name: it.name, ranged: !!it.ranged, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
       damage: fmtDmg(it.damage, dmgB + dmgExtra),
       altDamage: it.versatile ? fmtDmg(it.versatile, dmgB + dmgExtra) : undefined,
       damageType: it.damageType, range: it.range, notes: props.join(', ') || undefined, source: it.name,
@@ -558,6 +563,24 @@ export function compute(char: Character, reg: Registry): Computed {
     if (effect.note) notes.push({ text: interp(effect.note), source })
   }
 
+  const rollMods = (keys: string[]): RollMods => {
+    const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
+    const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
+    for (const { effect, source } of effects) {
+      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail) || !active(effect, source)) continue
+      if (hit(effect.advantage) && !out.adv.includes(source)) out.adv.push(source)
+      if (hit(effect.disadvantage) && !out.dis.includes(source)) out.dis.push(source)
+      if (hit(effect.autoFail) && !out.autoFail.includes(source)) out.autoFail.push(source)
+      for (const [k, f] of Object.entries(effect.rollBonus ?? {})) {
+        if (!ks.has(k)) continue
+        const s = String(f).trim()
+        if (/\d*d\d/.test(s)) out.bonus.push({ expr: s, source })
+        else { const n = ev(s, source); if (n) out.bonus.push({ expr: String(n), source }) }
+      }
+    }
+    return out
+  }
+
   // touch the common stats so errors surface
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
 
@@ -580,7 +603,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
+    attacks, resources, notes, rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },

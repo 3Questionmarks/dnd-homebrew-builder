@@ -10,6 +10,6 @@ features:
   - level: 6
     name: Mindless Rage
     description: Immune to charmed and frightened while raging.
-    effects: [{ note: "Immune to Charmed and Frightened while raging" }, { when: "effect.raging", defense: [conditionImmune.charmed, conditionImmune.frightened] }]
+    effects: [{ when: "effect.raging", defense: [conditionImmune.charmed, conditionImmune.frightened] }]
     page: 96
 page: 94

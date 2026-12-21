@@ -501,3 +501,21 @@ describe('stable', () => {
     expect(compute({ ...c, deathSaves: { success: 3, fail: 1 } }, reg).activeEffects).toContain('stable')
   })
 })
+
+describe('advantage engine', () => {
+  const base = () => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), classId: 'fighter' })
+  it('Hasted gives Advantage on Dex saves only', () => {
+    const comp = compute({ ...base(), activeEffects: ['hasted'] }, reg)
+    expect(comp.rollMods(['d20', 'save', 'save.dex']).adv).toEqual(['Effect: Hasted'])
+    expect(comp.rollMods(['d20', 'save', 'save.str']).adv).toEqual([])
+  })
+  it('Poisoned gives Disadvantage on checks and attacks; Paralyzed auto-fails Str/Dex saves', () => {
+    const comp = compute({ ...base(), conditions: ['poisoned', 'paralyzed'] }, reg)
+    expect(comp.rollMods(['d20', 'check', 'check.wis', 'skill.perception']).dis).toEqual(['Condition: Poisoned'])
+    expect(comp.rollMods(['d20', 'save', 'save.dex']).autoFail).toEqual(['Condition: Paralyzed'])
+  })
+  it('Exhaustion and Bless add to rolls', () => {
+    const comp = compute({ ...base(), exhaustion: 2, activeEffects: ['blessed'] }, reg)
+    expect(comp.rollMods(['d20', 'attack', 'attack.melee']).bonus.map((b) => b.expr).sort()).toEqual(['-4', '1d4'])
+  })
+})

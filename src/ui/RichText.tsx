@@ -231,3 +231,13 @@ export function conditionTip(reg: Registry, id: string, from?: string[]) {
     'data-tip-label': g?.page ? `PHB p. ${g.page} · Rules Glossary` : 'Rules Glossary',
   }
 }
+
+/** Hover-tip props for an effect chip (Bloodied, Hasted…): "Name · Effect", why it's on, its text, and its D&D Beyond link. */
+export function effectTip(reg: Registry, d: { name: string; description?: string; link?: string; page?: number }, why?: string, extra?: string) {
+  const url = d.link ? refUrl(reg, "Player's Handbook (2024)", d.link) : undefined
+  return {
+    title: [`${d.name} · Effect`, why, d.description, extra].filter(Boolean).join('\n'),
+    'data-tip-href': url,
+    'data-tip-label': d.page ? `PHB p. ${d.page}` : 'Open on D&D Beyond',
+  }
+}

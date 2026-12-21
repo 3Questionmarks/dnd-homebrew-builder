@@ -20,7 +20,6 @@ lore: |
 features:
   - name: Darkvision
     description: 120 feet.
-    effects: [{ note: "Darkvision 120 ft" }]
     page: 309
   - name: Dwarven Resilience
     description: "[r]Resistance[/r] to poison damage; [r]advantage[/r] on saves against being poisoned."

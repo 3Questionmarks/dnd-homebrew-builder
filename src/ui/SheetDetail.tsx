@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
-import { RichDoc, SourceSuffix, conditionTip, glossLink } from './RichText'
+import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
 import { AbilityCalc, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
 import { applyAdjust, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
@@ -669,7 +669,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
           {defs.map((d) => {
             const on = comp.activeEffects.includes(d.id), auto = d.auto && on && !(char.activeEffects ?? []).includes(d.id)
             const off = (char.effectsOff ?? []).includes(d.id)
-            return <li key={d.id}><button className={`chip eff ${on ? 'on' : ''} ${off ? 'suppressed' : ''}`} title={[auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined, d.description].filter(Boolean).join('\n\n')}
+            return <li key={d.id}><button className={`chip eff ${on ? 'on' : ''} ${off ? 'suppressed' : ''}`} {...effectTip(reg, d, auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined)}
               onClick={() => toggleEffect(d.id)}>{d.name}{auto && ' · auto'}{off && '*'}</button></li>
           })}
         </ul>
