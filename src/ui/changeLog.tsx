@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ItemText } from './ItemText'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -200,7 +201,7 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
             {shown.map((e, i) => (
               <li key={i} className={e.kind} style={{ '--hc': color(e.kind) } as React.CSSProperties} title={e.detail ? `${e.text}\n${e.detail}` : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
-                <span className="ch-text">{e.text}</span>
+                <span className="ch-text"><ItemText text={e.text} /></span>
                 {e.kind === 'roll' ? <b className="ch-result">{e.result}</b> : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
               </li>

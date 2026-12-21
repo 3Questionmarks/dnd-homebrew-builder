@@ -18,6 +18,7 @@ import { SheetDetail, type Detail } from './SheetDetail'
 import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
+import { ItemText } from './ItemText'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
@@ -102,7 +103,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
       {(comp.warnings.length > 0 || comp.errors.length > 0) && (
         <section className="card warn">
-          {comp.warnings.map((w) => <div key={w}>⚠ {w}</div>)}
+          {comp.warnings.map((w) => <div key={w}>⚠ <ItemText text={w} /></div>)}
           {comp.errors.map((w) => <div key={w} className="err">Formula error: {w}</div>)}
         </section>
       )}
@@ -488,7 +489,7 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
         <tbody>
           {comp.attacks.map((a, i) => (
             <tr key={i}>
-              <td><strong>{a.name}</strong><small className="muted block">{a.source}</small></td>
+              <td><strong><ItemText text={a.name} /></strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>

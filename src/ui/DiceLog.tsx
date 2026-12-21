@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
+import { ItemText } from './ItemText'
 
 /** A dice token: 2d6, d20, d%, d{1,2,3} */
 const DIE = /\d*d(?:\d+|%|\{[^}]*\})/g
@@ -81,13 +82,13 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
     <aside className={`dicelog ${open ? 'open' : ''}`}>
       {toast && !open && (
         <div className={`roll-toast ${toast.natural !== undefined && toast.natural >= critRange ? 'nat20' : toast.natural === 1 ? 'nat1' : ''}`} role="status" onClick={() => setToast(null)}>
-          <div className="r-top"><span>{toast.label}</span><b>{toast.total}</b></div>
+          <div className="r-top"><span><ItemText text={toast.label} /></span><b>{toast.total}</b></div>
           <small className="muted">{toast.detail}</small>
         </div>
       )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
         <strong>🎲 Rolls</strong>
-        {last && !open && <span>{last.label}: <b>{last.total}</b></span>}
+        {last && !open && <span><ItemText text={last.label} />: <b>{last.total}</b></span>}
         <span className="spacer" />
         <span>{open ? '▾' : '▴'}</span>
       </div>
@@ -141,7 +142,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         {last && (
           <ol className="rolls">
             <li className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
-              <div className="r-top"><span>{last.label}</span><b>{last.total}</b></div>
+              <div className="r-top"><span><ItemText text={last.label} /></span><b>{last.total}</b></div>
               <small className="muted">{last.detail}</small>
             </li>
           </ol>

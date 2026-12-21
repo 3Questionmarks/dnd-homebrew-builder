@@ -11,6 +11,7 @@ import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { DEFAULT_QUICK_DICE, settingsOf, viewFor } from './engine/settings'
 import { RichCtx } from './ui/RichText'
+import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
 type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
 
@@ -43,6 +44,7 @@ export default function App() {
   // content from books switched off in this character's settings is hidden everywhere
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg])
   const comp = useMemo(() => (char ? compute(char, view) : null), [char, view])
+  const itemNames = useItemNames(view, char)
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {
@@ -120,6 +122,7 @@ export default function App() {
         ))}
       </nav>
 
+      <ItemNamesCtx.Provider value={itemNames}>
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll }}>
       <main>
         {tab === 'homebrew' ? (
@@ -140,10 +143,11 @@ export default function App() {
             draft={drafts[char.id] ?? null} setDraft={setDraft} />
         )}
       </main>
-      </RichCtx.Provider>
 
       <QuickDice roller={roller} dice={char ? settingsOf(char, reg).quickDice : [...DEFAULT_QUICK_DICE]} />
       <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+      </RichCtx.Provider>
+      </ItemNamesCtx.Provider>
     </div>
   )
 }

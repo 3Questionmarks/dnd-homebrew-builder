@@ -1074,3 +1074,7 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .qd-order-list li { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--line); border-radius: 6px; padding: .15rem .4rem; }
 .qd-order-list li b { margin: 0 .2rem; }
 .qd-order-list button:disabled { opacity: .25; }
+
+/* magic item names in their rarity colour wherever they appear; crit text */
+.item-name.rar { color: var(--rar); font-weight: 600; }
+.crit-text { color: var(--accent); font-weight: 700; }
