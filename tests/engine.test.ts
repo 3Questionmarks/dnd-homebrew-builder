@@ -342,3 +342,17 @@ describe('rolled arrays', () => {
     expect(comp.stat('score.dex')).toBe(19)
   })
 })
+
+describe('score maximum', () => {
+  it('caps base + bonuses at 20 unless raised or overridden', () => {
+    const c = base()
+    c.baseScores.str = 19
+    c.abilityAdjust = { others: { str: [{ amount: 3, note: 'Blessing' }] } }
+    expect(compute(c, reg).stat('score.str')).toBe(20)
+    c.abilityAdjust.maxOthers = { str: [{ amount: 2, note: 'Epic boon' }] }
+    expect(compute(c, reg).stat('max.str')).toBe(22)
+    expect(compute(c, reg).stat('score.str')).toBe(22)
+    c.abilityAdjust.maxOverride = { str: 30 }
+    expect(compute(c, reg).stat('score.str')).toBe(22)
+  })
+})

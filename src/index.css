@@ -458,3 +458,14 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .roll-values { display: flex; flex-wrap: wrap; gap: .6rem; }
 .roll-value { flex: 0 0 auto; min-width: 6.5rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .dice-chips { flex-wrap: wrap; justify-content: center; max-width: 11rem; row-gap: .45rem; }
+.abilities-edit { grid-template-columns: repeat(auto-fit, minmax(120px, 150px)); justify-content: center; }
+.score-calc tr.grp-row td { font-size: .82rem; padding-left: 1rem; color: var(--text); }
+.score-calc tr.src-row td { padding-left: 1.9rem; }
+.score-calc tr.mod-row td { padding-top: .15rem; padding-bottom: .15rem; }
+.score-calc tr.mod-row td.num { white-space: nowrap; }
+.score-calc .mod-note { width: 100%; text-align: left; font-size: .8rem; }
+.score-calc tr.add-row td { padding-top: .1rem; border-bottom: 1px solid var(--line); }
+.score-calc tr.add-row .link { font-size: .78rem; }
+.score-calc tr.cap-row td { color: var(--accent2); font-size: .78rem; }
+.score-calc tr.sub-head td { border-top: 2px solid var(--line); }
+.attempt-switch { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; }

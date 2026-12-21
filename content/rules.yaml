@@ -80,6 +80,8 @@ skills:
 formulas:
   # `score` is the ability score being converted
   abilityModifier: "floor((score - 10) / 2)"
+  # highest an ability score can go from base + bonuses (raise it per ability with add: { max.str: 2 })
+  abilityMax: 20
   proficiencyBonus: "2 + floor((level - 1) / 4)"
   # `mod`, `proficient`, `expertise` are provided for saves and skills
   savingThrow: "mod + (proficient ? prof : 0)"

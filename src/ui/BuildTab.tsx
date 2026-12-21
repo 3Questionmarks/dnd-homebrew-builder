@@ -1,5 +1,5 @@
-import { useContext, useState } from 'react'
-import { featureKey, slug, type ResolvedChoice } from '../engine/compute'
+import { Fragment, useContext, useState } from 'react'
+import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
 import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
@@ -601,7 +601,11 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
   const save = (list: RolledArray[], extra: Partial<CharacterSettings> = {}) => setS({ rolledArrays: list, ...extra })
   const roll = (replace?: number) => {
     const prev = replace != null ? arrays[replace] : undefined
-    const next = rollArray(rc, abilities.length, (prev?.attempt ?? 0) + 1)
+    const next: RolledArray = rollArray(rc, abilities.length, (prev?.attempt ?? 0) + 1)
+    if (prev) {
+      const { history, ...old } = prev
+      next.history = [...(history ?? []), old]
+    }
     const list = [...arrays]
     if (replace != null) list[replace] = next; else list.push(next)
     save(list)
@@ -620,6 +624,8 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
     save(arrays.map((a, j) => (j === i ? { ...a, assign } : a)))
   }
   const abbr = (a: { id: string; abbr?: string }) => a.abbr ?? a.id.toUpperCase()
+  // which attempt is being looked at for each array (undefined = the current one)
+  const [viewing, setViewing] = useState<Record<number, number>>({})
 
   return (
     <div className="rolled-arrays">
@@ -630,8 +636,12 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
         <button className="good" disabled={!canRoll} onClick={() => roll()}>+ Roll array</button>
       </div>
       {arrays.length === 0 && <p className="muted small">No arrays yet.</p>}
-      {arrays.map((arr, i) => {
-        const assign = arr.assign ?? {}
+      {arrays.map((current, i) => {
+        const attempts = [...(current.history ?? []), current]
+        const at = Math.min(viewing[i] ?? attempts.length - 1, attempts.length - 1)
+        const arr = attempts[at]
+        const old = at < attempts.length - 1
+        const assign = old ? {} : (current.assign ?? {})
         const applied = st.chosenArray === i
         const complete = abilities.every((a) => assign[a.id] != null)
         return (
@@ -639,10 +649,16 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
             <div className="roll-group-head">
               <strong>Array {i + 1}</strong>
               <span className={`count ${arr.valid ? 'done' : 'todo'}`}>{arr.values.length > abilities.length && rc.totalOf !== 'all' ? `Top ${abilities.length} total` : 'Total'} {arr.total}{arr.valid ? '' : ' · invalid'}</span>
-              {arr.attempt > 1 && <span className="muted small">attempt {arr.attempt}</span>}
               {applied && <span className="tag">Applied</span>}
+              {attempts.length > 1 && (
+                <span className="attempt-switch">
+                  <button className="small-btn" disabled={at === 0} onClick={() => setViewing({ ...viewing, [i]: at - 1 })}>‹</button>
+                  <span className="muted small">Attempt {at + 1} / {attempts.length}{old ? ' (invalid, view only)' : ''}</span>
+                  <button className="small-btn" disabled={at === attempts.length - 1} onClick={() => setViewing({ ...viewing, [i]: at + 1 })}>›</button>
+                </span>
+              )}
             </div>
-            {!arr.valid && <p className="err small">This array totals {arr.total}, outside {rc.validMin}–{rc.validMax}, so it can't be used. Roll it again.</p>}
+            {!arr.valid && !old && <p className="err small">This array totals {arr.total}, outside {rc.validMin}–{rc.validMax}, so it can't be used. Roll it again.</p>}
             <div className="roll-values">
               {arr.values.map((v, j) => {
                 const owner = Object.entries(assign).find(([, x]) => x === j)?.[0] ?? ''
@@ -657,7 +673,7 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
                         </span>
                       ))}
                     </span>
-                    <select value={owner} disabled={!arr.valid} onChange={(e) => setAssign(i, j, e.target.value)}>
+                    <select value={owner} disabled={!arr.valid || old} onChange={(e) => setAssign(i, j, e.target.value)}>
                       <option value="">--</option>
                       {abilities.map((a) => <option key={a.id} value={a.id}>{abbr(a)}{assign[a.id] != null && assign[a.id] !== j ? ' (swap)' : ''}</option>)}
                     </select>
@@ -666,8 +682,9 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
               })}
             </div>
             <div className="roll-group-actions">
-              {!arr.valid
-                ? <button onClick={() => roll(i)}>Roll again</button>
+              {old ? <button onClick={() => setViewing({ ...viewing, [i]: attempts.length - 1 })}>Back to latest attempt</button>
+                : !arr.valid
+                ? <button onClick={() => { roll(i); setViewing({ ...viewing, [i]: Infinity }) }}>Roll again</button>
                 : <>
                   <button className="danger" disabled={Object.keys(assign).length === 0} onClick={() => save(arrays.map((a, j) => (j === i ? { ...a, assign: {} } : a)))}>Reset assignments</button>
                   <button className="good" disabled={!complete} onClick={() => apply(i)}>{applied ? 'Re-apply ability scores' : 'Apply ability scores'}</button>
@@ -680,22 +697,63 @@ function RolledArrays({ st, rollText, abilities, setS, apply }: {
   )
 }
 
-/** Like D&D Beyond's score calculations: base, bonuses with sources, other modifier and override per ability. */
+type Mod = { amount: number; note: string }
+
+/** Bonuses grouped by where they come from: a header per group, one line per bonus. */
+function BonusRows({ list }: { list: Contribution[] }) {
+  const groups = new Map<string, Contribution[]>()
+  for (const c of list) groups.set(c.group, [...(groups.get(c.group) ?? []), c])
+  return <>{[...groups].map(([g, items]) => (
+    <Fragment key={g}>
+      <tr className="grp-row"><td>{g}</td><td className="num">{signed(items.reduce((n, c) => n + c.amount, 0))}</td></tr>
+      {items.map((c, i) => <tr key={i} className="src-row"><td>{c.label}</td><td className="num">({signed(c.amount)})</td></tr>)}
+    </Fragment>
+  ))}</>
+}
+
+/** Editable list of extra modifiers, each with an optional source note. */
+function ModRows({ mods, onChange, label }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string }) {
+  return <>
+    <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>
+    {mods.map((m, i) => (
+      <tr key={i} className="mod-row">
+        <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
+        <td className="num">
+          <input type="number" value={m.amount} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, amount: +e.target.value } : x)))} />
+          <button className="link danger" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button>
+        </td>
+      </tr>
+    ))}
+    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: 1, note: '' }])}>+ Add modifier</button></td></tr>
+  </>
+}
+
+/** Like D&D Beyond's score calculations: base, bonuses by source, other modifiers, override, and the score maximum. */
 function ScoreCalculations({ char, update, reg, comp }: TabProps) {
   const adj = char.abilityAdjust ?? {}
-  const setAdj = (kind: 'other' | 'override', id: string, v: number | null) => update((c) => {
-    const a = c.abilityAdjust ?? {}
-    return { ...c, abilityAdjust: { ...a, [kind]: { ...(a[kind] ?? {}), [id]: v } } }
-  })
+  type Adj = NonNullable<Character['abilityAdjust']>
+  const patch = (fn: (a: Adj) => Adj) => update((c) => ({ ...c, abilityAdjust: fn(c.abilityAdjust ?? {}) }))
+  const othersOf = (id: string): Mod[] => [
+    ...(adj.other?.[id] ? [{ amount: adj.other[id], note: '' }] : []), ...(adj.others?.[id] ?? []),
+  ]
+  const setOthers = (id: string, m: Mod[]) => patch((a) => ({ ...a, other: { ...(a.other ?? {}), [id]: 0 }, others: { ...(a.others ?? {}), [id]: m } }))
+  const setMaxOthers = (id: string, m: Mod[]) => patch((a) => ({ ...a, maxOthers: { ...(a.maxOthers ?? {}), [id]: m } }))
+  const setOverride = (kind: 'override' | 'maxOverride', id: string, v: number | null) =>
+    patch((a) => ({ ...a, [kind]: { ...(a[kind] ?? {}), [id]: v } }))
+  const baseMax = comp.evalF(reg.rules.formulas.abilityMax ?? 20)
   return (
     <section className="card">
       <h2>Score calculations</h2>
       <div className="score-calcs">
         {reg.rules.abilities.map((a) => {
           const base = char.baseScores[a.id] ?? 10
-          const sources = comp.contributions(`score.${a.id}`)
-          const bonus = sources.reduce((n, s) => n + s.amount, 0)
+          const bonuses = comp.contributions(`score.${a.id}`)
+          const bonus = bonuses.reduce((n, s) => n + s.amount, 0)
+          const others = othersOf(a.id)
           const total = comp.stat(`score.${a.id}`)
+          const max = comp.stat(`max.${a.id}`)
+          const raw = base + bonus + others.reduce((n, m) => n + (m.amount || 0), 0)
+          const maxBonuses = comp.contributions(`max.${a.id}`)
           return (
             <table key={a.id} className="score-calc">
               <thead><tr><th colSpan={2}>{a.name}</th></tr></thead>
@@ -704,12 +762,22 @@ function ScoreCalculations({ char, update, reg, comp }: TabProps) {
                 <tr className="hl-row"><td>Modifier</td><td className="num">{signed(comp.stat(a.id))}</td></tr>
                 <tr><td>Base score</td><td className="num">{base}</td></tr>
                 <tr><td>Bonus</td><td className="num">{signed(bonus)}</td></tr>
-                {sources.map((s, i) => <tr key={i} className="src-row"><td>{s.source}</td><td className="num">({signed(s.amount)})</td></tr>)}
-                <tr><td>Other modifier</td><td className="num">
-                  <input type="number" placeholder="—" value={adj.other?.[a.id] ?? ''} onChange={(e) => setAdj('other', a.id, e.target.value === '' ? null : +e.target.value)} />
-                </td></tr>
+                <BonusRows list={bonuses} />
+                <ModRows label="Other modifiers" mods={others} onChange={(m) => setOthers(a.id, m)} />
                 <tr><td>Override score</td><td className="num">
-                  <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setAdj('override', a.id, e.target.value === '' ? null : +e.target.value)} />
+                  <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setOverride('override', a.id, e.target.value === '' ? null : +e.target.value)} />
+                </td></tr>
+                {raw > max && adj.override?.[a.id] == null && <tr className="cap-row"><td colSpan={2}>Capped at {max} (would be {raw})</td></tr>}
+
+                <tr className="hl-row sub-head"><td>Maximum</td><td className="num">{max}</td></tr>
+                <tr><td>Base maximum</td><td className="num">{baseMax}</td></tr>
+                {maxBonuses.length > 0 && <>
+                  <tr><td>Bonus</td><td className="num">{signed(maxBonuses.reduce((n, s) => n + s.amount, 0))}</td></tr>
+                  <BonusRows list={maxBonuses} />
+                </>}
+                <ModRows label="Other modifiers" mods={adj.maxOthers?.[a.id] ?? []} onChange={(m) => setMaxOthers(a.id, m)} />
+                <tr><td>Override maximum</td><td className="num">
+                  <input type="number" placeholder="—" value={adj.maxOverride?.[a.id] ?? ''} onChange={(e) => setOverride('maxOverride', a.id, e.target.value === '' ? null : +e.target.value)} />
                 </td></tr>
               </tbody>
             </table>

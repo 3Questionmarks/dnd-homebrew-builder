@@ -18,6 +18,9 @@ export interface ResolvedFeature { key: string; feature: Feature; source: string
 /** `key` is the feature or choice-option path that granted the effect, when there is one. */
 export interface SourcedEffect { effect: Effect; source: string; key?: string }
 
+/** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
+export interface Contribution { source: string; amount: number; group: string; label: string }
+
 export interface ComputedAttack {
   name: string
   toHit: number | null
@@ -50,7 +53,7 @@ export interface Computed {
   /** Display helpers for the character's measurement system. */
   units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
-  contributions: (stat: string) => { source: string; amount: number }[]
+  contributions: (stat: string) => Contribution[]
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
 }
@@ -220,8 +223,9 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     return t
   }
-  const finalize = (stat: string, base: number) => {
-    let v = base + bonus(stat)
+  const finalize = (stat: string, base: number) => finalizeSetOnly(stat, base + bonus(stat))
+  const finalizeSetOnly = (stat: string, start: number) => {
+    let v = start
     let set: number | undefined
     for (const { effect, source } of effects) {
       if (effect.set && stat in effect.set && active(effect, source)) {
@@ -286,9 +290,21 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('rule.')) return rule(name.slice(5))
     if (name.startsWith('score.')) {
       const id = name.slice(6)
-      const override = char.abilityAdjust?.override?.[id]
+      const adj = char.abilityAdjust
+      const override = adj?.override?.[id]
       if (override != null) return override
-      return finalize(name, (char.baseScores[id] ?? 10) + (char.abilityAdjust?.other?.[id] ?? 0))
+      const other = (adj?.other?.[id] ?? 0) + (adj?.others?.[id] ?? []).reduce((a, o) => a + (o.amount || 0), 0)
+      // base + bonuses can't go past the maximum; `set` / `atLeast` effects (e.g. magic items) still can
+      const capped = Math.min((char.baseScores[id] ?? 10) + other + bonus(name), vars(`max.${id}`) ?? 20)
+      return finalizeSetOnly(name, capped)
+    }
+    if (name.startsWith('max.')) {
+      const id = name.slice(4)
+      const adj = char.abilityAdjust
+      const override = adj?.maxOverride?.[id]
+      if (override != null) return override
+      const other = (adj?.maxOthers?.[id] ?? []).reduce((a, o) => a + (o.amount || 0), 0)
+      return finalize(name, rule('abilityMax') + other)
     }
     if (abilityIds.has(name)) return finalize(`mod.${name}`, rule('abilityModifier', { score: vars(`score.${name}`)! }))
     if (name.startsWith('save.')) {
@@ -340,6 +356,19 @@ export function compute(char: Character, reg: Registry): Computed {
   const stat = (n: string) => vars(n) ?? 0
   /** Replace {formula} parts of a text with their values. */
   const units = makeUnits(settings.units)
+  // which kind of thing an effect came from, for grouping bonuses in the UI
+  const groupOf = (key: string | undefined, source: string) => {
+    if (!key) return reg.items && Object.values(reg.items).some((i) => i.name === source) ? 'Items' : 'Other'
+    if (key.includes('/feat/')) return 'Feats'
+    if (key.startsWith('species:')) return `Species (${sp?.name ?? 'species'})`
+    if (key.startsWith('bg:')) return `Background (${bg?.name ?? 'background'})`
+    if (key.startsWith('class:') || key.startsWith('subclass:')) {
+      return /ability_score_improvement|\/asi\d*(\/|$)/.test(key) ? 'Ability Score Improvements' : `Class features (${cls?.name ?? 'class'})`
+    }
+    if (key.startsWith('custom')) return 'Custom features'
+    if (key.startsWith('rules')) return 'Core rules'
+    return 'Other'
+  }
   const interp = (text: string) => units.text(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -406,6 +435,6 @@ export function compute(char: Character, reg: Registry): Computed {
     attacks, resources, notes, warnings, interp, evalF: (f) => ev(f, 'display'), units,
     contributions: (stat) => effects
       .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
-      .map(({ effect, source }) => ({ source, amount: ev(effect.add![stat], source) })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
+      .map(({ effect, source, key }) => ({ source, amount: ev(effect.add![stat], source), group: groupOf(key, source), label: source.split(': ').at(-1)! })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
 }

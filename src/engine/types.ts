@@ -345,7 +345,14 @@ export interface Character {
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>
   /** Per-ability "other modifier" and "override score" from the score calculations panel. */
-  abilityAdjust?: { other?: Record<string, number>; override?: Record<string, number | null> }
+  abilityAdjust?: {
+    /** legacy single other modifier */
+    other?: Record<string, number>
+    others?: Record<string, { amount: number; note: string }[]>
+    override?: Record<string, number | null>
+    maxOthers?: Record<string, { amount: number; note: string }[]>
+    maxOverride?: Record<string, number | null>
+  }
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
   details?: Record<string, string>
 }
@@ -356,6 +363,8 @@ export interface RolledArray {
   values: RolledValue[]; total: number; valid: boolean; attempt: number
   /** ability id -> index of the value assigned to it in this array */
   assign?: Record<string, number>
+  /** Earlier invalid attempts for this array, oldest first. */
+  history?: Omit<RolledArray, 'history'>[]
 }
 
 export type HpMode = 'fixed' | 'manual' | 'rolled'
