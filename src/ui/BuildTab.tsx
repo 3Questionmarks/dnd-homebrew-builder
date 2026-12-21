@@ -10,10 +10,11 @@ import type { CharacterSettings, RolledArray } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
 import { CharacterDetails } from './CharacterDetails'
+import { EquipmentTab } from './EquipmentTab'
 import { HoldLock, useLock } from './HoldLock'
 import { featureLink, hasFormulas, refUrl, RichCtx, RichText, SourceSuffix } from './RichText'
 
-type Page = 'class' | 'background' | 'species' | 'abilities'
+type Page = 'class' | 'background' | 'species' | 'abilities' | 'equipment'
 
 const openCount = (list: ResolvedChoice[]) =>
   list.reduce((n, c) => n + Math.max(0, (c.choice.choose ?? 1) - c.selected.length), 0)
@@ -29,6 +30,7 @@ export function BuildTab(props: TabProps) {
     { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
     { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:', 'rules/languages']) },
     { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
+    { id: 'equipment', label: 'Equipment', value: `${char.inventory.length} item${char.inventory.length === 1 ? '' : 's'} · ${char.currency.gp ?? 0} GP`, open: 0 },
   ]
 
   // nothing is rolled while building, so dice in descriptions only show their stats
@@ -63,6 +65,7 @@ export function BuildTab(props: TabProps) {
       {page === 'species' && <SpeciesPage {...props} />}
       {page === 'abilities' && <AbilitiesPage {...props} />}
       {page === 'abilities' && <ScoreCalculations {...props} />}
+      {page === 'equipment' && <EquipmentTab {...props} />}
     </div>
     </RichCtx.Provider>
   )

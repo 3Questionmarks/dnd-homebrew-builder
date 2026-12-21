@@ -99,6 +99,9 @@ export interface Feature {
   link?: string
 }
 
+/** One starting-equipment option (A, B, C…). Items are names from the item catalog, optionally with a count: "8 Javelin". */
+export interface StartingOption { label: string; items?: (string | { item: string; qty?: number })[]; gold?: number; description?: string }
+
 export interface ClassDef {
   kind?: 'class'
   id: string
@@ -117,6 +120,7 @@ export interface ClassDef {
   page?: number | string
   /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
   link?: string
+  startingEquipment?: StartingOption[]
 }
 
 export interface SubclassDef {
@@ -168,6 +172,7 @@ export interface BackgroundDef {
   id: string
   name: string
   description?: string
+  startingEquipment?: StartingOption[]
   /** Suggestion tables for the personal characteristics, e.g. { traits: [...], ideals: [...], bonds: [...], flaws: [...] } */
   personality?: Partial<Record<'traits' | 'ideals' | 'bonds' | 'flaws', string[]>>
   features: Feature[]
@@ -353,6 +358,10 @@ export interface Character {
     maxOthers?: Record<string, { amount: number; note: string }[]>
     maxOverride?: Record<string, number | null>
   }
+  /** Which starting-equipment option was added to the inventory, per source (class / background). */
+  startingApplied?: Record<string, { option: string; uids: string[]; gold: number }>
+  /** Things carried that aren't items with rules: keepsakes, letters, deeds… */
+  possessions?: { uid: string; name: string; qty: number; note?: string }[]
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
   details?: Record<string, string>
 }

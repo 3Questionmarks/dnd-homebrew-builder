@@ -1,12 +1,27 @@
 import type { Units } from '../engine/units'
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
-import type { ItemDef } from '../engine/types'
+import type { ItemDef, StartingOption } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous'])
+
+const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
+
+/** "8 Javelin" / "Book (prayers)" / { item, qty } -> a catalog item (or a plain name) and a count. */
+export function resolveStartItem(reg: TabProps['reg'], raw: string | { item: string; qty?: number }) {
+  let name = typeof raw === 'string' ? raw : raw.item
+  let qty = typeof raw === 'string' ? 1 : raw.qty ?? 1
+  const m = typeof raw === 'string' && raw.match(/^(\d+)\s+(.+)$/)
+  if (m) { qty = +m[1]; name = m[2] }
+  const items = Object.values(reg.items)
+  const find = (n: string) => items.find((i) => norm(i.name) === norm(n) || i.id === n)
+  const paren = name.match(/^(.*?)\s*\(([^)]*)\)$/)
+  const it = find(name) ?? (paren ? find(paren[1]) : undefined) ?? find(name.replace(/e?s$/, ''))
+  return { item: it, name, qty, note: it && paren && norm(it.name) !== norm(name) ? paren[2] : undefined }
+}
 
 export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const [q, setQ] = useState('')
@@ -53,8 +68,75 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     else if (weight > comp.stat('encumberedAt')) load = 'Encumbered: −10 ft speed'
   }
 
+  const sources = [
+    { key: 'class', label: 'Class', entry: char.classId ? reg.classes[char.classId] : undefined },
+    { key: 'background', label: 'Background', entry: char.backgroundId ? reg.backgrounds[char.backgroundId] : undefined },
+  ].filter((x) => x.entry?.startingEquipment?.length)
+  const applyStart = (key: string, opt: StartingOption) => update((c) => {
+    const uids: string[] = []
+    for (const raw of opt.items ?? []) {
+      const r = resolveStartItem(reg, raw)
+      const u = uid()
+      uids.push(u)
+      c.inventory.push(r.item
+        ? { uid: u, itemId: r.item.id, qty: r.qty, notes: r.note }
+        : { uid: u, custom: { id: `custom_${u}`, name: r.name, type: 'gear' }, qty: r.qty })
+    }
+    c.currency = { ...c.currency, gp: (c.currency.gp ?? 0) + (opt.gold ?? 0) }
+    c.startingApplied = { ...(c.startingApplied ?? {}), [key]: { option: opt.label, uids, gold: opt.gold ?? 0 } }
+    return c
+  })
+  const undoStart = (key: string) => update((c) => {
+    const a = c.startingApplied?.[key]
+    if (!a) return c
+    c.inventory = c.inventory.filter((e) => !a.uids.includes(e.uid))
+    c.currency = { ...c.currency, gp: Math.max(0, (c.currency.gp ?? 0) - a.gold) }
+    const rest = { ...(c.startingApplied ?? {}) }
+    delete rest[key]
+    c.startingApplied = rest
+    return c
+  })
+  const possessions = char.possessions ?? []
+  const setPossessions = (list: NonNullable<TabProps['char']['possessions']>) => update((c) => ({ ...c, possessions: list }))
+  const COINS = [['cp', 'Copper', 0.01], ['sp', 'Silver', 0.1], ['ep', 'Electrum', 0.5], ['gp', 'Gold', 1], ['pp', 'Platinum', 10]] as const
+  const worth = COINS.reduce((n, [k, , v]) => n + (char.currency[k] ?? 0) * v, 0)
+
   return (
     <div className="equipment">
+      {sources.length > 0 && (
+        <section className="card">
+          <h2>Starting equipment</h2>
+          {sources.map(({ key, label, entry }) => {
+            const applied = char.startingApplied?.[key]
+            return (
+              <div key={key} className="start-src">
+                <h3>{label}: {entry!.name}</h3>
+                <div className="opt-grid">
+                  {entry!.startingEquipment!.map((opt) => {
+                    const on = applied?.option === opt.label
+                    const lines = (opt.items ?? []).map((raw) => resolveStartItem(reg, raw))
+                    return (
+                      <div key={opt.label} className={`opt-card start-opt ${on ? 'on' : ''}`}>
+                        <span className="opt-head"><strong>Option {opt.label}</strong><span className="opt-tick" /></span>
+                        <span className="opt-desc">
+                          {lines.map((l, i) => <span key={i} className="start-item">{l.qty > 1 ? `${l.qty} × ` : ''}{l.item?.name ?? l.name}{l.note ? ` (${l.note})` : ''}</span>)}
+                          {opt.gold ? <span className="start-item gold">{opt.gold} GP</span> : null}
+                          {opt.description && <span className="muted">{opt.description}</span>}
+                        </span>
+                        <span className="start-actions">
+                          {on ? <button onClick={() => undoStart(key)}>Remove from inventory</button>
+                            : <button className="good" disabled={!!applied} onClick={() => applyStart(key, opt)}>Add to inventory</button>}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+
       <section className="card">
         <h2>Inventory
           {enc !== 'none' && <small className="muted">{comp.units.weightValue(weight)} / {comp.units.weight(enc === 'variant' ? comp.stat('heavilyEncumberedAt') : capacity)}{coinLb > 0 ? ` (coins ${comp.units.weight(coinLb)})` : ''}</small>}
@@ -75,7 +157,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     ) : null}
                   </td>
                   <td>
-                    <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>
+                    <strong>{it?.name ?? `Missing item (${e.itemId})`}</strong>{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
                     <small className="muted block">{describe(it, comp.units)}</small>
                   </td>
@@ -90,17 +172,6 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             })}
           </tbody>
         </table>
-      </section>
-
-      <section className="card">
-        <h2>Currency</h2>
-        <div className="row">
-          {Object.keys(char.currency).map((k) => (
-            <label key={k} className="coin">{k.toUpperCase()}
-              <input type="number" value={char.currency[k]} onChange={(e) => update((c) => ({ ...c, currency: { ...c.currency, [k]: +e.target.value } }))} />
-            </label>
-          ))}
-        </div>
       </section>
 
       <section className="card">
@@ -169,6 +240,40 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           setCustom({ type: custom.type })
         }}>Add custom item</button>
       </section>
+      <section className="card">
+        <h2>Other possessions</h2>
+        {possessions.length > 0 && (
+          <table className="inv">
+            <tbody>
+              {possessions.map((p, i) => (
+                <tr key={p.uid}>
+                  <td><input className="grow-input" placeholder="Name, e.g. Letter from my sister" value={p.name} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
+                  <td><input className="grow-input" placeholder="Notes" value={p.note ?? ''} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
+                  <td className="qty">
+                    <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
+                    <span>{p.qty}</span>
+                    <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
+                  </td>
+                  <td><button className="danger" onClick={() => setPossessions(possessions.filter((_, j) => j !== i))}>✕</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <button onClick={() => setPossessions([...possessions, { uid: uid(), name: '', qty: 1 }])}>+ Add possession</button>
+      </section>
+
+      <section className="card">
+        <h2>Currency <small className="muted">worth {Math.round(worth * 100) / 100} GP</small></h2>
+        <div className="coins">
+          {COINS.map(([k, name]) => (
+            <label key={k} className={`coin coin-${k}`}><span>{name} <small>({k.toUpperCase()})</small></span>
+              <input type="number" min={0} value={char.currency[k] ?? 0} onChange={(e) => update((c) => ({ ...c, currency: { ...c.currency, [k]: Math.max(0, +e.target.value) } }))} />
+            </label>
+          ))}
+        </div>
+      </section>
+
     </div>
   )
 }

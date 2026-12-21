@@ -6,14 +6,13 @@ import { roll, type RollMode, type RollResult } from './engine/dice'
 import { download, newCharacter, useStored, type LocalFile } from './state'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
-import { EquipmentTab } from './ui/EquipmentTab'
 import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { settingsOf, viewFor } from './engine/settings'
 import { RichCtx } from './ui/RichText'
 
-type Tab = 'sheet' | 'build' | 'equipment' | 'settings' | 'homebrew'
+type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
 
 export interface Roller {
   mode: RollMode
@@ -91,7 +90,7 @@ export default function App() {
       </header>
 
       <nav className="tabs">
-        {(['settings', 'build', 'sheet', 'equipment', 'homebrew'] as Tab[]).map((t) => (
+        {(['settings', 'build', 'sheet', 'homebrew'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
             {t === 'settings' && char && drafts[char.id] && <span className="badge" title="Unsaved changes">•</span>}
@@ -113,7 +112,7 @@ export default function App() {
           <BuildTab char={char} update={update} reg={view} comp={comp} />
         ) : tab === 'sheet' ? (
           <SheetTab char={char} update={update} reg={view} comp={comp} roller={roller} />
-        ) : tab === 'settings' ? (
+        ) : (
           <SettingsTab char={char} update={update} reg={view} fullReg={reg} comp={comp}
             draft={drafts[char.id] ?? null}
             setDraft={(d) => setDrafts((all) => {
@@ -122,8 +121,6 @@ export default function App() {
               else delete next[char.id]
               return next
             })} />
-        ) : (
-          <EquipmentTab char={char} update={update} reg={view} comp={comp} />
         )}
       </main>
       </RichCtx.Provider>

@@ -7,6 +7,9 @@ hitDie: 12
 savingThrows: [str, con]
 subclassLevel: 3
 subclassLabel: Primal Path
+startingEquipment:
+  - { label: A, items: [Greataxe, 4 Handaxe, Explorer's Pack], gold: 15 }
+  - { label: B, gold: 75 }
 features:
   - level: 1
     name: Proficiencies

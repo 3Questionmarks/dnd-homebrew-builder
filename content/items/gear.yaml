@@ -9,6 +9,22 @@
 - { name: Arrows (20), id: arrows, type: gear, weight: 1, cost: 1 gp, page: 370 }
 - { name: Bolts (20), id: bolts, type: gear, weight: 1.5, cost: 1 gp, page: 370 }
 - { name: Thieves' Tools, id: thieves_tools, type: tool, weight: 1, cost: 25 gp, page: 366 }
+- { name: Explorer's Pack, id: explorers_pack, type: gear, weight: 55, cost: 10 gp, description: "Backpack, bedroll, 2 flasks of oil, 10 days of rations, rope, tinderbox, 10 torches, waterskin." }
+- { name: Dungeoneer's Pack, id: dungeoneers_pack, type: gear, weight: 55, cost: 12 gp, description: "Backpack, caltrops, crowbar, 2 flasks of oil, 10 days of rations, rope, tinderbox, 10 torches, waterskin." }
+- { name: Burglar's Pack, id: burglars_pack, type: gear, weight: 42, cost: 16 gp, description: "Backpack, ball bearings, bell, 10 candles, crowbar, hooded lantern, 7 flasks of oil, 5 days of rations, rope, tinderbox, waterskin." }
+- { name: Priest's Pack, id: priests_pack, type: gear, weight: 29, cost: 33 gp, description: "Backpack, blanket, holy water, lamp, 7 days of rations, robe, tinderbox." }
+- { name: Quiver, type: gear, weight: 1, cost: 1 gp }
+- { name: Pouch, type: gear, weight: 1, cost: 5 sp }
+- { name: Crowbar, type: gear, weight: 5, cost: 2 gp }
+- { name: Book, type: gear, weight: 5, cost: 25 gp }
+- { name: Parchment, type: gear, weight: 0, cost: 1 sp, description: One sheet. }
+- { name: Holy Symbol, id: holy_symbol, type: gear, weight: 1, cost: 5 gp, description: "An amulet, emblem or reliquary used as a Spellcasting Focus." }
+- { name: Robe, type: gear, weight: 4, cost: 1 gp }
+- { name: Costume, type: gear, weight: 4, cost: 5 gp }
+- { name: Traveler's Clothes, id: travelers_clothes, type: gear, weight: 4, cost: 2 gp }
+- { name: Fine Clothes, id: fine_clothes, type: gear, weight: 6, cost: 15 gp }
+- { name: Calligrapher's Supplies, id: calligraphers_supplies, type: tool, weight: 5, cost: 10 gp }
+- { name: Gaming Set, id: gaming_set, type: tool, weight: 0, cost: 1 sp, description: "Dice, dragonchess, playing cards or three-dragon ante." }
 - { name: Healer's Kit, id: healers_kit, type: gear, weight: 3, cost: 5 gp, page: 368 }
 - { name: Potion of Healing, type: consumable, description: "Regain 2d4 + 2 HP.", weight: 0.5, cost: 50 gp, page: 369 }
 - name: Ring of Protection

@@ -20,6 +20,7 @@
 - { name: Rapier, type: weapon, category: martial, damage: 1d8, damageType: piercing, properties: [finesse], weight: 2, cost: 25 gp, page: 354 }
 - { name: Scimitar, type: weapon, category: martial, damage: 1d6, damageType: slashing, properties: [finesse, light], weight: 3, cost: 25 gp, page: 354 }
 - { name: Shortsword, type: weapon, category: martial, damage: 1d6, damageType: piercing, properties: [finesse, light], weight: 2, cost: 10 gp, page: 354 }
+- { name: Flail, type: weapon, category: martial, damage: 1d8, damageType: bludgeoning, weight: 2, cost: 10 gp }
 - { name: Warhammer, type: weapon, category: martial, damage: 1d8, versatile: 1d10, damageType: bludgeoning, properties: [versatile], weight: 5, cost: 15 gp, page: 354 }
 - { name: Hand Crossbow, type: weapon, category: martial, ranged: true, damage: 1d6, damageType: piercing, properties: [ammunition, light, loading], range: "30/120", weight: 3, cost: 75 gp, page: 354 }
 - { name: Heavy Crossbow, type: weapon, category: martial, ranged: true, damage: 1d10, damageType: piercing, properties: [ammunition, heavy, loading, two-handed], range: "100/400", weight: 18, cost: 50 gp, page: 354 }

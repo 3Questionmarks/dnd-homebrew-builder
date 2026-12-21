@@ -482,3 +482,18 @@ textarea { resize: vertical; max-width: 100%; min-height: 2.5rem; }
 .color-pick input[type=color] { width: 2rem; height: 1.6rem; padding: 0; border: none; background: none; cursor: pointer; }
 .color-pick span { color: var(--ab); font-weight: 600; }
 .color-pick { flex-direction: row !important; justify-content: flex-start; }
+/* equipment step */
+.start-src h3 { margin: .2rem 0 .5rem; font-size: 1rem; }
+.start-src + .start-src { margin-top: 1rem; }
+.start-opt { cursor: default; display: flex; flex-direction: column; }
+.start-opt .opt-desc { display: flex; flex-wrap: wrap; gap: .3rem; }
+.start-item { background: rgba(0,0,0,.08); border-radius: 4px; padding: .05rem .4rem; font-size: .82rem; }
+.start-opt.on .start-item { background: rgba(255,255,255,.18); }
+.start-item.gold { font-weight: 700; }
+.start-actions { margin-top: auto; padding-top: .6rem; }
+.coins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+.coins .coin { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; }
+.coins .coin input { width: 100%; font-size: 1.1rem; text-align: center; }
+.coin-cp span { color: #c47a45; } .coin-sp span { color: #c0c6cf; } .coin-ep span { color: #7fb0a8; } .coin-gp span { color: #e3c43c; } .coin-pp span { color: #b9c7e8; }
+.grow-input { width: 100%; }
+@media (max-width: 760px) { .coins { grid-template-columns: repeat(2, 1fr); } }

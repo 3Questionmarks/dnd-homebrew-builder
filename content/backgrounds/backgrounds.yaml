@@ -3,6 +3,9 @@
 - name: Soldier
   link: character-origins#Soldier
   description: You trained for war.
+  startingEquipment:
+    - { label: A, items: [Spear, Shortbow, Arrows (20), Gaming Set, Healer's Kit, Quiver, Traveler's Clothes], gold: 14 }
+    - { label: B, gold: 50 }
   features:
     - name: Ability Scores
       description: +2 to one and +1 to another of Str, Dex, Con — or +1 to all three.
@@ -34,6 +37,9 @@
 - name: Criminal
   link: character-origins#Criminal
   description: You made a living outside the law.
+  startingEquipment:
+    - { label: A, items: [2 Dagger, Thieves' Tools, Crowbar, 2 Pouch, Traveler's Clothes], gold: 16 }
+    - { label: B, gold: 50 }
   features:
     - name: Ability Scores
       description: +2/+1 or +1/+1/+1 among Dex, Con, Int.
@@ -65,6 +71,9 @@
 - name: Acolyte
   link: character-origins#Acolyte
   description: You devoted yourself to service in a temple.
+  startingEquipment:
+    - { label: A, items: [Calligrapher's Supplies, "Book (prayers)", Holy Symbol, 10 Parchment, Robe], gold: 8 }
+    - { label: B, gold: 50 }
   features:
     - name: Ability Scores
       description: +2/+1 or +1/+1/+1 among Int, Wis, Cha.

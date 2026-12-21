@@ -8,6 +8,10 @@ hitDie: 10
 savingThrows: [str, con]
 subclassLevel: 3
 subclassLabel: Martial Archetype
+startingEquipment:
+  - { label: A, items: [Chain Mail, Greatsword, Flail, 8 Javelin, Dungeoneer's Pack], gold: 4 }
+  - { label: B, items: [Studded Leather, Scimitar, Shortsword, Longbow, Arrows (20), Quiver, Dungeoneer's Pack], gold: 11 }
+  - { label: C, gold: 155 }
 features:
   - level: 1
     name: Proficiencies
