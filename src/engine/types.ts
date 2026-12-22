@@ -450,6 +450,8 @@ export interface InventoryEntry {
   baseId?: string
   qty: number
   equipped?: boolean
+  /** attuned to it (items that require attunement only work while attuned) */
+  attuned?: boolean
   notes?: string
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number

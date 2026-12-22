@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { itemOf } from '../engine/compute'
+import { itemOf, requiresAttunement } from '../engine/compute'
 import { COIN_CP, walletCp } from '../engine/coins'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
@@ -24,10 +24,10 @@ function typeLine(it: ItemDef) {
   if (it.type === 'shield') return 'Shield'
   return catOf(it) === 'Other gear' ? (it.type === 'gear' ? 'Adventuring gear' : it.type[0].toUpperCase() + it.type.slice(1)) : catOf(it)
 }
-const needsAttune = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
+const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
-export function SheetInventory(props: TabProps) {
+export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
   const { char, update, reg, comp } = props
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -125,6 +125,7 @@ export function SheetInventory(props: TabProps) {
       <div className="filter-chips sinv-filters">
         {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
+      {shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
       <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
         {groups.map(({ key, label, list, cont }) => {
@@ -144,7 +145,7 @@ export function SheetInventory(props: TabProps) {
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
-                  {needsAttune(it) && <span className="muted small" title="Requires attunement"> ◈</span>}
+                  {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
@@ -165,6 +166,7 @@ export function SheetInventory(props: TabProps) {
         )}
       </table>
       {char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
+      </>}
 
       {panel && createPortal(
         <div className="sd-backdrop" onClick={() => setPanel(null)}>
@@ -280,6 +282,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
         </span>
         <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u).map((x) => (x.in === u ? { ...x, in: undefined } : x)) })); onClose() }}>Remove</button>
       </div>
+      {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
       <StoredIn char={char} reg={reg} e={e} patch={patch} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
@@ -340,5 +343,68 @@ function StoredIn({ char, reg, e, patch }: Pick<TabProps, 'char' | 'reg'> & { e:
         {options.map((c) => { const it = itemOf(reg, c); return <option key={c.uid} value={c.uid}>{it?.name}{it?.capacity !== undefined ? ` (holds ${it.capacity} lb)` : ''}{c.equipped ? '' : ' · not equipped'}</option> })}
       </select>
     </label>
+  )
+}
+
+/** Attune / end attunement, with the slot limit. */
+function AttuneToggle({ char, reg, comp, e, patch }: Pick<TabProps, 'char' | 'reg' | 'comp'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
+  const slots = comp.stat('attunementSlots')
+  const used = char.inventory.filter((x) => x.attuned && requiresAttunement(itemOf(reg, x))).length
+  const full = !e.attuned && used >= slots
+  return (
+    <div className="attune-row">
+      <span title={full ? `All ${slots} attunement slots are in use. End attunement with another item first.` : undefined}>
+        <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => patch(e.uid, (x) => { x.attuned = !x.attuned || undefined })} />
+      </span>
+      <span>{e.attuned ? 'Attuned' : 'Attune'} <span className="muted small">· {used} / {slots} slots used</span></span>
+    </div>
+  )
+}
+
+/** The Attunement view: your slots on the left, items that need attunement on the right. */
+function Attunement({ char, reg, comp, update, words, onItem, onSlots }: TabProps & { words: string[]; onItem: (u: string) => void; onSlots?: () => void }) {
+  const slots = Math.max(0, comp.stat('attunementSlots'))
+  const need = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ it }) => requiresAttunement(it))
+  const attuned = need.filter(({ e }) => e.attuned)
+  const used = attuned.length
+  const toggle = (u: string) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === u ? { ...x, attuned: !x.attuned || undefined } : x)) }))
+  const match = ({ it }: { it?: ItemDef }) => words.every((w) => `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''}`.toLowerCase().includes(w))
+  const name = (e: Inv, it?: ItemDef) => (
+    <span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
+  )
+  return (
+    <div className="attune">
+      <section>
+        <h4>Attuned items <button className={`linkish small ${comp.adjusted.attunementSlots?.length || (char.statAdjust?.override?.attunementSlots ?? null) !== null ? 'overridden' : ''}`} onClick={onSlots} title="Change the number of slots">{used} / {slots} slots</button></h4>
+        <ul className="attune-slots">
+          {attuned.map(({ e, it }, i) => (
+            <li key={e.uid} className={`attune-slot filled ${i >= slots ? 'over' : ''}`} onClick={() => onItem(e.uid)}>
+              {name(e, it)}{it && <small className="muted block">{typeLine(it)}{i >= slots ? ' · over the limit' : ''}</small>}
+            </li>
+          ))}
+          {Array.from({ length: Math.max(0, slots - used) }, (_, i) => <li key={`empty${i}`} className="attune-slot empty muted small">Empty slot</li>)}
+        </ul>
+      </section>
+      <section>
+        <h4>Items requiring attunement</h4>
+        {need.length === 0 ? <p className="muted small">None of your items need attunement.</p> : (
+          <ul className="attune-list">
+            {need.filter(match).map(({ e, it }) => {
+              const full = !e.attuned && used >= slots
+              return (
+                <li key={e.uid}>
+                  <span title={full ? `All ${slots} slots are in use. End attunement with another item first.` : e.attuned ? 'End attunement' : 'Attune'}>
+                    <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => toggle(e.uid)} />
+                  </span>
+                  <span className="attune-item" onClick={() => onItem(e.uid)}>
+                    {name(e, it)}{it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   )
 }

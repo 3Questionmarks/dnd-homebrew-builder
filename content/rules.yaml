@@ -298,6 +298,8 @@ formulas:
   coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit
   critRange: 20
+  # how many magic items you can be attuned to at once
+  attunementSlots: 3
 
 # Languages. Standard ones can be picked at character creation; rare ones come from features.
 languages:

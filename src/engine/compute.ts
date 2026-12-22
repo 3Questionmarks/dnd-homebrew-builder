@@ -86,6 +86,8 @@ export interface Computed {
 }
 
 /** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
+export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
+
 export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name: string, v: number) {
   const adj = char.statAdjust
   if (!adj) return v
@@ -262,6 +264,8 @@ export function compute(char: Character, reg: Registry): Computed {
     equippedItems.push(it)
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
+    // items that require attunement only work while you're attuned to them
+    if (requiresAttunement(it) && !entry.attuned) continue
     for (const e of it.effects ?? []) effects.push({ effect: e, source: it.name })
   }
 
@@ -624,6 +628,8 @@ export function compute(char: Character, reg: Registry): Computed {
       source: source === a.name ? (a.range && !/reach/i.test(a.range) ? 'Ranged Attack' : 'Melee Attack') : source,
     })
   }
+  const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
+  if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
   }

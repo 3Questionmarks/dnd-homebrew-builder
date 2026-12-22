@@ -1168,3 +1168,20 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dmg-lightning { color: #42a5f5; } .dmg-necrotic { color: #8d9e7a; } .dmg-poison { color: #66bb6a; }
 .dmg-psychic { color: #f06292; } .dmg-radiant { color: #ffca28; } .dmg-thunder { color: #9575cd; }
 .ch-split { flex-basis: 100%; padding-left: 1.6rem; }
+
+/* attunement */
+.attune { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: .6rem; }
+.attune h4 { display: flex; align-items: baseline; gap: .6rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 .5rem; }
+.attune h4 .linkish { text-transform: none; letter-spacing: 0; }
+.attune h4 .overridden { font-style: italic; }
+.attune-slots, .attune-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.attune-slot { border: 1px solid var(--accent); border-radius: 8px; padding: .45rem .7rem; min-height: 2.6rem; display: flex; flex-direction: column; justify-content: center; }
+.attune-slot.filled { cursor: pointer; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.attune-slot.filled:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.attune-slot.empty { border-style: dashed; border-color: var(--line); align-items: center; }
+.attune-slot.over { border-color: var(--bad, #e05555); }
+.attune-list li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
+.attune-item { cursor: pointer; }
+.attune-row { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
+.attuned-mark { color: var(--accent); }
+@media (max-width: 700px) { .attune { grid-template-columns: 1fr; } }

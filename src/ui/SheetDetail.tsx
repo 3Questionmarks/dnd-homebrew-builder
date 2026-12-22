@@ -20,7 +20,7 @@ export type Detail =
   | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'defenses'; id: 'all' }
   | { kind: 'conditions'; id: 'all' }
-  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp'; /** temp HP amount to start adding */ amount?: number }
+  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
 
@@ -167,6 +167,10 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       const lateSum = later.reduce((n, r) => n + r[1], 0)
       rows = [['Base walking speed', comp.baseStat('speed') - extra - lateSum], ...parts, ...later]; finish(comp.baseStat('speed')); rules.push('Speed')
       body = <Speeds {...props} />
+    } else if (id === 'attunementSlots') {
+      title = 'Attunement slots'
+      const extra = parts.reduce((n, r) => n + r[1], 0)
+      rows = [['Standard', comp.baseStat(id) - extra], ...parts]; finish(comp.baseStat(id)); rules.push('Attunement')
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
       body = <ProfTable {...props} />

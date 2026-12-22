@@ -432,8 +432,10 @@ describe('items with versions and a choice of base', () => {
   })
   it('a Belt of Giant Strength version sets Strength in play', () => {
     const c = base()
-    c.inventory = [{ uid: 'b', itemId: 'belt_of_giant_strength', variant: 'belt_of_giant_strength_fire', qty: 1, equipped: true }]
+    c.inventory = [{ uid: 'b', itemId: 'belt_of_giant_strength', variant: 'belt_of_giant_strength_fire', qty: 1, equipped: true, attuned: true }]
     expect(compute(c, reg).stat('score.str')).toBe(25)
+    c.inventory[0].attuned = false
+    expect(compute(c, reg).stat('score.str')).toBe(10)
   })
 })
 
@@ -607,5 +609,20 @@ describe('equipping from containers', () => {
     const inBag = compute(c, reg).stat('ac')
     c.inventory[1].in = undefined
     expect(compute(c, reg).stat('ac')).toBe(inBag + 2)
+  })
+})
+
+describe('attunement', () => {
+  it('items that need attunement only work while attuned, and slots are limited', () => {
+    const c = base()
+    const ring = { id: 'ring', name: 'Ring of Protection', type: 'wondrous', attunement: 'Requires Attunement', effects: [{ add: { ac: 1 } }] }
+    c.inventory = [{ uid: 'r', custom: ring, qty: 1, equipped: true }]
+    const off = compute(c, reg)
+    c.inventory[0].attuned = true
+    const on = compute(c, reg)
+    expect(on.stat('ac')).toBe(off.stat('ac') + 1)
+    expect(on.stat('attunementSlots')).toBe(3)
+    c.inventory.push(...[1, 2, 3].map((i) => ({ uid: `x${i}`, custom: { ...ring, id: `r${i}` }, qty: 1, attuned: true })))
+    expect(compute(c, reg).warnings.some((w) => w.includes('attunement slots'))).toBe(true)
   })
 })
