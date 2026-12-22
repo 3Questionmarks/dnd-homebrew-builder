@@ -1,25 +1,25 @@
 import type { Character } from '../engine/types'
 
 // What a player can hide on their sheet. The database takes hidden sections out before sending a sheet to anyone
-// (private.section_of in the campaigns migration); this list is for the switches and must match it.
+// (private.section_of and private.section_default in the migrations); this list is for the switches and must match it.
 
 export type Who = 'all' | 'dm' | 'me'
 export const SECTIONS: { id: string; name: string; start: Who }[] = [
   { id: 'about', name: 'Appearance, alignment and faith', start: 'all' },
-  { id: 'personality', name: 'Personality traits', start: 'all' },
+  { id: 'personality', name: 'Personality traits', start: 'dm' },
   { id: 'ideals', name: 'Ideals', start: 'dm' },
   { id: 'bonds', name: 'Bonds', start: 'dm' },
   { id: 'flaws', name: 'Flaws', start: 'dm' },
-  { id: 'organizations', name: 'Organizations', start: 'all' },
-  { id: 'allies', name: 'Allies', start: 'all' },
+  { id: 'organizations', name: 'Organizations', start: 'dm' },
+  { id: 'allies', name: 'Allies', start: 'dm' },
   { id: 'enemies', name: 'Enemies', start: 'dm' },
   { id: 'backstory', name: 'Backstory', start: 'dm' },
   { id: 'other', name: 'Other', start: 'dm' },
   { id: 'possessions', name: 'Possessions', start: 'all' },
   { id: 'coins', name: 'Coins', start: 'all' },
-  { id: 'notes', name: 'Notes', start: 'me' },
-  { id: 'journal', name: 'Journal', start: 'me' },
-  { id: 'quests', name: 'Quests', start: 'me' },
+  { id: 'notes', name: 'Notes', start: 'dm' },
+  { id: 'journal', name: 'Journal', start: 'dm' },
+  { id: 'quests', name: 'Quests', start: 'dm' },
 ]
 const ABOUT = ['age', 'height', 'weight', 'hair', 'eyes', 'skin', 'gender', 'alignment', 'faith', 'lifestyle']
 

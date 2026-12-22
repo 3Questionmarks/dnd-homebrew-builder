@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
 import { SECTIONS, sectionOf } from '../src/online/sections'
-import { as, makeDb, rpc, signUp } from './support/db'
+import { as, makeDb, migrate, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, stranger: string, camp: string, annChar: string, bobChar: string
 const DATA = {
@@ -71,7 +71,10 @@ describe('what others can see', () => {
     expect(JSON.stringify(await call(bob, 'party_state'))).not.toMatch(/secret/)
     const seen = await call(dm, 'get_party_sheet', { p_character: annChar })
     expect(seen.data.details).toEqual({ age: '30', backstory: DATA.details.backstory, ideals: 'secret ideal' })
-    expect(JSON.stringify(seen)).not.toMatch(/secret notes|secret journal|secret quest|secret field|secret detail/)
+    expect(seen.data.notes).toBe('my secret notes')
+    expect(JSON.stringify(seen)).not.toMatch(/secret field|secret detail/)
+    await call(ann, 'set_visibility', { p_character: annChar, p_visibility: { notes: 'me', journal: 'me', quests: 'me' } })
+    expect(JSON.stringify(await call(dm, 'get_party_sheet', { p_character: annChar }))).not.toMatch(/secret notes|secret journal|secret quest/)
     expect(await call(bob, 'get_character', { p_id: annChar })).toBeNull()
     expect(await call(dm, 'get_character', { p_id: annChar })).toBeNull()
     expect(await call(dm, 'list_versions', { p_id: annChar })).toEqual([])
@@ -112,6 +115,29 @@ describe('what others can see', () => {
   })
 })
 
+describe('the new privacy defaults', () => {
+  it('leave notes, journal and quests private for characters that joined before, and keep what a player chose', async () => {
+    const next = '20261222194500', old = await makeDb(next)
+    await old.query(`select private.set_signup_code('long-enough')`)
+    const [d, a, b] = await Promise.all(['dungeon', 'anna', 'bobby'].map((x) => signUp(old, x, 'long-enough')))
+    const id = await rpc(old, d, 'create_campaign', { p_name: 'Old' }), code = (await rpc(old, d, 'party_state'))[0].invite
+    const chars: string[] = []
+    for (const who of [a, b]) {
+      const c = crypto.randomUUID(); chars.push(c)
+      await rpc(old, who, 'create_character', { p_id: c, p_data: DATA, p_history: [], p_pictures: {}, p_format: 1 })
+      await rpc(old, who, 'join_campaign', { p_code: code, p_character: c })
+    }
+    await rpc(old, b, 'set_visibility', { p_character: chars[1], p_visibility: { notes: 'all', allies: 'all' } })
+    await migrate(old, next)
+    const vis = (await rpc(old, d, 'party_state'))[0], sheet = (c: string, who = d) => rpc(old, who, 'get_party_sheet', { p_character: c })
+    expect(vis.id).toBe(id)
+    expect((await sheet(chars[0])).hidden.sort()).toEqual(['journal', 'notes', 'quests'])
+    expect(JSON.stringify(await sheet(chars[0]))).not.toMatch(/secret notes|secret journal|secret quest/)
+    expect((await sheet(chars[1], a)).hidden).not.toContain('allies')
+    expect((await sheet(chars[1], a)).data.notes).toBe('my secret notes')
+  }, 60000)
+})
+
 describe('the DM editing', () => {
   it('changes fields, keeps the version before, tells the player and says who did it', async () => {
     expect(await edit(dm, annChar, 1, { hp: { current: 13, temp: 0 }, 'details.age': '31', 'settings.xp': 9 }, ['level'])).toEqual({ version: 2 })
@@ -125,6 +151,7 @@ describe('the DM editing', () => {
   it('only the DM can, not over a newer save, and not in "only me" sections', async () => {
     await expect(edit(bob, annChar, 1, { level: 9 })).rejects.toThrow('not_found')
     expect(await edit(dm, annChar, 7, { level: 9 })).toEqual({ conflict: true })
+    await call(ann, 'set_visibility', { p_character: annChar, p_visibility: { notes: 'me', quests: 'me' } })
     for (const k of ['notes', 'questTags', 'details.brandNew', 'somethingNew', 'ownRules', 'details', 'id']) await expect(edit(dm, annChar, 1, { [k]: {} })).rejects.toThrow(/not_allowed|bad_data/)
     await expect(edit(dm, annChar, 1, {}, ['notes'])).rejects.toThrow('not_allowed')
     expect((await call(ann, 'get_character', { p_id: annChar })).version).toBe(1)

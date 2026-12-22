@@ -22,11 +22,15 @@ create function realtime.send(payload jsonb, event text, topic text, private boo
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `
 
-export async function makeDb() {
+const DIR = new URL('../../supabase/migrations/', import.meta.url)
+export const migrate = async (db: PGlite, from = '', to = '~') => {
+  for (const f of readdirSync(DIR).sort()) if (f >= from && f < to) await db.exec(readFileSync(new URL(f, DIR), 'utf8'))
+}
+/** All the migrations, or those before one, to test what the next does to what's there. */
+export async function makeDb(to?: string) {
   const db = new PGlite({ extensions: { pgcrypto } })
   await db.exec(SUPABASE)
-  const dir = new URL('../../supabase/migrations/', import.meta.url)
-  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
+  await migrate(db, '', to)
   return db
 }
 

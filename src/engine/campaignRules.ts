@@ -1,4 +1,4 @@
-import type { Character, CharacterSettings, Registry } from './types'
+import type { Character, CharacterSettings, Registry, RuleOption } from './types'
 
 // A campaign's rules sit on top of a character's own while it's in the campaign, and are never written into the
 // character: leave the campaign and its own rules are back. The DM marks each rule below as required or not.
@@ -13,7 +13,7 @@ const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }>
   skills: { name: 'Skill abilities', keys: ['skillAbilities'] },
   dice: { name: 'Randomness', keys: ['rng'] },
   currency: { name: 'Currencies', keys: ['currencyDefs'] },
-  exhaustion: { name: 'Exhaustion levels', keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
+  exhaustion: { name: 'Exhaustion', keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
   calendar: { name: 'Calendar', keys: ['calendar'] },
   books: { name: 'Source books', keys: ['disabledBooks'] },
 }
@@ -31,6 +31,28 @@ function parentOf(id: string, reg: Registry): string {
   }
 }
 export const ruleOfOption = (id: string, reg: Registry) => optionRule(parentOf(id, reg))
+
+/** How the rules page is laid out: headings, each with whole-setting rules (PARTS) and cards of options (by their `group`). */
+export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string, title: string][] }[] = [
+  { name: 'Making a character', parts: ['advancement', 'hp', 'scores', 'skills'], cards: [['making', 'Feats']] },
+  { name: 'Rolls and combat', parts: ['dice'], cards: [['rolls', 'Rolls and checks'], ['combat', 'Combat'], ['concentration', 'Concentration']] },
+  { name: 'Resting, food and Exhaustion', parts: [], cards: [['resting', 'Resting'], ['food', 'Food'], ['exhaustion', 'Exhaustion']] },
+  { name: 'Carrying and money', parts: ['currency'], cards: [['carrying', 'Carrying'], ['selling', 'Selling']] },
+  { name: 'World and books', parts: ['calendar', 'books'], cards: [['other', 'Other rules']] },
+]
+const GROUPS = new Set(RULE_GROUPS.flatMap((g) => g.cards.map(([id]) => id)))
+export const groupOf = (o: RuleOption) => (o.group && GROUPS.has(o.group) ? o.group : 'other')
+
+/** A card's options, gathered by the rule they belong to, so a rule's details always sit under it. */
+export function rulesIn(group: string, reg: Registry): [rule: string, options: RuleOption[]][] {
+  const out = new Map<string, RuleOption[]>()
+  for (const o of reg.rules.options ?? []) if (groupOf(o) === group) { const id = ruleOfOption(o.id, reg); out.set(id, [...(out.get(id) ?? []), o]) }
+  return [...out]
+}
+/** The rules under one heading of the rules page, in its order. */
+export const rulesUnder = (g: (typeof RULE_GROUPS)[number], reg: Registry) => [...new Set([...g.parts, ...g.cards.flatMap(([id]) => rulesIn(id, reg).map(([rule]) => rule))])]
+/** Every rule a campaign can require. */
+export const allRules = (reg: Registry) => [...new Set(RULE_GROUPS.flatMap((g) => rulesUnder(g, reg)))]
 
 type Some = Partial<CharacterSettings>
 /** `from`'s values for these rules, over the rest of `onto`. */

@@ -1,7 +1,7 @@
 import type { Character } from './types'
 
 /**
- * Temporary hit points under three rules (Rules step → Optional rules → Temporary hit points):
+ * Temporary hit points under three rules (Rules step → Combat → Temporary hit points):
  *  - standard: one pool; gaining temp HP keeps whichever is higher (PHB).
  *  - sources:  homebrew; each source is its own pool and different sources stack. Gaining from a
  *              source you already have keeps the higher of the two.

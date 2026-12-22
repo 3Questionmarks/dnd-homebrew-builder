@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
 import { compute } from '../src/engine/compute'
-import { mismatches } from '../src/engine/campaignRules'
+import { allRules, groupOf, mismatches, ruleName, rulesIn, RULE_GROUPS, takeRules } from '../src/engine/campaignRules'
 import { applySettings, patchSettings, pointCost, settingsOf } from '../src/engine/settings'
 import type { Character, CharacterSettings, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -57,4 +57,26 @@ describe("a character that doesn't fit", () => {
 
 it("another player's sheet uses their standard rules, not this browser's", () => {
   expect(settingsOf({ ...char(), ownRules: false }, { ...plain, standard: { options: { coinWeight: true } } }).options.coinWeight).toBe(true)
+})
+
+describe('the rules page', () => {
+  it('puts every option in a group, once, with its details under it', () => {
+    const listed = RULE_GROUPS.flatMap((g) => g.cards.flatMap(([id]) => rulesIn(id, plain).flatMap(([, o]) => o.map((x) => x.id))))
+    expect([...listed].sort()).toEqual(plain.rules.options!.map((o) => o.id).sort())
+    expect(plain.rules.options!.filter((o) => groupOf(o) === 'other').map((o) => o.id)).toEqual([])
+    expect(rulesIn('carrying', plain)[0][1].map((o) => o.id).slice(0, 2)).toEqual(['encumbrance', 'encLightAt'])
+    expect(rulesIn('exhaustion', plain)[0][0]).toBe('exhaustion')
+  })
+  it('homebrew rules without a group still show', () => {
+    const reg = { ...plain, rules: { ...plain.rules, options: [...plain.rules.options!, { id: 'mine', name: 'Mine' }, { id: 'odd', name: 'Odd', group: 'nope' }] } }
+    expect(rulesIn('other', reg).map(([id]) => id)).toEqual(['option.mine', 'option.odd'])
+    expect(allRules(reg)).toEqual(expect.arrayContaining(['option.mine', 'option.odd']))
+  })
+  it('requiring everything takes every rule from the campaign', () => {
+    const all = allRules(plain)
+    expect(new Set(all).size).toBe(all.length)
+    for (const id of all) expect(ruleName(id, plain), id).not.toBe(id)
+    const options = Object.fromEntries(plain.rules.options!.map((o) => [o.id, 'dm']))
+    expect(takeRules({ options: {} } as never, { options } as never, all, plain).options).toEqual(options)
+  })
 })

@@ -1896,15 +1896,21 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .online-note { background: var(--panel2); border: 1px solid var(--accent2); border-radius: 8px; padding: .5rem .8rem; margin-top: .6rem; }
 
 /* campaigns */
-.rule-gate { position: relative; }
 .rule-gate.on > [inert] { opacity: .6; }
-.rule-tag { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; font-size: .82rem; color: var(--muted); padding: .1rem .2rem .35rem; }
+.rule-tag { display: flex; align-items: center; font-size: .82rem; color: var(--muted); padding: .1rem 0 .35rem; }
 .rule-gate.on > .rule-tag { color: var(--accent2); }
 .rule-gate:not(.row-gate) > div > .card { margin-bottom: 1rem; }
-.rule-gate.row-gate { display: flex; flex-direction: row-reverse; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); }
-.rule-gate.row-gate > div:last-child { flex: 1; min-width: 0; }
-.rule-gate.row-gate .setting-row { border-bottom: 0; }
-.rule-gate.row-gate > .rule-tag { flex: none; width: 9rem; justify-content: flex-start; padding: 0; }
+.rule-gate.row-gate { padding: .6rem 0 0; border-bottom: 1px solid var(--line); }
+.rule-gate.row-gate > .rule-tag { padding: 0; }
+.rule-gate.row-gate .setting-row:last-child { border-bottom: 0; }
+.std-locked .rule-gate.on > [inert] { opacity: 1; }
+/* the DM choosing: each rule in a box of its own, with its lock on top */
+.rule-gate.choosing { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 10px; padding: .6rem .8rem .2rem; margin-bottom: .8rem; }
+.rule-gate.choosing.on { border-left-color: var(--accent2); }
+.rule-gate.choosing > div > .card { margin-bottom: .6rem; }
+.req { border: 1px dashed var(--muted); background: none; color: var(--muted); border-radius: 999px; padding: .2rem .8rem; font-size: .82rem; }
+.req[aria-pressed=true] { border: 1px solid var(--accent2); color: var(--accent2); background: color-mix(in srgb, var(--accent2) 14%, transparent); font-weight: 600; }
+.rule-group-name { margin: 1.8rem 0 .8rem; padding-bottom: .3rem; border-bottom: 2px solid var(--accent2); font-size: 1.15rem; }
 .saving { opacity: .75; }
 .camp-pick h2 { margin: 0 .6rem 0 0; }
 .camp-parts { margin-bottom: 1rem; flex-wrap: wrap; }
