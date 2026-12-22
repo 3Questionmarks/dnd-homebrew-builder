@@ -71,6 +71,18 @@ export function tickTimed(c: Character, t: Tick): { char: Character; gone: strin
 
 /** How much a rest moves the clock. */
 export const REST_TICK: Record<'short' | 'long' | 'full', Tick> = { short: { rounds: 600 }, long: { rounds: 4800, days: 1 }, full: { rounds: 28800, days: 2 } }
+/** Effects with a duration in rounds count down; those that run out end (with a notice). */
+export function tickEffectRounds(c: Character, rounds: number): Character {
+  if (rounds <= 0 || !c.effectRounds) return c
+  const er = { ...c.effectRounds }, ended: string[] = []
+  for (const [id, n] of Object.entries(er)) {
+    if (n < 0 || !(c.activeEffects ?? []).includes(id)) continue
+    if (n - rounds <= 0) { ended.push(id); delete er[id] } else er[id] = n - rounds
+  }
+  if (ended.length) noteEnded(ended, 'ended: its duration ran out')
+  return { ...c, effectRounds: er, activeEffects: (c.activeEffects ?? []).filter((e) => !ended.includes(e)) }
+}
+
 /** How long each rest takes, in hours (Rules: restHoursShort / Long / Full; 1, 8 and 48 by default). */
 export function restLength(kind: 'short' | 'long' | 'full', opts: Record<string, unknown>): number {
   const v = opts[{ short: 'restHoursShort', long: 'restHoursLong', full: 'restHoursFull' }[kind]]

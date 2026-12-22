@@ -13,7 +13,7 @@ import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
-import { restLength, restTick, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
+import { restLength, restTick, tickEffectRounds, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem, type RestProgress } from '../engine/restProgress'
 
 export type RestKind = 'short' | 'long' | 'full'
@@ -30,12 +30,12 @@ export function restRegain(reset: string | undefined, kind: Kind): number | null
 }
 
 /** Effects a rest outlasts: a Short Rest is an hour (600 rounds), a Long Rest ends every timed effect. */
-function effectsEnding(char: Character, reg: Registry, kind: Kind) {
+function effectsEnding(char: Character, reg: Registry, kind: Kind, restRounds = 600) {
   return (char.activeEffects ?? []).filter((id) => {
     const d = reg.rules.effects?.find((x) => x.id === id)
     if (d?.untilTurn) return true
     const n = char.effectRounds?.[id]
-    return n != null && n > 0 && (kind !== 'short' || n <= 600)
+    return n != null && n > 0 && (kind !== 'short' || n <= restRounds)
   })
 }
 
@@ -324,12 +324,16 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
     setPicks(fillPicks(!foodOn || nextFed || kind === 'full' ? 1 : Math.min(1, e / need)))
   }
 
-  const ending = effectsEnding(char, reg, kind)
+  const ending = effectsEnding(char, reg, kind, restLength(kind, opts) * 600)
+  // effects the rest doesn't end: you can still end them, and the rest counts them down
+  const lasting = (char.activeEffects ?? []).filter((id) => !ending.includes(id))
+  const allEff = [...ending, ...lasting]
+  const restRounds = restLength(kind, opts) * 600
   const mods = handMods(char, reg)
   const temps = (char.hp.tempSources ?? []).filter((x) => x.amount > 0)
   // removing hand-set modifiers and temporary HP is offered (free); ticked to start: temp HP on a Long Rest, and the
   // reductions a Long Rest ends (Hit Point maximum, ability scores)
-  const defaultOff = () => new Set([...mods.filter((m) => !(long && m.reduction && m.dur)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
+  const defaultOff = () => new Set([...lasting.map((id) => `eff:${id}`), ...mods.filter((m) => !(long && m.reduction && m.dur)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
   const [skip, setSkip] = useState<Set<string>>(defaultOff)
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
@@ -400,7 +404,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         foodLaterValue: kind === 'full' && foodOn ? (fed ? need / 2 : foods.reduce((n, f) => n + f.food * (foodLater?.[f.uid] ?? 0), 0)) : undefined,
         finish: {
           exhaustion: pick('exh'), partial: isPartial,
-          dropMods: mods.map((m) => m.k).filter(on), endEffects: ending.filter((id) => on(`eff:${id}`)),
+          dropMods: mods.map((m) => m.k).filter(on), endEffects: allEff.filter((id) => on(`eff:${id}`)),
           temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
         },
         asLong: kind === 'full' ? { hpGain: Math.min(Math.max(0, maxHp - cur), lHp), hdBack: lHd, resources: comp.resources.filter((x) => restRegain(x.reset, 'long') === null).map((x) => x.name) } : undefined,
@@ -420,7 +424,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         if (left > 0) used[r.name] = left; else delete used[r.name]
       }
       let next: Character = dropMods({ ...c, resourcesUsed: used }, new Set(mods.map((m) => m.k).filter(on)))
-      const end = ending.filter((id) => on(`eff:${id}`))
+      const end = allEff.filter((id) => on(`eff:${id}`))
       noteEnded(end, `ended with the ${t.title}`)
       if (end.length) {
         const er = { ...(c.effectRounds ?? {}) }
@@ -434,7 +438,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         next = markRest(next, nowOf(next) + hrs * 3600)
         if (foodOn) next = { ...eatFood(next, fed ? Math.max(0, need - pre) : picked), foodSinceRest: undefined }
       }
-      next = advanceClock(tickTimed(next, restTick(kind, hrs)).char, hrs * 3600, opts)
+      next = advanceClock(tickEffectRounds(tickTimed(next, restTick(kind, hrs)).char, hrs * 600), hrs * 3600, opts)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
       if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - pick('exh')) || undefined }
@@ -488,7 +492,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   const tempRows = temps.length
     ? temps.map((t) => row(`temp:${t.name}`, <>Lose Temporary Hit Points from <span style={t.color ? { color: t.color } : undefined}>{t.name}</span></>, `${t.amount}`))
     : char.hp.temp > 0 ? [row('temp', 'Lose Temporary Hit Points', `${char.hp.temp}`)] : []
-  const nothing = !benefits.length && !ending.length && !tempRows.length && !mods.length
+  const nothing = !benefits.length && !allEff.length && !tempRows.length && !mods.length
   const limitNote = kind === 'short' && shortLeft !== Infinity ? `${Math.max(0, shortLeft)} of ${num('shortRestsPerLong', 2)} Short Rests left before a Long Rest`
     : kind === 'long' && longLeft !== Infinity ? `${Math.max(0, longLeft)} of ${num('longRestsPerFull', 5)} Long Rests left before a Full Rest` : ''
   const setEatN = (uid: string, n: number) => { const e = { ...eat, [uid]: n }; setEat(e); refill(e, fed) }
@@ -560,6 +564,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
           const d = reg.rules.effects?.find((x) => x.id === id)
           const n = char.effectRounds?.[id]
           return row(`eff:${id}`, <>End <span className="effect-text">{d?.name ?? id}</span></>, d?.untilTurn ? 'lasts until your next turn' : n ? `${roundsText(n, 2)} left` : undefined)
+        })}
+        {lasting.map((id) => {
+          const d = reg.rules.effects?.find((x) => x.id === id)
+          const n = char.effectRounds?.[id]
+          return row(`eff:${id}`, <>End <span className="effect-text">{d?.name ?? id}</span></>,
+            n != null && n > 0 ? <>{roundsText(n, 2)} → {roundsText(n - restRounds, 2)} left{on(`eff:${id}`) ? '' : ', counts down as normal'}</> : on(`eff:${id}`) ? 'until removed' : 'until removed · kept')
         })}
 
         {mods.length > 0 && <>

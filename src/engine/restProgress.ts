@@ -1,7 +1,7 @@
 import { advanceClock, nowOf } from './clock'
 import { eatFood, markRest } from './daily'
 import type { Character } from './types'
-import { noteEnded, tickTimed } from './timed'
+import { noteEnded, tickEffectRounds, tickTimed } from './timed'
 import { setSources } from './temphp'
 
 // Hour-by-hour Long and Full Rests (a Rules option). When the rest starts, everything it will give back is
@@ -102,7 +102,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
     // an hour passes for timed modifiers; a day every 24 hours
-    next = advanceClock(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 3600, opts)
+    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 600), 3600, opts)
     if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
     if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLater) {
       const eat = rp.foodLater
