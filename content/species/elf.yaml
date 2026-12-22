@@ -42,3 +42,8 @@ features:
     description: "You don't need to sleep, and magic can't put you to sleep. You can finish a [r]Long Rest[/r] in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
     page: 311
 page: 310
+names:
+  first: [Aerion, Aethis, Belanor, Caelthir, Corvaen, Daeriel, Elarion, Faelar, Gaelith, Ithrien, Kaelis, Lorienn, Maelor, Nythir, Orisar, Raelith, Saeven, Taerion, Vaelin, Ylaren,
+    Aelith, Amarisse, Caelynne, Eilwen, Elisara, Faelynn, Ilyana, Ismeril, Laerynn, Liriel, Maerwyn, Nimue, Rhosyn, Saelihn, Selise, Sylvara, Talindra, Vaeris, Yvenne, Zephyrel]
+  last: [Amberleaf, Autumnveil, Brightwillow, Dawnwhisper, Dewmantle, Duskwater, Evenglade, Fernshadow, Frostpetal, Glimmerbrook, Highbough, Larkspire, Leafsong, Mistvale, Moonbrook,
+    Nightbloom, Quietstream, Rainwillow, Silverbough, Skywarden, Softstep, Starfall, Starweaver, Summerglen, Sunthread, Swiftarrow, Thistledown, Twilightmere, Whitethorn, Windrider, Winterbloom, Wrenwood]

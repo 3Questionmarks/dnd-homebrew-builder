@@ -37,3 +37,8 @@ features:
       - resource: { name: Stonecunning, max: prof, reset: long rest }
     page: 309
 page: 308
+names:
+  first: [Bolgrin, Brundar, Dorrik, Durnil, Garrun, Grimmel, Haldrek, Hargrun, Jorrin, Kolbrand, Korrum, Magrin, Norgrim, Odrik, Rogmar, Skaldrin, Stenvar, Tolgrim, Ulfgard, Varrik,
+    Agna, Brannis, Brynja, Dagrun, Dorma, Eldrun, Gerda, Grenna, Halla, Hildrun, Jorunna, Katla, Marnis, Norra, Orla, Ragna, Runa, Sigrun, Thorra, Ylva]
+  last: [Alebarrel, Anvilsong, Boulderback, Brightpick, Bronzebrow, Cinderhelm, Coalbraid, Copperkettle, Deepdelver, Emberforge, Flintbeard, Forgeborn, Goldvein, Granitefist, Greymantle,
+    Hammerfall, Hearthstone, Ironbuckle, Ironroot, Keenchisel, Longtunnel, Oakenkeg, Oreheart, Redforge, Runecarver, Silverseam, Slatebrow, Steelbraid, Stonebridge, Stouthelm, Tinderhall, Underpeak]

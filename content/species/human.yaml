@@ -30,3 +30,8 @@ features:
       - { id: feat, name: Origin feat, from: feats, category: origin }
     page: 317
 page: 316
+names:
+  first: [Aldous, Bastian, Cedric, Corwin, Dorian, Edmund, Emeric, Fenwick, Garrick, Hugo, Jasper, Leofric, Lucan, Marius, Osric, Percival, Roland, Silas, Tobias, Wystan,
+    Adela, Beatrix, Brielle, Cecily, Clara, Edith, Elowen, Gwendolyn, Helena, Isolde, Josephine, Linnea, Mabel, Marguerite, Matilda, Petra, Rosalind, Sabine, Tamsin, Winifred]
+  last: [Ashdown, Barrow, Blackwood, Bramley, Carver, Cooper, Crowhurst, Dunmore, Fairchild, Fletcher, Garland, Graves, Hale, Harrow, Hartwell, Hawthorne,
+    Holloway, Kestrel, Langford, Marlowe, Mercer, Northcott, Pembrook, Ravenscroft, Redfern, Sinclair, Stroud, Thorne, Vance, Wainwright, Westbrook, Whitlock]

@@ -25,6 +25,7 @@ import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './onl
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
 import { CharacterFace, CharactersPage } from './ui/CharactersPage'
+import { NewCharacter, type Start } from './ui/NewCharacter'
 import { HomePage } from './ui/HomePage'
 import { HostPage } from './ui/HostPage'
 import { Link } from './ui/Link'
@@ -136,8 +137,13 @@ export default function App() {
     return next
   })
 
-  const create = () => {
-    const c = newCharacter(abilityIds)
+  // the menu that asks for a name, species and class; it offers what a new character could pick in the Builder
+  const [creating, setCreating] = useState(false)
+  const newReg = useMemo(() => (creating ? viewFor(ownReg, settingsOf(newCharacter([]), ownReg)) : ownReg), [creating, ownReg, standard])
+  const create = () => setCreating(true)
+  const createFrom = ({ name, speciesId, classId }: Start) => {
+    const blank = newCharacter(abilityIds), c = { ...blank, name: name || blank.name, speciesId, classId }
+    setCreating(false)
     setChars((cs) => [...cs, c])
     go('characters', c.id, 'build')
   }
@@ -183,6 +189,7 @@ export default function App() {
       <OnlineNotices />
       <ConflictDialog />
       <AskPopup />
+      {creating && <NewCharacter reg={newReg} create={createFrom} close={() => setCreating(false)} />}
       <PartyToasts />
       {char && (
         <header className="charbar">

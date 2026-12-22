@@ -2153,3 +2153,15 @@ button.cta { background: var(--accent); border-color: var(--accent); color: #fff
 .host-code { position: relative; margin: .6rem 0 1rem; }
 .host-code pre { margin: 0; padding: .8rem 5.5rem .8rem .9rem; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, monospace; }
 .host-code button { position: absolute; top: .5rem; right: .5rem; }
+
+/* the menu for a new character */
+.new-char { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.new-char h3 + p { margin: 0 0 1rem; }
+.nc-name { display: flex; align-items: flex-end; gap: .6rem; }
+.nc-name label { flex: 1; min-width: 0; }
+.nc-name label > input { width: 100%; font-size: 1rem; }
+.nc-name button { white-space: nowrap; }
+.nc-pick { margin-top: 1.1rem; }
+.nc-pick > .field-label { display: block; margin-bottom: .4rem; }
+.nc-about { margin-top: .6rem; color: #cfd2d8; line-height: 1.45; font-size: .92rem; }
+.nc-missing { margin-right: auto; align-self: center; }
