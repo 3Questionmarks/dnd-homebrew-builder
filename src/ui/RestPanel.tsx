@@ -11,6 +11,7 @@ import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
 import { REST_TICK, tickTimed, durLeft, type Dur } from '../engine/timed'
+import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem, type RestProgress } from '../engine/restProgress'
 
 export type RestKind = 'short' | 'long' | 'full'
 type Kind = RestKind
@@ -218,6 +219,13 @@ const fmtPts = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : `${n}`)
 export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   kind: Kind; char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void
 }) {
+  if (char.restProgress) return <RestProgressPanel {...{ char, update, reg, onClose }} />
+  return <RestSetup {...{ kind, char, update, comp, reg, roller, onClose }} />
+}
+
+function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
+  kind: Kind; char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void
+}) {
   const st = settingsOf(char, reg)
   const opts = st.options
   const num = (k: string, d: number) => (typeof opts[k] === 'number' ? (opts[k] as number) : d)
@@ -321,7 +329,59 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail }])
   }
 
+  // hour by hour (Rules option): write the plan down and start; recovery comes in as the hours pass
+  const hourly = opts.restHourly === true && long
+  const startRest = () => {
+    update((c) => {
+      const itemsRaw: RestItem[] = []
+      const hpUnits = Math.max(0, after - cur)
+      // Hit Points: 1 point for each quarter of your maximum, coming back a few at a time
+      if (hpUnits > 0) itemsRaw.push({ k: 'hp', label: 'Hit Points', units: hpUnits, cost: 4 / Math.max(1, maxHp), given: 0 })
+      if (pick('hd') > 0) itemsRaw.push({ k: 'hd', label: 'Hit Point Dice', units: Math.min(hdBack, pick('hd')), cost: 1, given: 0 })
+      for (const { r } of resources) {
+        const n = Math.min(pick(`res:${r.name}`), char.resourcesUsed[r.name] ?? 0)
+        if (n > 0) itemsRaw.push({ k: `res:${r.name}`, label: r.name, units: n, cost: costOf(r.reset), given: 0 })
+      }
+      const order = c.restOrder ?? ['hp']
+      const rank = (k: string) => { const i = order.indexOf(k); return i < 0 ? order.length : i }
+      const items = itemsRaw.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.k) - rank(b.x.k) || a.i - b.i).map(({ x }) => x)
+      // food: all of a Long Rest's now; a Full Rest's half now and half at hour 24
+      let next: Character = { ...c, hitDiceUsed: Math.max(0, Math.min(hdMax, hdSpent + rolls.length)) || undefined }
+      let foodLater: Record<string, number> | undefined
+      if (foodOn && !fed) {
+        let now = eat
+        if (kind === 'full') {
+          now = {}; foodLater = {}
+          let half = need / 2
+          for (const f of foods) {
+            const n = Math.min(f.qty, eat[f.uid] ?? 0)
+            const a = Math.min(n, Math.max(0, Math.ceil(half / f.food)))
+            if (a) now[f.uid] = a
+            if (n - a) foodLater[f.uid] = n - a
+            half -= a * f.food
+          }
+        }
+        next = { ...next, inventory: next.inventory.map((e) => (now[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, now[e.uid]) } : e)).filter((e) => e.qty > 0) }
+      }
+      // a Long Rest uses one of your limited Long Rests when it starts
+      if (kind === 'long' && fullOn && counts) next = { ...next, longRestsTaken: (c.longRestsTaken ?? 0) + 1 }
+      const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
+      const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
+      const rp: RestProgress = {
+        kind: kind as 'long' | 'full', hours: 0, total: kind === 'full' ? 48 : 8, items, interruptions: 0, maxHp, foodLater,
+        finish: {
+          exhaustion: pick('exh'), partial: isPartial,
+          dropMods: mods.map((m) => m.k).filter(on), endEffects: ending.filter((id) => on(`eff:${id}`)),
+          temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
+        },
+        asLong: kind === 'full' ? { hpGain: Math.min(Math.max(0, maxHp - cur), lHp), hdBack: lHd, resources: comp.resources.filter((x) => restRegain(x.reset, 'long') === null).map((x) => x.name) } : undefined,
+      }
+      return { ...next, restProgress: rp }
+    })
+  }
+
   const take = () => {
+    if (hourly) { startRest(); return }
     update((c) => {
       const used = { ...c.resourcesUsed }
       for (const { r } of resources) {
@@ -479,10 +539,65 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
 
         {blocked.map((b) => <p key={b} className="warn small">{b}</p>)}
         <div className="row mt">
-          <button className="primary" onClick={take}>{blocked.length ? 'Rest anyway' : `Take ${t.title}`}</button>
+          <button className="primary" onClick={take}>{blocked.length ? 'Rest anyway' : hourly ? `Start ${t.title}` : `Take ${t.title}`}</button>
           <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(false); const e = autoPickFood(foods, need); setEat(e); refill(e, false) }}>Reset</button>
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
+      </aside>
+    </div>, document.body)
+}
+
+/** A Long or Full Rest under way: rest an hour (or eight) at a time, change the order, be interrupted, stop. */
+function RestProgressPanel({ char, update, reg, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry; onClose: () => void }) {
+  const rp = char.restProgress!
+  const o = settingsOf(char, reg).options
+  const title = rp.kind === 'full' ? 'Full Rest' : 'Long Rest'
+  const longLeft = o.fullRests !== true || (char.longRestsTaken ?? 0) < (typeof o.longRestsPerFull === 'number' ? o.longRestsPerFull : 5)
+  const go = (h: number) => update((c) => restHours(c, h, dropMods))
+  const next = allotted(rp, rp.hours + 1)
+  const pts = totalPoints(rp)
+  const asLong = rp.kind === 'full' && rp.hours >= 8 && longLeft
+  const move = (k: string, by: -1 | 1) => update((c) => {
+    const nrp = moveItem(c.restProgress!, k, by)
+    return { ...c, restProgress: nrp, restOrder: nrp.items.map((x) => x.k) }
+  })
+  const unitText = (x: RestItem) => (x.k === 'hp' ? 'HP' : x.k === 'hd' ? (x.units === 1 ? 'die' : 'dice') : x.units === 1 ? 'use' : 'uses')
+  return createPortal(
+    <div className="sd-backdrop" onClick={onClose}>
+      <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+        <header><h3>{title} <small className="muted">{rp.paused ? 'interrupted' : 'in progress'}</small></h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+        <div className="rp-time">
+          <div className="rp-bar"><div style={{ width: `${(rp.hours / rp.total) * 100}%` }} />{rp.kind === 'full' && <span className="rp-mark" style={{ left: `${(8 / rp.total) * 100}%` }} title="After 8 hours, stopping counts as a Long Rest" />}</div>
+          <span><b>{rp.hours}</b> of {rp.total} hours{rp.interruptions ? <small className="muted"> · {rp.interruptions} interruption{rp.interruptions === 1 ? '' : 's'}{o.restInterruptHour !== false ? ` (+${rp.interruptions} h)` : ''}</small> : null}</span>
+        </div>
+        <h4>Recovery <small className="muted">in this order · about {Math.round((pts / rp.total) * 10) / 10} points an hour</small></h4>
+        {rp.items.length === 0 && <p className="muted small">Nothing to recover: the rest still ends Exhaustion and the rest's other effects when it finishes.</p>}
+        {rp.items.map((x, i) => (
+          <div key={x.k} className="rp-item">
+            <span className="rp-move">
+              <button className="linkish" disabled={i === 0} onClick={() => move(x.k, -1)} aria-label="Earlier">▲</button>
+              <button className="linkish" disabled={i === rp.items.length - 1} onClick={() => move(x.k, 1)} aria-label="Later">▼</button>
+            </span>
+            <span className="rp-name">{x.label}</span>
+            <span className="rp-fill"><span style={{ width: `${(x.given / x.units) * 100}%` }} /></span>
+            <span className="rp-n">{x.given}/{x.units} {unitText(x)}{!rp.paused && rp.hours < rp.total && (next[x.k] ?? 0) > x.given ? <small className="good"> +{(next[x.k] ?? 0) - x.given} next hour</small> : null}</span>
+          </div>
+        ))}
+        <p className="muted small">When the rest finishes: {[rp.finish.exhaustion > 0 && `Exhaustion −${rp.finish.exhaustion}`, rp.kind === 'full' ? 'your Long Rests come back' : !rp.finish.partial && 'your Short Rests come back', rp.finish.endEffects.length > 0 && 'timed effects end', rp.finish.dropMods.length > 0 && 'the modifiers you picked are removed'].filter(Boolean).join(', ') || 'nothing more'}.</p>
+        {rp.paused ? (
+          <div className="row mt">
+            <button className="primary" onClick={() => update((c) => resumeRest(c, o.restInterruptHour !== false))}>Resume{o.restInterruptHour !== false ? ' (+1 hour)' : ''}</button>
+            <button onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop: counts as a Long Rest' : 'Stop: keep what you recovered'}</button>
+          </div>
+        ) : (
+          <div className="row mt">
+            <button className="primary" onClick={() => go(1)}>+1 hour</button>
+            <button onClick={() => go(8)}>+8 hours</button>
+            <button onClick={() => { go(rp.total); onClose() }}>Finish</button>
+            <button onClick={() => update((c) => ({ ...c, restProgress: { ...c.restProgress!, paused: true } }))}>Interrupted</button>
+            <button className="link danger" onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop (counts as a Long Rest)' : 'Stop here'}</button>
+          </div>
+        )}
       </aside>
     </div>, document.body)
 }

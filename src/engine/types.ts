@@ -611,6 +611,10 @@ export interface Character {
   /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */
   shortRestsTaken?: number
   longRestsTaken?: number
+  /** a Long or Full Rest under way, hour by hour (Rules option) */
+  restProgress?: import('./restProgress').RestProgress
+  /** the order an hour-by-hour rest hands out its recovery: item keys (hp, hd, res:<name>) */
+  restOrder?: string[]
   /** Size of the Bardic Inspiration die you were given (6, 8, 10, 12). */
   inspirationDie?: number
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>

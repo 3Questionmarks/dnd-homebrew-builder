@@ -1597,3 +1597,16 @@ tr.row-off td { opacity: .45; }
 .s2-def-list { align-items: center; }
 .s2-def-list .def-chip { display: inline-flex; align-items: center; gap: .3rem; box-sizing: border-box; min-height: 1.7rem; padding: .1rem .55rem; font: inherit; font-size: .9rem; line-height: 1.2; margin: 0; vertical-align: middle; }
 .s2-def-list .def-chip.removable .x { margin-left: 0; }
+
+.rp-time { display: flex; flex-direction: column; gap: .3rem; margin: .4rem 0 .6rem; }
+.rp-bar { position: relative; height: .6rem; border-radius: 999px; background: var(--line); overflow: visible; }
+.rp-bar > div { height: 100%; border-radius: 999px; background: var(--accent); transition: width .2s; }
+.rp-mark { position: absolute; top: -.2rem; bottom: -.2rem; width: 2px; background: var(--text); opacity: .6; }
+.rp-item { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 6rem 9rem; gap: .5rem; align-items: center; padding: .2rem 0; }
+.rp-move { display: inline-flex; gap: .15rem; }
+.rp-move button { font-size: .7rem; padding: .05rem .3rem; line-height: 1; border: 1px solid var(--line); border-radius: 4px; color: var(--text); text-decoration: none; }
+.rp-move button:disabled { opacity: .25; }
+.rp-fill { height: .4rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.rp-fill > span { display: block; height: 100%; background: var(--good, #4caf50); }
+.rp-n { font-size: .8rem; white-space: nowrap; }
+.resting-btn { border-color: var(--accent) !important; }

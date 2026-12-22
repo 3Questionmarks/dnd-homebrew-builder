@@ -110,8 +110,10 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
             Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>
           <button onClick={() => setResting('short')}>Short rest</button>
-          <button onClick={() => setResting('long')}>Long rest</button>
-          {st.options.fullRests === true && <button onClick={() => setResting('full')}>Full rest</button>}
+          {char.restProgress
+            ? <button className="resting-btn" onClick={() => setResting(char.restProgress!.kind)}>{char.restProgress.kind === 'full' ? 'Full' : 'Long'} rest: {char.restProgress.hours}/{char.restProgress.total} h{char.restProgress.paused ? ' (interrupted)' : ''}</button>
+            : <button onClick={() => setResting('long')}>Long rest</button>}
+          {st.options.fullRests === true && !char.restProgress && <button onClick={() => setResting('full')}>Full rest</button>}
           {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
           {hdOpen && <HitDicePanel {...{ char, update, comp, reg, roller }} onClose={() => setHdOpen(false)} />}
         </div>
