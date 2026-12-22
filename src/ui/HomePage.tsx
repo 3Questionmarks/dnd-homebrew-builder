@@ -16,6 +16,7 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
         <D20 className="hero-die" />
         <h1>{first} <span>{rest.join(' ')}</span></h1>
         <p>A D&D 5e and 5.5e character builder where nothing is fixed. Add your own classes, species, feats and items, or change how the game itself works, and the sheet works it all out for you.</p>
+        <p>It's designed to automate the tedious parts of play, and to make room for more complex maths and mechanics that would bog down a pen and paper game.</p>
         <div className="row wrap">
           <button className="cta" onClick={create}>Create a character</button>
           {chars.length > 0 && <Link to={['characters']}>See my characters →</Link>}
