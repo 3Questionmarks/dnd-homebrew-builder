@@ -44,8 +44,8 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
     <RichCtx.Provider value={rich ? { ...rich, roll: undefined } : null}>
     <div className="build">
       <section className="card basics">
-        <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
         <div className="portrait-field"><span className="field-label">Portrait</span><Portrait char={char} update={update} size="small" /></div>
+        <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
         <LevelControl char={char} update={update} reg={reg} />
       </section>
 
