@@ -811,7 +811,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
   const { cart, unpriced, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
-  if (!cart.length) return null
+  if (!cart.length) return <section className="card cart cart-empty"><h2>Cart</h2><p className="muted">Nothing in the cart yet.</p></section>
   return (
         <section className="card cart">
           <h2>Cart <small className="muted">{((n) => `${n} item${n === 1 ? "" : "s"}`)(cart.reduce((n, l) => n + l.qty, 0))}</small></h2>
@@ -826,7 +826,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
                   <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
                     <td>{it ? <><ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> <ItemMeta it={it} /></> : <strong>{l.itemId}</strong>}</td>
                     <td className="qty">
-                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
+                      <button title={l.qty <= 1 ? 'Take out of the cart' : undefined} onClick={() => setCart((xs) => (l.qty <= 1 ? xs.filter((x) => x.uid !== l.uid) : xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty - 1 } : x))))}>−</button>
                       <span title={it?.bundle ? `${l.qty} bundle${l.qty === 1 ? '' : 's'} of ${it.bundle}` : undefined}>{it?.bundle ? `${l.qty * it.bundle}` : l.qty}</span>
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
                     </td>

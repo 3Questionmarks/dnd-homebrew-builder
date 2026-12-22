@@ -1571,9 +1571,12 @@ button.hd-box.used { background: var(--accent); }
 .sell-price-in { display: inline-flex; align-items: center; gap: .25rem; } .sell-price-in input { width: 4.5rem; }
 .sell-cart .cart-sum { margin-top: .5rem; }
 .sell-mods { display: flex; flex-direction: column; gap: .3rem; margin-top: .5rem; }
-.sell-mod { display: flex; align-items: center; gap: .4rem; }
-.sell-mod .mod-note { flex: 1; min-width: 0; }
-.sell-mod input[type=number] { width: 4.5rem; }
+.sell-mod { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 3.6rem 7.5rem 1.5rem; align-items: center; gap: .4rem; }
+.sell-mod .mod-note { min-width: 0; }
+.sell-mod input[type=number] { width: 100%; }
+.sell-mod select { width: 100%; }
+.sell-mod-cp { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-empty p { margin: .2rem 0 0; }
 .dur-pick { display: inline-flex; align-items: center; gap: .3rem; margin-top: .2rem; font-size: .75rem; }
 .dur-pick .dur-btn { color: var(--muted); text-decoration: none; }
 .dur-pick .dur-btn.dur-on { color: #e3b341; }

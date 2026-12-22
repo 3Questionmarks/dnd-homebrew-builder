@@ -322,6 +322,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
             onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} onDoubleClick={() => update((c) => ({ ...c, vendorAttitude: undefined }))} title="Double-click to reset to 0" />
           <div className="sell-att-scale"><span>−100</span><span>0</span><span>+100</span></div></div>}
       </div>
+      {picked.length === 0 && <section className="card cart sell-cart cart-empty"><h2>Selling</h2><p className="muted">Nothing in the cart yet. Use + on an item below to sell it.</p></section>}
       {picked.length > 0 && <section className="card cart sell-cart">
         <h2>Selling <small className="muted">{count} item{count === 1 ? '' : 's'}</small></h2>
         <table className="inv cart-table">
@@ -357,7 +358,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
               <input className="mod-note" placeholder="Why (optional)" value={m.label} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
               <input type="number" step={m.unit === '%' ? 5 : 1} value={m.amount} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, amount: +e.target.value || 0 } : x)))} />
               <select value={m.unit} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, unit: e.target.value as '%' | 'gp' } : x)))}><option value="%">%</option><option value="gp">gp</option></select>
-              <span className="num muted">{modCp(m) < 0 ? '−' : '+'}<Cp cp={Math.abs(modCp(m))} /></span>
+              <span className="num muted sell-mod-cp">{modCp(m) < 0 ? '−' : '+'}<Cp cp={Math.abs(modCp(m))} /></span>
               <button className="link danger" title="Remove" onClick={() => setMods((xs) => xs.filter((_, j) => j !== i))}>✕</button>
             </div>
           ))}
@@ -377,12 +378,12 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
       {f.ui}
       <ul className="sell-list">
         {rows.map((r) => {
-          const k = picks[r.e.uid] ?? 0, u = unitCp(r)
+          const k = picks[r.e.uid] ?? 0, u = prices[r.e.uid] ?? valueCp(r.it)
           return (
             <li key={r.e.uid} className={k ? 'picked' : ''}>
               <span className="sell-name"><span className={rarityClass(r.it!.rarity)} style={{ color: r.it!.color ?? 'var(--rar, inherit)' }}>{r.it!.name}</span> <span className="muted small">×{r.e.qty}{r.e.equipped ? ' · equipped' : ''}</span></span>
               {u !== undefined
-                ? <span className="price" title={`Value ${formatCp(prices[r.e.uid] ?? valueCp(r.it)!)} each`}><Cp cp={u} /></span>
+                ? <span className="price" title="Listed value each. What the vendor pays shows in the cart"><Cp cp={u} /></span>
                 : <span className="sell-price-in small" title="No set price: type what it's worth"><input type="number" min={0} placeholder="value" aria-label="Value in gp" onChange={(e) => setPrices((p) => ({ ...p, [r.e.uid]: Math.round(+e.target.value * 100) }))} /> gp</span>}
               <span className="qty">
                 <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.max(0, k - 1) }))} disabled={!k}>−</button>
