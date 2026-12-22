@@ -1858,3 +1858,13 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .qline-box b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .qline-box.done { border-left-color: var(--good); } .qline-box.failed, .qline-box.abandoned { border-left-color: #e0524c; opacity: .8; }
 .qline-box.focus { box-shadow: 0 0 0 2px var(--accent) inset; }
+.q-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.q-req { flex-direction: row; align-items: center; gap: .2rem; font-size: .75rem; color: var(--muted); }
+
+.qline-svg.editing { pointer-events: auto; }
+.qline-svg.editing .qline-hit { cursor: pointer; pointer-events: stroke; }
+.qline-box { cursor: pointer; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; }
+.qline-box.from { box-shadow: 0 0 0 2px var(--accent2) inset; }
+.qline-plus { position: absolute; right: -11px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: .85rem; line-height: 1; background: var(--panel2); z-index: 2; }
+.qline-pop { position: absolute; z-index: 5; transform: translate(-50%, 8px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; display: flex; flex-direction: column; gap: .3rem; box-shadow: 0 6px 20px #0008; min-width: 15rem; }
+.qline-box { overflow: visible; }

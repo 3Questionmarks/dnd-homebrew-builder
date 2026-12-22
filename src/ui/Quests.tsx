@@ -7,6 +7,7 @@ import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
 import { RichEditor } from './RichEditor'
 import { QuestLine } from './QuestLine'
+import { ledOf, linksOf, reqOf } from '../engine/questLinks'
 
 type Up = (f: (c: Character) => Character) => void
 const qid = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
@@ -15,9 +16,9 @@ const nextObjective = (q: Quest) => q.objectives.find((o) => !o.done && o.text.t
 const objCount = (q: Quest) => { const os = q.objectives.filter((o) => o.text.trim()); return os.length ? `${os.filter((o) => o.done).length}/${os.length} objectives` : '' }
 export const BASE_TAGS = [{ name: 'Main', color: '#e0a84a' }, { name: 'Side', color: '#4a90d9' }, { name: 'Personal', color: '#a66bd6' }]
 const tagsOf = (c: Character) => [...BASE_TAGS, ...(c.questTags ?? []).filter((t) => !BASE_TAGS.some((b) => b.name === t.name))]
-const childrenOf = (qs: Quest[], id: string) => qs.filter((x) => x.parent === id)
+const childrenOf = (qs: Quest[], id: string) => qs.filter((x) => reqOf(x).includes(id))
 /** this quest and everything under it (a quest can't go inside itself) */
-const familyOf = (qs: Quest[], id: string): Set<string> => { const out = new Set([id]); let more = true; while (more) { more = false; for (const x of qs) if (x.parent && out.has(x.parent) && !out.has(x.id)) { out.add(x.id); more = true } } return out }
+const familyOf = (qs: Quest[], id: string): Set<string> => { const out = new Set([id]); let more = true; while (more) { more = false; for (const x of qs) if (!out.has(x.id) && linksOf(x).some((l) => out.has(l.id))) { out.add(x.id); more = true } } return out }
 function TagChips({ char, tags }: { char: Character; tags?: string[] }) {
   if (!tags?.length) return null
   const all = tagsOf(char)
@@ -94,7 +95,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
   const [forceDone, setForceDone] = useState(false)
   const [line, setLine] = useState<{ focus?: string } | null>(null)
   /** quests that came (in the end) out of this one: picking one of them as "led from" would make a loop */
-  const laterThan = (id: string) => { const out = new Set([id]); let more = true; while (more) { more = false; for (const x of quests) if (!out.has(x.id) && (x.ledFrom ?? []).some((f) => out.has(f))) { out.add(x.id); more = true } } return out }
+  const setLinks = (id: string, links: { id: string; required?: boolean }[]) => setQ(id, { links, parent: undefined, ledFrom: undefined })
   const nameOf = (id: string) => quests.find((x) => x.id === id)?.name || 'Untitled quest'
   const list = quests.filter((x) => x.status === show && (!tagFilter.length || (x.tags ?? []).some((t) => tagFilter.includes(t))))
   const inList = new Set(list.map((x) => x.id))
@@ -107,9 +108,10 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
       {x.destination && <small className="muted">→ {x.destination}</small>}
       {x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
     </button>,
-    ...childrenOf(quests, x.id).filter((y) => inList.has(y.id)).flatMap((y) => tree(y, depth + 1)),
+    // a quest that's part of several shows under the first of them in the list
+    ...childrenOf(quests, x.id).filter((y) => inList.has(y.id) && reqOf(y).find((p) => inList.has(p)) === x.id).flatMap((y) => tree(y, depth + 1)),
   ]
-  const roots = list.filter((x) => !x.parent || !inList.has(x.parent))
+  const roots = list.filter((x) => !reqOf(x).some((p) => inList.has(p)))
   const count = (s: Quest['status']) => quests.filter((x) => x.status === s).length
   return (
     <div className="quests">
@@ -142,10 +144,6 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
             <label>Reward<input value={q.reward ?? ''} onChange={(e) => setQ(q.id, { reward: e.target.value })} /></label>
           </div>
           <div className="q-fields">
-            <label>Part of<select value={q.parent ?? ''} onChange={(e) => setQ(q.id, { parent: e.target.value || undefined })}>
-              <option value="">Nothing (a quest of its own)</option>
-              {(() => { const fam = familyOf(quests, q.id); return quests.filter((x) => !fam.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name || 'Untitled quest'}{x.status !== 'active' ? ` (${STATUS[x.status].toLowerCase()})` : ''}</option>) })()}
-            </select></label>
             <div><span className="field-label">Tags</span>
               <div className="q-filter">{tagsOf(char).map((t) => { const on = (q.tags ?? []).includes(t.name); return <button key={t.name} className={`q-tag-btn ${on ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
                 onClick={() => setQ(q.id, { tags: on ? (q.tags ?? []).filter((x) => x !== t.name) : [...(q.tags ?? []), t.name] })}>{t.name}</button> })}
@@ -155,17 +153,20 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
               </div></div>
           </div>
           <div className="q-led">
-            <span className="field-label">Led from</span>
-            <div className="q-filter">
-              {(q.ledFrom ?? []).map((f) => <span key={f} className="q-link"><button className="linkish" onClick={() => setOpenId(f)}>{nameOf(f)}</button>
-                <button className="linkish" aria-label="Remove link" onClick={() => setQ(q.id, { ledFrom: (q.ledFrom ?? []).filter((x) => x !== f) })}>✕</button></span>)}
-              <select value="" onChange={(e) => { if (e.target.value) setQ(q.id, { ledFrom: [...(q.ledFrom ?? []), e.target.value] }) }}>
-                <option value="">+ An earlier quest…</option>
-                {(() => { const bad = laterThan(q.id); return quests.filter((x) => !bad.has(x.id) && !(q.ledFrom ?? []).includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name || 'Untitled quest'} ({STATUS[x.status].toLowerCase()})</option>) })()}
+            <span className="field-label">Linked to</span>
+            <div className="q-links">
+              {linksOf(q).map((l) => <span key={l.id} className="q-link">
+                <button className="linkish" onClick={() => setOpenId(l.id)}>{nameOf(l.id)}</button>
+                <label className="q-req" title="Ticked: this quest must be completed before that one can be (it's part of it). Unticked: this quest led on from that one.">
+                  <input type="checkbox" checked={!!l.required} onChange={(e) => setLinks(q.id, linksOf(q).map((x) => (x.id === l.id ? { id: x.id, required: e.target.checked || undefined } : x)))} />needed to complete it</label>
+                <button className="linkish" aria-label="Remove link" onClick={() => setLinks(q.id, linksOf(q).filter((x) => x.id !== l.id))}>✕</button></span>)}
+              <select value="" onChange={(e) => { if (e.target.value) setLinks(q.id, [...linksOf(q), { id: e.target.value }]) }}>
+                <option value="">+ Link to a quest…</option>
+                {(() => { const bad = familyOf(quests, q.id); return quests.filter((x) => !bad.has(x.id) && !linksOf(q).some((l) => l.id === x.id)).map((x) => <option key={x.id} value={x.id}>{x.name || 'Untitled quest'} ({STATUS[x.status].toLowerCase()})</option>) })()}
               </select>
             </div>
-            {quests.some((x) => x.ledFrom?.includes(q.id)) && <><span className="field-label">Led to</span>
-              <div className="q-filter">{quests.filter((x) => x.ledFrom?.includes(q.id)).map((x) => <button key={x.id} className="linkish q-link" onClick={() => setOpenId(x.id)}>{x.name || 'Untitled quest'}</button>)}</div></>}
+            {quests.some((x) => ledOf(x).includes(q.id)) && <><span className="field-label">Led to</span>
+              <div className="q-filter">{quests.filter((x) => ledOf(x).includes(q.id)).map((x) => <button key={x.id} className="linkish q-link" onClick={() => setOpenId(x.id)}>{x.name || 'Untitled quest'}</button>)}</div></>}
             <button className="small" style={{ alignSelf: 'flex-start' }} onClick={() => setLine({ focus: q.id })}>🗺 Show its questline</button>
           </div>
           {childrenOf(quests, q.id).length > 0 && <div className="q-children"><span className="field-label">Part quests · {progress(q)}</span>
@@ -193,11 +194,11 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
               <button onClick={() => end(q, 'abandoned')}>Abandon</button>
             </> : <button onClick={() => setQ(q.id, { status: 'active', endedAt: undefined })}>Make it active again</button>}
             <span style={{ flex: 1 }} />
-            <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => ({ ...x, parent: x.parent === q.id ? undefined : x.parent, ledFrom: x.ledFrom?.filter((f) => f !== q.id) })) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
+            <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => (linksOf(x).some((l) => l.id === q.id) ? { ...x, parent: undefined, ledFrom: undefined, links: linksOf(x).filter((l) => l.id !== q.id) } : x)) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
           </div>
         </div>
       ) : <div className="q-edit muted small">Pick a quest, or add one.</div>}
-      {line && <QuestLine quests={quests} focus={line.focus} tagColor={(t) => tagsOf(char).find((x) => x.name === t)?.color ?? '#9aa0ab'} onOpen={(id) => { setOpenId(id); setShow(quests.find((x) => x.id === id)?.status ?? 'active') }} onClose={() => setLine(null)} />}
+      {line && <QuestLine quests={quests} focus={line.focus} tagColor={(t) => tagsOf(char).find((x) => x.name === t)?.color ?? '#9aa0ab'} onOpen={(id) => { setOpenId(id); setShow(quests.find((x) => x.id === id)?.status ?? 'active') }} onClose={() => setLine(null)} setLinks={setLinks} canLink={(id, to) => !familyOf(quests, id).has(to)} />}
     </div>
   )
 }
@@ -233,7 +234,7 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
             <span className="q-item-meta"><TagChips char={char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
             {q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
-            {(char.quests ?? []).filter((y) => y.parent === q.id && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
+            {(char.quests ?? []).filter((y) => reqOf(y).includes(q.id) && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
             {nx && <span className="small q-next">▸ {nx.text}</span>}
           </div>
         )

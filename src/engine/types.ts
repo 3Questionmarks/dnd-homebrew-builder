@@ -796,8 +796,10 @@ export interface Quest {
   pinned?: boolean
   /** the quest this one is part of (it must be done first) */
   parent?: string
-  /** the earlier quests this one came out of (history only) */
+  /** the earlier quests this one came out of (history only) — older saves; now in `links` */
   ledFrom?: string[]
+  /** linked quests: `required` = this must be completed before that one can be (it's part of it); otherwise it led on from it */
+  links?: { id: string; required?: boolean }[]
   /** tag names (Main, Side, Personal, or your own) */
   tags?: string[]
   /** the overdue notice has been shown */
