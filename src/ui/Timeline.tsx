@@ -27,9 +27,9 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
   const h = Math.floor(k.sec / 3600)
   const part = h < 5 ? 'Night' : h < 7 ? 'Dawn' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 18 ? 'Afternoon' : h < 20 ? 'Dusk' : 'Night'
   const setTime = (v: string) => {
-    const m = v.match(/^(\d{1,2}):(\d{2})$/)
+    const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
     if (!m) return
-    const sec = Math.min(23, +m[1]) * 3600 + Math.min(59, +m[2]) * 60
+    const sec = Math.min(23, +m[1]) * 3600 + Math.min(59, +m[2]) * 60 + Math.min(59, +(m[3] ?? 0))
     update((c) => ({ ...c, clock: { day: clockOf(c).day, sec } }))
   }
   return (
@@ -44,7 +44,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         <span className="tl-date">{date.month < 0 ? (cal.leapDayName || "Leap day") : <>{date.day}<br />{(cal.months[date.month]?.name ?? "").slice(0, 3)}</>}</span>
       </button>
       {open && <div className="tl-pop">
-        <div className="tl-head"><b>{timeText(k.sec)}</b> <span className="muted">{part}</span></div>
+        <div className="tl-head"><b>{timeText(k.sec)}<small className="tl-sec">:{String(k.sec % 60).padStart(2, '0')}</small></b> <span className="muted">{part}</span></div>
         <div>{dateText(cal, date)}</div>
         <div className="muted small">Day {k.day + 1} of the adventure</div>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>
@@ -56,7 +56,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
           <button onClick={() => pass(custom.n * custom.unit)}>Pass</button>
         </div>
         <label className="tl-set"><span className="muted small">Set the time</span>
-          <input type="time" value={timeText(k.sec)} onChange={(e) => setTime(e.target.value)} /></label>
+          <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
         <p className="muted small">Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
       </div>}
     </div>
