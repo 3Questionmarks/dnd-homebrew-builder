@@ -626,6 +626,8 @@ export interface Character {
   foodSinceRest?: number
   /** the attack the Attack menu opens with (its name) */
   defaultAttack?: string
+  /** journal pages (Notes tab): title and formatted text */
+  journal?: { id: string; title: string; html: string }[]
   /** skipping whole days on the timeline: where the food comes from, and whether each night counts as rest */
   downtime?: { food?: 'none' | 'supplies' | 'provided'; rest?: boolean }
   /** Constitution saves the sheet should roll (from going without rest or food) */

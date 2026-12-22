@@ -1,5 +1,6 @@
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
+import { Journal } from './Journal'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
@@ -264,7 +265,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
             {tab === 'features' && <FeatureList {...props} />}
             {tab === 'background' && <CharacterDetails {...props} sheet />}
-            {tab === 'notes' && <textarea rows={14} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} />}
+            {tab === 'notes' && <><textarea rows={10} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} /><Journal char={char} update={update} reg={reg} /></>}
           </section>
         </div>
       </div>

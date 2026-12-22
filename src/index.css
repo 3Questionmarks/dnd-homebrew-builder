@@ -1676,3 +1676,21 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .tl-downtime { display: flex; flex-direction: column; gap: .25rem; border-top: 1px solid var(--line); padding-top: .35rem; }
 .tl-downtime .seg button { font-size: .72rem; padding: .15rem .35rem; }
 .sinv-coins > span { flex: 0 0 calc((100% - 1.4rem) / 3); justify-content: flex-end; }
+
+.journal { margin-top: 1rem; }
+.jr-body { display: grid; grid-template-columns: 10rem 1fr; gap: .8rem; }
+.jr-pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.jr-pages li { padding: .3rem .5rem; border-radius: 6px; cursor: pointer; border: 1px solid transparent; overflow-wrap: anywhere; }
+.jr-pages li:hover { border-color: var(--line); }
+.jr-pages li.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.jr-page { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.jr-title input { flex: 1; font-size: 1.05rem; font-weight: 600; }
+.jr-tools { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.jr-tools button, .jr-tools select { padding: .15rem .45rem; font-size: .8rem; }
+.jr-colors { display: inline-flex; gap: .15rem; align-items: center; }
+.jr-color { width: 1.1rem; height: 1.1rem; padding: 0 !important; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; }
+.jr-pick { display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; position: relative; overflow: hidden; }
+.jr-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.jr-editor { min-height: 16rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2, transparent); line-height: 1.5; outline: none; overflow-wrap: anywhere; }
+.jr-editor:focus { border-color: var(--accent2); }
+.jr-editor p { margin: 0 0 .4rem; }
