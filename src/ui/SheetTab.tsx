@@ -540,7 +540,8 @@ export const roundsText = (n: number, units = 2) => {
 }
 
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
-  const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id))
+  const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
+  const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
   const removeCond = (id: string) => update((c) => id === 'exhaustion'
     ? { ...c, exhaustion: Math.max(0, (c.exhaustion ?? 0) - 1) }
@@ -549,7 +550,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   return (
     <PopBox className="s2-conditions" onEdit={onEdit} label="Conditions" count={comp.conditions.length + effs.length}>
         {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
-        {comp.conditions.map((c) => {
+        {[...comp.conditions].sort((a, b) => condName(a.id).localeCompare(condName(b.id))).map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
           const tip = conditionTip(reg, c.id, c.manual ? undefined : c.from)
           const label = <>{g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</>
@@ -624,7 +625,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus /></>
+                <span className="hit-wrap"><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">

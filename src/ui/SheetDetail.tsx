@@ -677,7 +677,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   })
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: Math.max(0, Math.min(6, n)) }))
-  const defs = (reg.rules.effects ?? []).filter((d) => !d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id))
+  const defs = (reg.rules.effects ?? []).filter((d) => !d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
   const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []

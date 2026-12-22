@@ -1650,3 +1650,12 @@ tr.row-off td { opacity: .45; }
 .tl-time { font-size: .72rem; font-variant-numeric: tabular-nums; }
 /* the quick dice sit under the timeline */
 .quick-dice { top: calc(3.2rem + 22vh + 5.6rem); transform: none; }
+
+/* ADV / DIS sit on the to-hit button's top edge, like "crit" on the damage box */
+.s2-attack-hit { padding-top: .3rem; padding-right: .6rem; }
+.hit-wrap { position: relative; display: inline-block; }
+.s2-attack-hit .hit-wrap .roll-tags { position: absolute; top: -.5rem; right: -.35rem; left: auto; transform: none; flex-direction: row; gap: .15rem; z-index: 1; }
+/* Defenses / Conditions: smaller chips so more fit before scrolling */
+.s2-def-list { gap: .2rem; }
+.s2-def-list .def-chip { min-height: 1.35rem; padding: 0 .45rem; font-size: .76rem; }
+.s2-def-list .def-chip .eff-rounds { font-size: .62rem; }
