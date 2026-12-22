@@ -57,7 +57,7 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
               <option value="">Not chosen</option>
               {reg.rules.alignments?.map((a) => <option key={a.name} value={a.name}>{a.name}{a.abbr ? ` (${a.abbr})` : ''}</option>)}
             </select>
-            {alignment?.description && (sheet ? <details className="cd-more"><summary>What {alignment.name} means</summary><small className="muted">{alignment.description}</small></details> : <small className="muted">{alignment.description}</small>)}
+            {alignment?.description && (sheet ? <details className="cd-more"><summary aria-label={`What ${alignment.name} means`} /><small className="muted">{alignment.description}</small></details> : <small className="muted">{alignment.description}</small>)}
           </label>
           <label>Faith
             <input value={d.faith ?? ''} placeholder="A deity, pantheon, philosophy or none" onChange={(e) => set('faith', e.target.value)} />
@@ -67,7 +67,7 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
               <option value="">Not chosen</option>
               {reg.rules.lifestyles?.map((l) => <option key={l.name} value={l.name}>{l.name}{l.cost ? ` (${l.cost})` : ''}</option>)}
             </select>
-            {lifestyle?.description && (sheet ? <details className="cd-more"><summary>About this lifestyle</summary><small className="muted">{lifestyle.description}</small></details> : <small className="muted">{lifestyle.description}</small>)}
+            {lifestyle?.description && (sheet ? <details className="cd-more"><summary aria-label="About this lifestyle" /><small className="muted">{lifestyle.description}</small></details> : <small className="muted">{lifestyle.description}</small>)}
           </label>
         </div>
       </section>
