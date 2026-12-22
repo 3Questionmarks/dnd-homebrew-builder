@@ -7,12 +7,13 @@ import { D20 } from './TopNav'
 
 export function HomePage({ chars, last, regFor, create }: { chars: Character[]; /** the character opened last */ last?: Character; regFor: (c: Character) => Registry; create: () => void }) {
   const online = useOnline()
+  const [first, ...rest] = SITE_NAME.split(' ') // the rest of the name is coloured
   const recent = last ? [last, ...chars.filter((c) => c !== last).reverse()].slice(0, 3) : []
   return (
     <div className="home">
       <section className="hero">
         <D20 className="hero-die" />
-        <h1>{SITE_NAME}</h1>
+        <h1>{first} <span>{rest.join(' ')}</span></h1>
         <p>A D&D 5e and 5.5e character builder where nothing is fixed. Add your own classes, species, feats and items, or change how the game itself works, and the sheet works it all out for you.</p>
         <div className="row wrap">
           <button className="cta" onClick={create}>Create a character</button>
