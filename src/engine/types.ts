@@ -627,6 +627,8 @@ export interface CharacterSettings {
   liveValues: boolean
   /** Ask before using features whose trigger has just happened (Relentless Endurance at 0 HP). */
   featurePrompts: boolean
+  /** Actions with a check (Hide): only switch the effect on when the check meets its DC. */
+  checkGates: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

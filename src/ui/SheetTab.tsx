@@ -679,8 +679,16 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
               return (
                 <span key={n} className={`act-chip split ${on ? 'on' : ''} ${why ? 'blocked' : ''}`}>
                   <button title={`${tip}\n\n${why ? `Can't: ${why}` : on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} disabled={!!why} onClick={() => {
+                    if (!on && g.check) {
+                      // roll the check now; with the setting on, a failed check doesn't give the effect (the action is still spent)
+                      const t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), K.skill(g.check.skill, g.check.ability))
+                      const res = rollDice(t.expr, '')
+                      const pass = !g.check.dc || res.total >= g.check.dc
+                      res.label = `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc}${pass ? ', success' : ', failed'})` : ''}${t.suffix}`
+                      roller.push(res)
+                      if (!pass && settingsOf(char, reg).checkGates) { update((c) => spendSlot(c, comp, title === 'Reactions' ? 'reaction' : 'action')); return }
+                    }
                     use(g.applies!, undefined, undefined, '', title === 'Reactions' ? 'reaction' : 'action')
-                    if (!on && g.check) { const t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), K.skill(g.check.skill, g.check.ability)); roller.roll(t.expr, `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc})` : ''}${t.suffix}`) }
                   }}>{on ? '✓ ' : ''}{n}</button>
                   <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
                 </span>

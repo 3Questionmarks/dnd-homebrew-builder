@@ -33,6 +33,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
     featurePrompts: s.featurePrompts ?? true,
+    checkGates: s.checkGates ?? true,
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),
