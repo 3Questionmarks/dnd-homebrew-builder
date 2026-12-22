@@ -4,7 +4,7 @@ import { buildRegistry } from './engine/loader'
 import { compute } from './engine/compute'
 import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
-import { heldMode } from './ui/rolls'
+import { heldMode, useHolding } from './ui/rolls'
 import { download, newCharacter, useStored, type LocalFile } from './state'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
@@ -42,6 +42,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('build')
   const [menu, setMenu] = useState(false)
   const [mode, setMode] = useState<RollMode>('normal')
+  const holding = useHolding()   // Shift / Ctrl held: the toggle shows what a click will roll with
   const [rolls, setRolls] = useState<RollResult[]>([])
   // unsaved Settings edits, per character
   const [drafts, setDrafts] = useState<Record<string, CharacterSettings>>({})
@@ -124,7 +125,7 @@ export default function App() {
         <span className="spacer" />
         <div className="seg" title="Applies to every d20 roll">
           {(['disadvantage', 'normal', 'advantage'] as RollMode[]).map((m) => (
-            <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+            <button key={m} className={`${(holding ?? mode) === m ? 'on' : ''} ${holding === m ? 'held' : ''}`} onClick={() => setMode(m)}>
               {m === 'normal' ? 'Normal' : m === 'advantage' ? 'Adv' : 'Dis'}
             </button>
           ))}
