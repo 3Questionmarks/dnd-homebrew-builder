@@ -1834,3 +1834,15 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .q-list .row { justify-content: space-between; }
 .q-card { position: relative; cursor: pointer; padding: .4rem 1.6rem .4rem .6rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 6px; }
 .q-unpin { position: absolute; top: .2rem; right: .35rem; font-size: .8rem; }
+
+.q-tags { display: inline-flex; flex-wrap: wrap; gap: .2rem; }
+.q-tag { font-size: .68rem; padding: 0 .35rem; border-radius: 999px; border: 1px solid var(--tag); color: var(--tag); }
+.q-item-meta { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.q-filter { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.q-tag-btn { font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; border-color: var(--tag); color: var(--tag); background: transparent; }
+.q-tag-btn.on { background: var(--tag); color: #111; border-color: var(--tag); }
+.q-newtag { display: inline-flex; gap: .2rem; align-items: center; }
+.q-newtag input:not([type=color]) { width: 6.5rem; padding: .1rem .35rem; font-size: .8rem; }
+.q-newtag input[type=color] { width: 1.8rem; height: 1.5rem; padding: 0; }
+.q-newtag button { font-size: .75rem; padding: .1rem .45rem; }
+.q-children { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; }

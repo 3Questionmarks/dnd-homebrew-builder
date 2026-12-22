@@ -634,6 +634,8 @@ export interface Character {
   downtime?: { food?: 'none' | 'supplies' | 'provided'; rest?: boolean }
   /** Quests (Notes → Quests) */
   quests?: Quest[]
+  /** your own quest tags, with their colours */
+  questTags?: { name: string; color: string }[]
   /** Constitution saves the sheet should roll (from going without rest or food) */
   pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */
@@ -792,6 +794,10 @@ export interface Quest {
   /** in-game time it was completed, failed or abandoned */
   endedAt?: number
   pinned?: boolean
+  /** the quest this one is part of (it must be done first) */
+  parent?: string
+  /** tag names (Main, Side, Personal, or your own) */
+  tags?: string[]
   /** the overdue notice has been shown */
   overdueNoted?: boolean
 }
