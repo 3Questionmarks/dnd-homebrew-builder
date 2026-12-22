@@ -265,8 +265,9 @@ export function compute(char: Character, reg: Registry): Computed {
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
     // items that require attunement only work while you're attuned to them
-    if (requiresAttunement(it) && !entry.attuned) continue
-    for (const e of it.effects ?? []) effects.push({ effect: e, source: it.name })
+    // (an effect marked `withoutAttunement: true` works anyway)
+    const needs = requiresAttunement(it) && !entry.attuned
+    for (const e of it.effects ?? []) if (!needs || e.withoutAttunement) effects.push({ effect: e, source: it.name })
   }
 
   // ---------- conditions & effects ----------

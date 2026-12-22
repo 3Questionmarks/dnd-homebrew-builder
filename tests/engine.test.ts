@@ -625,4 +625,14 @@ describe('attunement', () => {
     c.inventory.push(...[1, 2, 3].map((i) => ({ uid: `x${i}`, custom: { ...ring, id: `r${i}` }, qty: 1, attuned: true })))
     expect(compute(c, reg).warnings.some((w) => w.includes('attunement slots'))).toBe(true)
   })
+  it('effects marked withoutAttunement work unattuned', () => {
+    const c = base()
+    c.inventory = [{ uid: 'r', qty: 1, equipped: true, custom: { id: 'blade', name: 'Odd Blade', type: 'wondrous', attunement: 'Requires Attunement',
+      effects: [{ add: { ac: 1 }, withoutAttunement: true }, { add: { initiative: 2 } }] } }]
+    const off = compute(c, reg)
+    c.inventory = []
+    const none = compute(c, reg)
+    expect(off.stat('ac')).toBe(none.stat('ac') + 1)
+    expect(off.stat('initiative')).toBe(none.stat('initiative'))
+  })
 })

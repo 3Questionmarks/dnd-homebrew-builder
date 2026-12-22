@@ -7,6 +7,8 @@ export type ProfLevel = 'none' | 'half' | 'prof' | 'expertise'
 
 /** A single mechanical effect. All keys are optional and combine. */
 export interface Effect {
+  /** On an item that requires attunement: this effect works even while you aren't attuned. */
+  withoutAttunement?: boolean
   /** Only applies when this formula is truthy, e.g. "armored", "!shield", "level >= 5". */
   when?: Formula
   /** Add to any stat, e.g. { ac: 1, "skill.stealth": "prof" , "score.str": 2 } */
