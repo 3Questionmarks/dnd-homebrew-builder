@@ -63,6 +63,7 @@ export function restCheck(c: Character, now: number, o: Opts): Character {
     const n = (next.daysNoRest ?? 0) + 1
     next = { ...next, daysNoRest: n }
     if (rule === 'xanathar') saves.push({ why: `${n * 24} hours without a Long Rest`, dc: 10 + 5 * (n - 1) })
+    else if (rule === 'tiered') saves.push({ why: `${n * 24} hours without a Long Rest`, dc: 10, tiers: Array.from({ length: n }, (_, i) => 10 + 5 * i) })
     else { const k = rule === 'escalating' ? n : 1; exh += k; why.push(`${n * 24} hours without a Long Rest (+${k})`) }
   }
   if (exh) {

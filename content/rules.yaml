@@ -157,6 +157,7 @@ options:
     values:
       - { id: off, name: "Off", description: "No penalty." }
       - { id: xanathar, name: "Xanathar's Guide", description: "After each day without finishing a Long Rest, a DC 10 Constitution save or 1 Exhaustion level. The DC goes up by 5 for each day in a row." }
+      - { id: tiered, name: "Xanathar's, worse the more you fail (homebrew)", description: "One save a day against every DC so far in a row (10, then 15, then 20…): 1 Exhaustion level for each one you miss. Day 2: a 12 gives 1, a 16 none. Day 3: a 12 gives 2, a 16 gives 1." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a Long Rest." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a Long Rest, 2 after the second day in a row, 3 after the third, and so on." }
   - id: noFoodExhaustion

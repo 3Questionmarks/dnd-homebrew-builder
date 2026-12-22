@@ -11,6 +11,10 @@ describe('end-of-day exhaustion', () => {
     const c = advanceClock(base, 49 * H, { noRestExhaustion: 'xanathar' })
     expect(c.pendingSaves?.map((s) => s.dc)).toEqual([10, 15])
   })
+  it('tiered: one save against every DC so far', () => {
+    const c = advanceClock(base, 72 * H, { noRestExhaustion: 'tiered' })
+    expect(c.pendingSaves?.map((s) => s.tiers)).toEqual([[10], [10, 15], [10, 15, 20]])
+  })
   it('escalating: +1, then +2', () => {
     const c = advanceClock(base, 48 * H, { noRestExhaustion: 'escalating' })
     expect(c.exhaustion).toBe(3)

@@ -867,11 +867,13 @@ function DailySaves({ char, comp, update, roller }: { char: TabProps['char']; co
     const notes: string[] = []
     for (const p of list) {
       const t = d20Test(comp, 'normal', comp.stat('save.con'), K.save('con'))
-      const r = rollDice(t.expr, `Constitution save (DC ${p.dc}): ${p.why}${t.suffix}`)
+      const dcs = p.tiers ?? [p.dc]
+      const dcText = dcs.length > 1 ? `DCs ${dcs.join(', ')}` : `DC ${dcs[0]}`
+      const r = rollDice(t.expr, `Constitution save (${dcText}): ${p.why}${t.suffix}`)
       roller.push(r)
-      const ok = r.total >= p.dc
-      if (!ok) fails++
-      notes.push(`${p.why}: Constitution save ${r.total} vs DC ${p.dc}, ${ok ? 'passed' : 'failed (+1 Exhaustion)'}`)
+      const missed = dcs.filter((dc) => r.total < dc).length
+      fails += missed
+      notes.push(`${p.why}: Constitution save ${r.total} vs ${dcText}, ${missed ? `failed ${dcs.length > 1 ? `${missed} ` : ''}(+${missed} Exhaustion)` : 'passed'}`)
     }
     for (const n of notes) endNotices.say.add(n)
     update((c) => ({ ...c, pendingSaves: undefined, exhaustion: fails ? Math.min(6, (c.exhaustion ?? 0) + fails) : c.exhaustion }))

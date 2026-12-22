@@ -623,7 +623,7 @@ export interface Character {
   /** food eaten and not yet counted against a day */
   foodBank?: number
   /** Constitution saves the sheet should roll (from going without rest or food) */
-  pendingSaves?: { why: string; dc: number }[]
+  pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */
   restProgress?: import('./restProgress').RestProgress
   /** the order an hour-by-hour rest hands out its recovery: item keys (hp, hd, res:<name>) */
