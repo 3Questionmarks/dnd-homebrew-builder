@@ -215,7 +215,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
             </tbody>
           </table>
         )}
-        {rollMod !== null && <button className="sd-roll" onClick={() => rollAdv ? roller.roll(d20(rollMod!, roller.mode === 'disadvantage' ? 'normal' : 'advantage'), `${rollLabel} (Advantage)`) : roll(rollMod!, rollLabel)}>🎲 Roll {rollLabel} ({signed(rollMod)}){rollAdv && ' with Advantage'}</button>}
+        {rollMod !== null && <button className="sd-roll" data-d20 onClick={() => rollAdv ? roller.roll(d20(rollMod!, roller.mode === 'disadvantage' ? 'normal' : 'advantage'), `${rollLabel} (Advantage)`) : roll(rollMod!, rollLabel)}>🎲 Roll {rollLabel} ({signed(rollMod)}){rollAdv && ' with Advantage'}</button>}
         {body}
         {[...new Set(rules)].map((r) => {
           const g = gloss(r)

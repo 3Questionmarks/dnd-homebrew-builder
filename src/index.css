@@ -242,7 +242,7 @@ button.link { background: none; border: none; padding: 0; color: var(--accent2);
 .tip { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; width: max-content; max-width: 320px;
   background: #0f1013; color: var(--text); border: 1px solid var(--accent2); border-radius: 8px; padding: .5rem .65rem;
   font-size: .82rem; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; box-shadow: 0 8px 24px #000a; text-decoration: none; }
-.kw:hover > .tip, .kw:focus > .tip, .dice:hover > .tip, .dice:focus > .tip, .calc:hover > .tip, .calc:focus > .tip { display: block; }
+.kw:hover > .tip, .kw:focus > .tip, .dmgtip:hover > .tip, .dice:hover > .tip, .dice:focus > .tip, .calc:hover > .tip, .calc:focus > .tip { display: block; }
 .tip strong { color: white; }
 .tip-cat { color: var(--accent2); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; margin-left: .3rem; }
 .tip-body { display: block; margin-top: .25rem; color: #cfd2d8; }
@@ -1236,3 +1236,16 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dmg-combined { display: inline-flex; flex-direction: column; align-items: center; gap: .2rem; }
 .dmg-strip { display: flex; gap: 2px; width: 100%; min-width: 2.5rem; }
 .dmg-strip i { flex: 1; height: 3px; border-radius: 2px; }
+.dmgtip { position: relative; }
+.dmgtip .tip-line { display: block; font-weight: 600; }
+
+/* Shift / Ctrl held: preview Advantage / Disadvantage on D20 roll buttons */
+[data-d20] { position: relative; }
+body.hold-adv [data-d20]:hover { outline: 2px solid var(--good); outline-offset: 1px; }
+body.hold-dis [data-d20]:hover { outline: 2px solid var(--bad); outline-offset: 1px; }
+body.hold-adv [data-d20]:hover::after, body.hold-dis [data-d20]:hover::after {
+  position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); z-index: 60; pointer-events: none;
+  font-size: .62rem; font-weight: 700; letter-spacing: .04em; padding: .05rem .35rem; border-radius: 4px; color: #fff; white-space: nowrap;
+}
+body.hold-adv [data-d20]:hover::after { content: 'ADVANTAGE'; background: var(--good); }
+body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var(--bad); }

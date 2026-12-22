@@ -21,6 +21,18 @@ if (typeof window !== 'undefined') {
   window.addEventListener('mousedown', (e) => { if (e.shiftKey && (e.target as Element).closest?.('button, [role=button]')) e.preventDefault() }, { capture: true })
 }
 export const heldMode = () => held
+// while Shift / Ctrl is held, D20 roll buttons ([data-d20]) show that the click will roll with Advantage / Disadvantage
+if (typeof window !== 'undefined') {
+  const mark = (e: KeyboardEvent | MouseEvent) => {
+    const b = document.body.classList
+    b.toggle('hold-adv', e.shiftKey)
+    b.toggle('hold-dis', !e.shiftKey && (e.ctrlKey || e.metaKey || e.altKey))
+  }
+  window.addEventListener('keydown', mark)
+  window.addEventListener('keyup', mark)
+  window.addEventListener('mousemove', mark, { passive: true })
+  window.addEventListener('blur', () => document.body.classList.remove('hold-adv', 'hold-dis'))
+}
 
 const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 
@@ -31,16 +43,17 @@ const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = []) {
   const m = comp.rollMods(keys)
   const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
-  const why = held ? (held === 'advantage' ? 'Shift-click' : 'Ctrl-click') : 'roll mode'
-  if (globalMode === 'advantage') adv.push(why)
-  if (globalMode === 'disadvantage') dis.push(why)
+  // the roll mode toggle and Shift/Ctrl-click give Advantage/Disadvantage without naming a source in the label
+  if (globalMode === 'advantage') adv.push('')
+  if (globalMode === 'disadvantage') dis.push('')
   const mode: RollMode = adv.length && dis.length ? 'normal' : adv.length ? 'advantage' : dis.length ? 'disadvantage' : 'normal'
   const expr = d20(mod, mode) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
   const notes: string[] = []
   if (m.autoFail.length) notes.push(`automatic failure: ${m.autoFail.map(short).join(', ')}`)
-  if (adv.length && dis.length) notes.push(`Advantage (${adv.join(', ')}) and Disadvantage (${dis.join(', ')}) cancel`)
-  else if (adv.length) notes.push(`Advantage: ${adv.join(', ')}`)
-  else if (dis.length) notes.push(`Disadvantage: ${dis.join(', ')}`)
+  const named = (l: string[]) => l.filter(Boolean).join(', ')
+  if (adv.length && dis.length) notes.push(`Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''} cancel`)
+  else if (adv.length) notes.push(named(adv) ? `Advantage: ${named(adv)}` : 'Advantage')
+  else if (dis.length) notes.push(named(dis) ? `Disadvantage: ${named(dis)}` : 'Disadvantage')
   for (const b of m.bonus) notes.push(`${short(b.source)} ${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}`)
   return { expr, mode, suffix: notes.length ? ` (${notes.join('; ')})` : '', autoFail: m.autoFail.length > 0 }
 }

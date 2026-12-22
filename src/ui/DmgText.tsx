@@ -79,8 +79,11 @@ export function DmgLabel({ expr, type }: { expr: string; type?: string }) {
   const c = combineTyped(expr)
   if (!c) return <DmgFormula expr={expr} type={type} />
   return (
-    <span className="dmg-combined" title={c.lines.join('\n')}>
+    <span className="dmg-combined dmgtip">
       {c.text}
+      <span className="tip" role="tooltip">
+        {splitTyped(expr)!.map((p, i) => <span key={i} className={`tip-line ${p.type ? `dmg-t dmg-${p.type}` : ''}`}>{p.expr}{p.type ? ` ${p.type}` : ''}</span>)}
+      </span>
       <span className="dmg-strip">{c.types.map((t) => <i key={t} style={{ background: `var(--dmg-${t}, var(--muted))` }} />)}</span>
     </span>
   )

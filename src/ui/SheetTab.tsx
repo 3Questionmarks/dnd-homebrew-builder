@@ -45,7 +45,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
   const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
-    <button className={cls} onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
+    <button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
   const rest = (kind: 'short' | 'long') => update((c) => {
     const used = { ...c.resourcesUsed }
@@ -66,7 +66,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   /** tool rolls: Advantage when proficient in the tool and a skill that goes with it (cancels with Disadvantage) */
   const toolAdv = (t: { advantage: boolean; advSkills: string[] }) => t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : []
   const toolRoll = (t: { id: string; ability?: string; bonus: number; name: string; advantage: boolean; advSkills: string[]; setOverride: boolean }) =>
-    <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} onClick={(e) => {
+    <button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} data-d20 onClick={(e) => {
       e.stopPropagation()
       test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
@@ -325,7 +325,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
             <div><span className="s2-label">Failures</span>{pips('fail')}</div>
           </div>
         )}
-        {!dead && !stable && <button className="ds-roll" onClick={rollSave}>Roll save</button>}
+        {!dead && !stable && <button className="ds-roll" data-d20 onClick={rollSave}>Roll save</button>}
         {(dead || stable) && <button className="link small" onClick={() => set({ success: 0, fail: 0 })}>Reset</button>}
       </div>
       <span className="s2-label s2-hp-label">Death saves · 0 HP</span>
@@ -525,7 +525,7 @@ function Actions(props: TabProps & { roller: Roller }) {
                 <strong><ItemText text={a.name} /></strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
+                <><button className="s2-bonus" data-d20 onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>
                 <span className="dmg-wrap">
