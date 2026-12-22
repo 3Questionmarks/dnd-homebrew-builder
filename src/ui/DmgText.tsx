@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DAMAGE_TYPES } from '../engine/dice'
+import { DAMAGE_TYPES, splitTyped } from '../engine/dice'
 
 /** Default colours per damage type (Settings → Damage type colours overrides them). */
 export const DAMAGE_COLORS: Record<string, string> = {
@@ -35,4 +35,18 @@ export function colorDamage(text: string, prose = false): ReactNode[] {
 
 export function DmgText({ text }: { text?: string }) {
   return <>{text ? colorDamage(text) : null}</>
+}
+
+/** A damage formula with each part, dice included, in its damage type's colour: "1d8 + 3 slashing + 1d6 fire". */
+export function DmgFormula({ expr, type }: { expr: string; type?: string }) {
+  const parts = splitTyped(expr) ?? [{ expr, type: type && DAMAGE_TYPES.includes(type.toLowerCase()) ? type.toLowerCase() : undefined }]
+  const plainType = !splitTyped(expr) && type && !DAMAGE_TYPES.includes(type.toLowerCase()) ? type : undefined
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i}>{i > 0 && ' + '}<span className={p.type ? `dmg-t dmg-${p.type}` : undefined}>{p.expr}{p.type ? ` ${p.type}` : ''}</span></span>
+      ))}
+      {plainType && <span className="muted"> {plainType}</span>}
+    </>
+  )
 }

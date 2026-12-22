@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { critExpr, critRoll, critRuleOf, roll as rollDice, signed, splitTyped } from '../engine/dice'
+import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { endCondition, itemOf } from '../engine/compute'
@@ -19,7 +19,7 @@ import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
-import { DmgText } from './DmgText'
+import { DmgFormula, DmgText } from './DmgText'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
@@ -529,14 +529,13 @@ function Actions(props: TabProps & { roller: Roller }) {
               )}</td>
               <td>
                 <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, dmg, `${a.name} damage${two ? ' (two-handed)' : ''}`)}>
-                  <DmgText text={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? `${dmg} crit`) : dmg} /></button>
+                  <DmgFormula expr={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? dmg) : dmg} type={a.damageType} />{armed.has(a.name) && !critExpr(dmg, crit.rule) && ' crit'}</button>
                 <button className={`roll crit ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
                 {a.altDamage && a.itemUid && <span className="seg hands" title="Versatile: how you're holding it">
                   <button className={!two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, false)}>1H</button>
                   <button className={two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
-                {a.damageType && !splitTyped(dmg) && <small className="block"><DmgText text={a.damageType} /></small>}
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small></td>
             </tr>
