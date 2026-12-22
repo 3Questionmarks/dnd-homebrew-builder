@@ -73,6 +73,20 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       return
     }
 
+    // durations: effects you switch on start their count (rounds); ones that end lose theirs
+    const on = char.activeEffects ?? [], rounds = char.effectRounds ?? {}
+    const start = on.filter((id) => effDef(id)?.duration && rounds[id] == null)
+    const stale = Object.keys(rounds).filter((id) => !on.includes(id))
+    if (start.length || stale.length) {
+      update((c) => {
+        const r = { ...(c.effectRounds ?? {}) }
+        for (const id of start) r[id] = effDef(id)!.duration!
+        for (const id of stale) delete r[id]
+        return { ...c, effectRounds: r }
+      })
+      return
+    }
+
     // 2. compare with what was on last time
     const now = snapshot(char, comp)
     const prev = load(char.id)

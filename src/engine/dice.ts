@@ -322,3 +322,35 @@ export function describeExpr(expr: string): string {
   }
   return s.replace(/\bd%/g, 'd100').replace(/(^|[^\d])1d(\d)/g, '$1d$2')
 }
+
+/** The single dice in a roll's detail (not kept/dropped groups like 2d20kh1), in order: for rerolling one die. */
+export function diceOf(r: RollResult): { sides: number; value: number; type?: string }[] {
+  const out: { sides: number; value: number; type?: string }[] = []
+  const re = /(\d*)d(\d+)\[([^\]]*)\]/g
+  const groups = [...r.detail.matchAll(re)]
+  groups.forEach((m, gi) => {
+    if (m[3].includes('→')) return
+    const end = m.index! + m[0].length, next = groups[gi + 1]?.index ?? r.detail.length
+    const type = DAMAGE_TYPES.find((t) => new RegExp(`\\b${t}\\b`).test(r.detail.slice(end, next)))
+    for (const v of m[3].split(',')) { const n = parseInt(v, 10); if (!isNaN(n)) out.push({ sides: +m[2], value: n, type }) }
+  })
+  return out
+}
+
+/** Reroll die number `n` (see diceOf) and keep the new result. */
+export function rerollDie(r: RollResult, n: number): RollResult | null {
+  const dice = diceOf(r), d = dice[n]
+  if (!d) return null
+  const nv = rollStrict(`1d${d.sides}`).total
+  // rewrite that die's value in the detail
+  let k = -1, done = false
+  const detail = r.detail.replace(/(\d*d\d+)\[([^\]]*)\]/g, (all, g, vals: string) => {
+    if (done || vals.includes('→')) return all
+    const parts = vals.split(',').map((x) => x.trim())
+    for (let i = 0; i < parts.length; i++) if (++k === n) { parts[i] = String(nv); done = true }
+    return `${g}[${parts.join(', ')}]`
+  })
+  const diff = nv - d.value
+  const split = r.split?.map((s) => (s.type === (d.type ?? r.split![0].type) ? { ...s, total: s.total + diff } : s))
+  return { ...r, id: Date.now() + n, time: Date.now(), total: r.total + diff, detail: `${detail} · rerolled a d${d.sides}: ${d.value} → ${nv}`, split, natural: undefined, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
+}

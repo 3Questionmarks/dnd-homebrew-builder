@@ -73,7 +73,11 @@ export interface Computed {
   /** this turn's action economy: the normal three plus extras from effects */
   /** extras you can add to an attack (see Effect.rider) */
   riders: (NonNullable<Effect['rider']> & { source: string })[]
-  economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string }[]
+  economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
+  /** what stops you taking actions / Bonus Actions / Reactions (Incapacitated) */
+  economyBlocked: Partial<Record<'action' | 'bonus' | 'reaction', string[]>>
+  /** attacks per Attack action (Extra Attack) */
+  attacksPerAction: number
   actions: { feature: ResolvedFeature; type: NonNullable<Feature['action']>; resource?: Computed['resources'][number] }[]
   notes: { text: string; source: string }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
@@ -724,8 +728,14 @@ export function compute(char: Character, reg: Registry): Computed {
         const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f) === undefined ? 1 : rule(f) })())
         return Array.from({ length: n }, (_, i) => ({ id: i ? `${k}${i + 1}` : k, kind: k }))
       }),
-      ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note })),
+      ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note, attacks: effect.extraAction!.attacks })),
     ],
+    economyBlocked: (() => {
+      const out: Partial<Record<'action' | 'bonus' | 'reaction', string[]>> = {}
+      for (const { effect, source } of effects) if (effect.noActions && active(effect, source)) for (const k of effect.noActions) out[k] = [...(out[k] ?? []), source.replace(/^(Condition|Effect): /, '')]
+      return out
+    })(),
+    attacksPerAction: formula('attacksPerAction') === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
     actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),

@@ -699,6 +699,24 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
               onClick={() => { if (!by) toggleEffect(d.id) }}>{d.name}{auto && ' · auto'}{off && '*'}{by && <span className="blocked-by"> · blocked by {by}</span>}</button></li>
           })}
         </ul>
+        {(char.activeEffects ?? []).some((id) => char.effectRounds?.[id] != null || defs.find((d) => d.id === id)?.duration) && (
+          <div className="eff-durations">
+            <h4>Time left</h4>
+            {(char.activeEffects ?? []).map((id) => {
+              const d = defs.find((x) => x.id === id), n = char.effectRounds?.[id]
+              if (!d || (n == null && !d.duration)) return null
+              const set = (v: number | null) => update((c) => { const r = { ...(c.effectRounds ?? {}) }; r[id] = v == null ? -1 : Math.max(1, v); return { ...c, effectRounds: r } })
+              return (
+                <label key={id} className="eff-dur">
+                  <span>{d.name}</span>
+                  <input type="number" min={1} value={n != null && n > 0 ? n : ''} placeholder="no limit" onChange={(e) => set(e.target.value === '' ? null : +e.target.value)} />
+                  <span className="muted small">rounds{n != null && n >= 10 ? ` (${Math.floor(n / 10)} min${n % 10 ? ` ${(n % 10) * 6} s` : ''})` : ''}{d.duration ? ` · normally ${d.duration}` : ''}</span>
+                </label>
+              )
+            })}
+            <p className="muted small">Each New turn on the Actions tab takes one round off; at 0 the effect ends. Clear a box for no time limit.</p>
+          </div>
+        )}
         <p className="muted small">Effects aren't rules conditions, but some change your numbers (Hasted: +2 AC and double Speed) or switch on features (Raging). Add your own in <code>rules.yaml</code> under <code>effects</code>.</p>
       </div>
     </section>

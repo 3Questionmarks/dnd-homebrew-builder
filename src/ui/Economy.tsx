@@ -5,17 +5,46 @@ import type { Character, Registry } from '../engine/types'
 type Kind = 'action' | 'bonus' | 'reaction'
 const KIND_NAME: Record<Kind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
 
+/** Why you can't take this kind right now (Incapacitated…), or '' */
+export const blockedKind = (comp: Computed, kind: string) => (comp.economyBlocked[kind as Kind] ?? []).join(', ')
+
 /** Spend one slot of this kind: the normal one first, then an extra (Haste, Action Surge). */
 export function spendSlot(c: Character, comp: Computed, kind: Kind): Character {
+  if (blockedKind(comp, kind)) return c
   const used = c.turnUsed ?? {}
   const slot = comp.economy.find((s) => s.kind === kind && !used[s.id])
   return slot ? { ...c, turnUsed: { ...used, [slot.id]: 1 } } : c
 }
 
-/** Start a new turn: everything is available again, and effects that last a turn end. */
+/**
+ * Make one attack: the first attack of an Attack action spends an action (and gives you the rest of
+ * your Extra Attack attacks); later ones use those up. ok = false when there's no action left.
+ */
+export function takeAttack(c: Character, comp: Computed): { char: Character; ok: boolean; note: string } {
+  const used = c.turnUsed ?? {}
+  const left = used.attacksLeft ?? 0
+  if (left > 0) {
+    const total = used.attacksTotal ?? comp.attacksPerAction
+    return { char: { ...c, turnUsed: { ...used, attacksLeft: left - 1 } }, ok: true, note: `attack ${total - left + 1} of ${total}` }
+  }
+  const why = blockedKind(comp, 'action')
+  if (why) return { char: c, ok: false, note: `can't take actions: ${why}` }
+  const slot = comp.economy.find((s) => s.kind === 'action' && !used[s.id])
+  if (!slot) return { char: c, ok: false, note: 'no actions left this turn' }
+  const total = slot.attacks ?? comp.attacksPerAction
+  return { char: { ...c, turnUsed: { ...used, [slot.id]: 1, attacksLeft: total - 1, attacksTotal: total } }, ok: true, note: total > 1 ? `attack 1 of ${total}` : '' }
+}
+
+/** Start a new turn: everything is available again, effects that last a turn end, and durations count down. */
 export function newTurn(c: Character, reg: Registry): Character {
   const turnly = new Set((reg.rules.effects ?? []).filter((d) => d.untilTurn).map((d) => d.id))
-  return { ...c, turnUsed: {}, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e)) }
+  const rounds = { ...(c.effectRounds ?? {}) }, ended = new Set<string>()
+  for (const [id, n] of Object.entries(rounds)) {
+    if (!(c.activeEffects ?? []).includes(id)) { delete rounds[id]; continue }
+    if (n < 0) continue // no time limit
+    if (n - 1 <= 0) { ended.add(id); delete rounds[id] } else rounds[id] = n - 1
+  }
+  return { ...c, turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
 }
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */
@@ -26,6 +55,10 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const resets = [
     ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
     ...turnly.map((n) => `${n} ends`),
+    ...Object.entries(char.effectRounds ?? {}).filter(([id, n]) => n > 0 && comp.activeEffects.includes(id)).map(([id, n]) => {
+      const nm = (reg.rules.effects ?? []).find((d) => d.id === id)?.name ?? id
+      return n <= 1 ? `${nm} ends (duration over)` : `${nm}: ${n - 1} rounds left`
+    }),
   ]
   const [shown, setShown] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
@@ -37,7 +70,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   return (
     <div className="econ">
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
-        <div key={k} className="econ-group">
+        <div key={k} className={`econ-group ${blockedKind(comp, k) ? 'blocked' : ''}`} title={blockedKind(comp, k) ? `No ${KIND_NAME[k]}s: ${blockedKind(comp, k)}` : undefined}>
           {(() => {
             const slots = comp.economy.filter((s) => s.kind === k)
             // up to 4: a 2x2 grid like BG3; 5 or more: one pip with how many are left
@@ -45,7 +78,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
               const free = slots.filter((s) => !used[s.id]), next = free[0], last = slots.filter((s) => used[s.id]).pop()
               const specials = slots.filter((s) => s.source)
               return (
-                <button className={`econ-pip econ-${k} ${free.length ? '' : 'spent'} ${specials.length ? 'special' : ''}`} aria-label={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left`}
+                <button disabled={!!blockedKind(comp, k)} className={`econ-pip econ-${k} ${free.length ? '' : 'spent'} ${specials.length ? 'special' : ''}`} aria-label={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left`}
                   title={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left${specials.length ? `\nExtras: ${specials.map((s) => `${s.source!.replace(/^(Effect|Condition): /, '')}${s.note ? ` (${s.note})` : ''}`).join('; ')}` : ''}\n\nClick to use one; right-click to get one back.`}
                   onClick={() => next && toggle(next.id)} onContextMenu={(e) => { e.preventDefault(); if (last) toggle(last.id) }}>
                   <span className="econ-shape" /><span className="econ-count">{free.length}</span>
@@ -60,7 +93,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
                     ? `Extra ${KIND_NAME[k]} from ${s.source.replace(/^(Effect|Condition): /, "")}${s.note ? `\n${s.note}` : ''}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
                     : `${KIND_NAME[k]}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
                   return (
-                    <button key={s.id} className={`econ-pip econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} title={tip} aria-pressed={spent} onClick={() => toggle(s.id)}>
+                    <button key={s.id} disabled={!!blockedKind(comp, k)} className={`econ-pip econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} title={tip} aria-pressed={spent} onClick={() => toggle(s.id)}>
                       <span className="econ-shape" />{s.source && <span className="econ-mark">★</span>}
                     </button>
                   )

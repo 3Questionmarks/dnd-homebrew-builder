@@ -124,12 +124,16 @@ features:
   - level: 5
     name: Extra Attack
     description: "You can attack twice instead of once whenever you take the [a]Attack[/a] action on your turn."
+    effects:
+      - override: { attacksPerAction: 2 }
     page: 158
 
   - level: 5
     name: Tactical Shift
     description: "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
     action: other
+    applies: tacticalShift
+    trigger: { on: use, of: Second Wind }
     page: 158
 
   - level: 6

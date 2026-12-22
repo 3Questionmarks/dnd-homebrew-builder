@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed, ComputedAttack } from '../engine/compute'
-import { critExpr, critRoll, critRuleOf, roll, signed, type RollResult } from '../engine/dice'
+import { critExpr, critRoll, critRuleOf, diceOf, rerollDie, roll, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
 import { d20Test, K, useHolding } from './rolls'
+import { takeAttack } from './Economy'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
 import { ItemText } from './ItemText'
@@ -31,11 +32,16 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
   const [mode, setMode] = useState<'auto' | RollMode>('auto')
   const [forceCrit, setForceCrit] = useState(false)
+  const forcedRef = useRef(false)
+  // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
+  const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
+  const [note, setNote] = useState('')
   const held = useHolding()
   const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
-  const critRange = comp.stat('critRange') || 20
+  const baseCrit = comp.stat('critRange') || 20
+  const critOf = (w?: ComputedAttack) => (w && char.attackOverrides?.[w.name]?.critRange) || baseCrit
 
   const used = char.turnUsed ?? {}
   const left = (r: Rider) => {
@@ -72,15 +78,23 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
-  const go = () => {
+  const go = (force = false) => {
+    // the attack uses your action (Extra Attack: several attacks per action)
+    const take = takeAttack(char, comp)
+    if (!take.ok && !force) { setNote(take.note); return }
+    update(() => (take.ok ? take.char : char))
+    setNote(take.ok ? take.note : `rolled without an action (${take.note})`)
     onAct('attack', `your ${a.name} attack roll`)
-    const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, a.toHit!, K.attack(a.ranged, a.ability))
+    const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0)
+    const critRange = critOf(a)
+    const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability))
     const hit = roll(t.expr, `${a.name} attack${t.suffix}`)
     roller.push(hit)
+    forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
     const extras = before.filter((r) => chosen.has(r.name) && !why(r, a))
-    const base = two && a.altDamage ? a.altDamage : a.damage
-    const expr = [base, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => `${r.add} ${mainType(a)}`)].join(' + ')
+    const base = dmgSet.trim() || (two && a.altDamage ? a.altDamage : a.damage)
+    const expr = [base, ...(dmgAdd.trim() ? [dmgAdd.trim()] : []), ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => `${r.add} ${mainType(a)}`)].join(' + ')
     const label = `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}`
     const dmg = hit.natural === 1 && !forceCrit ? null : damageRoll(expr, label, isCrit)
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
@@ -138,8 +152,28 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
         <label className="atk-opt atk-crit">
           <span className="atk-opt-name">Critical hit</span>
           <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
-          <small className="muted">{forceCrit ? 'This attack counts as a crit whatever the d20 shows' : `Automatic on a natural ${critRange === 20 ? '20' : `${critRange}–20`}; switch on to force one`}</small>
+          <small className="muted">{forceCrit ? 'This attack counts as a crit whatever the d20 shows' : 'Switch on to force one'}</small>
         </label>
+        <div className="atk-opt">
+          <span className="atk-opt-name">Crits on</span>
+          <span className="atk-crange">
+            <input type="number" min={2} max={20} value={char.attackOverrides?.[a.name]?.critRange ?? ''} placeholder={String(baseCrit)}
+              className={char.attackOverrides?.[a.name]?.critRange ? 'ovr-num' : ''}
+              onChange={(e) => update((c) => { const all = { ...(c.attackOverrides ?? {}) }; const o = { ...(all[a.name] ?? {}) }; if (e.target.value === '') delete o.critRange; else o.critRange = Math.max(2, Math.min(20, +e.target.value)); all[a.name] = o; return { ...c, attackOverrides: all } })} />
+            <span>{critOf(a) >= 20 ? '20 only' : `– 20`}</span>
+            <small className="muted">{char.attackOverrides?.[a.name]?.critRange ? `set for ${a.name}; clear it to use ${baseCrit}` : baseCrit < 20 ? 'from your features; type to change for this weapon' : 'type a lower number to widen it for this weapon'}</small>
+          </span>
+        </div>
+        <details className="atk-mods" open={!!(hitAdd || hitSet || dmgAdd || dmgSet)}>
+          <summary>Change this roll</summary>
+          <div className="atk-mod-grid">
+            <label>To hit +<input value={hitAdd} onChange={(e) => setHitAdd(e.target.value.replace(/[^-\d]/g, ''))} placeholder="0" /></label>
+            <label>or set to<input value={hitSet} onChange={(e) => setHitSet(e.target.value.replace(/[^-\d]/g, ''))} placeholder={signed(a.toHit!)} className={hitSet ? 'ovr-num' : ''} /></label>
+            <label>Damage +<input value={dmgAdd} onChange={(e) => setDmgAdd(e.target.value)} placeholder="e.g. 1d6 fire" /></label>
+            <label>or replace with<input value={dmgSet} onChange={(e) => setDmgSet(e.target.value)} placeholder={two && a.altDamage ? a.altDamage : a.damage} className={dmgSet ? 'ovr-num' : ''} /></label>
+          </div>
+          <small className="muted">For this attack only (cleared when you close the menu). To change the weapon for good, use its panel in the Attacks table.</small>
+        </details>
 
         {before.length > 0 && (
           <section>
@@ -159,7 +193,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
           </section>
         )}
 
-        <button className="primary atk-go" onClick={go}>Roll attack and damage</button>
+        <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
+        {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
+          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without an action: ${note.slice(23, -1)}.` : `This was ${note}.`}</small>}
 
         {res && (
           <section className="atk-result">
@@ -195,7 +231,28 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
                 })}
               </div>
             )}
-            <button onClick={go}>Attack again</button>
+            <div className="atk-reroll">
+              <strong>Reroll</strong> <small className="muted">(doesn't use an attack)</small>
+              <div className="atk-reroll-btns">
+                <button onClick={() => {
+                  const h = roll(res.hit.expr, `${res.hit.label.replace(/ \(reroll\)$/, '')} (reroll)`); roller.push(h)
+                  setRes({ ...res, hit: h, crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })
+                }}>↻ Attack roll</button>
+                {!miss && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out }) }}>↻ All damage</button>}
+              </div>
+              {!miss && diceOf(res.dmg).length > 0 && (
+                <div className="atk-dice">
+                  <small className="muted">Or one damage die:</small>
+                  {diceOf(res.dmg).map((d, i) => (
+                    <button key={i} className={`atk-die ${d.type ? `dmg-${d.type}` : ''} ${d.value === d.sides ? 'die-max' : d.value === 1 ? 'die-min' : ''}`} title={`Reroll this d${d.sides}${d.type ? ` (${d.type})` : ''}`}
+                      onClick={() => { const out = rerollDie(res.dmg, i); if (out) { roller.push(out); setRes({ ...res, dmg: out }) } }}>
+                      <small>d{d.sides}</small>{d.value}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button onClick={() => go()}>Attack again</button>
           </section>
         )}
       </aside>

@@ -11,7 +11,7 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
-import { Economy, spendSlot } from './Economy'
+import { blockedKind, Economy, spendSlot, takeAttack } from './Economy'
 import { AttackMenu } from './AttackMenu'
 import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -486,6 +486,9 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   )
 }
 
+/** rounds left as a short label: 9 → '9 rd', 100 → '10 min' */
+export const roundsText = (n: number) => (n >= 10 && n % 10 === 0 ? `${n / 10} min` : `${n} rd`)
+
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
   const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id))
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
@@ -511,7 +514,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
           const manual = (char.activeEffects ?? []).includes(d.id)
           const tip = effectTip(reg, d, manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
           return manual
-            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}<span className="x">×</span></button>
+            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id])}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
         })}
       </div>
@@ -573,7 +576,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" data-d20 onClick={() => { props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
+                <><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -670,7 +673,7 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
                 </span>
               )
               if (!g?.applies) return <button key={n} className="act-chip" title={tip} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
-              const on = isOn(g.applies), why = !on && blocked.get(g.applies)
+              const on = isOn(g.applies), why = !on && (blocked.get(g.applies) || (blockedKind(comp, title === 'Reactions' ? 'reaction' : 'action') && `no ${title === 'Reactions' ? 'Reactions' : 'actions'} (${blockedKind(comp, title === 'Reactions' ? 'reaction' : 'action')})`))
               return (
                 <span key={n} className={`act-chip split ${on ? 'on' : ''} ${why ? 'blocked' : ''}`}>
                   <button title={`${tip}\n\n${why ? `Can't: ${why}` : on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} disabled={!!why} onClick={() => {
@@ -689,15 +692,15 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
           <header>
             <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
             {f.feature.applies && (() => {
-              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0, why = !on && blocked.get(id)
+              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0, why = !on && (blocked.get(id) || (blockedKind(comp, f.feature.action ?? '') && `no ${f.feature.action === 'bonus' ? 'Bonus Actions' : f.feature.action === 'reaction' ? 'Reactions' : 'actions'} (${blockedKind(comp, f.feature.action ?? '')})`))
               return <>{why && <small className="act-blocked">Can't: {why}</small>}<button className={`act-use ${on ? 'on' : ''}`} aria-pressed={on} disabled={none || !!why}
                 title={on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
                 onClick={() => use(id, r, f.feature.tempHp, f.feature.name, f.feature.action)}>{on ? `✓ ${effName(id)}` : 'Use'}</button></>
             })()}
             {!f.feature.applies && f.feature.use && (() => {
               const u = f.feature.use, res = u.resource ? comp.resources.find((x) => x.name === u.resource) : r
-              const none = !!res && left(res) <= 0
-              return <button className="act-use" disabled={none} title={none ? `No ${res!.name} uses left` : `Roll ${u.roll ?? ''}${u.heal ? ' and regain that many Hit Points' : ''}${res ? `, spending one use of ${res.name}` : ''}`}
+              const none = !!res && left(res) <= 0, bk = blockedKind(comp, f.feature.action ?? '')
+              return <button className="act-use" disabled={none || !!bk} title={bk ? `Can't: ${bk}` : none ? `No ${res!.name} uses left` : `Roll ${u.roll ?? ''}${u.heal ? ' and regain that many Hit Points' : ''}${res ? `, spending one use of ${res.name}` : ''}`}
                 onClick={() => {
                   const out = u.roll ? rollDice(comp.interp(u.roll), u.label ?? f.feature.name) : null
                   if (out) roller.push(out)
@@ -705,6 +708,9 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
                     let n = f.feature.action === 'action' || f.feature.action === 'bonus' || f.feature.action === 'reaction' ? spendSlot(c, comp, f.feature.action) : c
                     if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
                     if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
+                    // features that come on when you use this one (Tactical Shift with Second Wind)
+                    const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === f.feature.name && x.feature.applies).map((x) => x.feature.applies!)
+                    if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }
                     return n
                   })
                 }}>Use</button>

@@ -38,7 +38,9 @@ export interface Effect {
   /** Effects that don't end on their `endsOn` events while this is active, e.g. keeps: [hidden] lets you attack and stay hidden. */
   keeps?: string[]
   /** An extra action, Bonus Action or Reaction this turn (Haste, Action Surge); note says what it can be used for. */
-  extraAction?: { kind: 'action' | 'bonus' | 'reaction'; note?: string }
+  extraAction?: { kind: 'action' | 'bonus' | 'reaction'; note?: string; attacks?: number }
+  /** you can't take these while it's on (Incapacitated: all three) */
+  noActions?: ('action' | 'bonus' | 'reaction')[]
   /**
    * Something you can add to an attack in the attack menu (maneuvers, Sneak Attack, later Smites).
    * when: before = decide before rolling; hit = after you hit (adds to damage); miss = after you miss (adds to the attack roll)
@@ -131,7 +133,7 @@ export interface Feature {
   /** a Use button that rolls this (and heals by it with heal: true), spending a use of `resource` (another feature's, e.g. Tactical Mind → Second Wind) or the feature's own */
   use?: { roll?: string; heal?: boolean; resource?: string; label?: string }
   /** When this happens the sheet offers to use it: 'drop-to-0' = reduced to 0 HP but not killed outright; setHp = HP you end on instead */
-  trigger?: { on: 'drop-to-0'; setHp?: number }
+  trigger?: { on: 'drop-to-0' | 'use'; setHp?: number; of?: string }
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */
@@ -363,6 +365,8 @@ export interface EffectDef {
   blockedWhen?: { when: Formula; why: string }[]
   /** ends when you start a new turn on the sheet (Dash, Disengage, Dodge, Action Surge…) */
   untilTurn?: boolean
+  /** how long it lasts, in rounds (10 = 1 minute); counts down on New turn and can be changed on the sheet */
+  duration?: number
   /** conditions you have while this is on (Hidden gives Invisible) */
   conditions?: string[]
   /** things you do that end it: 'attack' = making an attack roll (Hidden). An Effect with `keeps` can stop this. */
@@ -518,6 +522,8 @@ export interface Character {
   promptsOff?: string[]
   /** set by hand on the sheet: how many of each you get per turn */
   economyBase?: { action?: number; bonus?: number; reaction?: number }
+  /** rounds left on effects with a duration */
+  effectRounds?: Record<string, number>
   currency: Record<string, number>
   notes: string
   /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */
@@ -574,7 +580,7 @@ export interface Character {
   ownDisplay?: boolean
   ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
-  attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string }>
+  attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number }>
   /** sheet overrides for limited-use maximums, by resource name */
   resourceMax?: Record<string, number>
   /** versatile weapons (inventory uids) held in two hands */
