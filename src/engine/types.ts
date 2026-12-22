@@ -272,6 +272,8 @@ export interface ItemDef {
   rarity?: string
   /** Containers: how much weight (lb) they hold. */
   capacity?: number
+  /** Special containers: only these items fit (ids, base items or 'prefix*'), and at most `count` of them. Quiver: arrows, 20. */
+  holds?: { kinds: string[]; count?: number; label: string }
   /** Containers whose contents don't count toward what you carry (Bag of Holding…). */
   weightless?: boolean
   /** Name colour set on the sheet (overrides the rarity colour). */

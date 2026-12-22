@@ -1,3 +1,4 @@
+import { fitsIn } from './items'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
@@ -671,6 +672,16 @@ export function compute(char: Character, reg: Registry): Computed {
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
     })
+  }
+  // special containers: only certain items fit, and only so many (a Quiver holds 20 Arrows)
+  for (const box of char.inventory) {
+    const bit = itemOf(reg, box)
+    if (!bit?.holds) continue
+    const inside = char.inventory.filter((x) => x.in === box.uid)
+    const wrong = inside.filter((x) => !fitsIn(bit, itemOf(reg, x)))
+    if (wrong.length) warnings.push(`${bit.name} only holds ${bit.holds.label}: ${wrong.map((x) => itemOf(reg, x)?.name).join(', ')} doesn't fit`)
+    const n = inside.filter((x) => fitsIn(bit, itemOf(reg, x))).reduce((k, x) => k + x.qty, 0)
+    if (bit.holds.count !== undefined && n > bit.holds.count) warnings.push(`${bit.name} holds ${bit.holds.count} ${bit.holds.label}, but has ${n} in it`)
   }
   const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
   if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)

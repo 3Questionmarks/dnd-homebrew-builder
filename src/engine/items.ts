@@ -105,3 +105,11 @@ export function chargesOf(it: ItemDef): { max?: number; dice?: string; regain?: 
   const regain = g ? `Regains ${g[1]} charge${/^(1|one|its|an?)$/i.test(g[1]) ? "" : "s"} ${g[2]}`.replace(/\s+/g, ' ').trim() : undefined
   return n !== undefined ? { max: n, regain } : { dice: String(raw), regain }
 }
+
+/** Whether an item may go in a container: anything, unless the container only holds certain things (a Quiver: arrows). */
+export function fitsIn(container: ItemDef | undefined, item: ItemDef | undefined): boolean {
+  const h = container?.holds
+  if (!h || !item) return true
+  const ids = [item.id, item.baseId, item.familyId, item.variantId].filter(Boolean) as string[]
+  return h.kinds.some((k) => (k.endsWith('*') ? ids.some((i) => i.startsWith(k.slice(0, -1))) : ids.includes(k)))
+}

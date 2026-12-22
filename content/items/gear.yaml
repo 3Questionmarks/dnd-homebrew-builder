@@ -232,6 +232,7 @@
   page: 372
   tags:
     - container
+  holds: { kinds: [bolts], count: 20, label: Bolts }
   description: A Crossbow Bolt Case holds up to 20 Bolts.
 - name: Map or Scroll Case
   id: map_or_scroll_case
@@ -241,6 +242,7 @@
   page: 372
   tags:
     - container
+  holds: { kinds: [paper, parchment, "spell_scroll*"], label: "paper, parchment and scrolls" }
   description: A Map or Scroll Case holds up to 10 sheets of paper or 5 sheets of parchment.
 - name: Chain
   id: chain
@@ -656,6 +658,7 @@
   page: 378
   tags:
     - container
+  holds: { kinds: [arrows], count: 20, label: Arrows }
   description: A Quiver holds up to 20 Arrows.
 - name: Portable Ram
   id: portable_ram

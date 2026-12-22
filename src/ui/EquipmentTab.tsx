@@ -301,7 +301,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     {pv.cost && <span className="price">{pv.cost}</span>}
                     {<button className="good" title={pv.cost ? `Put in the cart (${pv.cost})` : 'Put in the cart (you set the price)'} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
                     {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose…</button>
-                      : <button onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add</button>}
+                      : <button onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}
                   </span>
                 )
         } />
@@ -803,7 +803,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
         <section className="card cart">
           <h2>Cart <small className="muted">{((n) => `${n} item${n === 1 ? "" : "s"}`)(cart.reduce((n, l) => n + l.qty, 0))}</small></h2>
           <table className="inv cart-table">
-            <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
+            <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP, per bundle for ammunition)</th><th className="num">Line</th><th /></tr></thead>
             <tbody>
               {cart.map((l) => {
                 const it = lineItem(l)
@@ -814,7 +814,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
                     <td>{it ? <><ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> <ItemMeta it={it} /></> : <strong>{l.itemId}</strong>}</td>
                     <td className="qty">
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
-                      <span>{l.qty}</span>
+                      <span title={it?.bundle ? `${l.qty} bundle${l.qty === 1 ? '' : 's'} of ${it.bundle}` : undefined}>{it?.bundle ? `${l.qty * it.bundle}` : l.qty}</span>
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
                     </td>
                     <td>

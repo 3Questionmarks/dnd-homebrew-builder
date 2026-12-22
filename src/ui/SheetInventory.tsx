@@ -1,3 +1,4 @@
+import { fitsIn } from '../engine/items'
 import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -130,6 +131,12 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
               {cit?.capacity !== undefined
                 ? <span className={`small ${used > cit.capacity ? 'bad' : 'muted'}`}> · {w(used)} / {w(cit.capacity)}{used > cit.capacity ? ' · over capacity' : ''}</span>
                 : <span className="muted small"> · {w(used)}</span>}
+              {cit?.holds && (() => {
+                const n = list.filter(({ it }) => fitsIn(cit, it)).reduce((k, { e }) => k + e.qty, 0)
+                const wrong = list.filter(({ it }) => !fitsIn(cit, it))
+                const over = cit.holds.count !== undefined && n > cit.holds.count
+                return <span className={`small ${over || wrong.length ? 'bad' : 'muted'}`}> · {cit.holds.count !== undefined ? `${n} / ${cit.holds.count} ` : 'holds '}{cit.holds.label}{over ? ` · ${n - cit.holds.count!} too many` : ''}{wrong.length ? ` · ${wrong.map((x) => x.it?.name).join(', ')} doesn't fit` : ''}</span>
+              })()}
               {cit?.weightless && <span className="muted small"> · doesn't count toward your load</span>}
               {cont && !cont.equipped && <span className="muted small"> · not equipped</span>}</td></tr>}
             {list.map(({ e, it }) => (
@@ -222,14 +229,14 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
             <span className="buy-actions">
               {pv.cost && <span className="price">{pv.cost}</span>}
               {blocked ? <button onClick={choose}>Choose…</button>
-                : <button className="good" onClick={() => shop.addToCart(pv)}>Add to cart{c ? ` (${c.qty})` : ''}</button>}
+                : <button className="good" onClick={() => shop.addToCart(pv)} title={pv.bundle ? `A bundle of ${pv.bundle} for ${pv.cost}` : undefined}>Add {pv.bundle ? `${pv.bundle} ` : ''}to cart{c ? ` (${c.qty * (pv.bundle || 1)})` : ''}</button>}
             </span>
           )
         }
         return (
           <span className="buy-actions">
             {blocked ? <button onClick={choose}>Choose…</button>
-              : <button className="good" onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{n ? ` (${n})` : ''}</button>}
+              : <button className="good" onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}{n ? ` (${n * (pv.bundle || 1)})` : ''}</button>}
           </span>
         )
       }} />
@@ -374,13 +381,14 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
 /** Which container an item is in. Putting it in one unequips it; a container can't go inside itself or its own contents. */
 function StoredIn({ char, reg, e, patch }: Pick<TabProps, 'char' | 'reg'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
   const inside = (c: Inv): boolean => { const seen = new Set<string>(); for (let x: Inv | undefined = c; x && !seen.has(x.uid); x = char.inventory.find((y) => y.uid === x!.in)) { if (x.uid === e.uid) return true; seen.add(x.uid) } return false }
-  const options = char.inventory.filter((c) => c.uid !== e.uid && isContainer(itemOf(reg, c)) && !inside(c))
+  const me = itemOf(reg, e)
+  const options = char.inventory.filter((c) => c.uid !== e.uid && isContainer(itemOf(reg, c)) && !inside(c) && (fitsIn(itemOf(reg, c), me) || c.uid === e.in))
   if (!options.length) return null
   return (
     <label className="stored-in">Stored in
       <select value={e.in ?? ''} onChange={(ev) => patch(e.uid, (x) => { x.in = ev.target.value || undefined; if (x.in) x.equipped = false })}>
         <option value="">On you (not in a container)</option>
-        {options.map((c) => { const it = itemOf(reg, c); return <option key={c.uid} value={c.uid}>{it?.name}{it?.capacity !== undefined ? ` (holds ${it.capacity} lb)` : ''}{c.equipped ? '' : ' · not equipped'}</option> })}
+        {options.map((c) => { const it = itemOf(reg, c); return <option key={c.uid} value={c.uid}>{it?.name}{it?.capacity !== undefined ? ` (holds ${it.capacity} lb)` : it?.holds ? ` (holds ${it.holds.count !== undefined ? `${it.holds.count} ` : ''}${it.holds.label})` : ''}{c.equipped ? '' : ' · not equipped'}</option> })}
       </select>
     </label>
   )
