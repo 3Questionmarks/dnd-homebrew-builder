@@ -1452,3 +1452,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .atk-w .in-bonus { color: #6cb6ff; font-weight: 600; }
 .effect-text { color: var(--effect-color, #c69cff); font-weight: 600; }
 .tip-list { margin: .3rem 0 0; padding-left: 1rem; } .tip-list li { margin: .1rem 0; }
+
+/* the "changed" tag sits at the right of a field label, not on a line of its own */
+.sinv-edit label { position: relative; }
+.sinv-edit label > .ovr-tag { position: absolute; right: 0; top: 0; }

@@ -314,6 +314,10 @@ export interface ItemDef {
   range?: string
   /** Magic bonus to hit and damage. */
   bonus?: number
+  /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
+  attackAbility?: string
+  /** Set on the sheet: proficient or not with this weapon, whatever your proficiencies say. */
+  proficient?: boolean
   // armor
   /** light | medium | heavy */
   armorType?: string
@@ -580,7 +584,7 @@ export interface Character {
   ownDisplay?: boolean
   ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
-  attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number }>
+  attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>
   /** sheet overrides for limited-use maximums, by resource name */
   resourceMax?: Record<string, number>
   /** versatile weapons (inventory uids) held in two hands */

@@ -304,7 +304,8 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
 
-      <h4 className="mt">Customize <span className="muted small">· changes this item for this character only (marked * in the list)</span></h4>
+      <details className="feat-custom" open={!!e.edits}>
+      <summary>Customize {e.edits ? <span className="muted small">· {Object.keys(e.edits).length} changed</span> : null}</summary>
       <div className="sinv-edit">
         <label>Name {mark('name')}<input value={it?.name ?? ''} onChange={(ev) => setEdit('name', ev.target.value)} /></label>
         <label>Colour {mark('color')}
@@ -341,9 +342,29 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
             ))}
             <button className="small" onClick={() => setEdit('extraDamage', [...extra, { dice: '1d6', type: 'fire' }])}>+ Add damage</button>
           </div>
+          <label>Two-handed damage {mark('versatile')}<input placeholder="versatile only, e.g. 1d10" value={it?.versatile ?? ''} onChange={(ev) => setEdit('versatile', ev.target.value || undefined)} /></label>
+          <label>Magic bonus {mark('bonus')}<input type="number" placeholder="0" value={it?.bonus ?? ''} onChange={(ev) => setEdit('bonus', ev.target.value === '' ? undefined : Math.floor(+ev.target.value))} /></label>
+          <label>Melee or ranged {mark('ranged')}
+            <select value={it?.ranged ? 'ranged' : 'melee'} onChange={(ev) => setEdit('ranged', (ev.target.value === 'ranged') === !!base?.ranged ? undefined : ev.target.value === 'ranged')}>
+              <option value="melee">Melee</option><option value="ranged">Ranged</option>
+            </select>
+          </label>
+          <label>Range {mark('range')}<input placeholder="e.g. 80/320 ft" value={it?.range ?? ''} onChange={(ev) => setEdit('range', ev.target.value || undefined)} /></label>
+          <label>Attack stat {mark('attackAbility')}
+            <select value={it?.attackAbility ?? ''} onChange={(ev) => setEdit('attackAbility', ev.target.value || undefined)}>
+              <option value="">Worked out (Finesse, ranged…)</option>
+              {reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+          <label>Proficient {mark('proficient')}
+            <select value={it?.proficient === undefined ? '' : it.proficient ? 'yes' : 'no'} onChange={(ev) => setEdit('proficient', ev.target.value === '' ? undefined : ev.target.value === 'yes')}>
+              <option value="">From your proficiencies</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </label>
         </>}
       </div>
       {e.edits && <button className="mt" onClick={() => patch(u, (x) => { x.edits = undefined })}>Undo all changes</button>}
+      </details>
     </>
   )
 }

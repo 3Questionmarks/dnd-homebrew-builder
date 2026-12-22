@@ -32,7 +32,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           <h3>{name}</h3>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </header>
-        {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
+        {target.kind === 'attack' ? <AttackBody a={target.attack} abilities={reg.rules.abilities.map((x) => x.id)} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
         {text && <div className="sd-rule"><RichDoc text={text} /></div>}
         {feature?.feature.trigger && (() => {
           const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
@@ -50,7 +50,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
     </div>, document.body)
 }
 
-function AttackBody({ a, char, update, comp, abName }: Pick<TabProps, 'char' | 'update' | 'comp'> & { a: ComputedAttack; abName: (id?: string) => string | undefined }) {
+function AttackBody({ a, char, update, comp, abName, abilities }: Pick<TabProps, 'char' | 'update' | 'comp'> & { a: ComputedAttack; abName: (id?: string) => string | undefined; abilities: string[] }) {
   const o = char.attackOverrides?.[a.name] ?? {}
   const set = (k: keyof typeof o, v: unknown) => update((c) => {
     const cur = { ...(c.attackOverrides?.[a.name] ?? {}) } as Record<string, unknown>
@@ -67,9 +67,9 @@ function AttackBody({ a, char, update, comp, abName }: Pick<TabProps, 'char' | '
         <dt>Attack type</dt><dd><ItemText text={a.source} /></dd>
         {a.toHit !== null && <><dt>To hit</dt><dd className={'toHit' in o ? 'ovr' : ''}>{signed(a.toHit)}{star('toHit')}</dd></>}
         <dt>Damage</dt><dd className={'damage' in o || 'damageType' in o ? 'ovr' : ''}><DmgFormula expr={a.damage} type={a.damageType} />{star('damage') || star('damageType')}</dd>
-        {a.ability && <><dt>Stat</dt><dd>{abName(a.ability)}</dd></>}
+        {a.ability && <><dt>Stat</dt><dd className={'ability' in o ? 'ovr' : ''}>{abName(a.ability)}{star('ability')}</dd></>}
         <dt>Range</dt><dd className={'range' in o ? 'ovr' : ''}>{a.range ? comp.units.range(a.range) : `${comp.units.distance(5)} reach`}{star('range')}</dd>
-        {a.proficient !== undefined && <><dt>Proficient</dt><dd>{a.proficient ? 'Yes' : 'No'}</dd></>}
+        {a.proficient !== undefined && <><dt>Proficient</dt><dd className={'proficient' in o ? 'ovr' : ''}>{a.proficient ? 'Yes' : 'No'}{star('proficient')}</dd></>}
       </dl>
       <details className="feat-custom" open={!!a.overridden?.length}>
         <summary>Customize {a.overridden?.length ? <span className="muted small">· {a.overridden.length} changed</span> : null}</summary>
@@ -83,6 +83,17 @@ function AttackBody({ a, char, update, comp, abName }: Pick<TabProps, 'char' | '
             </select>
           </label>
           <label>Range {mark('range')}<input placeholder="e.g. 5 ft. reach or 30/120 ft" value={o.range ?? ''} onChange={(e) => set('range', e.target.value)} /></label>
+          {a.toHit !== null && <label>Stat {mark('ability')}
+            <select value={o.ability ?? ''} onChange={(e) => set('ability', e.target.value || undefined)}>
+              <option value="">As the feature says</option>
+              {abilities.map((id) => <option key={id} value={id}>{abName(id)}</option>)}
+            </select>
+          </label>}
+          {a.toHit !== null && <label>Proficient {mark('proficient')}
+            <select value={o.proficient === undefined ? '' : o.proficient ? 'yes' : 'no'} onChange={(e) => set('proficient', e.target.value === '' ? undefined : e.target.value === 'yes')}>
+              <option value="">As the feature says</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </label>}
           <label>Notes {mark('notes')}<input value={o.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></label>
         </div>
         {a.overridden?.length ? <button className="mt" onClick={() => update((c) => { const all = { ...(c.attackOverrides ?? {}) }; delete all[a.name]; return { ...c, attackOverrides: all } })}>Undo all changes</button> : null}

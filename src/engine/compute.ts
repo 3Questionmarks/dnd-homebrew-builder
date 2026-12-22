@@ -636,7 +636,8 @@ export function compute(char: Character, reg: Registry): Computed {
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
     if (props.includes('finesse')) ability = stat('dex') > stat('str') ? 'dex' : 'str'
-    const proficient = p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
+    if (it.attackAbility) ability = it.attackAbility
+    const proficient = it.proficient ?? (p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`))
     const extra = (it.bonus ?? 0) + bonus(`attack.${it.id}`)
     const { toHit, dmgB } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
     const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
@@ -646,15 +647,15 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
   for (const { effect, source, key } of effects) {
     if (!effect.attack || !active(effect, source)) continue
-    const a = effect.attack
+    const o = char.attackOverrides?.[effect.attack.name] ?? {}
+    const a = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
     const { toHit, dmgB } = attackFrom(a, source)
-    const o = char.attackOverrides?.[a.name] ?? {}
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
       name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage), dmgB) : '—'),
