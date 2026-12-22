@@ -796,6 +796,8 @@ export interface Quest {
   pinned?: boolean
   /** the quest this one is part of (it must be done first) */
   parent?: string
+  /** the earlier quests this one came out of (history only) */
+  ledFrom?: string[]
   /** tag names (Main, Side, Personal, or your own) */
   tags?: string[]
   /** the overdue notice has been shown */

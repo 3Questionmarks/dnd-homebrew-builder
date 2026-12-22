@@ -6,6 +6,7 @@ import { endNotices } from '../engine/timed'
 import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
 import { RichEditor } from './RichEditor'
+import { QuestLine } from './QuestLine'
 
 type Up = (f: (c: Character) => Character) => void
 const qid = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
@@ -91,6 +92,10 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
   const [tagFilter, setTagFilter] = useState<string[]>([])
   const [newTag, setNewTag] = useState({ name: '', color: '#3f9d63' })
   const [forceDone, setForceDone] = useState(false)
+  const [line, setLine] = useState<{ focus?: string } | null>(null)
+  /** quests that came (in the end) out of this one: picking one of them as "led from" would make a loop */
+  const laterThan = (id: string) => { const out = new Set([id]); let more = true; while (more) { more = false; for (const x of quests) if (!out.has(x.id) && (x.ledFrom ?? []).some((f) => out.has(f))) { out.add(x.id); more = true } } return out }
+  const nameOf = (id: string) => quests.find((x) => x.id === id)?.name || 'Untitled quest'
   const list = quests.filter((x) => x.status === show && (!tagFilter.length || (x.tags ?? []).some((t) => tagFilter.includes(t))))
   const inList = new Set(list.map((x) => x.id))
   const progress = (x: Quest) => { const ch = childrenOf(quests, x.id); return ch.length ? `${ch.filter((y) => y.status === 'done').length} of ${ch.length} done` : '' }
@@ -111,6 +116,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
       <div className="q-list">
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
+          <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
           <button className="primary" onClick={add}>+ Quest</button>
         </div>
         {list.length === 0 && <p className="muted small">No {STATUS[show].toLowerCase()} quests.</p>}
@@ -148,6 +154,20 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
                   <button disabled={!newTag.name.trim()} onClick={() => { const name = newTag.name.trim(); update((c) => ({ ...c, questTags: [...(c.questTags ?? []).filter((t) => t.name !== name), { name, color: newTag.color }], quests: (c.quests ?? []).map((x) => (x.id === q.id && !(x.tags ?? []).includes(name) ? { ...x, tags: [...(x.tags ?? []), name] } : x)) })); setNewTag({ ...newTag, name: '' }) }}>Add</button></span>
               </div></div>
           </div>
+          <div className="q-led">
+            <span className="field-label">Led from</span>
+            <div className="q-filter">
+              {(q.ledFrom ?? []).map((f) => <span key={f} className="q-link"><button className="linkish" onClick={() => setOpenId(f)}>{nameOf(f)}</button>
+                <button className="linkish" aria-label="Remove link" onClick={() => setQ(q.id, { ledFrom: (q.ledFrom ?? []).filter((x) => x !== f) })}>✕</button></span>)}
+              <select value="" onChange={(e) => { if (e.target.value) setQ(q.id, { ledFrom: [...(q.ledFrom ?? []), e.target.value] }) }}>
+                <option value="">+ An earlier quest…</option>
+                {(() => { const bad = laterThan(q.id); return quests.filter((x) => !bad.has(x.id) && !(q.ledFrom ?? []).includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name || 'Untitled quest'} ({STATUS[x.status].toLowerCase()})</option>) })()}
+              </select>
+            </div>
+            {quests.some((x) => x.ledFrom?.includes(q.id)) && <><span className="field-label">Led to</span>
+              <div className="q-filter">{quests.filter((x) => x.ledFrom?.includes(q.id)).map((x) => <button key={x.id} className="linkish q-link" onClick={() => setOpenId(x.id)}>{x.name || 'Untitled quest'}</button>)}</div></>}
+            <button className="small" style={{ alignSelf: 'flex-start' }} onClick={() => setLine({ focus: q.id })}>🗺 Show its questline</button>
+          </div>
           {childrenOf(quests, q.id).length > 0 && <div className="q-children"><span className="field-label">Part quests · {progress(q)}</span>
             {childrenOf(quests, q.id).map((y) => <button key={y.id} className="linkish" onClick={() => setOpenId(y.id)}>{y.status === 'done' ? '✓' : y.status === 'active' ? '○' : '✕'} {y.name || 'Untitled quest'}</button>)}</div>}
           <span className="field-label">Deadline</span>
@@ -173,10 +193,11 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
               <button onClick={() => end(q, 'abandoned')}>Abandon</button>
             </> : <button onClick={() => setQ(q.id, { status: 'active', endedAt: undefined })}>Make it active again</button>}
             <span style={{ flex: 1 }} />
-            <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => (x.parent === q.id ? { ...x, parent: undefined } : x)) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
+            <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => ({ ...x, parent: x.parent === q.id ? undefined : x.parent, ledFrom: x.ledFrom?.filter((f) => f !== q.id) })) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
           </div>
         </div>
       ) : <div className="q-edit muted small">Pick a quest, or add one.</div>}
+      {line && <QuestLine quests={quests} focus={line.focus} tagColor={(t) => tagsOf(char).find((x) => x.name === t)?.color ?? '#9aa0ab'} onOpen={(id) => { setOpenId(id); setShow(quests.find((x) => x.id === id)?.status ?? 'active') }} onClose={() => setLine(null)} />}
     </div>
   )
 }

@@ -1846,3 +1846,15 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .q-newtag input[type=color] { width: 1.8rem; height: 1.5rem; padding: 0; }
 .q-newtag button { font-size: .75rem; padding: .1rem .45rem; }
 .q-children { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; }
+
+.q-led { display: flex; flex-direction: column; gap: .25rem; }
+.q-link { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .5rem; font-size: .82rem; }
+.q-led select { font-size: .8rem; padding: .15rem .3rem; max-width: 16rem; }
+.qline-modal { max-width: 1100px; height: fit-content; }
+.qline-scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.qline { position: relative; }
+.qline-svg { position: absolute; inset: 0; pointer-events: none; }
+.qline-box { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; text-align: left; overflow: hidden; padding: .35rem .5rem; border-left: 4px solid var(--accent2); background: var(--panel); }
+.qline-box b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.qline-box.done { border-left-color: var(--good); } .qline-box.failed, .qline-box.abandoned { border-left-color: #e0524c; opacity: .8; }
+.qline-box.focus { box-shadow: 0 0 0 2px var(--accent) inset; }
