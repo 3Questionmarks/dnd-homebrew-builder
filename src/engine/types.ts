@@ -584,6 +584,8 @@ export interface Character {
   ownDisplay?: boolean
   ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
+  /** Hit Point Dice spent (recovered on a Long Rest). */
+  hitDiceUsed?: number
   /** Size of the Bardic Inspiration die you were given (6, 8, 10, 12). */
   inspirationDie?: number
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>

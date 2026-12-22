@@ -88,6 +88,14 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: hitDiceRecovery
+    name: Hit Point Dice on a Long Rest
+    description: "How many spent Hit Point Dice a Long Rest gives back."
+    type: select
+    default: all
+    values:
+      - { id: all, name: All of them, description: "You regain all spent Hit Point Dice (PHB 2024 p. 637)." }
+      - { id: half, name: Half your level, description: "You regain spent Hit Point Dice up to half your level, minimum 1 (the 2014 rule)." }
   - id: speedMultiply
     name: Speed multipliers
     description: "How effects that multiply your Speed (Haste, Dash, encumbrance tiers) combine."

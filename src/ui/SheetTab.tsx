@@ -1,3 +1,4 @@
+import { RestPanel } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
@@ -51,14 +52,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
     <button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
-  const rest = (kind: 'short' | 'long') => update((c) => {
-    const used = { ...c.resourcesUsed }
-    for (const r of comp.resources) {
-      const resetsOnShort = (r.reset ?? '').toLowerCase().includes('short')
-      if (kind === 'long' || resetsOnShort) delete used[r.name]
-    }
-    return { ...c, resourcesUsed: used, hp: kind === 'long' ? { current: null, temp: 0 } : c.hp }
-  })
+  const [resting, setResting] = useState<'short' | 'long' | null>(null)
 
   // tools: every tool you're proficient with, plus tools you carry without proficiency
   const profTools = [...comp.proficiencies].filter((p) => p.startsWith('tool.')).map((p) => p.slice(5))
@@ -112,8 +106,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">
-          <button onClick={() => rest('short')}>Short rest</button>
-          <button onClick={() => rest('long')}>Long rest</button>
+          <button onClick={() => setResting('short')}>Short rest</button>
+          <button onClick={() => setResting('long')}>Long rest</button>
+          {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
         </div>
       </header>
 

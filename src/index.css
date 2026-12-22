@@ -1457,3 +1457,14 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .sinv-edit label { position: relative; }
 .sinv-edit label > .ovr-tag { position: absolute; right: 0; top: 0; }
 .cd-more summary { width: fit-content; }
+
+/* Short / Long Rest panels */
+.rest-panel h4 { margin: .9rem 0 .35rem; }
+.rest-row { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; cursor: pointer; }
+.rest-row.inline { margin: 0; }
+.rest-hd .row { align-items: center; gap: .8rem; margin: .4rem 0; }
+.hd-boxes { display: flex; flex-wrap: wrap; gap: .25rem; margin: .3rem 0; }
+.hd-box { width: 1.1rem; height: 1.1rem; border: 1px solid var(--line); border-radius: 3px; }
+.hd-box.used { background: var(--accent); border-color: var(--accent); }
+.rest-row { flex-direction: row; justify-content: flex-start; text-align: left; }
+.rest-row > span { cursor: pointer; }
