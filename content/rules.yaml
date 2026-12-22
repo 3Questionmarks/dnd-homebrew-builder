@@ -140,6 +140,16 @@ options:
     type: number
     default: 10
     showIf: { foodRule: true }
+  - id: carryBonusPct
+    name: "Carrying capacity bonus (%)"
+    description: "Makes carrying easier (or harder, if negative) for everyone. Raises carrying capacity, the drag/lift/push limit and the encumbrance thresholds by this share."
+    type: number
+    default: 0
+  - id: carryBonusLb
+    name: "Carrying capacity bonus (lb)"
+    description: "A flat amount added to carrying capacity. The drag/lift/push limit gets twice this, and the Variant encumbrance thresholds a third and two thirds of it, so they keep their usual proportions."
+    type: number
+    default: 0
   - id: sellPct
     name: "Selling: price as % of an item's value"
     description: "What a vendor pays for things you sell, before any adjustments. 50% is the usual D&D rule (DMG: selling treasure). The sheet's Sell panel uses it."
@@ -444,10 +454,10 @@ formulas:
   # `mod` and `proficient` are provided for attacks
   attackBonus: "mod + (proficient ? prof : 0)"
   damageBonus: "mod"
-  carryingCapacity: "score.str * 15 * carryMult"
-  dragLimit: "score.str * 30 * carryMult"
-  encumberedAt: "score.str * 5 * carryMult"
-  heavilyEncumberedAt: "score.str * 10 * carryMult"
+  carryingCapacity: "(score.str * 15 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb"
+  dragLimit: "(score.str * 30 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb * 2"
+  encumberedAt: "(score.str * 5 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb / 3"
+  heavilyEncumberedAt: "(score.str * 10 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb * 2 / 3"
   # pounds per coin when the coin weight option is on
   coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit

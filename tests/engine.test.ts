@@ -301,7 +301,7 @@ import { makeUnits } from '../src/engine/units'
 describe('measurement systems', () => {
   it('converts distances, sizes and weights', () => {
     const sq = makeUnits('squares'), me = makeUnits('metric')
-    expect(sq.distance(30)).toBe('6 squares')
+    expect(sq.distance(30)).toBe('6 sq')
     expect(me.distance(30)).toBe('9 m')
     expect(sq.text('Darkvision 120 ft')).toBe('Darkvision 24 squares')
     expect(sq.text('about 4–5 feet tall')).toBe('about 4–5 ht tall')

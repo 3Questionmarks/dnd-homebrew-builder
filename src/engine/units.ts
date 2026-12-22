@@ -33,7 +33,7 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
   const genericWeight = system === 'squares'
   const m = (ft: number) => ft * 0.3 // 5 ft = 1.5 m
   const distance = (ft: number) =>
-    system === 'squares' ? `${num(ft / 5)} ${plural(ft / 5, 'square', 'squares')}` : system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`
+    system === 'squares' ? `${num(ft / 5)} sq` : system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`
   const length = distance
   const weightValue = (lb: number) => (metricWeight ? round(lb * 0.5) : round(lb))
   const weightUnit = metricWeight ? 'kg' : genericWeight ? 'wt' : 'lb'
