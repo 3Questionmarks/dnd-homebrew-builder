@@ -9,7 +9,7 @@ import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
-import { RichDoc, RichText, conditionTip, effectTip } from './RichText'
+import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
 import { ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -616,7 +616,7 @@ function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
         <article key={f.key} className="act-entry">
           <header>
             <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
-            <small className="muted">{f.source}</small>
+            <small className="muted"><SourceSuffix book={f.parent?.book} page={f.feature.page} extra={f.source} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} /></small>
           </header>
           {f.feature.description && <div className="act-text"><RichDoc text={f.feature.description} /></div>}
           {r && <div className="act-uses"><Pips r={r} char={char} update={update} /><small className="muted">/ {r.reset}</small></div>}

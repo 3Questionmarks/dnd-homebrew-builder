@@ -4,7 +4,7 @@ import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/comput
 import { DAMAGE_TYPES, signed } from '../engine/dice'
 import type { TabProps } from './common'
 import { DmgFormula } from './DmgText'
-import { RichDoc, SourceSuffix, glossLink } from './RichText'
+import { RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
 import { ItemText } from './ItemText'
 
 type Resource = Computed['resources'][number]
@@ -34,7 +34,8 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
         </header>
         {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
         {text && <div className="sd-rule"><RichDoc text={text} /></div>}
-        {feature && (feature.feature.page || !gloss) && <p className="muted small">From {feature.source}{feature.feature.page ? ` · p. ${feature.feature.page}` : ''}</p>}
+        {feature && (feature.feature.page || !gloss) && <p className="small"><SourceSuffix book={feature.parent?.book} page={feature.feature.page} extra={feature.source}
+          link={featureLink(feature.parent?.link, feature.feature, !!feature.parent?.levelled)} /></p>}
         {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
       </aside>
     </div>, document.body)

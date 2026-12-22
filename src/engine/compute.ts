@@ -15,7 +15,7 @@ export interface ResolvedChoice {
   feature: string
 }
 
-export interface ResolvedFeature { key: string; feature: Feature; source: string }
+export interface ResolvedFeature { key: string; feature: Feature; source: string; parent?: { book?: string; link?: string; levelled?: boolean } }
 /** `key` is the feature or choice-option path that granted the effect, when there is one. */
 export interface SourcedEffect { effect: Effect; source: string; key?: string }
 
@@ -223,18 +223,18 @@ export function compute(char: Character, reg: Registry): Computed {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
           const ft = reg.feats[opt.feat]
-          if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1)
+          if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1, Infinity, { book: ft.book, link: ft.link })
           else errors.push(`Unknown feat "${opt.feat}"`)
         }
         walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1, `${origin}: ${opt.name}`)
       })
     }
   }
-  const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity) => {
+  const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity, parent?: ResolvedFeature['parent']) => {
     if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
-    if (!f.hidden) features.push({ key, feature: f, source })
-    featureByKey.set(key, { key, feature: f, source })
+    if (!f.hidden) features.push({ key, feature: f, source, parent })
+    featureByKey.set(key, { key, feature: f, source, parent })
     const origin = where(source, f)
     for (const e of f.effects ?? []) effects.push({ effect: e, source: origin, key })
     walkChoices(f.choices, key, source, f.name, depth, origin)
@@ -246,15 +246,15 @@ export function compute(char: Character, reg: Registry): Computed {
   const walkAll = () => {
   for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
   if (sp) {
-    for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name)
+    for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name, 0, Infinity, { book: sp.book, link: sp.link })
     if (sp.languages?.length) effects.push({ effect: { proficiency: sp.languages.map((l) => `language.${slug(l)}`) }, source: sp.name, key: `species:${sp.id}` })
   }
-  if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name)
+  if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name, 0, Infinity, { book: bg.book, link: bg.link })
   if (cls) {
-    for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level)
+    for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level, { book: cls.book, link: cls.link, levelled: true })
     const sc = char.subclassId ? reg.subclasses[char.subclassId] : undefined
     if (sc && sc.class === cls.id && char.level >= (cls.subclassLevel ?? 3)) {
-      for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, char.level)
+      for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, char.level, { book: sc.book, link: sc.link, levelled: true })
     }
     for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: `${cls.name} level 1: Saving Throw Proficiencies` })
   }
