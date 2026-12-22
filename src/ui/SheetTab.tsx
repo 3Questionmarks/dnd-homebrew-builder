@@ -12,7 +12,7 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { bonusText, d20Test, K, RollTags } from './rolls'
-import { blockedKind, Economy, spendSlot, takeAttack, newTurn } from './Economy'
+import { blockedKind, Economy, spendSlot, takeAttack } from './Economy'
 import { AttackMenu } from './AttackMenu'
 import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -237,7 +237,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               <span className="s2-init-prof">{profDot('initiative')}</span>
               <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
                 title={char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.'}
-                onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...newTurn(c, reg), turnBased: true })) }}>
+                onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...c, turnUsed: {}, turnBased: true })) }}>
                 {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} title={comp.acKind === 'armor' ? 'From your armour' : comp.acKind === 'other' ? 'Set by hand' : 'Natural: no armour'}>{stat('ac')}</span><span className="s2-label">Class</span></div>

@@ -369,7 +369,7 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const finalize = (stat: string, base: number) => {
     if (!isSpeedStat(stat)) return finalizeSetOnly(stat, base + bonus(stat))
-    const set = char.statAdjust?.baseSet?.[stat]
+    const set = char.statAdjust?.matchWalk?.[stat] ? undefined : char.statAdjust?.baseSet?.[stat]
     return finalizeSetOnly(stat, (set ?? base) + bonus(stat) + othersSum(char, stat))
   }
   const scaled: Record<string, number> = {}
@@ -556,7 +556,8 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     if (name === 'speed') return finalize('speed', rule('speed'))
     if (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6))) {
-      if (char.statAdjust?.matchWalk?.[name]) return finalize(name, vars('speed') ?? 0)
+      // walking speed before its multipliers, so Haste or Dash isn't applied twice
+      if (char.statAdjust?.matchWalk?.[name]) { const w = vars('speed') ?? 0; return finalize(name, w - (scaled.speed ?? 0)) }
       const f = sp?.speeds?.[name.slice(6)]
       return finalize(name, f === undefined ? 0 : ev(f, sp!.name))
     }

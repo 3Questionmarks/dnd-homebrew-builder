@@ -190,7 +190,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
         )}
       </div>
       <div className="econ-turn-wrap">
-        {!tbm ? <button className="econ-turn" onClick={() => update((c) => ({ ...newTurn(c, reg), turnBased: true }))}>Start turn-based mode</button> : <>
+        {!tbm ? <button className="econ-turn" onClick={() => update((c) => ({ ...c, turnUsed: {}, turnBased: true }))}>Start turn-based mode</button> : <>
         <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
         {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}
         <button className="econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button></>}

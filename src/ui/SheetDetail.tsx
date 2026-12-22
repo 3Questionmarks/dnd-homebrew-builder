@@ -318,14 +318,14 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
       <table className="sd-calc">
         <tbody>
           <tr><td>Base{adj.baseSet?.[key] != null ? ' (set)' : match ? <small className="muted"> · equal to walking speed</small> : null}</td><td className="num">{d(base)}</td></tr>
-          <SetBaseRow adj={adj} k={key} setAdj={setAdj} />
-          {parts.map((c, i) => <tr key={i}><td>{c.source.replace(/^Effect: /, '')}</td><td className="num">{sd(c.amount)}</td></tr>)}
-          <ModRows step={5} label="Other modifiers" mods={mods} fmt={sd} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
-          {later.map((c, i) => <tr key={`l${i}`}><td>{c.source.split(': ').at(-1)}</td><td className="num">{sd(c.delta)}</td></tr>)}
+          <SetBaseRow adj={adj} k={key} setAdj={setAdj} off={match} />
           <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
             <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}
               onClick={() => setAdj((a) => ({ ...a, matchWalk: { ...(a.matchWalk ?? {}), [key]: !match } }))}><span /></button>
           </td></tr>
+          {parts.map((c, i) => <tr key={i}><td>{c.source.replace(/^Effect: /, '')}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          <ModRows step={5} label="Other modifiers" mods={mods} fmt={sd} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
+          {later.map((c, i) => <tr key={`l${i}`}><td>{c.source.split(': ').at(-1)}</td><td className="num">{sd(c.delta)}</td></tr>)}
           <tr><td>Set value</td><td className="num">
             <input type="number" step={5} placeholder="—" value={adj.override?.[key] ?? ''}
               onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
@@ -340,10 +340,10 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
 
 type StatAdj = NonNullable<TabProps['char']['statAdjust']>
 /** "Set base": replaces a speed's base, and every modifier (Haste, Dash, encumbrance, your own) then applies to it. */
-function SetBaseRow({ adj, k, setAdj }: { adj: StatAdj; k: string; setAdj: (fn: (a: StatAdj) => StatAdj) => void }) {
+function SetBaseRow({ adj, k, setAdj, off }: { adj: StatAdj; k: string; setAdj: (fn: (a: StatAdj) => StatAdj) => void; /** greyed out: the base follows walking speed */ off?: boolean }) {
   return (
-    <tr><td>Set base<small className="muted block">Replaces the base; everything else still applies</small></td><td className="num">
-      <input type="number" step={5} min={0} placeholder="—" value={adj.baseSet?.[k] ?? ''}
+    <tr className={off ? 'row-off' : undefined}><td>Set base<small className="muted block">{off ? 'Off while the base follows your walking speed' : 'Replaces the base; everything else still applies'}</small></td><td className="num">
+      <input type="number" step={5} min={0} placeholder="—" disabled={off} value={off ? '' : adj.baseSet?.[k] ?? ''}
         onChange={(e) => setAdj((a) => ({ ...a, baseSet: { ...(a.baseSet ?? {}), [k]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
     </td></tr>
   )
