@@ -113,7 +113,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           <button onClick={() => setResting('long')}>Long rest</button>
           {st.options.fullRests === true && <button onClick={() => setResting('full')}>Full rest</button>}
           {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
-          {hdOpen && <HitDicePanel {...{ char, update, comp, roller }} onClose={() => setHdOpen(false)} />}
+          {hdOpen && <HitDicePanel {...{ char, update, comp, reg, roller }} onClose={() => setHdOpen(false)} />}
         </div>
       </header>
 

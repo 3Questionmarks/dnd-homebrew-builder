@@ -149,10 +149,37 @@ function HitDiceBlock({ hd, con, max, spent, pending, rolls, autoHeal, setAutoHe
   )
 }
 
+/** Rest uses (limited Short Rests per Long Rest, Long Rests per Full Rest) as boxes: click to mark used or get one back. */
+export function RestUses({ char, update, reg }: { char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry }) {
+  const o = settingsOf(char, reg).options
+  const n = (k: string, d: number) => (typeof o[k] === 'number' ? (o[k] as number) : d)
+  const rows = [
+    o.shortRestLimit === true && { k: 'shortRestsTaken' as const, name: 'Short Rests', per: 'before a Long Rest', max: n('shortRestsPerLong', 2) },
+    o.fullRests === true && { k: 'longRestsTaken' as const, name: 'Long Rests', per: 'before a Full Rest', max: n('longRestsPerFull', 5) },
+  ].filter(Boolean) as { k: 'shortRestsTaken' | 'longRestsTaken'; name: string; per: string; max: number }[]
+  if (!rows.length) return null
+  return (
+    <div className="rest-uses">
+      {rows.map((x) => {
+        const used = Math.min(x.max, char[x.k] ?? 0)
+        const set = (v: number) => update((c) => ({ ...c, [x.k]: Math.max(0, Math.min(x.max, v)) || undefined }))
+        return (
+          <div key={x.k} className="rest-use-row">
+            <span className="small"><b>{x.name}</b> <span className="muted">{x.max - used} of {x.max} left {x.per}</span></span>
+            <div className="hd-boxes">{Array.from({ length: x.max }, (_, i) => (
+              <button key={i} className={`hd-box ${i < used ? 'used' : ''}`} title={i < used ? 'Used: click to get it back' : 'Click to mark it used'} onClick={() => set(i < used ? i : i + 1)} />
+            ))}</div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 const hdRoll = (hd: number, con: number) => roll(`1d${hd}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
 
 /** The Hit Dice button on the sheet: see them, spend one to heal now, or mark them spent / recovered by hand. */
-export function HitDicePanel({ char, update, comp, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; roller: Roller; onClose: () => void }) {
+export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg?: Registry; roller: Roller; onClose: () => void }) {
   const maxHp = comp.stat('hp'), cur = char.hp.current ?? maxHp
   const hd = comp.stat('hitDie'), con = comp.stat('con'), max = char.level
   const spent = Math.min(max, char.hitDiceUsed ?? 0)
@@ -179,6 +206,7 @@ export function HitDicePanel({ char, update, comp, roller, onClose }: { char: Ch
           <button disabled={spent === 0} onClick={() => setSpent(spent - 1)}>Recover one</button>
           <button disabled={spent === 0} onClick={() => setSpent(0)}>Recover all</button>
         </div>
+        {reg && (settingsOf(char, reg).options.shortRestLimit === true || settingsOf(char, reg).options.fullRests === true) && <><h4>Rests</h4><RestUses char={char} update={update} reg={reg} /></>}
       </aside>
     </div>, document.body)
 }
@@ -269,6 +297,7 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const [skip, setSkip] = useState<Set<string>>(defaultOff)
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
+  const [counts, setCounts] = useState(true) // uses one of the limited rests
   const on = (k: string) => !skip.has(k)
   const toggle = (k: string) => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
 
@@ -310,8 +339,8 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         next = { ...next, inventory: inv }
       }
       // rest counters for the limits; without enough food your Short Rests don't come back
-      if (kind === 'short') next = { ...next, shortRestsTaken: (c.shortRestsTaken ?? 0) + 1 }
-      if (kind === 'long') next = { ...next, shortRestsTaken: isPartial ? c.shortRestsTaken : undefined, longRestsTaken: fullOn ? (c.longRestsTaken ?? 0) + 1 : undefined }
+      if (kind === 'short' && counts) next = { ...next, shortRestsTaken: (c.shortRestsTaken ?? 0) + 1 }
+      if (kind === 'long') next = { ...next, shortRestsTaken: isPartial ? c.shortRestsTaken : undefined, longRestsTaken: fullOn && counts ? (c.longRestsTaken ?? 0) + 1 : c.longRestsTaken }
       if (kind === 'full') next = { ...next, shortRestsTaken: isPartial ? c.shortRestsTaken : undefined, longRestsTaken: undefined }
       // temporary HP: all of it, or source by source when there are several
       if (temps.length) {
@@ -326,8 +355,8 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const t = TEXT[kind]
   const blocked = [
     cur < 1 && `You need at least 1 Hit Point to start a ${t.title}.`,
-    kind === 'short' && shortLeft <= 0 && `You've taken all ${num('shortRestsPerLong', 2)} Short Rests allowed before a Long Rest.`,
-    kind === 'long' && longLeft <= 0 && `You've taken all ${num('longRestsPerFull', 5)} Long Rests allowed before a Full Rest.`,
+    kind === 'short' && counts && shortLeft <= 0 && `You've taken all ${num('shortRestsPerLong', 2)} Short Rests allowed before a Long Rest.`,
+    kind === 'long' && counts && longLeft <= 0 && `You've taken all ${num('longRestsPerFull', 5)} Long Rests allowed before a Full Rest.`,
     isPartial && spentPts > budget && `You've picked ${spentPts} points of benefits, but your food only covers ${budget}.`,
   ].filter(Boolean) as string[]
   const row = (k: string, label: React.ReactNode, note?: React.ReactNode) => (
@@ -365,7 +394,12 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t.title}>
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
-        {limitNote && <p className="small rest-limit">{limitNote}</p>}
+        {limitNote && <>
+          <p className="small rest-limit">{limitNote}</p>
+          <RestUses char={char} update={update} reg={reg} />
+          <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
+            <span onClick={() => setCounts(!counts)}>This rest uses one up <small className="muted">· untick to rest without using one</small></span></div>
+        </>}
 
         {foodOn && (
           <div className="rest-food">

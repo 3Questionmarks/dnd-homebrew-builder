@@ -1490,3 +1490,5 @@ button.hd-box.used { background: var(--accent); }
 .food-excl.on { color: #e3a14a; }
 .small-qty button { padding: 0 .4rem; }
 .rest-n { min-width: 2.4rem; text-align: center; display: inline-block; font-size: .85rem; }
+.rest-uses { margin: .3rem 0 .5rem; }
+.rest-use-row { margin: .25rem 0; }
