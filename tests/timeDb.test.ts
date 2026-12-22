@@ -174,7 +174,7 @@ describe('roles', () => {
     await expect(call(dm, 'save_role', { p_campaign: camp, p_id: rs[0].id, p_name: 'All', p_perms: ['other'] })).rejects.toThrow('bad_data')
   })
   it('campaigns made before get them too, unless they have one by that name', async () => {
-    const at = '20261222213000', old = await makeDb(at)
+    const at = '20261222223547', old = await makeDb(at)
     await old.query(`select private.set_signup_code('long-enough')`)
     const d = await signUp(old, 'dungeon', 'long-enough')
     const a = await rpc(old, d, 'create_campaign', { p_name: 'A' }), b = await rpc(old, d, 'create_campaign', { p_name: 'B' })
