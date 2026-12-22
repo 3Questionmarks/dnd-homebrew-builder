@@ -19,6 +19,7 @@ import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
+import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
@@ -486,6 +487,7 @@ function Actions(props: TabProps & { roller: Roller }) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
+  const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
   const twoH = new Set(char.twoHanded ?? [])
   const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
@@ -521,8 +523,8 @@ function Actions(props: TabProps & { roller: Roller }) {
             const dmg = two ? a.altDamage! : a.damage
             return (
             <tr key={i}>
-              <td className={a.itemUid ? 's2-att-name clickable' : 's2-att-name'} onClick={a.itemUid ? () => setItemPanel(a.itemUid!) : undefined}>
-                <strong><ItemText text={a.name} /></strong><small className="muted block"><ItemText text={a.source} /></small></td>
+              <td className="s2-att-name clickable" onClick={() => (a.itemUid ? setItemPanel(a.itemUid) : setFeatPanel({ kind: 'attack', attack: a }))}>
+                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <><button className="s2-bonus" data-d20 onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
@@ -546,6 +548,7 @@ function Actions(props: TabProps & { roller: Roller }) {
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
+      {featPanel && <FeaturePanel {...props} target={featPanel.kind === 'attack' ? { kind: 'attack', attack: comp.attacks.find((x) => x.name === featPanel.attack.name) ?? featPanel.attack } : { kind: 'resource', resource: comp.resources.find((x) => x.name === featPanel.resource.name) ?? featPanel.resource }} onClose={() => setFeatPanel(null)} />}
 
       {comp.resources.length > 0 && (
         <>
@@ -554,7 +557,7 @@ function Actions(props: TabProps & { roller: Roller }) {
             const used = char.resourcesUsed[r.name] ?? 0
             return (
               <div key={r.name} className="resource">
-                <span>{r.name} <small className="muted">{r.reset}</small></span>
+                <span className="s2-res-name" onClick={() => setFeatPanel({ kind: 'resource', resource: r })}><span className={char.resourceMax?.[r.name] !== undefined ? 'ovr' : ''}>{r.name}{char.resourceMax?.[r.name] !== undefined ? '*' : ''}</span> <small className="muted">{r.reset}</small></span>
                 <span className="pips">
                   {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
                     <button key={i} className={`pip ${i < r.max - used ? 'on' : ''}`} aria-label={`Use ${i + 1}`}

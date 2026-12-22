@@ -35,7 +35,7 @@ export function ItemText({ text }: { text: string }) {
     let last = 0
     for (const m of s.matchAll(crit)) {
       if (m.index! > last) out.push(s.slice(last, m.index))
-      out.push(<span key={`${k}c${m.index}`} className={m[0] === 'Advantage' ? 'adv-text' : m[0] === 'Disadvantage' ? 'dis-text' : 'crit-text'}>{m[0]}</span>)
+      out.push(<span key={`${k}c${m.index}`} className={m[0] === 'Advantage' ? 'edge-up' : m[0] === 'Disadvantage' ? 'edge-down' : 'crit-text'}>{m[0]}</span>)
       last = m.index! + m[0].length
     }
     if (last < s.length) out.push(s.slice(last))

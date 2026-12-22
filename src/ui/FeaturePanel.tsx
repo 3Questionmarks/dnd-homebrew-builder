@@ -1,0 +1,105 @@
+import { createPortal } from 'react-dom'
+import { useEffect } from 'react'
+import type { ComputedAttack, Computed } from '../engine/compute'
+import { DAMAGE_TYPES, signed } from '../engine/dice'
+import type { TabProps } from './common'
+import { DmgFormula } from './DmgText'
+import { RichDoc, SourceSuffix, glossLink } from './RichText'
+import { ItemText } from './ItemText'
+
+type Resource = Computed['resources'][number]
+export type FeatureTarget = { kind: 'attack'; attack: ComputedAttack } | { kind: 'resource'; resource: Resource }
+
+/** A feature's side panel from Actions (Unarmed Strike, Second Wind…): what it does, its numbers, and sheet overrides. */
+export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabProps & { target: FeatureTarget; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  const name = target.kind === 'attack' ? target.attack.name : target.resource.name
+  const feature = target.kind === 'attack' ? target.attack.feature : target.resource.feature
+  const gloss = Object.values(reg.glossary).find((g) => g.name === name)
+  const text = feature?.feature.description || gloss?.description
+  const abName = (id?: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id?.toUpperCase()
+  return createPortal(
+    <div className="sd-backdrop" onClick={onClose}>
+      <aside className="sd-panel feat-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={name}>
+        <header>
+          <h3>{name}</h3>
+          <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+        {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : <ResourceBody r={target.resource} char={char} update={update} />}
+        {text && <div className="sd-rule"><RichDoc text={text} /></div>}
+        {feature && (feature.feature.page || !gloss) && <p className="muted small">From {feature.source}{feature.feature.page ? ` · p. ${feature.feature.page}` : ''}</p>}
+        {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
+      </aside>
+    </div>, document.body)
+}
+
+function AttackBody({ a, char, update, comp, abName }: Pick<TabProps, 'char' | 'update' | 'comp'> & { a: ComputedAttack; abName: (id?: string) => string | undefined }) {
+  const o = char.attackOverrides?.[a.name] ?? {}
+  const set = (k: keyof typeof o, v: unknown) => update((c) => {
+    const cur = { ...(c.attackOverrides?.[a.name] ?? {}) } as Record<string, unknown>
+    if (v === undefined || v === '' || v === null) delete cur[k]; else cur[k] = v
+    const all = { ...(c.attackOverrides ?? {}) }
+    if (Object.keys(cur).length) all[a.name] = cur as typeof o; else delete all[a.name]
+    return { ...c, attackOverrides: all }
+  })
+  const mark = (k: string) => (k in o ? <span className="ovr-tag">changed</span> : null)
+  const star = (k: string) => (k in o ? '*' : '')
+  return (
+    <>
+      <dl className="feat-stats">
+        <dt>Attack type</dt><dd><ItemText text={a.source} /></dd>
+        {a.toHit !== null && <><dt>To hit</dt><dd className={'toHit' in o ? 'ovr' : ''}>{signed(a.toHit)}{star('toHit')}</dd></>}
+        <dt>Damage</dt><dd className={'damage' in o || 'damageType' in o ? 'ovr' : ''}><DmgFormula expr={a.damage} type={a.damageType} />{star('damage') || star('damageType')}</dd>
+        {a.ability && <><dt>Stat</dt><dd>{abName(a.ability)}</dd></>}
+        <dt>Range</dt><dd className={'range' in o ? 'ovr' : ''}>{a.range ? comp.units.range(a.range) : `${comp.units.distance(5)} reach`}{star('range')}</dd>
+        {a.proficient !== undefined && <><dt>Proficient</dt><dd>{a.proficient ? 'Yes' : 'No'}</dd></>}
+      </dl>
+      <details className="feat-custom" open={!!a.overridden?.length}>
+        <summary>Customize {a.overridden?.length ? <span className="muted small">· {a.overridden.length} changed</span> : null}</summary>
+        <div className="sinv-edit">
+          {a.toHit !== null && <label>To hit {mark('toHit')}<input type="number" placeholder="calculated" value={o.toHit ?? ''} onChange={(e) => set('toHit', e.target.value === '' ? undefined : +e.target.value)} /></label>}
+          <label>Damage {mark('damage')}<input placeholder="calculated" value={o.damage ?? ''} onChange={(e) => set('damage', e.target.value)} /></label>
+          <label>Damage type {mark('damageType')}
+            <select value={o.damageType ?? ''} onChange={(e) => set('damageType', e.target.value)}>
+              <option value="">{a.feature ? 'As the feature says' : 'Default'}</option>
+              {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label>Range {mark('range')}<input placeholder="e.g. 5 ft. reach or 30/120 ft" value={o.range ?? ''} onChange={(e) => set('range', e.target.value)} /></label>
+          <label>Notes {mark('notes')}<input value={o.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></label>
+        </div>
+        {a.overridden?.length ? <button className="mt" onClick={() => update((c) => { const all = { ...(c.attackOverrides ?? {}) }; delete all[a.name]; return { ...c, attackOverrides: all } })}>Undo all changes</button> : null}
+      </details>
+    </>
+  )
+}
+
+function ResourceBody({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: Resource }) {
+  const set = char.resourceMax?.[r.name]
+  const used = char.resourcesUsed?.[r.name] ?? 0
+  const setMax = (v: number | undefined) => update((c) => {
+    const all = { ...(c.resourceMax ?? {}) }
+    if (v === undefined) delete all[r.name]; else all[r.name] = v
+    return { ...c, resourceMax: all }
+  })
+  return (
+    <>
+      <dl className="feat-stats">
+        <dt>Uses</dt><dd className={set !== undefined ? 'ovr' : ''}>{Math.max(0, r.max - used)} / {r.max}{set !== undefined ? '*' : ''}</dd>
+        {r.reset && <><dt>Recharge</dt><dd>{r.reset}</dd></>}
+      </dl>
+      <details className="feat-custom" open={set !== undefined}>
+        <summary>Customize</summary>
+        <div className="sinv-edit">
+          <label>Maximum uses {set !== undefined && <span className="ovr-tag">changed</span>}
+            <input type="number" min={0} placeholder={String(r.baseMax ?? r.max)} value={set ?? ''} onChange={(e) => setMax(e.target.value === '' ? undefined : Math.max(0, Math.floor(+e.target.value)))} /></label>
+        </div>
+        {set !== undefined && <button className="mt" onClick={() => setMax(undefined)}>Use the feature's {r.baseMax}</button>}
+      </details>
+    </>
+  )
+}

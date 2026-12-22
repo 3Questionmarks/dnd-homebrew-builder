@@ -1249,5 +1249,19 @@ body.hold-adv [data-d20]:hover::after, body.hold-dis [data-d20]:hover::after {
 }
 body.hold-adv [data-d20]:hover::after { content: 'ADVANTAGE'; background: var(--good); }
 body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var(--bad); }
-.adv-text { color: #5fcf8a; font-weight: 600; }
-.dis-text { color: #ef6b6b; font-weight: 600; }
+/* (not .adv-text: ad blockers hide elements with that class) */
+.edge-up { color: #5fcf8a; font-weight: 600; }
+.edge-down { color: #ef6b6b; font-weight: 600; }
+/* feature panel (from Actions) */
+.feat-stats { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: .4rem 0 .8rem; }
+.feat-stats dt { color: var(--muted); font-size: .85rem; }
+.feat-stats dd { margin: 0; font-weight: 600; }
+.feat-stats dd.ovr { font-style: italic; }
+.feat-custom { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: .5rem 0; margin-bottom: .8rem; }
+.feat-custom summary { cursor: pointer; font-weight: 600; }
+.s2-res-name { cursor: pointer; }
+.s2-res-name:hover > :first-child { text-decoration: underline; }
+.s2-att-name .ovr, .s2-res-name .ovr { font-style: italic; }
+.feat-panel .sinv-edit { grid-template-columns: 1fr 1fr; }
+.feat-panel .sinv-edit > label { min-width: 0; }
+.feat-panel .sinv-edit input, .feat-panel .sinv-edit select { width: 100%; box-sizing: border-box; min-width: 0; }

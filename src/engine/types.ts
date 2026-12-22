@@ -530,6 +530,10 @@ export interface Character {
   levelWealth?: { level: number; rolls: number[]; gold: number }
   /** Things carried that aren't items with rules: keepsakes, letters, deeds… */
   possessions?: { uid: string; name: string; qty: number; note?: string }[]
+  /** sheet overrides for attacks from features, by attack name */
+  attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string }>
+  /** sheet overrides for limited-use maximums, by resource name */
+  resourceMax?: Record<string, number>
   /** versatile weapons (inventory uids) held in two hands */
   twoHanded?: string[]
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */

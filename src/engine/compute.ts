@@ -36,6 +36,11 @@ export interface ComputedAttack {
   source: string
   /** the inventory entry this attack comes from (weapons) */
   itemUid?: string
+  /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
+  feature?: ResolvedFeature
+  ability?: string
+  proficient?: boolean
+  overridden?: string[]
 }
 
 export interface Computed {
@@ -59,7 +64,7 @@ export interface Computed {
   /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
-  resources: { name: string; max: number; reset?: string; source: string }[]
+  resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number }[]
   notes: { text: string; source: string }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
   rollMods: (keys: string[]) => RollMods
@@ -174,6 +179,7 @@ export function compute(char: Character, reg: Registry): Computed {
   const requiresOk = (f?: string | number) =>
     f === undefined || !!evaluate(f, (n) => (n === 'level' ? char.level : optionVar(n, settings, reg)))
   const features: ResolvedFeature[] = []
+  const featureByKey = new Map<string, ResolvedFeature>()
   const choices: ResolvedChoice[] = []
   const effects: SourcedEffect[] = []
   const errors: string[] = []
@@ -226,6 +232,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
     if (!f.hidden) features.push({ key, feature: f, source })
+    featureByKey.set(key, { key, feature: f, source })
     const origin = where(source, f)
     for (const e of f.effects ?? []) effects.push({ effect: e, source: origin, key })
     walkChoices(f.choices, key, source, f.name, depth, origin)
@@ -622,14 +629,17 @@ export function compute(char: Character, reg: Registry): Computed {
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
-  for (const { effect, source } of effects) {
+  for (const { effect, source, key } of effects) {
     if (!effect.attack || !active(effect, source)) continue
     const a = effect.attack
     const { toHit, dmgB } = attackFrom(a, source)
+    const o = char.attackOverrides?.[a.name] ?? {}
+    const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, toHit: a.damageOnly ? null : toHit, damage: a.damage ? fmtDmg(interp(a.damage), dmgB) : '—',
-      damageType: a.damageType, range: a.range, notes: a.notes && interp(a.notes),
-      source: source === a.name ? (a.range && !/reach/i.test(a.range) ? 'Ranged Attack' : 'Melee Attack') : source,
+      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage), dmgB) : '—'),
+      damageType: o.damageType ?? a.damageType, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes)),
+      source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
+      feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
     })
   }
   const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
@@ -641,9 +651,13 @@ export function compute(char: Character, reg: Registry): Computed {
   // ---------- 4. resources & notes ----------
   const resources: Computed['resources'] = []
   const notes: Computed['notes'] = []
-  for (const { effect, source } of effects) {
+  for (const { effect, source, key } of effects) {
     if (!active(effect, source)) continue
-    if (effect.resource) resources.push({ ...effect.resource, max: ev(effect.resource.max, source), source })
+    if (effect.resource) {
+      const baseMax = ev(effect.resource.max, source)
+      const set = char.resourceMax?.[effect.resource.name]
+      resources.push({ ...effect.resource, max: set ?? baseMax, baseMax, source, feature: key ? featureByKey.get(key) : undefined })
+    }
     if (effect.note) notes.push({ text: interp(effect.note), source })
   }
 
