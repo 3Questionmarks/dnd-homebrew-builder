@@ -347,7 +347,7 @@ export interface RuleOption {
   name: string
   description?: string
   /** boolean (default), select, or number (blank allowed: placeholder says what blank means) */
-  type?: 'boolean' | 'select' | 'number'
+  type?: 'boolean' | 'select' | 'number' | 'formula'
   placeholder?: string
   /** Only show this option when other options have these values, e.g. { critRule: floor } */
   showIf?: Record<string, string | boolean | (string | boolean)[]>

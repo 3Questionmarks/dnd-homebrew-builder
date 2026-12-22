@@ -353,8 +353,10 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
     const opts = settingsOf(char, reg).options
     const prompt = String(opts.concentrationPrompt ?? 'prepare')
     const counted = opts.concentrationDamage === 'hp' ? r.left : d
-    if (prompt !== 'off' && counted > 0 && cur - r.left > 0 && comp.activeEffects.includes('concentrating')) {
-      const dc = comp.evalF(String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))').replace(/\bdamage\b/g, String(counted)))
+    if (opts.concentrationBreaks !== false && prompt !== 'off' && counted > 0 && cur - r.left > 0 && comp.activeEffects.includes('concentrating')) {
+      const def = String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))')
+      const dcOf = (f: string) => { try { const v = comp.evalF(f.replace(/\bdamage\b/g, `(${counted})`)); return Number.isFinite(v) ? Math.floor(v) : null } catch { return null } }
+      const dc = (typeof opts.concentrationDC === 'string' && opts.concentrationDC.trim() ? dcOf(opts.concentrationDC) : null) ?? dcOf(def) ?? 10
       const t = d20Test(comp, roller.mode, comp.stat('save.con'), K.concentration)
       const label = `Concentration save (DC ${dc})${t.suffix}`
       if (prompt === 'roll') roller.rollNow(t.expr, label); else roller.prepare(t.expr, label)

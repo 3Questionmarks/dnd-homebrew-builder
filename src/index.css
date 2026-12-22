@@ -1202,3 +1202,4 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-poss { margin-top: 1.2rem; }
 .sinv-poss th:first-child, .sinv-poss td:first-child { width: auto; }
 .sinv-poss th:first-child { text-transform: none; font-size: .9rem; color: var(--text); }
+.opt-formula { width: 18rem; font-family: ui-monospace, monospace; font-size: .85rem; }

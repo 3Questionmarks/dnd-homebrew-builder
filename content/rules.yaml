@@ -88,11 +88,16 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: concentrationBreaks
+    name: Damage can break Concentration
+    description: "Taking damage while Concentrating calls for a Constitution save (PHB p. 623). Off: damage never breaks Concentration."
+    default: true
   - id: concentrationPrompt
-    name: Concentration saves on damage
-    description: "While Concentrating, taking damage sets up the Constitution save with its DC (PHB p. 623)."
+    name: Concentration save prompt
+    description: "What the sheet does with the save when you take damage."
     type: select
     default: prepare
+    showIf: { concentrationBreaks: true }
     values:
       - { id: prepare, name: Put it in the roll panel, description: "The save waits in the roll panel, ready to roll." }
       - { id: roll, name: Roll it straight away }
@@ -100,11 +105,17 @@ options:
   - id: concentrationDamage
     name: Damage that counts for Concentration
     type: select
-    default: all
-    showIf: { concentrationPrompt: [prepare, roll] }
+    default: hp
+    showIf: { concentrationBreaks: true }
     values:
-      - { id: all, name: All damage taken, description: "Rules as written: damage your Temporary Hit Points soak up still counts, so the DC uses the full damage." }
-      - { id: hp, name: Only damage to real Hit Points, description: "Homebrew: damage fully absorbed by Temporary Hit Points needs no save, and only what gets through sets the DC." }
+      - { id: hp, name: Damage past Temp HP, description: "Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
+      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage." }
+  - id: concentrationDC
+    name: Concentration save DC
+    description: "Formula; `damage` is the damage that counts. Blank uses the rules: 10 or half the damage (rounded down), whichever is higher, up to 30."
+    type: formula
+    placeholder: "min(30, max(10, floor(damage / 2)))"
+    showIf: { concentrationBreaks: true }
   - id: critRule
     name: Critical hit damage
     type: select

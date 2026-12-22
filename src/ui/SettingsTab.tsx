@@ -367,7 +367,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
               {o.description && <div className="muted small">{o.description}</div>}
               {o.type === 'select' && <div className="muted small">{o.values?.find((x) => x.id === st.options[o.id])?.description}</div>}
             </div>
-            {o.type === 'number' ? (
+            {o.type === 'formula' ? (
+              <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
+                onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
+            ) : o.type === 'number' ? (
               <input type="number" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
                 onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
             ) : o.type === 'select' ? (
