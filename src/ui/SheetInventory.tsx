@@ -8,7 +8,7 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
-import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart } from './EquipmentTab'
+import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip } from './EquipmentTab'
 
 import { isConfigurable } from '../engine/items'
 
@@ -80,9 +80,10 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
   type Group = { key: string; label: string; list: typeof rows; cont?: Inv }
   const groups: Group[] = shownFilter === 'all' || shownFilter === 'containers'
     ? ([
-      ...(shownFilter === 'all' ? [{ key: 'eq', label: 'Equipment', list: rows.filter((r) => r.e.equipped && !parentOf(r.e)) }] : []),
+      ...(shownFilter === 'all' ? [{ key: 'eq', label: 'Equipment', list: rows.filter((r) => r.e.equipped && !parentOf(r.e) && canEquip(r.it)) }] : []),
       ...containers.map((c) => ({ key: c.uid, label: itemOf(reg, c)?.name ?? 'Container', list: rows.filter((r) => parentOf(r.e) === c.uid), cont: c })),
-      ...(shownFilter === 'all' ? [{ key: 'loose', label: 'Not equipped', list: rows.filter((r) => !r.e.equipped && !parentOf(r.e)) }] : []),
+      ...(shownFilter === 'all' ? [{ key: 'loose', label: 'Not equipped', list: rows.filter((r) => !r.e.equipped && !parentOf(r.e) && canEquip(r.it)) }] : []),
+      ...(shownFilter === 'all' ? [{ key: 'items', label: 'Other items', list: rows.filter((r) => !parentOf(r.e) && !canEquip(r.it)) }] : []),
     ] as Group[]).filter((g) => g.list.length || g.cont)
     : [{ key: shownFilter, label: FILTERS.find(([f]) => f === shownFilter)![1], list: rows }]
   const weightOf = (list: typeof rows) => list.reduce((w, r) => w + pieceWeight(r.it) * r.e.qty, 0)
@@ -141,7 +142,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
               {cont && !cont.equipped && <span className="muted small"> · not equipped</span>}</td></tr>}
             {list.map(({ e, it }) => (
               <tr key={e.uid} className={`sinv-row ${parentOf(e) ? 'inside' : ''}`} onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
-                <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
+                <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
@@ -297,7 +298,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
     <>
       <PanelHead title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{it?.name ?? e.itemId}</span>} onClose={onClose} />
       <div className="sinv-actions">
-        {e.in && !e.equipped
+        {!canEquip(it) ? null : e.in && !e.equipped
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
           : <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>}
         <span className="qty">

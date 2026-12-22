@@ -11,6 +11,9 @@ import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import { chargesOf, hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
 const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
+/** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
+export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
+  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 
@@ -253,9 +256,9 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 <Fragment key={e.uid}>
                 <tr className={`${e.equipped ? 'equipped' : ''} ${it && open.has(e.uid) ? 'expanded' : ''}`}>
                   <td>
-                    {it && EQUIPPABLE.has(it.type) && e.in && !e.equipped ? (
+                    {it && canEquip(it) && e.in && !e.equipped ? (
                       <span title="In a container. Take it out to equip it"><button className="equip" disabled>Equip</button></span>
-                    ) : it && EQUIPPABLE.has(it.type) ? (
+                    ) : it && canEquip(it) ? (
                       <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(e.uid)}>
                         {e.equipped ? 'Equipped' : 'Equip'}
                       </button>

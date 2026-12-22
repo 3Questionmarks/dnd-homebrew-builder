@@ -10,7 +10,7 @@ export const blockedKind = (comp: Computed, kind: string) => (comp.economyBlocke
 
 /** Spend one slot of this kind: the normal one first, then an extra (Haste, Action Surge). */
 export function spendSlot(c: Character, comp: Computed, kind: Kind): Character {
-  if (blockedKind(comp, kind)) return c
+  if (blockedKind(comp, kind) || !c.turnBased) return c // out of turn-based mode nothing is counted
   const used = c.turnUsed ?? {}
   const slot = comp.economy.find((s) => s.kind === kind && !used[s.id])
   return slot ? { ...c, turnUsed: { ...used, [slot.id]: 1 } } : c
@@ -23,6 +23,10 @@ export function spendSlot(c: Character, comp: Computed, kind: Kind): Character {
 export function takeAttack(c: Character, comp: Computed, kind: Kind | 'free' = 'action'): { char: Character; ok: boolean; note: string } {
   const used = c.turnUsed ?? {}
   if (kind === 'free') return { char: c, ok: true, note: 'made without using an action' }
+  if (!c.turnBased) {
+    const why = blockedKind(comp, kind)
+    return why ? { char: c, ok: false, note: `can't take ${KIND_NAME[kind]}s: ${why}` } : { char: c, ok: true, note: '' }
+  }
   if (kind !== 'action') {
     // a Bonus Action attack (e.g. from a feature) or a Reaction (Opportunity Attack): one attack, one slot
     const why = blockedKind(comp, kind)
@@ -63,6 +67,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const turnly = (reg.rules.effects ?? []).filter((d) => d.untilTurn && comp.activeEffects.includes(d.id)).map((d) => d.name)
   const resets = [
     ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
+    ...((used.moved ?? 0) > 0 ? ['Movement back'] : []),
     ...turnly.map((n) => `${n} ends`),
     ...Object.entries(char.effectRounds ?? {}).filter(([id, n]) => n > 0 && comp.activeEffects.includes(id)).map(([id, n]) => {
       const nm = (reg.rules.effects ?? []).find((d) => d.id === id)?.name ?? id
@@ -76,6 +81,15 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
     window.setTimeout(() => setShown(null), 3500)
     update((c) => newTurn(c, reg))
   }
+  const tbm = !!char.turnBased
+  const speed = comp.stat('speed'), moved = Math.max(0, used.moved ?? 0)
+  const move = (ft: number) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), moved: Math.max(0, Math.min(speed, ft)) } }))
+  if (!tbm) return (
+    <div className="econ econ-off">
+      <span className="muted small">Not in turn-based mode: actions and movement aren't counted.</span>
+      <button className="econ-turn" onClick={() => update((c) => ({ ...newTurn(c, reg), turnBased: true }))}>Start turn-based mode</button>
+    </div>
+  )
   return (
     <div className="econ">
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
@@ -113,6 +127,15 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
           <small className={char.economyBase?.[k] != null ? 'ovr' : ''}>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}{char.economyBase?.[k] != null ? '*' : ''}</small>
         </div>
       ))}
+      <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} of ${comp.units.distance(speed)} used`}>
+        <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
+        <div className="econ-move-ctl">
+          <button onClick={() => move(moved - 5)} disabled={moved <= 0} aria-label="Move 5 ft less">−</button>
+          <span><b>{comp.units.distance(Math.max(0, speed - moved))}</b> <small className="muted">left</small></span>
+          <button onClick={() => move(moved + 5)} disabled={moved >= speed} aria-label="Move 5 ft">+</button>
+        </div>
+        <small>Movement</small>
+      </div>
       <div className="econ-set-wrap">
         <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
         {editing && (
@@ -136,6 +159,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
       <div className="econ-turn-wrap">
         <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
         {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}
+        <button className="linkish small econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button>
       </div>
     </div>
   )

@@ -316,6 +316,8 @@ export interface ItemDef {
   range?: string
   /** Magic bonus to hit and damage. */
   bonus?: number
+  /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
+  equippable?: boolean
   /** Food value for the resting food rule (Rations: 10, one day's food). */
   food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
@@ -590,6 +592,8 @@ export interface Character {
   ownDisplay?: boolean
   ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
+  /** In turn-based mode (combat): actions, Bonus Actions, Reactions and movement are counted. Off: they're free. */
+  turnBased?: boolean
   /** Hit Point Dice spent (recovered on a Long Rest). */
   hitDiceUsed?: number
   /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */
