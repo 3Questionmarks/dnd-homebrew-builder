@@ -1,9 +1,11 @@
-import { eatNow } from '../engine/daily'
+import { eatFood, eatNow, markRest } from '../engine/daily'
+import { autoPickFood, foodsOf } from './RestPanel'
+import { endNotices } from '../engine/timed'
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Registry } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
-import { clockOf, passTime } from '../engine/clock'
+import { clockOf, nowOf, passTime } from '../engine/clock'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
 
@@ -35,7 +37,31 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [open])
-  const pass = (s: number) => update((c) => passTime(c, s, reg))
+  const dt = char.downtime ?? {}
+  const pass = (s: number) => update((c0) => {
+    const days = Math.floor(s / SECONDS_PER_DAY)
+    if (!days) return passTime(c0, s, reg)
+    // whole days: eat and rest each day as chosen, so downtime doesn't need a rest per day
+    let c = c0, shortDay = 0
+    const o = settingsOf(c0, reg).options, need = typeof o.foodPerRest === 'number' && o.foodPerRest > 0 ? o.foodPerRest : 10
+    const dtc = c0.downtime ?? {}
+    for (let d = 1; d <= days; d++) {
+      if (o.foodRule === true && dtc.food === 'provided') c = eatFood(c, Math.max(0, need - (c.foodBank ?? 0)))
+      else if (o.foodRule === true && dtc.food === 'supplies') {
+        const want = Math.max(0, need - (c.foodBank ?? 0))
+        const foods = foodsOf(c, reg)
+        const pick = want ? autoPickFood(foods, want) : {}
+        const got = foods.reduce((n, f) => n + f.food * Math.min(f.qty, pick[f.uid] ?? 0), 0)
+        if (got < want && !shortDay) shortDay = d
+        c = eatFood({ ...c, inventory: c.inventory.map((e) => (pick[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, pick[e.uid]) } : e)).filter((e) => e.qty > 0) }, got)
+      }
+      if (dtc.rest) c = markRest(c, nowOf(c) + SECONDS_PER_DAY)
+      c = passTime(c, SECONDS_PER_DAY, reg)
+    }
+    if (shortDay) endNotices.say.add(`Your food ran out on day ${shortDay} of the ${days} skipped: from then on you went hungry`)
+    return passTime(c, s - days * SECONDS_PER_DAY, reg)
+  })
+  const setDt = (p: Partial<NonNullable<Character['downtime']>>) => update((c) => ({ ...c, downtime: { ...c.downtime, ...p } }))
   const frac = k.sec / SECONDS_PER_DAY
   const h = Math.floor(k.sec / 3600)
   const part = h < 5 ? 'Night' : h < 7 ? 'Dawn' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 18 ? 'Afternoon' : h < 20 ? 'Dusk' : 'Night'
@@ -68,6 +94,15 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
             <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option><option value={SECONDS_PER_DAY}>days</option>
           </select>
           <button onClick={() => pass(custom.n * custom.unit)}>Pass</button>
+        </div>
+        <div className="tl-downtime">
+          <span className="muted small">When skipping whole days</span>
+          {st.options.foodRule === true && <span className="seg">
+            {([['supplies', 'Eat supplies'], ['provided', 'Food provided'], ['none', 'No food']] as const).map(([id, l]) => (
+              <button key={id} className={(dt.food ?? 'none') === id ? 'on' : ''} onClick={() => setDt({ food: id })}>{l}</button>))}
+          </span>}
+          <span className="row tight small"><button className={`act-box ${dt.rest ? 'on' : ''}`} aria-pressed={!!dt.rest} onClick={() => setDt({ rest: !dt.rest })} /><span onClick={() => setDt({ rest: !dt.rest })}>Rest each night</span>
+            <span className="muted rtip">ⓘ<span className="tip">Each day counts as rested, so going without a Long Rest doesn't give Exhaustion. It doesn't give a Long Rest's recovery: take one at the end for that.</span></span></span>
         </div>
         {st.options.foodRule === true && <div className="tl-food">
           <span className="small">Food for today: <b>{bank}</b> / {needDay}</span>

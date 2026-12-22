@@ -626,6 +626,8 @@ export interface Character {
   foodSinceRest?: number
   /** the attack the Attack menu opens with (its name) */
   defaultAttack?: string
+  /** skipping whole days on the timeline: where the food comes from, and whether each night counts as rest */
+  downtime?: { food?: 'none' | 'supplies' | 'provided'; rest?: boolean }
   /** Constitution saves the sheet should roll (from going without rest or food) */
   pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */

@@ -100,7 +100,7 @@ function dropMods(c: Character, drop: Set<string>): Character {
 /** Food you carry: one entry per inventory stack with a food value. */
 const fmtLead = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') || '0 min' }
 
-function foodsOf(char: Character, reg: Registry) {
+export function foodsOf(char: Character, reg: Registry) {
   return char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((x) => (x.it?.food ?? 0) > 0)
     .map(({ e, it }) => ({ uid: e.uid, name: it!.name, food: it!.food!, qty: e.qty, excluded: !!e.noAutoFood }))
 }
