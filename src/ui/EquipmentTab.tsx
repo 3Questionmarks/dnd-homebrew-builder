@@ -299,7 +299,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                 (it, pv, { blocked, choose }) => (
                   <span className="buy-actions">
                     {pv.cost && <span className="price">{pv.cost}</span>}
-                    {costCp(pv.cost) !== undefined && <button className="good" title={`Put in the cart (${pv.cost})`} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
+                    {<button className="good" title={pv.cost ? `Put in the cart (${pv.cost})` : 'Put in the cart (you set the price)'} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
                     {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose…</button>
                       : <button onClick={() => add(pv)} title={isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add</button>}
                   </span>
@@ -786,18 +786,20 @@ export function useCart({ char, update, reg }: Pick<TabProps, 'char' | 'update' 
     return c
   })
   const purse = walletCp(char.currency)
-  return { cart, inCart, addToCart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse }
+  // lines with no list price and no price set yet
+  const unpriced = cart.filter((l) => l.priceCp === undefined && priceCp(lineItem(l)) === undefined)
+  return { cart, unpriced, inCart, addToCart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse }
 }
 export type CartApi = ReturnType<typeof useCart>
 
 export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: CartApi }) {
-  const { cart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
+  const { cart, unpriced, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
   if (!cart.length) return null
   return (
         <section className="card cart">
-          <h2>Cart <small className="muted">{cart.reduce((n, l) => n + l.qty, 0)} items</small></h2>
+          <h2>Cart <small className="muted">{((n) => `${n} item${n === 1 ? "" : "s"}`)(cart.reduce((n, l) => n + l.qty, 0))}</small></h2>
           <table className="inv cart-table">
             <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
             <tbody>
@@ -814,11 +816,12 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
                       <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
                     </td>
                     <td>
-                      <input type="number" min={0} step={0.01} className={`price-in ${overridden ? 'changed' : ''}`} value={unitCp(l) / 100}
-                        onChange={(e) => { const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
+                      <input type="number" min={0} step={0.01} className={`price-in ${overridden ? 'changed' : ''} ${unpriced.includes(l) ? 'needs-price' : ''}`}
+                        value={unpriced.includes(l) ? '' : unitCp(l) / 100} placeholder={unpriced.includes(l) ? 'Price?' : undefined} autoFocus={unpriced.includes(l)}
+                        onChange={(e) => { if (e.target.value === '') return; const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
                       {overridden && <button className="linkish" onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: undefined } : x)))}>reset</button>}
                     </td>
-                    <td className="num">{formatCp(unitCp(l) * l.qty)}</td>
+                    <td className="num">{unpriced.includes(l) ? <span className="muted">—</span> : formatCp(unitCp(l) * l.qty)}</td>
                     <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
                   </tr>
                   {it && open.has(l.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
@@ -839,9 +842,10 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
               {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}{formatCp(Math.abs(cartTotal - subtotal))}</div>}
               <div className="cart-total"><span className="muted">Total</span> {formatCp(cartTotal)}</div>
               <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
+              {unpriced.length > 0 && <div className="small bad-text">Set a price for {unpriced.length === 1 ? 'the item' : `${unpriced.length} items`} with no price first</div>}
               <span className="row">
                 <button onClick={() => update((c) => ({ ...c, cart: [], cartAdjust: 0 }))}>Empty cart</button>
-                <button className="good" disabled={cartTotal > purse} onClick={checkout}>Buy for {formatCp(cartTotal)}</button>
+                <button className="good" disabled={cartTotal > purse || unpriced.length > 0} onClick={checkout}>Buy for {formatCp(cartTotal)}</button>
               </span>
             </div>
           </div>

@@ -7,7 +7,7 @@ import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart } from './EquipmentTab'
-import { costCp, formatCp } from '../engine/coins'
+
 import { isConfigurable } from '../engine/items'
 
 type Inv = TabProps['char']['inventory'][number]
@@ -209,13 +209,10 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
     <>
       <PanelHead title={mode === 'shop' ? 'Shop' : 'Add items'} onClose={onClose} />
       <div className="seg add-mode">
-        <button className={mode === 'free' ? 'on' : ''} onClick={() => pick('free')}>Add for free</button>
+        <button className={mode === 'free' ? 'on' : ''} onClick={() => pick('free')}>Add</button>
         <button className={mode === 'shop' ? 'on' : ''} onClick={() => pick('shop')}>Shop{shop.cart.length ? ` (${shop.cart.reduce((n, l) => n + l.qty, 0)})` : ''}</button>
       </div>
-      {mode === 'shop' && <>
-        <p className="muted small">Put items in the cart, then pay for everything at once from your coins. You have {formatCp(shop.purse)}.</p>
-        <CartView update={update} shop={shop} />
-      </>}
+      {mode === 'shop' && <CartView update={update} shop={shop} />}
       {mode === 'free' && <div className="temp-add">
         <input placeholder="Or add a custom item by name" value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') } }} />
@@ -228,8 +225,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
           return (
             <span className="buy-actions">
               {pv.cost && <span className="price">{pv.cost}</span>}
-              {costCp(pv.cost) === undefined ? <span className="muted small">no price</span>
-                : blocked ? <button onClick={choose}>Choose…</button>
+              {blocked ? <button onClick={choose}>Choose…</button>
                 : <button className="good" onClick={() => shop.addToCart(pv)}>Add to cart{c ? ` (${c.qty})` : ''}</button>}
             </span>
           )
