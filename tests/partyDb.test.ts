@@ -184,9 +184,9 @@ it('every change is announced, and only signed-in players can call anything', as
 })
 
 it('a campaign from before gets the standard roles and keeps everything', async () => {
-  const old = await makeDb('20261222203000'); await old.query(`select private.set_signup_code('long-enough')`)
+  const old = await makeDb('20261222204556'); await old.query(`select private.set_signup_code('long-enough')`)
   const who = await signUp(old, 'olddm', 'long-enough'); await rpc(old, who, 'create_campaign', { p_name: 'Old' })
-  await migrate(old, '20261222203000')
+  await migrate(old, '20261222204556')
   const s = (await rpc(old, who, 'party_state'))[0]
   expect(s.name).toBe('Old')
   expect((await rpc(old, who, 'get_party_stash', { p_campaign: s.id })).roles.map((r: any) => r.name)).toEqual(['Party leader', 'Gold keeper'])
