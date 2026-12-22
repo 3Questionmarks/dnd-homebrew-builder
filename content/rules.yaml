@@ -166,7 +166,7 @@ conditionRules:
   deafened: { effects: [{ note: "Deafened: you fail checks that need hearing" }] }
   frightened: { effects: [{ disadvantage: [attack, check], note: "Frightened: can't willingly move closer to the source of your fear" }] }
   grappled: { effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, note: "Grappled: Disadvantage on attacks against anyone other than the grappler" }] }
-  incapacitated: { ends: [concentrating, dodging], effects: [{ note: "Incapacitated: no actions, Bonus Actions or Reactions; you can't speak; Concentration is broken" }] }
+  incapacitated: { ends: [concentrating, dodging, raging], effects: [{ note: "Incapacitated: no actions, Bonus Actions or Reactions; you can't speak; Concentration is broken" }] }
   invisible: { effects: [{ advantage: [attack, initiative], note: "Invisible: attacks against you have Disadvantage" }] }
   paralyzed: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, autoFail: [save.str, save.dex], note: "Paralyzed: attacks against you have Advantage; hits from within 5 ft are critical" }] }
   petrified: { implies: [incapacitated], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, autoFail: [save.str, save.dex], defense: [resist.acid, resist.bludgeoning, resist.cold, resist.fire, resist.force, resist.lightning, resist.necrotic, resist.piercing, resist.poison, resist.psychic, resist.radiant, resist.slashing, resist.thunder, conditionImmune.poisoned], note: "Petrified: attacks against you have Advantage" }] }
@@ -246,6 +246,7 @@ effects:
     page: 91
     link: "character-classes#Level1Rage"
     ends: [concentrating]
+    blockedWhen: [{ when: "armor.heavy", why: "Heavy armor" }]
     description: "Barbarian Rage: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to Strength-based damage, and Advantage on Strength checks and saves. Features that work while raging switch on with it."
     effects: [{ advantage: [check.str, save.str], add: { damage.str: "level >= 16 ? 4 : level >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
   - id: hasted
@@ -253,11 +254,11 @@ effects:
     page: 479
     link: "spells#Haste"
     description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
-    effects: [{ add: { ac: 2, speed: "speed.base" }, advantage: [save.dex], note: "Hasted: one extra action each turn (one weapon attack, Dash, Disengage, Hide or Utilize)" }]
+    effects: [{ add: { ac: 2, speed: "speed.base" }, advantage: [save.dex], extraAction: { kind: action, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }]
   - { id: concentrating, name: Concentrating, link: "rules-glossary#Concentration", description: "You're concentrating on a spell or effect. Taking damage forces a Constitution save (DC 10 or half the damage, whichever is higher, up to 30) to keep it.", see: Concentration, effects: [{ note: "Concentrating: on damage, Con save DC 10 or half the damage (max 30)" }] }
-  - { id: dashing, name: Dashing, page: 627, link: "rules-glossary#DashAction", description: "Dash action: extra movement this turn equal to your Speed after modifiers, so your Speed is doubled.", effects: [{ scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 } }] }
-  - { id: disengaging, name: Disengaging, page: 629, link: "rules-glossary#DisengageAction", description: "Disengage action: your movement doesn't provoke Opportunity Attacks for the rest of the turn.", effects: [{ note: "Disengaging: your movement doesn't provoke Opportunity Attacks this turn" }] }
-  - { id: reckless, name: Attacking recklessly, page: 92, link: "character-classes#Level2RecklessAttack", description: "Reckless Attack: Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage.", effects: [{ advantage: [attack.str], note: "Reckless: attack rolls against you have Advantage until the start of your next turn" }] }
+  - { id: dashing, untilTurn: true, name: Dashing, page: 627, link: "rules-glossary#DashAction", description: "Dash action: extra movement this turn equal to your Speed after modifiers, so your Speed is doubled.", effects: [{ scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 } }] }
+  - { id: disengaging, untilTurn: true, name: Disengaging, page: 629, link: "rules-glossary#DisengageAction", description: "Disengage action: your movement doesn't provoke Opportunity Attacks for the rest of the turn.", effects: [{ note: "Disengaging: your movement doesn't provoke Opportunity Attacks this turn" }] }
+  - { id: reckless, untilTurn: true, name: Attacking recklessly, page: 92, link: "character-classes#Level2RecklessAttack", description: "Reckless Attack: Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage.", effects: [{ advantage: [attack.str], note: "Reckless: attack rolls against you have Advantage until the start of your next turn" }] }
   - { id: stonecunning, name: Stonecunning, page: 309, link: "character-origins#Dwarf", description: "Stonecunning: Tremorsense with a range of 60 feet for 10 minutes, while you're on or touching a stone surface.", effects: [{ atLeast: { sense.tremorsense: 60 } }] }
   - id: hidden
     name: Hidden
@@ -267,7 +268,8 @@ effects:
     conditions: [invisible]
     endsOn: [attack]
     effects: [{ note: "Hidden: ends if you make a sound louder than a whisper, an enemy finds you, or you cast a spell with a Verbal component" }]
-  - { id: dodging, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
+  - { id: dodging, untilTurn: true, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
+  - { id: surging, untilTurn: true, name: Action Surge, page: 157, link: "character-classes#Level2ActionSurge", description: "Action Surge: on your turn, you can take one additional action, except the Magic action.", effects: [{ extraAction: { kind: action, note: "Any action except Magic" } }] }
   - { id: blessed, name: Blessed, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
   - { id: inspired, name: Bardic Inspiration, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }
   - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", autoWhy: "three death save successes", link: "rules-glossary#Stable", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }

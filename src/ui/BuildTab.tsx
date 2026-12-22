@@ -5,6 +5,7 @@ import { featureKey, slug, type Contribution, type ResolvedChoice } from '../eng
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
 import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
+import { evaluate } from '../engine/formula'
 import type { TabProps } from './common'
 import { hpForLevel, pointCost, rollArray, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings, RolledArray } from '../engine/types'
@@ -271,6 +272,7 @@ function ClassPage(props: TabProps) {
         `Current max HP: ${props.comp.stat('hp')}`,
       ]} onChange={() => setPicking(true)} changeLabel="Change class" lock="class" />
       <HitPointsCard {...props} />
+      {cls.featureTable && <ClassTable name={cls.name} table={cls.featureTable} level={char.level} pb={(lv) => evaluate(props.reg.rules.formulas.proficiencyBonus ?? 2, (n) => (n === 'level' ? lv : 0))} />}
 
       {levels.filter((lv) => lv <= char.level).map((lv) => {
         const feats = featuresAt(lv)
@@ -957,5 +959,26 @@ function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
       )}
       {nested}
     </div>
+  )
+}
+
+/** The book's class table: one row per level, your level and below highlighted. Starts open; folds away. */
+function ClassTable({ name, table, level, pb }: { name: string; table: { columns: string[]; rows: (string | number)[][] }; level: number; pb: (lv: number) => number }) {
+  return (
+    <details className="card class-table" open>
+      <summary><h2>{name} Features</h2></summary>
+      <div className="class-table-wrap">
+        <table>
+          <thead><tr><th>Level</th><th>Proficiency Bonus</th><th className="ct-feats">Class Features</th>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>
+            {table.rows.map(([lv, feats, ...vals]) => (
+              <tr key={lv} className={Number(lv) === level ? 'ct-now' : Number(lv) > level ? 'ct-future' : ''}>
+                <td>{lv}</td><td>{signed(pb(Number(lv)))}</td><td className="ct-feats">{feats}</td>{vals.map((v, i) => <td key={i}>{v}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   )
 }

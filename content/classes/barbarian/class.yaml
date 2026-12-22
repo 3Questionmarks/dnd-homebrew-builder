@@ -10,6 +10,30 @@ subclassLabel: Primal Path
 startingEquipment:
   - { label: A, items: [Greataxe, 4 Handaxe, Explorer's Pack], gold: 15 }
   - { label: B, gold: 75 }
+featureTable:
+  # the book's class table (PHB): level, proficiency bonus, features, then these columns
+  columns: ["Rages", "Rage Damage", "Weapon Mastery"]
+  rows:
+    - [1, "Rage, Unarmored Defense, Weapon Mastery", "2", "+2", "2"]
+    - [2, "Danger Sense, Reckless Attack", "2", "+2", "2"]
+    - [3, "Barbarian Subclass, Primal Knowledge", "3", "+2", "2"]
+    - [4, "Ability Score Improvement", "3", "+2", "3"]
+    - [5, "Extra Attack, Fast Movement", "3", "+2", "3"]
+    - [6, "Subclass feature", "4", "+2", "3"]
+    - [7, "Feral Instinct, Instinctive Pounce", "4", "+2", "3"]
+    - [8, "Ability Score Improvement", "4", "+2", "3"]
+    - [9, "Brutal Strike", "4", "+3", "3"]
+    - [10, "Subclass feature", "4", "+3", "4"]
+    - [11, "Relentless Rage", "4", "+3", "4"]
+    - [12, "Ability Score Improvement", "5", "+3", "4"]
+    - [13, "Improved Brutal Strike", "5", "+3", "4"]
+    - [14, "Subclass feature", "5", "+3", "4"]
+    - [15, "Persistent Rage", "5", "+3", "4"]
+    - [16, "Ability Score Improvement", "5", "+4", "4"]
+    - [17, "Improved Brutal Strike", "6", "+4", "4"]
+    - [18, "Indomitable Might", "6", "+4", "4"]
+    - [19, "Epic Boon", "6", "+4", "4"]
+    - [20, "Primal Champion", "6", "+4", "4"]
 features:
   - level: 1
     name: Proficiencies

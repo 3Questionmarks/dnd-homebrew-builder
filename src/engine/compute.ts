@@ -68,6 +68,8 @@ export interface Computed {
   attacks: ComputedAttack[]
   resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number }[]
   /** features used as actions, bonus actions, reactions or otherwise (feature.action), with their limited uses */
+  /** this turn's action economy: the normal three plus extras from effects */
+  economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string }[]
   actions: { feature: ResolvedFeature; type: NonNullable<Feature['action']>; resource?: Computed['resources'][number] }[]
   notes: { text: string; source: string }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
@@ -712,6 +714,10 @@ export function compute(char: Character, reg: Registry): Computed {
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes,
+    economy: [
+      { id: 'action', kind: 'action' as const }, { id: 'bonus', kind: 'bonus' as const }, { id: 'reaction', kind: 'reaction' as const },
+      ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note })),
+    ],
     actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),

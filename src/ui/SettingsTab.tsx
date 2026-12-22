@@ -174,6 +174,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div><strong>Fill in your numbers in rule text</strong><div className="muted small">Feature text uses the book's wording. With this on, phrases like "the number of times shown in the Rages column" show your actual number (e.g. 3 times), underlined; hover one to see the book's words and how it was worked out. Off: the text reads exactly as the book does.</div></div>
           <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
         </div>
+        <div className="setting-row">
+          <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
+          <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
+        </div>
       </section>
 
       </div>

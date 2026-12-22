@@ -37,6 +37,8 @@ export interface Effect {
   note?: string
   /** Effects that don't end on their `endsOn` events while this is active, e.g. keeps: [hidden] lets you attack and stay hidden. */
   keeps?: string[]
+  /** An extra action, Bonus Action or Reaction this turn (Haste, Action Surge); note says what it can be used for. */
+  extraAction?: { kind: 'action' | 'bonus' | 'reaction'; note?: string }
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**
@@ -120,6 +122,8 @@ export interface Feature {
   applies?: string
   /** Temporary Hit Points gained when it's used this way */
   tempHp?: Formula
+  /** When this happens the sheet offers to use it: 'drop-to-0' = reduced to 0 HP but not killed outright; setHp = HP you end on instead */
+  trigger?: { on: 'drop-to-0'; setHp?: number }
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */
@@ -136,6 +140,8 @@ export interface ClassDef {
   id: string
   name: string
   description?: string
+  /** the book's class table: extra column names, and rows of [level, features, ...column values] */
+  featureTable?: { columns: string[]; rows: (string | number)[][] }
   hitDie: number
   savingThrows?: string[]
   /** Level at which a subclass is chosen. */
@@ -345,6 +351,10 @@ export interface EffectDef {
   see?: string
   /** effects this switches off when it comes on (Raging ends Concentrating) */
   ends?: string[]
+  /** can't be on while a formula is true; ends if it becomes true (Raging: { when: "armor.heavy", why: "Heavy armor" }) */
+  blockedWhen?: { when: Formula; why: string }[]
+  /** ends when you start a new turn on the sheet (Dash, Disengage, Dodge, Action Surge…) */
+  untilTurn?: boolean
   /** conditions you have while this is on (Hidden gives Invisible) */
   conditions?: string[]
   /** things you do that end it: 'attack' = making an attack roll (Hidden). An Effect with `keeps` can stop this. */
@@ -386,6 +396,8 @@ export interface GlossaryEntry {
   description: string
   /** an effect (rules.yaml effects id) that taking this action switches on, e.g. Dash → dashing */
   applies?: string
+  /** taking it rolls this check: { skill: stealth, ability: dex, dc: 15 } (Hide) */
+  check?: { skill: string; ability: string; dc?: number }
   book?: string
   page?: number | string
   link?: string
@@ -492,6 +504,10 @@ export interface Character {
   inventory: InventoryEntry[]
   hp: { current: number | null; temp: number; /** temp HP per source (homebrew temp HP modes) */ tempSources?: { name: string; amount: number; max?: number | null; color?: string }[] }
   resourcesUsed: Record<string, number>
+  /** action economy spent this turn: slot id → used (action, bonus, reaction, extra:<source>) */
+  turnUsed?: Record<string, number>
+  /** features the sheet shouldn't offer when their trigger happens (by name) */
+  promptsOff?: string[]
   currency: Record<string, number>
   notes: string
   /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */
@@ -593,6 +609,8 @@ export interface CharacterSettings {
   splitSkills: boolean
   /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */
   liveValues: boolean
+  /** Ask before using features whose trigger has just happened (Relentless Endurance at 0 HP). */
+  featurePrompts: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

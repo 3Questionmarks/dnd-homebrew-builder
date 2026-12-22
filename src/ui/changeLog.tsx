@@ -32,6 +32,7 @@ export function blockedEffects(comp: Computed, reg: Registry) {
   const out = new Map<string, string>()
   for (const c of comp.conditions) for (const e of reg.rules.conditionRules?.[c.id]?.ends ?? []) out.set(e, reg.glossary[`condition:${c.id}`]?.name ?? c.id)
   for (const id of comp.activeEffects) for (const e of effDef(id)?.ends ?? []) out.set(e, effDef(id)!.name)
+  for (const d of reg.rules.effects ?? []) for (const b of d.blockedWhen ?? []) if (!out.has(d.id) && comp.evalF(b.when)) out.set(d.id, b.why)
   return out
 }
 

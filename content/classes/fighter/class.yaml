@@ -12,6 +12,30 @@ startingEquipment:
   - { label: A, items: [Chain Mail, Greatsword, Flail, 8 Javelin, Dungeoneer's Pack], gold: 4 }
   - { label: B, items: [Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack], gold: 11 }
   - { label: C, gold: 155 }
+featureTable:
+  # the book's class table (PHB): level, proficiency bonus, features, then these columns
+  columns: ["Second Wind", "Weapon Mastery"]
+  rows:
+    - [1, "Fighting Style, Second Wind, Weapon Mastery", "2", "3"]
+    - [2, "Action Surge (one use), Tactical Mind", "2", "3"]
+    - [3, "Fighter Subclass", "2", "3"]
+    - [4, "Ability Score Improvement", "3", "4"]
+    - [5, "Extra Attack, Tactical Shift", "3", "4"]
+    - [6, "Ability Score Improvement", "3", "4"]
+    - [7, "Subclass feature", "3", "4"]
+    - [8, "Ability Score Improvement", "3", "4"]
+    - [9, "Indomitable (one use), Tactical Master", "3", "4"]
+    - [10, "Subclass feature", "4", "5"]
+    - [11, "Two Extra Attacks", "4", "5"]
+    - [12, "Ability Score Improvement", "4", "5"]
+    - [13, "Indomitable (two uses), Studied Attacks", "4", "5"]
+    - [14, "Ability Score Improvement", "4", "5"]
+    - [15, "Subclass feature", "4", "5"]
+    - [16, "Ability Score Improvement", "4", "6"]
+    - [17, "Action Surge (two uses), Indomitable (three uses)", "4", "6"]
+    - [18, "Subclass feature", "4", "6"]
+    - [19, "Epic Boon", "4", "6"]
+    - [20, "Three Extra Attacks", "4", "6"]
 features:
   - level: 1
     name: Proficiencies
@@ -66,6 +90,7 @@ features:
     name: Action Surge
     description: "You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the [a]Magic[/a] action. Once you use this feature, you can't do so again until you finish a Short or Long Rest. Starting at level 17, you can use it twice before a rest but only once on a turn."
     action: other
+    applies: surging
     effects:
       - resource: { name: Action Surge, max: "level >= 17 ? 2 : 1", reset: short rest }
     page: 157

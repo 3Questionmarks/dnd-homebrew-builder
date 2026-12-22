@@ -10,6 +10,30 @@ subclassLabel: Roguish Archetype
 startingEquipment:
   - { label: A, items: [Leather Armor, 2 Dagger, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack], gold: 8 }
   - { label: B, gold: 100 }
+featureTable:
+  # the book's class table (PHB): level, proficiency bonus, features, then these columns
+  columns: ["Sneak Attack"]
+  rows:
+    - [1, "Expertise, Sneak Attack, Thieves’ Cant, Weapon Mastery", "1d6"]
+    - [2, "Cunning Action", "1d6"]
+    - [3, "Rogue Subclass, Steady Aim", "2d6"]
+    - [4, "Ability Score Improvement", "2d6"]
+    - [5, "Cunning Strike, Uncanny Dodge", "3d6"]
+    - [6, "Expertise", "3d6"]
+    - [7, "Evasion, Reliable Talent", "4d6"]
+    - [8, "Ability Score Improvement", "4d6"]
+    - [9, "Subclass feature", "5d6"]
+    - [10, "Ability Score Improvement", "5d6"]
+    - [11, "Improved Cunning Strike", "6d6"]
+    - [12, "Ability Score Improvement", "6d6"]
+    - [13, "Subclass feature", "7d6"]
+    - [14, "Devious Strikes", "7d6"]
+    - [15, "Slippery Mind", "8d6"]
+    - [16, "Ability Score Improvement", "8d6"]
+    - [17, "Subclass feature", "9d6"]
+    - [18, "Elusive", "9d6"]
+    - [19, "Epic Boon", "10d6"]
+    - [20, "Stroke of Luck", "10d6"]
 features:
   - level: 1
     name: Proficiencies

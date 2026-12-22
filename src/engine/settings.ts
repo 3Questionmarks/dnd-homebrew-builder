@@ -32,6 +32,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     skillAbilities: s.skillAbilities ?? {},
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
+    featurePrompts: s.featurePrompts ?? true,
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),

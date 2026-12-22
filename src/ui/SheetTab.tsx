@@ -11,7 +11,8 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
-import { ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
+import { Economy, spendSlot } from './Economy'
+import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { SheetDetail, type Detail } from './SheetDetail'
 import { toolInfo } from './tools'
@@ -347,15 +348,34 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
   const setHp = (current: number, temp = char.hp.temp) =>
     update((c) => ({ ...c, hp: { ...c.hp, current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
   const n = () => parseInt(amount, 10) || 0
+  // a feature that reacts to this damage (Relentless Endurance) waits for your answer
+  const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
   const damage = () => {
     const d = n(); if (!d) return
     const r = damageTemp(char.hp, mode, d)
-    update((c) => ({ ...c, hp: { ...r.hp, current: Math.max(0, cur - r.left) }, deathSaves: cur - r.left <= 0 ? { success: 0, fail: 0 } : c.deathSaves })); setAmount('')
+    setAmount('')
+    const after = cur - r.left
+    // reduced to 0 but not killed outright (damage left over is less than your HP maximum)
+    if (after <= 0 && r.left - cur < maxHp && settingsOf(char, reg).featurePrompts) {
+      const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
+        const res = comp.resources.find((x) => x.feature?.key === f.key)
+        if (res && res.max - (char.resourcesUsed[res.name] ?? 0) <= 0) return []
+        return [{ name: f.feature.name, setHp: f.feature.trigger!.setHp ?? 1, resource: res?.name }]
+      })
+      if (options.length) { setPending({ d, r, options }); return }
+    }
+    finish(d, r)
+  }
+  const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
+    const after = saved ? saved.setHp : Math.max(0, cur - r.left)
+    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves,
+      resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
+    setPending(null)
     // Concentrating: set up the Constitution save (dropping to 0 HP ends Concentration anyway)
     const opts = settingsOf(char, reg).options
     const prompt = String(opts.concentrationPrompt ?? 'prepare')
     const counted = opts.concentrationDamage === 'hp' ? r.left : d
-    if (opts.concentrationBreaks !== false && prompt !== 'off' && counted > 0 && cur - r.left > 0 && comp.activeEffects.includes('concentrating')) {
+    if (opts.concentrationBreaks !== false && prompt !== 'off' && counted > 0 && after > 0 && comp.activeEffects.includes('concentrating')) {
       const def = String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))')
       const dcOf = (f: string) => { try { const v = comp.evalF(f.replace(/\bdamage\b/g, `(${counted})`)); return Number.isFinite(v) ? Math.floor(v) : null } catch { return null } }
       const dc = (typeof opts.concentrationDC === 'string' && opts.concentrationDC.trim() ? dcOf(opts.concentrationDC) : null) ?? dcOf(def) ?? 10
@@ -388,6 +408,21 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
   return (
     <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} 
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
+      {pending && createPortal(
+        <div className="trig-back" onClick={stop}>
+          <div className="trig-card" role="dialog" aria-label="Feature prompt">
+            <h3>Dropping to 0 Hit Points</h3>
+            <p>You'd take {pending.d} damage and drop to 0 HP. You can use:</p>
+            {pending.options.map((o) => (
+              <div key={o.name} className="trig-opt">
+                <button className="primary" onClick={() => finish(pending.d, pending.r, o)}>Use {o.name}: drop to {o.setHp} HP instead</button>
+                <label className="muted small"><input type="checkbox" checked={(char.promptsOff ?? []).includes(o.name)}
+                  onChange={(e) => update((c) => ({ ...c, promptsOff: e.target.checked ? [...(c.promptsOff ?? []), o.name] : (c.promptsOff ?? []).filter((x) => x !== o.name) }))} /> Don't ask again for {o.name}</label>
+              </div>
+            ))}
+            <button onClick={() => finish(pending.d, pending.r)}>Take the damage (0 HP)</button>
+          </div>
+        </div>, document.body)}
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
         {pick && mode !== 'standard' && (
@@ -521,6 +556,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
   const loose = comp.resources.filter((r) => !comp.actions.some((x) => x.resource?.name === r.name))
   return (
     <div>
+      <Economy char={char} comp={comp} reg={reg} update={update} />
       <h3 className="s2-sec">Attacks</h3>
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
@@ -593,17 +629,21 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, std, list, open, char, update, reg, comp }: TabProps & {
+function ActionGroup({ title, std, list, open, char, update, reg, comp, roller }: TabProps & { roller: Roller
+  
   title: string; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
   const effName = (id: string) => reg.rules.effects?.find((d) => d.id === id)?.name ?? id
   const isOn = (id: string) => comp.activeEffects.includes(id)
+  const blocked = blockedEffects(comp, reg)
   // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it
-  const use = (id: string, r?: TabProps['comp']['resources'][number], tempHp?: string | number, name = '') => update((c) => {
+  const use = (id: string, r?: TabProps['comp']['resources'][number], tempHp?: string | number, name = '', kind?: string) => update((c) => {
     const on = c.activeEffects ?? []
     if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
-    const next = { ...c, activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
+    // taking it spends the action, Bonus Action or Reaction it needs
+    const spent = kind === 'action' || kind === 'bonus' || kind === 'reaction' ? spendSlot(c, comp, kind) : c
+    const next = { ...spent, activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), typeof tempHp === 'number' ? tempHp : comp.evalF(tempHp), name)
     return next
@@ -621,10 +661,13 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp }: TabPro
               const g = Object.values(reg.glossary).find((x) => x.name === n)
               const tip = g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined
               if (!g?.applies) return <button key={n} className="act-chip" title={tip} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
-              const on = isOn(g.applies)
+              const on = isOn(g.applies), why = !on && blocked.get(g.applies)
               return (
-                <span key={n} className={`act-chip split ${on ? 'on' : ''}`}>
-                  <button title={`${tip}\n\n${on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} onClick={() => use(g.applies!)}>{on ? '✓ ' : ''}{n}</button>
+                <span key={n} className={`act-chip split ${on ? 'on' : ''} ${why ? 'blocked' : ''}`}>
+                  <button title={`${tip}\n\n${why ? `Can't: ${why}` : on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} disabled={!!why} onClick={() => {
+                    use(g.applies!, undefined, undefined, '', title === 'Reactions' ? 'reaction' : 'action')
+                    if (!on && g.check) { const t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), K.skill(g.check.skill, g.check.ability)); roller.roll(t.expr, `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc})` : ''}${t.suffix}`) }
+                  }}>{on ? '✓ ' : ''}{n}</button>
                   <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
                 </span>
               )
@@ -637,10 +680,10 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp }: TabPro
           <header>
             <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
             {f.feature.applies && (() => {
-              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0
-              return <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={on} disabled={none}
-                title={on ? `End ${effName(id)}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
-                onClick={() => use(id, r, f.feature.tempHp, f.feature.name)}>{on ? `✓ ${effName(id)}` : 'Use'}</button>
+              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0, why = !on && blocked.get(id)
+              return <>{why && <small className="act-blocked">Can't: {why}</small>}<button className={`act-use ${on ? 'on' : ''}`} aria-pressed={on} disabled={none || !!why}
+                title={on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
+                onClick={() => use(id, r, f.feature.tempHp, f.feature.name, f.feature.action)}>{on ? `✓ ${effName(id)}` : 'Use'}</button></>
             })()}
             <small className="muted"><SourceSuffix book={f.parent?.book} page={f.feature.page} extra={f.source} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} /></small>
           </header>

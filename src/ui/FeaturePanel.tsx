@@ -34,6 +34,15 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
         </header>
         {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
         {text && <div className="sd-rule"><RichDoc text={text} /></div>}
+        {feature?.feature.trigger && (() => {
+          const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
+          return (
+            <div className="setting-row">
+              <div><strong>Offer it when it triggers</strong><div className="muted small">The sheet asks if you want to use {fn} when you drop to 0 Hit Points.</div></div>
+              <button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => update((c) => ({ ...c, promptsOff: on ? [...(c.promptsOff ?? []), fn] : (c.promptsOff ?? []).filter((x) => x !== fn) }))}><span /></button>
+            </div>
+          )
+        })()}
         {feature && (feature.feature.page || !gloss) && <p className="small"><SourceSuffix book={feature.parent?.book} page={feature.feature.page} extra={feature.source}
           link={featureLink(feature.parent?.link, feature.feature, !!feature.parent?.levelled)} /></p>}
         {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
