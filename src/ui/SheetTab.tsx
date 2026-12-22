@@ -238,7 +238,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
                 title={char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.'}
                 onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...newTurn(c, reg), turnBased: true })) }}>
-                {char.turnBased ? '⚔ In combat' : 'Out of combat'}</button>
+                {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
             </div>
             <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
             <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />

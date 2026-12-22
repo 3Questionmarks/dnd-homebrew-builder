@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Computed } from '../engine/compute'
+import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 
 type Kind = 'action' | 'bonus' | 'reaction'
@@ -82,7 +82,13 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
     update((c) => newTurn(c, reg))
   }
   const tbm = !!char.turnBased
-  const speed = comp.stat('speed'), moved = Math.max(0, used.moved ?? 0)
+  // several speeds: pick which you're using; distance already moved this turn comes off any of them
+  const kinds = [{ k: 'walk', v: comp.stat('speed') }, ...SPEED_KINDS.map((k) => ({ k, v: comp.stat(`speed.${k}`) })).filter((x) => x.v > 0)]
+  const kind = kinds.some((x) => x.k === char.moveKind) ? char.moveKind! : 'walk'
+  const speed = kinds.find((x) => x.k === kind)!.v, moved = Math.max(0, used.moved ?? 0)
+  const perFt = comp.units.system === 'metric' ? 0.3 : comp.units.system === 'squares' ? 0.2 : 1
+  const unit = comp.units.system === 'metric' ? 'm' : comp.units.system === 'squares' ? 'sq' : 'ft'
+  const left = Math.round(Math.max(0, speed - moved) * perFt * 10) / 10
   const move = (ft: number) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), moved: Math.max(0, Math.min(speed, ft)) } }))
   if (!tbm) return (
     <div className="econ econ-off">
@@ -127,14 +133,22 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
           <small className={char.economyBase?.[k] != null ? 'ovr' : ''}>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}{char.economyBase?.[k] != null ? '*' : ''}</small>
         </div>
       ))}
-      <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} of ${comp.units.distance(speed)} used`}>
+      <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} moved. Switching to another speed takes off what you've already moved.`}>
         <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
         <div className="econ-move-ctl">
           <button onClick={() => move(moved - 5)} disabled={moved <= 0} aria-label="Move 5 ft less">−</button>
-          <span><b>{comp.units.distance(Math.max(0, speed - moved))}</b> <small className="muted">left</small></span>
+          <span className="econ-move-num">
+            <input type="number" min={0} step={perFt === 1 ? 5 : perFt * 5} value={left} aria-label="Movement left"
+              onChange={(e) => { if (e.target.value === '') return; move(speed - Math.round(+e.target.value / perFt)) }} />
+            <small className="muted">{unit} left</small>
+          </span>
           <button onClick={() => move(moved + 5)} disabled={moved >= speed} aria-label="Move 5 ft">+</button>
         </div>
-        <small>Movement</small>
+        {kinds.length > 1
+          ? <select className="econ-move-kind" value={kind} aria-label="Movement type" onChange={(e) => update((c) => ({ ...c, moveKind: e.target.value }))}>
+              {kinds.map((k) => <option key={k.k} value={k.k}>{SPEED_NAMES[k.k]} {comp.units.distance(k.v)}</option>)}
+            </select>
+          : <small>Movement</small>}
       </div>
       <div className="econ-set-wrap">
         <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
@@ -159,7 +173,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
       <div className="econ-turn-wrap">
         <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
         {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}
-        <button className="linkish small econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button>
+        <button className="econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button>
       </div>
     </div>
   )

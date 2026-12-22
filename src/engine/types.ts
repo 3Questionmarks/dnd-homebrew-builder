@@ -530,6 +530,8 @@ export interface Character {
   resourcesUsed: Record<string, number>
   /** action economy spent this turn: slot id → used (action, bonus, reaction, extra:<source>) */
   turnUsed?: Record<string, number>
+  /** which speed the movement tracker is using (walk, fly, swim…) */
+  moveKind?: string
   /** features the sheet shouldn't offer when their trigger happens (by name) */
   promptsOff?: string[]
   /** set by hand on the sheet: how many of each you get per turn */
