@@ -43,12 +43,12 @@ export const CALENDARS: Record<Exclude<Calendar['preset'], 'custom'>, Calendar> 
     eraBefore: '', eraAfter: '', weekdayAnchor: 0,
   },
   // Homebrew: 13 months of 28 days (4 weeks each), so every month starts on the same weekday; a leap year adds
-  // "Cycles End", a day of its own with no month and no weekday
+  // "Cycle's End", a day of its own with no month and no weekday
   tamriel13: {
     preset: 'tamriel13',
-    months: [...TAMRIEL_MONTHS, 'Years End'].map((name) => ({ name, days: 28 })),
+    months: [...TAMRIEL_MONTHS, "Year's End"].map((name) => ({ name, days: 28 })),
     weekdays: TAMRIEL_DAYS,
-    leap: 'every', leapEvery: 4, leapOffset: 0, leapMonth: -1, leapDayName: 'Cycles End',
+    leap: 'every', leapEvery: 4, leapOffset: 0, leapMonth: -1, leapDayName: "Cycle's End",
     eraBefore: '', eraAfter: '', weekdayAnchor: 0,
   },
 }
