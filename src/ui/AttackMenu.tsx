@@ -5,7 +5,7 @@ import { critExpr, critRoll, critRuleOf, diceOf, rerollDie, roll, signed, type R
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
-import { d20Test, K, useHolding } from './rolls'
+import { d20Test, K, RollTags, useHolding } from './rolls'
 import { takeAttack } from './Economy'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
@@ -126,7 +126,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(w.itemUid ? twoHanded.has(w.itemUid) : false); setRes(null) }}>
               <strong><ItemText text={w.name} /></strong>
-              <small>{signed(w.toHit!)} to hit · <DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></small>
+              <small>{signed(w.toHit!)} to hit<RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} /> · <DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></small>
             </button>
           ))}
         </div>
@@ -213,6 +213,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
               <small>{res.crit ? 'Critical hit!' : miss ? 'Natural 1: miss' : `d20 rolled ${res.hit.natural ?? '?'}`}</small>
+              <small className="atk-hit-detail"><DiceDetail text={lines(res.hit.detail).join(' ')} /></small>
+              {/\((.*)\)$/.test(res.hit.label) && <small className="atk-hit-why">{res.hit.label.match(/\((.*)\)$/)![1]}</small>}
               <span className="tip"><strong>{res.hit.label}</strong>
                 {lines(res.hit.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {res.added.filter((x) => x.to === 'attack').map((x) => <span key={x.name} className="tip-body">+{x.total} {x.name}</span>)}

@@ -1438,3 +1438,6 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .s2-attack-hit { position: relative; }
 .s2-attack-hit .roll-tags { top: -.5rem; left: 50%; transform: translateX(-50%); flex-direction: row; gap: .15rem; white-space: nowrap; z-index: 1; }
 .s2-attack-hit { padding-top: .5rem; }
+.atk-per { font-size: .72rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .55rem; }
+.atk-w .roll-tags { margin-left: .3rem; }
+.atk-hit-detail, .atk-hit-why { font-size: .72rem; }
