@@ -1,0 +1,37 @@
+# Food & drink for the food rule when resting (Build → Rules → Food for resting).
+# Homebrew, inspired by Baldur's Gate 3's camp supplies: food is the item's value toward the 10 a Long Rest needs
+# (a day's Rations = 10). Weights in lb; costs are rough market prices. Edit freely.
+- defaults:
+    book: Homebrew
+    type: food
+    tags: [food]
+- { name: Apple, id: food-apple, food: 1, weight: 0.3, cost: 1 cp, description: "A crisp apple, a little bruised from the road." }
+- { name: Pear, id: food-pear, food: 1, weight: 0.3, cost: 1 cp, description: "A ripe pear. Eat it soon." }
+- { name: Grapes, id: food-grapes, food: 1, weight: 0.5, cost: 2 cp, description: "A bunch of sweet grapes." }
+- { name: Wild Berries, id: food-berries, food: 1, weight: 0.2, cost: 1 cp, description: "A handful of berries picked along the trail." }
+- { name: Carrot, id: food-carrot, food: 1, weight: 0.2, cost: 1 cp, description: "A muddy carrot, good raw or in a stew." }
+- { name: Onion, id: food-onion, food: 1, weight: 0.3, cost: 1 cp, description: "A sharp yellow onion." }
+- { name: Potato, id: food-potato, food: 2, weight: 0.5, cost: 1 cp, description: "A hearty potato. Best roasted in the coals." }
+- { name: Cabbage, id: food-cabbage, food: 3, weight: 2, cost: 2 cp, description: "A whole head of cabbage." }
+- { name: Mushrooms, id: food-mushrooms, food: 1, weight: 0.2, cost: 2 cp, description: "Edible mushrooms, probably. Someone checked." }
+- { name: Loaf of Bread, id: food-bread, food: 4, weight: 1, cost: 2 cp, description: "A round loaf of brown bread." }
+- { name: Sweet Roll, id: food-sweet-roll, food: 2, weight: 0.3, cost: 3 cp, description: "A sticky roll glazed with honey." }
+- { name: Wedge of Cheese, id: food-cheese-wedge, food: 3, weight: 0.5, cost: 1 sp, description: "A wedge of hard, salty cheese that keeps well." }
+- { name: Wheel of Cheese, id: food-cheese-wheel, food: 10, weight: 5, cost: 5 sp, description: "A whole wax-sealed wheel of cheese." }
+- { name: Salted Pork, id: food-salt-pork, food: 5, weight: 1, cost: 5 cp, description: "A slab of salt-cured pork." }
+- { name: Smoked Fish, id: food-smoked-fish, food: 4, weight: 1, cost: 4 cp, description: "A whole fish, smoked until it's almost leather." }
+- { name: Sausage, id: food-sausage, food: 3, weight: 0.5, cost: 3 cp, description: "A coil of spiced sausage." }
+- { name: Roast Chicken, id: food-roast-chicken, food: 6, weight: 2, cost: 1 sp, description: "A whole roast chicken, still warm if you're lucky." }
+- { name: Ham, id: food-ham, food: 8, weight: 4, cost: 3 sp, description: "A cured ham, enough for a small party." }
+- { name: Pot of Stew, id: food-stew, food: 10, weight: 5, cost: 4 sp, description: "A sealed pot of thick stew. Heat over a fire to share." }
+- { name: Meat Pie, id: food-meat-pie, food: 5, weight: 1, cost: 6 cp, description: "A crusty pie of minced meat and gravy." }
+- { name: Fruit Tart, id: food-fruit-tart, food: 3, weight: 0.5, cost: 5 cp, description: "A small tart of baked fruit." }
+- { name: Jar of Honey, id: food-honey, food: 2, weight: 1, cost: 1 sp, description: "A jar of wildflower honey. It never spoils." }
+- { name: Bag of Nuts, id: food-nuts, food: 2, weight: 0.5, cost: 2 cp, description: "Roasted nuts in a cloth bag." }
+- { name: Eggs (dozen), id: food-eggs, food: 4, weight: 1.5, cost: 6 cp, description: "A dozen eggs packed in straw. Handle with care." }
+- { name: Waterskin of Milk, id: food-milk, food: 2, weight: 4, cost: 2 cp, description: "Fresh milk. It won't stay fresh long." }
+- { name: Bottle of Ale, id: food-ale, food: 1, weight: 1.5, cost: 4 cp, description: "Cheap, cloudy ale." }
+- { name: Bottle of Wine, id: food-wine, food: 2, weight: 1.5, cost: 2 sp, description: "A bottle of decent red wine." }
+- { name: Fine Wine, id: food-fine-wine, food: 2, weight: 1.5, cost: 10 gp, description: "A vintage bottle with a wax seal and a long name." }
+- { name: Flask of Spirits, id: food-spirits, food: 1, weight: 1, cost: 5 sp, description: "Strong liquor that warms on cold nights." }
+- { name: Tea Leaves, id: food-tea, food: 1, weight: 0.1, cost: 1 sp, description: "A pouch of dried tea leaves." }

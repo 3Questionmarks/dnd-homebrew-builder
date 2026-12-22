@@ -314,7 +314,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           <label>Name<input value={custom.name ?? ''} onChange={(e) => setCustom({ ...custom, name: e.target.value })} /></label>
           <label>Type
             <select value={custom.type} onChange={(e) => setCustom({ ...custom, type: e.target.value })}>
-              {['gear', 'weapon', 'armor', 'shield', 'wondrous', 'consumable', 'tool'].map((t) => <option key={t}>{t}</option>)}
+              {['gear', 'weapon', 'armor', 'shield', 'wondrous', 'consumable', 'food', 'tool'].map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
           <label>Weight (lb)<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
@@ -458,7 +458,7 @@ const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artif
 /** A real list price, else the DMG guideline value for magic items. */
 const priceCp = (it?: ItemDef) => costCp(it?.cost)
 
-const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Other gear']
+const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Other gear']
 const FLAGS: [string, string, string][] = [
   ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
   ['nonmagical', 'Non-magical', 'Hide magic items'],
@@ -476,6 +476,7 @@ export function catOf(it: ItemDef) {
     if (t === c || n.startsWith(`${c} `)) return c[0].toUpperCase() + c.slice(1)
   }
   if (t === 'wondrous') return 'Wondrous'
+  if (t === 'food' || (it.food ?? 0) > 0) return 'Food & drink'
   return 'Other gear'
 }
 
