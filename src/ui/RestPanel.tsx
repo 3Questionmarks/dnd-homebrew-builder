@@ -250,12 +250,13 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const eaten = foods.reduce((n, f) => n + f.food * Math.min(f.qty, eat[f.uid] ?? 0), 0)
   const have = foods.reduce((n, f) => n + f.food * f.qty, 0)
   const share = !foodOn || fed ? 1 : Math.min(1, eaten / need)
-  const isPartial = share < 1
+  // a Full Rest is all or nothing: no partial Full Rests
+  const isPartial = share < 1 && kind !== 'full'
 
   // what this rest can give back, each in units (uses, dice, levels) with a point cost per unit for partial rests:
   // a Short Rest resource (any uses back on a Short Rest) ½ a use, a Long Rest one 1, a Full Rest one 2
   type Benefit = { k: string; label: React.ReactNode; max: number; cost: number; unit: string; note?: string }
-  const costOf = (reset?: string) => { const r = (reset ?? '').toLowerCase(); return r.includes('short') ? 0.5 : r.includes('long') ? 1 : 2 }
+  const costOf = (reset?: string) => ((reset ?? '').toLowerCase().includes('short') ? 0.5 : 1)
   const resources = comp.resources.map((r) => {
     const used = char.resourcesUsed[r.name] ?? 0, n = restRegain(r.reset, kind)
     return { r, used, max: n === null ? used : Math.min(n, used) }
@@ -278,14 +279,14 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     }
     return out
   }
-  const [picks, setPicks] = useState<Record<string, number>>(() => fillPicks(share))
+  const [picks, setPicks] = useState<Record<string, number>>(() => fillPicks(kind === 'full' ? 1 : share))
   const pick = (k: string) => picks[k] ?? 0
   const setPick = (k: string, n: number) => setPicks((p) => ({ ...p, [k]: n }))
   const spentPts = benefits.reduce((n, b) => n + b.cost * Math.min(b.max, pick(b.k)), 0)
   // re-fill the picks when the food changes
   const refill = (nextEat: Record<string, number>, nextFed: boolean) => {
     const e = foods.reduce((n, f) => n + f.food * Math.min(f.qty, nextEat[f.uid] ?? 0), 0)
-    setPicks(fillPicks(!foodOn || nextFed ? 1 : Math.min(1, e / need)))
+    setPicks(fillPicks(!foodOn || nextFed || kind === 'full' ? 1 : Math.min(1, e / need)))
   }
 
   const ending = effectsEnding(char, reg, kind)
@@ -357,6 +358,7 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     cur < 1 && `You need at least 1 Hit Point to start a ${t.title}.`,
     kind === 'short' && counts && shortLeft <= 0 && `You've taken all ${num('shortRestsPerLong', 2)} Short Rests allowed before a Long Rest.`,
     kind === 'long' && counts && longLeft <= 0 && `You've taken all ${num('longRestsPerFull', 5)} Long Rests allowed before a Full Rest.`,
+    kind === 'full' && foodOn && !fed && eaten < need && `A Full Rest needs all ${need} food: you've picked ${eaten}. There's no partial Full Rest.`,
     isPartial && spentPts > budget && `You've picked ${spentPts} points of benefits, but your food only covers ${budget}.`,
   ].filter(Boolean) as string[]
   const row = (k: string, label: React.ReactNode, note?: React.ReactNode) => (
@@ -438,7 +440,7 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         <h4>Recover</h4>
         {nothing && <p className="muted small">Nothing to recover right now.</p>}
         {isPartial && benefits.length > 0 && <div className={`small rest-budget ${spentPts > budget ? 'over' : ''}`}>
-          Partial rest: your food covers <b>{budget}</b> of {points} points ({Math.round(share * 100)}%). Each use or Hit Point Die back costs ½ for a Short Rest resource, 1 for a Long Rest one and 2 for a Full Rest one. Picked: <b>{spentPts}</b>. Your Short Rests don't come back without enough food.</div>}
+          Partial rest: your food covers <b>{budget}</b> of {points} points ({Math.round(share * 100)}%). Each use or Hit Point Die back costs ½ for a Short Rest resource and 1 for a Long Rest one. Picked: <b>{spentPts}</b>. Your Short Rests don't come back without enough food.</div>}
         {benefits.map(benefitRow)}
         {tempRows}
         {ending.map((id) => {
