@@ -117,7 +117,7 @@ describe('what others can see', () => {
 
 describe('the new privacy defaults', () => {
   it('leave notes, journal and quests private for characters that joined before, and keep what a player chose', async () => {
-    const next = '20261222194500', old = await makeDb(next)
+    const next = '20261222194334', old = await makeDb(next)
     await old.query(`select private.set_signup_code('long-enough')`)
     const [d, a, b] = await Promise.all(['dungeon', 'anna', 'bobby'].map((x) => signUp(old, x, 'long-enough')))
     const id = await rpc(old, d, 'create_campaign', { p_name: 'Old' }), code = (await rpc(old, d, 'party_state'))[0].invite
