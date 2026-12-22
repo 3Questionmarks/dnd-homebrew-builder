@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Character, Registry } from '../engine/types'
 import { campaignOf, useCampaigns } from '../online/campaigns'
 import { leaveCampaign } from '../online/party'
+import { askLeave } from './askLeave'
 import { Link } from './Link'
 import { usePicture } from './usePicture'
 import { useTask } from './useTask'
@@ -12,17 +13,26 @@ function whatOf(c: Character, reg: Registry) {
   return [c.speciesId && reg.species[c.speciesId]?.name, cls && (sub ? `${cls} / ${sub}` : cls)].filter(Boolean).join(' | ')
 }
 
-export function CharacterCard({ char, reg, children }: { char: Character; reg: Registry; children?: ReactNode }) {
+/** The character's picture, name, level and class. */
+export function CharacterFace({ char, reg }: { char: Character; reg: Registry }) {
   const pic = usePicture(char.portrait?.img), what = whatOf(char, reg)
+  return (
+    <span className="cc-face">
+      {pic && <span className="cc-back" style={{ backgroundImage: `url("${pic}")` }} />}
+      <span className="cc-pic">{pic ? <img src={pic} alt="" /> : [...char.name.trim()][0]?.toUpperCase() ?? '?'}</span>
+      <span className="cc-text"><strong>{char.name || 'No name'}</strong><small>{[`Level ${char.level}`, what || 'No class yet'].join(' | ')}</small></span>
+    </span>
+  )
+}
+
+export function CharacterCard({ char, reg, children }: { char: Character; reg: Registry; children?: ReactNode }) {
   const campaign = campaignOf(char.id, useCampaigns())
   return (
     <article className="char-card">
       <Link to={['characters', char.id, 'sheet']} className="cc-top" title={`Open ${char.name}'s sheet`}>
-        {pic && <span className="cc-back" style={{ backgroundImage: `url("${pic}")` }} />}
-        <span className="cc-pic">{pic ? <img src={pic} alt="" /> : [...char.name.trim()][0]?.toUpperCase() ?? '?'}</span>
-        <span className="cc-text"><strong>{char.name || 'No name'}</strong><small>{[`Level ${char.level}`, what || 'No class yet'].join(' | ')}</small></span>
+        <CharacterFace char={char} reg={reg} />
       </Link>
-      {campaign && <div className="cc-camp"><span className="muted">Campaign:</span> <Link to={['campaigns', campaign.id]}>{campaign.name}</Link>{children && <Leave char={char} name={campaign.name} />}</div>}
+      {campaign && <div className="cc-camp"><Link to={['campaigns', campaign.id]} className="button cc-go" title={`Open ${campaign.name}`}><small>Campaign</small><strong>{campaign.name}</strong><span aria-hidden>›</span></Link>{children && <Leave char={char} name={campaign.name} />}</div>}
       <div className="card-acts">
         <Link to={['characters', char.id, 'sheet']}>View</Link>
         <Link to={['characters', char.id, 'build']}>Edit</Link>
@@ -35,8 +45,9 @@ export function CharacterCard({ char, reg, children }: { char: Character; reg: R
 function Leave({ char, name }: { char: Character; name: string }) {
   const online = useCampaigns().ids[char.id], t = useTask()
   if (!online) return null
-  return <><span className="spacer" /><button className="linkish" disabled={t.busy} title={t.error || undefined}
-    onClick={() => { if (confirm(`Take ${char.name} out of ${name}? The character stays yours, and goes back to its own rules.`)) void t.run(() => leaveCampaign(online)) }}>{t.busy ? 'Leaving…' : t.error ? "Couldn't leave. Try again" : 'Leave'}</button></>
+  const leave = async (id: string) => { if (await askLeave(char.name, name)) void t.run(() => leaveCampaign(id)) }
+  return <button className="danger" disabled={t.busy} title={t.error || undefined}
+    onClick={() => void leave(online)}>{t.busy ? 'Leaving…' : t.error ? "Couldn't leave. Try again" : 'Leave'}</button>
 }
 
 const SORTS = { newest: 'Newest first', oldest: 'Oldest first', name: 'Name', level: 'Level' }

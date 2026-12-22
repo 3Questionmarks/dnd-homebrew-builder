@@ -3,6 +3,7 @@ import { homebrewEntries } from '../engine/homebrew'
 import type { LocalFile } from '../engine/loader'
 import type { Registry } from '../engine/types'
 import { download } from '../state'
+import { ask } from './Ask'
 import { Link } from './Link'
 
 const TEMPLATE = `# Browser homebrew: saved in this browser only.
@@ -56,6 +57,11 @@ export function HomebrewTab({ reg, files, setFiles }: {
     feats: Object.keys(reg.feats).length, items: Object.keys(reg.items).length,
   }
 
+  const remove = async (f: LocalFile) => {
+    if (!await ask({ title: `Delete ${f.name}?`, yes: 'Delete file', danger: true, body: <p>This can't be undone. Characters using what's in it lose it. Download it first if you might want it back.</p> })) return
+    setFiles((fs) => fs.filter((x) => x !== f)); setEditing(null)
+  }
+
   return (
     <div className="homebrew">
       <div className="page-head"><h1>Homebrew</h1><span className="spacer" /><Link to={['rules', 'homebrew']}>See it explained under Rules →</Link></div>
@@ -76,7 +82,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
             <span className="spacer" />
             <button onClick={() => { setEditing(i); setName(f.name); setText(f.text) }}>Edit</button>
             <button onClick={() => download(f.name, f.text, 'text/yaml')}>Download</button>
-            <button className="danger" onClick={() => confirm(`Delete ${f.name}?`) && (setFiles((fs) => fs.filter((_, j) => j !== i)), setEditing(null))}>Delete</button>
+            <button className="danger" onClick={() => void remove(f)}>Delete</button>
           </div>
         ))}
         {editing === null ? (

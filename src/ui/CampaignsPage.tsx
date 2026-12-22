@@ -25,6 +25,8 @@ import { PartySheet } from './PartySheet'
 import { PartyInventory } from './PartyStash'
 import { PartyTimePage } from './PartyTime'
 import { SettingsTab } from './SettingsTab'
+import { ask } from './Ask'
+import { askLeave } from './askLeave'
 import { useTask } from './useTask'
 
 const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'rules', 'homebrew', 'history', 'manage'] as const
@@ -340,10 +342,13 @@ function Decide({ h, list, campaign: c }: { h: CampaignHomebrew; list: CampaignH
 
 function InUse({ h, dm, campaign }: { h: CampaignHomebrew; dm: boolean; campaign: string }) {
   const t = useTask()
+  const out = async () => {
+    if (await ask({ title: `Take ${h.name} out of the campaign?`, yes: 'Take out', danger: true, body: <p>Characters using it lose it until it's added again.</p> })) void t.run(() => removeHomebrew(campaign, h.id))
+  }
   return (
     <div className="hb-row">
       <div className="row wrap"><strong>{h.name}</strong><span className="muted small">{KIND[h.kind]} by {h.author}</span><span className="spacer" />
-        {dm && <button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Take ${h.name} out of the campaign? Characters using it lose it until it's added again.`)) void t.run(() => removeHomebrew(campaign, h.id)) }}>Take out</button>}</div>
+        {dm && <button className="danger" disabled={t.busy} onClick={() => void out()}>Take out</button>}</div>
       <details><summary>What's in it</summary><pre className="hb-text">{h.approved}</pre></details>
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </div>
@@ -355,7 +360,16 @@ function InUse({ h, dm, campaign }: { h: CampaignHomebrew; dm: boolean; campaign
 function Manage({ campaign: c }: { campaign: Campaign; chars: Character[] }) {
   const [name, setName] = useState(c.name), t = useTask()
   const mine = c.members.filter((m) => m.mine)
-  const out = (m: Member) => { if (confirm(m.mine ? `Take ${m.name} out of ${c.name}? The character stays yours, and goes back to its own rules.` : `Remove ${m.name} from ${c.name}? The character stays with ${m.player}.`)) void t.run(() => leaveCampaign(m.character)) }
+  const out = async (m: Member) => {
+    if (await (m.mine ? askLeave(m.name, c.name) : ask({ title: `Remove ${m.name} from ${c.name}?`, yes: 'Remove', danger: true, body: <p>The character stays with {m.player}.</p> }))) void t.run(() => leaveCampaign(m.character))
+  }
+  const newCode = async () => {
+    if (await ask({ title: 'Make a new invite code?', yes: 'Make a new code', body: <p>The old one stops working. Players already in the campaign stay.</p> })) void t.run(() => newInvite(c.id))
+  }
+  const remove = async () => {
+    if (await ask({ title: `Delete ${c.name} for everyone?`, yes: 'Delete campaign', danger: true, typeName: c.name,
+      body: <p>This can't be undone. Its rules, homebrew, roles, quests, history and party inventory go, with every item and coin in it. Every player keeps their characters.</p> })) void t.run(() => deleteCampaign(c.id))
+  }
   return (
     <section className="card">
       {c.is_dm && <>
@@ -363,15 +377,15 @@ function Manage({ campaign: c }: { campaign: Campaign; chars: Character[] }) {
         <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveCampaign(c.id, name.trim(), c.full?.rules ?? NO_RULES)) }}>
           <label className="grow">Name<input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label><button disabled={t.busy || !name.trim() || name.trim() === c.name}>Rename</button></form>
         <InviteCode campaign={c} />
-        <p><button disabled={t.busy} onClick={() => { if (confirm('Make a new invite code? The old one stops working. Players already in the campaign stay.')) void t.run(() => newInvite(c.id)) }}>Make a new code</button></p>
+        <p><button disabled={t.busy} onClick={() => void newCode()}>Make a new code</button></p>
         <h3>Characters</h3>
         {c.members.length === 0 && <p className="muted">Nobody yet.</p>}
-        {c.members.map((m) => <div key={m.character} className="setting-row"><span><strong>{m.name}</strong> <span className="muted">{m.mine ? 'yours' : m.player}</span></span><button className="danger" disabled={t.busy} onClick={() => out(m)}>Remove</button></div>)}
+        {c.members.map((m) => <div key={m.character} className="setting-row"><span><strong>{m.name}</strong> <span className="muted">{m.mine ? 'yours' : m.player}</span></span><button className="danger" disabled={t.busy} onClick={() => void out(m)}>Remove</button></div>)}
         <h3>Delete the campaign</h3>
-        <p className="muted small">Its rules, homebrew and history go. Every player keeps their characters.</p>
-        <button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Delete ${c.name} for everyone? This can't be undone.`)) void t.run(() => deleteCampaign(c.id)) }}>Delete {c.name}</button>
+        <p className="muted small">Its rules, homebrew, roles, quests, history and party inventory go. Every player keeps their characters.</p>
+        <button className="danger" disabled={t.busy} onClick={() => void remove()}>Delete {c.name}</button>
       </>}
-      {!c.is_dm && <><h2>Leave {c.name}</h2>{mine.map((m) => <div key={m.character} className="setting-row"><strong>{m.name}</strong><button className="danger" disabled={t.busy} onClick={() => out(m)}>Take out of the campaign</button></div>)}</>}
+      {!c.is_dm && <><h2>Leave {c.name}</h2>{mine.map((m) => <div key={m.character} className="setting-row"><strong>{m.name}</strong><button className="danger" disabled={t.busy} onClick={() => void out(m)}>Take out of the campaign</button></div>)}</>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </section>
   )
