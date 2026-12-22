@@ -314,6 +314,8 @@ export interface ItemDef {
   range?: string
   /** Magic bonus to hit and damage. */
   bonus?: number
+  /** Food value for the resting food rule (Rations: 10, one day's food). */
+  food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
   attackAbility?: string
   /** Set on the sheet: proficient or not with this weapon, whatever your proficiencies say. */
@@ -586,6 +588,9 @@ export interface Character {
   /** sheet overrides for attacks from features, by attack name */
   /** Hit Point Dice spent (recovered on a Long Rest). */
   hitDiceUsed?: number
+  /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */
+  shortRestsTaken?: number
+  longRestsTaken?: number
   /** Size of the Bardic Inspiration die you were given (6, 8, 10, 12). */
   inspirationDie?: number
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>

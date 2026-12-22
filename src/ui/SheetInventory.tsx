@@ -321,6 +321,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
         <label>Cost {mark('cost')}<input placeholder="e.g. 15 gp" value={it?.cost ?? ''} onChange={(ev) => setEdit('cost', ev.target.value)} /></label>
         <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
+        <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
         {isWeapon && <>
           <label>Damage {mark('damage')}<input placeholder="e.g. 1d8" value={it?.damage ?? ''} onChange={(ev) => setEdit('damage', ev.target.value)} /></label>

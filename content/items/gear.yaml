@@ -669,6 +669,7 @@
   type: consumable
   weight: 2
   cost: 5 sp
+  food: 10
   page: 379
   description: Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See "Malnutrition" in the rules glossary for the risks of not eating.
 - name: Robe

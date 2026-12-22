@@ -1,4 +1,4 @@
-import { RestPanel } from './RestPanel'
+import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
@@ -52,7 +52,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
     <button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
-  const [resting, setResting] = useState<'short' | 'long' | null>(null)
+  const [resting, setResting] = useState<RestKind | null>(null)
+  const [hdOpen, setHdOpen] = useState(false)
 
   // tools: every tool you're proficient with, plus tools you carry without proficiency
   const profTools = [...comp.proficiencies].filter((p) => p.startsWith('tool.')).map((p) => p.slice(5))
@@ -106,9 +107,13 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">
+          <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
+            Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>
           <button onClick={() => setResting('short')}>Short rest</button>
           <button onClick={() => setResting('long')}>Long rest</button>
+          {st.options.fullRests === true && <button onClick={() => setResting('full')}>Full rest</button>}
           {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
+          {hdOpen && <HitDicePanel {...{ char, update, comp, roller }} onClose={() => setHdOpen(false)} />}
         </div>
       </header>
 

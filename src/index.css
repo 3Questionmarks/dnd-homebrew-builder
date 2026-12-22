@@ -1469,3 +1469,10 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .rest-row { flex-direction: row; justify-content: flex-start; text-align: left; }
 .rest-row > span { cursor: pointer; }
 .hd-box.pending { background: color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent); border-style: dashed; }
+.rest-limit { color: var(--accent); }
+.rest-food .small { margin: .25rem 0; }
+.rest-budget { padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 6px; }
+.rest-budget.over { border-color: #e0524c; }
+.rest-cost { min-width: 1.3rem; text-align: center; font-size: .72rem; font-weight: 700; padding: .05rem .25rem; border-radius: 4px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+button.hd-box { padding: 0; cursor: pointer; background: transparent; }
+button.hd-box.used { background: var(--accent); }

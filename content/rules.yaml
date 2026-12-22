@@ -88,6 +88,58 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: shortRestLimit
+    name: Limited Short Rests
+    description: "Only so many Short Rests between Long Rests (as in Baldur's Gate 3)."
+    default: false
+  - id: shortRestsPerLong
+    name: "Short Rests per Long Rest"
+    type: number
+    default: 2
+    showIf: { shortRestLimit: true }
+  - id: fullRests
+    name: Full Rests
+    description: "Homebrew: a Full Rest is about 2 days spent resting (small interruptions allowed). It fully restores Hit Points and Hit Point Dice; a Long Rest then only restores part of them, and you can only take so many Long Rests before you need a Full Rest."
+    default: false
+  - id: longRestsPerFull
+    name: "Long Rests per Full Rest"
+    type: number
+    default: 5
+    showIf: { fullRests: true }
+  - id: longRestHpPct
+    name: "Long Rest: Hit Points regained (% of maximum)"
+    type: number
+    default: 50
+    showIf: { fullRests: true }
+  - id: longRestHdPct
+    name: "Long Rest: Hit Point Dice regained (% of your level)"
+    type: number
+    default: 50
+    showIf: { fullRests: true }
+  - id: fullRestHpPct
+    name: "Full Rest: Hit Points regained (% of maximum)"
+    type: number
+    default: 100
+    showIf: { fullRests: true }
+  - id: fullRestHdPct
+    name: "Full Rest: Hit Point Dice regained (% of your level)"
+    type: number
+    default: 100
+    showIf: { fullRests: true }
+  - id: longRestSpendHd
+    name: "Long Rest: spend Hit Point Dice to heal"
+    description: "During a Long Rest you can spend Hit Point Dice, including the ones the rest gives back, to heal the Hit Points it doesn't restore."
+    default: true
+    showIf: { fullRests: true }
+  - id: foodRule
+    name: Food for resting
+    description: "A Long Rest needs food from your supplies (as in Baldur's Gate 3); without enough you don't get its benefits. Items have a food value (Rations: 10). A Full Rest needs twice as much. Lodging that feeds you (an inn) can be ticked on the rest."
+    default: false
+  - id: foodPerRest
+    name: "Food needed per Long Rest (per person)"
+    type: number
+    default: 10
+    showIf: { foodRule: true }
   - id: hitDiceRecovery
     name: Hit Point Dice on a Long Rest
     description: "How many spent Hit Point Dice a Long Rest gives back."
