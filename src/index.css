@@ -1999,6 +1999,7 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .topnav-in { max-width: 1280px; margin: 0 auto; padding: 0 1rem; display: flex; align-items: stretch; gap: .4rem; min-height: 3.6rem; flex-wrap: wrap; }
 .topnav a { color: var(--text); text-decoration: none; }
 .topnav .brand { display: flex; align-items: center; gap: .55rem; margin-right: 1rem; font-weight: 800; line-height: 1.05; letter-spacing: .02em; }
+.topnav .brand span { max-width: 6.2rem; }
 .topnav .brand svg { width: 2.3rem; height: 2.3rem; color: var(--accent2); stroke-width: 5; }
 .topnav nav { display: flex; align-items: stretch; }
 .topnav nav a { display: flex; align-items: center; padding: 0 .85rem; font-weight: 600; white-space: nowrap; }
@@ -2056,7 +2057,6 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .home > section { margin-bottom: 1.8rem; }
 .hero { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; padding: 3.2rem 2.6rem; color: #fff; background: radial-gradient(circle at 82% 40%, color-mix(in srgb, var(--accent) 60%, #14161b), #14161b 62%); }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; }
-.hero h1 span { color: #efbf6d; }
 .hero p { max-width: 34rem; font-size: 1.08rem; line-height: 1.55; color: #e2e2e4; margin: 1rem 0 1.5rem; }
 .hero .row a { color: #fff; margin-left: .6rem; }
 .hero-die { position: absolute; z-index: -1; right: 4%; top: 50%; height: 118%; transform: translateY(-50%) rotate(8deg); color: #fff; opacity: .17; }

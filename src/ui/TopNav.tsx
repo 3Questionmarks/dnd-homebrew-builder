@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Page } from '../route'
+import { SITE_NAME } from '../site'
 import { useCampaigns } from '../online/campaigns'
 import { unread } from '../online/party'
 import { useOnline } from '../online/session'
@@ -41,7 +42,7 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
   return (
     <header className="topnav" ref={bar}>
       <div className="topnav-in">
-        <Link to={['home']} className="brand" title="Home" current={page === 'home'}><D20 /><span>Homebrew<br />Builder</span></Link>
+        <Link to={['home']} className="brand" title="Home" current={page === 'home'}><D20 /><span>{SITE_NAME}</span></Link>
         <nav aria-label="Main">
           {tab('characters', 'My Characters')}
           {tab('campaigns', 'My Campaigns', news)}

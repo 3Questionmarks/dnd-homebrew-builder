@@ -1,4 +1,4 @@
-# Homebrew Character Builder
+# 3Qs House Rules
 
 A D&D 5e / 5.5e character builder where **all game content and core rules live in editable YAML files**.
 Classes, subclasses, species, backgrounds, feats, items, and even the formulas for AC, HP, proficiency
