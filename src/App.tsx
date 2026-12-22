@@ -18,9 +18,12 @@ import { DEFAULT_QUICK_DICE, seedStandard, settingsOf, viewFor } from './engine/
 import { hasStandard, useStandard } from './engine/standard'
 import { RichCtx } from './ui/RichText'
 import { DEFAULT_RNG, setRng } from './engine/random'
+import { AccountPage, ConflictDialog, joinCode, OnlineNotices, SavedChip } from './ui/AccountPage'
+import { deleting, linked } from './online/session'
+import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
-type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard'
+type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard' | 'account'
 
 
 export interface Roller {
@@ -48,12 +51,12 @@ export default function App() {
     let failed = false
     const fail = () => { failed = true }
     window.addEventListener('dnd-save-failed', fail)
-    const run = () => { if (!failed) sweepImages().catch(() => {}) }
+    const run = () => { if (!failed) ifUnlocked(sweepImages).catch(() => {}) }
     const t0 = setTimeout(run, 30_000), t = setInterval(run, 10 * 60_000)
     return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener('dnd-save-failed', fail) }
   }, [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
-  const [tab, setTab] = useState<Tab>('build')
+  const [tab, setTab] = useState<Tab>(() => (joinCode() ? 'account' : 'build'))
   const [menu, setMenu] = useState(false)
   const [mode, setMode] = useState<RollMode>('normal')
   const holding = useHolding()   // Shift / Ctrl held: the toggle shows what a click will roll with
@@ -110,7 +113,12 @@ export default function App() {
     setTab('build')
   }
   const remove = () => {
-    if (!char || !confirm(`Delete ${char.name}? This cannot be undone.`)) return
+    if (!char) return
+    const online = linked(char.id)
+    const also = online === 'yes' ? ' Its online copy and older versions are deleted too. Other computers it was open on keep their copy.'
+      : online === 'elsewhere' ? " It's also saved online in an account you're not signed in to, and that copy stays." : ''
+    if (!confirm(`Delete ${char.name}? This cannot be undone.${also}`)) return
+    deleting(char.id)
     setChars((cs) => cs.filter((c) => c.id !== char.id))
     setActiveId(null)
   }
@@ -131,12 +139,15 @@ export default function App() {
   return (
     <div className="app">
       {saveError && <div className="save-error" role="alert">Your changes could not be saved in this browser ({saveError}). The browser's storage may be full: export your characters to keep them safe, then remove anything you don't need. <button className="linkish" onClick={() => setSaveError(null)}>Dismiss</button></div>}
+      <OnlineNotices />
+      <ConflictDialog />
       <header className="topbar">
         <strong className="brand">Homebrew Builder</strong>
         <select value={char?.id ?? ''} onChange={(e) => setActiveId(e.target.value)}>
           {chars.length === 0 && <option value="">No characters</option>}
           {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
+        {char && <SavedChip id={char.id} open={() => setTab('account')} />}
         <button onClick={create}>+ New</button>
         {char && <button onClick={async () => {
           // pictures live outside the character: put the ones it uses in the file
@@ -157,7 +168,7 @@ export default function App() {
           ))}
         </div>
         <div className="app-menu">
-          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' || tab === 'account' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             ☰{reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
           </button>
           {menu && (
@@ -169,6 +180,9 @@ export default function App() {
                 </button>
                 <button role="menuitem" className={tab === 'homebrew' ? 'on' : ''} onClick={() => { setTab('homebrew'); setMenu(false) }}>
                   <strong>Homebrew {reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}</strong><small>Your own content files</small>
+                </button>
+                <button role="menuitem" className={tab === 'account' ? 'on' : ''} onClick={() => { setTab('account'); setMenu(false) }}>
+                  <strong>Account & online saves</strong><small>Use your characters on other computers</small>
                 </button>
               </div>
             </>
@@ -192,6 +206,8 @@ export default function App() {
           <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />
         ) : tab === 'standard' ? (
           <StandardPage reg={reg} />
+        ) : tab === 'account' ? (
+          <AccountPage chars={chars} />
         ) : !char || !comp ? (
           <div className="empty">
             <p>No character yet.</p>

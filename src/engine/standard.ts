@@ -23,10 +23,11 @@ export function pick(s: Partial<CharacterSettings> | null | undefined, kind: Set
 
 const KEY = 'dndb.standard.v1'
 const hasStorage = () => typeof localStorage !== 'undefined'
-let std: Partial<CharacterSettings> | null = (() => {
+const read = (): Partial<CharacterSettings> | null => {
   if (!hasStorage()) return null
   try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null } catch { return null }
-})()
+}
+let std = read()
 const subs = new Set<() => void>()
 
 export const getStandard = () => std
@@ -40,5 +41,9 @@ export function setStandard(next: Partial<CharacterSettings>) {
 export const setStandardKind = (kind: SettingsKind, values: Partial<CharacterSettings>) =>
   setStandard({ ...pick(std, kind === 'display' ? 'rules' : 'display'), ...pick(values, kind) })
 
+export function onStandard(f: () => void) { subs.add(f); return () => { subs.delete(f) } }
+// changed in another tab
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { std = read() ?? std; subs.forEach((f) => f()) } })
+
 /** Re-render when the standard changes. */
-export const useStandard = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => std)
+export const useStandard = () => useSyncExternalStore(onStandard, () => std)

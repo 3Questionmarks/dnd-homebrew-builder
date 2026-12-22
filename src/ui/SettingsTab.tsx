@@ -779,7 +779,7 @@ function SheetColours({ value, onChange, bg, onBg }: { value: Record<string, str
 }
 
 function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onChange: (b: SheetBackground) => void }) {
-  const [crop, setCrop] = useState<{ src: string; start?: CropBox } | null>(null)
+  const [crop, setCrop] = useState<{ src: string; whole: boolean; start?: CropBox } | null>(null)
   const [thumb, setThumb] = useState<string>()
   useEffect(() => { let on = true; if (b.img) getImage(b.img).then((u) => on && setThumb(u)); else setThumb(undefined); return () => { on = false } }, [b.img])
   const set = (p: Partial<SheetBackground>) => onChange({ ...b, ...p })
@@ -789,14 +789,15 @@ function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onCh
     await putImage(id, url); set({ img: id, orig: undefined, crop: undefined })
   }
   const openCrop = async () => {
-    const src = b.orig ? await getImage(b.orig) : thumb
+    // the uncropped original stays on the computer it was added on: without it, crop what there is
+    const full = b.orig ? await getImage(b.orig) : undefined, src = full ?? thumb
     if (!src) return
-    const c = b.crop?.split(',').map(Number)
-    setCrop({ src, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
+    const c = full ? b.crop?.split(',').map(Number) : undefined
+    setCrop({ src, whole: !!full, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
   }
   const apply = async (box: CropBox) => {
     if (!crop) return
-    let orig = b.orig
+    let orig = b.orig && (await getImage(b.orig)) ? b.orig : undefined
     if (!orig) { orig = newImageId(); await putImage(orig, crop.src) }
     const id = newImageId(); await putImage(id, await cropImage(crop.src, box))
     set({ img: id, orig, crop: [box.x, box.y, box.w, box.h].map((v) => v.toFixed(4)).join(',') }); setCrop(null)
@@ -823,7 +824,7 @@ function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onCh
         </div>
         <div className="row wrap mt">{slider('Dim the picture', 'dim', 0, 90)}{slider('Panel solidity', 'panelOpacity', 30, 100)}</div>
       </>}
-      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={b.orig ? () => { set({ img: b.orig, orig: undefined, crop: undefined }); setCrop(null) } : undefined} onClose={() => setCrop(null)} />}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={crop.whole ? () => { set({ img: b.orig, orig: undefined, crop: undefined }); setCrop(null) } : undefined} onClose={() => setCrop(null)} />}
     </div>
   )
 }

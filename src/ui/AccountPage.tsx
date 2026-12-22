@@ -1,0 +1,309 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { Character } from '../engine/types'
+import { PICTURE_LIMIT } from '../online/config'
+import { conflictName } from '../online/merge'
+import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
+import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type Version } from '../online/session'
+
+/** The sign-up code from a link such as …/#join=code. */
+export const joinCode = () => { const m = /^#join=(.+)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : '' } catch { return '' } }
+
+export function AccountPage({ chars }: { chars: Character[] }) {
+  const online = useOnline()
+  if (online.phase === 'starting') return <section className="card account"><h2>Account & online saves</h2><p className="muted">Signing you in…</p></section>
+  return online.user ? <SignedIn chars={chars} online={online} /> : <SignedOut />
+}
+
+/** Runs a button's work, with its error and whether it's under way. */
+function useTask() {
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError('')
+    try { await fn(); return true } catch (e) { setError((e as Error).message); return false } finally { setBusy(false) }
+  }
+  return { busy, error, run, setError }
+}
+
+// ---------- signed out ----------
+
+function SignedOut() {
+  const [mode, setMode] = useState<'in' | 'up'>(joinCode() ? 'up' : 'in')
+  return (
+    <section className="card account">
+      <h2>Account & online saves</h2>
+      <p>With an account you can open your characters on any computer. Without one everything works as before, saved in this browser only.</p>
+      <div className="seg mt">
+        <button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Sign in</button>
+        <button className={mode === 'up' ? 'on' : ''} onClick={() => setMode('up')}>Create an account</button>
+      </div>
+      {mode === 'in' ? <SignInForm /> : <SignUpForm />}
+    </section>
+  )
+}
+
+function SignInForm() {
+  const [name, setName] = useState(''), [password, setPassword] = useState('')
+  const t = useTask()
+  return (
+    <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(() => signIn(name, password)) }}>
+      <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} required value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      <button className="on" disabled={t.busy}>{t.busy ? 'Signing in…' : 'Sign in'}</button>
+      <p className="muted small">Forgotten your password? Ask whoever runs the site to reset it. There's no automatic way.</p>
+    </form>
+  )
+}
+
+function SignUpForm() {
+  const [name, setName] = useState(''), [code, setCode] = useState(joinCode)
+  const [password, setPassword] = useState(makePassword), [saved, setSaved] = useState(false)
+  const t = useTask()
+  return (
+    <form className="account-form" onSubmit={(e) => {
+      e.preventDefault()
+      if (!saved) { t.setError('Save your password somewhere first, then switch on "I\'ve saved it".'); return }
+      void t.run(async () => { await signUp(name, password, code); if (joinCode()) history.replaceState(null, '', location.pathname + location.search) })
+    }}>
+      <label>Username
+        <input autoComplete="username" autoCapitalize="none" spellCheck={false} required pattern="[A-Za-z0-9_\-]{3,20}" title="3 to 20 letters, numbers, dashes or underscores" value={name} onChange={(e) => setName(e.target.value)} />
+        <small>Make one up. Don't use your real name or your email.</small>
+      </label>
+      <PasswordChoice password={password} onChange={(p) => { setPassword(p); setSaved(false) }} />
+      <div className="row"><button type="button" className={`switch ${saved ? 'on' : ''}`} aria-pressed={saved} aria-label="I've saved it" onClick={() => setSaved(!saved)}><span /></button><span>I've saved it</span></div>
+      <label>Sign-up code<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><small>From whoever runs the site.</small></label>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      <button className="on" disabled={t.busy}>{t.busy ? 'Creating…' : 'Create account'}</button>
+      <p className="muted small">What's stored: your username, your characters, standard settings and homebrew. The service that hosts it also records sign-in times and IP addresses.</p>
+    </form>
+  )
+}
+
+/** The app's password by default; one of your own only after the disclaimer. */
+function PasswordChoice({ password, onChange }: { password: string; onChange: (p: string) => void }) {
+  const [own, setOwn] = useState(false), [asking, setAsking] = useState(false), [copied, setCopied] = useState(false)
+  return (
+    <div className="pw-choice">
+      <label>{own ? 'Your password' : 'Your password, made by the app'}
+        <span className="pw-row">
+          <input className="pw" name="new-password" autoComplete="new-password" spellCheck={false} autoCapitalize="none" required minLength={MIN_PASSWORD} readOnly={!own} value={password} onChange={(e) => onChange(e.target.value)} onFocus={(e) => { if (!own) e.target.select() }} />
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(password).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}>{copied ? 'Copied' : 'Copy'}</button>
+        </span>
+      </label>
+      {own ? <small className="muted">At least {MIN_PASSWORD} characters, and not one you use anywhere else. <button type="button" className="linkish" onClick={() => { setOwn(false); onChange(makePassword()) }}>Use one made by the app</button></small>
+        : <button type="button" className="linkish" onClick={() => setAsking(true)}>Set my own</button>}
+      <p className="pw-note"><strong>There is no "forgot password".</strong> Write it down or keep it in a password manager. If you lose it, whoever runs the site has to reset it for you by hand.</p>
+      {asking && <Disclaimer onClose={() => setAsking(false)} onDone={() => { setAsking(false); setOwn(true); onChange('') }} />}
+    </div>
+  )
+}
+
+const SAY: ((word: string) => string)[] = [
+  (w) => `This site was made by a friend, not a company. Don't give it a password you use for anything else: not your email, not Discord, not a game, nothing. If this site were ever broken into, that password would be in someone else's hands. The button to press this time is ${w}, and any other takes you back to the start.`,
+  (w) => `A password that's nearly the same as one you use elsewhere is just as bad, so no adding a 1 to the end. Press ${w} if you'll make up something new. It shouldn't have your name, your birthday or anything else about you in it either.`,
+  (w) => `Nobody can look your password up, and there's no "forgot password" email. If you forget it, whoever runs the site has to reset it by hand, when they get round to it. The app's own password is safer than one you make up. If you still want your own, ${w} is the one to press.`,
+]
+
+/** Only the text says which button to press; they move every time, and a wrong one starts it again. */
+function Disclaimer({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [steps, setSteps] = useState(() => makeSteps()), [at, setAt] = useState(0), [wrong, setWrong] = useState(false)
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  const step = steps[at]
+  const press = (label: string) => {
+    if (label !== step.word) { setSteps(makeSteps()); setAt(0); setWrong(true) }
+    else if (at + 1 === STEPS) onDone()
+    else { setAt(at + 1); setWrong(false) }
+  }
+  return createPortal(
+    <div className="sd-backdrop acct-backdrop">
+      <div className="acct-dialog" role="dialog" aria-modal="true" aria-label="Before you set your own password">
+        <h3>Before you set your own password <span className="muted small">{at + 1} of {STEPS}</span></h3>
+        {wrong && <p className="err" role="alert">That wasn't the right button, so it's back to the start. The answer is in the text.</p>}
+        <p aria-live="polite">{SAY[at](step.word)}</p>
+        <div className="dis-buttons" style={{ gridTemplateRows: `repeat(${CELLS / 3}, 1fr)` }}>
+          {step.buttons.map((b) => <button type="button" key={`${at}${b.label}`} style={{ gridColumn: (b.cell % 3) + 1, gridRow: Math.floor(b.cell / 3) + 1 }} onClick={() => press(b.label)}>{b.label}</button>)}
+        </div>
+        <button type="button" className="linkish" onClick={onClose}>Keep the app's password</button>
+      </div>
+    </div>, document.body)
+}
+
+// ---------- signed in ----------
+
+function status(o: OnlineState): string {
+  switch (o.sync) {
+    case 'saved': return 'Everything is saved online.'
+    case 'offline': return "You're offline. Changes are saved on this computer and go online when you're back."
+    case 'update': return 'This page is out of date. Refresh it to carry on saving online.'
+    case 'error': return `Not saving online: ${o.error}`
+    default: return 'Saving…'
+  }
+}
+
+function SignedIn({ chars, online }: { chars: Character[]; online: OnlineState }) {
+  const [part, setPart] = useState<'password' | 'delete' | 'out' | null>(null)
+  const bad = online.sync === 'error' || online.sync === 'update'
+  return (
+    <>
+      <section className="card account">
+        <h2>Account & online saves</h2>
+        <p>Signed in as <strong>{online.user!.name}</strong>. <span className={bad ? 'err' : 'muted'}>{status(online)}</span> {(bad || online.sync === 'offline') && <button className="linkish" onClick={() => (online.sync === 'update' ? location.reload() : void syncNow())}>{online.sync === 'update' ? 'Refresh' : 'Try again'}</button>}</p>
+        <h3>Characters</h3>
+        {chars.length === 0 && <p className="muted">No characters yet.</p>}
+        <div className="acct-chars">{chars.map((c) => <CharacterRow key={c.id} char={c} online={online} />)}</div>
+        <p className="muted small">Characters switched on are saved online and appear on every computer you sign in on. Your standard settings and homebrew always go with your account.</p>
+      </section>
+      <section className="card account">
+        <h2>Your account</h2>
+        <div className="row wrap">
+          <button className={part === 'out' ? 'on' : ''} onClick={() => setPart(part === 'out' ? null : 'out')}>Sign out</button>
+          <button className={part === 'password' ? 'on' : ''} onClick={() => setPart(part === 'password' ? null : 'password')}>Change password</button>
+          <button className="danger" onClick={() => setPart(part === 'delete' ? null : 'delete')}>Delete my account</button>
+        </div>
+        {part === 'out' && <SignOut />}
+        {part === 'password' && <NewPassword onDone={() => setPart(null)} />}
+        {part === 'delete' && <DeleteAccount name={online.user!.name} />}
+      </section>
+    </>
+  )
+}
+
+const mb = (n: number) => (n < 1e5 ? '0' : (n / 1048576).toFixed(1))
+
+function CharacterRow({ char, online }: { char: Character; online: OnlineState }) {
+  const on = !!online.links?.chars[char.id], full = online.full.includes(char.id)
+  const [use, setUse] = useState<number>(), [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let live = true
+    if (on && online.sync === 'saved') pictureUse(char.id).then((n) => live && setUse(n)).catch(() => {})
+    return () => { live = false }
+  }, [on, online.sync, char.id])
+  const flip = async () => {
+    if (on && !confirm(`Stop saving ${char.name} online? The online copy and its older versions are deleted. The copy on this computer stays, and so does any on your other computers.`)) return
+    setBusy(true)
+    await (on ? stopOnline(char.id) : saveOnline(char.id))
+    setBusy(false)
+  }
+  return (
+    <div className="acct-char">
+      <div className="row">
+        <button className={`switch ${on ? 'on' : ''}`} disabled={busy} aria-pressed={on} aria-label={`Save ${char.name} online`} onClick={flip}><span /></button>
+        <strong>{char.name}</strong>
+        <span className="muted small">{busy ? 'Working…' : on ? (use === undefined ? '' : `Pictures: ${mb(use)} of ${PICTURE_LIMIT / 1048576} MB`) : 'This computer only'}</span>
+        <span className="spacer" />
+        {on && <button onClick={() => setOpen(!open)} aria-expanded={open}>Older versions</button>}
+      </div>
+      {full && <p className="err small">Not all of its pictures fit online. They're still on this computer. Remove some to make room, then the rest will follow.</p>}
+      {on && open && <Versions char={char} sync={online.sync} />}
+    </div>
+  )
+}
+
+const WHY: Record<Version['reason'], string> = { earlier: '', conflict: 'not chosen when two computers disagreed', restore: 'before going back to an older version' }
+
+function Versions({ char, sync }: { char: Character; sync: OnlineState['sync'] }) {
+  const [list, setList] = useState<Version[]>()
+  const t = useTask(), { run } = t
+  useEffect(() => { versions(char.id).then(setList).catch(() => setList([])) }, [char.id, sync])
+  if (!list) return <p className="muted small">Loading…</p>
+  return (
+    <div className="acct-versions">
+      {!list.length && <p className="muted small">None yet. An older version is kept at most once an hour while you play, up to 10.</p>}
+      {list.map((v) => (
+        <div className="row" key={v.id}>
+          <span>{new Date(v.saved_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+          <span className="muted small">{v.name}, level {v.level}{WHY[v.reason] && ` (${WHY[v.reason]})`}</span>
+          <span className="spacer" />
+          <button disabled={t.busy} onClick={() => { if (confirm(`Go back to this version of ${char.name}? The current one is kept as an older version.`)) void run(() => restoreVersion(char.id, v.id)) }}>Go back to this</button>
+        </div>
+      ))}
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+    </div>
+  )
+}
+
+function SignOut() {
+  const t = useTask()
+  return (
+    <div className="acct-part">
+      <p>On your own computer, keep your characters here. On a shared one, remove them: they stay online and come back when you sign in.</p>
+      <div className="row wrap">
+        <button className="on" disabled={t.busy} onClick={() => t.run(() => signOut(false))}>Sign out, keep them here</button>
+        <button disabled={t.busy} onClick={() => t.run(() => signOut(true))}>Sign out and remove online characters from this computer</button>
+      </div>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+    </div>
+  )
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState(makePassword), [saved, setSaved] = useState(false)
+  const t = useTask()
+  return (
+    <form className="account-form" onSubmit={async (e) => {
+      e.preventDefault()
+      if (!saved) { t.setError('Save your new password somewhere first, then switch on "I\'ve saved it".'); return }
+      if (await t.run(() => changePassword(password))) onDone()
+    }}>
+      <PasswordChoice password={password} onChange={(p) => { setPassword(p); setSaved(false) }} />
+      <div className="row"><button type="button" className={`switch ${saved ? 'on' : ''}`} aria-pressed={saved} aria-label="I've saved it" onClick={() => setSaved(!saved)}><span /></button><span>I've saved it</span></div>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      <button className="on" disabled={t.busy}>Change password</button>
+    </form>
+  )
+}
+
+function DeleteAccount({ name }: { name: string }) {
+  const [typed, setTyped] = useState('')
+  const t = useTask()
+  return (
+    <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(deleteAccount) }}>
+      <p>This deletes your account and everything saved online: characters, pictures, older versions, settings and homebrew. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
+      <label>Type your username to confirm<input autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      <button className="danger" disabled={t.busy || typed.trim().toLowerCase() !== name.toLowerCase()}>{t.busy ? 'Deleting…' : 'Delete my account'}</button>
+    </form>
+  )
+}
+
+// ---------- on every page ----------
+
+/** Beside the character's name: whether it's saved online. */
+export function SavedChip({ id, open }: { id: string; open: () => void }) {
+  const o = useOnline()
+  const on = !!o.links?.chars[id]
+  if (!on && (o.phase !== 'out' || linked(id) !== 'elsewhere')) return null
+  const text = !on ? 'Signed out' : o.sync === 'saved' ? 'Saved online' : o.sync === 'offline' ? 'Offline' : o.sync === 'error' ? 'Not saving online' : o.sync === 'update' ? 'Refresh the page' : 'Saving…'
+  const title = !on ? 'This character is saved online. Sign in to carry on: changes are only being saved on this computer.' : status(o)
+  return <button className={`saved-chip ${!on || o.sync === 'offline' ? 'wait' : o.sync === 'error' || o.sync === 'update' ? 'bad' : ''}`} title={title} onClick={open}>{text}</button>
+}
+
+export function OnlineNotices() {
+  const { notices, sync } = useOnline()
+  return (
+    <>
+      {sync === 'update' && <div className="online-note" role="alert">Your characters were saved by a newer version of this page. Refresh to carry on saving online. <button className="linkish" onClick={() => location.reload()}>Refresh</button></div>}
+      {notices.map((n, i) => <div className="online-note" role="status" key={i + n}>{n} <button className="linkish" onClick={() => dismissNotice(i)}>Dismiss</button></div>)}
+    </>
+  )
+}
+
+/** The same thing was changed on two computers: which to keep. Everything else is already combined. */
+export function ConflictDialog() {
+  const { ask } = useOnline()
+  if (!ask) return null
+  return createPortal(
+    <div className="sd-backdrop acct-backdrop">
+      <div className="acct-dialog" role="dialog" aria-modal="true" aria-label="Changed on two computers">
+        <h3>{ask.name} was changed on two computers</h3>
+        <p>These were changed on both, so one has to win:</p>
+        <ul>{[...new Set(ask.conflicts.map(conflictName))].map((n) => <li key={n}>{n}</li>)}</ul>
+        <p className="muted small">All other changes from both are kept. The one you don't pick stays under Older versions.</p>
+        <div className="row wrap">
+          <button className="on" autoFocus onClick={() => ask.answer('here')}>Keep this computer's</button>
+          <button onClick={() => ask.answer('online')}>Keep the other computer's</button>
+        </div>
+      </div>
+    </div>, document.body)
+}

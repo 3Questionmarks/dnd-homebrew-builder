@@ -22,6 +22,7 @@ export async function putImage(id: string, dataUrl: string) {
     t.oncomplete = () => res()
     t.onerror = () => rej(t.error)
   })
+  window.dispatchEvent(new CustomEvent('dnd-image', { detail: id }))
 }
 
 export async function getImage(id: string): Promise<string | undefined> {

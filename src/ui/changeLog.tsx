@@ -1,5 +1,6 @@
 import { nowOf } from '../engine/clock'
 import { endNotices } from '../engine/timed'
+import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
@@ -28,7 +29,19 @@ interface Stored { active?: string[]; manual?: string[]; hp?: { current: number;
 
 const KEY = (id: string) => `dnd.history.${id}`
 const load = (id: string): Stored => { try { return JSON.parse(localStorage.getItem(KEY(id)) ?? '') } catch { return { log: [] } } }
-const save = (id: string, s: Stored) => localStorage.setItem(KEY(id), JSON.stringify({ ...s, log: s.log.slice(0, 150) }))
+const save = (id: string, s: Stored) => {
+  localStorage.setItem(KEY(id), JSON.stringify({ ...s, log: s.log.slice(0, 150) }))
+  window.dispatchEvent(new CustomEvent('dnd-history-saved', { detail: id }))
+}
+export const readLog = (id: string): LogEntry[] => load(id).log ?? []
+/** Replace the history with one merged from another computer. */
+export function replaceLog(id: string, log: LogEntry[]) {
+  localStorage.setItem(KEY(id), JSON.stringify({ ...load(id), log: log.slice(0, 150) }))
+  window.dispatchEvent(new CustomEvent('dnd-history-replaced', { detail: id }))
+}
+/** The character changed on another computer, which logged why: start comparing afresh rather than log it again here. */
+export function forgetSnapshot(id: string) { localStorage.setItem(KEY(id), JSON.stringify({ log: readLog(id) })) }
+export const dropLog = (id: string) => localStorage.removeItem(KEY(id))
 
 /** Effects that something active rules out (`ends`), with what blocks each: { concentrating: "Incapacitated" } */
 export function blockedEffects(comp: Computed, reg: Registry) {
@@ -63,7 +76,14 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   const charRef = useRef(char)
   charRef.current = char
 
-  useEffect(() => { setStored(load(char.id)) }, [char.id])
+  useEffect(() => {
+    const show = () => setStored(load(char.id))
+    show()
+    const replaced = (e: Event) => { if ((e as CustomEvent<string>).detail === char.id) show() }
+    const otherTab = (e: StorageEvent) => { if (e.key === KEY(char.id)) show() }
+    window.addEventListener('dnd-history-replaced', replaced); window.addEventListener('storage', otherTab)
+    return () => { window.removeEventListener('dnd-history-replaced', replaced); window.removeEventListener('storage', otherTab) }
+  }, [char.id])
 
   useEffect(() => {
     const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
@@ -97,6 +117,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const now = snapshot(char, comp)
     const prev = load(char.id)
     if (!prev.active) { save(char.id, { ...prev, ...now, log: prev.log ?? [] }); return }
+    if (fromOtherTab.has(char)) return // the tab it was changed in logs it
     const added = now.active.filter((k) => !prev.active!.includes(k))
     const removed = prev.active.filter((k) => !now.active.includes(k))
     const t = Date.now()

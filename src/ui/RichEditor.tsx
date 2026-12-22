@@ -55,17 +55,18 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   const [sel, setSel] = useState<HTMLImageElement | null>(null)
   const [paint, setPaint] = useState<{ img?: HTMLImageElement; start?: string } | null>(null)
   // cropping keeps the original under data-orig, and the box under data-crop, so it can be changed or taken off
-  const [crop, setCrop] = useState<{ img: HTMLImageElement; src: string; start?: CropBox } | null>(null)
+  const [crop, setCrop] = useState<{ img: HTMLImageElement; src: string; whole: boolean; start?: CropBox } | null>(null)
   const openCrop = async (img: HTMLImageElement) => {
-    const orig = img.dataset.orig ? await getImage(img.dataset.orig) : img.src
+    // the uncropped original stays on the computer it was added on: without it, crop what there is
+    const full = img.dataset.orig ? await getImage(img.dataset.orig) : undefined, orig = full ?? img.src
     if (!orig) return
-    const c = img.dataset.crop?.split(',').map(Number)
-    setCrop({ img, src: orig, start: c && c.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
+    const c = full ? img.dataset.crop?.split(',').map(Number) : undefined
+    setCrop({ img, src: orig, whole: !!full, start: c && c.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
   }
   const applyCrop = async (b: CropBox) => {
     if (!crop) return
-    const { img, src } = crop
-    if (!img.dataset.orig) { const o = newImageId(); await putImage(o, src); img.dataset.orig = o }
+    const { img, src, whole } = crop
+    if (!whole) { const o = newImageId(); await putImage(o, src); img.dataset.orig = o }
     const url = await cropImage(src, b)
     await putImage(img.dataset.img!, url); img.src = url
     img.dataset.crop = [b.x, b.y, b.w, b.h].map((v) => v.toFixed(4)).join(',')
@@ -143,6 +144,13 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
     const html = asHtml(value)
     if (ed.current && value !== last.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
   }, [value, id])
+
+  // a picture redrawn on another computer keeps its id, so the text alone doesn't say it changed
+  useEffect(() => {
+    const on = (e: Event) => { if (ed.current?.querySelector(`img[data-img="${CSS.escape((e as CustomEvent<string>).detail)}"]`)) hydrate(ed.current) }
+    window.addEventListener('dnd-image', on)
+    return () => window.removeEventListener('dnd-image', on)
+  }, [])
 
   const save = () => { if (!ed.current) return; const html = clean(ed.current); last.current = html; onChange(html) }
   const cmd = (name: string, v?: string) => { ed.current?.focus(); document.execCommand('styleWithCSS', false, 'true'); document.execCommand(name, false, v); save() }
@@ -249,7 +257,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
         {(['nw', 'ne', 'sw', 'se'] as const).map((c) => <span key={c} className={`img-handle ${c}`} onPointerDown={(e) => startResize(e, c)} />)}
       </div>}
       {ghost && <div className="img-ghost" style={{ left: ghost.x, top: ghost.y }} />}
-      {crop && <Crop src={crop.src} start={crop.start} onApply={applyCrop} onReset={crop.img.dataset.orig ? resetCrop : undefined} onClose={() => setCrop(null)} />}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={applyCrop} onReset={crop.whole ? resetCrop : undefined} onClose={() => setCrop(null)} />}
       {paint && <Paint start={paint.start} onClose={() => setPaint(null)} onSave={async (url) => {
         if (paint.img) { const id = paint.img.dataset.img!; await putImage(id, url); paint.img.src = url; delete paint.img.dataset.orig; delete paint.img.dataset.crop; save() } else await insertImage(url, true)
         setPaint(null)

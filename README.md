@@ -43,3 +43,19 @@ The **Homebrew** tab lets you paste YAML in the browser to try things without to
 
 `.github/workflows/deploy.yml` builds, tests and publishes to GitHub Pages on every push to `main`
 once Pages is enabled (Settings → Pages → Source: GitHub Actions).
+
+## Online saves
+
+Players can make an account (☰ → Account & online saves) to open their characters on other computers. Accounts,
+characters and pictures are stored in Supabase. The database setup is in `supabase/migrations`, and the app's side is
+in `src/online`. Without an account the app works as before, in one browser.
+
+For the site's owner, in Supabase's SQL Editor:
+
+```sql
+select private.set_signup_code('a-long-code');        -- players need this to sign up (at least 8 characters)
+select private.set_signup_code(null);                 -- close sign-ups; existing accounts carry on
+select private.reset_player_password('username');     -- gives a new password to pass on, and signs them out everywhere
+```
+
+Send players `<site address>/#join=a-long-code` to fill the code in for them.
