@@ -19,6 +19,7 @@ import { optionRule, RULE_GROUPS, ruleName, rulesIn } from '../engine/campaignRu
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
+import { Link } from './Link'
 import { DistChart } from './DistChart'
 import type { CharacterSettings, Registry, RuleOption } from '../engine/types'
 import type { TabProps } from './common'
@@ -78,9 +79,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     <section className="card scope-card">
       <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
-        ['standard', 'General', `Uses your ${mode === 'cosmetic' ? 'general settings' : 'default rules'}, shown greyed out below. Change them on the Settings page (top right), where they change for every character that uses them.`],
-        ['own', 'This character only', `${char.name} keeps its own copy, starting from the current ones. Changes here affect only ${char.name}.`],
+        ['standard', 'General', `Use the same ${mode === 'cosmetic' ? 'settings' : 'rules'} as your other characters.`],
+        ['own', 'This character only', `Give ${char.name || 'this character'} their own ${mode === 'cosmetic' ? 'settings' : 'rules'}.`],
       ]} />
+      {!own && <p className="muted small">To change the general {mode === 'cosmetic' ? 'settings' : 'rules'}, go to <Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Settings</Link>.</p>}
     </section>
   ))
   const pb = st.pointBuy
