@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 
@@ -22,6 +23,16 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const used = char.turnUsed ?? {}
   const toggle = (id: string) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), [id]: (c.turnUsed ?? {})[id] ? 0 : 1 } }))
   const turnly = (reg.rules.effects ?? []).filter((d) => d.untilTurn && comp.activeEffects.includes(d.id)).map((d) => d.name)
+  const resets = [
+    ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
+    ...turnly.map((n) => `${n} ends`),
+  ]
+  const [shown, setShown] = useState<string[] | null>(null)
+  const turn = () => {
+    setShown(resets.length ? resets : ['Nothing to reset'])
+    window.setTimeout(() => setShown(null), 3500)
+    update((c) => newTurn(c, reg))
+  }
   return (
     <div className="econ">
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
@@ -40,7 +51,10 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
           <small>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}</small>
         </div>
       ))}
-      <button className="econ-turn" title={`Get every action back${turnly.length ? `, and end ${turnly.join(', ')}` : ''}`} onClick={() => update((c) => newTurn(c, reg))}>New turn</button>
+      <div className="econ-turn-wrap">
+        <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
+        {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}
+      </div>
     </div>
   )
 }

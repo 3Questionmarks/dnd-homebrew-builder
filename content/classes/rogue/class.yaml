@@ -58,6 +58,7 @@ features:
     description: "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra {ceil(level / 2)|1}d6 damage to one creature you hit with an attack roll if you have [r]Advantage[/r] on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n\nYou don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the [c]Incapacitated[/c] condition, and you don't have Disadvantage on the attack roll.\n\nThe extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table."
     action: other
     effects:
+      - rider: { name: Sneak Attack, when: hit, add: "{ceil(level / 2)}d6", to: damage, oncePerTurn: true, weapons: [finesse, ranged], note: "Needs Advantage on the roll, or an ally within 5 ft of the target and no Disadvantage" }
       - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
     page: 220
   - level: 1

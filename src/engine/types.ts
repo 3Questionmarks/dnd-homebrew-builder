@@ -39,6 +39,12 @@ export interface Effect {
   keeps?: string[]
   /** An extra action, Bonus Action or Reaction this turn (Haste, Action Surge); note says what it can be used for. */
   extraAction?: { kind: 'action' | 'bonus' | 'reaction'; note?: string }
+  /**
+   * Something you can add to an attack in the attack menu (maneuvers, Sneak Attack, later Smites).
+   * when: before = decide before rolling; hit = after you hit (adds to damage); miss = after you miss (adds to the attack roll)
+   * add: dice/number to add; resource: spends one use; oncePerTurn; weapons: only with weapons that have one of these properties (or 'ranged')
+   */
+  rider?: { name: string; when: 'before' | 'hit' | 'miss'; add?: string; to?: 'damage' | 'attack'; resource?: string; oncePerTurn?: boolean; weapons?: string[]; ability?: string; note?: string }
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**
@@ -122,6 +128,8 @@ export interface Feature {
   applies?: string
   /** Temporary Hit Points gained when it's used this way */
   tempHp?: Formula
+  /** a Use button that rolls this (and heals by it with heal: true), spending a use of `resource` (another feature's, e.g. Tactical Mind → Second Wind) or the feature's own */
+  use?: { roll?: string; heal?: boolean; resource?: string; label?: string }
   /** When this happens the sheet offers to use it: 'drop-to-0' = reduced to 0 HP but not killed outright; setHp = HP you end on instead */
   trigger?: { on: 'drop-to-0'; setHp?: number }
   /** Only granted when this formula is true, e.g. "option.feats" */

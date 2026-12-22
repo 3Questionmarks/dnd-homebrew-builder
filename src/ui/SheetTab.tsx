@@ -12,6 +12,7 @@ import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
 import { Economy, spendSlot } from './Economy'
+import { AttackMenu } from './AttackMenu'
 import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -523,6 +524,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
   const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
+  const [atkMenu, setAtkMenu] = useState(false)
   const twoH = new Set(char.twoHanded ?? [])
   const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
@@ -557,7 +559,8 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
-      <h3 className="s2-sec">Attacks</h3>
+      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu(true)}>⚔ Attack</button></h3>
+      {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
@@ -593,7 +596,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Actions" onAttack={() => setAtkMenu(true)} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
       <ActionGroup title="Bonus Actions" list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
       <ActionGroup title="Reactions" std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
       <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} {...props} />
@@ -629,7 +632,7 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, std, list, open, char, update, reg, comp, roller }: TabProps & { roller: Roller
+function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, onAttack }: TabProps & { roller: Roller; onAttack?: () => void
   
   title: string; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
@@ -660,6 +663,12 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller }
             {known.map((n) => {
               const g = Object.values(reg.glossary).find((x) => x.name === n)
               const tip = g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined
+              if (n === 'Attack' && onAttack) return (
+                <span key={n} className="act-chip split">
+                  <button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}>⚔ {n}</button>
+                  <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
+                </span>
+              )
               if (!g?.applies) return <button key={n} className="act-chip" title={tip} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
               const on = isOn(g.applies), why = !on && blocked.get(g.applies)
               return (
@@ -685,6 +694,22 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller }
                 title={on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
                 onClick={() => use(id, r, f.feature.tempHp, f.feature.name, f.feature.action)}>{on ? `✓ ${effName(id)}` : 'Use'}</button></>
             })()}
+            {!f.feature.applies && f.feature.use && (() => {
+              const u = f.feature.use, res = u.resource ? comp.resources.find((x) => x.name === u.resource) : r
+              const none = !!res && left(res) <= 0
+              return <button className="act-use" disabled={none} title={none ? `No ${res!.name} uses left` : `Roll ${u.roll ?? ''}${u.heal ? ' and regain that many Hit Points' : ''}${res ? `, spending one use of ${res.name}` : ''}`}
+                onClick={() => {
+                  const out = u.roll ? rollDice(comp.interp(u.roll), u.label ?? f.feature.name) : null
+                  if (out) roller.push(out)
+                  update((c) => {
+                    let n = f.feature.action === 'action' || f.feature.action === 'bonus' || f.feature.action === 'reaction' ? spendSlot(c, comp, f.feature.action) : c
+                    if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
+                    if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
+                    return n
+                  })
+                }}>Use</button>
+            })()}
+            {f.feature.use?.resource && (() => { const res = comp.resources.find((x) => x.name === f.feature.use!.resource); return res ? <small className="muted">uses your {res.name} ({left(res)} left)</small> : null })()}
             <small className="muted"><SourceSuffix book={f.parent?.book} page={f.feature.page} extra={f.source} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} /></small>
           </header>
           {f.feature.description && <div className="act-text"><RichDoc text={f.feature.description} /></div>}

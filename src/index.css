@@ -1341,3 +1341,35 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .class-table .ct-feats { text-align: left; }
 .class-table tr.ct-future td { color: var(--muted); }
 .class-table tr.ct-now td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+
+/* Defenses / Conditions grow with their lists (up to a limit, then scroll); Initiative and AC keep their size */
+.s2-combat { grid-auto-rows: auto; align-items: start; }
+.s2-combat > .s2-box:not(.s2-defenses):not(.s2-conditions) { height: 6rem; }
+.s2-defenses, .s2-conditions { min-height: 6rem; max-height: 16rem; height: auto; }
+.s2-defenses .s2-def-list, .s2-conditions .s2-def-list { flex: 0 1 auto; }
+.econ { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--panel, #1b1d22) 88%, transparent); }
+.econ-turn-wrap { margin-left: auto; position: relative; }
+.econ-reset { position: absolute; right: 0; top: calc(100% + .4rem); margin: 0; padding: .45rem .7rem; list-style: none; background: var(--panel, #1b1d22); border: 1px solid var(--accent); border-radius: 8px; font-size: .8rem; white-space: nowrap; z-index: 40; box-shadow: 0 6px 18px #0008; }
+.econ-reset li + li::before { content: '✓ '; color: var(--good, #3fb950); }
+/* attack menu */
+.s2-sec-row { display: flex; align-items: center; gap: .6rem; }
+.atk-open { font-size: .78rem; padding: .2rem .7rem; border-radius: 999px; text-transform: none; letter-spacing: 0; }
+.atk-menu { width: min(30rem, 96vw); display: flex; flex-direction: column; gap: .8rem; }
+.atk-menu h4 { margin: 0 0 .35rem; font-size: .78rem; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+.atk-weapons { display: grid; gap: .35rem; }
+.atk-w { text-align: left; display: flex; flex-direction: column; gap: .1rem; padding: .45rem .7rem; border-radius: 8px; }
+.atk-w.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.atk-w small { color: var(--muted); }
+.atk-rider { display: flex; gap: .5rem; align-items: flex-start; padding: .3rem 0; cursor: pointer; }
+.atk-rider.off { opacity: .55; cursor: not-allowed; }
+.atk-go { padding: .55rem; font-weight: 600; }
+.atk-result { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.atk-result > :not(.atk-num) { grid-column: 1 / -1; }
+.atk-num { display: flex; flex-direction: column; align-items: center; padding: .5rem; border: 1px solid var(--line); border-radius: 10px; }
+.atk-num b { font-size: 2rem; line-height: 1.1; }
+.atk-num.crit { border-color: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); }
+.atk-num.miss b { color: var(--muted); }
+.atk-num small { color: var(--muted); text-align: center; }
+.atk-after { display: flex; flex-direction: column; gap: .35rem; }
+.atk-after button { text-align: left; }
+.econ { top: 1.9rem; background: var(--panel, #1b1d22); box-shadow: 0 6px 14px #0007; }

@@ -7,6 +7,8 @@ features:
     name: Frenzy
     description: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll {level >= 16 ? 4 : level >= 9 ? 3 : 2|a number of d6s equal to your Rage Damage bonus|#d6}, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
     action: other
+    effects:
+      - { when: "effect.raging && effect.reckless", rider: { name: Frenzy, when: hit, ability: str, add: "{level >= 16 ? 4 : level >= 9 ? 3 : 2}d6", to: damage, oncePerTurn: true, note: "First target you hit this turn with a Strength-based attack" } }
     page: 95
   - level: 6
     name: Mindless Rage

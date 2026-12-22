@@ -41,6 +41,8 @@ export interface ComputedAttack {
   ability?: string
   proficient?: boolean
   overridden?: string[]
+  /** weapon properties (finesse, light…), for riders that need them */
+  properties?: string[]
 }
 
 export interface Computed {
@@ -69,6 +71,8 @@ export interface Computed {
   resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number }[]
   /** features used as actions, bonus actions, reactions or otherwise (feature.action), with their limited uses */
   /** this turn's action economy: the normal three plus extras from effects */
+  /** extras you can add to an attack (see Effect.rider) */
+  riders: (NonNullable<Effect['rider']> & { source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string }[]
   actions: { feature: ResolvedFeature; type: NonNullable<Feature['action']>; resource?: Computed['resources'][number] }[]
   notes: { text: string; source: string }[]
@@ -636,7 +640,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -714,6 +718,7 @@ export function compute(char: Character, reg: Registry): Computed {
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes,
+    riders: effects.filter(({ effect, source }) => effect.rider && active(effect, source)).map(({ effect, source }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add), note: effect.rider!.note && interp(effect.rider!.note), source })),
     economy: [
       { id: 'action', kind: 'action' as const }, { id: 'bonus', kind: 'bonus' as const }, { id: 'reaction', kind: 'reaction' as const },
       ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note })),
