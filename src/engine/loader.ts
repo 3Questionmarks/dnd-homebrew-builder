@@ -153,6 +153,11 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
     }
   }
   expandMagicBases(reg)
+  // generic forms fill in what a magic item leaves out (a ring's weight, a staff's…)
+  for (const it of Object.values(reg.items)) {
+    const g = it.generic ? reg.items[it.generic] : undefined
+    if (g && it.weight === undefined) it.weight = g.weight
+  }
   return reg
 }
 

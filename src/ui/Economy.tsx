@@ -90,14 +90,10 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const unit = comp.units.system === 'metric' ? 'm' : comp.units.system === 'squares' ? 'sq' : 'ft'
   const left = Math.round(Math.max(0, speed - moved) * perFt * 10) / 10
   const move = (ft: number) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), moved: Math.max(0, Math.min(speed, ft)) } }))
-  if (!tbm) return (
-    <div className="econ econ-off">
-      <span className="muted small">Not in turn-based mode: actions and movement aren't counted.</span>
-      <button className="econ-turn" onClick={() => update((c) => ({ ...newTurn(c, reg), turnBased: true }))}>Start turn-based mode</button>
-    </div>
-  )
   return (
-    <div className="econ">
+    <div className={`econ ${tbm ? '' : 'econ-off'}`}>
+      {!tbm && <span className="econ-off-note">Not in turn-based mode: actions and movement aren't counted</span>}
+      <div className="econ-body" inert={!tbm || undefined}>
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
         <div key={k} className={`econ-group ${blockedKind(comp, k) ? 'blocked' : ''}`} title={blockedKind(comp, k) ? `No ${KIND_NAME[k]}s: ${blockedKind(comp, k)}` : undefined}>
           {(() => {
@@ -136,19 +132,20 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
       <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} moved. Switching to another speed takes off what you've already moved.`}>
         <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
         <div className="econ-move-ctl">
-          <button onClick={() => move(moved - 5)} disabled={moved <= 0} aria-label="Move 5 ft less">−</button>
+          <button onClick={() => move(moved - 5)} disabled={moved <= 0} aria-label="Get 5 ft of movement back" title="Get 5 ft back">+</button>
           <span className="econ-move-num">
             <input type="number" min={0} step={perFt === 1 ? 5 : perFt * 5} value={left} aria-label="Movement left"
               onChange={(e) => { if (e.target.value === '') return; move(speed - Math.round(+e.target.value / perFt)) }} />
             <small className="muted">{unit} left</small>
           </span>
-          <button onClick={() => move(moved + 5)} disabled={moved >= speed} aria-label="Move 5 ft">+</button>
+          <button onClick={() => move(moved + 5)} disabled={moved >= speed} aria-label="Use 5 ft of movement" title="Use 5 ft">−</button>
         </div>
         {kinds.length > 1
           ? <select className="econ-move-kind" value={kind} aria-label="Movement type" onChange={(e) => update((c) => ({ ...c, moveKind: e.target.value }))}>
               {kinds.map((k) => <option key={k.k} value={k.k}>{SPEED_NAMES[k.k]} {comp.units.distance(k.v)}</option>)}
             </select>
           : <small>Movement</small>}
+      </div>
       </div>
       <div className="econ-set-wrap">
         <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
@@ -171,9 +168,10 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
         )}
       </div>
       <div className="econ-turn-wrap">
+        {!tbm ? <button className="econ-turn" onClick={() => update((c) => ({ ...newTurn(c, reg), turnBased: true }))}>Start turn-based mode</button> : <>
         <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
         {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}
-        <button className="econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button>
+        <button className="econ-end" onClick={() => update((c) => ({ ...c, turnBased: undefined, turnUsed: {} }))}>End turn-based mode</button></>}
       </div>
     </div>
   )

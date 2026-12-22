@@ -461,7 +461,7 @@ const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artif
 /** A real list price, else the DMG guideline value for magic items. */
 const priceCp = (it?: ItemDef) => costCp(it?.cost)
 
-const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Other gear']
+const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Generic forms', 'Other gear']
 const FLAGS: [string, string, string][] = [
   ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
   ['nonmagical', 'Non-magical', 'Hide magic items'],
@@ -473,6 +473,7 @@ const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic') || 
 /** D&D Beyond-style item category. An item's `type` wins; otherwise the name decides ("Potion of…", "Ring of…"). */
 export function catOf(it: ItemDef) {
   const t = it.type.toLowerCase(), n = it.name.toLowerCase()
+  if (it.tags?.includes('generic')) return 'Generic forms'
   if (t === 'armor' || t === 'shield') return 'Armor'
   if (t === 'weapon') return 'Weapon'
   for (const c of ['potion', 'ring', 'rod', 'scroll', 'staff', 'wand']) {

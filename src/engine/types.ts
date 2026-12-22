@@ -286,6 +286,8 @@ export interface ItemDef {
   attunement?: string
   /** What a magic weapon/armor is made from, e.g. "Any Simple or Martial" */
   base?: string
+  /** a generic form (content/items/generic.yaml) it takes unset stats from, e.g. weight */
+  generic?: string
   /** Weapon mastery property (PHB 2024), e.g. "Sap". */
   mastery?: string
   /** Ammunition a ranged weapon fires, e.g. "Arrows". */

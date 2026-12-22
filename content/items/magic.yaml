@@ -29,6 +29,7 @@
 - name: Alchemy Jug
   id: alchemy_jug
   type: wondrous
+  weight: 12
   rarity: uncommon
   tags:
     - magic
@@ -156,6 +157,7 @@
 - name: Amulet of Health
   id: amulet_of_health
   type: wondrous
+  generic: generic_amulet
   rarity: rare
   tags:
     - magic
@@ -166,6 +168,7 @@
 - name: Amulet of Proof against Detection and Location
   id: amulet_of_proof_against_detection_and_location
   type: wondrous
+  generic: generic_amulet
   rarity: uncommon
   tags:
     - magic
@@ -176,6 +179,7 @@
 - name: Amulet of the Planes
   id: amulet_of_the_planes
   type: wondrous
+  generic: generic_amulet
   rarity: very rare
   tags:
     - magic
@@ -478,6 +482,7 @@
 - name: Bag of Beans
   id: bag_of_beans
   type: wondrous
+  weight: 0.5
   rarity: rare
   tags:
     - magic
@@ -505,6 +510,7 @@
 - name: Bag of Devouring
   id: bag_of_devouring
   type: wondrous
+  generic: generic_bag
   rarity: very rare
   tags:
     - magic
@@ -535,6 +541,7 @@
 - name: Bag of Tricks
   id: bag_of_tricks
   type: wondrous
+  generic: generic_bag
   rarity: uncommon
   tags:
     - magic
@@ -591,6 +598,7 @@
 - name: Bead of Force
   id: bead_of_force
   type: wondrous
+  weight: 0.06
   rarity: rare
   tags:
     - magic
@@ -605,6 +613,7 @@
 - name: Bead of Nourishment
   id: bead_of_nourishment
   type: wondrous
+  generic: generic_gem
   rarity: common
   tags:
     - magic
@@ -614,6 +623,7 @@
 - name: Bead of Refreshment
   id: bead_of_refreshment
   type: wondrous
+  generic: generic_gem
   rarity: common
   tags:
     - magic
@@ -623,6 +633,7 @@
 - name: Belt of Dwarvenkind
   id: belt_of_dwarvenkind
   type: wondrous
+  generic: generic_belt
   rarity: rare
   tags:
     - magic
@@ -648,6 +659,7 @@
 - name: Belt of Giant Strength
   id: belt_of_giant_strength
   type: wondrous
+  generic: generic_belt
   tags:
     - magic
   page: 421
@@ -764,6 +776,7 @@
 - name: Book of Exalted Deeds
   id: book_of_exalted_deeds
   type: wondrous
+  generic: generic_book
   rarity: artifact
   tags:
     - magic
@@ -796,6 +809,7 @@
 - name: Book of Vile Darkness
   id: book_of_vile_darkness
   type: wondrous
+  generic: generic_book
   rarity: artifact
   tags:
     - magic
@@ -848,6 +862,7 @@
 - name: Boots of Elvenkind
   id: boots_of_elvenkind
   type: wondrous
+  generic: generic_boots
   rarity: uncommon
   tags:
     - magic
@@ -857,6 +872,7 @@
 - name: Boots of False Tracks
   id: boots_of_false_tracks
   type: wondrous
+  generic: generic_boots
   rarity: common
   tags:
     - magic
@@ -867,6 +883,7 @@
 - name: Boots of Levitation
   id: boots_of_levitation
   type: wondrous
+  generic: generic_boots
   rarity: rare
   tags:
     - magic
@@ -877,6 +894,7 @@
 - name: Boots of Speed
   id: boots_of_speed
   type: wondrous
+  generic: generic_boots
   rarity: rare
   tags:
     - magic
@@ -890,6 +908,7 @@
 - name: Boots of Striding and Springing
   id: boots_of_striding_and_springing
   type: wondrous
+  generic: generic_boots
   rarity: uncommon
   tags:
     - magic
@@ -903,6 +922,7 @@
 - name: Boots of the Winterlands
   id: boots_of_the_winterlands
   type: wondrous
+  generic: generic_boots
   rarity: uncommon
   tags:
     - magic
@@ -918,6 +938,7 @@
 - name: Bowl of Commanding Water Elementals
   id: bowl_of_commanding_water_elementals
   type: wondrous
+  generic: generic_bowl
   rarity: rare
   tags:
     - magic
@@ -930,6 +951,7 @@
 - name: Bracers of Archery
   id: bracers_of_archery
   type: wondrous
+  generic: generic_gloves
   rarity: uncommon
   tags:
     - magic
@@ -940,6 +962,7 @@
 - name: Bracers of Defense
   id: bracers_of_defense
   type: wondrous
+  generic: generic_gloves
   rarity: rare
   tags:
     - magic
@@ -950,6 +973,7 @@
 - name: Brazier of Commanding Fire Elementals
   id: brazier_of_commanding_fire_elementals
   type: wondrous
+  generic: generic_bowl
   rarity: rare
   tags:
     - magic
@@ -959,6 +983,7 @@
 - name: Brooch of Shielding
   id: brooch_of_shielding
   type: wondrous
+  generic: generic_brooch
   rarity: uncommon
   tags:
     - magic
@@ -982,6 +1007,7 @@
 - name: Candle of Invocation
   id: candle_of_invocation
   type: wondrous
+  generic: generic_candle
   rarity: very rare
   tags:
     - magic
@@ -1060,6 +1086,7 @@
 - name: Candle of the Deep
   id: candle_of_the_deep
   type: wondrous
+  generic: generic_candle
   rarity: common
   tags:
     - magic
@@ -1069,6 +1096,7 @@
 - name: Cape of the Mountebank
   id: cape_of_the_mountebank
   type: wondrous
+  generic: generic_cloak
   rarity: rare
   tags:
     - magic
@@ -1081,6 +1109,7 @@
 - name: Cap of Water Breathing
   id: cap_of_water_breathing
   type: wondrous
+  generic: generic_headwear
   rarity: uncommon
   tags:
     - magic
@@ -1129,6 +1158,7 @@
 - name: Cauldron of Rebirth
   id: cauldron_of_rebirth
   type: wondrous
+  generic: generic_bowl
   rarity: very rare
   tags:
     - magic
@@ -1148,6 +1178,7 @@
 - name: Censer of Controlling Air Elementals
   id: censer_of_controlling_air_elementals
   type: wondrous
+  generic: generic_bowl
   rarity: rare
   tags:
     - magic
@@ -1157,6 +1188,7 @@
 - name: Charlatan's Die
   id: charlatans_die
   type: wondrous
+  generic: generic_gem
   rarity: common
   tags:
     - magic
@@ -1167,6 +1199,7 @@
 - name: Chime of Opening
   id: chime_of_opening
   type: wondrous
+  weight: 1
   rarity: rare
   tags:
     - magic
@@ -1179,6 +1212,7 @@
 - name: Circlet of Blasting
   id: circlet_of_blasting
   type: wondrous
+  generic: generic_headwear
   rarity: uncommon
   tags:
     - magic
@@ -1188,6 +1222,7 @@
 - name: Cloak of Arachnida
   id: cloak_of_arachnida
   type: wondrous
+  generic: generic_cloak
   rarity: very rare
   tags:
     - magic
@@ -1207,6 +1242,7 @@
 - name: Cloak of Billowing
   id: cloak_of_billowing
   type: wondrous
+  generic: generic_cloak
   rarity: common
   tags:
     - magic
@@ -1216,6 +1252,7 @@
 - name: Cloak of Displacement
   id: cloak_of_displacement
   type: wondrous
+  generic: generic_cloak
   rarity: rare
   tags:
     - magic
@@ -1226,6 +1263,7 @@
 - name: Cloak of Elvenkind
   id: cloak_of_elvenkind
   type: wondrous
+  generic: generic_cloak
   rarity: uncommon
   tags:
     - magic
@@ -1236,6 +1274,7 @@
 - name: Cloak of Invisibility
   id: cloak_of_invisibility
   type: wondrous
+  generic: generic_cloak
   rarity: legendary
   tags:
     - magic
@@ -1246,6 +1285,7 @@
 - name: Cloak of Many Fashions
   id: cloak_of_many_fashions
   type: wondrous
+  generic: generic_cloak
   rarity: common
   tags:
     - magic
@@ -1255,6 +1295,7 @@
 - name: Cloak of Protection
   id: cloak_of_protection
   type: wondrous
+  generic: generic_cloak
   rarity: uncommon
   tags:
     - magic
@@ -1265,6 +1306,7 @@
 - name: Cloak of the Bat
   id: cloak_of_the_bat
   type: wondrous
+  generic: generic_cloak
   rarity: rare
   tags:
     - magic
@@ -1278,6 +1320,7 @@
 - name: Cloak of the Manta Ray
   id: cloak_of_the_manta_ray
   type: wondrous
+  generic: generic_cloak
   rarity: uncommon
   tags:
     - magic
@@ -1288,6 +1331,7 @@
 - name: Clockwork Amulet
   id: clockwork_amulet
   type: wondrous
+  generic: generic_amulet
   rarity: common
   tags:
     - magic
@@ -1300,6 +1344,7 @@
 - name: Clothes of Mending
   id: clothes_of_mending
   type: wondrous
+  generic: generic_clothes
   rarity: common
   tags:
     - magic
@@ -1309,6 +1354,7 @@
 - name: Crystal Ball
   id: crystal_ball
   type: wondrous
+  generic: generic_orb
   rarity: very rare
   tags:
     - magic
@@ -1319,6 +1365,7 @@
 - name: Crystal Ball of Mind Reading
   id: crystal_ball_of_mind_reading
   type: wondrous
+  generic: generic_orb
   rarity: legendary
   tags:
     - magic
@@ -1329,6 +1376,7 @@
 - name: Crystal Ball of Telepathy
   id: crystal_ball_of_telepathy
   type: wondrous
+  generic: generic_orb
   rarity: legendary
   tags:
     - magic
@@ -1342,6 +1390,7 @@
 - name: Crystal Ball of True Seeing
   id: crystal_ball_of_true_seeing
   type: wondrous
+  generic: generic_orb
   rarity: legendary
   tags:
     - magic
@@ -1449,6 +1498,7 @@
 - name: Dark Shard Amulet
   id: dark_shard_amulet
   type: wondrous
+  generic: generic_amulet
   rarity: common
   tags:
     - magic
@@ -1464,6 +1514,7 @@
 - name: Decanter of Endless Water
   id: decanter_of_endless_water
   type: wondrous
+  weight: 2
   rarity: uncommon
   tags:
     - magic
@@ -1482,6 +1533,7 @@
 - name: Deck of Illusions
   id: deck_of_illusions
   type: wondrous
+  generic: generic_cards
   rarity: uncommon
   tags:
     - magic
@@ -1532,6 +1584,7 @@
 - name: Deck of Many Things
   id: deck_of_many_things
   type: wondrous
+  generic: generic_cards
   rarity: legendary
   tags:
     - magic
@@ -1644,6 +1697,7 @@
 - name: Demonomicon of Iggwilv
   id: demonomicon_of_iggwilv
   type: wondrous
+  generic: generic_book
   rarity: artifact
   tags:
     - magic
@@ -1763,6 +1817,7 @@
 - name: Dread Helm
   id: dread_helm
   type: wondrous
+  generic: generic_helm
   rarity: common
   tags:
     - magic
@@ -1772,6 +1827,7 @@
 - name: Driftglobe
   id: driftglobe
   type: wondrous
+  weight: 1
   rarity: uncommon
   tags:
     - magic
@@ -1784,6 +1840,7 @@
 - name: Dust of Disappearance
   id: dust_of_disappearance
   type: wondrous
+  generic: generic_vial
   rarity: uncommon
   tags:
     - magic
@@ -1793,6 +1850,7 @@
 - name: Dust of Dryness
   id: dust_of_dryness
   type: wondrous
+  generic: generic_vial
   rarity: uncommon
   tags:
     - magic
@@ -1807,6 +1865,7 @@
 - name: Dust of Sneezing and Choking
   id: dust_of_sneezing_and_choking
   type: wondrous
+  generic: generic_vial
   rarity: uncommon
   tags:
     - magic
@@ -1851,6 +1910,7 @@
 - name: Efreeti Bottle
   id: efreeti_bottle
   type: wondrous
+  generic: generic_bottle
   rarity: very rare
   tags:
     - magic
@@ -1878,6 +1938,7 @@
 - name: Elemental Gem
   id: elemental_gem
   type: wondrous
+  generic: generic_gem
   rarity: uncommon
   tags:
     - magic
@@ -1907,6 +1968,7 @@
 - name: Elixir of Health
   id: elixir_of_health
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -1930,6 +1992,7 @@
 - name: Enduring Spellbook
   id: enduring_spellbook
   type: wondrous
+  generic: generic_book
   rarity: common
   tags:
     - magic
@@ -2024,6 +2087,7 @@
 - name: Enspelled Staff
   id: enspelled_staff
   type: staff
+  generic: generic_staff
   tags:
     - magic
   page: 462
@@ -2154,6 +2218,7 @@
 - name: Ersatz Eye
   id: ersatz_eye
   type: wondrous
+  generic: generic_eyewear
   rarity: common
   tags:
     - magic
@@ -2163,6 +2228,7 @@
 - name: Eversmoking Bottle
   id: eversmoking_bottle
   type: wondrous
+  generic: generic_bottle
   rarity: uncommon
   tags:
     - magic
@@ -2247,6 +2313,7 @@
 - name: Eyes of Charming
   id: eyes_of_charming
   type: wondrous
+  generic: generic_eyewear
   rarity: uncommon
   tags:
     - magic
@@ -2257,6 +2324,7 @@
 - name: Eyes of Minute Seeing
   id: eyes_of_minute_seeing
   type: wondrous
+  generic: generic_eyewear
   rarity: uncommon
   tags:
     - magic
@@ -2266,6 +2334,7 @@
 - name: Eyes of the Eagle
   id: eyes_of_the_eagle
   type: wondrous
+  generic: generic_eyewear
   rarity: uncommon
   tags:
     - magic
@@ -2275,6 +2344,7 @@
 - name: Figurine of Wondrous Power
   id: figurine_of_wondrous_power
   type: wondrous
+  generic: generic_figurine
   tags:
     - magic
   page: 467
@@ -2373,6 +2443,7 @@
 - name: Folding Boat
   id: folding_boat
   type: wondrous
+  weight: 4
   rarity: rare
   tags:
     - magic
@@ -2405,6 +2476,7 @@
 - name: Gauntlets of Ogre Power
   id: gauntlets_of_ogre_power
   type: wondrous
+  generic: generic_gloves
   rarity: uncommon
   tags:
     - magic
@@ -2415,6 +2487,7 @@
 - name: Gem of Brightness
   id: gem_of_brightness
   type: wondrous
+  generic: generic_gem
   rarity: uncommon
   tags:
     - magic
@@ -2427,6 +2500,7 @@
 - name: Gem of Seeing
   id: gem_of_seeing
   type: wondrous
+  generic: generic_gem
   rarity: rare
   tags:
     - magic
@@ -2463,6 +2537,7 @@
 - name: Gloves of Missile Snaring
   id: gloves_of_missile_snaring
   type: wondrous
+  generic: generic_gloves
   rarity: uncommon
   tags:
     - magic
@@ -2473,6 +2548,7 @@
 - name: Gloves of Swimming and Climbing
   id: gloves_of_swimming_and_climbing
   type: wondrous
+  generic: generic_gloves
   rarity: uncommon
   tags:
     - magic
@@ -2483,6 +2559,7 @@
 - name: Gloves of Thievery
   id: gloves_of_thievery
   type: wondrous
+  generic: generic_gloves
   rarity: uncommon
   tags:
     - magic
@@ -2492,6 +2569,7 @@
 - name: Goggles of Night
   id: goggles_of_night
   type: wondrous
+  generic: generic_eyewear
   rarity: uncommon
   tags:
     - magic
@@ -2501,6 +2579,7 @@
 - name: Hag Eye
   id: hag_eye
   type: wondrous
+  generic: generic_eyewear
   rarity: uncommon
   tags:
     - magic
@@ -2535,6 +2614,7 @@
 - name: Hat of Disguise
   id: hat_of_disguise
   type: wondrous
+  generic: generic_headwear
   rarity: uncommon
   tags:
     - magic
@@ -2545,6 +2625,7 @@
 - name: Hat of Many Spells
   id: hat_of_many_spells
   type: wondrous
+  generic: generic_headwear
   rarity: very rare
   tags:
     - magic
@@ -2578,6 +2659,7 @@
 - name: Hat of Vermin
   id: hat_of_vermin
   type: wondrous
+  generic: generic_headwear
   rarity: common
   tags:
     - magic
@@ -2587,6 +2669,7 @@
 - name: Hat of Wizardry
   id: hat_of_wizardry
   type: wondrous
+  generic: generic_headwear
   rarity: common
   tags:
     - magic
@@ -2602,6 +2685,7 @@
 - name: Headband of Intellect
   id: headband_of_intellect
   type: wondrous
+  generic: generic_headwear
   rarity: uncommon
   tags:
     - magic
@@ -2612,6 +2696,7 @@
 - name: Helm of Brilliance
   id: helm_of_brilliance
   type: wondrous
+  generic: generic_helm
   rarity: very rare
   tags:
     - magic
@@ -2635,6 +2720,7 @@
 - name: Helm of Comprehending Languages
   id: helm_of_comprehending_languages
   type: wondrous
+  generic: generic_helm
   rarity: uncommon
   tags:
     - magic
@@ -2644,6 +2730,7 @@
 - name: Helm of Telepathy
   id: helm_of_telepathy
   type: wondrous
+  generic: generic_helm
   rarity: uncommon
   tags:
     - magic
@@ -2654,6 +2741,7 @@
 - name: Helm of Teleportation
   id: helm_of_teleportation
   type: wondrous
+  generic: generic_helm
   rarity: rare
   tags:
     - magic
@@ -2684,6 +2772,7 @@
 - name: Heward's Handy Spice Pouch
   id: hewards_handy_spice_pouch
   type: wondrous
+  generic: generic_vial
   rarity: common
   tags:
     - magic
@@ -2707,6 +2796,7 @@
 - name: Horn of Blasting
   id: horn_of_blasting
   type: wondrous
+  generic: generic_horn
   rarity: rare
   tags:
     - magic
@@ -2719,6 +2809,7 @@
 - name: Horn of Silent Alarm
   id: horn_of_silent_alarm
   type: wondrous
+  generic: generic_horn
   rarity: common
   tags:
     - magic
@@ -2728,6 +2819,7 @@
 - name: Horn of Valhalla
   id: horn_of_valhalla
   type: wondrous
+  generic: generic_horn
   tags:
     - magic
   page: 481
@@ -2801,6 +2893,7 @@
 - name: Immovable Rod
   id: immovable_rod
   type: rod
+  generic: generic_rod
   rarity: uncommon
   tags:
     - magic
@@ -2810,6 +2903,7 @@
 - name: Instrument of Illusions
   id: instrument_of_illusions
   type: wondrous
+  generic: generic_instrument
   rarity: common
   tags:
     - magic
@@ -2819,6 +2913,7 @@
 - name: Instrument of Scribing
   id: instrument_of_scribing
   type: wondrous
+  generic: generic_instrument
   rarity: common
   tags:
     - magic
@@ -2828,6 +2923,7 @@
 - name: Instrument of the Bards
   id: instrument_of_the_bards
   type: wondrous
+  generic: generic_instrument
   tags:
     - magic
   page: 483
@@ -2882,6 +2978,7 @@
 - name: Ioun Stone
   id: ioun_stone
   type: wondrous
+  generic: generic_gem
   tags:
     - magic
   page: 484
@@ -2987,6 +3084,7 @@
 - name: Iron Bands of Bilarro
   id: iron_bands_of_bilarro
   type: wondrous
+  weight: 1
   rarity: rare
   tags:
     - magic
@@ -3003,6 +3101,7 @@
 - name: Iron Flask
   id: iron_flask
   type: wondrous
+  generic: generic_bottle
   rarity: legendary
   tags:
     - magic
@@ -3061,6 +3160,7 @@
 - name: Keoghtom's Ointment
   id: keoghtoms_ointment
   type: wondrous
+  weight: 0.5
   rarity: uncommon
   tags:
     - magic
@@ -3073,6 +3173,7 @@
 - name: Lantern of Revealing
   id: lantern_of_revealing
   type: wondrous
+  generic: generic_lantern
   rarity: uncommon
   tags:
     - magic
@@ -3158,6 +3259,7 @@
 - name: Mantle of Spell Resistance
   id: mantle_of_spell_resistance
   type: wondrous
+  generic: generic_cloak
   rarity: rare
   tags:
     - magic
@@ -3168,6 +3270,7 @@
 - name: Manual of Bodily Health
   id: manual_of_bodily_health
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -3177,6 +3280,7 @@
 - name: Manual of Gainful Exercise
   id: manual_of_gainful_exercise
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -3186,6 +3290,7 @@
 - name: Manual of Golems
   id: manual_of_golems
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -3217,6 +3322,7 @@
 - name: Manual of Quickness of Action
   id: manual_of_quickness_of_action
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -3239,6 +3345,7 @@
 - name: Medallion of Thoughts
   id: medallion_of_thoughts
   type: wondrous
+  generic: generic_amulet
   rarity: uncommon
   tags:
     - magic
@@ -3249,6 +3356,7 @@
 - name: Mirror of Life Trapping
   id: mirror_of_life_trapping
   type: wondrous
+  weight: 50
   rarity: very rare
   tags:
     - magic
@@ -3329,6 +3437,7 @@
 - name: Nature's Mantle
   id: natures_mantle
   type: wondrous
+  generic: generic_cloak
   rarity: uncommon
   tags:
     - magic
@@ -3342,6 +3451,7 @@
 - name: Necklace of Adaptation
   id: necklace_of_adaptation
   type: wondrous
+  generic: generic_amulet
   rarity: uncommon
   tags:
     - magic
@@ -3352,6 +3462,7 @@
 - name: Necklace of Fireballs
   id: necklace_of_fireballs
   type: wondrous
+  generic: generic_amulet
   rarity: rare
   tags:
     - magic
@@ -3364,6 +3475,7 @@
 - name: Necklace of Prayer Beads
   id: necklace_of_prayer_beads
   type: wondrous
+  generic: generic_amulet
   rarity: rare
   tags:
     - magic
@@ -3398,6 +3510,7 @@
 - name: Nolzur's Marvelous Pigments
   id: nolzurs_marvelous_pigments
   type: wondrous
+  weight: 1
   rarity: very rare
   tags:
     - magic
@@ -3434,6 +3547,7 @@
 - name: Oil of Etherealness
   id: oil_of_etherealness
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3447,6 +3561,7 @@
 - name: Oil of Sharpness
   id: oil_of_sharpness
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -3460,6 +3575,7 @@
 - name: Oil of Slipperiness
   id: oil_of_slipperiness
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3475,6 +3591,7 @@
 - name: Orb of Direction
   id: orb_of_direction
   type: wondrous
+  generic: generic_orb
   rarity: common
   tags:
     - magic
@@ -3487,6 +3604,7 @@
 - name: Orb of Dragonkind
   id: orb_of_dragonkind
   type: wondrous
+  generic: generic_orb
   rarity: artifact
   tags:
     - magic
@@ -3524,6 +3642,7 @@
 - name: Orb of Time
   id: orb_of_time
   type: wondrous
+  generic: generic_orb
   rarity: common
   tags:
     - magic
@@ -3536,6 +3655,7 @@
 - name: Pearl of Power
   id: pearl_of_power
   type: wondrous
+  generic: generic_gem
   rarity: uncommon
   tags:
     - magic
@@ -3546,6 +3666,7 @@
 - name: Perfume of Bewitching
   id: perfume_of_bewitching
   type: wondrous
+  generic: generic_vial
   rarity: common
   tags:
     - magic
@@ -3555,6 +3676,7 @@
 - name: Periapt of Health
   id: periapt_of_health
   type: wondrous
+  generic: generic_amulet
   rarity: uncommon
   tags:
     - magic
@@ -3568,6 +3690,7 @@
 - name: Periapt of Proof against Poison
   id: periapt_of_proof_against_poison
   type: wondrous
+  generic: generic_amulet
   rarity: rare
   tags:
     - magic
@@ -3578,6 +3701,7 @@
 - name: Periapt of Wound Closure
   id: periapt_of_wound_closure
   type: wondrous
+  generic: generic_amulet
   rarity: uncommon
   tags:
     - magic
@@ -3593,6 +3717,7 @@
 - name: Philter of Love
   id: philter_of_love
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3606,6 +3731,7 @@
 - name: Pipe of Smoke Monsters
   id: pipe_of_smoke_monsters
   type: wondrous
+  generic: generic_instrument
   rarity: common
   tags:
     - magic
@@ -3615,6 +3741,7 @@
 - name: Pipes of Haunting
   id: pipes_of_haunting
   type: wondrous
+  generic: generic_instrument
   rarity: uncommon
   tags:
     - magic
@@ -3624,6 +3751,7 @@
 - name: Pipes of the Sewers
   id: pipes_of_the_sewers
   type: wondrous
+  generic: generic_instrument
   rarity: uncommon
   tags:
     - magic
@@ -3687,6 +3815,7 @@
 - name: Potion of Animal Friendship
   id: potion_of_animal_friendship
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3700,6 +3829,7 @@
 - name: Potion of Clairvoyance
   id: potion_of_clairvoyance
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3713,6 +3843,7 @@
 - name: Potion of Climbing
   id: potion_of_climbing
   type: potion
+  generic: generic_potion
   rarity: common
   tags:
     - magic
@@ -3726,6 +3857,7 @@
 - name: Potion of Comprehension
   id: potion_of_comprehension
   type: potion
+  generic: generic_potion
   rarity: common
   tags:
     - magic
@@ -3739,6 +3871,7 @@
 - name: Potion of Diminution
   id: potion_of_diminution
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3752,6 +3885,7 @@
 - name: Potion of Fire Breath
   id: potion_of_fire_breath
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3765,6 +3899,7 @@
 - name: Potion of Flying
   id: potion_of_flying
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -3778,6 +3913,7 @@
 - name: Potion of Gaseous Form
   id: potion_of_gaseous_form
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3791,6 +3927,7 @@
 - name: Potion of Giant Strength
   id: potion_of_giant_strength
   type: potion
+  generic: generic_potion
   tags:
     - magic
     - consumable
@@ -3839,6 +3976,7 @@
 - name: Potion of Greater Invisibility
   id: potion_of_greater_invisibility
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -3849,6 +3987,7 @@
 - name: Potion of Growth
   id: potion_of_growth
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3915,6 +4054,7 @@
 - name: Potion of Heroism
   id: potion_of_heroism
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3928,6 +4068,7 @@
 - name: Potion of Invisibility
   id: potion_of_invisibility
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3938,6 +4079,7 @@
 - name: Potion of Invulnerability
   id: potion_of_invulnerability
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3951,6 +4093,7 @@
 - name: Potion of Longevity
   id: potion_of_longevity
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -3961,6 +4104,7 @@
 - name: Potion of Mind Reading
   id: potion_of_mind_reading
   type: potion
+  generic: generic_potion
   rarity: rare
   tags:
     - magic
@@ -3974,6 +4118,7 @@
 - name: Potion of Poison
   id: potion_of_poison
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -3987,6 +4132,7 @@
 - name: Potion of Pugilism
   id: potion_of_pugilism
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -4000,6 +4146,7 @@
 - name: Potion of Resistance
   id: potion_of_resistance
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -4051,6 +4198,7 @@
 - name: Potion of Speed
   id: potion_of_speed
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -4064,6 +4212,7 @@
 - name: Potion of Vitality
   id: potion_of_vitality
   type: potion
+  generic: generic_potion
   rarity: very rare
   tags:
     - magic
@@ -4077,6 +4226,7 @@
 - name: Potion of Water Breathing
   id: potion_of_water_breathing
   type: potion
+  generic: generic_potion
   rarity: uncommon
   tags:
     - magic
@@ -4111,6 +4261,7 @@
 - name: Quaal's Feather Token
   id: quaals_feather_token
   type: wondrous
+  generic: generic_figurine
   tags:
     - magic
     - consumable
@@ -4196,6 +4347,7 @@
 - name: Ring of Animal Influence
   id: ring_of_animal_influence
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4209,6 +4361,7 @@
 - name: Ring of Djinni Summoning
   id: ring_of_djinni_summoning
   type: ring
+  generic: generic_ring
   rarity: legendary
   tags:
     - magic
@@ -4224,6 +4377,7 @@
 - name: Ring of Elemental Command
   id: ring_of_elemental_command
   type: ring
+  generic: generic_ring
   rarity: legendary
   tags:
     - magic
@@ -4258,6 +4412,7 @@
 - name: Ring of Evasion
   id: ring_of_evasion
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4268,6 +4423,7 @@
 - name: Ring of Feather Falling
   id: ring_of_feather_falling
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4278,6 +4434,7 @@
 - name: Ring of Free Action
   id: ring_of_free_action
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4288,6 +4445,7 @@
 - name: Ring of Invisibility
   id: ring_of_invisibility
   type: ring
+  generic: generic_ring
   rarity: legendary
   tags:
     - magic
@@ -4298,6 +4456,7 @@
 - name: Ring of Jumping
   id: ring_of_jumping
   type: ring
+  generic: generic_ring
   rarity: uncommon
   tags:
     - magic
@@ -4308,6 +4467,7 @@
 - name: Ring of Mind Shielding
   id: ring_of_mind_shielding
   type: ring
+  generic: generic_ring
   rarity: uncommon
   tags:
     - magic
@@ -4323,6 +4483,7 @@
 - name: Ring of Protection
   id: ring_of_protection
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4342,6 +4503,7 @@
 - name: Ring of Regeneration
   id: ring_of_regeneration
   type: ring
+  generic: generic_ring
   rarity: very rare
   tags:
     - magic
@@ -4352,6 +4514,7 @@
 - name: Ring of Resistance
   id: ring_of_resistance
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4432,6 +4595,7 @@
 - name: Ring of Shooting Stars
   id: ring_of_shooting_stars
   type: ring
+  generic: generic_ring
   rarity: very rare
   tags:
     - magic
@@ -4458,6 +4622,7 @@
 - name: Ring of Spell Storing
   id: ring_of_spell_storing
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4473,6 +4638,7 @@
 - name: Ring of Spell Turning
   id: ring_of_spell_turning
   type: ring
+  generic: generic_ring
   rarity: legendary
   tags:
     - magic
@@ -4483,6 +4649,7 @@
 - name: Ring of Swimming
   id: ring_of_swimming
   type: ring
+  generic: generic_ring
   rarity: uncommon
   tags:
     - magic
@@ -4492,6 +4659,7 @@
 - name: Ring of Telekinesis
   id: ring_of_telekinesis
   type: ring
+  generic: generic_ring
   rarity: very rare
   tags:
     - magic
@@ -4502,6 +4670,7 @@
 - name: Ring of the Ram
   id: ring_of_the_ram
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4515,6 +4684,7 @@
 - name: Ring of Three Wishes
   id: ring_of_three_wishes
   type: ring
+  generic: generic_ring
   rarity: legendary
   tags:
     - magic
@@ -4524,6 +4694,7 @@
 - name: Ring of Warmth
   id: ring_of_warmth
   type: ring
+  generic: generic_ring
   rarity: uncommon
   tags:
     - magic
@@ -4537,6 +4708,7 @@
 - name: Ring of Water Walking
   id: ring_of_water_walking
   type: ring
+  generic: generic_ring
   rarity: uncommon
   tags:
     - magic
@@ -4546,6 +4718,7 @@
 - name: Ring of X-ray Vision
   id: ring_of_x_ray_vision
   type: ring
+  generic: generic_ring
   rarity: rare
   tags:
     - magic
@@ -4559,6 +4732,7 @@
 - name: Rival Coin
   id: rival_coin
   type: wondrous
+  generic: generic_gem
   rarity: common
   tags:
     - magic
@@ -4575,6 +4749,7 @@
 - name: Robe of Eyes
   id: robe_of_eyes
   type: wondrous
+  generic: generic_robe
   rarity: rare
   tags:
     - magic
@@ -4592,6 +4767,7 @@
 - name: Robe of Scintillating Colors
   id: robe_of_scintillating_colors
   type: wondrous
+  generic: generic_robe
   rarity: very rare
   tags:
     - magic
@@ -4602,6 +4778,7 @@
 - name: Robe of Stars
   id: robe_of_stars
   type: wondrous
+  generic: generic_robe
   rarity: very rare
   tags:
     - magic
@@ -4617,6 +4794,7 @@
 - name: Robe of the Archmagi
   id: robe_of_the_archmagi
   type: wondrous
+  generic: generic_robe
   rarity: legendary
   tags:
     - magic
@@ -4636,6 +4814,7 @@
 - name: Robe of Useful Items
   id: robe_of_useful_items
   type: wondrous
+  generic: generic_robe
   rarity: uncommon
   tags:
     - magic
@@ -4670,6 +4849,7 @@
 - name: Rod of Absorption
   id: rod_of_absorption
   type: rod
+  generic: generic_rod
   rarity: very rare
   tags:
     - magic
@@ -4685,6 +4865,7 @@
 - name: Rod of Alertness
   id: rod_of_alertness
   type: rod
+  generic: generic_rod
   rarity: very rare
   tags:
     - magic
@@ -4706,6 +4887,7 @@
 - name: Rod of Lordly Might
   id: rod_of_lordly_might
   type: rod
+  generic: generic_rod
   rarity: legendary
   tags:
     - magic
@@ -4737,6 +4919,7 @@
 - name: Rod of Resurrection
   id: rod_of_resurrection
   type: rod
+  generic: generic_rod
   rarity: legendary
   tags:
     - magic
@@ -4750,6 +4933,7 @@
 - name: Rod of Rulership
   id: rod_of_rulership
   type: rod
+  generic: generic_rod
   rarity: rare
   tags:
     - magic
@@ -4760,6 +4944,7 @@
 - name: Rod of Security
   id: rod_of_security
   type: rod
+  generic: generic_rod
   rarity: very rare
   tags:
     - magic
@@ -4774,6 +4959,7 @@
 - name: Rod of the Pact Keeper, +1, +2, or +3
   id: rod_of_the_pact_keeper_1_2_or_3
   type: rod
+  generic: generic_rod
   tags:
     - magic
   page: 535
@@ -4804,6 +4990,7 @@
 - name: Rope of Climbing
   id: rope_of_climbing
   type: wondrous
+  generic: generic_rope
   rarity: uncommon
   tags:
     - magic
@@ -4818,6 +5005,7 @@
 - name: Rope of Entanglement
   id: rope_of_entanglement
   type: wondrous
+  generic: generic_rope
   rarity: rare
   tags:
     - magic
@@ -4832,6 +5020,7 @@
 - name: Rope of Mending
   id: rope_of_mending
   type: wondrous
+  generic: generic_rope
   rarity: common
   tags:
     - magic
@@ -4841,6 +5030,7 @@
 - name: Ruby of the War Mage
   id: ruby_of_the_war_mage
   type: wondrous
+  generic: generic_gem
   rarity: common
   tags:
     - magic
@@ -4865,6 +5055,7 @@
 - name: Scarab of Protection
   id: scarab_of_protection
   type: wondrous
+  generic: generic_amulet
   rarity: legendary
   tags:
     - magic
@@ -4893,6 +5084,7 @@
 - name: Scroll of Protection
   id: scroll_of_protection
   type: scroll
+  generic: generic_scroll
   rarity: rare
   tags:
     - magic
@@ -4965,6 +5157,7 @@
 - name: Scroll of Titan Summoning
   id: scroll_of_titan_summoning
   type: scroll
+  generic: generic_scroll
   rarity: legendary
   tags:
     - magic
@@ -5007,6 +5200,7 @@
 - name: Sending Stones
   id: sending_stones
   type: wondrous
+  generic: generic_gem
   rarity: uncommon
   tags:
     - magic
@@ -5106,6 +5300,7 @@
 - name: Slippers of Spider Climbing
   id: slippers_of_spider_climbing
   type: wondrous
+  generic: generic_boots
   rarity: uncommon
   tags:
     - magic
@@ -5126,6 +5321,7 @@
 - name: Sovereign Glue
   id: sovereign_glue
   type: wondrous
+  generic: generic_vial
   rarity: legendary
   tags:
     - magic
@@ -5146,6 +5342,7 @@
 - name: Spell Scroll (Level 2)
   id: spell_scroll_level_2
   type: scroll
+  generic: generic_scroll
   rarity: uncommon
   tags:
     - magic
@@ -5165,6 +5362,7 @@
 - name: Spell Scroll (Level 3)
   id: spell_scroll_level_3
   type: scroll
+  generic: generic_scroll
   rarity: uncommon
   tags:
     - magic
@@ -5184,6 +5382,7 @@
 - name: Spell Scroll (Level 4)
   id: spell_scroll_level_4
   type: scroll
+  generic: generic_scroll
   rarity: rare
   tags:
     - magic
@@ -5203,6 +5402,7 @@
 - name: Spell Scroll (Level 5)
   id: spell_scroll_level_5
   type: scroll
+  generic: generic_scroll
   rarity: rare
   tags:
     - magic
@@ -5222,6 +5422,7 @@
 - name: Spell Scroll (Level 6)
   id: spell_scroll_level_6
   type: scroll
+  generic: generic_scroll
   rarity: very rare
   tags:
     - magic
@@ -5241,6 +5442,7 @@
 - name: Spell Scroll (Level 7)
   id: spell_scroll_level_7
   type: scroll
+  generic: generic_scroll
   rarity: very rare
   tags:
     - magic
@@ -5260,6 +5462,7 @@
 - name: Spell Scroll (Level 8)
   id: spell_scroll_level_8
   type: scroll
+  generic: generic_scroll
   rarity: very rare
   tags:
     - magic
@@ -5279,6 +5482,7 @@
 - name: Spell Scroll (Level 9)
   id: spell_scroll_level_9
   type: scroll
+  generic: generic_scroll
   rarity: legendary
   tags:
     - magic
@@ -5320,6 +5524,7 @@
 - name: Spirit Board
   id: spirit_board
   type: wondrous
+  generic: generic_cards
   rarity: very rare
   tags:
     - magic
@@ -5335,6 +5540,7 @@
 - name: Staff of Adornment
   id: staff_of_adornment
   type: staff
+  generic: generic_staff
   rarity: common
   tags:
     - magic
@@ -5344,6 +5550,7 @@
 - name: Staff of Birdcalls
   id: staff_of_birdcalls
   type: staff
+  generic: generic_staff
   rarity: common
   tags:
     - magic
@@ -5356,6 +5563,7 @@
 - name: Staff of Charming
   id: staff_of_charming
   type: staff
+  generic: generic_staff
   rarity: rare
   tags:
     - magic
@@ -5375,6 +5583,7 @@
 - name: Staff of Fire
   id: staff_of_fire
   type: staff
+  generic: generic_staff
   rarity: very rare
   tags:
     - magic
@@ -5394,6 +5603,7 @@
 - name: Staff of Flowers
   id: staff_of_flowers
   type: staff
+  generic: generic_staff
   rarity: common
   tags:
     - magic
@@ -5406,6 +5616,7 @@
 - name: Staff of Frost
   id: staff_of_frost
   type: staff
+  generic: generic_staff
   rarity: very rare
   tags:
     - magic
@@ -5426,6 +5637,7 @@
 - name: Staff of Healing
   id: staff_of_healing
   type: staff
+  generic: generic_staff
   rarity: rare
   tags:
     - magic
@@ -5443,6 +5655,7 @@
 - name: Staff of Power
   id: staff_of_power
   type: staff
+  generic: generic_staff
   rarity: very rare
   tags:
     - magic
@@ -5470,6 +5683,7 @@
 - name: Staff of Striking
   id: staff_of_striking
   type: staff
+  generic: generic_staff
   rarity: very rare
   tags:
     - magic
@@ -5487,6 +5701,7 @@
 - name: Staff of Swarming Insects
   id: staff_of_swarming_insects
   type: staff
+  generic: generic_staff
   rarity: rare
   tags:
     - magic
@@ -5507,6 +5722,7 @@
 - name: Staff of the Adder
   id: staff_of_the_adder
   type: staff
+  generic: generic_staff
   rarity: uncommon
   tags:
     - magic
@@ -5522,6 +5738,7 @@
 - name: Staff of the Magi
   id: staff_of_the_magi
   type: staff
+  generic: generic_staff
   rarity: legendary
   tags:
     - magic
@@ -5563,6 +5780,7 @@
 - name: Staff of the Python
   id: staff_of_the_python
   type: staff
+  generic: generic_staff
   rarity: uncommon
   tags:
     - magic
@@ -5578,6 +5796,7 @@
 - name: Staff of the Woodlands
   id: staff_of_the_woodlands
   type: staff
+  generic: generic_staff
   rarity: rare
   tags:
     - magic
@@ -5604,6 +5823,7 @@
 - name: Staff of Thunder and Lightning
   id: staff_of_thunder_and_lightning
   type: staff
+  generic: generic_staff
   rarity: very rare
   tags:
     - magic
@@ -5625,6 +5845,7 @@
 - name: Staff of Withering
   id: staff_of_withering
   type: staff
+  generic: generic_staff
   rarity: rare
   tags:
     - magic
@@ -5638,6 +5859,7 @@
 - name: Stone of Controlling Earth Elementals
   id: stone_of_controlling_earth_elementals
   type: wondrous
+  generic: generic_gem
   rarity: rare
   tags:
     - magic
@@ -5647,6 +5869,7 @@
 - name: Stone of Good Luck (Luckstone)
   id: stone_of_good_luck_luckstone
   type: wondrous
+  generic: generic_gem
   rarity: uncommon
   tags:
     - magic
@@ -5795,6 +6018,7 @@
 - name: Talisman of Pure Good
   id: talisman_of_pure_good
   type: wondrous
+  generic: generic_amulet
   rarity: legendary
   tags:
     - magic
@@ -5810,6 +6034,7 @@
 - name: Talisman of the Sphere
   id: talisman_of_the_sphere
   type: wondrous
+  generic: generic_amulet
   rarity: legendary
   tags:
     - magic
@@ -5820,6 +6045,7 @@
 - name: Talisman of Ultimate Evil
   id: talisman_of_ultimate_evil
   type: wondrous
+  generic: generic_amulet
   rarity: legendary
   tags:
     - magic
@@ -5835,6 +6061,7 @@
 - name: Talking Doll
   id: talking_doll
   type: wondrous
+  generic: generic_figurine
   rarity: common
   tags:
     - magic
@@ -5845,6 +6072,7 @@
 - name: Tankard of Sobriety
   id: tankard_of_sobriety
   type: wondrous
+  generic: generic_bowl
   rarity: common
   tags:
     - magic
@@ -5854,6 +6082,7 @@
 - name: Tentacle Rod
   id: tentacle_rod
   type: rod
+  generic: generic_rod
   rarity: rare
   tags:
     - magic
@@ -5882,6 +6111,7 @@
 - name: Tome of Clear Thought
   id: tome_of_clear_thought
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -5891,6 +6121,7 @@
 - name: Tome of Leadership and Influence
   id: tome_of_leadership_and_influence
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -5900,6 +6131,7 @@
 - name: Tome of the Stilled Tongue
   id: tome_of_the_stilled_tongue
   type: wondrous
+  generic: generic_book
   rarity: legendary
   tags:
     - magic
@@ -5915,6 +6147,7 @@
 - name: Tome of Understanding
   id: tome_of_understanding
   type: wondrous
+  generic: generic_book
   rarity: very rare
   tags:
     - magic
@@ -5935,6 +6168,7 @@
 - name: Universal Solvent
   id: universal_solvent
   type: wondrous
+  generic: generic_vial
   rarity: legendary
   tags:
     - magic
@@ -5947,6 +6181,7 @@
 - name: Veteran's Cane
   id: veterans_cane
   type: wondrous
+  generic: generic_staff
   rarity: common
   tags:
     - magic
@@ -5990,6 +6225,7 @@
 - name: Wand of Binding
   id: wand_of_binding
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6008,6 +6244,7 @@
 - name: Wand of Conducting
   id: wand_of_conducting
   type: wand
+  generic: generic_wand
   rarity: common
   tags:
     - magic
@@ -6020,6 +6257,7 @@
 - name: Wand of Enemy Detection
   id: wand_of_enemy_detection
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6033,6 +6271,7 @@
 - name: Wand of Fear
   id: wand_of_fear
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6051,6 +6290,7 @@
 - name: Wand of Fireballs
   id: wand_of_fireballs
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6064,6 +6304,7 @@
 - name: Wand of Lightning Bolts
   id: wand_of_lightning_bolts
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6077,6 +6318,7 @@
 - name: Wand of Magic Detection
   id: wand_of_magic_detection
   type: wand
+  generic: generic_wand
   rarity: uncommon
   tags:
     - magic
@@ -6086,6 +6328,7 @@
 - name: Wand of Magic Missiles
   id: wand_of_magic_missiles
   type: wand
+  generic: generic_wand
   rarity: uncommon
   tags:
     - magic
@@ -6098,6 +6341,7 @@
 - name: Wand of Orcus
   id: wand_of_orcus
   type: wand
+  generic: generic_wand
   rarity: artifact
   tags:
     - magic
@@ -6151,6 +6395,7 @@
 - name: Wand of Paralysis
   id: wand_of_paralysis
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6164,6 +6409,7 @@
 - name: Wand of Polymorph
   id: wand_of_polymorph
   type: wand
+  generic: generic_wand
   rarity: very rare
   tags:
     - magic
@@ -6177,6 +6423,7 @@
 - name: Wand of Pyrotechnics
   id: wand_of_pyrotechnics
   type: wand
+  generic: generic_wand
   rarity: common
   tags:
     - magic
@@ -6189,6 +6436,7 @@
 - name: Wand of Secrets
   id: wand_of_secrets
   type: wand
+  generic: generic_wand
   rarity: uncommon
   tags:
     - magic
@@ -6198,6 +6446,7 @@
 - name: Wand of the War Mage, +1, +2, or +3
   id: wand_of_the_war_mage_1_2_or_3
   type: wand
+  generic: generic_wand
   tags:
     - magic
   page: 570
@@ -6225,6 +6474,7 @@
 - name: Wand of Web
   id: wand_of_web
   type: wand
+  generic: generic_wand
   rarity: uncommon
   tags:
     - magic
@@ -6238,6 +6488,7 @@
 - name: Wand of Wonder
   id: wand_of_wonder
   type: wand
+  generic: generic_wand
   rarity: rare
   tags:
     - magic
@@ -6392,6 +6643,7 @@
 - name: Winged Boots
   id: winged_boots
   type: wondrous
+  generic: generic_boots
   rarity: uncommon
   tags:
     - magic
@@ -6412,6 +6664,7 @@
 - name: Wraps of Unarmed Power, +1, +2, or +3
   id: wraps_of_unarmed_power_1_2_or_3
   type: wondrous
+  generic: generic_gloves
   tags:
     - magic
   page: 575
