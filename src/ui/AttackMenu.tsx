@@ -162,7 +162,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
         <label className="atk-opt atk-crit">
           <span className="atk-opt-name">Critical hit</span>
           <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
-          <small className="muted">{forceCrit ? 'This attack counts as a crit whatever the d20 shows' : 'Switch on to force one'}</small>
         </label>
         <div className="atk-opt">
           <span className="atk-opt-name">Crits on</span>
@@ -171,7 +170,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               className={char.attackOverrides?.[a.name]?.critRange ? 'ovr-num' : ''}
               onChange={(e) => update((c) => { const all = { ...(c.attackOverrides ?? {}) }; const o = { ...(all[a.name] ?? {}) }; if (e.target.value === '') delete o.critRange; else o.critRange = Math.max(2, Math.min(20, +e.target.value)); all[a.name] = o; return { ...c, attackOverrides: all } })} />
             <span>{critOf(a) >= 20 ? '20 only' : `– 20`}</span>
-            <small className="muted">{char.attackOverrides?.[a.name]?.critRange ? `set for ${a.name}; clear it to use ${baseCrit}` : baseCrit < 20 ? 'from your features; type to change for this weapon' : 'type a lower number to widen it for this weapon'}</small>
           </span>
         </div>
         <details className="atk-mods" open={!!(hitAdd || hitSet || dmgAdd || dmgSet)}>
