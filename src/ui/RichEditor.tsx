@@ -216,7 +216,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
       {sel && <div className="jr-tools img-tools">
         <span className="muted small">Picture:</span>
         <span className="img-size" title="Size, as a share of the box's width">
-          <input type="range" min={5} max={100} value={pct} style={{ '--fill': `${((pct - 5) / 95) * 100}%` } as React.CSSProperties}
+          <input type="range" min={5} max={100} value={pct} style={{ '--f': (pct - 5) / 95 } as React.CSSProperties}
             onChange={(e) => setWidth(+e.target.value, false)} onPointerUp={save} onKeyUp={save} />
           <input type="number" min={5} max={100} value={pct} onChange={(e) => setWidth(+e.target.value)} /><span>%</span>
         </span>

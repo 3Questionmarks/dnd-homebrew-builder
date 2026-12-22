@@ -108,12 +108,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
     <div className="sheet2">
       <header className="s2-head card">
         <div className="s2-who">
+          <Portrait char={char} update={update} />
           <div>
             <h1>{char.name}</h1>
             <div className="muted">{[sp?.name, cls?.name, sub?.name].filter(Boolean).join(' · ')}</div>
             <div className="small">Level {char.level}</div>
           </div>
-          <Portrait char={char} update={update} />
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">

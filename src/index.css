@@ -1759,10 +1759,14 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .color-pick.theme-pick { border-left-color: var(--line); }
 
 .rich .jr-editor { position: relative; isolation: isolate; }
-.img-size { display: inline-flex; align-items: center; gap: .35rem; width: 15rem; flex: none; }
-.img-size input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; width: auto; height: 6px; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(to right, var(--accent2) var(--fill), var(--line) var(--fill)); }
+.img-size { display: inline-flex; align-items: center; gap: .35rem; flex: none; }
+.img-size > span { flex: none; }
+.img-size input[type=range] { -webkit-appearance: none; appearance: none; flex: none; width: 8.5rem; height: 6px; margin: 0; padding: 0; border: none; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(to right, var(--accent2) calc(8px + var(--f) * (100% - 16px)), var(--line) 0); }
 .img-size input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 2px solid var(--panel); box-shadow: 0 1px 4px #0008; }
 .img-size input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 2px solid var(--panel); }
-.img-size input[type=number] { width: 3.6rem; text-align: right; padding: .2rem .3rem; }
+.img-size input[type=number] { flex: none; width: 3.4rem; text-align: right; padding: .15rem .3rem; font-size: .8rem; }
 .img-mode button { font-size: .82rem; }
+
+.jr-tools label.button { padding: .15rem .45rem; font-size: .8rem; flex-direction: row; color: inherit; line-height: normal; }
+.img-size input[type=range]::-moz-range-thumb { width: 16px; height: 16px; box-sizing: border-box; }
