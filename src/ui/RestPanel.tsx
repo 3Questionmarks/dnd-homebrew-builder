@@ -1,3 +1,4 @@
+import { exhPerRest } from '../engine/exhaustion'
 import { advanceClock, clockOf, nowOf, passTime } from '../engine/clock'
 import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { eatFood, markRest } from '../engine/daily'
@@ -267,7 +268,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
     ? Math.min(hdSpent, hdPct > 0 ? Math.max(1, Math.floor((hdMax * hdPct) / 100)) : 0)
     : recoverHalf ? Math.min(hdSpent, Math.max(1, Math.floor(hdMax / 2))) : hdSpent
   const hpGain = Math.ceil((maxHp * hpPct) / 100)
-  const exhBack = Math.min(char.exhaustion ?? 0, kind === 'full' ? 2 : long ? 1 : 0)
+  const exhBack = Math.min(char.exhaustion ?? 0, (kind === 'full' ? 2 : long ? 1 : 0) * exhPerRest(opts))
 
   // limits
   const shortLeft = opts.shortRestLimit === true ? num('shortRestsPerLong', 2) - (char.shortRestsTaken ?? 0) : Infinity

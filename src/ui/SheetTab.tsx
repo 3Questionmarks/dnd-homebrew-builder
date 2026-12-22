@@ -1,3 +1,4 @@
+import { clampExh } from '../engine/exhaustion'
 import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
@@ -886,7 +887,7 @@ function DailySaves({ char, comp, update, roller }: { char: TabProps['char']; co
       notes.push(`${p.why}: Constitution save ${r.total} vs ${dcText}, ${missed ? `failed ${dcs.length > 1 ? `${missed} ` : ''}(+${missed} Exhaustion)` : 'passed'}`)
     }
     for (const n of notes) endNotices.say.add(n)
-    update((c) => ({ ...c, pendingSaves: undefined, exhaustion: fails ? Math.min(6, (c.exhaustion ?? 0) + fails) : c.exhaustion }))
+    update((c) => ({ ...c, pendingSaves: undefined, exhaustion: fails ? clampExh((c.exhaustion ?? 0) + fails, { exhaustionRule: comp.vars('option.exhaustionRule.custom') ? 'custom' : '', exhLevels: comp.vars('option.exhLevels') }) : c.exhaustion }))
   }, [list, comp, update, roller])
   return null
 }

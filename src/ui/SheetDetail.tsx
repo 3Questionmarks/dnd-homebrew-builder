@@ -1,3 +1,4 @@
+import { clampExh } from '../engine/exhaustion'
 import { roundsText } from './SheetTab'
 import type React from 'react'
 import { useEffect } from 'react'
@@ -706,7 +707,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
     return { ...c, conditions: on.includes(id) ? endCondition(reg, on, id) : [...on, id] }
   })
   const ex = char.exhaustion ?? 0
-  const setEx = (n: number) => update((c) => ({ ...c, exhaustion: Math.max(0, Math.min(6, n)) }))
+  const setEx = (n: number) => update((c) => ({ ...c, exhaustion: clampExh(n, settingsOf(c, reg).options) }))
   const defs = (reg.rules.effects ?? []).filter((d) => !d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
   const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {

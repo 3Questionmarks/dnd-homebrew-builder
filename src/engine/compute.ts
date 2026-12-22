@@ -704,6 +704,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (bit.holds.count !== undefined && n > bit.holds.count) warnings.push(`${bit.name} holds ${bit.holds.count} ${bit.holds.label}, but has ${n} in it`)
   }
   const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
+  { const max = settings.options.exhaustionRule === 'custom' && Number(settings.options.exhLevels) > 0 ? Number(settings.options.exhLevels) : 6; if ((char.exhaustion ?? 0) >= max) warnings.push(`Exhaustion level ${char.exhaustion}: by your Exhaustion rule, the character dies`) }
   if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)

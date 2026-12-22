@@ -1,3 +1,4 @@
+import { clampExh } from './exhaustion'
 import type { Character } from './types'
 import { endNotices } from './timed'
 
@@ -41,8 +42,8 @@ export function endOfDay(c: Character, o: Opts): Character {
 
   if (exh) {
     const before = next.exhaustion ?? 0
-    next = { ...next, exhaustion: Math.min(6, before + exh) }
-    endNotices.say.add(`Exhaustion ${before} → ${Math.min(6, before + exh)}: ${why.join(', ')}`)
+    next = { ...next, exhaustion: clampExh(before + exh, o) }
+    endNotices.say.add(`Exhaustion ${before} → ${clampExh(before + exh, o)}: ${why.join(', ')}`)
   }
   return saves.length ? { ...next, pendingSaves: saves } : next
 }
@@ -68,8 +69,8 @@ export function restCheck(c: Character, now: number, o: Opts): Character {
   }
   if (exh) {
     const before = next.exhaustion ?? 0
-    next = { ...next, exhaustion: Math.min(6, before + exh) }
-    endNotices.say.add(`Exhaustion ${before} → ${Math.min(6, before + exh)}: ${why.join(', ')}`)
+    next = { ...next, exhaustion: clampExh(before + exh, o) }
+    endNotices.say.add(`Exhaustion ${before} → ${clampExh(before + exh, o)}: ${why.join(', ')}`)
   }
   return saves.length > (c.pendingSaves ?? []).length ? { ...next, pendingSaves: saves } : next
 }

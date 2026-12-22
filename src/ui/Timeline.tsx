@@ -1,3 +1,4 @@
+import { exhPerRest } from '../engine/exhaustion'
 import { eatFood, eatNow, markRest } from '../engine/daily'
 import { autoPickFood, foodsOf } from './RestPanel'
 import { endNotices, tickTimed } from '../engine/timed'
@@ -56,8 +57,11 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         c = eatFood({ ...c, inventory: c.inventory.map((e) => (pick[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, pick[e.uid]) } : e)).filter((e) => e.qty > 0) }, got)
       }
       // a night's rest: counts as rested, and takes a day off durations in days (as a Long Rest does)
+      const fed = o.foodRule !== true || (c.foodBank ?? 0) >= need
       if (dtc.rest) c = tickTimed(markRest(c, nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
       c = passTime(c, SECONDS_PER_DAY, reg)
+      // and, with the day's food, it lowers Exhaustion as a Long Rest does
+      if (dtc.rest && fed && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhPerRest(o)) || undefined }
     }
     if (shortDay) endNotices.say.add(`Your food ran out on day ${shortDay} of the ${days} skipped: from then on you went hungry`)
     return passTime(c, s - days * SECONDS_PER_DAY, reg)
