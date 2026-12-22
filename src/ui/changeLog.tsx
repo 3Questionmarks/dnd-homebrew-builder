@@ -1,4 +1,5 @@
 import { nowOf } from '../engine/clock'
+import { tidyCasts } from '../engine/casts'
 import { endNotices } from '../engine/timed'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
@@ -105,6 +106,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // durations: effects you switch on start their count (rounds); ones that end lose theirs
+    if (tidyCasts(char) !== char) { update(tidyCasts); return }
     const on = char.activeEffects ?? [], rounds = char.effectRounds ?? {}
     const start = on.filter((id) => effDef(id)?.duration && rounds[id] == null)
     const stale = Object.keys(rounds).filter((id) => !on.includes(id))
@@ -160,9 +162,10 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       return
     }
     for (const k of added) {
-      const auto = !now.manual.includes(k)
+      const from = char.effectFrom?.findLast((f) => f.on === k && f.by), auto = !now.manual.includes(k) || !!from
       let why = ''
-      if (auto && k.startsWith('c:')) why = ` (from ${comp.conditions.find((c) => `c:${c.id}` === k)?.from.join(', ')})`
+      if (from) why = ` (cast by ${from.by})`
+      else if (auto && k.startsWith('c:')) why = ` (from ${comp.conditions.find((c) => `c:${c.id}` === k)?.from.join(', ')})`
       else if (auto) why = ` (${effDef(k.slice(2))?.autoWhy ?? 'automatically'})`
       entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}` })
     }

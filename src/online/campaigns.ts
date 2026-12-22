@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { compute } from '../engine/compute'
 import type { CampaignRules } from '../engine/campaignRules'
 import { buildRegistry } from '../engine/loader'
+import type { CastWhat } from '../engine/casts'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
@@ -24,6 +25,12 @@ export interface CampaignHomebrew {
   /** as last sent in: only for its author and the DM */
   text: string | null
 }
+/** Something cast on a character: waiting for one of the player's, or put on someone by the player. */
+export interface PartyCast {
+  id: string; /** shared by everyone it was cast on at once */ group: string
+  to: string; /** null = the DM */ from: string | null; by: string; what: CastWhat
+  concentration: boolean; status: 'waiting' | 'applied'; /** cast by this player */ mine: boolean
+}
 export interface Campaign {
   id: string; name: string; dm: string; is_dm: boolean; version: number; invite: string | null; waiting: number | null
   members: Member[]; events: PartyEvent[]
@@ -32,6 +39,9 @@ export interface Campaign {
   /** goes up when the party's things or roles change, and what they are */
   stash?: number
   things?: Stash
+  casts?: PartyCast[]
+  /** for each of the player's characters, casts still on it that are over */
+  over?: Record<string, string[]>
   /** the last history entry the player has looked at */
   seen: number
 }
@@ -97,6 +107,9 @@ export function registryFor(localId: string): Registry {
   if (own?.files !== files) own = { files, reg: buildRegistry(files) }
   return own.reg
 }
+
+/** Hit point maximum, as the sheet works it out. */
+export const maxHpOf = (char: Character, full: Registry) => compute(char, viewFor(full, settingsOf(char, full))).stat('hp')
 
 /** What the rest of the party sees at a glance. */
 export function cardOf(char: Character, full: Registry): Card {

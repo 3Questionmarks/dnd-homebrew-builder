@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
+import { heal as healed } from '../engine/casts'
 import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
@@ -326,11 +327,9 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   const [amount, setAmount] = useState('')
   const maxHp = comp.stat('hp')
   const set = (d: { success: number; fail: number }) => update((c) => ({ ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }))
-  // waking from 0 HP ends Unconscious (unless you added it yourself); what it leaves behind (Prone) stays
-  const wake = (c: Character) => (c.conditions ?? []).some((x) => x.replace(/^condition:/, '') === 'unconscious') ? c.conditions : endCondition(reg, c.conditions, 'unconscious')
   const heal = () => {
     const n = parseInt(amount, 10) || 0; if (!n) return
-    update((c) => ({ ...c, hp: { ...c.hp, current: Math.min(maxHp, n) }, deathSaves: undefined, conditions: wake(c), activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }))
+    update((c) => healed(c, n, maxHp, reg))
     setAmount('')
   }
   const rollSave = () => {
@@ -338,7 +337,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
     const r = rollDice(t.expr, 'Death saving throw' + t.suffix)
     const nat = r.natural ?? r.total, d = nat === 20 || nat === 1 ? nat : r.total
     if (d === 20) {
-      update((c) => ({ ...c, hp: { ...c.hp, current: 1 }, deathSaves: undefined, conditions: wake(c) }))
+      update((c) => healed(c, 1, maxHp, reg))
       roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP` })
       return
     }
@@ -568,6 +567,8 @@ export const roundsText = (n: number, units = 2) => {
   return parts.filter(Boolean).join(' ')
 }
 
+const castBy = (char: Character, on: string) => { const by = (char.effectFrom ?? []).filter((f) => f.on === on && f.by).map((f) => f.by); return by.length ? by : undefined }
+
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
   const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
   const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
@@ -582,7 +583,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
         {comp.conditions.length + effs.length + days.length === 0 && <span className="muted small">None</span>}
         {[...comp.conditions].sort((a, b) => condName(a.id).localeCompare(condName(b.id))).map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
-          const tip = conditionTip(reg, c.id, c.manual ? undefined : c.from)
+          const tip = conditionTip(reg, c.id, c.manual ? castBy(char, `c:${c.id}`) : c.from)
           const label = <>{g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</>
           return c.manual
             ? <button key={c.id} className="def-chip cond-chip removable" {...tip} title={`${tip.title}\n${c.id === 'exhaustion' ? 'Click to lower the level by 1' : 'Click to remove'}`}
@@ -591,9 +592,10 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
         })}
         {effs.map((d) => {
           const manual = (char.activeEffects ?? []).includes(d.id)
-          const tip = effectTip(reg, d, manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
+          const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`)
+          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `Cast by ${from.join(', ')}` : manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
           return manual
-            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
+            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{on && `: ${on}`}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
         })}
         {days.map((t) => <span key={t.id} className="def-chip eff-chip day-chip" title={t.tip}>{t.name}</span>)}

@@ -13,6 +13,7 @@ import { SECTIONS, type Who } from '../online/sections'
 import { stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { newCharacter } from '../state'
+import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
@@ -120,6 +121,7 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
           <h2>{c.name} <small className="muted">run by {c.is_dm ? 'you' : c.dm}</small></h2>
           {c.is_dm && <InviteCode campaign={c} />}
           {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} roles={stashOf(c).roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} open={() => openMember(m)} />)}</div>}
+          {c.is_dm && c.full && <PartyCasts campaign={c} reg={campaignRegistry(c)} roller={roller} />}
           {c.is_dm && <div className="row"><button className={`switch ${prefs.shareRolls.includes(c.id) ? 'on' : ''}`} aria-pressed={prefs.shareRolls.includes(c.id)} aria-label="Share my rolls"
             onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
             <span>Share my rolls <small className="muted">What you roll on this page goes in the party's history. Off, your rolls stay yours.</small></span></div>}

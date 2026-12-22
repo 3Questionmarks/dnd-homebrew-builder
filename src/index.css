@@ -1973,3 +1973,17 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .role-line > .muted:first-child { width: 4rem; }
 .role-chip { border-radius: 999px; padding: .2rem .8rem; font-size: .84rem; }
 .pc-roles { color: var(--accent2); font-size: .8rem; }
+
+/* casting on others in the campaign */
+.party-casts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .8rem; }
+.cast-row { display: inline-flex; flex-wrap: wrap; gap: .45rem; align-items: center; font-size: .86rem; padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 8px; }
+.cast-row button { font-size: .8rem; padding: .15rem .6rem; }
+.cast-ask { border-color: var(--accent2); }
+.cast-open { font-size: .82rem; padding: .25rem .8rem; }
+.cast-card { width: min(34rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100vh - 2rem); overflow: auto; box-sizing: border-box; }
+.cast-card p { margin: 0; }
+.cast-kinds { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cast-line { display: flex; flex-direction: row; align-items: center; gap: .6rem; }
+.cast-line > span:first-child { flex: 0 0 7.5rem; }
+.cast-line > input:not([type=checkbox]):not([type=number]), .cast-line > select { flex: 1; min-width: 0; }
+.cast-line > input[type=number] { width: 6rem; }
