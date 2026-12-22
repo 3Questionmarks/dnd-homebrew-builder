@@ -19,7 +19,7 @@ import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
-import { DmgFormula, DmgText } from './DmgText'
+import { DmgLabel, DmgText } from './DmgText'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
@@ -528,14 +528,16 @@ function Actions(props: TabProps & { roller: Roller }) {
                 <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>
+                <span className="dmg-wrap">
                 <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, dmg, `${a.name} damage${two ? ' (two-handed)' : ''}`)}>
-                  <DmgFormula expr={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? dmg) : dmg} type={a.damageType} />{armed.has(a.name) && !critExpr(dmg, crit.rule) && ' crit'}</button>
-                <button className={`roll crit ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
+                  <DmgLabel expr={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? dmg) : dmg} type={a.damageType} />{armed.has(a.name) && !critExpr(dmg, crit.rule) && ' crit'}</button>
+                <button className={`roll crit dmg-badge ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
-                {a.altDamage && a.itemUid && <span className="seg hands" title="Versatile: how you're holding it">
+                {a.altDamage && a.itemUid && <span className="seg hands dmg-hands">
                   <button className={!two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, false)}>1H</button>
                   <button className={two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
+                </span>
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small></td>
             </tr>

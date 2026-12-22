@@ -50,3 +50,38 @@ export function DmgFormula({ expr, type }: { expr: string; type?: string }) {
     </>
   )
 }
+
+/**
+ * Several damage types in one short line: "1d8+3 slashing + 1d6 fire + 1d6 psychic" → "1d8 + 2d6 + 3", with a strip of
+ * the types' colours under it. Null when the formula has fewer than `min` typed parts or isn't plain dice and numbers.
+ */
+export function combineTyped(expr: string, min = 3): { text: string; types: string[]; lines: string[] } | null {
+  const parts = splitTyped(expr)
+  if (!parts || parts.length < min) return null
+  const dice = new Map<number, number>()
+  let flat = 0
+  for (const p of parts) {
+    const s = p.expr.replace(/\s+/g, '')
+    if (!/^([+-]?(\d*d\d+|\d+))+$/.test(s)) return null
+    for (const m of s.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g)) {
+      const sign = m[1] === '-' ? -1 : 1
+      if (m[3]) dice.set(+m[3], (dice.get(+m[3]) ?? 0) + sign * +(m[2] || 1))
+      else flat += sign * +m[4]
+    }
+  }
+  const terms = [...dice.entries()].sort((a, b) => b[0] - a[0]).filter(([, n]) => n).map(([s, n]) => `${n}d${s}`)
+  const text = [...terms, ...(flat ? [String(Math.abs(flat))] : [])].join(' + ').replace(/\+ (\d+)$/, flat < 0 ? '- $1' : '+ $1')
+  return { text, types: [...new Set(parts.map((p) => p.type ?? 'other'))], lines: parts.map((p) => `${p.expr} ${p.type ?? ''}`.trim()) }
+}
+
+/** A damage button's label: combined when long, with the split on hover. */
+export function DmgLabel({ expr, type }: { expr: string; type?: string }) {
+  const c = combineTyped(expr)
+  if (!c) return <DmgFormula expr={expr} type={type} />
+  return (
+    <span className="dmg-combined" title={c.lines.join('\n')}>
+      {c.text}
+      <span className="dmg-strip">{c.types.map((t) => <i key={t} style={{ background: `var(--dmg-${t}, var(--muted))` }} />)}</span>
+    </span>
+  )
+}

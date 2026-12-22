@@ -1225,3 +1225,14 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-attacks th:nth-child(3) { width: 10%; }
 .s2-attacks th:nth-child(4) { width: 25%; }
 .s2-att-name, .sinv-name, .sinv-table td, .attune-slot, .attune-item, .sd-panel h3 { overflow-wrap: anywhere; }
+
+/* damage box: crit and 1H/2H sit on the box's top edge instead of below it */
+.dmg-wrap { position: relative; display: inline-block; padding-top: .55rem; }
+.dmg-wrap .s2-dmg { min-width: 4.5rem; padding-top: .45rem; }
+.dmg-wrap .dmg-badge { position: absolute; top: 0; right: -.3rem; padding: 0 .35rem; font-size: .62rem; line-height: 1.15rem; border-radius: 999px; background: var(--panel, #1d1f24); }
+.dmg-wrap .dmg-hands { position: absolute; top: 0; left: .3rem; margin: 0; }
+.dmg-wrap .dmg-hands button { padding: 0 .35rem; font-size: .62rem; line-height: 1.15rem; background: var(--panel, #1d1f24); }
+.dmg-wrap .dmg-hands button.on { background: var(--accent); }
+.dmg-combined { display: inline-flex; flex-direction: column; align-items: center; gap: .2rem; }
+.dmg-strip { display: flex; gap: 2px; width: 100%; min-width: 2.5rem; }
+.dmg-strip i { flex: 1; height: 3px; border-radius: 2px; }
