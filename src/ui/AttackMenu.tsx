@@ -114,6 +114,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const hitTotal = res ? res.hit.total + res.added.filter((x) => x.to === 'attack').reduce((n, x) => n + x.total, 0) : 0
   const dmgTotal = res ? res.dmg.total + res.added.filter((x) => x.to === 'damage').reduce((n, x) => n + x.total, 0) : 0
   const miss = res?.hit.natural === 1 && !res.crit
+  // Bardic Inspiration: add the die to the attack roll after seeing it (once, then it's used up)
+  const die = char.inspirationDie ?? 6
+  const inspired = !!res && comp.activeEffects.includes('inspired') && !res.added.some((x) => x.name === 'Bardic Inspiration')
   const laters = res ? riders.filter((r) => (miss ? false : r.when === 'hit' || r.when === 'miss') && !res.added.some((x) => x.name === r.name)) : []
 
   return createPortal(
@@ -203,7 +206,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
         <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
         {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
-          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything: ${note.slice(23, -1)}.` : `This was ${note}.`}</small>}
+          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything (${note.replace(/^rolled without an action \((.*)\)$/, '$1')}).` : `This was ${note}.`}</small>}
 
         {res && (
           <section className="atk-result">
@@ -227,9 +230,17 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               </span>}
             </div>
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
-            {laters.length > 0 && (
+            {(laters.length > 0 || inspired) && (
               <div className="atk-after">
                 <h4>After the roll</h4>
+                {inspired && (
+                  <button onClick={() => {
+                    const out = roll(`1d${die}`, `${res.a.name} attack: Bardic Inspiration`)
+                    roller.push(out)
+                    update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'inspired') }))
+                    setRes({ ...res, added: [...res.added, { name: 'Bardic Inspiration', total: out.total, to: 'attack' }] })
+                  }}>Use <span className="effect-text">Bardic Inspiration</span> (+1d{die} to hit)</button>
+                )}
                 {laters.map((r) => {
                   const no = why(r, res.a)
                   return (

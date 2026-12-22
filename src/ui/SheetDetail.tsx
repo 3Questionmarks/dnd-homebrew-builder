@@ -1,3 +1,4 @@
+import { roundsText } from './SheetTab'
 import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
@@ -710,11 +711,19 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
                 <label key={id} className="eff-dur">
                   <span>{d.name}</span>
                   <input type="number" min={1} value={n != null && n > 0 ? n : ''} placeholder="no limit" onChange={(e) => set(e.target.value === '' ? null : +e.target.value)} />
-                  <span className="muted small">rounds{n != null && n >= 10 ? ` (${Math.floor(n / 10)} min${n % 10 ? ` ${(n % 10) * 6} s` : ''})` : ''}{d.duration ? ` · normally ${d.duration}` : ''}</span>
+                  <span className="muted small">rounds{n != null && n >= 10 ? ` (${roundsText(n, 3)})` : ''}{d.duration ? ` · normally ${roundsText(d.duration, 3)}` : ''}</span>
                 </label>
               )
             })}
             <p className="muted small">Each New turn on the Actions tab takes one round off; at 0 the effect ends. Clear a box for no time limit.</p>
+            {(char.activeEffects ?? []).includes('inspired') && (
+              <label className="eff-dur"><span>Bardic Inspiration die</span>
+                <select value={char.inspirationDie ?? 6} onChange={(e) => update((c) => ({ ...c, inspirationDie: +e.target.value }))}>
+                  {[6, 8, 10, 12].map((d) => <option key={d} value={d}>d{d}</option>)}
+                </select>
+                <span className="muted small">the bard's die (d6 at Bard level 1, d8 at 5, d10 at 10, d12 at 15)</span>
+              </label>
+            )}
           </div>
         )}
         <p className="muted small">Effects aren't rules conditions, but some change your numbers (Hasted: +2 AC and double Speed) or switch on features (Raging). Add your own in <code>rules.yaml</code> under <code>effects</code>.</p>

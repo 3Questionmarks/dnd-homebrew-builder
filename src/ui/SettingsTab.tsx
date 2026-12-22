@@ -182,6 +182,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
           <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
         </div>
+        <div className="setting-row">
+          <div><strong>Durations show at most</strong><div className="muted small">Time left on effects, largest unit first: 1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
+          <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={saved.durationUnits === n ? 'on' : ''} onClick={() => setCosmetic({ durationUnits: n })}>{n} unit{n > 1 ? 's' : ''}</button>)}</div>
+        </div>
       </section>
 
       </div>

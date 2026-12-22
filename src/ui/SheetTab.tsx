@@ -488,7 +488,18 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
 }
 
 /** rounds left as a short label: 9 → '9 rd', 100 → '10 min' */
-export const roundsText = (n: number) => (n >= 10 && n % 10 === 0 ? `${n / 10} min` : `${n} rd`)
+/** Rounds as time, largest unit first, at most `units` units (rounding the last one down): 14 → "1 min 4 rd". */
+export const roundsText = (n: number, units = 2) => {
+  const parts: string[] = []
+  let left = n
+  for (const [size, name] of [[600, 'hr'], [10, 'min'], [1, 'rd']] as const) {
+    if (parts.length >= units) break
+    const k = Math.floor(left / size)
+    if (k > 0 || (size === 1 && !parts.length)) { parts.push(`${k} ${name}`); left -= k * size }
+    else if (parts.length) parts.push('') // keep the units next to each other: 1 hr 4 rd shows as "1 hr"
+  }
+  return parts.filter(Boolean).join(' ')
+}
 
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
   const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id))
@@ -515,7 +526,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
           const manual = (char.activeEffects ?? []).includes(d.id)
           const tip = effectTip(reg, d, manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
           return manual
-            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id])}</span>}<span className="x">×</span></button>
+            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
         })}
       </div>

@@ -584,6 +584,8 @@ export interface Character {
   ownDisplay?: boolean
   ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
+  /** Size of the Bardic Inspiration die you were given (6, 8, 10, 12). */
+  inspirationDie?: number
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>
   /** sheet overrides for limited-use maximums, by resource name */
   resourceMax?: Record<string, number>
@@ -631,6 +633,8 @@ export interface CharacterSettings {
   liveValues: boolean
   /** Ask before using features whose trigger has just happened (Relentless Endurance at 0 HP). */
   featurePrompts: boolean
+  /** How many units a duration shows at most, largest first (2: "1 min 4 rd"). */
+  durationUnits: number
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number
