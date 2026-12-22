@@ -1163,10 +1163,19 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 /* damage split by type */
 .split-totals { display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-size: .82rem; margin: .1rem 0; }
 .dmg-t b { font-size: .95rem; }
-.dmg-acid { color: #7cb342; } .dmg-bludgeoning, .dmg-piercing, .dmg-slashing { color: var(--text); }
-.dmg-cold { color: #4fc3f7; } .dmg-fire { color: #ff7043; } .dmg-force { color: #ba68c8; }
-.dmg-lightning { color: #42a5f5; } .dmg-necrotic { color: #8d9e7a; } .dmg-poison { color: #66bb6a; }
-.dmg-psychic { color: #f06292; } .dmg-radiant { color: #ffca28; } .dmg-thunder { color: #9575cd; }
+.dmg-acid { color: var(--dmg-acid); }
+.dmg-bludgeoning { color: var(--dmg-bludgeoning); }
+.dmg-cold { color: var(--dmg-cold); }
+.dmg-fire { color: var(--dmg-fire); }
+.dmg-force { color: var(--dmg-force); }
+.dmg-lightning { color: var(--dmg-lightning); }
+.dmg-necrotic { color: var(--dmg-necrotic); }
+.dmg-piercing { color: var(--dmg-piercing); }
+.dmg-poison { color: var(--dmg-poison); }
+.dmg-psychic { color: var(--dmg-psychic); }
+.dmg-radiant { color: var(--dmg-radiant); }
+.dmg-slashing { color: var(--dmg-slashing); }
+.dmg-thunder { color: var(--dmg-thunder); }
 .ch-split { flex-basis: 100%; padding-left: 1.6rem; }
 
 /* attunement */
@@ -1203,3 +1212,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-poss th:first-child, .sinv-poss td:first-child { width: auto; }
 .sinv-poss th:first-child { text-transform: none; font-size: .9rem; color: var(--text); }
 .opt-formula { width: 18rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+
+.s2-att-name.clickable { cursor: pointer; }
+.s2-att-name.clickable:hover strong { text-decoration: underline; }
+.seg.hands { display: inline-flex; margin-left: .3rem; vertical-align: middle; }
+.seg.hands button { padding: .1rem .4rem; font-size: .72rem; }

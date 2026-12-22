@@ -1,3 +1,5 @@
+import { DAMAGE_COLORS } from './DmgText'
+import { DAMAGE_TYPES } from '../engine/dice'
 import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
@@ -94,6 +96,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           })}
         </div>
         {Object.keys(saved.historyColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ historyColors: {} })}>Reset to default colours</button>}
+      </section>
+
+      <section className="card">
+        <h2>Damage type colours</h2>
+        <div className="color-grid">
+          {DAMAGE_TYPES.map((t) => {
+            const color = saved.damageColors[t] ?? DAMAGE_COLORS[t]
+            return (
+              <label key={t} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setCosmetic({ damageColors: { ...saved.damageColors, [t]: e.target.value } })} />
+                <span>{t[0].toUpperCase() + t.slice(1)}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(saved.damageColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ damageColors: {} })}>Reset to default colours</button>}
       </section>
 
       <section className="card">

@@ -1,3 +1,4 @@
+import { applyDamageColors } from './ui/DmgText'
 import { useMemo, useState } from 'react'
 import { buildRegistry } from './engine/loader'
 import { compute } from './engine/compute'
@@ -50,6 +51,7 @@ export default function App() {
   const itemNames = useItemNames(view, char)
   const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
   setRng(rng)
+  applyDamageColors(char ? settingsOf(char, reg).damageColors : {})
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {

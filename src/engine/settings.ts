@@ -17,6 +17,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     abilityColors: s.abilityColors ?? {},
     speedColors: s.speedColors ?? {},
     historyColors: s.historyColors ?? {},
+    damageColors: s.damageColors ?? {},
     rollClick: s.rollClick ?? 'roll',
     autoCrit: s.autoCrit ?? true,
     quickDice: s.quickDice ?? [...DEFAULT_QUICK_DICE],

@@ -1,3 +1,4 @@
+import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
@@ -56,16 +57,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
     [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
   ]
 
-  const patch = (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
-  const toggleEquip = (u: string) => update((c) => {
-    const e = c.inventory.find((x) => x.uid === u)!
-    const it = itemOf(reg, e)
-    const on = !e.equipped
-    if (on && e.in) return c // must be on your person to equip
-    if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
-    e.equipped = on
-    return c
-  })
+  const { patch, toggleEquip } = invOps(props)
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
   const parentOf = (e: Inv) => (e.in && byUid.has(e.in) ? e.in : undefined)
@@ -152,7 +144,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                 <td className="num">{e.qty}</td>
                 <td className="num muted">{it?.rarity && !it.cost ? '—' : it?.cost ?? '—'}</td>
-                <td className="muted small">{[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`, e.notes].filter(Boolean).join(', ')}</td>
+                <td className="muted small"><DmgText text={[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`].filter(Boolean).join(', ')} />{e.notes ? `${it?.damage || it?.ac ? ', ' : ''}${e.notes}` : ''}</td>
               </tr>
             ))}
             {list.length === 0 && <tr><td /><td colSpan={5} className="muted small">{cont ? 'Empty. Open an item and choose "Stored in" to put it here.' : 'Nothing here.'}</td></tr>}
@@ -432,4 +424,30 @@ function Attunement({ char, reg, comp, update, words, onItem, onSlots }: TabProp
       </section>
     </div>
   )
+}
+
+/** Changing one inventory entry, and equipping (one armor and one shield at a time, never from a container). */
+function invOps({ update, reg }: Pick<TabProps, 'update' | 'reg'>) {
+  const patch = (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
+  const toggleEquip = (u: string) => update((c) => {
+    const e = c.inventory.find((x) => x.uid === u)!
+    const it = itemOf(reg, e)
+    const on = !e.equipped
+    if (on && e.in) return c // must be on your person to equip
+    if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
+    e.equipped = on
+    return c
+  })
+  return { patch, toggleEquip }
+}
+
+/** An item's side panel (equip, quantity, customize…), opened from elsewhere on the sheet, e.g. a weapon in Actions. */
+export function ItemSidePanel({ u, onClose, ...props }: TabProps & { u: string; onClose: () => void }) {
+  const { patch, toggleEquip } = invOps(props)
+  return createPortal(
+    <div className="sd-backdrop" onClick={onClose}>
+      <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">
+        <ItemPanel {...props} u={u} patch={patch} toggleEquip={toggleEquip} onClose={onClose} />
+      </aside>
+    </div>, document.body)
 }

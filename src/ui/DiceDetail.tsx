@@ -1,3 +1,4 @@
+import { colorDamage } from './DmgText'
 import type { ReactNode } from 'react'
 import { exprDist } from '../engine/diceDist'
 
@@ -10,7 +11,7 @@ export function DiceDetail({ text }: { text: string }) {
   const re = /(\d*d(\d+|%|\{[^}]*\})(?:k[hl]\d+)?)\[([^\]]*)\]/gi
   let last = 0
   for (const m of text.matchAll(re)) {
-    if (m.index! > last) out.push(text.slice(last, m.index))
+    if (m.index! > last) out.push(<span key={`t${m.index}`}>{colorDamage(text.slice(last, m.index))}</span>)
     let lo = 1, hi: number
     if (m[2] === '%') hi = 100
     else if (m[2].startsWith('{')) { const f = m[2].slice(1, -1).split(',').map(Number); lo = Math.min(...f); hi = Math.max(...f) }
@@ -29,7 +30,7 @@ export function DiceDetail({ text }: { text: string }) {
     )
     last = m.index! + m[0].length
   }
-  if (last < text.length) out.push(text.slice(last))
+  if (last < text.length) out.push(<span key="tail">{colorDamage(text.slice(last))}</span>)
   return <>{out}</>
 }
 

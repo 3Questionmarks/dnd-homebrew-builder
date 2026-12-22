@@ -530,6 +530,8 @@ export interface Character {
   levelWealth?: { level: number; rolls: number[]; gold: number }
   /** Things carried that aren't items with rules: keepsakes, letters, deeds… */
   possessions?: { uid: string; name: string; qty: number; note?: string }[]
+  /** versatile weapons (inventory uids) held in two hands */
+  twoHanded?: string[]
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
   details?: Record<string, string>
 }
@@ -554,6 +556,8 @@ export interface CharacterSettings {
   speedColors: Record<string, string>
   /** history entry colours by kind (add, remove, damage, heal, temp, death, roll) */
   historyColors: Record<string, string>
+  /** damage type colour overrides, e.g. { fire: '#ff7043' } */
+  damageColors: Record<string, string>
   /** clicking a roll on the sheet: roll it, or set it up in the roll panel */
   rollClick: 'roll' | 'prepare'
   /** switch on crit for an attack's damage when its attack roll is a critical hit */

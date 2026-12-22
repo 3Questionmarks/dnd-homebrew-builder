@@ -18,7 +18,8 @@ import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
-import { SheetInventory } from './SheetInventory'
+import { ItemSidePanel, SheetInventory } from './SheetInventory'
+import { DmgText } from './DmgText'
 
 type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
@@ -440,7 +441,7 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
           const { kind, name } = label(d.key)
           const what = { resist: 'Resistance', immune: 'Immunity', vulnerable: 'Vulnerability', conditionImmune: 'Condition immunity' }[kind]
           return <span key={d.key} className={`def-chip def-${kind} ${d.manual ? 'sheet' : ''}`} title={`${what} to ${name}${d.manual ? ' · added on the sheet' : ` · from ${d.sources.join(', ')}`}`}>
-            <b>{ICON[kind]}</b> {name}{d.manual && '*'}
+            <b>{ICON[kind]}</b> {kind === 'conditionImmune' ? name : <DmgText text={name} />}{d.manual && '*'}
           </span>
         })}
       </div>
@@ -481,8 +482,12 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   )
 }
 
-function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
+function Actions(props: TabProps & { roller: Roller }) {
+  const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
+  const [itemPanel, setItemPanel] = useState<string | null>(null)
+  const twoH = new Set(char.twoHanded ?? [])
+  const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
@@ -511,28 +516,35 @@ function Actions({ char, update, comp, reg, roller }: TabProps & { roller: Rolle
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
-          {comp.attacks.map((a, i) => (
+          {comp.attacks.map((a, i) => {
+            const two = !!a.altDamage && !!a.itemUid && twoH.has(a.itemUid)
+            const dmg = two ? a.altDamage! : a.damage
+            return (
             <tr key={i}>
-              <td><strong><ItemText text={a.name} /></strong><small className="muted block"><ItemText text={a.source} /></small></td>
+              <td className={a.itemUid ? 's2-att-name clickable' : 's2-att-name'} onClick={a.itemUid ? () => setItemPanel(a.itemUid!) : undefined}>
+                <strong><ItemText text={a.name} /></strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <><button className="s2-bonus" onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
               )}</td>
               <td>
-                <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, a.damage, `${a.name} damage`)} title={a.damageType}>
-                  {armed.has(a.name) ? (critExpr(a.damage, crit.rule) ?? `${a.damage} crit`) : a.damage}</button>
+                <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, dmg, `${a.name} damage${two ? ' (two-handed)' : ''}`)}>
+                  <DmgText text={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? `${dmg} crit`) : dmg} /></button>
                 <button className={`roll crit ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
-                {a.altDamage && <button className="roll" title="Two-handed" onClick={() => rollDamage(a.name, a.altDamage!, `${a.name} damage (2H)`)}>{armed.has(a.name) ? (critExpr(a.altDamage, crit.rule) ?? a.altDamage) : a.altDamage} 2H</button>}
-                {a.damageType && !splitTyped(a.damage) && <small className="muted block">{a.damageType}</small>}
+                {a.altDamage && a.itemUid && <span className="seg hands" title="Versatile: how you're holding it">
+                  <button className={!two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, false)}>1H</button>
+                  <button className={two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
+                {a.damageType && !splitTyped(dmg) && <small className="block"><DmgText text={a.damageType} /></small>}
               </td>
-              <td><small>{a.notes}</small></td>
+              <td><small><DmgText text={a.notes ?? ''} /></small></td>
             </tr>
-          ))}
+          )})}
         </tbody>
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
+      {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
 
       {comp.resources.length > 0 && (
         <>

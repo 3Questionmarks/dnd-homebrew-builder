@@ -1,3 +1,4 @@
+import { colorDamage } from './DmgText'
 // Renders content text with:
 //   {formula} or {formula|label}  -> calculated value (raw view shows the label/formula)
 //   1d10 + {level|fighter level}  -> highlighted dice; hover for the breakdown, click to roll
@@ -62,7 +63,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
   let last = 0
   let i = 0
   for (const m of text.matchAll(TOKEN)) {
-    if (m.index! > last) out.push(conv(text.slice(last, m.index)))
+    if (m.index! > last) out.push(...colorDamage(conv(text.slice(last, m.index)), true))
     last = m.index! + m[0].length
     const key = i++
     if (m[1]) {
@@ -131,7 +132,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       )
     }
   }
-  if (last < text.length) out.push(conv(text.slice(last)))
+  if (last < text.length) out.push(...colorDamage(conv(text.slice(last)), true))
   return <>{out}</>
 }
 

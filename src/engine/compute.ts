@@ -34,6 +34,8 @@ export interface ComputedAttack {
   range?: string
   notes?: string
   source: string
+  /** the inventory entry this attack comes from (weapons) */
+  itemUid?: string
 }
 
 export interface Computed {
@@ -257,11 +259,12 @@ export function compute(char: Character, reg: Registry): Computed {
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined
   const equippedItems: ItemDef[] = []
+  const uidOfItem = new Map<ItemDef, string>()
   for (const entry of char.inventory) {
     if (!entry.equipped || entry.in) continue // items in containers can't be equipped
     const it = itemOf(reg, entry)
     if (!it) continue
-    equippedItems.push(it)
+    equippedItems.push(it); uidOfItem.set(it, entry.uid)
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
     // items that require attunement only work while you're attuned to them
@@ -615,7 +618,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon',
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it),
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
