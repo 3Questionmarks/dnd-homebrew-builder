@@ -1,3 +1,4 @@
+import { endNotices } from '../engine/timed'
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
@@ -114,6 +115,11 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       if (now.ds.success > pd.success) entries.push({ time: t, kind: 'death', auto: false, text: `Death save success (${now.ds.success}/3)${now.ds.success >= 3 ? ': Stable' : ''}` })
       if (now.ds.fail > pd.fail) entries.push({ time: t, kind: 'death', auto: false, text: `Death save failure${now.ds.fail - pd.fail > 1 ? 's' : ''} (${now.ds.fail}/3)${now.ds.fail >= 3 ? ': Dead' : ''}` })
     }
+    // timed modifiers that ran out
+    if (endNotices.gone.size) {
+      for (const g of endNotices.gone) entries.push({ time: t, kind: 'remove', auto: true, text: `${g[0].toUpperCase()}${g.slice(1)} ended: its time ran out` })
+      endNotices.gone.clear()
+    }
     if (!added.length && !removed.length && !entries.length) {
       if (JSON.stringify(now) !== JSON.stringify({ active: prev.active, manual: prev.manual, hp: prev.hp, ds: prev.ds })) save(char.id, { ...prev, ...now })
       return
@@ -126,8 +132,9 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}` })
     }
     for (const k of removed) {
-      const by = endedBy.current.get(k)
-      endedBy.current.delete(k)
+      const by = endedBy.current.get(k), why = endNotices.ended.get(k)
+      endedBy.current.delete(k); endNotices.ended.delete(k)
+      if (why && !by) { entries.push({ time: t, kind: 'remove', auto: true, text: `${nameOf(k)} ${why}` }); continue }
       const byYou = !by && (prev.manual ?? []).includes(k) && !now.manual.includes(k)
       entries.push({ time: t, kind: 'remove', auto: !byYou, text: by ? `${nameOf(k)} ended by ${by}` : `${nameOf(k)} off${byYou ? '' : ' (automatically)'}` })
     }

@@ -2,7 +2,7 @@ import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
@@ -477,9 +477,7 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   }
   const ICON: Record<string, string> = { resist: '½', immune: '∅', vulnerable: '×2', conditionImmune: '∅' }
   return (
-    <div className="s2-box s2-defenses" role="button" tabIndex={0} onClick={onEdit}>
-      <span className="s2-label">Defenses ✎</span>
-      <div className="s2-def-list">
+    <PopBox className="s2-defenses" onEdit={onEdit} label="Defenses" count={list.length}>
         {list.length === 0 && <span className="muted small">None</span>}
         {list.map((d) => {
           const { kind, name } = label(d.key)
@@ -488,6 +486,38 @@ function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
             <b>{ICON[kind]}</b> {kind === 'conditionImmune' ? name : <DmgText text={name} />}{d.manual && '*'}
           </span>
         })}
+    </PopBox>
+  )
+}
+
+/**
+ * Defenses / Conditions: the size of the boxes beside them, scrolling when the list is long. ⤢ opens the
+ * whole list over what's below (nothing moves); click outside or ⤡ to close.
+ */
+function PopBox({ className, label, count, onEdit, children }: { className: string; label: string; count: number; onEdit: () => void; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const [over, setOver] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const check = () => setOver(el.scrollHeight > el.clientHeight + 2)
+    check()
+    const ro = new ResizeObserver(check); ro.observe(el)
+    return () => ro.disconnect()
+  })
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(`.s2-pop.${className}-pop`)) setOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open, className])
+  return (
+    <div className={`s2-pop ${className}-pop`}>
+      <div className={`s2-box ${className} ${open ? 'popped' : ''}`} role="button" tabIndex={0} onClick={onEdit}>
+        <span className="s2-label">{label}{count > 0 && <span className="s2-count">{count}</span>} ✎</span>
+        {(over || open) && <button className="s2-pop-btn" title={open ? 'Close' : 'Show them all'} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>{open ? '⤡' : '⤢'}</button>}
+        <div className="s2-def-list" ref={list}>{children}</div>
       </div>
     </div>
   )
@@ -515,9 +545,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
     : { ...c, conditions: endCondition(reg, c.conditions, id) })
   const removeEffect = (id: string) => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== id) }))
   return (
-    <div className="s2-box s2-conditions" role="button" tabIndex={0} onClick={onEdit}>
-      <span className="s2-label">Conditions ✎</span>
-      <div className="s2-def-list">
+    <PopBox className="s2-conditions" onEdit={onEdit} label="Conditions" count={comp.conditions.length + effs.length}>
         {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
         {comp.conditions.map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
@@ -535,8 +563,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
         })}
-      </div>
-    </div>
+    </PopBox>
   )
 }
 

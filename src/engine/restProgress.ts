@@ -1,5 +1,5 @@
 import type { Character } from './types'
-import { tickTimed } from './timed'
+import { noteEnded, tickTimed } from './timed'
 import { setSources } from './temphp'
 
 // Hour-by-hour Long and Full Rests (a Rules option). When the rest starts, everything it will give back is
@@ -112,6 +112,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   const f = rp.finish
   let next: Character = dropMods({ ...c, restProgress: undefined }, new Set(f.dropMods))
   if (f.endEffects.length) {
+    noteEnded(f.endEffects, rp.kind === 'full' ? 'ended with the Full Rest' : 'ended with the Long Rest')
     const er = { ...(next.effectRounds ?? {}) }
     for (const id of f.endEffects) delete er[id]
     next = { ...next, activeEffects: (next.activeEffects ?? []).filter((x) => !f.endEffects.includes(x)), effectRounds: er }

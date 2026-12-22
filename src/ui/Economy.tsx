@@ -1,3 +1,4 @@
+import { noteEnded } from '../engine/timed'
 import { useState } from 'react'
 import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -59,6 +60,8 @@ export function newTurn(c: Character, reg: Registry): Character {
     if (n < 0) continue // no time limit
     if (n - 1 <= 0) { ended.add(id); delete rounds[id] } else rounds[id] = n - 1
   }
+  noteEnded([...ended], 'ended: its duration ran out')
+  noteEnded((c.activeEffects ?? []).filter((e) => turnly.has(e)), 'ended at the start of your turn')
   // hand-set modifiers with a duration count down a round too
   return { ...tickTimed(c, { rounds: 1 }).char, turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
 }

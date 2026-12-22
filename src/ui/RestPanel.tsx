@@ -10,7 +10,7 @@ import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
-import { REST_TICK, tickTimed, durLeft, type Dur } from '../engine/timed'
+import { REST_TICK, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem, type RestProgress } from '../engine/restProgress'
 
 export type RestKind = 'short' | 'long' | 'full'
@@ -391,6 +391,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
       }
       let next: Character = dropMods({ ...c, resourcesUsed: used }, new Set(mods.map((m) => m.k).filter(on)))
       const end = ending.filter((id) => on(`eff:${id}`))
+      noteEnded(end, `ended with the ${t.title}`)
       if (end.length) {
         const er = { ...(c.effectRounds ?? {}) }
         for (const id of end) delete er[id]

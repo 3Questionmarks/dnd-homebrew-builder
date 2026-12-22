@@ -45,6 +45,13 @@ const tickSet = (vals: Record<string, number | null> | undefined, durs: Record<s
   return { vals: v, durs: d }
 }
 
+/**
+ * Things that ended by themselves, for the sheet's notices: timed modifiers that ran out, and effects or
+ * conditions ended by time or a rest (key e:<id> / c:<id> → why). The change log takes them on its next look.
+ */
+export const endNotices = { gone: new Set<string>(), ended: new Map<string, string>() }
+export const noteEnded = (ids: string[], why: string) => { for (const id of ids) endNotices.ended.set(`e:${id}`, why) }
+
 /** Count every timed modifier down; returns the character and what ran out. */
 export function tickTimed(c: Character, t: Tick): { char: Character; gone: string[] } {
   const gone: string[] = []
@@ -58,6 +65,7 @@ export function tickTimed(c: Character, t: Tick): { char: Character; gone: strin
     const o = tickSet(aa.override, aa.overrideDur, t, gone), mo = tickSet(aa.maxOverride, aa.maxOverrideDur, t, gone)
     next = { ...next, abilityAdjust: { ...aa, others: tickList(aa.others, t, gone), maxOthers: tickList(aa.maxOthers, t, gone), override: o.vals, overrideDur: o.durs, maxOverride: mo.vals, maxOverrideDur: mo.durs } }
   }
+  for (const g of gone) endNotices.gone.add(g)
   return { char: next, gone }
 }
 
