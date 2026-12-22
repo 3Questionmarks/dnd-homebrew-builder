@@ -26,16 +26,16 @@ export function useItemNames(reg: Registry, char?: Character): Names {
   }, [reg, char?.inventory])
 }
 
-/** Text with magic item names in their rarity colour, and "(Crit)" highlighted. */
+/** Text with magic item names in their rarity colour, and "(Crit)", Advantage and Disadvantage highlighted. */
 export function ItemText({ text }: { text: string }) {
   const { re, rarity, color } = useContext(ItemNamesCtx)
   const out: ReactNode[] = []
-  const crit = /\((?:Crit)\)/g
+  const crit = /\(Crit\)|\bDisadvantage\b|\bAdvantage\b/g
   const push = (s: string, k: string) => {
     let last = 0
     for (const m of s.matchAll(crit)) {
       if (m.index! > last) out.push(s.slice(last, m.index))
-      out.push(<span key={`${k}c${m.index}`} className="crit-text">{m[0]}</span>)
+      out.push(<span key={`${k}c${m.index}`} className={m[0] === 'Advantage' ? 'adv-text' : m[0] === 'Disadvantage' ? 'dis-text' : 'crit-text'}>{m[0]}</span>)
       last = m.index! + m[0].length
     }
     if (last < s.length) out.push(s.slice(last))

@@ -1249,3 +1249,5 @@ body.hold-adv [data-d20]:hover::after, body.hold-dis [data-d20]:hover::after {
 }
 body.hold-adv [data-d20]:hover::after { content: 'ADVANTAGE'; background: var(--good); }
 body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var(--bad); }
+.adv-text { color: #5fcf8a; font-weight: 600; }
+.dis-text { color: #ef6b6b; font-weight: 600; }
