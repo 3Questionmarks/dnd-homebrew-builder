@@ -1,4 +1,4 @@
-import { carryCalc } from './SheetDetail'
+import { carryCalc, type CarryId } from './SheetDetail'
 import { eatNow } from '../engine/daily'
 import { fitsIn } from '../engine/items'
 import { Cost, Cp } from './Coin'
@@ -32,7 +32,7 @@ function typeLine(it: ItemDef) {
 const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
-export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt') => void }) {
+export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: CarryId) => void }) {
   const { char, update, reg, comp } = props
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -57,7 +57,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
   const scaleMax = Math.max(drag, weight) || 1
   const marks: [number, string][] = enc === 'none' ? [] : [
     ...(enc === 'variant' ? [[encAt, 'Encumbered'], [heavyAt, 'Heavily encumbered']] as [number, string][] : []),
-    ...(enc === 'graded' ? [[cap * o.encLightAt / 100, 'Light up to'], [cap * o.encMidAt / 100, 'Encumbered'], [cap * o.encHeavyAt / 100, 'Heavily encumbered']] as [number, string][] : []),
+    ...(enc === 'graded' ? [[comp.stat('gradedLightAt'), 'Light up to'], [comp.stat('gradedMidAt'), 'Encumbered'], [comp.stat('gradedHeavyAt'), 'Heavily encumbered']] as [number, string][] : []),
     [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
   ]
 
@@ -74,7 +74,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     '',
     ...(enc === 'variant' ? [tipLine('Encumbered over', encAt, 5, 1 / 3), tipLine('Heavily encumbered over', heavyAt, 10, 2 / 3)] : []),
     tipLine('Carrying capacity', cap, 15, 1),
-    ...(enc === 'graded' ? [`Light up to ${o.encLightAt}%, encumbered over ${o.encMidAt}%, heavily encumbered over ${o.encHeavyAt}% of capacity`] : []),
+    ...(enc === 'graded' ? [`Light up to ${w(comp.stat('gradedLightAt'))} (${o.encLightAt}% of capacity), encumbered over ${w(comp.stat('gradedMidAt'))} (${o.encMidAt}%), heavily encumbered over ${w(comp.stat('gradedHeavyAt'))} (${o.encHeavyAt}%)`] : []),
     tipLine('Drag / lift / push', drag, 30, 2),
     '',
     `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
@@ -121,7 +121,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
           {enc !== 'none' && (
             <>
               <div className="load-bar">
-                <div className={`load-fill ${weight > cap ? 'over' : (enc === 'variant' && weight > encAt) || (enc === 'graded' && weight > cap * o.encMidAt / 100) ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
+                <div className={`load-fill ${weight > cap ? 'over' : (enc === 'variant' && weight > encAt) || (enc === 'graded' && weight > comp.stat('gradedMidAt')) ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
                 {marks.map(([v, l]) => <span key={l} className="load-mark" style={{ left: `${(v / scaleMax) * 100}%` }} />)}
               </div>
               <div className="muted small load-legend">

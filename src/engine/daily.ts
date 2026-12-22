@@ -25,12 +25,12 @@ export function endOfDay(c: Character, o: Opts): Character {
       const n = (c.daysNoFood ?? 0) + 1
       next = { ...next, daysNoFood: n }
       if (foodRule === 'phb' || foodRule === 'scaled') {
-        if (ate > 0) {
-          next = { ...next, daysStarving: undefined }
-          const pct = (ate / need) * 100
-          if (foodRule === 'scaled') saves.push({ why: `ate ${Math.round(pct)}% of a day's food (${ate} of ${need})`, dc: pct <= 50 ? 10 : Math.max(1, 10 - Math.floor((pct - 50) / 5)) })
-          else if (ate < need / 2) saves.push({ why: `ate less than half a day's food (${ate} of ${need})`, dc: 10 })
-        } else {
+        // every short day rolls its save, a day with nothing included; from the 5th day with nothing, 1 level on top
+        const pct = (ate / need) * 100
+        if (foodRule === 'scaled') saves.push({ why: ate > 0 ? `ate ${Math.round(pct)}% of a day's food (${ate} of ${need})` : 'a day without food', dc: pct <= 50 ? 10 : Math.max(1, 10 - Math.floor((pct - 50) / 5)) })
+        else if (ate < need / 2) saves.push({ why: ate > 0 ? `ate less than half a day's food (${ate} of ${need})` : 'a day without food', dc: 10 })
+        if (ate > 0) next = { ...next, daysStarving: undefined }
+        else {
           const s = (c.daysStarving ?? 0) + 1
           next = { ...next, daysStarving: s }
           if (s >= 5) { exh += 1; why.push(`${s} days without food (+1)`) }
@@ -104,8 +104,8 @@ export function dayTags(c: Character, o: Opts): { id: string; name: string; tip:
   const f = c.daysNoFood ?? 0
   if (o.foodRule === true && frule !== 'off' && f > 0) {
     const need = num(o, 'foodPerRest', 10), st = c.daysStarving ?? 0
-    const next = frule === 'phb' ? `less than half (${need / 2}): a DC 10 Constitution save, or 1 Exhaustion. Nothing at all for 5 days in a row: 1 Exhaustion (${st} so far)`
-      : frule === 'scaled' ? `less than all of it: a Constitution save, DC 10 at half, 1 lower for each 5% more. Nothing at all for 5 days in a row: 1 Exhaustion (${st} so far)`
+    const next = frule === 'phb' ? `less than half (${need / 2}), or nothing: a DC 10 Constitution save, or 1 Exhaustion. From the 5th day in a row with nothing, 1 Exhaustion more each day on top of the save (${st} so far)`
+      : frule === 'scaled' ? `less than all of it: a Constitution save, DC 10 at half or less (nothing included), 1 lower for each 5% more. From the 5th day in a row with nothing, 1 Exhaustion more each day on top of the save (${st} so far)`
       : `less than ${need}: +${frule === 'escalating' ? f + 1 : 1} Exhaustion`
     out.push({ id: 'nofood', name: `Hungry: ${f} day${f === 1 ? '' : 's'}`, tip: `${f} day${f === 1 ? '' : 's'} in a row without your full ${need} food.\nIf you eat ${next}.\nA day with all ${need} resets this.` })
   }

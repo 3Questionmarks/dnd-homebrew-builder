@@ -184,7 +184,7 @@ options:
     showIf: { foodRule: true }
     values:
       - { id: off, name: "Off", description: "No penalty." }
-      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 level at the end of the fifth day and each day after." }
+      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food, or nothing: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 more level at the end of the fifth day and each day after, on top of that day's save. (The save on days with no food at all goes a little beyond the book's wording.)" }
       - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
@@ -382,21 +382,21 @@ effects:
   - id: lightLoad
     showWhen: "option.encumbrance.graded"
     name: Travelling light
-    auto: "option.encumbrance.graded && carried <= rule.carryingCapacity * option.encLightAt / 100"
+    auto: "option.encumbrance.graded && carried <= rule.gradedLightAt"
     autoWhy: "graded encumbrance: carrying very little"
     description: "Graded encumbrance (homebrew): you carry very little, so your Speed goes up (set in Build → Rules)."
     effects: [{ scale: { speed: option.encLightSpeed, speed.climb: option.encLightSpeed, speed.swim: option.encLightSpeed, speed.fly: option.encLightSpeed, speed.burrow: option.encLightSpeed } }]
   - id: loadEncumbered
     showWhen: "option.encumbrance.graded"
     name: Encumbered
-    auto: "option.encumbrance.graded && carried > rule.carryingCapacity * option.encMidAt / 100 && carried <= rule.carryingCapacity * option.encHeavyAt / 100"
+    auto: "option.encumbrance.graded && carried > rule.gradedMidAt && carried <= rule.gradedHeavyAt"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops (set in Build → Rules)."
     effects: [{ scale: { speed: option.encMidSpeed, speed.climb: option.encMidSpeed, speed.swim: option.encMidSpeed, speed.fly: option.encMidSpeed, speed.burrow: option.encMidSpeed } }]
   - id: loadHeavy
     showWhen: "option.encumbrance.graded"
     name: Heavily encumbered
-    auto: "option.encumbrance.graded && carried > rule.carryingCapacity * option.encHeavyAt / 100 && carried <= rule.carryingCapacity"
+    auto: "option.encumbrance.graded && carried > rule.gradedHeavyAt && carried <= rule.carryingCapacity"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops further, and you have Disadvantage on Strength, Dexterity and Constitution checks."
     effects: [{ scale: { speed: option.encHeavySpeed, speed.climb: option.encHeavySpeed, speed.swim: option.encHeavySpeed, speed.fly: option.encHeavySpeed, speed.burrow: option.encHeavySpeed }, disadvantage: [check.str, check.dex, check.con] }]
@@ -512,6 +512,9 @@ formulas:
   dragLimit: "(score.str * 30 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb * 2"
   encumberedAt: "(score.str * 5 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb / 3"
   heavilyEncumberedAt: "(score.str * 10 * carryMult) * (1 + option.carryBonusPct / 100) + option.carryBonusLb * 2 / 3"
+  gradedLightAt: "rule.carryingCapacity * option.encLightAt / 100"
+  gradedMidAt: "rule.carryingCapacity * option.encMidAt / 100"
+  gradedHeavyAt: "rule.carryingCapacity * option.encHeavyAt / 100"
   # pounds per coin when the coin weight option is on
   coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit

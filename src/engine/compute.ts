@@ -120,7 +120,7 @@ export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /require
 export const isSpeedStat = (name: string) => name === 'speed' || (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6)))
 export const othersSum = (char: { statAdjust?: Character['statAdjust'] }, name: string) => (char.statAdjust?.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
 /** Carrying limits: rules formulas you can change per character (other modifiers, set value). */
-export const CARRY_STATS = ['carryingCapacity', 'dragLimit', 'encumberedAt', 'heavilyEncumberedAt']
+export const CARRY_STATS = ['carryingCapacity', 'dragLimit', 'encumberedAt', 'heavilyEncumberedAt', 'gradedLightAt', 'gradedMidAt', 'gradedHeavyAt']
 
 export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name: string, v: number) {
   const adj = char.statAdjust

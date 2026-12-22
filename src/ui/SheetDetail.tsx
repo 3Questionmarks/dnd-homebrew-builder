@@ -22,12 +22,13 @@ export type Detail =
   | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'defenses'; id: 'all' }
   | { kind: 'conditions'; id: 'all' }
-  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots' | 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt'; /** temp HP amount to start adding */ amount?: number }
+  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots' | CarryId; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
 
 /** D&D Beyond-style side panel: how a number is worked out, what it's for, and a roll button. */
-const CARRY_NAMES: Record<string, string> = { carryingCapacity: 'Carrying capacity', dragLimit: 'Drag / lift / push', encumberedAt: 'Encumbered over', heavilyEncumberedAt: 'Heavily encumbered over' }
+export type CarryId = 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt' | 'gradedLightAt' | 'gradedMidAt' | 'gradedHeavyAt'
+const CARRY_NAMES: Record<string, string> = { carryingCapacity: 'Carrying capacity', dragLimit: 'Drag / lift / push', encumberedAt: 'Encumbered over', heavilyEncumberedAt: 'Heavily encumbered over', gradedLightAt: 'Light up to', gradedMidAt: 'Encumbered over', gradedHeavyAt: 'Heavily encumbered over' }
 
 /** How the carrying limits are worked out: Strength, size, the Rules bonuses. */
 export function carryCalc(char: Character, comp: Computed, reg: Registry) {
@@ -189,17 +190,19 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       title = 'Attunement slots'
       const extra = parts.reduce((n, r) => n + r[1], 0)
       rows = [['Standard', comp.baseStat(id) - extra], ...parts]; finish(comp.baseStat(id)); rules.push('Attunement')
-    } else if (id === 'carryingCapacity' || id === 'dragLimit' || id === 'encumberedAt' || id === 'heavilyEncumberedAt') {
+    } else if (id in CARRY_NAMES) {
       const c = carryCalc(props.char, comp, props.reg)
-      const k = { carryingCapacity: [15, 1], dragLimit: [30, 2], encumberedAt: [5, 1 / 3], heavilyEncumberedAt: [10, 2 / 3] }[id] as [number, number]
+      const k = ({ carryingCapacity: [15, 1], dragLimit: [30, 2], encumberedAt: [5, 1 / 3], heavilyEncumberedAt: [10, 2 / 3] } as Record<string, [number, number]>)[id]
+      const pctKey = ({ gradedLightAt: 'encLightAt', gradedMidAt: 'encMidAt', gradedHeavyAt: 'encHeavyAt' } as Record<string, string>)[id]
       title = CARRY_NAMES[id]
       const extra = parts.reduce((n, r) => n + r[1], 0)
-      rows = [[c.calc(k[0], k[1]), Math.round((comp.baseStat(id) - extra) * 10) / 10], ...parts]; finish(comp.baseStat(id)); rules.push('Carrying Capacity')
+      const how = k ? c.calc(k[0], k[1]) : `${settingsOf(props.char, props.reg).options[pctKey]}% of carrying capacity (${comp.units.weight(Math.round(comp.stat('carryingCapacity') * 10) / 10)})`
+      rows = [[how, Math.round((comp.baseStat(id) - extra) * 10) / 10], ...parts]; finish(comp.baseStat(id)); rules.push('Carrying Capacity')
       body = <div className="carry-body">
         <p className="small">Rule: <b>{c.ruleName}</b> · Size: <b>{c.sizeName}</b> (×{c.mult}){c.bPct || c.bLb ? <> · Rules bonus: <b>{[c.bPct && `${c.bPct > 0 ? '+' : ''}${c.bPct}%`, c.bLb && `${c.bLb > 0 ? '+' : ''}${c.bLb} lb`].filter(Boolean).join(', ')}</b></> : null}</p>
         <p className="small">Changes here are for this character only. Carrying bonuses for everyone are in Build → Rules.</p>
-        <div className="row tight">{(c.enc === 'variant' ? ['encumberedAt', 'heavilyEncumberedAt', 'carryingCapacity', 'dragLimit'] : ['carryingCapacity', 'dragLimit']).map((s) => (
-          <button key={s} className={s === id ? 'on' : ''} onClick={() => onOpen({ kind: 'stat', id: s as 'carryingCapacity' })}>{CARRY_NAMES[s]} <b>{comp.units.weight(Math.round(comp.stat(s) * 10) / 10)}</b></button>))}</div>
+        <div className="row tight">{(c.enc === 'variant' ? ['encumberedAt', 'heavilyEncumberedAt', 'carryingCapacity', 'dragLimit'] : c.enc === 'graded' ? ['gradedLightAt', 'gradedMidAt', 'gradedHeavyAt', 'carryingCapacity', 'dragLimit'] : ['carryingCapacity', 'dragLimit']).map((s) => (
+          <button key={s} className={s === id ? 'on' : ''} onClick={() => onOpen({ kind: 'stat', id: s as CarryId })}>{CARRY_NAMES[s]} <b>{comp.units.weight(Math.round(comp.stat(s) * 10) / 10)}</b></button>))}</div>
       </div>
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')

@@ -31,6 +31,8 @@ describe('end-of-day exhaustion', () => {
     expect(c.exhaustion).toBeUndefined(); expect(c.foodBank).toBeUndefined()
     c = advanceClock(c, 5 * 24 * H, o)
     expect(c.exhaustion).toBe(1)
+    // every day with nothing rolls its own save too
+    expect(c.pendingSaves?.filter((x) => x.why === 'a day without food').map((x) => x.dc)).toEqual([10, 10, 10, 10, 10])
     const half = advanceClock(eatFood(base, 3), 20 * H, o)
     expect(half.pendingSaves?.[0].dc).toBe(10)
     const s = { ...o, noFoodExhaustion: 'scaled' }
