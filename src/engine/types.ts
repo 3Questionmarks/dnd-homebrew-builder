@@ -350,7 +350,7 @@ export interface RuleOption {
   type?: 'boolean' | 'select' | 'number'
   placeholder?: string
   /** Only show this option when other options have these values, e.g. { critRule: floor } */
-  showIf?: Record<string, string | boolean>
+  showIf?: Record<string, string | boolean | (string | boolean)[]>
   /** For selects: the allowed values. option.<id>.<value> is 1 when chosen. */
   values?: { id: string; name: string; description?: string }[]
   default?: boolean | string | number | null

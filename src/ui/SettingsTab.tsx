@@ -360,7 +360,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
       <section className="card">
         <h2>Optional rules</h2>
         <p className="muted small">These are defined in <code>content/rules.yaml</code> under <code>options</code>, so you can add your own.</p>
-        {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => st.options[k] === v)).map((o) => (
+        {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))).map((o) => (
           <div key={o.id} className={`setting-row ${o.showIf ? 'sub-setting' : ''}`}>
             <div>
               <strong>{o.name}</strong>

@@ -10,6 +10,7 @@ export const K = {
   initiative: ['d20', 'check', 'check.dex', 'initiative'],
   attack: (ranged?: boolean) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee'],
   deathSave: ['d20', 'save', 'deathSave'],
+  concentration: ['d20', 'save', 'save.con', 'concentration'],
 }
 
 const short = (s: string) => s.replace(/^(Effect|Condition): /, '')

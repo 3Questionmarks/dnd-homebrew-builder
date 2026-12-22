@@ -337,7 +337,7 @@ function HitPoints(props: TabProps & { onDetails: (amount?: number) => void; rol
   return <HitPointsBox {...props} />
 }
 
-function HitPointsBox({ char, update, comp, reg, onDetails }: TabProps & { onDetails: (amount?: number) => void }) {
+function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps & { onDetails: (amount?: number) => void; roller: Roller }) {
   const mode = tempModeOf(settingsOf(char, reg).options)
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
@@ -349,6 +349,16 @@ function HitPointsBox({ char, update, comp, reg, onDetails }: TabProps & { onDet
     const d = n(); if (!d) return
     const r = damageTemp(char.hp, mode, d)
     update((c) => ({ ...c, hp: { ...r.hp, current: Math.max(0, cur - r.left) }, deathSaves: cur - r.left <= 0 ? { success: 0, fail: 0 } : c.deathSaves })); setAmount('')
+    // Concentrating: set up the Constitution save (dropping to 0 HP ends Concentration anyway)
+    const opts = settingsOf(char, reg).options
+    const prompt = String(opts.concentrationPrompt ?? 'prepare')
+    const counted = opts.concentrationDamage === 'hp' ? r.left : d
+    if (prompt !== 'off' && counted > 0 && cur - r.left > 0 && comp.activeEffects.includes('concentrating')) {
+      const dc = comp.evalF(String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))').replace(/\bdamage\b/g, String(counted)))
+      const t = d20Test(comp, roller.mode, comp.stat('save.con'), K.concentration)
+      const label = `Concentration save (DC ${dc})${t.suffix}`
+      if (prompt === 'roll') roller.rollNow(t.expr, label); else roller.prepare(t.expr, label)
+    }
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   // standard: keep the higher; source modes: open the panel to say where it comes from

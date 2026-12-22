@@ -88,6 +88,23 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: concentrationPrompt
+    name: Concentration saves on damage
+    description: "While Concentrating, taking damage sets up the Constitution save with its DC (PHB p. 623)."
+    type: select
+    default: prepare
+    values:
+      - { id: prepare, name: Put it in the roll panel, description: "The save waits in the roll panel, ready to roll." }
+      - { id: roll, name: Roll it straight away }
+      - { id: off, name: "Off", description: "No prompt; roll it yourself." }
+  - id: concentrationDamage
+    name: Damage that counts for Concentration
+    type: select
+    default: all
+    showIf: { concentrationPrompt: [prepare, roll] }
+    values:
+      - { id: all, name: All damage taken, description: "Rules as written: damage your Temporary Hit Points soak up still counts, so the DC uses the full damage." }
+      - { id: hp, name: Only damage to real Hit Points, description: "Homebrew: damage fully absorbed by Temporary Hit Points needs no save, and only what gets through sets the DC." }
   - id: critRule
     name: Critical hit damage
     type: select
@@ -298,6 +315,8 @@ formulas:
   coinWeight: "1 / 50"
   # natural d20 roll needed for a critical hit
   critRange: 20
+  # Concentration save DC after taking `damage` (PHB: 10 or half the damage, whichever is higher, up to 30)
+  concentrationDC: "min(30, max(10, floor(damage / 2)))"
   # how many magic items you can be attuned to at once
   attunementSlots: 3
 

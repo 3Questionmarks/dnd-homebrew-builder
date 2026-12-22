@@ -21,6 +21,8 @@ export interface Roller {
   roll: (expr: string, label: string) => void
   /** roll straight away, whatever the 'clicking a roll' setting says (the roll panel's own Roll button) */
   rollNow: (expr: string, label: string) => void
+  /** put a roll in the roll panel, ready to roll, whatever the 'clicking a roll' setting says */
+  prepare: (expr: string, label: string) => void
   /** Add an already-made roll to the log (e.g. a crit under a house rule). */
   push: (r: RollResult) => void
 }
@@ -61,6 +63,7 @@ export default function App() {
     mode,
     roll: (expr, label) => (prepare ? setPending({ expr, label, seq: Date.now() }) : addRoll(roll(expr, label))),
     rollNow: (expr, label) => addRoll(roll(expr, label)),
+    prepare: (expr, label) => setPending({ expr, label, seq: Date.now() }),
     push: (res) => addRoll(res),
   }
 
