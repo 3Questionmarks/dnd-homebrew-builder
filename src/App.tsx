@@ -4,6 +4,7 @@ import { buildRegistry } from './engine/loader'
 import { compute } from './engine/compute'
 import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
+import { heldMode } from './ui/rolls'
 import { download, newCharacter, useStored, type LocalFile } from './state'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
@@ -16,6 +17,7 @@ import { DEFAULT_RNG, setRng } from './engine/random'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
 type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
+
 
 export interface Roller {
   mode: RollMode
@@ -62,7 +64,8 @@ export default function App() {
   const [pending, setPending] = useState<{ expr: string; label: string; seq: number } | null>(null)
   const prepare = char ? settingsOf(char, reg).rollClick === 'prepare' : false
   const roller: Roller = {
-    mode,
+    // Shift-click rolls with Advantage, Ctrl-click (or ⌘ / Alt) with Disadvantage, whatever the toggle says
+    get mode() { return heldMode() ?? mode },
     roll: (expr, label) => (prepare ? setPending({ expr, label, seq: Date.now() }) : addRoll(roll(expr, label))),
     rollNow: (expr, label) => addRoll(roll(expr, label)),
     prepare: (expr, label) => setPending({ expr, label, seq: Date.now() }),

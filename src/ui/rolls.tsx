@@ -13,6 +13,15 @@ export const K = {
   concentration: ['d20', 'save', 'save.con', 'concentration'],
 }
 
+// the modifier keys held for the click being handled (read by roller.mode)
+let held: RollMode | null = null
+if (typeof window !== 'undefined') {
+  window.addEventListener('click', (e) => { held = e.shiftKey ? 'advantage' : e.ctrlKey || e.metaKey || e.altKey ? 'disadvantage' : null; setTimeout(() => { held = null }, 0) }, { capture: true })
+  // keep Shift-click from selecting text on buttons
+  window.addEventListener('mousedown', (e) => { if (e.shiftKey && (e.target as Element).closest?.('button, [role=button]')) e.preventDefault() }, { capture: true })
+}
+export const heldMode = () => held
+
 const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 
 /**
@@ -22,8 +31,9 @@ const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = []) {
   const m = comp.rollMods(keys)
   const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
-  if (globalMode === 'advantage') adv.push('roll mode')
-  if (globalMode === 'disadvantage') dis.push('roll mode')
+  const why = held ? (held === 'advantage' ? 'Shift-click' : 'Ctrl-click') : 'roll mode'
+  if (globalMode === 'advantage') adv.push(why)
+  if (globalMode === 'disadvantage') dis.push(why)
   const mode: RollMode = adv.length && dis.length ? 'normal' : adv.length ? 'advantage' : dis.length ? 'disadvantage' : 'normal'
   const expr = d20(mod, mode) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
   const notes: string[] = []
