@@ -1,6 +1,6 @@
 import { eatFood, eatNow, markRest } from '../engine/daily'
 import { autoPickFood, foodsOf } from './RestPanel'
-import { endNotices } from '../engine/timed'
+import { endNotices, tickTimed } from '../engine/timed'
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Registry } from '../engine/types'
 import { settingsOf } from '../engine/settings'
@@ -55,7 +55,8 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         if (got < want && !shortDay) shortDay = d
         c = eatFood({ ...c, inventory: c.inventory.map((e) => (pick[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, pick[e.uid]) } : e)).filter((e) => e.qty > 0) }, got)
       }
-      if (dtc.rest) c = markRest(c, nowOf(c) + SECONDS_PER_DAY)
+      // a night's rest: counts as rested, and takes a day off durations in days (as a Long Rest does)
+      if (dtc.rest) c = tickTimed(markRest(c, nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
       c = passTime(c, SECONDS_PER_DAY, reg)
     }
     if (shortDay) endNotices.say.add(`Your food ran out on day ${shortDay} of the ${days} skipped: from then on you went hungry`)
