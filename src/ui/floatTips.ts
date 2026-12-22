@@ -1,7 +1,7 @@
 // Inline tooltips (keywords, dice, calculations) are CSS-hover popups. Inside a scrolling box or another
 // tooltip they would be clipped, so when one opens we pin it with position: fixed next to its anchor,
 // which takes it out of every overflow container. Flips above / left when there isn't room.
-const SEL = '.kw, .dice, .calc'
+const SEL = '.kw, .dice, .calc, .rtip'
 
 function place(anchor: Element) {
   const tip = anchor.querySelector(':scope > .tip') as HTMLElement | null

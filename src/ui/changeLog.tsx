@@ -7,6 +7,9 @@ import type { Character, Registry } from '../engine/types'
 
 /** One condition/effect change: added or removed, by you or by the sheet. */
 /** One entry in the history: a condition/effect change (by you or the sheet), damage, healing, temp HP, a death save, or a roll. */
+/** a roll's detail is the formula, then the dice as rolled: show just the rolled line(s) */
+const rolledLines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? ls.slice(1) : ls }
+
 export interface LogEntry {
   time: number; text: string; auto: boolean
   kind: 'add' | 'remove' | 'damage' | 'heal' | 'temp' | 'death' | 'roll'
@@ -203,16 +206,17 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
         {shown.length === 0 ? <p className="muted small">{log.length ? 'Nothing matches the filters.' : 'Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.'}</p> : (
           <ul className="hw-list">
             {shown.map((e, i) => (
-              <li key={i} className={`${e.kind} ${e.detail ? 'has-detail' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
-                title={e.detail && openRow !== e.time ? `${e.text}\n${e.detail}\nClick to show the dice` : undefined}
+              <li key={i} className={`${e.kind} ${e.detail ? 'has-detail rtip' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
                 onClick={e.detail ? () => setOpenRow(openRow === e.time ? null : e.time) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
                 {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
                 {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
-                {e.detail && openRow === e.time && (
-                  <span className="ch-detail">{e.detail.split('\n').map((l, j) => <span key={j}>{j === 0 ? <code>{l}</code> : <DiceDetail text={l} />}</span>)}</span>
+                {e.detail && openRow === e.time && <span className="ch-detail">{rolledLines(e.detail).map((l, j) => <span key={j}><DiceDetail text={l} /></span>)}</span>}
+                {e.detail && openRow !== e.time && (
+                  <span className="tip"><strong><ItemText text={e.text} /></strong>
+                    {rolledLines(e.detail).map((l, j) => <span key={j} className="tip-body"><DiceDetail text={l} /></span>)}</span>
                 )}
               </li>
             ))}

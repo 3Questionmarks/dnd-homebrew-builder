@@ -242,7 +242,7 @@ button.link { background: none; border: none; padding: 0; color: var(--accent2);
 .tip { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; width: max-content; max-width: 320px;
   background: #0f1013; color: var(--text); border: 1px solid var(--accent2); border-radius: 8px; padding: .5rem .65rem;
   font-size: .82rem; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; box-shadow: 0 8px 24px #000a; text-decoration: none; }
-.kw:hover > .tip, .kw:focus > .tip, .dmgtip:hover > .tip, .dice:hover > .tip, .dice:focus > .tip, .calc:hover > .tip, .calc:focus > .tip { display: block; }
+.rtip:hover > .tip, .kw:hover > .tip, .kw:focus > .tip, .dmgtip:hover > .tip, .dice:hover > .tip, .dice:focus > .tip, .calc:hover > .tip, .calc:focus > .tip { display: block; }
 .tip strong { color: white; }
 .tip-cat { color: var(--accent2); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; margin-left: .3rem; }
 .tip-body { display: block; margin-top: .25rem; color: #cfd2d8; }
@@ -1275,3 +1275,8 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .menu-pop button:hover, .menu-pop button.on { background: #ffffff12; }
 .menu-pop small { color: var(--muted); font-size: .78rem; }
 .std-switch { margin: 0 auto 1rem; width: max-content; }
+/* history rows: the type split sits on its own full row under the name */
+.hw-list li .ch-split { grid-column: 1 / -1; padding-left: 1.6rem; }
+.hw-list li .ch-text { min-width: 0; overflow-wrap: anywhere; }
+.hw-list li.rtip { position: relative; }
+.hw-list li .tip { max-width: 360px; }

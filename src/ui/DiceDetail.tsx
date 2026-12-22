@@ -1,4 +1,5 @@
 import { colorDamage } from './DmgText'
+import { DAMAGE_TYPES } from '../engine/dice'
 import type { ReactNode } from 'react'
 import { exprDist } from '../engine/diceDist'
 
@@ -6,6 +7,8 @@ import { exprDist } from '../engine/diceDist'
  * A roll's dice detail with the highest and lowest possible results picked out, e.g. 4d6[6, 1, 3, 5]:
  * the 6 shows as a maximum, the 1 as a minimum.
  */
+const TYPE_RE = new RegExp(`\\b(${DAMAGE_TYPES.join('|')})\\b`, 'i')
+
 export function DiceDetail({ text }: { text: string }) {
   const out: ReactNode[] = []
   const re = /(\d*d(\d+|%|\{[^}]*\})(?:k[hl]\d+)?)\[([^\]]*)\]/gi
@@ -17,8 +20,12 @@ export function DiceDetail({ text }: { text: string }) {
     else if (m[2].startsWith('{')) { const f = m[2].slice(1, -1).split(',').map(Number); lo = Math.min(...f); hi = Math.max(...f) }
     else hi = parseInt(m[2], 10)
     const parts = m[3].split(/(\d+)/)
+    // the dice take the colour of the damage type they roll for (the next type word before more dice)
+    const after = text.slice(m.index! + m[0].length)
+    const nextDice = after.search(/\d*d(\d+|%|\{)/i)
+    const typ = (nextDice < 0 ? after : after.slice(0, nextDice)).match(TYPE_RE)?.[1]?.toLowerCase()
     out.push(
-      <span key={m.index}>
+      <span key={m.index} className={typ ? `dmg-${typ}` : undefined}>
         {m[1]}[
         {parts.map((p, i) => {
           if (!/^\d+$/.test(p)) return p
