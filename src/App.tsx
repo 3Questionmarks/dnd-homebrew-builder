@@ -28,6 +28,7 @@ import { HomePage } from './ui/HomePage'
 import { Link } from './ui/Link'
 import { RulesPage } from './ui/RulesPage'
 import { TopNav } from './ui/TopNav'
+import { SITE_NAME } from './site'
 import { go, useRoute, type Page } from './route'
 import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
@@ -106,7 +107,7 @@ export default function App() {
   applyTheme(look.themeColors)
   applyBackground(look.sheetBackground, look.themeColors)
   document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName || '#c69cff')
-  const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], 'Homebrew Builder'].filter(Boolean).join(' · ')
+  const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], SITE_NAME].filter(Boolean).join(' · ')
   useEffect(() => { document.title = title }, [title])
 
   // every roll goes to the dice log, and is announced so the character's history can record it

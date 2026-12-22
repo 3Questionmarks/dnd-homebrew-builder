@@ -1,5 +1,6 @@
 import type { Character, Registry } from '../engine/types'
 import { useOnline } from '../online/session'
+import { SITE_NAME } from '../site'
 import { CharacterCard } from './CharactersPage'
 import { Link } from './Link'
 import { D20 } from './TopNav'
@@ -11,7 +12,7 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
     <div className="home">
       <section className="hero">
         <D20 className="hero-die" />
-        <h1>Your character, <span>your rules</span></h1>
+        <h1>{SITE_NAME}</h1>
         <p>A D&D 5e and 5.5e character builder where nothing is fixed. Add your own classes, species, feats and items, or change how the game itself works, and the sheet works it all out for you.</p>
         <div className="row wrap">
           <button className="cta" onClick={create}>Create a character</button>
