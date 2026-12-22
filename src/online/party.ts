@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
+import type { CastWhat } from '../engine/casts'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
 import type { Character, InventoryEntry } from '../engine/types'
@@ -7,6 +8,7 @@ import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
 import { FORMAT } from './config'
+import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash } from './stash'
@@ -34,7 +36,7 @@ export const dismissToast = (id: number) => set({ toasts: state.toasts.filter((t
 /** History kinds, grouped as the filters and pop-up switches show them. */
 export const NEWS: { id: string; name: string; kinds: string[] }[] = [
   { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp', 'death'] },
-  { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove'] },
+  { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove', 'cast'] },
   { id: 'items', name: 'Items & gold', kinds: ['item', 'gold', 'base'] },
   { id: 'dm', name: 'DM changes', kinds: ['dm', 'rules'] },
   { id: 'party', name: 'Joining, roles & homebrew', kinds: ['join', 'leave', 'role', 'homebrew'] },
@@ -61,6 +63,8 @@ const WORDS: [RegExp, string][] = [
   [/not_enough/, "There isn't that much there any more."],
   [/party_full/, 'The party inventory is full (500 things). Take something out first.'],
   [/too_many\b/, 'You can have up to 20 of these.'],
+  [/cant_concentrate/, "You can't concentrate right now, so it wasn't cast."],
+  [/casts_full/, 'Too many casts are waiting for people to open their sheets. End some first.'],
   [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
   [/not_found/, "That's no longer there, or isn't yours to change."],
@@ -137,6 +141,7 @@ async function once() {
   // someone changed the player's character: fetch it now rather than at the next save
   if (news.some((e) => ['dm', 'item', 'gold'].includes(e.kind) && e.about_me)) void syncNow()
   listenTo(next.map((c) => c.id))
+  await takeCasts(call)
   await publishCards()
   await sendHistory()
 }
@@ -280,6 +285,32 @@ export const saveRole = (campaign: string, id: string | null, name: string, perm
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
 export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })
 export const setDmOnly = (campaign: string, perms: Perm[]) => act<void>('set_dm_only', { p_campaign: campaign, p_perms: perms })
+
+// ---------- casting on each other ----------
+
+/** Cast something on characters in the campaign (by their online ids). `caster` is the player's character here, or null
+ * for the DM. `id` is the same when trying again, so something that did get through isn't cast twice. */
+export async function castOn(campaign: string, caster: string | null, to: string[], what: CastWhat, concentration: boolean, id: string) {
+  const group = concentration ? crypto.randomUUID() : id, back = caster && concentration ? castLocally(caster, group, what) : undefined
+  try {
+    // the database checks the saved sheet is concentrating on this, and ends it when it no longer is
+    if (back) await syncNow()
+    await act<void>('send_casts', { p_campaign: campaign, p_caster: caster && campaigns().ids[caster], p_group: group, p_to: to, p_what: what, p_concentration: concentration, p_format: FORMAT })
+  } catch (e) { back?.(); throw e }
+}
+/** End a cast on one character (its online id) or everyone. */
+export async function endCast(group: string, target: string | null = null) {
+  const others = target && campaigns().campaigns.some((c) => c.casts?.some((x) => x.group === group && x.to !== target))
+  await act<void>('end_casts', { p_group: group, p_target: target })
+  if (!others) stopLocally(group)
+}
+export const acceptCast = async (cast: string) => { try { await takeCasts(call, cast) } catch (e) { throw new Error(sayError(e)) } }
+export const declineCast = (cast: string) => act<boolean>('answer_cast', { p_cast: cast, p_answer: 'decline', p_device: null })
+export async function undoCastOn(cast: string) {
+  takeBack(cast)
+  // if this doesn't get through, the database finds out when the sheet is saved without it
+  try { await call('answer_cast', { p_cast: cast, p_answer: 'undo', p_device: null }) } catch { /* as above */ }
+}
 
 // ---------- someone else's sheet ----------
 

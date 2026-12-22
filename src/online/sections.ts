@@ -32,7 +32,7 @@ export function sectionOf(path: string): string | null {
 }
 
 const FIELDS: Record<string, string> = {
-  hp: 'hit points', conditions: 'conditions', activeEffects: 'effects', effectRounds: 'effects', effectsOff: 'effects', exhaustion: 'Exhaustion', inventory: 'inventory', currency: 'coins', level: 'level', choices: 'choices',
+  hp: 'hit points', conditions: 'conditions', activeEffects: 'effects', effectRounds: 'effects', effectsOff: 'effects', effectFrom: 'effects', concentratingOn: 'effects', exhaustion: 'Exhaustion', inventory: 'inventory', currency: 'coins', level: 'level', choices: 'choices',
   baseScores: 'ability scores', abilityAdjust: 'ability scores', statAdjust: 'modifiers', resourcesUsed: 'limited uses', deathSaves: 'death saves', inspiration: 'Heroic Inspiration', possessions: 'possessions', name: 'name',
   classId: 'class', subclassId: 'subclass', speciesId: 'species', backgroundId: 'background', customFeatures: 'custom features', profOverride: 'proficiencies', defenses: 'defenses', portrait: 'portrait', hitDiceUsed: 'Hit Dice', clock: 'time',
 }

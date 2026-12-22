@@ -385,6 +385,9 @@ export interface EffectDef {
   conditions?: string[]
   /** things you do that end it: 'attack' = making an attack roll (Hidden). An Effect with `keeps` can stop this. */
   endsOn?: string[]
+  /** can be cast on others in the campaign, under this name. `targets` is how many it usually reaches, `die` asks for the
+   * die it gives, and a `harmful` one waits for the other player to accept it. */
+  cast?: { name: string; concentration?: boolean; targets?: number; die?: boolean; harmful?: boolean }
   /** where it's described: a D&D Beyond path (relative to the PHB) and PDF page */
   link?: string
   page?: number
@@ -579,6 +582,10 @@ export interface Character {
   /** Active effects (ids from rules.yaml effects), and auto effects switched off by hand. */
   activeEffects?: string[]
   effectsOff?: string[]
+  /** Which effects (e:id) and conditions (c:id) came from a cast, by the cast's id, and who cast it. "self:…" = was on by hand already. */
+  effectFrom?: { uid: string; on: string; by: string }[]
+  /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
+  concentratingOn?: { id: string; name: string }
   /** Death saving throws while at 0 HP. */
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean

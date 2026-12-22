@@ -512,6 +512,7 @@ effects:
   - id: hasted
     name: Hasted
     duration: 10
+    cast: { name: Haste, concentration: true, targets: 1 }
     page: 479
     link: "spells#Haste"
     description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
@@ -532,8 +533,8 @@ effects:
   - { id: dodging, untilTurn: true, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
   - { id: surging, untilTurn: true, name: Action Surge, page: 157, link: "character-classes#Level2ActionSurge", description: "Action Surge: on your turn, you can take one additional action, except the Magic action.", effects: [{ extraAction: { kind: action, note: "Any action except Magic" } }] }
   - { id: tacticalShift, untilTurn: true, name: Tactical Shift, page: 158, link: "character-classes#Level5TacticalShift", description: "Tactical Shift: after activating Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks.", effects: [{ note: "Tactical Shift: move up to half your Speed without provoking Opportunity Attacks" }] }
-  - { id: blessed, duration: 10, name: Blessed, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
-  - { id: inspired, duration: 600, name: Bardic Inspiration, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }
+  - { id: blessed, duration: 10, name: Blessed, cast: { name: Bless, concentration: true, targets: 3 }, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
+  - { id: inspired, duration: 600, name: Bardic Inspiration, cast: { name: Bardic Inspiration, targets: 1, die: true }, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }
   - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", autoWhy: "three death save successes", link: "rules-glossary#Stable", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
 
 abilities:
