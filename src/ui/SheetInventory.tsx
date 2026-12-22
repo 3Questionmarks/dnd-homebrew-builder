@@ -37,7 +37,6 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
   const [panel, setPanel] = useState<Panel>(null)
   const st = settingsOf(char, reg)
   const enc = String(st.options.encumbrance ?? 'standard')
-  const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
   const weight = comp.stat('carried')
   const cap = comp.stat('carryingCapacity'), drag = comp.stat('dragLimit')
   const encAt = comp.stat('encumberedAt'), heavyAt = comp.stat('heavilyEncumberedAt')
@@ -110,9 +109,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
             </>
           )}
         </div>
-        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
-          {CURRENCIES.filter((c) => char.currency[c.id]).map((c) => <span key={c.id}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
-          {!coins && <span className="muted">No coins</span>}
+        {/* every coin, in a fixed grid (two rows), so its size doesn't change with what you carry */}
+        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins" style={{ '--cols': Math.ceil(CURRENCIES.length / 2) } as React.CSSProperties}>
+          {CURRENCIES.map((c) => <span key={c.id} className={char.currency[c.id] ? '' : 'zero'}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
         </button>
       </div>
       <div className="sinv-search">
