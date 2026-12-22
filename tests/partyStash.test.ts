@@ -1,0 +1,61 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { PGlite } from '@electric-sql/pglite'
+import { compute } from '../src/engine/compute'
+import { buildRegistry } from '../src/engine/loader'
+import type { Campaign } from '../src/online/campaigns'
+import { sheetRegistry } from '../src/online/campaigns'
+import { may, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
+import { newCharacter } from '../src/state'
+import { Computer } from './support/computer'
+import { makeDb, rpc, signUp } from './support/db'
+
+const role = (perms: string[], ...holders: string[]) => ({ id: perms.join(), name: 'R', perms, holders }) as Stash['roles'][number]
+const camp = (things: Partial<Stash>, extra: Partial<Campaign> = {}) => ({
+  id: 'c', name: 'C', is_dm: false, version: 1, members: [{ character: 'a', mine: true, name: 'Vex' }, { character: 'b', mine: false, name: 'Bix' }], events: [], seen: 0,
+  full: { version: 1, rules: { values: {}, required: [] }, homebrew: [] }, things: { ...NO_STASH, ...things }, ...extra,
+}) as unknown as Campaign
+
+it('the pages allow what the database does', () => {
+  expect([may(camp({}), 'gold'), may(camp({}), 'roles'), may(camp({}, { is_dm: true }), 'roles')]).toEqual([true, false, true])
+  expect(may(camp({ roles: [role(['gold'], 'b')] }), 'gold')).toBe(false)
+  expect(may(camp({ roles: [role(['gold'], 'b'), role(['gold', 'roles'], 'a')] }), 'gold')).toBe(true)
+  expect(whoMay(camp({ roles: [role(['gold'], 'a')], dm_only: ['gold'] }).things!, 'gold')).toBe('dm')
+})
+
+it('shares coins evenly and keeps what is left', () => {
+  expect(splitCoins({ gp: 10, sp: 2, cp: 6 }, 3)).toEqual({ each: { gp: 3, cp: 2 }, left: { gp: 1, sp: 2 } })
+})
+
+it('what you carry for the party weighs on you, and only you', () => {
+  const reg = buildRegistry(), heavy = Object.values(reg.items).find((i) => (i.weight ?? 0) >= 10 && !i.bundle && !i.familyId)!, bag = Object.values(reg.items).find((i) => i.weightless)!
+  const c = camp({
+    items: [{ id: '1', carrier: 'a', by: 'x', items: [{ uid: 'h', itemId: heavy.id, qty: 2 }] }, { id: '2', base: 'k', by: 'x', items: [{ uid: 'k', itemId: heavy.id, qty: 9 }] },
+      { id: '3', carrier: 'a', by: 'x', items: [{ uid: 'b', itemId: bag.id, qty: 1 }, { uid: 'i', itemId: heavy.id, qty: 5, in: 'b' }] }],
+    purses: [{ coins: { gp: 100 }, carrier: 'a' }],
+  })
+  const char = { ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), ownRules: true, inventory: [], currency: {} }
+  const w = (who: string, coinWeight: boolean) => { const ch = { ...char, settings: { options: { coinWeight } } } as typeof char; return compute(ch, sheetRegistry(c, who)).stat('carried') }
+  expect(w('a', false)).toBeCloseTo(heavy.weight! * 2 + (bag.weight ?? 0))
+  expect(w('a', true)).toBeCloseTo(heavy.weight! * 2 + (bag.weight ?? 0) + 2)
+  expect(w('b', true)).toBe(0)
+})
+
+describe("the player's own computer", () => {
+  let db: PGlite
+  beforeAll(async () => { db = await makeDb(); await db.query(`select private.set_signup_code('long-enough')`) }, 60000)
+  it('gets shared gold and items without losing what it did meanwhile, or asking', async () => {
+    const dm = await signUp(db, 'the_dm', 'long-enough'), ann = await signUp(db, 'ann', 'long-enough'), pc = new Computer(db, ann)
+    pc.list = [{ ...newCharacter(['str']), id: 'a', name: 'Vex', currency: { gp: 10 }, inventory: [{ uid: 'rope', itemId: 'rope', qty: 1 }, { uid: 'sword', itemId: 'longsword', qty: 1 }] }]
+    await pc.engine.start('a')
+    const id = pc.l.chars.a.id, c = await rpc(db, dm, 'create_campaign', { p_name: 'C' })
+    await rpc(db, ann, 'join_campaign', { p_code: (await rpc(db, dm, 'party_state'))[0].invite, p_character: id })
+    await rpc(db, dm, 'party_gold', { p_campaign: c, p_from: { new: true }, p_to: [{ coins: { gp: 20 } }], p_format: 1 })
+    await rpc(db, dm, 'party_gold', { p_campaign: c, p_from: {}, p_to: [{ character: id, coins: { gp: 5 } }], p_format: 1 })
+    await rpc(db, ann, 'party_give', { p_character: id, p_uid: 'rope', p_qty: null, p_to: {}, p_name: 'Rope', p_stack: true, p_format: 1 })
+    pc.edit({ currency: { gp: 7 }, inventory: [...pc.list[0].inventory, { uid: 'new', itemId: 'torch', qty: 1 }] }) // spent 3, bought a torch
+    await pc.engine.run()
+    expect(pc.list[0].currency.gp).toBe(12)
+    expect(pc.list[0].inventory.map((e) => e.uid)).toEqual(['sword', 'new'])
+    expect(pc.asked).toEqual([])
+  })
+})

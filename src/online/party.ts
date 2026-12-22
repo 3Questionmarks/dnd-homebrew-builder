@@ -2,12 +2,14 @@ import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
-import type { Character } from '../engine/types'
+import type { Character, InventoryEntry } from '../engine/types'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
+import { FORMAT } from './config'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
+import type { Perm, Place, Stash } from './stash'
 
 // Keeps the player's campaigns up to date: fetches what changed, sends their characters' cards and history, and pops up
 // what others did. Saving the characters themselves is session.ts's job.
@@ -33,8 +35,9 @@ export const dismissToast = (id: number) => set({ toasts: state.toasts.filter((t
 export const NEWS: { id: string; name: string; kinds: string[] }[] = [
   { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp', 'death'] },
   { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove'] },
+  { id: 'items', name: 'Items & gold', kinds: ['item', 'gold', 'base'] },
   { id: 'dm', name: 'DM changes', kinds: ['dm', 'rules'] },
-  { id: 'party', name: 'Joining & homebrew', kinds: ['join', 'leave', 'homebrew'] },
+  { id: 'party', name: 'Joining, roles & homebrew', kinds: ['join', 'leave', 'role', 'homebrew'] },
   { id: 'roll', name: 'Rolls', kinds: ['roll'] },
 ]
 export const newsOf = (kind: string) => NEWS.find((n) => n.kinds.includes(kind))?.id ?? 'party'
@@ -52,6 +55,13 @@ const WORDS: [RegExp, string][] = [
   [/campaign_full/, 'That campaign is full (20 characters).'],
   [/too_many_campaigns/, 'You can run up to 10 campaigns. Delete one first.'],
   [/too_much_homebrew/, 'This campaign has as much homebrew as it can hold (300 entries).'],
+  [/\bgone\b/, 'Someone else just took or moved that.'],
+  [/no_permission/, "Your roles in this campaign don't allow that."],
+  [/out_of_reach/, 'That base is out of reach right now.'],
+  [/not_enough/, "There isn't that much there any more."],
+  [/party_full/, 'The party inventory is full (500 things). Take something out first.'],
+  [/too_many\b/, 'You can have up to 20 of these.'],
+  [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
   [/not_found/, "That's no longer there, or isn't yours to change."],
   [/offline/, "You're offline. Try again when you're connected."],
@@ -65,7 +75,10 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 }
 /** Something the player asked for: errors are shown to them, and the result is fetched straight away. */
 async function act<T>(fn: string, args: Record<string, unknown>, changes?: string): Promise<T> {
-  try { const r = await call<T>(fn, args); if (changes) refetch.add(changes); await refresh(); return r } catch (e) { throw new Error(sayError(e)) }
+  try { const r = await call<T>(fn, args); if (changes) refetch.add(changes); await refresh(); return r } catch (e) {
+    void refresh() // it may have been refused because something changed meanwhile
+    throw new Error(sayError(e))
+  }
 }
 
 // ---------- keeping up to date ----------
@@ -89,7 +102,7 @@ export function refresh(): Promise<void> {
 async function once() {
   const user = onlineState().user?.id
   if (!user || !(await connection())) return
-  if (campaigns().user !== user) setCampaigns({ user, campaigns: [], byChar: {} })
+  if (campaigns().user !== user) setCampaigns({ user, campaigns: [], byChar: {}, ids: {} })
   const had = campaigns().campaigns
   const rows = await call<Campaign[]>('party_state', { p_since: Object.fromEntries(had.map((c) => [c.id, c.events[0]?.id ?? 0])) })
   const news: PartyEvent[] = [], next: Campaign[] = []
@@ -102,25 +115,27 @@ async function once() {
       const fresh = { version: f.version, rules: f.rules, homebrew: f.homebrew }
       if (!full || JSON.stringify(full) !== JSON.stringify(fresh)) full = fresh
     }
+    let things = old?.things
+    if (r.stash !== undefined && things?.version !== r.stash) things = (await call<Stash | null>('get_party_stash', { p_campaign: r.id })) ?? undefined
     if (old) news.push(...r.events.filter((e) => !e.mine))
     const events = [...r.events, ...(old?.events ?? [])].slice(0, 300)
     // someone who has just joined starts from now
-    next.push({ ...r, full, events, seen: old?.seen ?? events[0]?.id ?? 0 })
+    next.push({ ...r, full, things, events, seen: old?.seen ?? events[0]?.id ?? 0 })
   }
   if (onlineState().user?.id !== user) return
-  const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}
-  for (const c of next) for (const m of c.members) if (m.mine) { const local = Object.keys(links).find((k) => links[k].id === m.character); if (local) byChar[local] = c.id }
+  const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}, ids: Record<string, string> = {}
+  for (const c of next) for (const m of c.members) if (m.mine) { const local = Object.keys(links).find((k) => links[k].id === m.character); if (local) { byChar[local] = c.id; ids[local] = m.character } }
   const now = campaigns()
   // what was looked at while this was being fetched stays looked at
   for (const c of next) c.seen = Math.max(c.seen, now.campaigns.find((x) => x.id === c.id)?.seen ?? 0)
-  if (JSON.stringify([next, byChar]) !== JSON.stringify([now.campaigns, now.byChar])) setCampaigns({ user, campaigns: next, byChar })
+  if (JSON.stringify([next, byChar, ids]) !== JSON.stringify([now.campaigns, now.byChar, now.ids])) setCampaigns({ user, campaigns: next, byChar, ids })
   const show = news.filter((e) => !prefs.quiet.includes(newsOf(e.kind)))
   if (show.length) {
     set({ toasts: [...show, ...state.toasts].slice(0, 5) })
     setTimeout(() => set({ toasts: state.toasts.filter((t) => !show.includes(t)) }), 8000)
   }
-  // an edit by the DM: fetch the character now rather than at the next save
-  if (news.some((e) => e.kind === 'dm' && e.about_me)) void syncNow()
+  // someone changed the player's character: fetch it now rather than at the next save
+  if (news.some((e) => ['dm', 'item', 'gold'].includes(e.kind) && e.about_me)) void syncNow()
   listenTo(next.map((c) => c.id))
   await publishCards()
   await sendHistory()
@@ -234,6 +249,37 @@ export const setVisibility = (online: string, v: Record<string, Who>) => act<voi
 export const submitHomebrew = (campaign: string, e: HomebrewEntry) => act<void>('submit_homebrew', { p_campaign: campaign, p_key: e.key, p_kind: e.kind, p_name: e.name, p_text: e.text }, campaign)
 export const decideHomebrew = (campaign: string, id: string, ok: boolean, note = '') => act<void>('decide_homebrew', { p_id: id, p_ok: ok, p_note: note }, campaign)
 export const removeHomebrew = (campaign: string, id: string) => act<void>('remove_homebrew', { p_id: id }, campaign)
+
+// ---------- the party's things ----------
+
+/** A step that changes the player's own character too: it's saved first, and fetched again after. */
+async function withSheet(fn: () => Promise<void>) {
+  await syncNow()
+  await fn()
+  await syncNow()
+}
+/** `name` is for the history, and `stack` puts it with others exactly like it. */
+export interface Thing { name: string; stack: boolean }
+export const addPartyItems = (campaign: string, items: InventoryEntry[], to: Place, t: Thing) => act<void>('party_add', { p_campaign: campaign, p_items: items, p_to: to, p_name: t.name, p_stack: t.stack })
+/** `qty` null: all of it. `character`: its online id. */
+export const giveItem = (character: string, uid: string, qty: number | null, to: Place, t: Thing) =>
+  withSheet(() => act<void>('party_give', { p_character: character, p_uid: uid, p_qty: qty, p_to: to, p_name: t.name, p_stack: t.stack, p_format: FORMAT }))
+export const takeItem = (item: string, character: string, qty: number | null, t: Thing) =>
+  withSheet(() => act<void>('party_take', { p_item: item, p_character: character, p_qty: qty, p_name: t.name, p_stack: t.stack, p_format: FORMAT }))
+export const moveItem = (item: string, qty: number | null, to: Place, t: Thing) => act<void>('party_move', { p_item: item, p_qty: qty, p_to: to, p_name: t.name, p_stack: t.stack })
+export const removeItem = (item: string, qty: number | null, name: string) => act<void>('party_remove', { p_item: item, p_qty: qty, p_name: name })
+
+type Coins = Record<string, number>
+export type GoldFrom = Place | { new: true } | { character: string }
+export type GoldTo = { coins: Coins } & (Place | { character: string } | { spent: true })
+export const moveGold = (campaign: string, from: GoldFrom, to: GoldTo[]) => withSheet(() => act<void>('party_gold', { p_campaign: campaign, p_from: from, p_to: to, p_format: FORMAT }))
+
+export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable })
+export const deleteBase = (campaign: string, id: string) => act<void>('delete_base', { p_campaign: campaign, p_id: id })
+export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
+export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
+export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })
+export const setDmOnly = (campaign: string, perms: Perm[]) => act<void>('set_dm_only', { p_campaign: campaign, p_perms: perms })
 
 // ---------- someone else's sheet ----------
 

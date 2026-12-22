@@ -6,6 +6,7 @@ import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { Who } from './sections'
+import { coinsAt, type Stash } from './stash'
 
 // What this browser knows about the player's campaigns. It's kept between visits, so a character has its campaign's
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
@@ -28,6 +29,9 @@ export interface Campaign {
   members: Member[]; events: PartyEvent[]
   /** the rules and homebrew, and the version they're from */
   full?: { version: number; rules: CampaignRules; homebrew: CampaignHomebrew[] }
+  /** goes up when the party's things or roles change, and what they are */
+  stash?: number
+  things?: Stash
   /** the last history entry the player has looked at */
   seen: number
 }
@@ -36,10 +40,12 @@ export interface CampaignState {
   campaigns: Campaign[]
   /** character id in this browser → its campaign */
   byChar: Record<string, string>
+  /** character id in this browser → its online id, for those in a campaign */
+  ids: Record<string, string>
 }
 
 const KEY = 'dndb.campaigns.v1'
-const none: CampaignState = { user: null, campaigns: [], byChar: {} }
+const none: CampaignState = { user: null, campaigns: [], byChar: {}, ids: {} }
 const read = (): CampaignState => { try { return { ...none, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return none } }
 let state = typeof localStorage === 'undefined' ? none : read()
 const subs = new Set<() => void>()
@@ -70,11 +76,23 @@ export function campaignRegistry(c: Campaign): Registry {
   return reg
 }
 
+const loaded = new Map<string, { base: Registry; things: Stash; reg: Registry }>()
+/** The campaign's content, with what this character (by its online id) carries for the party. */
+export function sheetRegistry(c: Campaign, character: string | undefined): Registry {
+  const base = campaignRegistry(c)
+  if (!character || !c.things) return base
+  const had = loaded.get(character)
+  if (had && had.base === base && had.things === c.things) return had.reg
+  const reg: Registry = { ...base, party: { campaign: c.id, character, items: c.things.items.filter((i) => i.carrier === character).flatMap((i) => i.items), coins: coinsAt(c.things, { carrier: character }) } }
+  loaded.set(character, { base, things: c.things, reg })
+  return reg
+}
+
 let own: { files: LocalFile[]; reg: Registry } | undefined
 /** The content a character uses: its campaign's, or this browser's own homebrew. */
 export function registryFor(localId: string): Registry {
   const c = campaignOf(localId)
-  if (c?.full) return campaignRegistry(c)
+  if (c?.full) return sheetRegistry(c, state.ids[localId])
   const files = getStored<LocalFile[]>('homebrew', [])
   if (own?.files !== files) own = { files, reg: buildRegistry(files) }
   return own.reg

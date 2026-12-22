@@ -492,6 +492,8 @@ export interface Registry {
   glossary: Record<string, GlossaryEntry>
   /** The campaign the character is in: its required rules go over the character's own (engine/campaignRules.ts). */
   campaign?: import('./campaignRules').CampaignRules & { name: string }
+  /** What the character carries for its party. It isn't theirs, but it weighs on them. */
+  party?: { /** the campaign and the character's online id */ campaign: string; character: string; items: InventoryEntry[]; coins: Record<string, number> }
   /** Someone else's sheet: the standard settings and rules it falls back on, instead of this browser's. */
   standard?: Partial<CharacterSettings>
   errors: { file: string; message: string }[]

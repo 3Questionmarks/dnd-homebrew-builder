@@ -143,6 +143,20 @@ export const ARMOR_KINDS: [string, string][] = [['natural', 'Natural (no armour)
 export const SPEED_COLORS: Record<string, string> = { walk: '#d8dbe0', climb: '#e0a84a', swim: '#4a90e2', fly: '#9ad8f0', burrow: '#b0805a' }
 export const SPEED_NAMES: Record<string, string> = { walk: 'Walk', climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
 
+/** What entries weigh in lb. Anything inside a weightless container (at any depth) doesn't count. */
+export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
+  const byUid = new Map(entries.map((e) => [e.uid, e]))
+  const hidden = (e: InventoryEntry): boolean => {
+    const seen = new Set<string>()
+    for (let c = e.in ? byUid.get(e.in) : undefined; c && !seen.has(c.uid); c = c.in ? byUid.get(c.in) : undefined) {
+      seen.add(c.uid)
+      if (itemOf(reg, c)?.weightless) return true
+    }
+    return false
+  }
+  return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
+}
+
 export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef> }): ItemDef | undefined {
   const it = e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (!it || !e.edits) return it
@@ -602,22 +616,11 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     return v
   }
-  /** Weight carried in lb: every inventory item, plus coins when the coin-weight rule is on. */
+  /** Weight carried in lb: every inventory item and what's carried for the party, plus coins when the coin-weight rule is on. */
   const carriedWeight = () => {
-    let w = 0
-    const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
-    // anything inside a weightless container (at any depth) doesn't count
-    const hidden = (e: InventoryEntry): boolean => {
-      const seen = new Set<string>()
-      for (let c = e.in ? byUid.get(e.in) : undefined; c && !seen.has(c.uid); c = c.in ? byUid.get(c.in) : undefined) {
-        seen.add(c.uid)
-        if (itemOf(reg, c)?.weightless) return true
-      }
-      return false
-    }
-    for (const e of char.inventory) { if (hidden(e)) continue; const it = itemOf(reg, e); w += ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }
+    let w = weightOf(reg, char.inventory) + weightOf(reg, reg.party?.items ?? [])
     if (settings.options.coinWeight) {
-      const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+      const coins = [char.currency, reg.party?.coins ?? {}].flatMap((c) => Object.values(c)).reduce((a, b) => a + (b || 0), 0)
       w += coins * ev(reg.rules.formulas.coinWeight ?? 0.02, 'rule coinWeight')
     }
     return Math.round(w * 100) / 100

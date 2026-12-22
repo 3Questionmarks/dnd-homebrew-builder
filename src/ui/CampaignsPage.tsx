@@ -10,14 +10,17 @@ import type { Character, CharacterSettings, Registry } from '../engine/types'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
+import { stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { newCharacter } from '../state'
 import { PartyHistory, PopupChoice } from './PartyHistory'
+import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
+import { PartyInventory } from './PartyStash'
 import { SettingsTab } from './SettingsTab'
 import { useTask } from './useTask'
 
-type Part = 'party' | 'rules' | 'homebrew' | 'history' | 'manage'
+type Part = 'party' | 'inventory' | 'roles' | 'rules' | 'homebrew' | 'history' | 'manage'
 export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** open one of the player's own characters */ openOwn: (id: string) => void; openAccount: () => void; start?: { id: string; part?: Part; character?: string } }
 
 export function CampaignsPage(props: CampaignsProps) {
@@ -107,7 +110,7 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
   useEffect(() => { if (part === 'history') return () => markSeen(c.id) }, [part, c.id, last])
   if (open) return <PartySheet key={open} campaign={c} character={open} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>
@@ -116,13 +119,15 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
         <section className="card">
           <h2>{c.name} <small className="muted">run by {c.is_dm ? 'you' : c.dm}</small></h2>
           {c.is_dm && <InviteCode campaign={c} />}
-          {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} open={() => openMember(m)} />)}</div>}
+          {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} roles={stashOf(c).roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} open={() => openMember(m)} />)}</div>}
           {c.is_dm && <div className="row"><button className={`switch ${prefs.shareRolls.includes(c.id) ? 'on' : ''}`} aria-pressed={prefs.shareRolls.includes(c.id)} aria-label="Share my rolls"
             onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
             <span>Share my rolls <small className="muted">What you roll on this page goes in the party's history. Off, your rolls stay yours.</small></span></div>}
         </section>
         {c.members.filter((m) => m.mine).map((m) => <Privacy key={m.character} m={m} />)}
       </>}
+      {part === 'inventory' && <PartyInventory campaign={c} />}
+      {part === 'roles' && <PartyRoles campaign={c} />}
       {part === 'rules' && (c.is_dm ? <Rules campaign={c} /> : <RulesRead campaign={c} />)}
       {part === 'homebrew' && <Homebrew campaign={c} files={homebrew} />}
       {part === 'history' && <section className="card"><h2>History</h2><PartyHistory campaign={c} /><PopupChoice /></section>}
@@ -131,12 +136,13 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
   )
 }
 
-export function PartyCard({ m, open }: { m: Member; open?: () => void }) {
+export function PartyCard({ m, roles = [], open }: { m: Member; roles?: string[]; open?: () => void }) {
   const k = m.card, pct = k && k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) : 0
   const cls = !k ? '' : k.hp <= 0 ? 'pc-down' : pct <= 0.25 ? 'pc-low' : pct <= 0.5 ? 'pc-mid' : 'pc-ok'
   return (
     <button className={`party-card ${cls}`} onClick={open} title={m.mine ? 'Open your sheet' : `Open ${m.name}'s sheet`}>
       <span className="pc-name"><strong>{m.name}</strong><small className="muted">{m.mine ? 'you' : m.player}</small></span>
+      {roles.length > 0 && <span className="pc-roles">{roles.join(' · ')}</span>}
       {k ? <>
         <small className="muted">{k.what || 'No class yet'}, level {k.level}</small>
         <span className="pc-hp"><b>{k.dying ?? `${k.hp} / ${k.max}`}</b>{k.temp > 0 && <span className="pc-temp">+{k.temp} temp</span>}<span className="spacer" /><span>AC <b>{k.ac}</b></span></span>

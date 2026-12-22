@@ -20,7 +20,7 @@ import { RichCtx } from './ui/RichText'
 import { DEFAULT_RNG, setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
-import { campaignOf, campaignRegistry, useCampaigns } from './online/campaigns'
+import { campaignOf, sheetRegistry, useCampaigns } from './online/campaigns'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage, type CampaignsProps } from './ui/CampaignsPage'
 import { Mismatches, PartyBar } from './ui/PartyBar'
@@ -73,7 +73,7 @@ export default function App() {
   const char = chars.find((c) => c.id === activeId) ?? chars[0]
   // in a campaign, a character uses the campaign's homebrew and required rules instead of this browser's homebrew
   const party = useCampaigns(), campaign = campaignOf(char?.id, party)
-  const reg = campaign?.full ? campaignRegistry(campaign) : ownReg
+  const reg = campaign?.full ? sheetRegistry(campaign, party.ids[char!.id]) : ownReg
   const [campaignAt, setCampaignAt] = useState<CampaignsProps['start'] & { n: number }>()
   const openCampaign = (at?: CampaignsProps['start']) => { setCampaignAt(at && { ...at, n: Date.now() }); setTab('campaigns') }
   // standard settings: re-render when they change; created from the current character the first time

@@ -7,7 +7,7 @@ import { lendImage } from '../engine/images'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick } from '../engine/standard'
 import type { Character, Registry } from '../engine/types'
-import { campaignRegistry, cardOf, type Campaign } from '../online/campaigns'
+import { campaignRegistry, cardOf, sheetRegistry, type Campaign } from '../online/campaigns'
 import { FORMAT } from '../online/config'
 import { merge, same } from '../online/merge'
 import { editPartySheet, getPartyPicture, getPartySheet, publishDmCard, sayError, type PartySheet as Sheet } from '../online/party'
@@ -30,7 +30,7 @@ function useSheet(character: string, version: number, campaign: Campaign) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined), chain = useRef<Promise<void>>(Promise.resolve())
   const id = `party-${character}`
 
-  const regOf = useCallback((s: Sheet): Registry => ({ ...campaignRegistry(campaign), standard: { ...pick(getStandard(), 'display'), ...(s.rules ?? {}) } }), [campaign])
+  const regOf = useCallback((s: Sheet): Registry => ({ ...sheetRegistry(campaign, character), standard: { ...pick(getStandard(), 'display'), ...(s.rules ?? {}) } }), [campaign, character])
   const show = useCallback(() => { const a = at.current; if (a) { setChar({ ...a.mine, id }); setSheet(a.sheet) } }, [id])
 
   const load = useCallback(async () => {
