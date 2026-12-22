@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Quest } from '../engine/types'
-import { linksOf } from '../engine/questLinks'
+import { linksOf, loopLinks } from '../engine/questLinks'
 
 const W = 180, H = 70, GX = 70, GY = 22
 
@@ -50,18 +50,20 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
   const qs = lineOf(quests, edit ? undefined : focus)
   const ids = new Set(qs.map((q) => q.id))
   // edges in story order: earlier → later
-  const edges: { a: string; b: string; part: boolean; owner: string; to: string }[] = []
+  const loops = loopLinks(quests)
+  const edges: { a: string; b: string; part: boolean; owner: string; to: string; loop: boolean }[] = []
   for (const q of qs) {
-    for (const l of linksOf(q)) if (ids.has(l.id)) edges.push(l.required ? { a: q.id, b: l.id, part: true, owner: q.id, to: l.id } : { a: l.id, b: q.id, part: false, owner: q.id, to: l.id })
+    for (const l of linksOf(q)) if (ids.has(l.id)) { const loop = loops.has(`${q.id}>${l.id}`); edges.push(l.required ? { a: q.id, b: l.id, part: true, owner: q.id, to: l.id, loop } : { a: l.id, b: q.id, part: false, owner: q.id, to: l.id, loop }) }
   }
   // column = longest path from a start (capped, in case links ever loop)
   const col = new Map(qs.map((q) => [q.id, 0]))
-  for (let i = 0; i < qs.length; i++) for (const e of edges) col.set(e.b, Math.max(col.get(e.b)!, Math.min(qs.length, col.get(e.a)! + 1)))
+  // links that close a loop don't count for the layout (they're drawn in red, to be removed)
+  for (let i = 0; i < qs.length; i++) for (const e of edges) if (!e.loop) col.set(e.b, Math.max(col.get(e.b)!, Math.min(qs.length, col.get(e.a)! + 1)))
   const cols: Quest[][] = []
   for (const q of qs) (cols[col.get(q.id)!] ??= []).push(q)
   const pos = new Map<string, { x: number; y: number }>()
-  cols.forEach((c, i) => c?.forEach((q, j) => pos.set(q.id, { x: 20 + i * (W + GX), y: 20 + j * (H + GY) })))
-  const width = 40 + cols.length * (W + GX) - GX, height = 40 + Math.max(1, ...cols.map((c) => c?.length ?? 0)) * (H + GY)
+  cols.forEach((c, i) => c?.forEach((q, j) => pos.set(q.id, { x: 60 + i * (W + GX), y: 34 + j * (H + GY) })))
+  const width = 100 + cols.length * (W + GX) - GX, height = 54 + Math.max(1, ...cols.map((c) => c?.length ?? 0)) * (H + GY)
   return createPortal(
     <div className="sd-backdrop" onClick={onClose}>
       <div className="paint qline-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Questline">
@@ -76,6 +78,7 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
         </div>
         {edit && <p className="small muted">{from ? `Now click the quest that ${nm(from)} led on to (or ${nm(from)} again to cancel).` : 'Click ⊕ on a quest, then the quest it led on to, to link them. Click a line to change or remove it. Click a box to open it.'}</p>}
         {msg && <p className="small">{msg}</p>}
+        {edges.some((e) => e.loop) && <p className="small bad-text">⚠ Red links make a loop (following them comes back round). {setLinks ? 'Press ✎ Edit links, click one and remove it.' : ''}</p>}
         {qs.length === 0 ? <p className="muted">No quests yet.</p> : (
           <div className="qline-scroll">
             <div className="qline" style={{ width: width * zoom, height: height * zoom }}>
@@ -84,7 +87,12 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
                   <defs><marker id="qarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" /></marker></defs>
                   {edges.map((e, i) => {
                     const a = pos.get(e.a)!, b = pos.get(e.b)!
-                    const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2
+                    const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2
+                    // a loop link can point backwards: loop round above the boxes
+                    if (x2 <= x1) { const yt = Math.min(a.y, b.y) - GY / 2 + 6; const dd = `M${x1},${y1} C${x1 + 40},${y1} ${x1 + 40},${yt} ${x1},${yt} L${x2},${yt} C${x2 - 40},${yt} ${x2 - 40},${y2} ${x2 - 2},${y2}`
+                      return <g key={i}><path d={dd} fill="none" stroke="#e0524c" strokeWidth={2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
+                        {edit && <path d={dd} fill="none" stroke="transparent" strokeWidth={14} className="qline-hit" onClick={(ev) => { ev.stopPropagation(); const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setPicked({ owner: e.owner, to: e.to, x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }) }} />}</g> }
+                    const mx = (x1 + x2) / 2
                     // a link that skips columns runs along the gap under the boxes, so it never passes behind one
                     const yg = Math.max(a.y, b.y) + H + GY / 2, k = GX / 2
                     const d = x2 - x1 > GX + 1
@@ -92,7 +100,7 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
                       : `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 2},${y2}`
                     const sel = picked?.owner === e.owner && picked.to === e.to
                     return <g key={i}>
-                      <path d={d} fill="none" stroke={sel ? 'var(--accent2)' : 'var(--muted)'} strokeWidth={sel ? 3 : 2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
+                      <path d={d} fill="none" stroke={sel ? 'var(--accent2)' : e.loop ? '#e0524c' : 'var(--muted)'} strokeWidth={sel ? 3 : 2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
                       {edit && <path d={d} fill="none" stroke="transparent" strokeWidth={14} className="qline-hit" onClick={(ev) => { ev.stopPropagation(); const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setPicked({ owner: e.owner, to: e.to, x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }) }} />}
                     </g>
                   })}

@@ -7,7 +7,7 @@ import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
 import { RichEditor } from './RichEditor'
 import { QuestLine } from './QuestLine'
-import { ledOf, linksOf, reqOf } from '../engine/questLinks'
+import { ledOf, linksOf, loopLinks, reqOf } from '../engine/questLinks'
 
 type Up = (f: (c: Character) => Character) => void
 const qid = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
@@ -100,7 +100,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
   const list = quests.filter((x) => x.status === show && (!tagFilter.length || (x.tags ?? []).some((t) => tagFilter.includes(t))))
   const inList = new Set(list.map((x) => x.id))
   const progress = (x: Quest) => { const ch = childrenOf(quests, x.id); return ch.length ? `${ch.filter((y) => y.status === 'done').length} of ${ch.length} done` : '' }
-  const tree = (x: Quest, depth: number): React.ReactNode[] => [
+  const tree = (x: Quest, depth: number): React.ReactNode[] => shown.has(x.id) ? [] : (shown.add(x.id), [
     <button key={x.id} className={`q-item ${x.id === openId ? 'on' : ''}`} style={{ marginLeft: `${depth * 1.1}rem` }} onClick={() => { setOpenId(x.id); setSure(false); setForceDone(false) }}>
       <b>{depth ? '↳ ' : ''}{x.pinned ? '📌 ' : ''}{x.name || 'Untitled quest'}</b>
       <span className="q-item-meta"><TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
@@ -109,9 +109,12 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
       {x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
     </button>,
     // a quest that's part of several shows under the first of them in the list
-    ...childrenOf(quests, x.id).filter((y) => inList.has(y.id) && reqOf(y).find((p) => inList.has(p)) === x.id).flatMap((y) => tree(y, depth + 1)),
-  ]
-  const roots = list.filter((x) => !reqOf(x).some((p) => inList.has(p)))
+    ...childrenOf(quests, x.id).filter((y) => inList.has(y.id) && !loops.has(`${y.id}>${x.id}`) && reqOf(y).find((p) => inList.has(p) && !loops.has(`${y.id}>${p}`)) === x.id).flatMap((y) => tree(y, depth + 1)),
+  ])
+  const loops = loopLinks(quests)
+  // the nesting ignores links that close a loop, and each quest shows once
+  const shown = new Set<string>()
+  const roots = list.filter((x) => !reqOf(x).some((p) => inList.has(p) && !loops.has(`${x.id}>${p}`)))
   const count = (s: Quest['status']) => quests.filter((x) => x.status === s).length
   return (
     <div className="quests">
@@ -126,6 +129,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
           onClick={() => setTagFilter(tagFilter.includes(t.name) ? tagFilter.filter((x) => x !== t.name) : [...tagFilter, t.name])}>{t.name}</button>)}
           {tagFilter.length > 0 && <button className="linkish small" onClick={() => setTagFilter([])}>All tags</button>}</div>
         {roots.flatMap((x) => tree(x, 0))}
+        {list.filter((x) => !shown.has(x.id)).flatMap((x) => tree(x, 0))}
       </div>
       {q ? (
         <div className="q-edit">
@@ -159,6 +163,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
                 <button className="linkish" onClick={() => setOpenId(l.id)}>{nameOf(l.id)}</button>
                 <label className="q-req" title="Ticked: this quest must be completed before that one can be (it's part of it). Unticked: this quest led on from that one.">
                   <input type="checkbox" checked={!!l.required} onChange={(e) => setLinks(q.id, linksOf(q).map((x) => (x.id === l.id ? { id: x.id, required: e.target.checked || undefined } : x)))} />needed to complete it</label>
+                {familyOf(quests, q.id).has(l.id) && <span className="bad-text small" title="Following the links from here comes back round to this quest. Remove one of the links in the loop.">⚠ makes a loop</span>}
                 <button className="linkish" aria-label="Remove link" onClick={() => setLinks(q.id, linksOf(q).filter((x) => x.id !== l.id))}>✕</button></span>)}
               <select value="" onChange={(e) => { if (e.target.value) setLinks(q.id, [...linksOf(q), { id: e.target.value }]) }}>
                 <option value="">+ Link to a quest…</option>
