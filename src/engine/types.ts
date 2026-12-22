@@ -611,6 +611,8 @@ export interface Character {
   /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */
   shortRestsTaken?: number
   longRestsTaken?: number
+  /** the adventuring-day clock: days since the start date, seconds into the day */
+  clock?: { day: number; sec: number }
   /** a Long or Full Rest under way, hour by hour (Rules option) */
   restProgress?: import('./restProgress').RestProgress
   /** the order an hour-by-hour rest hands out its recovery: item keys (hp, hd, res:<name>) */
@@ -679,6 +681,10 @@ export interface CharacterSettings {
   xp: number
   /** Level a new character starts at. */
   startingLevel: number
+  /** the calendar (a rule: it's the setting's) */
+  calendar: import('./calendar').Calendar
+  /** the date the character's adventure starts (the character's own) */
+  startDate: { year: number; month: number; day: number }
   /** fixed: same amount every level · manual: type values · rolled: roll the hit die */
   hpMode: HpMode
   hpFixed: { type: 'average' | 'max' | 'number'; value: number }

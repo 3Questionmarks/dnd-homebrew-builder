@@ -7,7 +7,7 @@ import type { CharacterSettings } from './types'
 /** Display-only settings (the Settings tab). */
 export const DISPLAY_KEYS = ['units', 'abilityColors', 'speedColors', 'historyColors', 'damageColors', 'rollClick', 'autoCrit', 'quickDice', 'splitSkills', 'liveValues', 'featurePrompts', 'durationUnits', 'actionBar', 'armorColors'] as const
 /** Always the character's own: its numbers and rolls, not rules. */
-export const CHARACTER_KEYS = ['xp', 'startingLevel', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign'] as const
+export const CHARACTER_KEYS = ['xp', 'startingLevel', 'startDate', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign'] as const
 
 export type SettingsKind = 'display' | 'rules'
 const display = new Set<string>(DISPLAY_KEYS)

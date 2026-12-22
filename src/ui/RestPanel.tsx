@@ -1,3 +1,4 @@
+import { advanceClock } from '../engine/clock'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
@@ -398,7 +399,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
       // the rest's time passes for hand-set modifiers with a duration (1 hour, 8 hours / 1 day, 2 days)
-      next = tickTimed(next, REST_TICK[kind]).char
+      next = advanceClock(tickTimed(next, REST_TICK[kind]).char, { short: 1, long: 8, full: 48 }[kind] * 3600)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
       if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (c.exhaustion ?? 0) - pick('exh')) }

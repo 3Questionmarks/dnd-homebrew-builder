@@ -1,0 +1,35 @@
+import type { Character, Registry } from './types'
+import { noteEnded, tickTimed } from './timed'
+import { SECONDS_PER_DAY } from './calendar'
+
+// The adventuring-day clock: days since the character's start date, and seconds into the day.
+
+export const clockOf = (c: Character) => c.clock ?? { day: 0, sec: 8 * 3600 }
+
+/** Move the clock on (rests and New turn use this; they count their own durations). */
+export function advanceClock(c: Character, seconds: number): Character {
+  const k = clockOf(c)
+  const total = k.sec + Math.max(0, Math.round(seconds))
+  return { ...c, clock: { day: k.day + Math.floor(total / SECONDS_PER_DAY), sec: total % SECONDS_PER_DAY } }
+}
+
+/** Let time pass by hand: the clock moves, and effects and modifiers with a duration in rounds, minutes or hours count down. */
+export function passTime(c: Character, seconds: number, reg: Registry): Character {
+  const rounds = Math.floor(seconds / 6)
+  let next = advanceClock(c, seconds)
+  if (rounds > 0) {
+    next = tickTimed(next, { rounds }).char
+    const er = { ...(next.effectRounds ?? {}) }, ended: string[] = []
+    for (const [id, n] of Object.entries(er)) {
+      if (n < 0 || !(next.activeEffects ?? []).includes(id)) continue
+      if (n - rounds <= 0) { ended.push(id); delete er[id] } else er[id] = n - rounds
+    }
+    // effects that last until your next turn end once a round has gone by
+    const turnly = new Set((reg.rules.effects ?? []).filter((d) => d.untilTurn).map((d) => d.id))
+    const tEnd = (next.activeEffects ?? []).filter((e) => turnly.has(e))
+    noteEnded(ended, 'ended: its duration ran out')
+    noteEnded(tEnd, 'ended: a round went by')
+    next = { ...next, effectRounds: er, activeEffects: (next.activeEffects ?? []).filter((e) => !ended.includes(e) && !turnly.has(e)) }
+  }
+  return next
+}

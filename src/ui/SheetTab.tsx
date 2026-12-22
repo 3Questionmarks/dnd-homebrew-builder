@@ -1,3 +1,4 @@
+import { Timeline } from './Timeline'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
@@ -129,6 +130,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       <Reminders comp={comp} />
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} />
+      <Timeline char={char} update={update} reg={reg} />
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}

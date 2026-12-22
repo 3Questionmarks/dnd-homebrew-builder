@@ -1,3 +1,4 @@
+import { DEFAULT_CALENDAR } from './calendar'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
@@ -40,6 +41,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     actionBar: s.actionBar ?? 'pinned',
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
+    calendar: s.calendar ?? DEFAULT_CALENDAR,
+    startDate: s.startDate ?? { year: 1, month: 0, day: 1 },
     ...migrateHp(s),
     hpRolls: s.hpRolls ?? [],
     hpRollLog: s.hpRollLog ?? [],

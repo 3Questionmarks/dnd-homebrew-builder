@@ -1,3 +1,4 @@
+import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
 import { DAMAGE_COLORS } from './DmgText'
@@ -226,6 +227,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
       </section>}
+      {!standalone && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
       {scope}
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
 
@@ -525,6 +527,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </span>
       </section>
 
+      <CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} />
+
       <section className="card">
         <h2>Source books</h2>
         <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character.</p>
@@ -604,5 +608,78 @@ function QuickDiceOrder({ value, onChange }: { value: string[]; onChange: (v: st
         {!isDefault && <button className="mt" onClick={() => onChange([...DEFAULT_QUICK_DICE])}>Reset to default order</button>}
       </div>
     </div>
+  )
+}
+
+const PRESET_NAMES: [Calendar['preset'], string][] = [['gregorian', 'Gregorian'], ['tamriel', 'Tamriel'], ['tamriel13', 'Tamriel, 13 months'], ['custom', 'Custom']]
+
+/** Rules → Calendar: months, weekdays, leap years, eras. */
+function CalendarCard({ cal, set }: { cal: Calendar; set: (c: Calendar) => void }) {
+  const ch = (patch: Partial<Calendar>) => set({ ...cal, ...patch })
+  const total = cal.months.reduce((n, m) => n + m.days, 0)
+  return (
+    <section className="card cal-card">
+      <h2>Calendar</h2>
+      <p className="muted small">The calendar of your world, used by the timeline. Pick one to start from, then change anything.</p>
+      <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : CALENDARS[id])}>{name}</button>)}</div>
+      <h4>Months <small className="muted">{cal.months.length} months, {total} days{cal.leap !== 'none' ? ` (${total + 1} in a leap year)` : ''}</small></h4>
+      <table className="cal-months"><tbody>
+        {cal.months.map((m, i) => (
+          <tr key={i}>
+            <td className="muted small">{i + 1}</td>
+            <td><input value={m.name} onChange={(e) => ch({ months: cal.months.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} /></td>
+            <td><input type="number" min={1} value={m.days} onChange={(e) => ch({ months: cal.months.map((x, j) => (j === i ? { ...x, days: Math.max(1, Math.round(+e.target.value || 1)) } : x)) })} /> <span className="muted small">days</span></td>
+            <td>{cal.months.length > 1 && <button className="link danger" onClick={() => ch({ months: cal.months.filter((_, j) => j !== i), leapMonth: cal.leapMonth === i ? -1 : cal.leapMonth > i ? cal.leapMonth - 1 : cal.leapMonth })}>✕</button>}</td>
+          </tr>
+        ))}
+      </tbody></table>
+      <button className="link" onClick={() => ch({ months: [...cal.months, { name: `Month ${cal.months.length + 1}`, days: 30 }] })}>+ Add a month</button>
+      <h4>Weekdays</h4>
+      <input className="cal-wide" value={cal.weekdays.join(', ')} onChange={(e) => ch({ weekdays: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="Comma-separated, first day of the week first" />
+      <h4>Leap years</h4>
+      <div className="cal-row">
+        <select value={cal.leap} onChange={(e) => ch({ leap: e.target.value as Calendar['leap'] })}>
+          <option value="every">Every few years</option><option value="gregorian">Gregorian (every 4, not centuries unless ÷400)</option><option value="none">None</option>
+        </select>
+        {cal.leap === 'every' && <>every <input type="number" min={1} value={cal.leapEvery} onChange={(e) => ch({ leapEvery: Math.max(1, Math.round(+e.target.value || 1)) })} /> years, counting from year <input type="number" value={cal.leapOffset} onChange={(e) => ch({ leapOffset: Math.round(+e.target.value || 0) })} /> <span className="muted small">(both ways, so before year 0 too)</span></>}
+      </div>
+      {cal.leap !== 'none' && <div className="cal-row">
+        The extra day
+        <select value={cal.leapMonth} onChange={(e) => ch({ leapMonth: +e.target.value })}>
+          {cal.months.map((m, i) => <option key={i} value={i}>goes on the end of {m.name}</option>)}
+          <option value={-1}>is a day of its own, after the last month (no weekday)</option>
+        </select>
+        {cal.leapMonth < 0 && <input value={cal.leapDayName} placeholder="Its name" onChange={(e) => ch({ leapDayName: e.target.value })} />}
+      </div>}
+      <h4>Eras</h4>
+      <div className="cal-row">
+        Years after 0 <input className="cur-short" value={cal.eraAfter} placeholder="CE" onChange={(e) => ch({ eraAfter: e.target.value })} />
+        year 0 and before <input className="cur-short" value={cal.eraBefore} placeholder="BCE" onChange={(e) => ch({ eraBefore: e.target.value })} />
+        <span className="muted small">Leave both empty to count years plainly, with negative years before 0. With eras, year 0 is 1 {cal.eraBefore || 'BCE'}.</span>
+      </div>
+    </section>
+  )
+}
+
+/** The date the character's adventure starts: the timeline counts days from it. */
+function StartDateCard({ cal, date, set }: { cal: Calendar; date: { year: number; month: number; day: number }; set: (d: { year: number; month: number; day: number }) => void }) {
+  const eras = !!(cal.eraAfter || cal.eraBefore)
+  const before = eras && date.year <= 0
+  const shown = eras ? (before ? 1 - date.year : date.year) : date.year
+  const len = date.month < 0 ? 1 : monthLength(cal, date.year, date.month)
+  const setYear = (n: number, b: boolean) => set({ ...date, year: eras ? (b ? 1 - Math.max(1, n) : Math.max(1, n)) : n })
+  return (
+    <section className="card">
+      <h2>Start date</h2>
+      <p className="muted small">The day this character's adventure begins: day 1 on the timeline. Now: {yearText(cal, date.year)}.</p>
+      <div className="cal-row">
+        <input type="number" min={1} max={len} value={date.day} onChange={(e) => set({ ...date, day: Math.max(1, Math.min(len, Math.round(+e.target.value || 1))) })} />
+        <select value={date.month} onChange={(e) => set({ ...date, month: +e.target.value, day: Math.min(date.day, monthLength(cal, date.year, +e.target.value)) })}>
+          {cal.months.map((m, i) => <option key={i} value={i}>{m.name}</option>)}
+        </select>
+        <input type="number" value={shown} onChange={(e) => setYear(Math.round(+e.target.value || 0), before)} />
+        {eras && <select value={before ? 'b' : 'a'} onChange={(e) => setYear(shown, e.target.value === 'b')}><option value="a">{cal.eraAfter || 'after 0'}</option><option value="b">{cal.eraBefore || 'before'}</option></select>}
+      </div>
+    </section>
   )
 }

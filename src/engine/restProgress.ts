@@ -1,3 +1,4 @@
+import { advanceClock } from './clock'
 import type { Character } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { setSources } from './temphp'
@@ -94,7 +95,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
     // an hour passes for timed modifiers; a day every 24 hours
-    next = tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char
+    next = advanceClock(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 3600)
     if (rp.kind === 'full' && hr === 24 && rp.foodLater) {
       const eat = rp.foodLater
       next = { ...next, inventory: next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0) }
