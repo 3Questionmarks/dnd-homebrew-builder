@@ -602,9 +602,15 @@ function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
     <section className="act-group">
       <h3 className="s2-sec">{title}</h3>
       {known.length > 0 && (
-        <p className="act-std"><span className="muted">{title === 'Reactions' ? 'Everyone' : 'Actions in combat'}:</span>{' '}
-          {known.map((n, i) => <span key={n}>{i > 0 && ', '}<button className="linkish" onClick={() => open({ kind: 'feature', name: n })}>{n}</button></span>)}
-        </p>
+        <div className="act-std">
+          <strong>{title === 'Reactions' ? 'Reactions everyone has' : 'Actions in combat'}</strong>
+          <div className="act-chips">
+            {known.map((n) => {
+              const g = Object.values(reg.glossary).find((x) => x.name === n)
+              return <button key={n} className="act-chip" title={g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
+            })}
+          </div>
+        </div>
       )}
       {list.map(({ feature: f, resource: r }) => (
         <article key={f.key} className="act-entry">

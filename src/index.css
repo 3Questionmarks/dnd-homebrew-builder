@@ -1289,8 +1289,11 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .rich-text-block.rich-bullet + .rich-text-block.rich-bullet { margin-top: .2rem; }
 /* Actions tab groups */
 .act-group { margin-top: 1rem; }
-.act-std { margin: .2rem 0 .7rem; line-height: 1.6; }
-.act-std .linkish { font-weight: 600; }
+.act-std { margin: .3rem 0 .8rem; padding: .45rem 0 .5rem .75rem; border-left: 3px solid var(--accent); }
+.act-std > strong { display: block; font-size: .85rem; margin-bottom: .4rem; }
+.act-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.act-chip { font-size: .8rem; padding: .22rem .65rem; border-radius: 999px; border: 1px solid var(--line); background: #ffffff08; color: var(--text); font-weight: 600; }
+.act-chip:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .act-entry { padding: .55rem 0 .65rem; border-top: 1px solid var(--line); }
 .act-entry header { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .25rem; }
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
