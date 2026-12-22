@@ -3,8 +3,9 @@ import { compute } from '../engine/compute'
 import type { CampaignRules } from '../engine/campaignRules'
 import { buildRegistry } from '../engine/loader'
 import type { CastWhat } from '../engine/casts'
+import type { PartyClock } from '../engine/partyTime'
 import { settingsOf, viewFor } from '../engine/settings'
-import type { Character, Registry } from '../engine/types'
+import type { Character, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
@@ -13,7 +14,9 @@ import { coinsAt, type Stash } from './stash'
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
 
 export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string }
-export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null }
+export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
+  /** party time: what the player's own characters keep to say they follow it, and the step a saved sheet has been through */
+  time?: string | null; step?: number | null }
 export interface PartyEvent {
   id: number; character: string | null; who: string; mine: boolean; about_me: boolean; name: string | null; kind: string; text: string
   data: { result?: number; detail?: string } | null; private: boolean; at: string
@@ -30,7 +33,10 @@ export interface PartyCast {
   id: string; /** shared by everyone it was cast on at once */ group: string
   to: string; /** null = the DM */ from: string | null; by: string; what: CastWhat
   concentration: boolean; status: 'waiting' | 'applied'; /** cast by this player */ mine: boolean
+  /** party time's step when it was cast */ step?: number
 }
+/** A party quest as it's saved. Its own tags' colours come with it. */
+export interface SharedQuest { version: number; data: Quest & { tagColors?: Record<string, string> } }
 export interface Campaign {
   id: string; name: string; dm: string; is_dm: boolean; version: number; invite: string | null; waiting: number | null
   members: Member[]; events: PartyEvent[]
@@ -42,6 +48,11 @@ export interface Campaign {
   casts?: PartyCast[]
   /** for each of the player's characters, casts still on it that are over */
   over?: Record<string, string[]>
+  /** the party's clock, when it's on */
+  time?: PartyClock | null
+  /** goes up when a party quest changes, and what they are */
+  quests?: number
+  board?: { version: number; quests: SharedQuest[] }
   /** the last history entry the player has looked at */
   seen: number
 }
@@ -73,16 +84,17 @@ export const campaignOf = (localId: string | undefined, s = state) => (localId ?
 
 // ---------- the content and rules a campaign plays with ----------
 
-const built = new Map<string, { full: Campaign['full']; name: string; reg: Registry }>()
+const built = new Map<string, { full: Campaign['full']; name: string; time: string; reg: Registry }>()
 /** The app's own content with the campaign's approved homebrew and its rules. */
 export function campaignRegistry(c: Campaign): Registry {
-  const had = built.get(c.id)
-  if (had && had.full === c.full && had.name === c.name) return had.reg
+  const had = built.get(c.id), time = c.time ? JSON.stringify([c.time.id, c.time.start]) : ''
+  if (had && had.full === c.full && had.name === c.name && had.time === time) return had.reg
   const files = (c.full?.homebrew ?? []).filter((h) => h.approved).map((h) => ({ name: `${h.name}.yaml`, text: h.approved! }))
   let content: Registry
   try { content = buildRegistry(files) } catch { content = buildRegistry() } // one broken entry mustn't stop the app opening
-  const reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required: c.full?.rules.required ?? [] } }
-  built.set(c.id, { full: c.full, name: c.name, reg })
+  const reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required: c.full?.rules.required ?? [],
+    ...(c.time ? { required: [...new Set([...(c.full?.rules.required ?? []), 'calendar'])], time: { id: c.time.id, start: c.time.start } } : {}) } }
+  built.set(c.id, { full: c.full, name: c.name, time, reg })
   return reg
 }
 

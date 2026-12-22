@@ -1987,3 +1987,16 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .cast-line > span:first-child { flex: 0 0 7.5rem; }
 .cast-line > input:not([type=checkbox]):not([type=number]), .cast-line > select { flex: 1; min-width: 0; }
 .cast-line > input[type=number] { width: 6rem; }
+
+/* party time and quests */
+.pt-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; }
+.pt-now b { font-size: 1.6rem; }
+.party-time .tl-steps { max-width: 24rem; }
+.party-time .tl-custom { max-width: 24rem; margin-top: .4rem; }
+.party-time details { margin-top: .6rem; }
+.tl-rest { width: 100%; margin-top: .4rem; }
+.party-time .tl-rest { max-width: 24rem; }
+.set-clock { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; }
+.q-looking input, .q-looking .q-edit .q-filter .q-tag-btn, .q-looking .q-obj button, .q-looking .q-led select { pointer-events: none; }
+.q-looking .q-newtag, .q-looking .q-obj .linkish, .q-looking .q-objs > button, .q-looking .q-led select, .q-looking .q-req, .q-looking .q-link [aria-label="Remove link"] { display: none; }
+.q-looking .q-edit .q-tag-btn:not(.on) { display: none; }

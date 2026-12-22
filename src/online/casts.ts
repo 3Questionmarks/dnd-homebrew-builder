@@ -24,18 +24,21 @@ export const useReceived = () => useSyncExternalStore((f) => { subs.add(f); retu
 export const dismissCast = (id: string) => save({ got: read().got.map((g) => (g.cast.id === id ? { ...g, seen: true } : g)) })
 
 const device = () => { let d = localStorage.getItem(DEVICE); if (!d) localStorage.setItem(DEVICE, d = crypto.randomUUID()); return d }
-const charsHere = () => getStored<Character[]>('chars', [])
+export const charsHere = () => getStored<Character[]>('chars', [])
 /** Change a character here. Throws if the browser couldn't save it. */
-function change(id: string, fn: (c: Character) => Character) {
+export function change(id: string, fn: (c: Character) => Character) {
   if (!setStored<Character[]>('chars', (cs) => { const n = cs.map((c) => (c.id === id ? fn(c) : c)); return n.some((c, i) => c !== cs[i]) ? n : cs }, [])) throw new Error("This browser's storage is full.")
 }
 const rulesFor = (c: Character) => { const reg = registryFor(c.id); return { reg, max: maxHpOf(c, reg), mode: tempModeOf(settingsOf(c, reg).options) } }
-const localOf = (online: string) => Object.entries(campaigns().ids).find(([, id]) => id === online)?.[0]
+export const localOf = (online: string) => Object.entries(campaigns().ids).find(([, id]) => id === online)?.[0]
+
+/** With party time, a cast waits until the sheet has caught up to when it was made. */
+export const reached = (c: Character, x: PartyCast) => { const t = campaigns().campaigns.find((k) => k.id === campaigns().byChar[c.id])?.time; return !t || (!!c.partyTime?.in.startsWith(`${t.id}:`) && (x.step ?? 0) <= c.partyTime.step) }
 
 /** Casts the player has to say yes to first. */
 export const toAnswer = (casts: PartyCast[] | undefined) => (casts ?? []).flatMap((x) => {
   const char = x.status === 'waiting' ? charsHere().find((c) => c.id === localOf(x.to)) : undefined
-  return char && asksFirst(x.what, char, registryFor(char.id)) ? [{ ...x, char }] : []
+  return char && reached(char, x) && asksFirst(x.what, char, registryFor(char.id)) ? [{ ...x, char }] : []
 })
 
 /** Apply what's waiting and take off what's over. `yes`: a cast the player has just accepted. */
@@ -43,8 +46,8 @@ export const takeCasts = (call: Call, yes?: string) => withLock(async () => {
   const { campaigns: cs, byChar } = campaigns(), all = cs.flatMap((c) => c.casts ?? [])
   const ask = new Set(toAnswer(all).map((x) => x.id))
   const fresh = all.flatMap((x) => {
-    const char = x.status === 'waiting' && (!ask.has(x.id) || x.id === yes) ? localOf(x.to) : undefined
-    return char && charsHere().some((c) => c.id === char) ? [{ cast: { id: x.id, by: x.by, what: x.what }, char }] : []
+    const char = x.status === 'waiting' && (!ask.has(x.id) || x.id === yes) && !read().got.some((g) => g.cast.id === x.id) ? localOf(x.to) : undefined
+    return char && charsHere().some((c) => c.id === char && reached(c, x)) ? [{ cast: { id: x.id, by: x.by, what: x.what }, char }] : []
   })
   const before = read().asking
   for (const t of [...before, ...fresh.filter((f) => !before.some((b) => b.cast.id === f.cast.id))]) {

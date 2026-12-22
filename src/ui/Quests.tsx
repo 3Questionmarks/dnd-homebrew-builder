@@ -76,7 +76,14 @@ function DeadlinePicker({ char, reg, value, onChange }: { char: Character; reg: 
 }
 
 /** Notes → Quests: the list and the quest you're editing. */
-export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void }) {
+export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra }: {
+  char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void
+  /** the party's quests, on a stand-in character: `edit` = may change them, `time` = party time is on, so they can have deadlines */
+  shared?: { edit: boolean; time: boolean }
+  /** more to offer for the open quest */
+  extra?: (q: Quest) => React.ReactNode
+}) {
+  const edit = shared?.edit ?? true, timed = shared?.time ?? true
   const quests = char.quests ?? []
   const [show, setShow] = useState<Quest['status']>('active')
   const [sure, setSure] = useState(false)
@@ -87,8 +94,8 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
   const end = (x: Quest, status: Quest['status']) => {
     if (status === 'done' && !forceDone && childrenOf(quests, x.id).some((y) => y.status !== 'done')) { setForceDone(true); return }
     setForceDone(false)
-    setQ(x.id, { status, pinned: false, endedAt: nowOf(char) })
-    endNotices.say.add(`Quest ${STATUS[status].toLowerCase()}: ${x.name || 'Untitled quest'}`)
+    setQ(x.id, { status, pinned: false, endedAt: timed ? nowOf(char) : undefined })
+    if (!shared) endNotices.say.add(`Quest ${STATUS[status].toLowerCase()}: ${x.name || 'Untitled quest'}`)
   }
   const [tagFilter, setTagFilter] = useState<string[]>([])
   const [newTag, setNewTag] = useState({ name: '', color: '#3f9d63' })
@@ -106,7 +113,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
       <span className="q-item-meta"><TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
       {x.status === 'active' && nextObjective(x) && <small className="q-next">▸ {nextObjective(x)!.text}</small>}
       {x.destination && <small className="muted">→ {x.destination}</small>}
-      {x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
+      {timed && x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
     </button>,
     // a quest that's part of several shows under the first of them in the list
     ...childrenOf(quests, x.id).filter((y) => inList.has(y.id) && !loops.has(`${y.id}>${x.id}`) && reqOf(y).find((p) => inList.has(p) && !loops.has(`${y.id}>${p}`)) === x.id).flatMap((y) => tree(y, depth + 1)),
@@ -122,7 +129,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
           <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
-          <button className="primary" onClick={add}>+ Quest</button>
+          {edit && <button className="primary" onClick={add}>+ Quest</button>}
         </div>
         {list.length === 0 && <p className="muted small">No {STATUS[show].toLowerCase()} quests.</p>}
         <div className="q-filter">{tagsOf(char).map((t) => <button key={t.name} className={`q-tag-btn ${tagFilter.includes(t.name) ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
@@ -177,7 +184,9 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
           {childrenOf(quests, q.id).length > 0 && <div className="q-children"><span className="field-label">Part quests · {progress(q)}</span>
             {childrenOf(quests, q.id).map((y) => <button key={y.id} className="linkish" onClick={() => setOpenId(y.id)}>{y.status === 'done' ? '✓' : y.status === 'active' ? '○' : '✕'} {y.name || 'Untitled quest'}</button>)}</div>}
           <span className="field-label">Deadline</span>
-          <DeadlinePicker char={char} reg={reg} value={q.deadline} onChange={(deadline) => setQ(q.id, { deadline, overdueNoted: false })} />
+          {!timed ? <p className="muted small">Party quests can have deadlines while party time is on.</p>
+            : edit ? <DeadlinePicker char={char} reg={reg} value={q.deadline} onChange={(deadline) => setQ(q.id, { deadline, overdueNoted: false })} />
+            : <p>{q.deadline != null ? `${deadlineText(char, reg, q.deadline)} (${untilText(q.deadline - now)})` : 'None'}</p>}
           <span className="field-label mt">Objectives</span>
           <div className="q-objs">
             {q.objectives.map((o, i) => (
@@ -192,7 +201,8 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
           <span className="field-label mt">Details</span>
           <div className="rich-field"><RichEditor id={q.id} value={q.description ?? ''} minRows={5} placeholder="What you know about it" onChange={(v) => setQ(q.id, { description: v })} /></div>
           {forceDone && <p className="warn small">Its part quests aren't all completed yet: {childrenOf(quests, q.id).filter((y) => y.status !== 'done').map((y) => y.name || 'Untitled quest').join(', ')}.</p>}
-          <div className="row mt">
+          {extra?.(q)}
+          {edit && <div className="row mt">
             {q.status === 'active' ? <>
               <button className="primary" onClick={() => end(q, 'done')}>{forceDone ? 'Complete anyway' : '✓ Completed'}</button>
               <button onClick={() => end(q, 'failed')}>✕ Failed</button>
@@ -200,19 +210,24 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
             </> : <button onClick={() => setQ(q.id, { status: 'active', endedAt: undefined })}>Make it active again</button>}
             <span style={{ flex: 1 }} />
             <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => (linksOf(x).some((l) => l.id === q.id) ? { ...x, parent: undefined, ledFrom: undefined, links: linksOf(x).filter((l) => l.id !== q.id) } : x)) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
-          </div>
+          </div>}
         </div>
-      ) : <div className="q-edit muted small">Pick a quest, or add one.</div>}
+      ) : <div className="q-edit muted small">{edit ? 'Pick a quest, or add one.' : 'Pick a quest.'}</div>}
       {line && <QuestLine quests={quests} focus={line.focus} tagColor={(t) => tagsOf(char).find((x) => x.name === t)?.color ?? '#9aa0ab'} onOpen={(id) => { setOpenId(id); setShow(quests.find((x) => x.id === id)?.status ?? 'active') }} onClose={() => setLine(null)} setLinks={setLinks} canLink={(id, to) => !familyOf(quests, id).has(to)} />}
     </div>
   )
 }
 
 /** Top left: how many quests, the full list when open, and pinned quests underneath. */
-export function QuestOverlay({ char, update, onOpen }: { char: Character; update: Up; reg: Registry; onOpen: (id?: string) => void }) {
+export function QuestOverlay({ char, update, onOpen, party }: {
+  char: Character; update: Up; reg: Registry; onOpen: (id?: string, party?: boolean) => void
+  /** the party's quests, on a stand-in character */
+  party?: { char: Character; update: Up; time: boolean }
+}) {
   const now = nowOf(char)
   const active = (char.quests ?? []).filter((q) => q.status === 'active')
-  const pinned = active.filter((q) => q.pinned)
+  const partyActive = (party?.char.quests ?? []).filter((q) => q.status === 'active')
+  const pinned = [...partyActive.filter((q) => q.pinned).map((q) => ({ q, of: party!, shared: true })), ...active.filter((q) => q.pinned).map((q) => ({ q, of: { char, update, time: true }, shared: false }))]
   // a deadline passing: say so once (the quest isn't failed for you)
   const due = active.filter((q) => q.deadline != null && q.deadline <= now && !q.overdueNoted).map((q) => q.id).join(',')
   useEffect(() => {
@@ -224,22 +239,22 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
     }) }))
   }, [due]) // eslint-disable-line react-hooks/exhaustive-deps
   const [hidePins, setHidePins] = useState(false)
-  const unpin = (id: string) => update((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
+  const unpin = (id: string, up: Up) => up((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
   return (
     <div className="q-overlay">
       <button className="q-badge" onClick={() => (pinned.length ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
         title={pinned.length ? (hidePins ? 'Show your pinned quests' : 'Hide your pinned quests') : 'Open the Quests tab (pin a quest there to see it here)'}>
-        📜 Quests <b>{active.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
-      {!hidePins && pinned.map((q) => {
+        📜 Quests <b>{active.length + partyActive.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
+      {!hidePins && pinned.map(({ q, of, shared }) => {
         const nx = nextObjective(q)
         return (
-          <div key={q.id} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id) }}>
-            <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id) }} title="Unpin" aria-label="Unpin">✕</button>
-            <b>{q.name || 'Untitled quest'}</b>
-            <span className="q-item-meta"><TagChips char={char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
+          <div key={`${shared}${q.id}`} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id, shared)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id, shared) }}>
+            <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id, of.update) }} title="Unpin" aria-label="Unpin">✕</button>
+            <b>{q.name || 'Untitled quest'}</b>{shared && <small className="muted">Party quest</small>}
+            <span className="q-item-meta"><TagChips char={of.char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
-            {q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
-            {(char.quests ?? []).filter((y) => reqOf(y).includes(q.id) && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
+            {of.time && q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
+            {(of.char.quests ?? []).filter((y) => reqOf(y).includes(q.id) && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
             {nx && <span className="small q-next">▸ {nx.text}</span>}
           </div>
         )

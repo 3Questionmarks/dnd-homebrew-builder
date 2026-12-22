@@ -166,7 +166,7 @@ describe('roles', () => {
     await expect(assign(ann, 'Party leader', bobChar)).rejects.toThrow('no_permission')
     await expect(assign(ann, 'Party leader', annChar, false)).rejects.toThrow('no_permission')
     await expect(assign(bob, 'Gold keeper', annChar)).rejects.toThrow('no_permission')
-    expect((await stash()).roles.map((r: any) => [r.name, r.holders])).toEqual([['Party leader', [annChar]], ['Gold keeper', [bobChar]]])
+    expect((await stash()).roles.slice(0, 2).map((r: any) => [r.name, r.holders])).toEqual([['Party leader', [annChar]], ['Gold keeper', [bobChar]]])
     await call(bob, 'leave_campaign', { p_character: bobChar })
     expect((await stash()).roles[1].holders).toEqual([])
   })
@@ -189,5 +189,5 @@ it('a campaign from before gets the standard roles and keeps everything', async 
   await migrate(old, '20261222204556')
   const s = (await rpc(old, who, 'party_state'))[0]
   expect(s.name).toBe('Old')
-  expect((await rpc(old, who, 'get_party_stash', { p_campaign: s.id })).roles.map((r: any) => r.name)).toEqual(['Party leader', 'Gold keeper'])
+  expect((await rpc(old, who, 'get_party_stash', { p_campaign: s.id })).roles.map((r: any) => r.name)).toEqual(['Party leader', 'Gold keeper', 'Timekeeper', 'Quest keeper'])
 }, 60000)

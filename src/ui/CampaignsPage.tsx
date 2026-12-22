@@ -15,13 +15,15 @@ import { onlineState, saveOnline, useOnline } from '../online/session'
 import { newCharacter } from '../state'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
+import { PartyQuests } from './PartyQuests'
 import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
 import { PartyInventory } from './PartyStash'
+import { PartyTimePage } from './PartyTime'
 import { SettingsTab } from './SettingsTab'
 import { useTask } from './useTask'
 
-type Part = 'party' | 'inventory' | 'roles' | 'rules' | 'homebrew' | 'history' | 'manage'
+type Part = 'party' | 'inventory' | 'time' | 'quests' | 'roles' | 'rules' | 'homebrew' | 'history' | 'manage'
 export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** open one of the player's own characters */ openOwn: (id: string) => void; openAccount: () => void; start?: { id: string; part?: Part; character?: string } }
 
 export function CampaignsPage(props: CampaignsProps) {
@@ -111,7 +113,7 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
   useEffect(() => { if (part === 'history') return () => markSeen(c.id) }, [part, c.id, last])
   if (open) return <PartySheet key={open} campaign={c} character={open} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>
@@ -129,6 +131,8 @@ function One({ campaign: c, chars, homebrew, roller, openOwn, start }: Campaigns
         {c.members.filter((m) => m.mine).map((m) => <Privacy key={m.character} m={m} />)}
       </>}
       {part === 'inventory' && <PartyInventory campaign={c} />}
+      {part === 'time' && <PartyTimePage campaign={c} />}
+      {part === 'quests' && <PartyQuests campaign={c} />}
       {part === 'roles' && <PartyRoles campaign={c} />}
       {part === 'rules' && (c.is_dm ? <Rules campaign={c} /> : <RulesRead campaign={c} />)}
       {part === 'homebrew' && <Homebrew campaign={c} files={homebrew} />}

@@ -1,4 +1,5 @@
 import { QuestOverlay, QuestsTab } from './Quests'
+import { PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
 import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
@@ -57,10 +58,13 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const [tab, setTab] = useState<SheetTabId>('actions')
   const [notesSub, setNotesSub] = useState<'notes' | 'quests'>('notes')
   const [questId, setQuestId] = useState<string>()
-  const openQuest = (id?: string) => { setTab('notes'); setNotesSub('quests'); if (id) setQuestId(id); requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
+  const [partyQuestId, setPartyQuestId] = useState<string>(), [whose, setWhose] = useState<'mine' | 'party'>('mine')
+  const openQuest = (id?: string, party?: boolean) => { setTab('notes'); setNotesSub('quests'); if (id) { setWhose(party ? 'party' : 'mine'); (party ? setPartyQuestId : setQuestId)(id) } requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
   // someone else's sheet: their own page applies what follows from a change, and keeps the history
   const others = !!useAccess(), campaign = campaignOf(char.id, useCampaigns())
+  const partyQuests = usePartyQuests(others ? undefined : campaign), inParty = whose === 'party' && !!partyQuests
+  const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)
@@ -152,8 +156,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       {!others && <>
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
-      <Timeline char={char} update={update} reg={reg} />
-      <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} />
+      <Timeline char={char} update={update} reg={reg} campaign={campaign} />
+      <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}
       <section className="s2-top">
@@ -285,10 +289,16 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {tab === 'features' && <FeatureList {...props} />}
             {tab === 'background' && <CharacterDetails {...props} sheet />}
             {tab === 'notes' && <>
-              <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${(char.quests ?? []).filter((q) => q.status === 'active').length})`]] as const).map(([k, n]) =>
+              <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(char) + activeOf(partyQuests?.char)})`]] as const).map(([k, n]) =>
                 <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
               {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
-                : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId} /></Section>}
+                : <>
+                  {partyQuests && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(char)})`], ['party', `Party quests (${activeOf(partyQuests.char)})`]] as const).map(([k, n]) =>
+                    <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}
+                  {inParty && campaign ? <PartyQuestList campaign={campaign} openId={partyQuestId} setOpenId={setPartyQuestId} />
+                    : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId}
+                      extra={campaign && partyQuests ? (q) => <ShareQuest campaign={campaign} char={char} quest={q} open={(id) => openQuest(id, true)} /> : undefined} /></Section>}
+                </>}
             </>}
           </section>
         </div>

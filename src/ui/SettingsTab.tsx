@@ -1,9 +1,10 @@
 import { Crop, cropImage, type CropBox } from './Crop'
+import { DateInputs, type GameDate } from './DateInputs'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import type { SheetBackground } from '../engine/types'
 import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast } from './theme'
 import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
-import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
+import { CALENDARS, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
 import { DAMAGE_COLORS } from './DmgText'
@@ -605,7 +606,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
       </section>}
-      {!standalone && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
+      {!standalone && !reg.campaign?.time && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
       {scope}
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
         {RULE_GROUPS.map((g) => (
@@ -795,24 +796,12 @@ function CalendarCard({ cal, set }: { cal: Calendar; set: (c: Calendar) => void 
 }
 
 /** The date the character's adventure starts: the timeline counts days from it. */
-function StartDateCard({ cal, date, set }: { cal: Calendar; date: { year: number; month: number; day: number }; set: (d: { year: number; month: number; day: number }) => void }) {
-  const eras = !!(cal.eraAfter || cal.eraBefore)
-  const before = eras && date.year <= 0
-  const shown = eras ? (before ? 1 - date.year : date.year) : date.year
-  const len = date.month < 0 ? 1 : monthLength(cal, date.year, date.month)
-  const setYear = (n: number, b: boolean) => set({ ...date, year: eras ? (b ? 1 - Math.max(1, n) : Math.max(1, n)) : n })
+function StartDateCard({ cal, date, set }: { cal: Calendar; date: GameDate; set: (d: GameDate) => void }) {
   return (
     <section className="card">
       <h2>Start date</h2>
       <p className="muted small">The day this character's adventure begins: day 1 on the timeline. Now: {yearText(cal, date.year)}.</p>
-      <div className="cal-row">
-        <input type="number" min={1} max={len} value={date.day} onChange={(e) => set({ ...date, day: Math.max(1, Math.min(len, Math.round(+e.target.value || 1))) })} />
-        <select value={date.month} onChange={(e) => set({ ...date, month: +e.target.value, day: Math.min(date.day, monthLength(cal, date.year, +e.target.value)) })}>
-          {cal.months.map((m, i) => <option key={i} value={i}>{m.name}</option>)}
-        </select>
-        <input type="number" value={shown} onChange={(e) => setYear(Math.round(+e.target.value || 0), before)} />
-        {eras && <select value={before ? 'b' : 'a'} onChange={(e) => setYear(shown, e.target.value === 'b')}><option value="a">{cal.eraAfter || 'after 0'}</option><option value="b">{cal.eraBefore || 'before'}</option></select>}
-      </div>
+      <DateInputs cal={cal} date={date} set={set} />
     </section>
   )
 }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { Campaign, PartyEvent } from '../online/campaigns'
 import { dismissToast, NEWS, newsOf, setPrefs, useParty } from '../online/party'
 
-const COLOR: Record<string, string> = { hp: '#e0524c', items: '#4cb86a', cond: '#e3c43c', dm: '#c69cff', party: '#5aaee8', roll: '#9aa3b5' }
+const COLOR: Record<string, string> = { hp: '#e0524c', items: '#4cb86a', cond: '#e3c43c', dm: '#c69cff', party: '#5aaee8', time: '#e58f3d', quest: '#d97fc0', roll: '#9aa3b5' }
 const time = (at: string) => { const d = new Date(at), today = d.toDateString() === new Date().toDateString(); return d.toLocaleString([], today ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }) }
 /** Who an entry is about: the character, and the DM too when it was their doing. */
 const subject = (e: PartyEvent) => (e.name ? ((['dm', 'leave', 'role'].includes(e.kind) || e.text.startsWith('Was given')) && !(e.mine && e.about_me) ? `${e.name} (by ${e.who})` : e.name) : e.who)

@@ -19,6 +19,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     ...(char.ownRules ? {} : pick(std, 'rules')),
   }
   if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
+  if (reg.campaign?.time) s = { ...s, calendar: reg.campaign.values.calendar, startDate: reg.campaign.time.start }
   const options: Record<string, boolean | string | number | null> = {}
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
@@ -84,8 +85,11 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
 /** The settings as the character keeps them, without the campaign's rules over them. */
 const ownSettings = (char: Character, reg: Registry) => settingsOf(char, { ...reg, campaign: undefined })
 /** `next` as it should be saved: rules the campaign requires stay as the character had them. */
-export const withoutCampaign = (char: Character, next: CharacterSettings, reg: Registry): CharacterSettings =>
-  reg.campaign ? takeRules(next, ownSettings(char, reg), reg.campaign.required, reg) as CharacterSettings : next
+export const withoutCampaign = (char: Character, next: CharacterSettings, reg: Registry): CharacterSettings => {
+  if (!reg.campaign) return next
+  const own = ownSettings(char, reg), out = takeRules(next, own, reg.campaign.required, reg) as CharacterSettings
+  return reg.campaign.time ? { ...out, calendar: own.calendar, startDate: own.startDate } : out
+}
 /** Change some of a character's settings, such as its XP or hit point rolls. */
 export const patchSettings = (c: Character, reg: Registry, patch: Partial<CharacterSettings>): Character =>
   ({ ...c, settings: { ...ownSettings(c, reg), ...patch } })

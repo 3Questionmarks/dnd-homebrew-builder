@@ -494,7 +494,7 @@ export interface Registry {
   itemAlias: Record<string, { itemId: string; variant?: string; baseId?: string }>
   glossary: Record<string, GlossaryEntry>
   /** The campaign the character is in: its required rules go over the character's own (engine/campaignRules.ts). */
-  campaign?: import('./campaignRules').CampaignRules & { name: string }
+  campaign?: import('./campaignRules').CampaignRules & { name: string; /** party time is on: which clock, and the adventure's first day */ time?: { id: string; start: { year: number; month: number; day: number } } }
   /** What the character carries for its party. It isn't theirs, but it weighs on them. */
   party?: { /** the campaign and the character's online id */ campaign: string; character: string; items: InventoryEntry[]; coins: Record<string, number> }
   /** Someone else's sheet: the standard settings and rules it falls back on, instead of this browser's. */
@@ -586,6 +586,8 @@ export interface Character {
   effectFrom?: { uid: string; on: string; by: string }[]
   /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
   concentratingOn?: { id: string; name: string }
+  /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since */
+  partyTime?: { in: string; step: number; ahead?: number }
   /** Death saving throws while at 0 HP. */
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean
