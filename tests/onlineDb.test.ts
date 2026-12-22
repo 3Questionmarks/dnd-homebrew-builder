@@ -43,7 +43,7 @@ describe('privacy', () => {
   it('shows a player only their own characters', async () => {
     const id = await make(ann, { name: 'Secret', details: { backstory: 'hidden' } })
     expect(await rpc(db, bob, 'get_character', { p_id: id })).toBeNull()
-    expect(JSON.stringify(await rpc(db, bob, 'list_characters'))).not.toContain('Secret')
+    expect(JSON.stringify(await rpc(db, bob, 'sync_state'))).not.toContain(id)
     expect(await save(bob, id, 1, { name: 'Stolen' })).toEqual({ missing: true })
     await rpc(db, bob, 'delete_character', { p_id: id })
     expect((await rpc(db, ann, 'get_character', { p_id: id })).data.name).toBe('Secret')
@@ -51,7 +51,7 @@ describe('privacy', () => {
     await expect(rpc(db, bob, 'keep_version', { p_id: id, p_data: {}, p_pictures: {}, p_format: 1 })).rejects.toThrow('not_found')
   })
   it('gives strangers nothing', async () => {
-    for (const fn of ['list_characters', 'get_account', 'delete_my_account']) await expect(rpc(db, null, fn)).rejects.toThrow('permission denied')
+    for (const fn of ['sync_state', 'get_account', 'delete_my_account']) await expect(rpc(db, null, fn)).rejects.toThrow('permission denied')
   })
   it('keeps the tables and owner tools out of reach', async () => {
     for (const t of ['profiles', 'characters', 'character_versions', 'accounts', 'signup_code']) await expect(as(db, ann, `select * from private.${t}`)).rejects.toThrow('permission denied')
@@ -131,6 +131,6 @@ describe('accounts', () => {
     await rpc(db, cat, 'delete_my_account')
     expect((await db.query(`select 1 from private.characters where owner = $1`, [cat])).rows).toHaveLength(0)
     expect((await db.query(`select 1 from auth.users where id = $1`, [cat])).rows).toHaveLength(0)
-    expect((await rpc(db, ann, 'list_characters')).length).toBeGreaterThan(0)
+    expect((await rpc(db, ann, 'sync_state')).characters.length).toBeGreaterThan(0)
   })
 })

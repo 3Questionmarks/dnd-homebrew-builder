@@ -128,11 +128,13 @@ $$;
 
 -- ---------- characters ----------
 
-create function public.list_characters() returns jsonb
+-- What's online and how new it is, without the contents: the app checks this often and fetches only what changed.
+create function public.sync_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.data ->> 'name', 'format', c.format,
-    'version', c.version, 'updated_at', c.updated_at) order by c.updated_at desc), '[]')
-  from private.characters c where c.owner = private.me()
+  select jsonb_build_object(
+    'characters', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'format', c.format, 'version', c.version) order by c.id), '[]')
+      from private.characters c where c.owner = private.me()),
+    'account', (select a.version from private.accounts a where a.user_id = private.me()))
 $$;
 
 create function public.get_character(p_id uuid) returns jsonb
@@ -192,7 +194,7 @@ $$;
 create function public.list_versions(p_id uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'reason', v.reason, 'saved_at', v.saved_at,
-    'name', v.data ->> 'name', 'level', v.data -> 'level', 'format', v.format) order by v.id desc), '[]')
+    'name', v.data ->> 'name', 'level', v.data -> 'level', 'format', v.format, 'pictures', v.pictures) order by v.id desc), '[]')
   from private.character_versions v join private.characters c on c.id = v.character_id
   where c.id = p_id and c.owner = private.me()
 $$;
@@ -329,11 +331,11 @@ grant execute on function private.before_user_created(jsonb) to supabase_auth_ad
 grant usage on schema private to authenticated;
 grant execute on function private.may_add_picture(text) to authenticated;
 
-revoke all on function public.list_characters(), public.get_character(uuid), public.create_character(uuid, jsonb, jsonb, jsonb, int),
+revoke all on function public.sync_state(), public.get_character(uuid), public.create_character(uuid, jsonb, jsonb, jsonb, int),
   public.save_character(uuid, bigint, jsonb, jsonb, jsonb, int, boolean), public.delete_character(uuid), public.list_versions(uuid),
   public.get_version(uuid, bigint), public.keep_version(uuid, jsonb, jsonb, int), public.get_account(),
   public.save_account(bigint, jsonb, jsonb, int), public.delete_my_account() from public, anon;
-grant execute on function public.list_characters(), public.get_character(uuid), public.create_character(uuid, jsonb, jsonb, jsonb, int),
+grant execute on function public.sync_state(), public.get_character(uuid), public.create_character(uuid, jsonb, jsonb, jsonb, int),
   public.save_character(uuid, bigint, jsonb, jsonb, jsonb, int, boolean), public.delete_character(uuid), public.list_versions(uuid),
   public.get_version(uuid, bigint), public.keep_version(uuid, jsonb, jsonb, int), public.get_account(),
   public.save_account(bigint, jsonb, jsonb, int), public.delete_my_account() to authenticated;
