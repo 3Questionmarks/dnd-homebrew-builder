@@ -211,6 +211,8 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
     </div>, document.body)
 }
 
+const fmtPts = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : `${n}`)
+
 export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   kind: Kind; char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void
 }) {
@@ -440,7 +442,16 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         <h4>Recover</h4>
         {nothing && <p className="muted small">Nothing to recover right now.</p>}
         {isPartial && benefits.length > 0 && <div className={`small rest-budget ${spentPts > budget ? 'over' : ''}`}>
-          Partial rest: your food covers <b>{budget}</b> of {points} points ({Math.round(share * 100)}%). Each use or Hit Point Die back costs ½ for a Short Rest resource and 1 for a Long Rest one. Picked: <b>{spentPts}</b>. Your Short Rests don't come back without enough food.</div>}
+          <div className="rb-head">
+            <span className="rb-stat rtip" tabIndex={0}><b>{fmtPts(budget)}</b> points to spend<span className="tip"><strong>How your points are worked out</strong>
+              <span className="tip-body">Everything you could get back, in points:</span>
+              <ul className="tip-list">{benefits.filter((x) => x.cost > 0).map((x) => <li key={x.k}>{x.label}: {x.max > 1 ? `${x.max} ${x.unit === 'die' ? 'dice' : x.unit + 's'} × ${fmtPts(x.cost)}` : fmtPts(x.cost)} = {fmtPts(x.max * x.cost)}</li>)}</ul>
+              <span className="tip-body">Total {fmtPts(points)} × {Math.round(share * 100)}% food ({eaten} of {need}) = {Math.round(points * share * 100) / 100}, rounded down to the half point: <b>{fmtPts(budget)}</b>.</span>
+              <span className="tip-body">Each use or Hit Point Die back costs ½ for a Short Rest resource and 1 for a Long Rest one. Your Short Rests don't come back without enough food.</span></span></span>
+            <span className="rb-stat"><b>{fmtPts(spentPts)}</b> picked</span>
+            <span className={`rb-stat ${spentPts > budget ? 'bad' : ''}`}><b>{fmtPts(Math.max(0, budget - spentPts))}</b> left</span>
+          </div>
+          <div className="muted">Partial rest: {Math.round(share * 100)}% food, so {fmtPts(budget)} of {fmtPts(points)} points.</div></div>}
         {benefits.map(benefitRow)}
         {tempRows}
         {ending.map((id) => {

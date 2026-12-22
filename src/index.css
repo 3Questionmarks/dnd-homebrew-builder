@@ -1504,3 +1504,8 @@ button.hd-box.used { background: var(--accent); }
 .econ-move small { font-size: .66rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .econ-end { display: block; margin-top: .2rem; }
 .s2-combat > .s2-box { position: relative; }
+.rest-budget .rb-head { display: flex; gap: 1.2rem; margin-bottom: .25rem; }
+.rest-budget .rb-stat { position: relative; }
+.rest-budget .rb-stat b { font-size: 1.15rem; margin-right: .2rem; }
+.rest-budget .rb-stat:first-child { cursor: help; border-bottom: 1px dotted var(--muted); }
+.rest-budget .rb-stat.bad b { color: #e0524c; }
