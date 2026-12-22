@@ -534,6 +534,8 @@ export interface Character {
   turnUsed?: Record<string, number>
   /** which speed the movement tracker is using (walk, fly, swim…) */
   moveKind?: string
+  /** the action tracker is folded down to one slim line */
+  econCollapsed?: boolean
   /** features the sheet shouldn't offer when their trigger happens (by name) */
   promptsOff?: string[]
   /** set by hand on the sheet: how many of each you get per turn */
@@ -541,6 +543,8 @@ export interface Character {
   /** rounds left on effects with a duration */
   effectRounds?: Record<string, number>
   currency: Record<string, number>
+  /** the vendor's attitude on the Sell panel, −100 to 100 */
+  vendorAttitude?: number
   notes: string
   /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */
   skillAbility?: Record<string, string>
@@ -654,6 +658,8 @@ export interface CharacterSettings {
   featurePrompts: boolean
   /** How many units a duration shows at most, largest first (2: "1 min 4 rd"). */
   durationUnits: number
+  /** The Actions tab's action tracker: stays on screen when you scroll (pinned), sits in the page (inline), or isn't shown. */
+  actionBar: 'pinned' | 'inline' | 'hidden'
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

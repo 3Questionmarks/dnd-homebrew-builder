@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
+import { settingsOf } from '../engine/settings'
 
 type Kind = 'action' | 'bonus' | 'reaction'
 const KIND_NAME: Record<Kind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
@@ -90,8 +91,26 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const unit = comp.units.system === 'metric' ? 'm' : comp.units.system === 'squares' ? 'sq' : 'ft'
   const left = Math.round(Math.max(0, speed - moved) * perFt * 10) / 10
   const move = (ft: number) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), moved: Math.max(0, Math.min(speed, ft)) } }))
+  const bar = settingsOf(char, reg).actionBar
+  if (bar === 'hidden') return null
+  const fold = (on: boolean) => update((c) => ({ ...c, econCollapsed: on || undefined }))
+  if (char.econCollapsed) {
+    const left = (k: Kind) => comp.economy.filter((x) => x.kind === k && !used[x.id]).length
+    return (
+      <button className={`econ econ-mini ${bar === 'pinned' ? 'pinned' : ''} ${tbm ? '' : 'econ-off'}`} onClick={() => fold(false)} title="Show the action tracker">
+        {tbm ? <>
+          <span className="econ-action"><i className="econ-shape" /> {left('action')}</span>
+          <span className="econ-bonus"><i className="econ-shape" /> {left('bonus')}</span>
+          <span className="econ-reaction"><i className="econ-shape" /> {left('reaction')}</span>
+          <span>{comp.units.distance(Math.max(0, speed - moved))} left</span>
+        </> : <span className="muted">Not in turn-based mode</span>}
+        <span className="econ-fold">▾</span>
+      </button>
+    )
+  }
   return (
-    <div className={`econ ${tbm ? '' : 'econ-off'}`}>
+    <div className={`econ ${bar === 'pinned' ? 'pinned' : ''} ${tbm ? '' : 'econ-off'}`}>
+      <div className="econ-main">
       {!tbm && <span className="econ-off-note">Not in turn-based mode: actions and movement aren't counted</span>}
       <div className="econ-body" inert={!tbm || undefined}>
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
@@ -146,8 +165,9 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
             </select>
           : <small>Movement</small>}
       </div>
-      </div>
+      </div></div>
       <div className="econ-set-wrap">
+        <button className="linkish econ-fold" title="Fold the tracker down" aria-label="Fold the tracker down" onClick={() => fold(true)}>▴</button>
         <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
         {editing && (
           <div className="econ-edit">

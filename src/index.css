@@ -1347,7 +1347,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .s2-combat > .s2-box:not(.s2-defenses):not(.s2-conditions) { height: 6rem; }
 .s2-defenses, .s2-conditions { min-height: 6rem; max-height: 16rem; height: auto; }
 .s2-defenses .s2-def-list, .s2-conditions .s2-def-list { flex: 0 1 auto; }
-.econ { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--panel, #1b1d22) 88%, transparent); }
+.econ.pinned { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--panel, #1b1d22) 88%, transparent); }
 .econ-turn-wrap { margin-left: auto; position: relative; }
 .econ-reset { position: absolute; right: 0; top: calc(100% + .4rem); margin: 0; padding: .45rem .7rem; list-style: none; background: var(--panel, #1b1d22); border: 1px solid var(--accent); border-radius: 8px; font-size: .8rem; white-space: nowrap; z-index: 40; box-shadow: 0 6px 18px #0008; }
 .econ-reset li + li::before { content: '✓ '; color: var(--good, #3fb950); }
@@ -1372,7 +1372,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .atk-num small { text-align: center; } .atk-num small:not([class*="dmg-"]) { color: var(--muted); }
 .atk-after { display: flex; flex-direction: column; gap: .35rem; }
 .atk-after button { text-align: left; }
-.econ { top: 1.9rem; background: var(--panel, #1b1d22); box-shadow: 0 6px 14px #0007; }
+.econ.pinned { top: 1.9rem; background: var(--panel, #1b1d22); box-shadow: 0 6px 14px #0007; }
 .econ-set-wrap { position: relative; margin-left: auto; }
 .econ-set-wrap + .econ-turn-wrap { margin-left: .4rem; }
 .econ-edit { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 40; background: var(--panel, #1b1d22); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; display: flex; flex-direction: column; gap: .4rem; width: 15rem; box-shadow: 0 6px 18px #0008; }
@@ -1520,8 +1520,9 @@ button.hd-box.used { background: var(--accent); }
 .rest-budget .rb-stat.bad b { color: #e0524c; }
 .econ-turn-wrap .econ-turn { margin-left: 0; }
 /* one steady row: pips and movement, then the turn buttons stacked; ✎ pinned top right; nothing wraps */
-.econ { position: relative; flex-wrap: nowrap; align-items: center; gap: .8rem; padding-right: 1.8rem; }
-.econ-body { position: relative; display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.econ:not(.pinned) { position: relative; }
+.econ { flex-wrap: nowrap; align-items: center; gap: .8rem; padding-right: 2rem; }
+.econ-body { position: relative; display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .econ-group small { white-space: nowrap; }
 .econ-move { justify-content: center; }
 .econ .econ-set-wrap { position: absolute; top: .3rem; right: .45rem; margin: 0; }
@@ -1531,5 +1532,30 @@ button.hd-box.used { background: var(--accent); }
 /* out of turn-based mode: everything greyed, with the note laid over it */
 .econ-off .econ-body { opacity: .35; filter: grayscale(.8); pointer-events: none; }
 .econ-off { }
-.econ-off-note { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); z-index: 2; pointer-events: none;
+.econ-off-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; z-index: 2; pointer-events: none;
   font-size: .78rem; color: var(--text, #ddd); background: color-mix(in srgb, var(--panel, #1b1d22) 85%, transparent); padding: .2rem .6rem; border-radius: 6px; border: 1px solid var(--line); }
+
+.econ .econ-set-wrap { display: flex; flex-direction: column; align-items: center; gap: .15rem; top: .25rem; }
+.econ-fold { font-size: .8rem; color: var(--muted); }
+.econ-mini { display: flex; align-items: center; gap: 1rem; width: 100%; padding: .25rem .8rem; font-size: .8rem; cursor: pointer; color: inherit; text-align: left; }
+.econ-mini > span { display: inline-flex; align-items: center; gap: .3rem; }
+.econ-mini .econ-shape { width: 12px; height: 12px; }
+.econ-mini.econ-reaction .econ-shape, .econ-mini .econ-reaction .econ-shape { width: 10px; height: 10px; }
+.econ-mini .econ-fold { margin-left: auto; }
+.econ-main { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.sinv-config { margin: .4rem 0; } .choose-base { color: var(--accent); }
+/* Sell panel */
+.sell { display: flex; flex-direction: column; gap: .5rem; }
+.sell-rate { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+.sell-pct { cursor: help; border-bottom: 1px dotted var(--muted); }
+.sell-pct > b { font-size: 1.15rem; }
+.sell-att { display: flex; align-items: center; gap: .4rem; font-size: .8rem; }
+.sell-att input { width: 8rem; }
+.sell-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sell-list li { display: flex; align-items: center; gap: .6rem; padding: .3rem .2rem; border-bottom: 1px solid var(--line); }
+.sell-list li.picked { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sell-name { flex: 1; min-width: 0; }
+.sell-list .qty { display: inline-flex; align-items: center; gap: .3rem; }
+.sell-list .qty b { min-width: 1.4rem; text-align: center; }
+.sell-price-in input { width: 4rem; }
+.sell-foot { display: flex; justify-content: space-between; align-items: center; position: sticky; bottom: 0; background: var(--panel, #1b1d22); padding: .4rem 0; }

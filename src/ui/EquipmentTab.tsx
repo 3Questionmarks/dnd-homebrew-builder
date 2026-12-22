@@ -544,13 +544,13 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
 }
 
 /** "Weapon" / "Armor" / "Ammunition": what a base-choice entry is made from. */
-function baseWord(reg: Registry, fam: ItemDef) {
+export function baseWord(reg: Registry, fam: ItemDef) {
   const b = fam.baseOptions?.length ? reg.items[fam.baseOptions[0]] : undefined
   return b?.type === 'armor' ? 'Armor' : b?.type === 'ammunition' ? 'Ammunition' : b?.type === 'shield' ? 'Shield' : 'Weapon'
 }
 
 /** Version and base pickers for an entry with versions / a choice of base item. */
-function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemDef; value: ItemConfig; onChange: (c: ItemConfig) => void }) {
+export function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemDef; value: ItemConfig; onChange: (c: ItemConfig) => void }) {
   const variant = value.variant ?? fam.variants?.[0]?.id
   const bases = (fam.baseOptions ?? []).map((id) => reg.items[id]).filter(Boolean)
   const groups = [...new Set(bases.map((b) => b.category ?? b.armorType ?? ''))]

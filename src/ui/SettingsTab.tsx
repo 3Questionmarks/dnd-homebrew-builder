@@ -186,6 +186,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div><strong>Durations show at most</strong><div className="muted small">Time left on effects, largest unit first: 1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
           <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={saved.durationUnits === n ? 'on' : ''} onClick={() => setCosmetic({ durationUnits: n })}>{n} unit{n > 1 ? 's' : ''}</button>)}</div>
         </div>
+        <div className="setting-row">
+          <div><strong>Action tracker</strong><div className="muted small">The bar of actions, bonus actions, reactions and movement at the top of the Actions tab. Pinned keeps it on screen as you scroll; it can also be folded down with its ▴ button.</div></div>
+          <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
+        </div>
       </section>
 
       </div>
@@ -431,7 +435,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
               <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
                 onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
             ) : o.type === 'number' ? (
-              <input type="number" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
+              <input type="number" step="any" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
                 onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
             ) : o.type === 'select' ? (
               <div className="seg">

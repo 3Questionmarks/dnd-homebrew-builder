@@ -140,6 +140,33 @@ options:
     type: number
     default: 10
     showIf: { foodRule: true }
+  - id: sellPct
+    name: "Selling: price as % of an item's value"
+    description: "What a vendor pays for things you sell, before any adjustments. 50% is the usual D&D rule (DMG: selling treasure). The sheet's Sell panel uses it."
+    type: number
+    default: 50
+  - id: sellAdjust
+    name: "Selling: vendor attitude and Persuasion adjust the price"
+    description: "Baldur's Gate 3 style. The price divisor (2 at 50%) goes down by the per-point amounts below for each point of your Persuasion bonus (passive Persuasion − 10) and each point of the vendor's attitude (−100 hostile to +100 adoring, set on the Sell panel). A negative attitude or bonus raises it. The price can't go above the cap."
+    default: true
+  - id: sellPerPersuasion
+    name: "Selling: divisor change per point of Persuasion"
+    description: "Baldur's Gate 3 uses 0.1."
+    type: number
+    default: 0.1
+    showIf: { sellAdjust: true }
+  - id: sellPerAttitude
+    name: "Selling: divisor change per point of attitude"
+    description: "Baldur's Gate 3 uses 0.005 (attitude 100 = 0.5)."
+    type: number
+    default: 0.005
+    showIf: { sellAdjust: true }
+  - id: sellMaxPct
+    name: "Selling: highest price as % of value"
+    description: "The best price a vendor will ever pay. Baldur's Gate 3 caps it at 100%."
+    type: number
+    default: 100
+    showIf: { sellAdjust: true }
   - id: hitDiceRecovery
     name: Hit Point Dice on a Long Rest
     description: "How many spent Hit Point Dice a Long Rest gives back."

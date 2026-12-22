@@ -3,14 +3,14 @@ import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { COIN_CP, walletCp } from '../engine/coins'
+import { COIN_CP, costCp, formatCp, walletCp } from '../engine/coins'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
-import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip } from './EquipmentTab'
+import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
-import { isConfigurable } from '../engine/items'
+import { isConfigurable, needsBase } from '../engine/items'
 
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
@@ -148,7 +148,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
                   {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
-                  {it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
+                  {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
+                    ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
+                    : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                 <td className="num">{e.qty}</td>
@@ -206,23 +208,26 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
     setAdded((a) => ({ ...a, [it.id + (it.variantId ?? '') + (it.baseId ?? '')]: (a[it.id + (it.variantId ?? '') + (it.baseId ?? '')] ?? 0) + 1 }))
   }
   const [name, setName] = useState('')
-  const [mode, setMode] = useState<'free' | 'shop'>(() => (localStorage.getItem('dnd.addMode') === 'shop' ? 'shop' : 'free'))
-  const pick = (m: 'free' | 'shop') => { setMode(m); localStorage.setItem('dnd.addMode', m) }
+  type Mode = 'free' | 'shop' | 'sell'
+  const [mode, setMode] = useState<Mode>(() => { const m = localStorage.getItem('dnd.addMode'); return m === 'shop' || m === 'sell' ? m : 'free' })
+  const pick = (m: Mode) => { setMode(m); localStorage.setItem('dnd.addMode', m) }
   const shop = useCart({ char, update, reg })
   return (
     <>
-      <PanelHead title={mode === 'shop' ? 'Shop' : 'Add items'} onClose={onClose} />
+      <PanelHead title={mode === 'shop' ? 'Shop' : mode === 'sell' ? 'Sell' : 'Add items'} onClose={onClose} />
       <div className="seg add-mode">
         <button className={mode === 'free' ? 'on' : ''} onClick={() => pick('free')}>Add</button>
         <button className={mode === 'shop' ? 'on' : ''} onClick={() => pick('shop')}>Shop{shop.cart.length ? ` (${shop.cart.reduce((n, l) => n + l.qty, 0)})` : ''}</button>
+        <button className={mode === 'sell' ? 'on' : ''} onClick={() => pick('sell')}>Sell</button>
       </div>
+      {mode === 'sell' && <SellView {...{ char, reg, comp, update }} />}
       {mode === 'shop' && <CartView update={update} shop={shop} />}
       {mode === 'free' && <div className="temp-add">
         <input placeholder="Or add a custom item by name" value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') } }} />
         <button disabled={!name.trim()} onClick={() => { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') }}>Add</button>
       </div>}
-      <ItemCatalog reg={reg} comp={comp} actions={(it, pv, { blocked, choose }) => {
+      {mode !== 'sell' && <ItemCatalog reg={reg} comp={comp} actions={(it, pv, { blocked, choose }) => {
         const n = added[pv.id + (pv.variantId ?? '') + (pv.baseId ?? '')]
         if (mode === 'shop') {
           const c = shop.inCart(pv)
@@ -240,8 +245,101 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
               : <button className="good" onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}{n ? ` (${n * (pv.bundle || 1)})` : ''}</button>}
           </span>
         )
-      }} />
+      }} />}
     </>
+  )
+}
+
+/** Selling: pick things from your inventory, see what the vendor pays, and sell for coins. */
+function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | 'comp' | 'update'>) {
+  const o = settingsOf(char, reg).options as Record<string, unknown>
+  const n = (k: string, d: number) => (typeof o[k] === 'number' ? (o[k] as number) : d)
+  const basePct = Math.max(1, n('sellPct', 50)), maxPct = Math.max(basePct, n('sellMaxPct', 100))
+  const adjOn = o.sellAdjust !== false
+  const pers = comp.stat('passive.persuasion') - 10
+  const att = Math.max(-100, Math.min(100, char.vendorAttitude ?? 0))
+  const div0 = 100 / basePct
+  const div = adjOn ? Math.max(100 / maxPct, div0 - pers * n('sellPerPersuasion', 0.1) - att * n('sellPerAttitude', 0.005)) : div0
+  const pct = Math.round((100 / div) * 10) / 10
+  const [picks, setPicks] = useState<Record<string, number>>({})
+  const [prices, setPrices] = useState<Record<string, number>>({})
+  const [q, setQ] = useState('')
+  // a piece's value in copper: its price (per piece for bundles), else the DMG guideline value
+  const valueCp = (it?: ItemDef) => {
+    const c = costCp(it?.cost)
+    if (c !== undefined) return c / (it?.bundle || 1)
+    return it?.value ? it.value * 100 : undefined
+  }
+  const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((r) => r.it && (!q || r.it.name.toLowerCase().includes(q.toLowerCase())))
+  const unitCp = (r: { e: Inv; it?: ItemDef }) => {
+    const v = prices[r.e.uid] ?? valueCp(r.it)
+    return v === undefined ? undefined : Math.floor((v * pct) / 100)
+  }
+  const total = rows.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
+  const count = Object.values(picks).reduce((a, b) => a + b, 0)
+  const missing = rows.some((r) => (picks[r.e.uid] ?? 0) > 0 && unitCp(r) === undefined)
+  const sell = () => update((c) => {
+    const gone = new Set<string>()
+    for (const e of c.inventory) {
+      const k = picks[e.uid] ?? 0
+      if (!k) continue
+      e.qty -= k
+      if (e.qty <= 0) gone.add(e.uid)
+    }
+    let cp = total
+    const cur = { ...c.currency }
+    cur.gp = (cur.gp ?? 0) + Math.floor(cp / 100); cp %= 100
+    cur.sp = (cur.sp ?? 0) + Math.floor(cp / 10)
+    cur.cp = (cur.cp ?? 0) + (cp % 10)
+    setPicks({})
+    return { ...c, currency: cur, inventory: c.inventory.filter((e) => !gone.has(e.uid)).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
+  })
+  const fmt = (x: number) => (x % 1 ? x.toFixed(3).replace(/0+$/, '') : String(x))
+  // what a term does to the divisor: takes it off (−) or adds it (+)
+  const sub = (x: number) => { const r = Math.round(x * 1000) / 1000; return r === 0 ? '0' : r > 0 ? `−${fmt(r)}` : `+${fmt(-r)}` }
+  return (
+    <div className="sell">
+      <div className="sell-rate">
+        <span className="rtip sell-pct" tabIndex={0}><b>{pct}%</b> of value
+          <span className="tip"><strong>What this vendor pays</strong>
+            {adjOn ? <>
+              <span className="tip-body">Price = value ÷ divisor. Divisor = 100 ÷ {basePct}% = {fmt(div0)}, then:</span>
+              <ul className="tip-list">
+                <li>Persuasion {pers >= 0 ? '+' : ''}{pers} (passive {pers + 10}) × {n('sellPerPersuasion', 0.1)} = {sub(pers * n('sellPerPersuasion', 0.1))}</li>
+                <li>Attitude {att} × {n('sellPerAttitude', 0.005)} = {sub(att * n('sellPerAttitude', 0.005))}</li>
+              </ul>
+              <span className="tip-body">Divisor {fmt(Math.round(div * 1000) / 1000)} (never below {fmt(Math.round((100 / maxPct) * 1000) / 1000)}, so at most {maxPct}%): you get <b>{pct}%</b>. Change the numbers in Build → Rules.</span>
+            </> : <span className="tip-body">A flat {basePct}% of value (Build → Rules).</span>}
+          </span></span>
+        {adjOn && <div className="sell-att"><span>Vendor attitude</span>
+          <input type="range" min={-100} max={100} step={5} value={att} onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} />
+          <b>{att > 0 ? '+' : ''}{att}</b></div>}
+      </div>
+      <input className="item-search" placeholder="Search your items" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ul className="sell-list">
+        {rows.map((r) => {
+          const k = picks[r.e.uid] ?? 0, u = unitCp(r)
+          return (
+            <li key={r.e.uid} className={k ? 'picked' : ''}>
+              <span className="sell-name"><span className={rarityClass(r.it!.rarity)} style={r.it!.color ? { color: r.it!.color } : undefined}>{r.it!.name}</span> <span className="muted small">×{r.e.qty}{r.e.equipped ? ' · equipped' : ''}</span></span>
+              {u !== undefined
+                ? <span className="price" title={`Value ${formatCp(prices[r.e.uid] ?? valueCp(r.it)!)} each`}>{formatCp(u)}</span>
+                : <label className="sell-price-in small">value <input type="number" min={0} placeholder="gp" onChange={(e) => setPrices((p) => ({ ...p, [r.e.uid]: Math.round(+e.target.value * 100) }))} /> gp</label>}
+              <span className="qty">
+                <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.max(0, k - 1) }))} disabled={!k}>−</button>
+                <b>{k}</b>
+                <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.min(r.e.qty, k + 1) }))} disabled={k >= r.e.qty}>+</button>
+              </span>
+            </li>
+          )
+        })}
+        {rows.length === 0 && <li className="muted">Nothing to sell.</li>}
+      </ul>
+      <div className="sell-foot">
+        <span>{count} item{count === 1 ? '' : 's'} · <b>{formatCp(total)}</b></span>
+        <button className="good" disabled={!count || missing} title={missing ? 'Give a value to everything you picked' : undefined} onClick={sell}>Sell</button>
+      </div>
+    </div>
   )
 }
 
@@ -308,6 +406,8 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
         </span>
         <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u).map((x) => (x.in === u ? { ...x, in: undefined } : x)) })); onClose() }}>Remove</button>
       </div>
+      {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
+        onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
       {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
       <StoredIn char={char} reg={reg} e={e} patch={patch} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
