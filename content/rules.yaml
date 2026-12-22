@@ -173,7 +173,8 @@ options:
     values:
       - { id: r2024, name: "2024 rules", description: "Each level: −2 to every D20 Test and −5 ft Speed. You die at level 6. A Long Rest removes 1 level." }
       - { id: r2014, name: "2014 rules", description: "Level 1: Disadvantage on ability checks. 2: Speed halved. 3: Disadvantage on attack rolls and saving throws. 4: Hit Point maximum halved. 5: Speed 0. 6: death. Each level keeps the ones before it. A Long Rest (with food and drink) removes 1 level." }
-      - { id: custom, name: "Custom", description: "Set the levels, what each level does and how many levels a Long Rest removes below." }
+      - { id: homebrew, name: "Homebrew (11 levels)", description: "Each level: −1 to every D20 Test. Speed drops by 20% at each even level (0 at level 10); the Hit Point maximum drops by 10% at each odd level (−50% at level 9). You die at level 11. A Long Rest removes 1 level." }
+      - { id: custom, name: "Custom", description: "Set the levels and how many a Long Rest removes below, then what each level does in the table (you can fill it from any of the other rules)." }
   - id: exhLevels
     name: "Custom Exhaustion: you die at level"
     type: number
@@ -400,16 +401,12 @@ conditionRules:
     levels: 6
     effects:
       - { when: "option.exhaustionRule.r2024", add: { speed: "-5 * exhaustion" }, rollBonus: { d20: "-2 * exhaustion" } }
+      - { when: "option.exhaustionRule.homebrew", rollBonus: { d20: "-exhaustion" }, scale: { speed: "-min(100, 20 * floor(exhaustion / 2))", speed.climb: "-min(100, 20 * floor(exhaustion / 2))", speed.swim: "-min(100, 20 * floor(exhaustion / 2))", speed.fly: "-min(100, 20 * floor(exhaustion / 2))", speed.burrow: "-min(100, 20 * floor(exhaustion / 2))", hp: "-min(100, 10 * ceil(exhaustion / 2))" } }
       - { when: "option.exhaustionRule.r2014 && exhaustion >= 1", disadvantage: [check] }
       - { when: "option.exhaustionRule.r2014 && exhaustion >= 2", scale: { speed: -50, speed.climb: -50, speed.swim: -50, speed.fly: -50, speed.burrow: -50 } }
       - { when: "option.exhaustionRule.r2014 && exhaustion >= 3", disadvantage: [attack, save] }
       - { when: "option.exhaustionRule.r2014 && exhaustion >= 4", scale: { hp: -50 } }
       - { when: "option.exhaustionRule.r2014 && exhaustion >= 5", set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }
-      - { when: "option.exhaustionRule.custom", add: { speed: "-option.exhSpeed * exhaustion" }, rollBonus: { d20: "-option.exhD20 * exhaustion" } }
-      - { when: "option.exhaustionRule.custom && option.exhDisFrom > 0 && exhaustion >= option.exhDisFrom", disadvantage: [d20] }
-      - { when: "option.exhaustionRule.custom && option.exhHalfSpeedFrom > 0 && exhaustion >= option.exhHalfSpeedFrom", scale: { speed: -50, speed.climb: -50, speed.swim: -50, speed.fly: -50, speed.burrow: -50 } }
-      - { when: "option.exhaustionRule.custom && option.exhHalfHpFrom > 0 && exhaustion >= option.exhHalfHpFrom", scale: { hp: -50 } }
-      - { when: "option.exhaustionRule.custom && option.exhNoMoveFrom > 0 && exhaustion >= option.exhNoMoveFrom", set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }
 
 # Effects: like conditions, but not the rules' named conditions. auto: on by itself while the formula is true.
 # link/page: where it's described (opens on D&D Beyond from the hover tip).

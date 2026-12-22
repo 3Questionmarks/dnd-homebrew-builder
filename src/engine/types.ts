@@ -700,6 +700,8 @@ export interface CharacterSettings {
   xp: number
   /** Level a new character starts at. */
   startingLevel: number
+  /** Custom Exhaustion: what each level does (a rule) */
+  exhaustionTable?: import('./exhaustion').ExhRow[]
   /** the calendar (a rule: it's the setting's) */
   calendar: import('./calendar').Calendar
   /** the date the character's adventure starts (the character's own) */

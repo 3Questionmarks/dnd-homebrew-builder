@@ -1695,3 +1695,8 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .jr-editor:focus { border-color: var(--accent2); }
 .jr-editor p { margin: 0 0 .4rem; }
 .sinv-weight.clickable { cursor: pointer; border-radius: 8px; } .sinv-weight.clickable:hover strong { color: var(--accent2); }
+.exh-table { border-collapse: collapse; margin-top: .5rem; width: 100%; }
+.exh-table th, .exh-table td { padding: .2rem .35rem; border-bottom: 1px solid var(--line); text-align: left; font-size: .85rem; }
+.exh-table input { width: 4rem; }
+.exh-dis { display: flex; flex-wrap: wrap; gap: .2rem; align-items: center; }
+.exh-dis .chip { font-size: .72rem; padding: .05rem .35rem; }

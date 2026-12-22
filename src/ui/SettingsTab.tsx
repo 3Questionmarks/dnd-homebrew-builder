@@ -1,3 +1,4 @@
+import { customRows, presetRows, type ExhRow } from '../engine/exhaustion'
 import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
@@ -527,6 +528,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </span>
       </section>
 
+      {st.options.exhaustionRule === 'custom' && <ExhaustionCard opts={st.options} table={st.exhaustionTable} set={(t, levels) => setS({ exhaustionTable: t, ...(levels ? { options: { ...st.options, exhLevels: levels } } : {}) })} />}
+
       <CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} />
 
       <section className="card">
@@ -614,6 +617,44 @@ function QuickDiceOrder({ value, onChange }: { value: string[]; onChange: (v: st
 const PRESET_NAMES: [Calendar['preset'], string][] = [['gregorian', 'Gregorian'], ['tamriel', 'Tamriel'], ['tamriel13', 'Tamriel, 13 months'], ['custom', 'Custom']]
 
 /** Rules → Calendar: months, weekdays, leap years, eras. */
+const DIS_CHOICES: [string, string][] = [['d20', 'All D20 Tests'], ['check', 'Ability checks'], ['attack', 'Attack rolls'], ['save', 'Saving throws'],
+  ...(['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).flatMap((a) => [[`check.${a}`, `${a.toUpperCase()} checks`], [`save.${a}`, `${a.toUpperCase()} saves`]] as [string, string][])]
+
+/** Custom Exhaustion: a row per level with its totals. Fill it from another rule, then change anything. */
+function ExhaustionCard({ opts, table, set }: { opts: Record<string, unknown>; table?: ExhRow[]; set: (t: ExhRow[] | undefined, levels?: number) => void }) {
+  const rows = customRows(opts, table)
+  const ch = (i: number, p: Partial<ExhRow>) => set(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  const n = (v: string) => Math.max(0, Math.floor(+v || 0))
+  return (
+    <section className="card exh-card">
+      <h2>Custom Exhaustion levels</h2>
+      <p className="muted small">What each level does in total (not on top of the level before). Level {rows.length + 1} is death: change it with "you die at level" above (filling from a rule sets it to that rule's).{!table?.length && ' This table is made from the per-level settings above until you change it.'}</p>
+      <div className="seg">
+        {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => { const lv = id === 'homebrew' ? 11 : 6; set(presetRows(id, opts, lv), lv) }}>Fill from {l}</button>)}
+        <button onClick={() => set(undefined)}>From the settings above</button>
+      </div>
+      <table className="exh-table">
+        <thead><tr><th>Level</th><th>D20 Tests</th><th>Speed −ft</th><th>Speed −%</th><th>Max HP −%</th><th>Disadvantage on</th></tr></thead>
+        <tbody>{rows.map((r, i) => (
+          <tr key={i}>
+            <td>{i + 1}</td>
+            <td>−<input type="number" min={0} value={r.d20} onChange={(e) => ch(i, { d20: n(e.target.value) })} /></td>
+            <td><input type="number" min={0} value={r.speedFt ?? 0} onChange={(e) => ch(i, { speedFt: n(e.target.value) })} /></td>
+            <td><input type="number" min={0} max={100} value={r.speed} onChange={(e) => ch(i, { speed: Math.min(100, n(e.target.value)) })} /></td>
+            <td><input type="number" min={0} max={100} value={r.hp} onChange={(e) => ch(i, { hp: Math.min(100, n(e.target.value)) })} /></td>
+            <td className="exh-dis">
+              {r.dis.map((d) => <button key={d} className="chip on" title="Remove" onClick={() => ch(i, { dis: r.dis.filter((x) => x !== d) })}>{DIS_CHOICES.find(([k]) => k === d)?.[1] ?? d} ×</button>)}
+              <select value="" onChange={(e) => { if (e.target.value) ch(i, { dis: [...r.dis, e.target.value] }) }}>
+                <option value="">+ add</option>{DIS_CHOICES.filter(([k]) => !r.dis.includes(k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </section>
+  )
+}
+
 function CalendarCard({ cal, set }: { cal: Calendar; set: (c: Calendar) => void }) {
   const ch = (patch: Partial<Calendar>) => set({ ...cal, ...patch })
   const total = cal.months.reduce((n, m) => n + m.days, 0)

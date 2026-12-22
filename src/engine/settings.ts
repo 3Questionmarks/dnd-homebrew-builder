@@ -44,6 +44,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     // the 13-month calendar's last month and leap day were once spelt "Years End" and "Cycles End"
     calendar: s.calendar ? { ...s.calendar, leapDayName: s.calendar.leapDayName === 'Cycles End' ? "Cycle's End" : s.calendar.leapDayName, months: s.calendar.months.map((m) => (m.name === 'Years End' ? { ...m, name: "Year's End" } : m)) } : DEFAULT_CALENDAR,
     startDate: s.startDate ?? { year: 1, month: 0, day: 1 },
+    exhaustionTable: s.exhaustionTable,
     ...migrateHp(s),
     hpRolls: s.hpRolls ?? [],
     hpRollLog: s.hpRollLog ?? [],
