@@ -52,6 +52,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     }
     setDraft(null)
   }
+  // on the standard, this character's page shows the standard values greyed out: they're edited from ☰ → Standard settings
+  const locked = !standalone && !own
   const scope = standalone ? (
     <section className="card scope-card">
       <h2>Standard {mode === 'cosmetic' ? 'display settings' : 'rules'}</h2>
@@ -61,7 +63,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     <section className="card scope-card">
       <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
-        ['standard', 'Standard', `Your standard ${mode === 'cosmetic' ? 'settings' : 'rules'}, shared with every character that uses them. Changing them here changes them for all of those characters.`],
+        ['standard', 'Standard', `Uses your standard ${mode === 'cosmetic' ? 'settings' : 'rules'}, shown greyed out below. Change them from ☰ → Standard settings & rules, where they change for every character on the standard.`],
         ['own', 'This character only', `${char.name} keeps its own copy, starting from the current ones. Changes here affect only ${char.name}.`],
       ]} />
     </section>
@@ -75,6 +77,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   if (mode === 'cosmetic') return (
     <div className="settings">
       {scope}
+      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
       <section className="card">
         <h2>Measurement system</h2>
         <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
@@ -169,12 +172,12 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </div>
       </section>
 
+      </div>
     </div>
   )
 
   return (
     <div className="settings">
-      {scope}
       {!standalone && <section className="card">
         <h2>Starting level</h2>
         <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
@@ -184,6 +187,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
       </section>}
+      {scope}
+      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
 
       <section className="card">
         <h2>Advancement</h2>
@@ -464,6 +469,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         })}
       </section>
 
+      </div>
       {dirty && (
         <div className="save-bar">
           <div className="save-msg">

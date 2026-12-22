@@ -1282,3 +1282,5 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .hw-list li .tip { max-width: 360px; }
 /* the top toggle while Shift / Ctrl is held */
 .seg button.on.held { outline: 1px dashed #fff8; outline-offset: -3px; }
+/* settings controlled by the standard: visible, not editable here */
+.std-locked { opacity: .45; filter: grayscale(.6); pointer-events: none; user-select: none; }
