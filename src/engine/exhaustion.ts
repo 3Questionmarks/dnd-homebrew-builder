@@ -7,7 +7,13 @@ const num = (o: Opts, k: string, d: number) => (typeof o[k] === 'number' && (o[k
 export interface ExhRow { d20: number; speedFt?: number; speed: number; hp: number; dis: string[] }
 
 export const exhMax = (o: Opts) => (o.exhaustionRule === 'custom' ? num(o, 'exhLevels', 6) : o.exhaustionRule === 'homebrew' ? 11 : 6)
-export const exhPerRest = (o: Opts) => (o.exhaustionRule === 'custom' ? num(o, 'exhPerRest', 1) : 1)
+/** Exhaustion levels a rest removes (Rules: 0 for a Short Rest, 1 for a Long Rest, twice that for a Full Rest by default). */
+export function exhRestLevels(o: Opts, kind: 'short' | 'long' | 'full'): number {
+  const v = (k: string) => (typeof o[k] === 'number' && (o[k] as number) >= 0 ? (o[k] as number) : undefined)
+  // a Long Rest value saved under the old Custom setting carries over
+  const long = v('exhLongRest') ?? (o.exhaustionRule === 'custom' ? v('exhPerRest') : undefined) ?? 1
+  return kind === 'short' ? v('exhShortRest') ?? 0 : kind === 'long' ? long : v('exhFullRest') ?? 2 * long
+}
 export const clampExh = (n: number, o: Opts) => Math.max(0, Math.min(exhMax(o), n))
 
 /** The rows a rule gives (levels 1 to death − 1). 'scalars' is Custom from its per-level settings. */

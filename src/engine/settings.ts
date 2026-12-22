@@ -19,6 +19,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
   }
+  // the Long Rest's Exhaustion used to be a Custom-only setting
+  if (s.options?.exhLongRest === undefined && typeof s.options?.exhPerRest === 'number' && s.options.exhaustionRule === 'custom') options.exhLongRest = s.options.exhPerRest
   return {
     advancement: s.advancement ?? 'milestone',
     units: s.units ?? 'imperial',

@@ -1,4 +1,4 @@
-import { exhPerRest } from '../engine/exhaustion'
+import { exhRestLevels } from '../engine/exhaustion'
 import { advanceClock, clockOf, nowOf, passTime } from '../engine/clock'
 import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { eatFood, markRest } from '../engine/daily'
@@ -268,7 +268,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
     ? Math.min(hdSpent, hdPct > 0 ? Math.max(1, Math.floor((hdMax * hdPct) / 100)) : 0)
     : recoverHalf ? Math.min(hdSpent, Math.max(1, Math.floor(hdMax / 2))) : hdSpent
   const hpGain = Math.ceil((maxHp * hpPct) / 100)
-  const exhBack = Math.min(char.exhaustion ?? 0, (kind === 'full' ? 2 : long ? 1 : 0) * exhPerRest(opts))
+  const exhBack = Math.min(char.exhaustion ?? 0, exhRestLevels(opts, kind))
 
   // limits
   const shortLeft = opts.shortRestLimit === true ? num('shortRestsPerLong', 2) - (char.shortRestsTaken ?? 0) : Infinity
@@ -404,7 +404,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         prevRestEnd: c.lastRestEnd,
         foodLaterValue: kind === 'full' && foodOn ? (fed ? need / 2 : foods.reduce((n, f) => n + f.food * (foodLater?.[f.uid] ?? 0), 0)) : undefined,
         finish: {
-          exhaustion: pick('exh'), partial: isPartial,
+          exhaustion: pick('exh'), exhAsLong: Math.min(pick('exh'), exhRestLevels(opts, 'long')), partial: isPartial,
           dropMods: mods.map((m) => m.k).filter(on), endEffects: allEff.filter((id) => on(`eff:${id}`)),
           temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
         },

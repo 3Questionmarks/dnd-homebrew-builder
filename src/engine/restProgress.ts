@@ -40,6 +40,8 @@ export interface RestProgress {
   /** the end-of-rest steps chosen when it started */
   finish: {
     exhaustion: number
+    /** for a Full Rest stopped early that counts as a Long Rest: the levels a Long Rest removes */
+    exhAsLong?: number
     partial: boolean
     /** hand-set modifier keys to remove (as in the rest panel) */
     dropMods: string[]
@@ -129,7 +131,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   }
   // a Long Rest's day (a Full Rest's two days pass at hours 24 and 48)
   if (as === 'long' && rp.hours < 24) next = tickTimed(next, { days: 1 }).char
-  const exh = as === 'long' && rp.kind === 'full' ? Math.ceil(f.exhaustion / 2) : f.exhaustion
+  const exh = as === 'long' && rp.kind === 'full' ? f.exhAsLong ?? Math.ceil(f.exhaustion / 2) : f.exhaustion
   if (exh > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - exh) || undefined }
   if (as === 'full') next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: undefined }
   else next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: rp.kind === 'full' ? (next.longRestsTaken ?? 0) + 1 : next.longRestsTaken }

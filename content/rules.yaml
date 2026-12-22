@@ -180,12 +180,21 @@ options:
     type: number
     default: 6
     showIf: { exhaustionRule: custom }
-  - id: exhPerRest
-    name: "Custom Exhaustion: levels a Long Rest removes"
-    description: A Full Rest removes twice this.
+  - id: exhShortRest
+    name: "Exhaustion levels a Short Rest removes"
     type: number
-    default: 1
-    showIf: { exhaustionRule: custom }
+    default: 0
+  - id: exhLongRest
+    name: "Exhaustion levels a Long Rest removes"
+    description: Also used for each skipped night with "Rest each night" on the timeline.
+    type: number
+    default: null
+  - id: exhFullRest
+    name: "Exhaustion levels a Full Rest removes"
+    description: Blank for twice a Long Rest's.
+    type: number
+    default: null
+    showIf: { fullRests: true }
   - id: exhD20
     name: "Custom Exhaustion: penalty to D20 Tests per level"
     type: number
