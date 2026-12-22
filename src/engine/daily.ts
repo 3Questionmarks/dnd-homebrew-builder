@@ -103,7 +103,8 @@ export function dayTags(c: Character, o: Opts): { id: string; name: string; tip:
   }
   const frule = (o.noFoodExhaustion as string) ?? 'phb'
   const f = c.daysNoFood ?? 0
-  if (o.foodRule === true && frule !== 'off' && f > 0) {
+  // once today's full need is eaten (or provided) you're not hungry any more; the day's end then resets the count
+  if (o.foodRule === true && frule !== 'off' && f > 0 && (c.foodBank ?? 0) < num(o, 'foodPerRest', 10)) {
     const need = num(o, 'foodPerRest', 10), st = c.daysStarving ?? 0
     const next = frule === 'phb' ? `less than half (${need / 2}), or nothing: a DC 10 Constitution save, or 1 Exhaustion. From the 5th day in a row with nothing, 1 Exhaustion more each day on top of the save (${st} so far)`
       : frule === 'scaled' ? `less than all of it: a Constitution save, DC 10 at half or less (nothing included), 1 lower for each 5% more. From the 5th day in a row with nothing, 1 Exhaustion more each day on top of the save (${st} so far)`

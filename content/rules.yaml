@@ -121,6 +121,15 @@ options:
     name: Hour-by-hour Long and Full Rests
     description: "Homebrew: Long and Full Rests go hour by hour. What the rest gives back is spread over its hours, in an order you choose (Hit Points first to start). You can be interrupted, keep what you've recovered, and resume or stop. A Full Rest stopped after 8 hours counts as a Long Rest if you have one left."
     default: false
+  - id: longRestWait
+    name: Wait between Long Rests
+    description: "As the book has it: you can't start another Long Rest until some time has passed since your last one ended (16 hours in the book). Off: rest whenever you like. Short Rests, Full Rests and resting each night while skipping days aren't affected."
+    default: false
+  - id: longRestWaitHours
+    name: "Wait between Long Rests: hours"
+    type: number
+    default: 16
+    showIf: { longRestWait: true }
   - id: restInterruptHour
     name: "Hour-by-hour rests: +1 hour per interruption"
     description: "As the book has it for a Long Rest: each time you resume an interrupted rest, it takes an extra hour."

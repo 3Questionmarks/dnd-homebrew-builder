@@ -462,7 +462,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   }
 
   const t = TEXT[kind]
+  // the wait since the last Long (or Full) Rest ended, measured to when this one would start
+  const waitH = opts.longRestWait === true ? num('longRestWaitHours', 16) : 0
+  const startsAt = nowOf(char) + lead - (earlier && earlierIs === 'today' ? clockSec - startSec : 0)
+  const waitLeft = waitH && char.lastRestEnd !== undefined ? char.lastRestEnd + waitH * 3600 - startsAt : 0
   const blocked = [
+    kind === 'long' && waitLeft > 0 && `It's too soon for another Long Rest: ${waitH} hours must pass after one ends. ${Math.floor(waitLeft / 3600)} h ${Math.ceil((waitLeft % 3600) / 60)} min to go.`,
     cur < 1 && `You need at least 1 Hit Point to start a ${t.title}.`,
     kind === 'short' && counts && shortLeft <= 0 && `You've taken all ${num('shortRestsPerLong', 2)} Short Rests allowed before a Long Rest.`,
     kind === 'long' && counts && longLeft <= 0 && `You've taken all ${num('longRestsPerFull', 5)} Long Rests allowed before a Full Rest.`,
