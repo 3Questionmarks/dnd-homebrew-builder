@@ -14,6 +14,7 @@ function open(): Promise<IDBDatabase> {
 }
 
 export async function putImage(id: string, dataUrl: string) {
+  lent.delete(id)
   cache.set(id, dataUrl)
   const db = await open()
   await new Promise<void>((res, rej) => {
@@ -37,6 +38,16 @@ export async function getImage(id: string): Promise<string | undefined> {
     if (v) cache.set(id, v)
     return v
   } catch { return undefined }
+}
+
+/** Show a picture from someone else's sheet: kept only while the page is open, and never instead of one saved here. */
+const lent = new Map<string, string>()
+export async function lendImage(id: string, file: string, fetchIt: () => Promise<string | undefined>) {
+  if (lent.get(id) === file || (!lent.has(id) && (await getImage(id)))) return
+  const url = await fetchIt()
+  if (!url) return
+  lent.set(id, file); cache.set(id, url)
+  window.dispatchEvent(new CustomEvent('dnd-image', { detail: id }))
 }
 
 export const newImageId = () => `img${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`

@@ -9,7 +9,7 @@ import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/typ
 import { signed } from '../engine/dice'
 import { evaluate } from '../engine/formula'
 import type { TabProps } from './common'
-import { hpForLevel, pointCost, rollArray, rollHitDieLog, settingsOf } from '../engine/settings'
+import { hpForLevel, pointCost, rollArray, patchSettings, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings, RolledArray } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
@@ -381,7 +381,7 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
   const cls = char.classId ? reg.classes[char.classId] : undefined
   if (!cls) return null
   const st = settingsOf(char, reg)
-  const setS = (patch: Partial<CharacterSettings>) => update((c) => ({ ...c, settings: { ...settingsOf(c, reg), ...patch } }))
+  const setS = (patch: Partial<CharacterSettings>) => update((c) => patchSettings(c, reg, patch))
   const die = cls.hitDie
   const avg = Math.floor(die / 2) + 1
   const con = comp.stat('con')
@@ -539,7 +539,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
   const rollCfg = st.abilityRoll
   const drops = [rollCfg.dropLowest && `the lowest ${rollCfg.dropLowest}`, rollCfg.dropHighest && `the highest ${rollCfg.dropHighest}`].filter(Boolean).join(' and ')
   const rollText = `Roll ${rollCfg.count}d${rollCfg.die}${rollCfg.rerollBelow ? `, re-rolling ${rollCfg.rerollBelow} or lower${rollCfg.rerollMax ? ` up to ${rollCfg.rerollMax}×` : ' until higher'}` : ''}${drops ? `, drop ${drops}` : ''}.`
-  const setS = (patch: Partial<CharacterSettings>) => update((c) => ({ ...c, settings: { ...settingsOf(c, reg), ...patch } }))
+  const setS = (patch: Partial<CharacterSettings>) => update((c) => patchSettings(c, reg, patch))
   const label = { manual: 'Manual', rolled: 'Rolled', standard: 'Standard array', pointbuy: 'Point buy' }[method]
 
   return (
@@ -556,7 +556,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
             const arr = cs.rolledArrays[i]
             const baseScores = { ...c.baseScores }
             for (const ab of reg.rules.abilities) baseScores[ab.id] = arr.values[arr.assign?.[ab.id] ?? -1]?.total ?? 10
-            return { ...c, baseScores, settings: { ...cs, chosenArray: i } }
+            return { ...patchSettings(c, reg, { chosenArray: i }), baseScores }
           })} />
       )}
       <div className="abilities-edit">

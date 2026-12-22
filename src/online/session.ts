@@ -7,6 +7,7 @@ import type { Character, CharacterSettings } from '../engine/types'
 import { getStored, onStored, setStored, type LocalFile } from '../state'
 import { dropLog, forgetSnapshot, readLog, replaceLog, type LogEntry } from '../ui/changeLog'
 import { getBase, putBase } from './bases'
+import { cardOf, registryFor } from './campaigns'
 import { Engine, NewerFormat, noLinks, type AccountData, type Host, type Links } from './engine'
 import { withLock } from './lock'
 import { same, type Side } from './merge'
@@ -29,8 +30,12 @@ let state: OnlineState = { phase: 'out', user: null, sync: 'waiting', error: '',
 const subs = new Set<() => void>()
 const set = (p: Partial<OnlineState>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
 export const useOnline = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
+/** For online/party.ts: who's signed in, being told when that or a save changes, and the connection while signed in. */
+export const onlineState = () => state
+export const onOnline = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+export const connection = async () => (engine ? (await load()).cloud : null)
 export const dismissNotice = (i: number) => set({ notices: state.notices.filter((_, j) => j !== i) })
-const notice = (text: string) => set({ notices: [...state.notices, text] })
+export const notice = (text: string) => set({ notices: [...state.notices, text] })
 
 const LINKS = 'dndb.online.'
 const readLinks = (user: string): Links => { try { return { ...noLinks(user), ...JSON.parse(localStorage.getItem(LINKS + user) ?? '{}') } } catch { return noLinks(user) } }
@@ -92,6 +97,7 @@ function hostFor(user: string): Host {
     base: (k) => getBase(`${user}/${k}`),
     setBase: (k, b) => putBase(`${user}/${k}`, b),
     image: getImage,
+    maxHp: (c) => { try { return cardOf(c, registryFor(c.id)).max } catch { return Infinity } },
     setImage: putImage,
     hash,
     ask: (name, conflicts) => new Promise((res) => set({ ask: { name, conflicts, answer: (s) => { set({ ask: null }); res(s) } } })),
@@ -214,7 +220,7 @@ export function linked(id: string): 'yes' | 'elsewhere' | 'no' {
 export function deleting(id: string) { engine?.forget(id); dropLog(id); soon(0) }
 export const pictureUse = async (id: string) => engine?.usage(id) ?? 0
 
-export interface Version { id: number; reason: 'earlier' | 'conflict' | 'restore'; saved_at: string; name: string | null; level: number | null }
+export interface Version { id: number; reason: 'earlier' | 'conflict' | 'restore' | 'dm'; saved_at: string; name: string | null; level: number | null }
 export async function versions(id: string): Promise<Version[]> {
   const l = state.links?.chars[id]
   return l && engine ? engine.cloud.rpc<Version[]>('list_versions', { p_id: l.id }) : []

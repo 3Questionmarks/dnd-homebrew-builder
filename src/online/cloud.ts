@@ -34,7 +34,12 @@ async function list(dir: string) {
   }
 }
 
-export const cloud: Cloud & { folders(dir: string): Promise<string[]> } = {
+export interface LiveCloud extends Cloud {
+  folders(dir: string): Promise<string[]>
+  /** Be told whenever something in a campaign changes. `live` says whether that's working. Returns how to stop. */
+  listen(campaign: string, changed: () => void, live: (on: boolean) => void): () => void
+}
+export const cloud: LiveCloud = {
   async rpc<T>(fn: string, args: Record<string, unknown> = {}) {
     const { data, error, status } = await client.rpc(fn, storable(args))
     if (error) fail({ ...error, message: error.message, status })
@@ -59,6 +64,12 @@ export const cloud: Cloud & { folders(dir: string): Promise<string[]> } = {
     if (!error) return fileToDataUrl(data)
     if (/not.?found/i.test(error.message) || String((error as { statusCode?: string }).statusCode) === '404') return undefined
     return fail(error)
+  },
+  listen(campaign, changed, live) {
+    const ch = client.channel(`campaign:${campaign}`, { config: { private: true } })
+      .on('broadcast', { event: 'changed' }, changed)
+      .subscribe((s) => live(s === 'SUBSCRIBED'))
+    return () => { void client.removeChannel(ch) }
   },
   async remove(paths) {
     for (let i = 0; i < paths.length; i += 100) {

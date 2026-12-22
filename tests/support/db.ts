@@ -14,6 +14,11 @@ create table storage.buckets (id text primary key, name text, public boolean, fi
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, metadata jsonb, unique (bucket_id, name));
 alter table storage.objects enable row level security;
 grant select, insert, update, delete on storage.objects to authenticated, anon;
+create schema realtime; grant usage on schema realtime to authenticated;
+create table realtime.messages (id bigint generated always as identity, topic text, event text, payload jsonb, private boolean);
+alter table realtime.messages enable row level security; grant select on realtime.messages to authenticated;
+create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$ insert into realtime.messages (topic, event, payload, private) values (topic, event, payload, private) $$;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `
 
@@ -37,7 +42,7 @@ export async function as<T = Record<string, unknown>>(db: PGlite, uid: string | 
 /** Call one of the app's functions with named arguments, as the API does. */
 export async function rpc(db: PGlite, uid: string | null, fn: string, args: Record<string, unknown> = {}): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const names = Object.keys(args)
-  const vals = names.map((n) => { const v = args[n]; return v !== null && typeof v === 'object' ? JSON.stringify(v) : v })
+  const vals = names.map((n) => { const v = args[n]; return n !== 'p_unset' && v !== null && typeof v === 'object' ? JSON.stringify(v) : v })
   const rows = await as<{ r: unknown }>(db, uid, `select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as r`, vals)
   return rows[0]?.r
 }

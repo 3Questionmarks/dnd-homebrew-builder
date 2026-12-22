@@ -8,7 +8,7 @@ import { merge, mergeLogs, same, type Side } from './merge'
 
 export type Pictures = Record<string, string>
 export interface StoredFile { name: string; size: number; created: number }
-type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number }
+type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number; /** the DM's last save */ dm_version?: number }
 interface LogLike { time: number; kind: string; text: string; result?: number }
 export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[] }
 type AccountRow = { data: AccountData | null; pictures: Pictures | null; format: number | null; version: number | null }
@@ -56,6 +56,8 @@ export interface Host {
   hash(dataUrl: string): Promise<string>
   /** both computers changed the same thing: which to keep */
   ask(name: string, conflicts: string[]): Promise<Side>
+  /** its hit point maximum, for adding up damage from the player and the DM */
+  maxHp(c: Character): number
   notice(text: string): void
 }
 
@@ -252,11 +254,13 @@ export class Engine {
     const both = await this.fetchPictures(id, row.pictures, base?.pictures ?? {})
     const cur = this.char(local)
     if (!cur || !this.link(local)) return
-    const m = merge(base?.data, strip(cur) as unknown, row.data as unknown)
+    // the DM changed it: theirs wins without asking, damage and healing add up, and the player's side is kept as a version
+    const byDm = (row.dm_version ?? 0) > this.link(local)!.version, maxHp = byDm ? this.host.maxHp(cur) : undefined
+    const m = merge(base?.data, strip(cur) as unknown, row.data as unknown, 'here', maxHp)
     const conflicts = [...m.conflicts, ...both.map((x) => `pictures.${x}`)]
     let side: Side = 'here'
     if (conflicts.length) {
-      side = await this.host.ask(cur.name, conflicts)
+      side = byDm ? 'online' : await this.host.ask(cur.name, conflicts)
       const now = this.char(local)
       if (!now || !this.link(local)) return
       // the side not chosen is kept as an older version
@@ -266,7 +270,7 @@ export class Engine {
     }
     this.host.setLog(local, mergeLogs(base?.log ?? [], this.host.log(local), row.history.log ?? []))
     // merged again with whatever the character is by now, so an edit made a moment ago isn't lost
-    this.host.setChars((cs) => cs.map((c) => (c.id === local ? { ...(merge(base?.data, strip(c) as unknown, row.data as unknown, side).value as Character), id: local } : c)))
+    this.host.setChars((cs) => cs.map((c) => (c.id === local ? { ...(merge(base?.data, strip(c) as unknown, row.data as unknown, side, maxHp).value as Character), id: local } : c)))
     await this.host.setBase(id, { data: row.data, pictures: row.pictures, log: row.history.log ?? [] })
     this.setLink(local, { id, version: row.version })
   }

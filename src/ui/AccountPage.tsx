@@ -1,28 +1,18 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
+import { useCampaigns } from '../online/campaigns'
+import { useTask } from './useTask'
 import { PICTURE_LIMIT } from '../online/config'
+import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
 import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type Version } from '../online/session'
-
-/** The sign-up code from a link such as …/#join=code. */
-export const joinCode = () => { const m = /^#join=(.+)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : '' } catch { return '' } }
 
 export function AccountPage({ chars }: { chars: Character[] }) {
   const online = useOnline()
   if (online.phase === 'starting') return <section className="card account"><h2>Account & online saves</h2><p className="muted">Signing you in…</p></section>
   return online.user ? <SignedIn chars={chars} online={online} /> : <SignedOut />
-}
-
-/** Runs a button's work, with its error and whether it's under way. */
-function useTask() {
-  const [busy, setBusy] = useState(false), [error, setError] = useState('')
-  const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true); setError('')
-    try { await fn(); return true } catch (e) { setError((e as Error).message); return false } finally { setBusy(false) }
-  }
-  return { busy, error, run, setError }
 }
 
 // ---------- signed out ----------
@@ -64,7 +54,7 @@ function SignUpForm() {
     <form className="account-form" onSubmit={(e) => {
       e.preventDefault()
       if (!saved) { t.setError('Save your password somewhere first, then switch on "I\'ve saved it".'); return }
-      void t.run(async () => { await signUp(name, password, code); if (joinCode()) history.replaceState(null, '', location.pathname + location.search) })
+      void t.run(async () => { await signUp(name, password, code); clearJoinCode() })
     }}>
       <label>Username
         <input autoComplete="username" autoCapitalize="none" spellCheck={false} required pattern="[A-Za-z0-9_\-]{3,20}" title="3 to 20 letters, numbers, dashes or underscores" value={name} onChange={(e) => setName(e.target.value)} />
@@ -200,7 +190,7 @@ function CharacterRow({ char, online }: { char: Character; online: OnlineState }
   )
 }
 
-const WHY: Record<Version['reason'], string> = { earlier: '', conflict: 'not chosen when two computers disagreed', restore: 'before going back to an older version' }
+const WHY: Record<Version['reason'], string> = { earlier: '', conflict: 'not chosen when two computers disagreed', restore: 'before going back to an older version', dm: 'before the DM changed it' }
 
 function Versions({ char, sync }: { char: Character; sync: OnlineState['sync'] }) {
   const [list, setList] = useState<Version[]>()
@@ -255,10 +245,11 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 }
 
 function DeleteAccount({ name }: { name: string }) {
-  const [typed, setTyped] = useState('')
+  const [typed, setTyped] = useState(''), { campaigns } = useCampaigns()
   const t = useTask()
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(deleteAccount) }}>
+      {campaigns.some((c) => c.is_dm) && <p className="err">You're the DM of {campaigns.filter((c) => c.is_dm).map((c) => c.name).join(', ')}. That goes too, for everyone in it. Other players keep their characters.</p>}
       <p>This deletes your account and everything saved online: characters, pictures, older versions, settings and homebrew. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
       <label>Type your username to confirm<input autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
       {t.error && <p className="err" role="alert">{t.error}</p>}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { cleanHtml, htmlText } from '../engine/html'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
+import { useAccess } from './access'
 import { Paint } from './Paint'
 import { Crop, cropImage, type CropBox } from './Crop'
 
@@ -21,18 +23,7 @@ export const asHtml = (v: string) => (!v ? '' : isHtml(v) ? unpile(v) : esc(v).r
 /** Add a line at the end (the suggestion tables). */
 export const appendLine = (v: string, line: string) => `${asHtml(v)}${v.trim() ? '<br>' : ''}${esc(line)}`
 /** Plain text of some saved html, e.g. to check for words. */
-export const plainText = (v: string) => { const d = document.createElement('div'); d.innerHTML = asHtml(v); return d.textContent ?? '' }
-
-/** Keep the formatting, drop anything that could run, and leave pictures as references (they're kept elsewhere). */
-function clean(root: HTMLElement) {
-  const d = root.cloneNode(true) as HTMLElement
-  d.querySelectorAll('script, style, iframe, object, embed').forEach((n) => n.remove())
-  d.querySelectorAll('*').forEach((n) => {
-    for (const a of [...n.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name)
-  })
-  d.querySelectorAll('img[data-img]').forEach((n) => { n.removeAttribute('src'); n.classList.remove('sel') })
-  return d.innerHTML
-}
+export const plainText = (v: string) => htmlText(asHtml(v))
 
 /** Show the pictures a piece of text refers to. */
 function hydrate(root: HTMLElement, done?: () => void) {
@@ -51,6 +42,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   extra?: (insert: (text: string) => void) => React.ReactNode; id?: string
 }) {
   const ed = useRef<HTMLDivElement>(null)
+  const access = useAccess(), looking = !!access?.readOnly // pictures are added by the player they belong to
   const last = useRef<string | null>(null)
   const [sel, setSel] = useState<HTMLImageElement | null>(null)
   const [paint, setPaint] = useState<{ img?: HTMLImageElement; start?: string } | null>(null)
@@ -142,7 +134,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   // load the text into the editor when it changes from outside (not on our own keystrokes, or the caret jumps)
   useEffect(() => {
     const html = asHtml(value)
-    if (ed.current && value !== last.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
+    if (ed.current && value !== last.current && html !== last.current) { ed.current.innerHTML = cleanHtml(html); last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
   }, [value, id])
 
   // a picture redrawn on another computer keeps its id, so the text alone doesn't say it changed
@@ -152,7 +144,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
     return () => window.removeEventListener('dnd-image', on)
   }, [])
 
-  const save = () => { if (!ed.current) return; const html = clean(ed.current); last.current = html; onChange(html) }
+  const save = () => { if (!ed.current) return; const html = cleanHtml(ed.current.innerHTML); last.current = html; onChange(html) }
   const cmd = (name: string, v?: string) => { ed.current?.focus(); document.execCommand('styleWithCSS', false, 'true'); document.execCommand(name, false, v); save() }
   const insertText = (t: string) => { ed.current?.focus(); document.execCommand('insertText', false, t); save() }
   const insertImage = async (dataUrl: string, drawing = false) => {
@@ -224,11 +216,11 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
         <button title="Bulleted list" onClick={() => cmd('insertUnorderedList')}>• List</button>
         <button title="Heading" onClick={() => cmd('formatBlock', 'h3')}>Heading</button>
         <button title="Plain text" onClick={() => cmd('removeFormat')}>Clear</button>
-        <label className="button" title="Insert a picture">🖼 Picture<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addFile(f); e.target.value = '' }} /></label>
-        <button title="Draw a picture" onClick={() => setPaint({})}>✏ Draw</button>
+        {!access && <><label className="button" title="Insert a picture">🖼 Picture<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addFile(f); e.target.value = '' }} /></label>
+        <button title="Draw a picture" onClick={() => setPaint({})}>✏ Draw</button></>}
         {extra?.(insertText)}
       </div>
-      {sel && <div className="jr-tools img-tools">
+      {sel && !access && <div className="jr-tools img-tools">
         <span className="muted small">Picture:</span>
         <span className="img-size" title="Size, as a share of the box's width">
           <input type="range" min={5} max={100} value={pct} style={{ '--f': (pct - 5) / 95 } as React.CSSProperties}
@@ -245,14 +237,14 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
         {sel.dataset.drawing && <button onClick={() => setPaint({ img: sel, start: sel.src })}>✏ Edit drawing</button>}
         <button className="danger" onClick={() => { sel.remove(); setSel(null); save() }}>Remove</button>
       </div>}
-      <div ref={ed} className={`jr-editor ${empty ? 'is-empty' : ''}`} contentEditable suppressContentEditableWarning data-placeholder={placeholder}
+      <div ref={ed} className={`jr-editor ${empty ? 'is-empty' : ''}`} contentEditable={!looking} suppressContentEditableWarning data-placeholder={placeholder}
         style={{ minHeight: `${minRows * 1.5 + 1.4}rem` }}
-        onInput={save} onBlur={save}
+        onInput={looking ? undefined : save} onBlur={looking ? undefined : save}
         onClick={(e) => { let t = e.target as HTMLElement; ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); if (t.tagName !== 'IMG') { const b = behindAt(e.clientX, e.clientY); if (b) t = b } if (t.tagName === 'IMG') { t.classList.add('sel'); setSel(t as HTMLImageElement) } else setSel(null) }}
-        onDoubleClick={(e) => { const t = e.target as HTMLImageElement; if (t.tagName === 'IMG' && t.dataset.drawing) setPaint({ img: t, start: t.src }) }}
-        onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }}
-        onDrop={(e) => { const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }} />
-      {sel && box && <div className="img-frame" onMouseDown={(e) => e.preventDefault()} style={{ left: box.x, top: box.y, width: box.w, height: box.h }} onPointerDown={startMove}
+        onDoubleClick={(e) => { const t = e.target as HTMLImageElement; if (t.tagName === 'IMG' && t.dataset.drawing && !access) setPaint({ img: t, start: t.src }) }}
+        onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); if (!access) addFile(f) } }}
+        onDrop={(e) => { const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); if (!access) addFile(f) } }} />
+      {sel && box && !access && <div className="img-frame" onMouseDown={(e) => e.preventDefault()} style={{ left: box.x, top: box.y, width: box.w, height: box.h }} onPointerDown={startMove}
         onDoubleClick={() => { if (sel.dataset.drawing) setPaint({ img: sel, start: sel.src }) }} title="Drag to move it in the text; drag a corner to resize">
         {(['nw', 'ne', 'sw', 'se'] as const).map((c) => <span key={c} className={`img-handle ${c}`} onPointerDown={(e) => startResize(e, c)} />)}
       </div>}

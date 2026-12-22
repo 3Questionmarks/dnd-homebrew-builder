@@ -12,8 +12,9 @@ import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useEffect, useState } from 'react'
-import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings } from '../engine/settings'
+import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
+import { ruleOfOption } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
@@ -23,11 +24,15 @@ import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
 // mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone }: TabProps & {
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired }: TabProps & {
   mode: 'cosmetic' | 'rules'
   /** editing the standard settings themselves (from the menu), not a character's */
   standalone?: boolean
   fullReg: Registry
+  /** editing a campaign's rules: what to say at the top, and which are required */
+  intro?: React.ReactNode
+  required?: string[]
+  setRequired?: (ids: string[]) => void
   draft: CharacterSettings | null
   setDraft: (d: CharacterSettings | null) => void
 }) {
@@ -46,14 +51,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const warnings = dirty ? settingsWarnings(char, st, reg) : []
   const save = () => {
     const next = applySettings(char, st, reg)
-    if (!char.ownRules) setStandardKind('rules', st)
+    if (!char.ownRules) setStandardKind('rules', withoutCampaign(char, st, reg))
     update(() => next); setDraft(null)
   }
   const kind = mode === 'cosmetic' ? 'display' : 'rules'
   const own = mode === 'cosmetic' ? !!char.ownDisplay : !!char.ownRules
   const flag = mode === 'cosmetic' ? 'ownDisplay' : 'ownRules'
   const setOwn = (v: boolean) => {
-    if (v) update((c) => ({ ...c, [flag]: true, settings: { ...c.settings, ...pick(saved, kind) } }))
+    if (v) update((c) => ({ ...c, [flag]: true, settings: { ...c.settings, ...pick(withoutCampaign(char, saved, reg), kind) } }))
     else {
       const next = applySettings(char, { ...saved, ...pick(standardSettings(reg), kind) }, reg)
       update(() => ({ ...next, [flag]: false }))
@@ -62,7 +67,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   }
   // on the standard, this character's page shows the standard values greyed out: they're edited from ☰ → Standard settings
   const locked = !standalone && !own
-  const scope = standalone ? (
+  const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
+  const scope = intro ?? (standalone ? (
     <section className="card scope-card">
       <h2>Standard {mode === 'cosmetic' ? 'display settings' : 'rules'}</h2>
       <p className="muted small">Used by every character that doesn't have its own. New characters start on these.</p>
@@ -75,7 +81,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         ['own', 'This character only', `${char.name} keeps its own copy, starting from the current ones. Changes here affect only ${char.name}.`],
       ]} />
     </section>
-  )
+  ))
   const pb = st.pointBuy
   const num = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0))
   const cls = char.classId ? reg.classes[char.classId] : undefined
@@ -239,6 +245,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       {scope}
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
 
+      <RuleGate id="advancement" gate={gate}>
       <section className="card">
         <h2>Advancement</h2>
         <Choice value={st.advancement} onChange={(v) => setS({
@@ -249,7 +256,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           ['xp', 'Experience points', 'Track XP on the Build tab; your level follows from it.'],
         ]} />
       </section>
+      </RuleGate>
 
+      <RuleGate id="hp" gate={gate}>
       <section className="card">
         <h2>Hit point type</h2>
         <Choice value={st.hpMode} onChange={(v) => setS({ hpMode: v })} options={[
@@ -301,7 +310,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         )}
         <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
       </section>
+      </RuleGate>
 
+      <RuleGate id="scores" gate={gate}>
       <section className="card">
         <h2>Ability score method</h2>
         <Choice value={st.abilityMethod} onChange={(v) => setS({ abilityMethod: v })} options={[
@@ -414,7 +425,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </div>
         )}
       </section>
+      </RuleGate>
 
+      <RuleGate id="skills" gate={gate}>
       <section className="card">
         <h2>Skill abilities</h2>
         <p className="muted small">Which abilities each skill can use. With more than one, the highest is used, unless you pick one on the sheet.</p>
@@ -449,12 +462,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </tbody>
         </table>
       </section>
+      </RuleGate>
 
       <section className="card">
         <h2>Optional rules</h2>
         <p className="muted small">These are defined in <code>content/rules.yaml</code> under <code>options</code>, so you can add your own.</p>
         {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))).map((o) => (
-          <div key={o.id} className={`setting-row ${o.showIf ? 'sub-setting' : ''}`}>
+          <RuleGate key={o.id} id={ruleOfOption(o.id, reg)} gate={gate} row part={!!o.showIf || o.id === 'exhaustionRule'}>
+          <div className={`setting-row ${o.showIf ? 'sub-setting' : ''}`}>
             <div>
               <strong>{o.name}</strong>
               {o.description && <div className="muted small">{o.description}</div>}
@@ -480,9 +495,11 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
               </button>
             )}
           </div>
+          </RuleGate>
         ))}
       </section>
 
+      <RuleGate id="dice" gate={gate}>
       <section className="card">
         <h2>Randomness</h2>
         
@@ -500,7 +517,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </div>
         )}
       </section>
+      </RuleGate>
 
+      <RuleGate id="currency" gate={gate}>
       <section className="card">
         <h2>Currencies</h2>
         <p className="muted small">The coins in your world: what each is called, its shorthand and colour, and what it's worth in copper pieces. "Change" coins are the ones prices are written in and change is paid in (gold, silver and copper as usual).</p>
@@ -534,17 +553,19 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           {Object.keys(st.currencyLook).length > 0 && <button onClick={() => setS({ currencyLook: {} })}>Reset names and colours</button>}
         </span>
       </section>
+      </RuleGate>
 
       {(() => {
         const rule = (['r2014', 'homebrew', 'custom'].includes(String(st.options.exhaustionRule)) ? st.options.exhaustionRule : 'r2024') as ExhRule
         const edited = !!st.exhaustionEdits?.[rule]?.length
-        return <ExhaustionCard opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
+        return <RuleGate id="exhaustion" gate={gate}><ExhaustionCard opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
           set={(l) => setS({ exhaustionEdits: { ...st.exhaustionEdits, [rule]: l } })}
-          reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} />
+          reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} /></RuleGate>
       })()}
 
-      <CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} />
+      <RuleGate id="calendar" gate={gate}><CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} /></RuleGate>
 
+      <RuleGate id="books" gate={gate}>
       <section className="card">
         <h2>Source books</h2>
         <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character.</p>
@@ -561,6 +582,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           )
         })}
       </section>
+      </RuleGate>
 
       </div>
       {dirty && (
@@ -575,6 +597,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <HoldButton className="save" onHold={save}>Hold to save</HoldButton>
         </div>
       )}
+    </div>
+  )
+}
+
+interface Gate { required: string[]; /** the campaign that requires them */ by?: string; /** the DM choosing which are required */ set?: (ids: string[]) => void }
+/** A rule a campaign can require: locked with the campaign's name for its players, with a switch for its DM. */
+function RuleGate({ id, gate, row, part, children }: { id: string; gate: Gate; row?: boolean; /** a detail of the rule above it, which has the switch */ part?: boolean; children: React.ReactNode }) {
+  const on = gate.required.includes(id)
+  if (!gate.set && !on) return children
+  return (
+    <div className={`rule-gate ${row ? 'row-gate' : ''} ${on ? 'on' : ''}`}>
+      {gate.set ? !part && (
+        <div className="rule-tag"><button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} aria-label="Required"
+          onClick={() => gate.set!(on ? gate.required.filter((x) => x !== id) : [...gate.required, id])}><span /></button><span>{on ? 'Required' : 'Not required'}</span></div>
+      ) : !part && <div className="rule-tag">Set by {gate.by}</div>}
+      <div inert={(!gate.set && on) || undefined}>{children}</div>
     </div>
   )
 }

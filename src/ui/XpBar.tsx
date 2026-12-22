@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Character, Registry } from '../engine/types'
-import { levelForXp, settingsOf } from '../engine/settings'
+import { levelForXp, patchSettings, settingsOf } from '../engine/settings'
 import { HoldLock, useLock } from './HoldLock'
 
 export function XpBar({ xp, reg, onChange, compact, disabled }: {
@@ -44,7 +44,7 @@ export function LevelControl({ char, update, reg }: {
   const setLevel = (lv: number) => update((c) => {
     const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
     if (!xpMode) return { ...c, level }
-    return { ...c, level, settings: { ...settingsOf(c, reg), xp: reg.rules.xpTable?.[level - 1] ?? 0 } }
+    return { ...patchSettings(c, reg, { xp: reg.rules.xpTable?.[level - 1] ?? 0 }), level }
   })
   return (
     <div className="level-control">
@@ -57,7 +57,7 @@ export function LevelControl({ char, update, reg }: {
         {xpMode ? (
           <AddXp disabled={locked} onAdd={(n) => update((c) => {
             const xp = Math.max(0, settingsOf(c, reg).xp + n)
-            return { ...c, settings: { ...settingsOf(c, reg), xp }, level: levelForXp(xp, reg) }
+            return { ...patchSettings(c, reg, { xp }), level: levelForXp(xp, reg) }
           })} />
         ) : (
           <>

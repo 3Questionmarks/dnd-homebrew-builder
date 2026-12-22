@@ -1,6 +1,7 @@
 import { deathLevel, levelsFor, type ExhRule } from './exhaustion'
 const exhRuleOf = (o: Record<string, unknown>): ExhRule => (['r2014', 'homebrew', 'custom'].includes(String(o.exhaustionRule)) ? o.exhaustionRule as ExhRule : 'r2024')
 import { DEFAULT_CALENDAR } from './calendar'
+import { takeRules } from './campaignRules'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
@@ -11,12 +12,13 @@ export const ALL_DICE = ['4', '6', '8', '10', '12', '20', '%'] as const
 
 export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   // the standard settings fill in whatever this character doesn't keep its own copy of
-  const std = getStandard()
-  const s: Partial<CharacterSettings> = {
+  const std = reg.standard ?? getStandard()
+  let s: Partial<CharacterSettings> = {
     ...char.settings,
     ...(char.ownDisplay ? {} : pick(std, 'display')),
     ...(char.ownRules ? {} : pick(std, 'rules')),
   }
+  if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
   const options: Record<string, boolean | string | number | null> = {}
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
@@ -78,6 +80,15 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     disabledBooks: s.disabledBooks ?? [],
   }
 }
+
+/** The settings as the character keeps them, without the campaign's rules over them. */
+const ownSettings = (char: Character, reg: Registry) => settingsOf(char, { ...reg, campaign: undefined })
+/** `next` as it should be saved: rules the campaign requires stay as the character had them. */
+export const withoutCampaign = (char: Character, next: CharacterSettings, reg: Registry): CharacterSettings =>
+  reg.campaign ? takeRules(next, ownSettings(char, reg), reg.campaign.required, reg) as CharacterSettings : next
+/** Change some of a character's settings, such as its XP or hit point rolls. */
+export const patchSettings = (c: Character, reg: Registry, patch: Partial<CharacterSettings>): Character =>
+  ({ ...c, settings: { ...ownSettings(c, reg), ...patch } })
 
 /** Formula variables for rule options: option.<id> (bool -> 1/0, select -> index) and option.<id>.<value>. */
 export function optionVar(name: string, st: CharacterSettings, reg: Registry): number | undefined {
@@ -257,6 +268,7 @@ export function settingsWarnings(char: Character, next: CharacterSettings, reg: 
 }
 
 function scoresReset(char: Character, cur: CharacterSettings, next: CharacterSettings, reg: Registry) {
+  if (!scoreRulesChanged(cur, next)) return false // scores that already don't fit are the player's to sort out
   const scores = reg.rules.abilities.map((a) => char.baseScores[a.id] ?? 10)
   if (next.abilityMethod === 'pointbuy') {
     const pb = next.pointBuy
@@ -291,8 +303,12 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
     c.baseScores = Object.fromEntries(reg.rules.abilities.map((a, i) => [a.id,
       next.abilityMethod === 'pointbuy' ? next.pointBuy.start : next.standardArray[i] ?? 10]))
   }
+  c.settings = withoutCampaign(char, c.settings as CharacterSettings, reg)
   return c
 }
+
+const scoreRulesChanged = (a: CharacterSettings, b: CharacterSettings) =>
+  JSON.stringify([a.abilityMethod, a.pointBuy, a.standardArray]) !== JSON.stringify([b.abilityMethod, b.pointBuy, b.standardArray])
 
 /** Rolled arrays only stay valid while the rolling rules are unchanged. */
 function rollRulesChanged(cur: CharacterSettings, next: CharacterSettings) {
