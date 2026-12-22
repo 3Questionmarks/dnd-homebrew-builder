@@ -1,3 +1,4 @@
+import { Portrait } from './Portrait'
 import type React from 'react'
 import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
 import type { ReactNode } from 'react'
@@ -44,6 +45,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
     <div className="build">
       <section className="card basics">
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
+        <div className="portrait-field"><span className="field-label">Portrait</span><Portrait char={char} update={update} size="small" /></div>
         <LevelControl char={char} update={update} reg={reg} />
       </section>
 

@@ -1,3 +1,4 @@
+import { applyTheme } from './ui/theme'
 import { applyDamageColors } from './ui/DmgText'
 import { useEffect, useMemo, useState } from 'react'
 import { buildRegistry } from './engine/loader'
@@ -64,6 +65,7 @@ export default function App() {
   const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
   setRng(rng)
   applyDamageColors(char ? settingsOf(char, reg).damageColors : {})
+  applyTheme(char ? settingsOf(char, reg).themeColors : (standard?.themeColors ?? {}))
   document.documentElement.style.setProperty('--effect-color', (char && settingsOf(char, reg).historyColors.effectName) || '#c69cff')
 
   // every roll goes to the dice log, and is announced so the character's history can record it
@@ -129,7 +131,8 @@ export default function App() {
           // pictures live outside the character: put the ones it uses in the file
           const text = JSON.stringify(char)
           const images: Record<string, string> = {}
-          for (const id of imageIdsIn(text)) { const v = await getImage(id); if (v) images[id] = v }
+          const pt = char.portrait
+          for (const id of [...imageIdsIn(text), ...(pt ? [pt.img, pt.orig].filter((x): x is string => !!x) : [])]) { const v = await getImage(id); if (v) images[id] = v }
           download(`${char.name}.json`, JSON.stringify(Object.keys(images).length ? { ...char, images } : char, null, 2))
         }}>Export</button>}
         <label className="button">Import<input type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importChar(e.target.files[0])} /></label>

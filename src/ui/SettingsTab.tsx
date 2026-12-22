@@ -1,3 +1,4 @@
+import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast } from './theme'
 import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
 import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
@@ -122,6 +123,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </div>
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
       </section>
+
+      <SheetColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })} />
 
       <section className="card">
         <h2>Armor Class colours</h2>
@@ -735,6 +738,37 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: { year: number
         <input type="number" value={shown} onChange={(e) => setYear(Math.round(+e.target.value || 0), before)} />
         {eras && <select value={before ? 'b' : 'a'} onChange={(e) => setYear(shown, e.target.value === 'b')}><option value="a">{cal.eraAfter || 'after 0'}</option><option value="b">{cal.eraBefore || 'before'}</option></select>}
       </div>
+    </section>
+  )
+}
+
+function SheetColours({ value, onChange }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+  const cur = { ...DEFAULT_THEME, ...value }
+  const pairs: [string, string, string][] = [['text', 'bg', 'Text on the background'], ['text', 'panel', 'Text on panels'], ['text', 'panel2', 'Text on buttons'], ['muted', 'panel', 'Faint text on panels']]
+  const bad = pairs.filter(([a, b]) => contrast(cur[a], cur[b]) < (a === 'muted' ? 3 : 4.5))
+  return (
+    <section className="card">
+      <h2>Sheet colours</h2>
+      <p className="muted small">The colours of the whole app. Colours with a meaning (rarity, coins, damage types, abilities) keep their own settings.</p>
+      <div className="row wrap">
+        {THEMES.map(([name, t]) => {
+          const on = THEME_KEYS.every(([k]) => cur[k].toLowerCase() === t[k].toLowerCase())
+          return <button key={name} className={`theme-btn ${on ? 'on' : ''}`} onClick={() => onChange(name === 'Default' ? {} : { ...t })}
+            style={{ background: t.panel, color: t.text, borderColor: on ? t.accent : t.line }}>
+            <span className="theme-dot" style={{ background: t.accent }} /><span className="theme-dot" style={{ background: t.accent2 }} />{name}
+          </button>
+        })}
+      </div>
+      <div className="color-grid mt">
+        {THEME_KEYS.map(([k, name]) => (
+          <label key={k} className="color-pick theme-pick" style={{ '--ab': cur[k] } as React.CSSProperties}>
+            <input type="color" value={cur[k]} onChange={(e) => onChange({ ...cur, [k]: e.target.value })} />
+            <span>{name}</span>
+          </label>
+        ))}
+      </div>
+      {bad.length > 0 && <p className="theme-warn small mt">Hard to read: {bad.map(([a, b, n]) => `${n} (contrast ${contrast(cur[a], cur[b]).toFixed(1)}:1)`).join(', ')}. Aim for 4.5:1 or more.</p>}
+      {Object.keys(value).length > 0 && <button className="mt" onClick={() => onChange({})}>Reset to the default colours</button>}
     </section>
   )
 }

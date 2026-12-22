@@ -31,6 +31,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     abilityColors: s.abilityColors ?? {},
     speedColors: s.speedColors ?? {},
     armorColors: s.armorColors ?? {},
+    themeColors: s.themeColors ?? {},
     currencyLook: s.currencyLook ?? {},
     currencyDefs: s.currencyDefs ?? [],
     historyColors: s.historyColors ?? {},

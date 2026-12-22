@@ -31,10 +31,10 @@ function clean(root: HTMLElement) {
 }
 
 /** Show the pictures a piece of text refers to. */
-function hydrate(root: HTMLElement) {
+function hydrate(root: HTMLElement, done?: () => void) {
   root.querySelectorAll<HTMLImageElement>('img[data-img]').forEach(async (img) => {
     const src = await getImage(img.dataset.img!)
-    if (src) img.src = src; else img.alt = 'Picture not found in this browser'
+    if (src) { img.onload = () => done?.(); img.src = src } else img.alt = 'Picture not found in this browser'
   })
 }
 
@@ -107,6 +107,17 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   const startMove = (e: React.PointerEvent) => {
     if (!sel || !wrap.current) return
     e.preventDefault()
+    if (sel.dataset.layer && ed.current) {
+      // behind / in front of the text: place it anywhere in the box
+      const x0 = e.clientX, y0 = e.clientY, l0 = sel.offsetLeft, t0 = sel.offsetTop, W = ed.current.clientWidth
+      const mv = (ev: PointerEvent) => {
+        const l = Math.max(0, Math.min(W - sel.offsetWidth, l0 + ev.clientX - x0)), t = Math.max(0, t0 + ev.clientY - y0)
+        sel.style.left = `${((l / W) * 100).toFixed(2)}%`; sel.style.top = `${Math.round(t)}px`; fit(); place()
+      }
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save() }
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+      return
+    }
     const o = wrap.current.getBoundingClientRect()
     const mv = (ev: PointerEvent) => setGhost({ x: ev.clientX - o.left, y: ev.clientY - o.top })
     const up = (ev: PointerEvent) => {
@@ -126,7 +137,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   // load the text into the editor when it changes from outside (not on our own keystrokes, or the caret jumps)
   useEffect(() => {
     const html = asHtml(value)
-    if (ed.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current); setSel(null) }
+    if (ed.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
   }, [value, id])
 
   const save = () => { if (!ed.current) return; const html = clean(ed.current); last.current = html; onChange(html) }
@@ -140,8 +151,43 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
     save()
   }
   const addFile = async (f: File) => { if (!f.type.startsWith('image/')) return; insertImage(await shrinkImage(await fileToDataUrl(f))) }
-  const setWidth = (pct: number) => { if (!sel) return; sel.style.width = `${pct}%`; save() }
-  const float = (side: 'left' | 'right' | 'none') => { if (!sel) return; sel.style.float = side === 'none' ? '' : side; sel.style.margin = side === 'none' ? '' : side === 'left' ? '0 .6rem .3rem 0' : '0 0 .3rem .6rem'; save() }
+  const [, bump] = useState(0)
+  /** A picture behind the text at this point, when the click isn't on a letter. */
+  const behindAt = (x: number, y: number): HTMLImageElement | null => {
+    const img = document.elementsFromPoint(x, y).find((n): n is HTMLImageElement => n instanceof HTMLImageElement && n.dataset.layer === 'behind' && !!ed.current?.contains(n))
+    if (!img) return null
+    const r = document.caretRangeFromPoint?.(x, y)
+    if (r && r.startContainer.nodeType === 3) {
+      const rr = document.createRange(), len = r.startContainer.textContent?.length ?? 0
+      rr.setStart(r.startContainer, Math.max(0, Math.min(r.startOffset, len - 1))); rr.setEnd(r.startContainer, Math.min(len, Math.max(r.startOffset, 1)))
+      const b = rr.getBoundingClientRect()
+      if (x >= b.left - 4 && x <= b.right + 4 && y >= b.top && y <= b.bottom) return null
+    }
+    return img
+  }
+  const setWidth = (pct: number, keep = true) => { if (!sel) return; sel.style.width = `${Math.max(5, Math.min(100, pct))}%`; fit(); place(); bump((n) => n + 1); if (keep) save() }
+  const unlayer = (img: HTMLImageElement) => { delete img.dataset.layer; for (const k of ['position', 'left', 'top', 'zIndex'] as const) img.style[k] = '' }
+  const float = (side: 'left' | 'right' | 'none') => { if (!sel) return; unlayer(sel); sel.style.float = side === 'none' ? '' : side; sel.style.margin = side === 'none' ? '' : side === 'left' ? '0 .6rem .3rem 0' : '0 0 .3rem .6rem'; fit(); save(); requestAnimationFrame(place) }
+  /** Behind or in front of the text: the text doesn't wrap, and the picture stays where it was put. */
+  const layer = (where: 'behind' | 'front') => {
+    if (!sel || !ed.current) return
+    const r = sel.getBoundingClientRect(), o = ed.current.getBoundingClientRect(), W = ed.current.clientWidth
+    const left = r.left - o.left - ed.current.clientLeft, top = r.top - o.top - ed.current.clientTop
+    if (!sel.dataset.layer) { ed.current.appendChild(sel) }
+    sel.dataset.layer = where; sel.style.float = ''; sel.style.margin = ''
+    sel.style.position = 'absolute'; sel.style.left = `${((Math.max(0, left) / W) * 100).toFixed(2)}%`; sel.style.top = `${Math.round(Math.max(0, top))}px`
+    sel.style.zIndex = where === 'behind' ? '-1' : '2'
+    fit(); save(); requestAnimationFrame(place)
+  }
+  /** Grow the box so a placed picture is never cut off. */
+  const fit = () => {
+    const e = ed.current; if (!e) return
+    let bottom = 0
+    e.querySelectorAll<HTMLImageElement>('img[data-layer]').forEach((i) => { bottom = Math.max(bottom, i.offsetTop + i.offsetHeight) })
+    e.style.minHeight = bottom ? `max(${minRows * 1.5 + 1.4}rem, ${bottom + 12}px)` : `${minRows * 1.5 + 1.4}rem`
+  }
+  const mode = sel?.dataset.layer ?? (sel?.style.float || 'none')
+  const pct = sel ? parseInt(sel.style.width) || 50 : 50
 
   const empty = !asHtml(value)
   return (
@@ -169,9 +215,17 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
       </div>
       {sel && <div className="jr-tools img-tools">
         <span className="muted small">Picture:</span>
-        {[25, 50, 75, 100].map((p) => <button key={p} onClick={() => setWidth(p)}>{p}%</button>)}
-        <input type="range" min={10} max={100} value={parseInt(sel.style.width) || 50} onChange={(e) => setWidth(+e.target.value)} />
-        <button onClick={() => float('left')}>Wrap left</button><button onClick={() => float('right')}>Wrap right</button><button onClick={() => float('none')}>On its own line</button>
+        <span className="img-size" title="Size, as a share of the box's width">
+          <input type="range" min={5} max={100} value={pct} style={{ '--fill': `${((pct - 5) / 95) * 100}%` } as React.CSSProperties}
+            onChange={(e) => setWidth(+e.target.value, false)} onPointerUp={save} onKeyUp={save} />
+          <input type="number" min={5} max={100} value={pct} onChange={(e) => setWidth(+e.target.value)} /><span>%</span>
+        </span>
+        {[25, 50, 100].map((p) => <button key={p} onClick={() => setWidth(p)}>{p}%</button>)}
+        <span className="seg img-mode">
+          {([['left', 'Wrap left', () => float('left')], ['right', 'Wrap right', () => float('right')], ['none', 'Own line', () => float('none')],
+            ['behind', 'Behind text', () => layer('behind')], ['front', 'In front of text', () => layer('front')]] as [string, string, () => void][])
+            .map(([k, n, f]) => <button key={k} className={mode === k ? 'on' : ''} onClick={f}>{n}</button>)}
+        </span>
         <button onClick={() => openCrop(sel)}>✂ Crop</button>
         {sel.dataset.drawing && <button onClick={() => setPaint({ img: sel, start: sel.src })}>✏ Edit drawing</button>}
         <button className="danger" onClick={() => { sel.remove(); setSel(null); save() }}>Remove</button>
@@ -179,7 +233,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
       <div ref={ed} className={`jr-editor ${empty ? 'is-empty' : ''}`} contentEditable suppressContentEditableWarning data-placeholder={placeholder}
         style={{ minHeight: `${minRows * 1.5 + 1.4}rem` }}
         onInput={save} onBlur={save}
-        onClick={(e) => { const t = e.target as HTMLElement; ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); if (t.tagName === 'IMG') { t.classList.add('sel'); setSel(t as HTMLImageElement) } else setSel(null) }}
+        onClick={(e) => { let t = e.target as HTMLElement; ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); if (t.tagName !== 'IMG') { const b = behindAt(e.clientX, e.clientY); if (b) t = b } if (t.tagName === 'IMG') { t.classList.add('sel'); setSel(t as HTMLImageElement) } else setSel(null) }}
         onDoubleClick={(e) => { const t = e.target as HTMLImageElement; if (t.tagName === 'IMG' && t.dataset.drawing) setPaint({ img: t, start: t.src }) }}
         onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }}
         onDrop={(e) => { const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }} />

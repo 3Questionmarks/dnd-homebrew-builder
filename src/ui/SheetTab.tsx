@@ -1,3 +1,4 @@
+import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
 import { dayTags } from '../engine/daily'
@@ -106,10 +107,13 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   return (
     <div className="sheet2">
       <header className="s2-head card">
-        <div>
-          <h1>{char.name}</h1>
-          <div className="muted">{[sp?.name, cls?.name, sub?.name].filter(Boolean).join(' · ')}</div>
-          <div className="small">Level {char.level}</div>
+        <div className="s2-who">
+          <div>
+            <h1>{char.name}</h1>
+            <div className="muted">{[sp?.name, cls?.name, sub?.name].filter(Boolean).join(' · ')}</div>
+            <div className="small">Level {char.level}</div>
+          </div>
+          <Portrait char={char} update={update} />
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
         <div className="row">

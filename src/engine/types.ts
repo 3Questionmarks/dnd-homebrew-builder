@@ -519,6 +519,8 @@ export interface InventoryEntry {
 }
 
 export interface Character {
+  /** Portrait: the shown picture, the uncropped original and the crop box (pictures are in IndexedDB) */
+  portrait?: { img: string; orig?: string; crop?: string }
   id: string
   name: string
   level: number
@@ -667,6 +669,8 @@ export interface CharacterSettings {
   speedColors: Record<string, string>
   /** Armor Class colour by where it comes from: natural (no armour), armour, other (set by hand) */
   armorColors: Record<string, string>
+  /** Sheet colours: bg, panel, panel2, line, text, muted, accent, accent2 (empty = the default theme) */
+  themeColors: Record<string, string>
   /** How each coin is named, shortened and coloured (Settings) */
   currencyLook: Record<string, CurrencyLook>
   /** The coins and what each is worth (Rules); empty = the usual five */
