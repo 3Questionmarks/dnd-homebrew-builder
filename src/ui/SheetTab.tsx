@@ -1,3 +1,4 @@
+import { QuestOverlay, QuestsTab } from './Quests'
 import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
@@ -51,6 +52,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
+  const [notesSub, setNotesSub] = useState<'notes' | 'quests'>('notes')
+  const [questId, setQuestId] = useState<string>()
+  const openQuest = (id?: string) => { setTab('notes'); setNotesSub('quests'); if (id) setQuestId(id); requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
   const history = useChangeLog(char, comp, reg, update)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
@@ -143,6 +147,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} />
+      <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
@@ -272,7 +277,12 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
             {tab === 'features' && <FeatureList {...props} />}
             {tab === 'background' && <CharacterDetails {...props} sheet />}
-            {tab === 'notes' && <><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div><Journal char={char} update={update} reg={reg} /></>}
+            {tab === 'notes' && <>
+              <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${(char.quests ?? []).filter((q) => q.status === 'active').length})`]] as const).map(([k, n]) =>
+                <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
+              {notesSub === 'notes' ? <><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div><Journal char={char} update={update} reg={reg} /></>
+                : <QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId} />}
+            </>}
           </section>
         </div>
       </div>

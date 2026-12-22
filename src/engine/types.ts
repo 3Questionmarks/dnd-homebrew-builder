@@ -632,6 +632,8 @@ export interface Character {
   journal?: { id: string; title: string; html: string }[]
   /** skipping whole days on the timeline: where the food comes from, and whether each night counts as rest */
   downtime?: { food?: 'none' | 'supplies' | 'provided'; rest?: boolean }
+  /** Quests (Notes → Quests) */
+  quests?: Quest[]
   /** Constitution saves the sheet should roll (from going without rest or food) */
   pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */
@@ -770,4 +772,26 @@ export interface SheetBackground {
   dim: number
   /** 30–100: how solid the panels are */
   panelOpacity: number
+}
+
+export interface Quest {
+  id: string
+  name: string
+  giver?: string
+  giverLocation?: string
+  destination?: string
+  reward?: string
+  /** in-game time (seconds since day 1 began) */
+  deadline?: number
+  /** rich text */
+  description?: string
+  objectives: { id: string; text: string; done?: boolean }[]
+  status: 'active' | 'done' | 'failed' | 'abandoned'
+  /** why it was failed or abandoned */
+  endReason?: string
+  /** in-game time it was completed, failed or abandoned */
+  endedAt?: number
+  pinned?: boolean
+  /** the overdue notice has been shown */
+  overdueNoted?: boolean
 }

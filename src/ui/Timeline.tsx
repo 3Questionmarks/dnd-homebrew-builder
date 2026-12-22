@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom'
+import { CalendarView } from './CalendarView'
+import { questMarks } from './Quests'
 import { nightRecovery } from '../engine/nightRest'
 import { exhRestLevels } from '../engine/exhaustion'
 import { eatFood, eatNow, markRest } from '../engine/daily'
@@ -27,6 +30,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
   const start = absDay(cal, st.startDate.year, st.startDate.month, st.startDate.day)
   const date = fromAbs(cal, start + k.day)
   const [open, setOpen] = useState(false)
+  const [calOpen, setCalOpen] = useState(false)
   const [custom, setCustom] = useState({ n: 1, unit: 3600 })
   const [food, setFood] = useState(5)
   const foodOn = st.options.foodRule === true
@@ -100,6 +104,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         <div>{dateText(cal, date)}</div>
         <div className="muted small">Day {k.day + 1} of the adventure</div>
         <div className="small">Awake <b>{awakeText}</b> <span className="muted">since your last Long Rest</span></div>
+        <button className="tl-calbtn" onClick={() => setCalOpen(true)}>📅 Calendar</button>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>
         <div className="tl-custom">
           <input type="number" min={1} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.max(1, +e.target.value || 1) })} />
@@ -128,6 +133,14 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
         <p className="muted small">Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
       </div>}
+      {calOpen && createPortal(
+        <div className="sd-backdrop" onClick={() => setCalOpen(false)}>
+          <div className="paint cal-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Calendar">
+            <div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>Calendar</h3><button className="linkish" onClick={() => setCalOpen(false)} aria-label="Close">✕</button></div>
+            <p className="muted small">Today is outlined; dots are quest deadlines (hover a day for them).</p>
+            <CalendarView char={char} reg={reg} marks={questMarks(char)} />
+          </div>
+        </div>, document.body)}
     </div>
   )
 }
