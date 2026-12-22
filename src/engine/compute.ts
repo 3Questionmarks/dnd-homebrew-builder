@@ -119,6 +119,9 @@ export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /require
 /** Speeds take the sheet's own modifiers (and a set base) before multipliers like Haste and Dash, so those scale them too. */
 export const isSpeedStat = (name: string) => name === 'speed' || (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6)))
 export const othersSum = (char: { statAdjust?: Character['statAdjust'] }, name: string) => (char.statAdjust?.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
+/** Carrying limits: rules formulas you can change per character (other modifiers, set value). */
+export const CARRY_STATS = ['carryingCapacity', 'dragLimit', 'encumberedAt', 'heavilyEncumberedAt']
+
 export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name: string, v: number) {
   const adj = char.statAdjust
   if (!adj) return v
@@ -495,7 +498,8 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('subclass.')) return char.subclassId && name === `subclass.${char.subclassId}` ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
-    if (name.startsWith('rule.')) return rule(name.slice(5))
+    // the carrying limits can be changed on the sheet, so effects see the changed values
+    if (name.startsWith('rule.')) return CARRY_STATS.includes(name.slice(5)) ? (vars(name.slice(5)) ?? 0) : rule(name.slice(5))
     if (name.startsWith('score.')) {
       const id = name.slice(6)
       const adj = char.abilityAdjust

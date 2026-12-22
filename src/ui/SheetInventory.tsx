@@ -1,3 +1,4 @@
+import { carryCalc } from './SheetDetail'
 import { eatNow } from '../engine/daily'
 import { fitsIn } from '../engine/items'
 import { Cost, Cp } from './Coin'
@@ -31,7 +32,7 @@ function typeLine(it: ItemDef) {
 const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
-export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
+export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt') => void }) {
   const { char, update, reg, comp } = props
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -59,6 +60,26 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
     ...(enc === 'graded' ? [[cap * o.encLightAt / 100, 'Light up to'], [cap * o.encMidAt / 100, 'Encumbered'], [cap * o.encHeavyAt / 100, 'Heavily encumbered']] as [number, string][] : []),
     [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
   ]
+
+  // the hover tip on the weight section: the rule, and how each limit is worked out
+  const cc = carryCalc(char, comp, reg)
+  const tipLine = (label: string, v: number, k: number, share: number) => {
+    const plain = cc.str * k * cc.mult * (1 + cc.bPct / 100) + cc.bLb * share
+    return `${label}: ${w(v)} = ${cc.calc(k, share)}${Math.abs(plain - v) > 0.05 ? ' (then changed on the sheet or by a feature)' : ''}`
+  }
+  const encTip = [
+    `Rule: ${cc.ruleName}`,
+    `Size: ${cc.sizeName} (×${cc.mult})`,
+    ...(cc.bPct || cc.bLb ? [`Rules bonus: ${[cc.bPct && `${cc.bPct > 0 ? '+' : ''}${cc.bPct}%`, cc.bLb && `${cc.bLb > 0 ? '+' : ''}${cc.bLb} lb`].filter(Boolean).join(', ')}`] : []),
+    '',
+    ...(enc === 'variant' ? [tipLine('Encumbered over', encAt, 5, 1 / 3), tipLine('Heavily encumbered over', heavyAt, 10, 2 / 3)] : []),
+    tipLine('Carrying capacity', cap, 15, 1),
+    ...(enc === 'graded' ? [`Light up to ${o.encLightAt}%, encumbered over ${o.encMidAt}%, heavily encumbered over ${o.encHeavyAt}% of capacity`] : []),
+    tipLine('Drag / lift / push', drag, 30, 2),
+    '',
+    `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
+    'Click to change these for this character',
+  ].join('\n')
 
   const { patch, toggleEquip } = invOps(props)
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
@@ -94,12 +115,12 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
   return (
     <div className="sinv">
       <div className="sinv-top">
-        <div className="sinv-weight">
+        <div className={`sinv-weight ${props.onCarry && enc !== 'none' ? 'clickable' : ''}`} title={enc === 'none' ? undefined : encTip} onClick={enc === 'none' ? undefined : () => props.onCarry?.('carryingCapacity')}>
           <strong>Weight carried: {w(weight)}</strong>
           {load && <div className={`small sinv-load ${load === 'Unencumbered' ? 'muted' : load.startsWith('Travelling') ? 'good' : 'bad'}`}>{load}</div>}
           {enc !== 'none' && (
             <>
-              <div className="load-bar" title={marks.map(([v, l]) => `${l}: ${w(v)}`).join('\n')}>
+              <div className="load-bar">
                 <div className={`load-fill ${weight > cap ? 'over' : (enc === 'variant' && weight > encAt) || (enc === 'graded' && weight > cap * o.encMidAt / 100) ? 'warn' : ''}`} style={{ width: `${Math.min(100, (weight / scaleMax) * 100)}%` }} />
                 {marks.map(([v, l]) => <span key={l} className="load-mark" style={{ left: `${(v / scaleMax) * 100}%` }} />)}
               </div>

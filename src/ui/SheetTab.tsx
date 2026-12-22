@@ -263,7 +263,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
               ))}
             </nav>
             {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
-            {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
+            {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
             {tab === 'features' && <FeatureList {...props} />}
             {tab === 'background' && <CharacterDetails {...props} sheet />}
             {tab === 'notes' && <><textarea rows={10} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} /><Journal char={char} update={update} reg={reg} /></>}

@@ -8,7 +8,8 @@ import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './Ric
 import { AbilityCalc, DurPick, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
 import { applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
-import type { ProfLevel } from '../engine/types'
+import type { Character, ProfLevel, Registry } from '../engine/types'
+import type { Computed } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
@@ -21,11 +22,24 @@ export type Detail =
   | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'defenses'; id: 'all' }
   | { kind: 'conditions'; id: 'all' }
-  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots'; /** temp HP amount to start adding */ amount?: number }
+  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots' | 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt'; /** temp HP amount to start adding */ amount?: number }
 
 type Row = [string, number, string?]
 
 /** D&D Beyond-style side panel: how a number is worked out, what it's for, and a roll button. */
+const CARRY_NAMES: Record<string, string> = { carryingCapacity: 'Carrying capacity', dragLimit: 'Drag / lift / push', encumberedAt: 'Encumbered over', heavilyEncumberedAt: 'Heavily encumbered over' }
+
+/** How the carrying limits are worked out: Strength, size, the Rules bonuses. */
+export function carryCalc(char: Character, comp: Computed, reg: Registry) {
+  const o = settingsOf(char, reg).options
+  const enc = String(o.encumbrance ?? 'standard')
+  const str = comp.vars('score.str') ?? 10, mult = comp.vars('carryMult') ?? 1, bPct = Number(o.carryBonusPct) || 0, bLb = Number(o.carryBonusLb) || 0
+  const sizeName = String(reg.species[char.speciesId ?? '']?.size ?? 'Medium')
+  const ruleName = reg.rules.options?.find((x) => x.id === 'encumbrance')?.values?.find((v) => v.id === enc)?.name ?? enc
+  const calc = (k: number, lbShare: number) => `Strength ${str} × ${k}${mult !== 1 ? ` × ${mult} (size)` : ''}${bPct ? ` × ${1 + bPct / 100} (${bPct > 0 ? '+' : ''}${bPct}%)` : ''}${bLb ? ` + ${Math.round(bLb * lbShare * 10) / 10} lb` : ''}`
+  return { enc, str, mult, bPct, bLb, sizeName, ruleName, calc }
+}
+
 export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabProps & {
   detail: Detail; onClose: () => void; onOpen: (d: Detail) => void; roller: Roller
 }) {
@@ -175,6 +189,18 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       title = 'Attunement slots'
       const extra = parts.reduce((n, r) => n + r[1], 0)
       rows = [['Standard', comp.baseStat(id) - extra], ...parts]; finish(comp.baseStat(id)); rules.push('Attunement')
+    } else if (id === 'carryingCapacity' || id === 'dragLimit' || id === 'encumberedAt' || id === 'heavilyEncumberedAt') {
+      const c = carryCalc(props.char, comp, props.reg)
+      const k = { carryingCapacity: [15, 1], dragLimit: [30, 2], encumberedAt: [5, 1 / 3], heavilyEncumberedAt: [10, 2 / 3] }[id] as [number, number]
+      title = CARRY_NAMES[id]
+      const extra = parts.reduce((n, r) => n + r[1], 0)
+      rows = [[c.calc(k[0], k[1]), Math.round((comp.baseStat(id) - extra) * 10) / 10], ...parts]; finish(comp.baseStat(id)); rules.push('Carrying Capacity')
+      body = <div className="carry-body">
+        <p className="small">Rule: <b>{c.ruleName}</b> · Size: <b>{c.sizeName}</b> (×{c.mult}){c.bPct || c.bLb ? <> · Rules bonus: <b>{[c.bPct && `${c.bPct > 0 ? '+' : ''}${c.bPct}%`, c.bLb && `${c.bLb > 0 ? '+' : ''}${c.bLb} lb`].filter(Boolean).join(', ')}</b></> : null}</p>
+        <p className="small">Changes here are for this character only. Carrying bonuses for everyone are in Build → Rules.</p>
+        <div className="row tight">{(c.enc === 'variant' ? ['encumberedAt', 'heavilyEncumberedAt', 'carryingCapacity', 'dragLimit'] : ['carryingCapacity', 'dragLimit']).map((s) => (
+          <button key={s} className={s === id ? 'on' : ''} onClick={() => onOpen({ kind: 'stat', id: s as 'carryingCapacity' })}>{CARRY_NAMES[s]} <b>{comp.units.weight(Math.round(comp.stat(s) * 10) / 10)}</b></button>))}</div>
+      </div>
     } else if (id === 'prof') {
       title = 'Proficiency Bonus'; rows = [[`Level ${props.char.level}`, prof]]; finish(prof); rules.push('Proficiency Bonus')
       body = <ProfTable {...props} />
@@ -195,6 +221,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     if (rollMod !== null) rollMod = total
   }
   if (detail.kind === 'stat' && detail.id === 'speed') value = comp.units.distance(total)
+  if (detail.kind === 'stat' && detail.id in CARRY_NAMES) value = comp.units.weight(Math.round(total * 10) / 10)
   if (!value) value = rollMod !== null ? signed(total) : String(total)
 
   return (

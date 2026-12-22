@@ -1694,3 +1694,4 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .jr-editor { min-height: 16rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2, transparent); line-height: 1.5; outline: none; overflow-wrap: anywhere; }
 .jr-editor:focus { border-color: var(--accent2); }
 .jr-editor p { margin: 0 0 .4rem; }
+.sinv-weight.clickable { cursor: pointer; border-radius: 8px; } .sinv-weight.clickable:hover strong { color: var(--accent2); }
