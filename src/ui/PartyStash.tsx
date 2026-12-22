@@ -11,6 +11,7 @@ import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
 import { Cp } from './Coin'
 import { addToInventory, ItemCatalog, ItemDetails, rarityClass, stacks } from './EquipmentTab'
+import { ask } from './Ask'
 import { useTask } from './useTask'
 
 type Coins = Record<string, number>
@@ -91,6 +92,9 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
   const [picked, setTo] = useState<Place>(places[0]), to = places.find((p) => samePlace(p, picked)) ?? places[0]
   const t = useTask(), qty = Math.min(want, e.qty), n = whole || qty >= e.qty ? null : qty, what = thing(reg, item.items)
   const go = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) onClose() })
+  const remove = async () => {
+    if (await ask({ title: `Remove ${n ?? e.qty} × ${what.name}?`, yes: 'Remove', danger: true, body: <p>It's gone for the whole party.{whole && " What's inside goes too."}</p> })) go(() => removeItem(item.id, n, what.name))
+  }
   return (
     <SidePanel title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{what.name}</span>} onClose={onClose}>
       <p className="muted small">{item.carrier ? `Carried by ${placeName(c, here)}` : item.base ? `At ${placeName(c, here)}` : 'With nobody'} · added by {item.by}</p>
@@ -101,7 +105,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
             {takers.length > 1 ? <select aria-label="Which character" value={who} onChange={(x) => setWho(x.target.value)}>{takers.map((m) => <option key={m.character} value={m.character}>{m.name}</option>)}</select>
               : <span className="muted small">{c.is_dm ? takers[0].name : `into ${takers[0].name}'s own inventory`}</span>}</div>}
           <div className="row"><button disabled={t.busy} onClick={() => go(() => moveItem(item.id, n, to, what))}>Move</button><PlaceSelect campaign={c} value={to} onChange={setTo} not={here} /></div>
-          <div className="row"><button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Remove ${n ?? e.qty} × ${what.name} for the whole party?${whole ? ' What\'s inside goes too.' : ''}`)) go(() => removeItem(item.id, n, what.name)) }}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>
+          <div className="row"><button className="danger" disabled={t.busy} onClick={() => void remove()}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>
         </div>
       )}
       {t.error && <p className="err" role="alert">{t.error}</p>}
@@ -279,16 +283,20 @@ function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () =
 }
 
 function Bases({ campaign: c }: { campaign: Campaign }) {
-  const s = stashOf(c), [name, setName] = useState(''), t = useTask()
+  const s = stashOf(c), [name, setName] = useState(''), [renaming, setRenaming] = useState<{ id: string; name: string }>(), t = useTask()
+  const remove = async (id: string, called: string) => {
+    if (await ask({ title: `Remove ${called}?`, yes: 'Remove base', danger: true, body: <p>What's there stays in the party inventory, with nobody.</p> })) void t.run(() => deleteBase(c.id, id))
+  }
   return (
     <section className="card"><h2>Bases</h2>
       <p className="muted small">Things kept at a base weigh on nobody. {c.is_dm ? "Mark one out of reach while the party is away, and only you can move what's there." : `${c.dm} can mark one out of reach while the party is away.`}</p>
       {s.bases.length === 0 && <p className="muted">No bases yet.</p>}
       {s.bases.map((b) => (
-        <div key={b.id} className="setting-row"><strong>{b.name}</strong>{c.is_dm ? <span className="row wrap base-acts">
+        <div key={b.id} className="setting-row">{renaming?.id === b.id ? <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, b.id, renaming.name.trim(), b.reachable)).then((ok) => { if (ok) setRenaming(undefined) }) }}>
+          <input autoFocus aria-label="Base name" maxLength={60} value={renaming.name} onChange={(e) => setRenaming({ id: b.id, name: e.target.value })} /><button disabled={t.busy || !renaming.name.trim()}>Save</button><button type="button" onClick={() => setRenaming(undefined)}>Cancel</button></form> : <strong>{b.name}</strong>}{c.is_dm ? renaming?.id !== b.id && <span className="row wrap base-acts">
           <button disabled={t.busy} aria-pressed={b.reachable} className={b.reachable ? 'on' : ''} onClick={() => void t.run(() => saveBase(c.id, b.id, b.name, !b.reachable))}>{b.reachable ? 'Within reach' : 'Out of reach'}</button>
-          <button disabled={t.busy} onClick={() => { const n = prompt('Name', b.name)?.trim(); if (n) void t.run(() => saveBase(c.id, b.id, n.slice(0, 60), b.reachable)) }}>Rename</button>
-          <button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Remove ${b.name}? What's there stays in the party inventory, with nobody.`)) void t.run(() => deleteBase(c.id, b.id)) }}>Remove</button></span>
+          <button disabled={t.busy} onClick={() => setRenaming({ id: b.id, name: b.name })}>Rename</button>
+          <button className="danger" disabled={t.busy} onClick={() => void remove(b.id, b.name)}>Remove</button></span>
           : <span className="muted">{b.reachable ? 'Within reach' : 'Out of reach'}</span>}</div>
       ))}
       {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, null, name.trim(), true)).then((ok) => { if (ok) setName('') }) }}>

@@ -4,6 +4,7 @@ import { NoAccounts } from './HostPage'
 import { Link } from './Link'
 import type { Character } from '../engine/types'
 import { useCampaigns } from '../online/campaigns'
+import { ask } from './Ask'
 import { useTask } from './useTask'
 import { HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
 import { clearJoinCode, joinCode } from '../online/join'
@@ -174,7 +175,7 @@ function CharacterRow({ char, online }: { char: Character; online: OnlineState }
     return () => { live = false }
   }, [on, online.sync, char.id])
   const flip = async () => {
-    if (on && !confirm(`Stop saving ${char.name} online? The online copy and its older versions are deleted. The copy on this computer stays, and so does any on your other computers.`)) return
+    if (on && !await ask({ title: `Stop saving ${char.name} online?`, yes: 'Stop saving online', danger: true, body: <p>The online copy and its older versions are deleted. The copy on this computer stays, and so does any on your other computers.</p> })) return
     setBusy(true)
     await (on ? stopOnline(char.id) : saveOnline(char.id))
     setBusy(false)
@@ -201,6 +202,9 @@ function Versions({ char, sync }: { char: Character; sync: OnlineState['sync'] }
   const t = useTask(), { run } = t
   useEffect(() => { versions(char.id).then(setList).catch(() => setList([])) }, [char.id, sync])
   if (!list) return <p className="muted small">Loading…</p>
+  const goBack = async (v: Version) => {
+    if (await ask({ title: `Go back to this version of ${char.name}?`, yes: 'Go back to it', body: <p>The current one is kept as an older version.</p> })) void run(() => restoreVersion(char.id, v.id))
+  }
   return (
     <div className="acct-versions">
       {!list.length && <p className="muted small">None yet. An older version is kept at most once an hour while you play, up to 10.</p>}
@@ -209,7 +213,7 @@ function Versions({ char, sync }: { char: Character; sync: OnlineState['sync'] }
           <span>{new Date(v.saved_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
           <span className="muted small">{v.name}, level {v.level}{WHY[v.reason] && ` (${WHY[v.reason]})`}</span>
           <span className="spacer" />
-          <button disabled={t.busy} onClick={() => { if (confirm(`Go back to this version of ${char.name}? The current one is kept as an older version.`)) void run(() => restoreVersion(char.id, v.id)) }}>Go back to this</button>
+          <button disabled={t.busy} onClick={() => void goBack(v)}>Go back to this</button>
         </div>
       ))}
       {t.error && <p className="err" role="alert">{t.error}</p>}

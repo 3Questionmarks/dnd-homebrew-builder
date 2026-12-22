@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Campaign } from '../online/campaigns'
 import { assignRole, deleteRole, saveRole, setDmOnly } from '../online/party'
 import { may, PERMS, stashOf, whoMay, type Perm, type Role } from '../online/stash'
+import { ask } from './Ask'
 import { useTask } from './useTask'
 
 const nameIn = (c: Campaign, id: string) => c.members.find((m) => m.character === id)?.name ?? 'Someone'
@@ -36,6 +37,9 @@ export function PartyRoles({ campaign: c }: { campaign: Campaign }) {
 function OneRole({ campaign: c, role: r }: { campaign: Campaign; role: Role }) {
   const t = useTask(), [name, setName] = useState<string>()
   const able = c.is_dm || (may(c, 'roles') && !r.perms.includes('roles'))
+  const remove = async () => {
+    if (await ask({ title: `Remove the ${r.name} role?`, yes: 'Remove role', danger: true, body: <p>Whoever holds it loses what it lets them do.</p> })) void t.run(() => deleteRole(c.id, r.id))
+  }
   return (
     <div className="hb-row role-row">
       <div className="row wrap">
@@ -43,7 +47,7 @@ function OneRole({ campaign: c, role: r }: { campaign: Campaign; role: Role }) {
           <input autoFocus aria-label="Role name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /><button disabled={t.busy || !name.trim()}>Save</button><button type="button" onClick={() => setName(undefined)}>Cancel</button></form>}
         <span className="spacer" />
         {c.is_dm && name === undefined && <><button className="linkish small" onClick={() => setName(r.name)}>Rename</button>
-          <button className="linkish small danger" disabled={t.busy} onClick={() => { if (confirm(`Remove the ${r.name} role?`)) void t.run(() => deleteRole(c.id, r.id)) }}>Remove</button></>}
+          <button className="linkish small danger" disabled={t.busy} onClick={() => void remove()}>Remove</button></>}
       </div>
       <div className="role-line"><span className="muted small">Held by</span>
         {able ? c.members.map((m) => { const on = r.holders.includes(m.character); return <button key={m.character} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={t.busy} onClick={() => void t.run(() => assignRole(r.id, m.character, !on))}>{m.name}</button> })

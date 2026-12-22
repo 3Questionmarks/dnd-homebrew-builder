@@ -1881,6 +1881,18 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .acct-dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; width: min(34rem, 100%); max-height: 100%; overflow-y: auto; }
 .acct-dialog h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
 .acct-dialog p { line-height: 1.5; }
+.ask { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.3rem; width: min(30rem, calc(100vw - 2rem)); box-shadow: 0 16px 50px #000a; }
+.ask::backdrop { background: #000a; }
+.ask h3 { margin: 0 0 .6rem; font-size: 1.2rem; overflow-wrap: anywhere; }
+.ask-body { line-height: 1.5; overflow-wrap: anywhere; }
+.ask-body p { margin: .6rem 0; }
+.ask-body .cc-face { min-height: 0; border-radius: 8px; padding: .7rem .8rem; }
+.ask-type { margin-top: 1rem; gap: .4rem; font-size: .95rem; }
+.ask-type b { color: var(--text); overflow-wrap: anywhere; }
+.ask-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.2rem; }
+.ask-acts button { padding: .45rem .9rem; }
+.ask-danger { background: #b3362b; border-color: #b3362b; color: #fff; font-weight: 600; }
+.ask-danger:hover:not(:disabled) { background: #cb4437; border-color: #ff8b7f; }
 .dis-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; height: 11rem; margin: 1rem 0; }
 .dis-buttons button { min-width: 0; }
 .saved-chip { font-size: .78rem; padding: .15rem .6rem; border-radius: 999px; color: #7fe0a3; background: transparent; white-space: nowrap; }
@@ -2033,7 +2045,8 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 
 .char-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1rem; }
 .char-card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.char-card .cc-top { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: .9rem; min-height: 7.4rem; padding: 1rem; color: #fff; text-decoration: none; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 55%, #0c0d10), #14161b 75%); }
+.char-card .cc-top { display: block; text-decoration: none; }
+.cc-face { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: .9rem; min-height: 7.4rem; padding: 1rem; color: #fff; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 55%, #0c0d10), #14161b 75%); }
 .cc-back { position: absolute; inset: -20px; z-index: -1; background-size: cover; background-position: center 25%; filter: blur(9px) brightness(.42); }
 .cc-pic { flex: none; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; border: 1px solid #fff4; background: #0005; font-size: 1.7rem; font-weight: 700; }
 .cc-pic img { width: 100%; height: 100%; object-fit: cover; }
@@ -2041,7 +2054,13 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .cc-text strong { font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; }
 .cc-text small { color: #e3e3e3; }
 .cc-top:hover strong { text-decoration: underline; }
-.cc-camp { display: flex; gap: .35rem; align-items: baseline; padding: .4rem .9rem; font-size: .85rem; background: var(--panel2); }
+.cc-camp { display: flex; gap: .5rem; justify-content: space-between; padding: .5rem .7rem; font-size: .85rem; }
+.cc-camp button { flex: none; border-color: color-mix(in srgb, #ff8b7f 55%, transparent); }
+.cc-camp button:hover { border-color: #ff8b7f; background: color-mix(in srgb, #ff8b7f 15%, var(--panel2)); }
+.cc-go, .page .cc-go { min-width: 0; display: flex; align-items: center; gap: .5rem; color: var(--text); text-decoration: none; }
+.cc-go small { color: var(--muted); }
+.cc-go strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-go span { color: var(--accent2); font-size: 1.1rem; line-height: 1; }
 .char-card .card-acts { margin-top: auto; }
 
 .camp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; }

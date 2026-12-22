@@ -8,6 +8,7 @@ import { roll, type RollMode, type RollResult } from './engine/dice'
 import { heldMode, useHolding } from './ui/rolls'
 import { download, newCharacter, uid, useStored, type LocalFile } from './state'
 import { getImage, imageIdsIn, putImage, sweepImages } from './engine/images'
+import { AskPopup, ask, tell } from './ui/Ask'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
@@ -23,7 +24,7 @@ import { deleting, linked } from './online/session'
 import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
-import { CharactersPage } from './ui/CharactersPage'
+import { CharacterFace, CharactersPage } from './ui/CharactersPage'
 import { HomePage } from './ui/HomePage'
 import { HostPage } from './ui/HostPage'
 import { Link } from './ui/Link'
@@ -141,14 +142,16 @@ export default function App() {
     go('characters', c.id, 'build')
   }
   const copy = (c: Character) => setChars((cs) => [...cs, { ...structuredClone(c), id: uid(), name: `${c.name} (copy)` }])
-  const remove = (c: Character) => {
+  const remove = async (c: Character) => {
     const online = linked(c.id)
     const also = online === 'yes' ? ' Its online copy and older versions are deleted too. Other computers it was open on keep their copy.'
       : online === 'elsewhere' ? " It's also saved online in an account you're not signed in to, and that copy stays." : ''
-    if (!confirm(`Delete ${c.name}? This cannot be undone.${also}`)) return
+    const its = online === 'yes' && campaignOf(c.id, party)
+    if (!await ask({ title: `Delete ${c.name || 'this character'}?`, yes: 'Delete character', danger: true, typeName: c.name,
+      body: <><CharacterFace char={c} reg={regFor(c)} /><p>This can't be undone.{also}{its && ` It also leaves ${its.name}.`}</p></> })) return
     deleting(c.id)
     setChars((cs) => cs.filter((x) => x.id !== c.id))
-    if (activeId === c.id) setActiveId(null)
+    setActiveId((id) => (id === c.id ? null : id))
   }
   const exportChar = async (c: Character) => {
     // pictures live outside the character: put the ones it uses in the file
@@ -167,7 +170,7 @@ export default function App() {
       setChars((cs) => [...cs, c])
       go('characters', c.id, 'sheet')
     } catch (e) {
-      alert(`Could not import: ${(e as Error).message}`)
+      void tell("That file couldn't be imported", <p>{(e as Error).message}</p>)
     }
   }
   const playing = char && comp && tab !== 'settings'
@@ -179,6 +182,7 @@ export default function App() {
       {saveError && <div className="save-error" role="alert">Your changes could not be saved in this browser ({saveError}). The browser's storage may be full: export your characters to keep them safe, then remove anything you don't need. <button className="linkish" onClick={() => setSaveError(null)}>Dismiss</button></div>}
       <OnlineNotices />
       <ConflictDialog />
+      <AskPopup />
       <PartyToasts />
       {char && (
         <header className="charbar">
@@ -226,7 +230,7 @@ export default function App() {
             <CampaignsPage chars={chars} homebrew={homebrew} roller={roller} at={parts[0]} part={parts[1]} character={parts[2]} />
           </>
         ) : !parts[0] ? (
-          <CharactersPage {...{ chars, regFor, create, importChar, copy, remove }} exportChar={(c) => void exportChar(c)} />
+          <CharactersPage {...{ chars, regFor, create, importChar, copy }} remove={(c) => void remove(c)} exportChar={(c) => void exportChar(c)} />
         ) : !char || !comp ? (
           <section className="card empty">
             <p>This character isn't in this browser.</p>

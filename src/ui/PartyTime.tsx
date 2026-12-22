@@ -13,6 +13,7 @@ import { may, stashOf, whoMay } from '../online/stash'
 import { newCharacter } from '../state'
 import { DateInputs, type GameDate } from './DateInputs'
 import { RestPanel, type RestKind } from './RestPanel'
+import { ask } from './Ask'
 import { useTask } from './useTask'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
@@ -35,20 +36,20 @@ export function timekeepers(c: Campaign) {
 export function PartyClockButtons({ campaign: c }: { campaign: Campaign }) {
   const t = useTask(), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState(false)
   if (!may(c, 'time')) return <p className="muted small">Party time is moved by {timekeepers(c)}.</p>
-  const pass = (s: number, what: string) => {
-    if (s >= 8 * 3600 && !confirm(`Let ${what} pass for the whole party? Effects run out, and going without food or rest counts. It can't be undone.`)) return
+  const pass = async (s: number, what: string) => {
+    if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for the whole party?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
     void t.run(() => moveTime(c.id, 'pass', s))
   }
   const unit = { 6: 'round', 60: 'minute', 3600: 'hour', [SECONDS_PER_DAY]: 'day' }[custom.unit]
   return (
     <>
-      <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
+      <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => void pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
       <div className="tl-custom">
         <input type="number" aria-label="How many" min={1} max={3650} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(3650, Math.max(1, Math.floor(+e.target.value || 1))) })} />
         <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ ...custom, unit: +e.target.value })}>
           <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option><option value={SECONDS_PER_DAY}>days</option>
         </select>
-        <button disabled={t.busy} onClick={() => pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
+        <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
       </div>
       <button className="tl-rest" disabled={t.busy} onClick={() => setResting(true)}>Party rest…</button>
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -103,6 +104,9 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
   )
   const first = absDay(cal, t.start.year, t.start.month, t.start.day), now = clockAt(t.clock)
   const behind = c.members.filter((m) => (m.step ?? -1) < t.step)
+  const switchOff = async () => {
+    if (await ask({ title: 'Switch party time off?', yes: 'Switch it off', danger: true, body: <p>Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through.</p> })) void task.run(() => savePartyTime(c.id, false, 0, null))
+  }
   return (
     <section className="card party-time"><h2>Party time</h2>
       <p className="pt-now"><b>{timeText(now.sec)}</b> <span>{dateText(cal, fromAbs(cal, first + now.day))}</span> <span className="muted">Day {now.day + 1}</span></p>
@@ -112,7 +116,7 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
       {c.is_dm && <details><summary>First day and switching off</summary>
         <p className="muted small">The adventure's first day. Changing it changes every date, but not how many days have gone by.</p>
         <DateInputs cal={cal} date={t.start} set={(d) => void task.run(() => savePartyTime(c.id, true, t.clock, d))} />
-        <p><button className="danger" disabled={task.busy} onClick={() => { if (confirm("Switch party time off? Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through.")) void task.run(() => savePartyTime(c.id, false, 0, null)) }}>Switch party time off</button></p>
+        <p><button className="danger" disabled={task.busy} onClick={() => void switchOff()}>Switch party time off</button></p>
         {task.error && <p className="err small" role="alert">{task.error}</p>}</details>}
       <p className="muted small">In combat, each player's New turn counts down their own effects and leaves this clock alone. Once the fight is over, let the time it took pass here: what was counted in turns isn't counted again.</p>
     </section>
