@@ -10,7 +10,7 @@ import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
-import { REST_TICK, tickTimed } from '../engine/timed'
+import { REST_TICK, tickTimed, durLeft, type Dur } from '../engine/timed'
 
 export type RestKind = 'short' | 'long' | 'full'
 type Kind = RestKind
@@ -67,15 +67,16 @@ function statName(key: string, reg: Registry) {
 
 /** Modifiers set by hand on the sheet (+2 AC from a spell…), each one removable on a rest. */
 function handMods(char: Character, reg: Registry) {
-  const out: { k: string; label: string; note: string; reduction?: boolean }[] = []
+  const out: { k: string; label: string; dur?: Dur; reduction?: boolean }[] = []
   const sa = char.statAdjust ?? {}, aa = char.abilityAdjust ?? {}
   const sg = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
-  for (const [key, list] of Object.entries(sa.others ?? {})) list.forEach((m, i) => out.push({ k: `mod:s:${key}:${i}`, label: `${statName(key, reg)} ${sg(m.amount)}`, note: m.note || 'added by hand', reduction: key === 'hp' && m.amount < 0 }))
-  for (const [key, v] of Object.entries(sa.override ?? {})) if (v != null) out.push({ k: `mod:so:${key}`, label: `${statName(key, reg)} set to ${v}`, note: 'set by hand' })
-  for (const [key, list] of Object.entries(aa.others ?? {})) list.forEach((m, i) => out.push({ k: `mod:a:${key}:${i}`, label: `${statName(key, reg)} score ${sg(m.amount)}`, note: m.note || 'added by hand', reduction: m.amount < 0 }))
-  for (const [key, list] of Object.entries(aa.maxOthers ?? {})) list.forEach((m, i) => out.push({ k: `mod:am:${key}:${i}`, label: `${statName(key, reg)} maximum ${sg(m.amount)}`, note: m.note || 'added by hand' }))
-  for (const [key, v] of Object.entries(aa.override ?? {})) if (v != null) out.push({ k: `mod:ao:${key}`, label: `${statName(key, reg)} score set to ${v}`, note: 'set by hand' })
-  for (const [key, v] of Object.entries(aa.maxOverride ?? {})) if (v != null) out.push({ k: `mod:amo:${key}`, label: `${statName(key, reg)} maximum set to ${v}`, note: 'set by hand' })
+  const named = (base: string, note?: string) => (note ? `${base} (${note})` : base)
+  for (const [key, list] of Object.entries(sa.others ?? {})) list.forEach((m, i) => out.push({ k: `mod:s:${key}:${i}`, label: named(`${statName(key, reg)} ${sg(m.amount)}`, m.note), dur: m.dur, reduction: key === 'hp' && m.amount < 0 }))
+  for (const [key, v] of Object.entries(sa.override ?? {})) if (v != null) out.push({ k: `mod:so:${key}`, label: `${statName(key, reg)} set to ${v}`, dur: sa.overrideDur?.[key] })
+  for (const [key, list] of Object.entries(aa.others ?? {})) list.forEach((m, i) => out.push({ k: `mod:a:${key}:${i}`, label: named(`${statName(key, reg)} score ${sg(m.amount)}`, m.note), dur: m.dur, reduction: m.amount < 0 }))
+  for (const [key, list] of Object.entries(aa.maxOthers ?? {})) list.forEach((m, i) => out.push({ k: `mod:am:${key}:${i}`, label: named(`${statName(key, reg)} maximum ${sg(m.amount)}`, m.note), dur: m.dur }))
+  for (const [key, v] of Object.entries(aa.override ?? {})) if (v != null) out.push({ k: `mod:ao:${key}`, label: `${statName(key, reg)} score set to ${v}`, dur: aa.overrideDur?.[key] })
+  for (const [key, v] of Object.entries(aa.maxOverride ?? {})) if (v != null) out.push({ k: `mod:amo:${key}`, label: `${statName(key, reg)} maximum set to ${v}`, dur: aa.maxOverrideDur?.[key] })
   return out
 }
 
@@ -297,7 +298,7 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const temps = (char.hp.tempSources ?? []).filter((x) => x.amount > 0)
   // removing hand-set modifiers and temporary HP is offered (free); ticked to start: temp HP on a Long Rest, and the
   // reductions a Long Rest ends (Hit Point maximum, ability scores)
-  const defaultOff = () => new Set([...mods.filter((m) => !(long && m.reduction)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
+  const defaultOff = () => new Set([...mods.filter((m) => !(long && m.reduction && m.dur)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
   const [skip, setSkip] = useState<Set<string>>(defaultOff)
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
@@ -464,8 +465,10 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         })}
 
         {mods.length > 0 && <>
-          <h4>Remove modifiers <small className="muted">set by hand on the sheet{long ? ' · reductions to your Hit Point maximum and ability scores end on a Long Rest' : ''}</small></h4>
-          {mods.map((m) => row(m.k, m.label, m.note))}
+          <h4>Remove modifiers</h4>
+          {mods.map((m) => row(m.k, m.label, m.dur
+            ? <>{durLeft(m.dur)} · {on(m.k) ? <b>removed now</b> : 'counts down as normal'}</>
+            : <>until removed · {on(m.k) ? <b>removed now</b> : 'kept'}</>))}
         </>}
 
         {canSpendHd && (

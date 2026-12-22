@@ -44,7 +44,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
   const fx = new Set(comp.activeEffects)
   const o = st.options as Record<string, number>
   comp.stat('speed') // make sure the scaled walking speed has been worked out
-  const pctOf = (_k: string) => { const d = comp.scaled.speed ?? 0; return d ? `${d > 0 ? '+' : '−'}${comp.units.distance(Math.abs(d))} Speed` : 'no Speed change' }
+  // only encumbrance's own change to walking speed, not Haste or Dash on top
+  const ENC_NAME: Record<string, string> = { encOverSpeed: 'Overloaded', encHeavySpeed: 'Heavily encumbered', encMidSpeed: 'Encumbered', encLightSpeed: 'Travelling light' }
+  const pctOf = (k: string) => { const d = (comp.adjusted.speed ?? []).filter((a) => a.source.split(': ').at(-1) === ENC_NAME[k]).reduce((n, a) => n + a.delta, 0); return d ? `${d > 0 ? '+' : '−'}${comp.units.distance(Math.abs(d))} Speed` : 'no Speed change' }
   const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? `Over capacity: Speed at most ${comp.units.distance(5)}`
     : fx.has('loadOver') ? `Overloaded: ${pctOf('encOverSpeed')}, Disadvantage on Str/Dex/Con checks, saves and attacks`
     : fx.has('loadHeavy') ? `Heavily encumbered: ${pctOf('encHeavySpeed')}, Disadvantage on Str/Dex/Con checks`
