@@ -140,7 +140,6 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
 
 /** Top left: how many quests, the full list when open, and pinned quests underneath. */
 export function QuestOverlay({ char, update, onOpen }: { char: Character; update: Up; reg: Registry; onOpen: (id?: string) => void }) {
-  const [open, setOpen] = useState(false)
   const now = nowOf(char)
   const active = (char.quests ?? []).filter((q) => q.status === 'active')
   const pinned = active.filter((q) => q.pinned)
@@ -155,30 +154,22 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
     }) }))
   }, [due]) // eslint-disable-line react-hooks/exhaustive-deps
   const [hidePins, setHidePins] = useState(false)
+  const unpin = (id: string) => update((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
   return (
     <div className="q-overlay">
-      <button className="q-badge" onClick={() => setOpen(!open)} aria-expanded={open} title="Your quests">📜 Quests <b>{active.length}</b> <span className="muted">{open ? '▴' : '▾'}</span></button>
-      {open && <div className="q-pop">
-        {active.length === 0 && <p className="muted small">No active quests.</p>}
-        {active.map((q) => (
-          <div key={q.id} className="q-pop-row">
-            <button className="linkish" onClick={() => onOpen(q.id)}>{q.name || 'Untitled quest'}</button>
-            {q.deadline != null && <small className={q.deadline <= now ? 'bad-text' : 'muted'}>{untilText(q.deadline - now)}</small>}
-            <button className={`q-pin ${q.pinned ? 'on' : ''}`} title={q.pinned ? 'Unpin' : 'Pin'} onClick={() => update((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === q.id ? { ...x, pinned: !x.pinned } : x)) }))}>📌</button>
-          </div>
-        ))}
-        <button className="small mt" onClick={() => onOpen()}>Open the Quests tab</button>
-      </div>}
-      {pinned.length > 0 && <button className="q-hide" onClick={() => setHidePins(!hidePins)} title={hidePins ? 'Show your pinned quests' : 'Hide your pinned quests, to reach what they cover'}>{hidePins ? `📌 Show pinned (${pinned.length})` : '📌 Hide pinned'}</button>}
+      <button className="q-badge" onClick={() => (pinned.length ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
+        title={pinned.length ? (hidePins ? 'Show your pinned quests' : 'Hide your pinned quests') : 'Open the Quests tab (pin a quest there to see it here)'}>
+        📜 Quests <b>{active.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
       {!hidePins && pinned.map((q) => {
         const nx = nextObjective(q)
         return (
-          <button key={q.id} className="q-card" onClick={() => onOpen(q.id)}>
+          <div key={q.id} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id) }}>
+            <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id) }} title="Unpin" aria-label="Unpin">✕</button>
             <b>{q.name || 'Untitled quest'}</b>
             {q.destination && <span className="small">→ {q.destination}</span>}
             {q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
             {nx && <span className="small q-next">▸ {nx.text}</span>}
-          </button>
+          </div>
         )
       })}
     </div>

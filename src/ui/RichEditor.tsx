@@ -13,7 +13,11 @@ const COLORS = ['#e8e6e3', '#e0b440', '#d9534f', '#5fae5f', '#4a90d9', '#a66bd6'
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 /** Text written before the editor existed is plain: keep its line breaks. */
-export const asHtml = (v: string) => (!v ? '' : /<(p|br|div|span|b|i|u|img|ul|h3|font|s)\b/i.test(v) ? v : esc(v).replace(/\n/g, '<br>'))
+/** Saved text is html once the editor has touched it (tags or entities such as &nbsp;); older plain text is escaped. */
+const isHtml = (v: string) => /<\/?[a-z][^>]*>|&(#\d+|#x[\da-f]+|[a-z]+);/i.test(v)
+/** Text saved by an earlier version could have its entities escaped again and again (&amp;amp;nbsp;): undo that. */
+const unpile = (v: string) => v.replace(/&(?:amp;)+(nbsp|amp|lt|gt|quot|#\d+|#x[\da-f]+);/gi, '&$1;')
+export const asHtml = (v: string) => (!v ? '' : isHtml(v) ? unpile(v) : esc(v).replace(/\n/g, '<br>'))
 /** Add a line at the end (the suggestion tables). */
 export const appendLine = (v: string, line: string) => `${asHtml(v)}${v.trim() ? '<br>' : ''}${esc(line)}`
 /** Plain text of some saved html, e.g. to check for words. */
@@ -137,7 +141,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   // load the text into the editor when it changes from outside (not on our own keystrokes, or the caret jumps)
   useEffect(() => {
     const html = asHtml(value)
-    if (ed.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
+    if (ed.current && value !== last.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current, fit); fit(); setSel(null) }
   }, [value, id])
 
   const save = () => { if (!ed.current) return; const html = clean(ed.current); last.current = html; onChange(html) }
@@ -192,7 +196,10 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   const empty = !asHtml(value)
   return (
     <div ref={wrap} className={`rich ${tools || alwaysTools || paint ? 'tools-on' : ''}`} onFocus={() => setTools(true)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setTools(false); ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); setSel(null) } }}>
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+        // wait a moment: hiding the toolbar moves what's below, which would make a click there miss
+        const w = e.currentTarget; setTimeout(() => { if (w.contains(document.activeElement)) return; setTools(false); ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); setSel(null) }, 250)
+      } }}>
       <div className="jr-tools" onMouseDown={(e) => { const t = (e.target as HTMLElement).tagName; if (t === 'BUTTON' || t === 'B' || t === 'I' || t === 'U' || t === 'S') e.preventDefault() }}>
         <button title="Bold (Ctrl+B)" onClick={() => cmd('bold')}><b>B</b></button>
         <button title="Italic (Ctrl+I)" onClick={() => cmd('italic')}><i>I</i></button>

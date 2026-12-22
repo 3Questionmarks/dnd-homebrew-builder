@@ -1832,3 +1832,5 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .q-edit, .q-list { min-width: 0; }
 .q-list { padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
 .q-list .row { justify-content: space-between; }
+.q-card { position: relative; cursor: pointer; padding: .4rem 1.6rem .4rem .6rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 6px; }
+.q-unpin { position: absolute; top: .2rem; right: .35rem; font-size: .8rem; }
