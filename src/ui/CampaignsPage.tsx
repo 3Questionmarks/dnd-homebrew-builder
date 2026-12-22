@@ -12,7 +12,9 @@ import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampa
 import { SECTIONS, type Who } from '../online/sections'
 import { stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
+import { go } from '../route'
 import { newCharacter } from '../state'
+import { Link } from './Link'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { PartyQuests } from './PartyQuests'
@@ -23,37 +25,63 @@ import { PartyTimePage } from './PartyTime'
 import { SettingsTab } from './SettingsTab'
 import { useTask } from './useTask'
 
-type Part = 'party' | 'inventory' | 'time' | 'quests' | 'roles' | 'rules' | 'homebrew' | 'history' | 'manage'
-export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** open one of the player's own characters */ openOwn: (id: string) => void; openAccount: () => void; start?: { id: string; part?: Part; character?: string } }
+const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'rules', 'homebrew', 'history', 'manage'] as const
+type Part = (typeof PARTS)[number]
+export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
 
 export function CampaignsPage(props: CampaignsProps) {
   const online = useOnline(), { campaigns } = useCampaigns(), party = useParty()
-  const [at, setAt] = useState<string | null>(props.start?.id ?? null), [adding, setAdding] = useState<'create' | 'join' | null>(null)
+  const [adding, setAdding] = useState<'create' | 'join' | null>(null)
   if (online.phase !== 'in') return (
-    <section className="card account"><h2>Campaigns</h2>
+    <section className="card account"><h2>My campaigns</h2>
       <p>Play with friends: a DM sets the rules, and everyone sees the party's hit points, conditions and sheets as they change.</p>
-      {online.phase === 'starting' ? <p className="muted">Signing you in…</p> : <button className="on" onClick={props.openAccount}>Sign in or create an account first</button>}
+      {online.phase === 'starting' ? <p className="muted">Signing you in…</p> : <button className="on" onClick={() => go('profile')}>Sign in or create an account first</button>}
     </section>
   )
-  if (party.missing) return <section className="card account"><h2>Campaigns</h2><p>Campaigns aren't switched on yet. Whoever runs the site has to set them up.</p></section>
-  const cur = campaigns.find((c) => c.id === at) ?? (campaigns.length === 1 ? campaigns[0] : undefined)
+  if (party.missing) return <section className="card account"><h2>My campaigns</h2><p>Campaigns aren't switched on yet. Whoever runs the site has to set them up.</p></section>
+  const error = party.error && <p className="err" role="alert">Couldn't check for changes: {party.error}</p>
+  if (props.at) {
+    const cur = campaigns.find((c) => c.id === props.at)
+    return (
+      <div className="campaigns">
+        <div className="row crumb"><Link to={['campaigns']}>‹ My campaigns</Link>{cur && <strong>{cur.name}</strong>}</div>
+        {error}
+        {cur ? <One key={cur.id} {...props} campaign={cur} /> : <section className="card"><p>This campaign isn't in your list. It may have been deleted, or you're no longer in it.</p></section>}
+      </div>
+    )
+  }
+  const done = (id: string) => { setAdding(null); go('campaigns', id) }
   return (
     <div className="campaigns">
-      <section className="card">
-        <div className="row wrap camp-pick">
-          <h2>Campaigns</h2>
-          {campaigns.map((c) => <button key={c.id} className={cur?.id === c.id ? 'on' : ''} onClick={() => setAt(c.id)}>{c.name}{c.is_dm && <small> · you're the DM</small>}{unread(c).length > 0 && <span className="badge">{unread(c).length}</span>}</button>)}
-          <span className="spacer" />
-          <button className={adding === 'join' ? 'on' : ''} onClick={() => setAdding(adding === 'join' ? null : 'join')}>Join a campaign</button>
-          <button className={adding === 'create' ? 'on' : ''} onClick={() => setAdding(adding === 'create' ? null : 'create')}>Start one as DM</button>
-        </div>
-        {party.error && <p className="err" role="alert">Couldn't check for changes: {party.error}</p>}
-        {!campaigns.length && !adding && <p className="muted">You're not in a campaign yet. To join one, ask its DM for the invite code.</p>}
-        {adding === 'create' && <Create onDone={(id) => { setAt(id); setAdding(null) }} />}
-        {adding === 'join' && <Join chars={props.chars} onDone={(id) => { setAt(id); setAdding(null) }} />}
-      </section>
-      {cur && <One key={cur.id} {...props} campaign={cur} />}
+      <div className="page-head">
+        <h1>My campaigns</h1><span className="spacer" />
+        <button className={adding === 'join' ? 'on' : ''} onClick={() => setAdding(adding === 'join' ? null : 'join')}>Join a campaign</button>
+        <button className={adding === 'create' ? 'on' : ''} onClick={() => setAdding(adding === 'create' ? null : 'create')}>Start one as DM</button>
+      </div>
+      {error}
+      {adding && <section className="card"><h2>{adding === 'create' ? 'Start a campaign' : 'Join a campaign'}</h2>{adding === 'create' ? <Create onDone={done} /> : <Join chars={props.chars} onDone={done} />}</section>}
+      {!campaigns.length && !adding && <section className="card empty"><p>You're not in a campaign yet.</p><p className="muted">To join one, ask its DM for the invite code.</p></section>}
+      <div className="camp-cards">{campaigns.map((c) => <CampaignCard key={c.id} c={c} />)}</div>
     </div>
+  )
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0].toUpperCase()).join('')
+function CampaignCard({ c }: { c: Campaign }) {
+  const news = unread(c).length, waiting = c.waiting ?? 0, players = new Set(c.members.map((m) => m.player)).size, mine = c.members.filter((m) => m.mine)
+  return (
+    <article className="card camp-card">
+      <div className="camp-faces">{c.members.slice(0, 7).map((m) => <span key={m.character} title={`${m.name} (${m.mine ? 'you' : m.player})`}>{initials(m.name)}</span>)}{c.members.length > 7 && <span>+{c.members.length - 7}</span>}</div>
+      <h2><Link to={['campaigns', c.id]}>{c.name}</Link></h2>
+      <p><b>{c.members.length}</b> character{c.members.length === 1 ? '' : 's'}{players > 0 && <> · <b>{players}</b> player{players === 1 ? '' : 's'}</>}</p>
+      <p className="muted">{c.is_dm ? "You're the DM" : `Run by ${c.dm}`}{mine.length > 0 && <> · playing {mine.map((m) => m.name).join(', ')}</>}</p>
+      <div className="card-acts">
+        <Link to={['campaigns', c.id]}>Open</Link>
+        <Link to={['campaigns', c.id, 'history']}>History{news > 0 && <span className="badge">{news}</span>}</Link>
+        {c.is_dm && <Link to={['campaigns', c.id, 'homebrew']}>Homebrew{waiting > 0 && <span className="badge">{waiting}</span>}</Link>}
+        <Link to={['campaigns', c.id, 'manage']}>{c.is_dm ? 'Manage' : 'Leave'}</Link>
+      </div>
+    </article>
   )
 }
 
@@ -105,13 +133,15 @@ function Join({ chars, onDone }: { chars: Character[]; onDone: (id: string) => v
 
 // ---------- one campaign ----------
 
-function One({ campaign: c, chars, homebrew, roller, openOwn, start }: CampaignsProps & { campaign: Campaign }) {
-  const [part, setPart] = useState<Part>(start?.id === c.id ? start.part ?? 'party' : 'party'), [open, setOpen] = useState<string | null>(start?.id === c.id ? start.character ?? null : null)
+function One({ campaign: c, chars, homebrew, roller, part: asked, character }: CampaignsProps & { campaign: Campaign }) {
+  const part: Part = PARTS.find((p) => p === asked) ?? 'party'
+  const setPart = (p: Part) => go('campaigns', c.id, p), setOpen = (id: string | null) => go('campaigns', c.id, 'party', id ?? undefined)
+  const openOwn = (id: string) => go('characters', id, 'sheet')
   const { prefs } = useParty(), links = useOnline().links?.chars ?? {}
   useEffect(() => { if (!c.is_dm) return; setDmAt(c.id); return () => setDmAt(null) }, [c.id, c.is_dm])
   const last = c.events[0]?.id
   useEffect(() => { if (part === 'history') return () => markSeen(c.id) }, [part, c.id, last])
-  if (open) return <PartySheet key={open} campaign={c} character={open} roller={roller} onClose={() => setOpen(null)} />
+  if (character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
   const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
@@ -178,7 +208,7 @@ function Privacy({ m }: { m: Member }) {
 function InviteCode({ campaign: c }: { campaign: Campaign }) {
   const [copied, setCopied] = useState(false)
   return <p className="row wrap invite">Invite code: <code>{c.invite}</code><button onClick={() => { void navigator.clipboard?.writeText(c.invite ?? '').then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}>{copied ? 'Copied' : 'Copy'}</button>
-    <small className="muted">Players use it under ☰ → Campaigns → Join a campaign.</small></p>
+    <small className="muted">Players use it under My Campaigns → Join a campaign.</small></p>
 }
 
 // ---------- rules ----------
@@ -259,7 +289,7 @@ function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile
         {used.map((h) => <InUse key={h.id} h={h} dm={c.is_dm} campaign={c.id} />)}</section>
       <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
         <p className="muted small">{c.is_dm ? 'Each thing from your Homebrew page. What you add is in use straight away.' : `Each thing from your Homebrew page. ${c.dm} approves it before anyone can use it here. Then the whole party gets it.`}</p>
-        {mine.length === 0 && <p className="muted">You have no homebrew yet. Add some from ☰ → Homebrew.</p>}
+        {mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
         {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c} />)}
       </section>
     </>

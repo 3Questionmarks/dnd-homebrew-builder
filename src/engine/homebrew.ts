@@ -1,5 +1,6 @@
 import { stringify } from 'yaml'
 import { parseDocs, slug, type LocalFile } from './loader'
+import type { Registry } from './types'
 
 /** One thing from a homebrew file, on its own, as it's sent to a campaign. */
 export interface HomebrewEntry { key: string; kind: string; name: string; text: string; file: string }
@@ -32,3 +33,7 @@ export function homebrewEntries(files: LocalFile[]): HomebrewEntry[] {
   }
   return [...out.values()]
 }
+
+/** Not from a published book: added in the browser, or from a book with no online reader to send people to. */
+export const isHomebrew = (e: { book?: string; source?: string }, reg: Registry) =>
+  !!e.source?.startsWith('Homebrew') || !reg.rules.books?.find((b) => b.name === e.book)?.url

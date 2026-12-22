@@ -67,7 +67,7 @@ function keepOldStandard(next: Partial<CharacterSettings>) {
     }
     return out
   }), [])
-  if (kept.length) notice(`Your online standard settings are now used on this computer. ${kept.join(', ')} had different ones here, and ${kept.length > 1 ? 'keep them as their' : 'keeps them as its'} own.`)
+  if (kept.length) notice(`Your online general settings are now used on this computer. ${kept.join(', ')} had different ones here, and ${kept.length > 1 ? 'keep them as their' : 'keeps them as its'} own.`)
 }
 
 function hostFor(user: string): Host {

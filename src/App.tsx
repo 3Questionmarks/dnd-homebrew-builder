@@ -6,7 +6,7 @@ import { compute } from './engine/compute'
 import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
 import { heldMode, useHolding } from './ui/rolls'
-import { download, newCharacter, useStored, type LocalFile } from './state'
+import { download, newCharacter, uid, useStored, type LocalFile } from './state'
 import { getImage, imageIdsIn, putImage, sweepImages } from './engine/images'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
@@ -14,25 +14,31 @@ import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
 import { StandardPage } from './ui/StandardPage'
-import { DEFAULT_QUICK_DICE, seedStandard, settingsOf, viewFor } from './engine/settings'
+import { seedStandard, settingsOf, standardSettings, viewFor } from './engine/settings'
 import { hasStandard, useStandard } from './engine/standard'
 import { RichCtx } from './ui/RichText'
-import { DEFAULT_RNG, setRng } from './engine/random'
+import { setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
-import { campaignOf, sheetRegistry, useCampaigns } from './online/campaigns'
+import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
 import { setCurrencies } from './engine/coins'
-import { CampaignsPage, type CampaignsProps } from './ui/CampaignsPage'
+import { CampaignsPage } from './ui/CampaignsPage'
+import { CharactersPage } from './ui/CharactersPage'
+import { HomePage } from './ui/HomePage'
+import { Link } from './ui/Link'
+import { RulesPage } from './ui/RulesPage'
+import { TopNav } from './ui/TopNav'
+import { go, useRoute, type Page } from './route'
 import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
 import { PartyRestPrompt } from './ui/PartyTime'
 import { PartyToasts } from './ui/PartyHistory'
-import { joinCode } from './online/join'
 import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
-type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard' | 'account' | 'campaigns'
-
+/** A character's own pages. */
+const TABS = ['settings', 'build', 'sheet'] as const
+const TITLES: Record<Page, string> = { home: '', characters: 'My characters', campaigns: 'My campaigns', rules: 'Rules', homebrew: 'Homebrew', settings: 'Settings', profile: 'Profile' }
 
 export interface Roller {
   mode: RollMode
@@ -64,23 +70,26 @@ export default function App() {
     return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener('dnd-save-failed', fail) }
   }, [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
-  const [tab, setTab] = useState<Tab>(() => (joinCode() ? 'account' : 'build'))
-  const [menu, setMenu] = useState(false)
+  const { page, parts } = useRoute()
   const [mode, setMode] = useState<RollMode>('normal')
   const holding = useHolding()   // Shift / Ctrl held: the toggle shows what a click will roll with
   const [rolls, setRolls] = useState<RollResult[]>([])
   // unsaved Settings edits, per character
   const [drafts, setDrafts] = useState<Record<string, CharacterSettings>>({})
 
-  const char = chars.find((c) => c.id === activeId) ?? chars[0]
+  // a character is only open on its own pages; everywhere else the general settings decide how things look and roll
+  const char = page === 'characters' && parts[0] ? chars.find((c) => c.id === parts[0]) : undefined
+  const last = chars.find((c) => c.id === activeId) ?? chars[0]
+  const tab = TABS.find((t) => t === parts[1]) ?? 'sheet'
+  const opened = char?.id
+  useEffect(() => { if (opened) setActiveId(opened) }, [opened, setActiveId])
   // in a campaign, a character uses the campaign's homebrew and required rules instead of this browser's homebrew
   const party = useCampaigns(), campaign = campaignOf(char?.id, party)
   const reg = campaign?.full ? sheetRegistry(campaign, party.ids[char!.id]) : ownReg
-  const [campaignAt, setCampaignAt] = useState<CampaignsProps['start'] & { n: number }>()
-  const openCampaign = (at?: CampaignsProps['start']) => { setCampaignAt(at && { ...at, n: Date.now() }); setTab('campaigns') }
+  const regFor = (c: Character) => { const its = campaignOf(c.id, party); return its?.full ? campaignRegistry(its) : ownReg }
   // standard settings: re-render when they change; created from the current character the first time
   const standard = useStandard()
-  useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, char, ownReg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, last, ownReg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const update = (fn: (c: Character) => Character) =>
     setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
 
@@ -88,13 +97,17 @@ export default function App() {
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg, standard])
   const comp = useMemo(() => (char ? compute(char, view) : null), [char, view, standard])
   const itemNames = useItemNames(view, char)
-  const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
-  setRng(rng)
-  if (char) setCurrencies(settingsOf(char, reg).currencyDefs, settingsOf(char, reg).currencyLook)
-  applyDamageColors(char ? settingsOf(char, reg).damageColors : {})
-  applyTheme(char ? settingsOf(char, reg).themeColors : (standard?.themeColors ?? {}))
-  applyBackground(char ? settingsOf(char, reg).sheetBackground : standard?.sheetBackground, char ? settingsOf(char, reg).themeColors : (standard?.themeColors ?? {}))
-  document.documentElement.style.setProperty('--effect-color', (char && settingsOf(char, reg).historyColors.effectName) || '#c69cff')
+  // on a campaign's pages, rolls and money follow the rules that campaign requires
+  const pageCampaign = page === 'campaigns' ? party.campaigns.find((c) => c.id === parts[0]) : undefined
+  const look = char ? settingsOf(char, reg) : standardSettings(pageCampaign?.full ? campaignRegistry(pageCampaign) : ownReg)
+  setRng(look.rng)
+  setCurrencies(look.currencyDefs, look.currencyLook)
+  applyDamageColors(look.damageColors)
+  applyTheme(look.themeColors)
+  applyBackground(look.sheetBackground, look.themeColors)
+  document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName || '#c69cff')
+  const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], 'Homebrew Builder'].filter(Boolean).join(' · ')
+  useEffect(() => { document.title = title }, [title])
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {
@@ -103,7 +116,7 @@ export default function App() {
   }
   // with "set it up in the roll panel" on, clicking a roll fills in the panel instead of rolling
   const [pending, setPending] = useState<{ expr: string; label: string; seq: number } | null>(null)
-  const prepare = char ? settingsOf(char, reg).rollClick === 'prepare' : false
+  const prepare = look.rollClick === 'prepare'
   const roller: Roller = {
     // Shift-click rolls with Advantage, Ctrl-click (or ⌘ / Alt) with Disadvantage, whatever the toggle says
     get mode() { return heldMode() ?? mode },
@@ -123,120 +136,99 @@ export default function App() {
   const create = () => {
     const c = newCharacter(abilityIds)
     setChars((cs) => [...cs, c])
-    setActiveId(c.id)
-    setTab('build')
+    go('characters', c.id, 'build')
   }
-  const remove = () => {
-    if (!char) return
-    const online = linked(char.id)
+  const copy = (c: Character) => setChars((cs) => [...cs, { ...structuredClone(c), id: uid(), name: `${c.name} (copy)` }])
+  const remove = (c: Character) => {
+    const online = linked(c.id)
     const also = online === 'yes' ? ' Its online copy and older versions are deleted too. Other computers it was open on keep their copy.'
       : online === 'elsewhere' ? " It's also saved online in an account you're not signed in to, and that copy stays." : ''
-    if (!confirm(`Delete ${char.name}? This cannot be undone.${also}`)) return
-    deleting(char.id)
-    setChars((cs) => cs.filter((c) => c.id !== char.id))
-    setActiveId(null)
+    if (!confirm(`Delete ${c.name}? This cannot be undone.${also}`)) return
+    deleting(c.id)
+    setChars((cs) => cs.filter((x) => x.id !== c.id))
+    if (activeId === c.id) setActiveId(null)
+  }
+  const exportChar = async (c: Character) => {
+    // pictures live outside the character: put the ones it uses in the file
+    const images: Record<string, string> = {}
+    const pt = c.portrait, sb = settingsOf(c, regFor(c)).sheetBackground
+    for (const id of [...imageIdsIn(JSON.stringify(c)), ...[pt?.img, pt?.orig, sb.img, sb.orig].filter((x): x is string => !!x)]) { const v = await getImage(id); if (v) images[id] = v }
+    download(`${c.name}.json`, JSON.stringify(Object.keys(images).length ? { ...c, images } : c, null, 2))
   }
   const importChar = async (file: File) => {
     try {
       const c = JSON.parse(await file.text()) as Character & { images?: Record<string, string> }
       if (c.images) { for (const [id, url] of Object.entries(c.images)) await putImage(id, url); delete c.images }
-      c.id = Math.random().toString(36).slice(2, 10)
+      c.id = uid()
       // a character from elsewhere keeps the settings it came with
       if (c.settings && c.ownRules === undefined) { c.ownRules = true; c.ownDisplay = true }
       setChars((cs) => [...cs, c])
-      setActiveId(c.id)
+      go('characters', c.id, 'sheet')
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`)
     }
   }
+  const playing = char && comp && tab !== 'settings'
 
   return (
-    <div className="app">
+    <>
+    <TopNav page={page} errors={ownReg.errors.length} />
+    <div className={`app ${char || (pageCampaign && parts[2]) ? 'with-sheet' : ''}`}>
       {saveError && <div className="save-error" role="alert">Your changes could not be saved in this browser ({saveError}). The browser's storage may be full: export your characters to keep them safe, then remove anything you don't need. <button className="linkish" onClick={() => setSaveError(null)}>Dismiss</button></div>}
       <OnlineNotices />
       <ConflictDialog />
       <PartyToasts />
-      <header className="topbar">
-        <strong className="brand">Homebrew Builder</strong>
-        <select value={char?.id ?? ''} onChange={(e) => setActiveId(e.target.value)}>
-          {chars.length === 0 && <option value="">No characters</option>}
-          {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        {char && <SavedChip id={char.id} open={() => setTab('account')} />}
-        <button onClick={create}>+ New</button>
-        {char && <button onClick={async () => {
-          // pictures live outside the character: put the ones it uses in the file
-          const text = JSON.stringify(char)
-          const images: Record<string, string> = {}
-          const pt = char.portrait, sb = settingsOf(char, reg).sheetBackground
-          for (const id of [...imageIdsIn(text), ...[pt?.img, pt?.orig, sb.img, sb.orig].filter((x): x is string => !!x)]) { const v = await getImage(id); if (v) images[id] = v }
-          download(`${char.name}.json`, JSON.stringify(Object.keys(images).length ? { ...char, images } : char, null, 2))
-        }}>Export</button>}
-        <label className="button">Import<input type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importChar(e.target.files[0])} /></label>
-        {char && <button className="danger" onClick={remove}>Delete</button>}
-        <span className="spacer" />
-        <div className="seg" title="Applies to every d20 roll">
-          {(['disadvantage', 'normal', 'advantage'] as RollMode[]).map((m) => (
-            <button key={m} className={`${(holding ?? mode) === m ? 'on' : ''} ${holding === m ? 'held' : ''}`} onClick={() => setMode(m)}>
-              {m === 'normal' ? 'Normal' : m === 'advantage' ? 'Adv' : 'Dis'}
-            </button>
-          ))}
-        </div>
-        <div className="app-menu">
-          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' || tab === 'account' || tab === 'campaigns' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-            ☰{ownReg.errors.length > 0 && <span className="badge">{ownReg.errors.length}</span>}
-          </button>
-          {menu && (
-            <>
-              <div className="menu-backdrop" onClick={() => setMenu(false)} />
-              <div className="menu-pop" role="menu">
-                <button role="menuitem" className={tab === 'standard' ? 'on' : ''} onClick={() => { setTab('standard'); setMenu(false) }}>
-                  <strong>Standard settings & rules</strong><small>Shared by every character that doesn't have its own</small>
-                </button>
-                <button role="menuitem" className={tab === 'homebrew' ? 'on' : ''} onClick={() => { setTab('homebrew'); setMenu(false) }}>
-                  <strong>Homebrew {ownReg.errors.length > 0 && <span className="badge">{ownReg.errors.length}</span>}</strong><small>Your own content files</small>
-                </button>
-                <button role="menuitem" className={tab === 'campaigns' ? 'on' : ''} onClick={() => { openCampaign(); setMenu(false) }}>
-                  <strong>Campaigns</strong><small>Play with friends, or run a game as DM</small>
-                </button>
-                <button role="menuitem" className={tab === 'account' ? 'on' : ''} onClick={() => { setTab('account'); setMenu(false) }}>
-                  <strong>Account & online saves</strong><small>Use your characters on other computers</small>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </header>
-
-      <nav className="tabs">
-        {(['settings', 'build', 'sheet'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)}
-            {t === 'build' && char && drafts[char.id] && <span className="badge" title="Unsaved rule changes">•</span>}
-          </button>
-        ))}
-      </nav>
+      {char && (
+        <header className="charbar">
+          <Link to={['characters']} className="crumb">‹ My characters</Link>
+          <select aria-label="Character" value={char.id} onChange={(e) => go('characters', e.target.value, tab)}>
+            {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <SavedChip id={char.id} open={() => go('profile')} />
+          <nav className="tabs" aria-label="Character pages">
+            {TABS.map((t) => (
+              <button key={t} className={tab === t ? 'on' : ''} onClick={() => go('characters', char.id, t)}>
+                {t[0].toUpperCase() + t.slice(1)}
+                {t === 'build' && drafts[char.id] && <span className="badge" title="Unsaved rule changes">•</span>}
+              </button>
+            ))}
+          </nav>
+          <span className="spacer" />
+          <button onClick={() => void exportChar(char)}>Export</button>
+          <RollModes mode={mode} setMode={setMode} holding={holding} />
+        </header>
+      )}
 
       <ItemNamesCtx.Provider value={itemNames}>
-      <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: char ? !settingsOf(char, reg).liveValues : false }}>
-      {campaign && (tab === 'sheet' || tab === 'build') && <PartyBar campaign={campaign} open={(character) => openCampaign({ id: campaign.id, character })} openHistory={() => openCampaign({ id: campaign.id, part: 'history' })} />}
-      {campaign && char && comp && reg.party && (tab === 'sheet' || tab === 'build') && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
-      {campaign && char && comp && (tab === 'sheet' || tab === 'build') && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
-      <main>
-        {campaign && char && (tab === 'sheet' || tab === 'build') && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
-        {tab === 'homebrew' ? (
+      <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: !look.liveValues }}>
+      {campaign && playing && <PartyBar campaign={campaign} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')} />}
+      {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
+      {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
+      <main className={char ? undefined : 'page'}>
+        {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
+        {page === 'home' ? (
+          <HomePage chars={chars} last={last} regFor={regFor} create={create} />
+        ) : page === 'homebrew' ? (
           <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} />
-        ) : tab === 'standard' ? (
-          <StandardPage reg={ownReg} />
-        ) : tab === 'account' ? (
+        ) : page === 'settings' ? (
+          <StandardPage reg={ownReg} part={parts[0] === 'rules' ? 'rules' : 'cosmetic'} setPart={(p) => go('settings', p === 'rules' ? p : undefined)} />
+        ) : page === 'profile' ? (
           <AccountPage chars={chars} />
-        ) : tab === 'campaigns' ? (
-          <CampaignsPage key={campaignAt?.n} chars={chars} homebrew={homebrew} roller={roller} start={campaignAt} openAccount={() => setTab('account')} openOwn={(id) => { setActiveId(id); setTab('sheet') }} />
+        ) : page === 'rules' ? (
+          <RulesPage reg={ownReg} homebrew={homebrew} section={parts[0]} entry={parts[1]} />
+        ) : page === 'campaigns' ? (
+          <>
+            {pageCampaign && <div className="roll-modes"><RollModes mode={mode} setMode={setMode} holding={holding} /></div>}
+            <CampaignsPage chars={chars} homebrew={homebrew} roller={roller} at={parts[0]} part={parts[1]} character={parts[2]} />
+          </>
+        ) : !parts[0] ? (
+          <CharactersPage {...{ chars, regFor, create, importChar, copy, remove }} exportChar={(c) => void exportChar(c)} />
         ) : !char || !comp ? (
-          <div className="empty">
-            <p>No character yet.</p>
-            <button onClick={create}>Create a character</button>
-          </div>
+          <section className="card empty">
+            <p>This character isn't in this browser.</p>
+            <p className="muted">It may have been deleted, or be saved online in an account you're not signed in to.</p>
+            <Link to={['characters']}>See my characters</Link>
+          </section>
         ) : tab === 'build' ? (
           <BuildTab char={char} update={update} reg={view} comp={comp} rulesDirty={!!drafts[char.id]}
             rulesPage={<SettingsTab mode="rules" char={char} update={update} reg={view} fullReg={reg} comp={comp}
@@ -249,10 +241,26 @@ export default function App() {
         )}
       </main>
 
-      <QuickDice roller={roller} dice={char ? settingsOf(char, reg).quickDice : [...DEFAULT_QUICK_DICE]} />
-      <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+      {(char || pageCampaign) && <>
+        <QuickDice roller={roller} dice={look.quickDice} />
+        <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+      </>}
       </RichCtx.Provider>
       </ItemNamesCtx.Provider>
+    </div>
+    </>
+  )
+}
+
+/** Advantage or Disadvantage on every d20 roll. */
+function RollModes({ mode, setMode, holding }: { mode: RollMode; setMode: (m: RollMode) => void; holding: RollMode | null | undefined }) {
+  return (
+    <div className="seg" title="Applies to every d20 roll">
+      {(['disadvantage', 'normal', 'advantage'] as RollMode[]).map((m) => (
+        <button key={m} className={`${(holding ?? mode) === m ? 'on' : ''} ${holding === m ? 'held' : ''}`} onClick={() => setMode(m)}>
+          {m === 'normal' ? 'Normal' : m === 'advantage' ? 'Adv' : 'Dis'}
+        </button>
+      ))}
     </div>
   )
 }

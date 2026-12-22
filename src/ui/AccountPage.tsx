@@ -11,7 +11,7 @@ import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, resto
 
 export function AccountPage({ chars }: { chars: Character[] }) {
   const online = useOnline()
-  if (online.phase === 'starting') return <section className="card account"><h2>Account & online saves</h2><p className="muted">Signing you in…</p></section>
+  if (online.phase === 'starting') return <section className="card account"><h2>Profile & online saves</h2><p className="muted">Signing you in…</p></section>
   return online.user ? <SignedIn chars={chars} online={online} /> : <SignedOut />
 }
 
@@ -21,7 +21,7 @@ function SignedOut() {
   const [mode, setMode] = useState<'in' | 'up'>(joinCode() ? 'up' : 'in')
   return (
     <section className="card account">
-      <h2>Account & online saves</h2>
+      <h2>Profile & online saves</h2>
       <p>With an account you can open your characters on any computer. Without one everything works as before, saved in this browser only.</p>
       <div className="seg mt">
         <button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Sign in</button>
@@ -65,7 +65,7 @@ function SignUpForm() {
       <label>Sign-up code<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><small>From whoever runs the site.</small></label>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="on" disabled={t.busy}>{t.busy ? 'Creating…' : 'Create account'}</button>
-      <p className="muted small">What's stored: your username, your characters, standard settings and homebrew. The service that hosts it also records sign-in times and IP addresses.</p>
+      <p className="muted small">What's stored: your username, your characters, general settings and homebrew. The service that hosts it also records sign-in times and IP addresses.</p>
     </form>
   )
 }
@@ -137,12 +137,12 @@ function SignedIn({ chars, online }: { chars: Character[]; online: OnlineState }
   return (
     <>
       <section className="card account">
-        <h2>Account & online saves</h2>
+        <h2>Profile & online saves</h2>
         <p>Signed in as <strong>{online.user!.name}</strong>. <span className={bad ? 'err' : 'muted'}>{status(online)}</span> {(bad || online.sync === 'offline') && <button className="linkish" onClick={() => (online.sync === 'update' ? location.reload() : void syncNow())}>{online.sync === 'update' ? 'Refresh' : 'Try again'}</button>}</p>
         <h3>Characters</h3>
         {chars.length === 0 && <p className="muted">No characters yet.</p>}
         <div className="acct-chars">{chars.map((c) => <CharacterRow key={c.id} char={c} online={online} />)}</div>
-        <p className="muted small">Characters switched on are saved online and appear on every computer you sign in on. Your standard settings and homebrew always go with your account.</p>
+        <p className="muted small">Characters switched on are saved online and appear on every computer you sign in on. Your general settings and homebrew always go with your account.</p>
       </section>
       <section className="card account">
         <h2>Your account</h2>
