@@ -1,9 +1,10 @@
 import { fitsIn } from '../engine/items'
+import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { COIN_CP, costCp, formatCp, walletCp } from '../engine/coins'
+import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
@@ -15,7 +16,6 @@ import { isConfigurable, needsBase } from '../engine/items'
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
 
-const COINS: [string, string][] = [['pp', 'Platinum'], ['gp', 'Gold'], ['ep', 'Electrum'], ['sp', 'Silver'], ['cp', 'Copper']]
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
 export const isContainer = (it?: ItemDef) => !!it && (!!it.tags?.includes('container') || it.capacity !== undefined)
@@ -109,7 +109,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
           )}
         </div>
         <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
-          {COINS.filter(([k]) => char.currency[k]).map(([k]) => <span key={k}><b>{(char.currency[k] ?? 0).toLocaleString()}</b><i className={`coin-dot coin-${k}`} />{k.toUpperCase()}</span>)}
+          {CURRENCIES.filter((c) => char.currency[c.id]).map((c) => <span key={c.id}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
           {!coins && <span className="muted">No coins</span>}
         </button>
       </div>
@@ -154,7 +154,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                 <td className="num">{e.qty}</td>
-                <td className="num muted">{it?.rarity && !it.cost ? '—' : it?.cost ?? '—'}</td>
+                <td className="num muted">{it?.rarity && !it.cost ? '—' : it?.cost ? <Cost cost={it.cost} /> : '—'}</td>
                 <td className="muted small"><DmgText text={[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`].filter(Boolean).join(', ')} />{e.notes ? `${it?.damage || it?.ac ? ', ' : ''}${e.notes}` : ''}</td>
               </tr>
             ))}
@@ -233,7 +233,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
           const c = shop.inCart(pv)
           return (
             <span className="buy-actions">
-              {pv.cost && <span className="price">{pv.cost}</span>}
+              {pv.cost && <span className="price"><Cost cost={pv.cost} /></span>}
               {blocked ? <button onClick={choose}>Choose…</button>
                 : <button className="good" onClick={() => shop.addToCart(pv)} title={pv.bundle ? `A bundle of ${pv.bundle} for ${pv.cost}` : undefined}>Add {pv.bundle ? `${pv.bundle} ` : ''}to cart{c ? ` (${c.qty * (pv.bundle || 1)})` : ''}</button>}
             </span>
@@ -295,11 +295,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
       e.qty -= k
       if (e.qty <= 0) gone.add(e.uid)
     }
-    let cp = total
-    const cur = { ...c.currency }
-    cur.gp = (cur.gp ?? 0) + Math.floor(cp / 100); cp %= 100
-    cur.sp = (cur.sp ?? 0) + Math.floor(cp / 10)
-    cur.cp = (cur.cp ?? 0) + (cp % 10)
+    const cur = receive(c.currency, total)
     setPicks({}); setSale({})
     return { ...c, currency: cur, inventory: c.inventory.filter((e) => !gone.has(e.uid)).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
   })
@@ -347,7 +343,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
                       onChange={(e) => { if (e.target.value === '') return; const v = Math.max(0, Math.round(+e.target.value * 100)); setSale((p) => ({ ...p, [r.e.uid]: v })) }} />
                     {sale[r.e.uid] !== undefined && <button className="linkish" onClick={() => setSale((p) => { const n = { ...p }; delete n[r.e.uid]; return n })}>reset</button>}
                   </td>
-                  <td className="num">{u === undefined ? <span className="muted">—</span> : formatCp(u * k)}</td>
+                  <td className="num">{u === undefined ? <span className="muted">—</span> : <Cp cp={u * k} />}</td>
                   <td><button className="danger" title="Don't sell this" onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: 0 }))}>✕</button></td>
                 </tr>
               )
@@ -361,16 +357,16 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
               <input className="mod-note" placeholder="Why (optional)" value={m.label} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
               <input type="number" step={m.unit === '%' ? 5 : 1} value={m.amount} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, amount: +e.target.value || 0 } : x)))} />
               <select value={m.unit} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, unit: e.target.value as '%' | 'gp' } : x)))}><option value="%">%</option><option value="gp">gp</option></select>
-              <span className="num muted">{modCp(m) < 0 ? '−' : '+'}{formatCp(Math.abs(modCp(m)))}</span>
+              <span className="num muted">{modCp(m) < 0 ? '−' : '+'}<Cp cp={Math.abs(modCp(m))} /></span>
               <button className="link danger" title="Remove" onClick={() => setMods((xs) => xs.filter((_, j) => j !== i))}>✕</button>
             </div>
           ))}
           <button className="link" onClick={() => setMods((xs) => [...xs, { label: '', amount: 10, unit: '%' }])}>+ Add adjustment</button>
         </div>
         <div className="cart-sum">
-          <div><span className="muted">Subtotal at {pct}%</span> {formatCp(subtotal)}</div>
-          {mods.map((m, i) => <div key={i}><span className="muted">{m.label || 'Adjustment'} ({m.amount > 0 ? '+' : ''}{m.amount}{m.unit === '%' ? '%' : ' gp'})</span> {modCp(m) < 0 ? '−' : '+'}{formatCp(Math.abs(modCp(m)))}</div>)}
-          <div className="cart-total"><span className="muted">You get</span> {formatCp(total)}</div>
+          <div><span className="muted">Subtotal at {pct}%</span> <Cp cp={subtotal} /></div>
+          {mods.map((m, i) => <div key={i}><span className="muted">{m.label || 'Adjustment'} ({m.amount > 0 ? '+' : ''}{m.amount}{m.unit === '%' ? '%' : ' gp'})</span> {modCp(m) < 0 ? '−' : '+'}<Cp cp={Math.abs(modCp(m))} /></div>)}
+          <div className="cart-total"><span className="muted">You get</span> <Cp cp={total} /></div>
           {missing && <div className="small bad-text">Set a price for everything you're selling first</div>}
           <span className="row">
             <button onClick={() => { setPicks({}); setSale({}) }}>Clear</button>
@@ -386,7 +382,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
             <li key={r.e.uid} className={k ? 'picked' : ''}>
               <span className="sell-name"><span className={rarityClass(r.it!.rarity)} style={{ color: r.it!.color ?? 'var(--rar, inherit)' }}>{r.it!.name}</span> <span className="muted small">×{r.e.qty}{r.e.equipped ? ' · equipped' : ''}</span></span>
               {u !== undefined
-                ? <span className="price" title={`Value ${formatCp(prices[r.e.uid] ?? valueCp(r.it)!)} each`}>{formatCp(u)}</span>
+                ? <span className="price" title={`Value ${formatCp(prices[r.e.uid] ?? valueCp(r.it)!)} each`}><Cp cp={u} /></span>
                 : <span className="sell-price-in small" title="No set price: type what it's worth"><input type="number" min={0} placeholder="value" aria-label="Value in gp" onChange={(e) => setPrices((p) => ({ ...p, [r.e.uid]: Math.round(+e.target.value * 100) }))} /> gp</span>}
               <span className="qty">
                 <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.max(0, k - 1) }))} disabled={!k}>−</button>
@@ -412,12 +408,12 @@ function Coins({ char, update, onClose }: TabProps & { onClose: () => void }) {
       <PanelHead title="Currency" onClose={onClose} />
       <table className="coin-table">
         <tbody>
-          {COINS.map(([k, name]) => {
+          {CURRENCIES.map(({ id: k, name, short, color, cp }) => {
             const n = parseInt(amt[k] ?? '', 10) || 0
             return (
               <tr key={k}>
-                <td><i className={`coin-dot big coin-${k}`} /></td>
-                <td><b>{name}</b><small className="muted block">{k.toUpperCase()} · {COIN_CP[k] >= 100 ? `${COIN_CP[k] / 100} GP` : `${COIN_CP[k]} CP`}</small></td>
+                <td><i className="coin-dot big" style={{ background: color }} /></td>
+                <td><b style={{ color }}>{name}</b><small className="muted block">{short} · worth <Cp cp={cp} /></small></td>
                 <td><input type="number" min={0} className="qty-in" value={char.currency[k] ?? 0} onChange={(e) => set(k, +e.target.value || 0)} /></td>
                 <td className="coin-adj">
                   <input type="number" min={0} placeholder="±" className="qty-in" value={amt[k] ?? ''} onChange={(e) => setAmt({ ...amt, [k]: e.target.value })} />
@@ -429,7 +425,7 @@ function Coins({ char, update, onClose }: TabProps & { onClose: () => void }) {
           })}
         </tbody>
       </table>
-      <p className="coin-total">Total worth <b>{(Math.round(worth * 100) / 100).toLocaleString()} GP</b></p>
+      <p className="coin-total">Total worth <b><Cp cp={worth * 100} /></b></p>
     </>
   )
 }

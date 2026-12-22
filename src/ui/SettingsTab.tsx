@@ -1,3 +1,5 @@
+import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
+import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
 import { DAMAGE_COLORS } from './DmgText'
 import { DAMAGE_TYPES } from '../engine/dice'
 import { HISTORY_KINDS } from './changeLog'
@@ -117,6 +119,47 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           })}
         </div>
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
+      </section>
+
+      <section className="card">
+        <h2>Armor Class colours</h2>
+        <p className="muted small">The AC on the sheet takes the colour of where it comes from.</p>
+        <div className="color-grid">
+          {ARMOR_KINDS.map(([k, name]) => {
+            const color = saved.armorColors[k] ?? ARMOR_COLORS[k]
+            return (
+              <label key={k} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
+                <input type="color" value={color} onChange={(e) => setCosmetic({ armorColors: { ...saved.armorColors, [k]: e.target.value } })} />
+                <span>{name}</span>
+              </label>
+            )
+          })}
+        </div>
+        {Object.keys(saved.armorColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ armorColors: {} })}>Reset to default colours</button>}
+      </section>
+
+      <section className="card">
+        <h2>Currency</h2>
+        <p className="muted small">How each coin is named, shortened and coloured wherever money shows. Which coins exist and what they're worth are rules (Build → Rules → Currencies).</p>
+        <table className="cur-look">
+          <thead><tr><th /><th>Name</th><th>Short</th><th>Colour</th></tr></thead>
+          <tbody>
+            {[...(saved.currencyDefs.length ? saved.currencyDefs : DEFAULT_CURRENCIES)].sort((a, b) => b.cp - a.cp).map((d) => {
+              const base = DEFAULT_LOOK[d.id] ?? { name: d.id.toUpperCase(), short: d.id.toUpperCase(), color: '#c9c9c9' }
+              const l = saved.currencyLook[d.id] ?? {}
+              const set = (patch: Partial<typeof l>) => setCosmetic({ currencyLook: { ...saved.currencyLook, [d.id]: { ...l, ...patch } } })
+              return (
+                <tr key={d.id}>
+                  <td><i className="coin-dot" style={{ background: l.color || base.color }} /></td>
+                  <td><input value={l.name ?? ''} placeholder={base.name} onChange={(e) => set({ name: e.target.value || undefined })} /></td>
+                  <td><input className="cur-short" value={l.short ?? ''} placeholder={base.short} onChange={(e) => set({ short: e.target.value || undefined })} /></td>
+                  <td><input type="color" value={l.color || base.color} onChange={(e) => set({ color: e.target.value })} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {Object.keys(saved.currencyLook).length > 0 && <button className="mt" onClick={() => setCosmetic({ currencyLook: {} })}>Reset names and colours</button>}
       </section>
 
       <section className="card">
@@ -470,6 +513,32 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <p className="muted small">With these numbers, once you've rolled {st.rng.streak} d20s of {st.rng.low} or lower in a row, your d20s are rolled as the best of {st.rng.extra + 1} until one beats {st.rng.low}; other dice work the same with their own line. It applies to every roll: attacks, damage, hit dice and ability scores too. The roll panel's Stats show the fair odds, without karma.</p>
           </div>
         )}
+      </section>
+
+      <section className="card">
+        <h2>Currencies</h2>
+        <p className="muted small">The coins in your world and what each is worth in copper pieces. "Change" coins are the ones prices are written in and change is paid in (gold, silver and copper as usual). Names and colours are in Settings.</p>
+        <table className="cur-defs">
+          <thead><tr><th>Id</th><th>Worth (cp)</th><th>Change</th><th /></tr></thead>
+          <tbody>
+            {(st.currencyDefs.length ? st.currencyDefs : DEFAULT_CURRENCIES).map((d, i, list) => {
+              const setList = (next: typeof list) => setS({ currencyDefs: next })
+              return (
+                <tr key={i}>
+                  <td><input className="cur-short" value={d.id} disabled={!!DEFAULT_LOOK[d.id] && i < 5 && !st.currencyDefs.length}
+                    onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, id: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '') } : x)))} /></td>
+                  <td><input type="number" min={1} value={d.cp} onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, cp: Math.max(1, Math.round(+e.target.value || 1)) } : x)))} /></td>
+                  <td><button className={`switch ${(d.change ?? !(d.id === 'ep' || d.id === 'pp')) ? 'on' : ''}`} onClick={() => setList(list.map((x, j) => (j === i ? { ...x, change: !(x.change ?? !(x.id === 'ep' || x.id === 'pp')) } : x)))}><span /></button></td>
+                  <td>{list.length > 1 && <button className="link danger" title="Remove this coin" onClick={() => setList(list.filter((_, j) => j !== i))}>✕</button>}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <span className="row mt">
+          <button onClick={() => { const list = st.currencyDefs.length ? st.currencyDefs : DEFAULT_CURRENCIES; let id = 'new'; for (let n = 2; list.some((x) => x.id === id); n++) id = `new${n}`; setS({ currencyDefs: [...list, { id, cp: 100, change: false }] }) }}>+ Add a coin</button>
+          {st.currencyDefs.length > 0 && <button onClick={() => setS({ currencyDefs: [] })}>Back to the usual five</button>}
+        </span>
       </section>
 
       <section className="card">

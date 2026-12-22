@@ -88,11 +88,14 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
     return out.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[+i])
   }
   const range = (r: string) => {
-    const parts = r.split('/').map((x) => +x)
+    // "10 ft. reach" (melee) follows the unit setting too
+    const reach = r.match(/^\s*(\d+(?:\.\d+)?)\s*(?:ft\.?|feet)?\s*reach\s*$/i)
+    if (reach) return `${distance(+reach[1])} reach`
+    const parts = r.replace(/\s*(?:ft\.?|feet)\s*$/i, '').split('/').map((x) => +x)
     if (parts.some(isNaN)) return r
     if (system === 'squares') return `${parts.map((p) => num(p / 5)).join('/')} sq`
     if (system === 'metric') return `${parts.map((p) => num(m(p))).join('/')} m`
-    return `${r} ft`
+    return `${parts.join("/")} ft`
   }
   // heights: generic HT in standardized mode, never squares
   const sizeText = (s: string) => system !== 'squares' ? text(s)

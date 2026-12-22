@@ -1,11 +1,12 @@
 import { die } from '../engine/random'
+import { Cost, Cp } from './Coin'
 import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { settingsOf } from '../engine/settings'
-import { costCp, formatCp, pay, walletCp } from '../engine/coins'
+import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import { chargesOf, hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
@@ -188,8 +189,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const shop = useCart({ char, update, reg })
   const { inCart, addToCart } = shop
 
-  const COINS = [['cp', 'Copper', 0.01], ['sp', 'Silver', 0.1], ['ep', 'Electrum', 0.5], ['gp', 'Gold', 1], ['pp', 'Platinum', 10]] as const
-  const worth = COINS.reduce((n, [k, , v]) => n + (char.currency[k] ?? 0) * v, 0)
+  const worthCp = walletCp(char.currency)
 
   return (
     <div className="equipment">
@@ -301,7 +301,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         <ItemCatalog reg={reg} comp={comp} actions={
                 (it, pv, { blocked, choose }) => (
                   <span className="buy-actions">
-                    {pv.cost && <span className="price">{pv.cost}</span>}
+                    {pv.cost && <span className="price"><Cost cost={pv.cost} /></span>}
                     {<button className="good" title={pv.cost ? `Put in the cart (${pv.cost})` : 'Put in the cart (you set the price)'} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
                     {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose…</button>
                       : <button onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}
@@ -360,10 +360,10 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
       </section>
 
       <section className="card">
-        <h2>Currency <small className="muted">worth {Math.round(worth * 100) / 100} GP</small></h2>
+        <h2>Currency <small className="muted">worth <Cp cp={worthCp} /></small></h2>
         <div className="coins">
-          {COINS.map(([k, name]) => (
-            <label key={k} className={`coin coin-${k}`}><span>{name} <small>({k.toUpperCase()})</small></span>
+          {[...CURRENCIES].reverse().map(({ id: k, name, short, color }) => (
+            <label key={k} className="coin"><span style={{ color }}>{name} <small>({short})</small></span>
               <input type="number" min={0} value={char.currency[k] ?? 0} onChange={(e) => update((c) => ({ ...c, currency: { ...c.currency, [k]: Math.max(0, +e.target.value) } }))} />
             </label>
           ))}
@@ -508,9 +508,9 @@ export function ItemName({ item, open, onToggle }: { item?: ItemDef; open?: bool
 export function ItemDetails({ item, title, children }: { item: ItemDef; title?: string; children?: ReactNode }) {
   const ctx = useContext(RichCtx)
   const u = ctx?.comp?.units
-  const stats: [string, string][] = []
+  const stats: [string, ReactNode][] = []
   // magic items show no price (the DMG only gives guideline values); real list prices do show
-  if (item.cost) stats.push(['Cost', `${item.cost}${item.bundle ? ` per ${item.bundle}` : ''}`])
+  if (item.cost) stats.push(['Cost', <><Cost cost={item.cost} />{item.bundle ? ` per ${item.bundle}` : ''}</>])
   if (item.weight) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
   if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
@@ -836,7 +836,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
                         onChange={(e) => { if (e.target.value === '') return; const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
                       {overridden && <button className="linkish" onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: undefined } : x)))}>reset</button>}
                     </td>
-                    <td className="num">{unpriced.includes(l) ? <span className="muted">—</span> : formatCp(unitCp(l) * l.qty)}</td>
+                    <td className="num">{unpriced.includes(l) ? <span className="muted">—</span> : <Cp cp={unitCp(l) * l.qty} />}</td>
                     <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
                   </tr>
                   {it && open.has(l.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
@@ -853,9 +853,9 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
               <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
             </label>
             <div className="cart-sum">
-              <div><span className="muted">Subtotal</span> {formatCp(subtotal)}</div>
-              {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}{formatCp(Math.abs(cartTotal - subtotal))}</div>}
-              <div className="cart-total"><span className="muted">Total</span> {formatCp(cartTotal)}</div>
+              <div><span className="muted">Subtotal</span> <Cp cp={subtotal} /></div>
+              {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}<Cp cp={Math.abs(cartTotal - subtotal)} /></div>}
+              <div className="cart-total"><span className="muted">Total</span> <Cp cp={cartTotal} /></div>
               <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
               {unpriced.length > 0 && <div className="small bad-text">Set a price for {unpriced.length === 1 ? 'the item' : `${unpriced.length} items`} with no price first</div>}
               <span className="row">

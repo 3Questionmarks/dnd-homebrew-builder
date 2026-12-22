@@ -1579,3 +1579,9 @@ button.hd-box.used { background: var(--accent); }
 .dur-pick .dur-btn.dur-on { color: #e3b341; }
 .dur-pick.editing input { width: 3.2rem; }
 .dur-pick.editing select { font-size: .75rem; }
+.coin-amts { display: inline-flex; gap: .3em; flex-wrap: wrap; }
+.coin-amt { font-weight: 600; white-space: nowrap; }
+.cur-look td, .cur-defs td { padding: .2rem .3rem; }
+.cur-look input:not([type=color]) { width: 8rem; }
+.cur-look .cur-short, .cur-defs .cur-short { width: 4rem; }
+.cur-defs input[type=number] { width: 5rem; }

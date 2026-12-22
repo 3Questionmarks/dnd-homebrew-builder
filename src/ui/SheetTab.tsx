@@ -240,7 +240,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...newTurn(c, reg), turnBased: true })) }}>
                 {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
             </div>
-            <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big">{stat('ac')}</span><span className="s2-label">Class</span></div>
+            <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} title={comp.acKind === 'armor' ? 'From your armour' : comp.acKind === 'other' ? 'Set by hand' : 'Natural: no armour'}>{stat('ac')}</span><span className="s2-label">Class</span></div>
             <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
             <Conditions {...props} onEdit={open({ kind: 'conditions', id: 'all' })} />
           </div>
@@ -591,7 +591,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
             <tr key={i}>
               <td className="s2-att-name clickable" onClick={() => (a.itemUid ? setItemPanel(a.itemUid) : setFeatPanel({ kind: 'attack', attack: a }))}>
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
-              <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
+              <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus /></>
               )}</td>

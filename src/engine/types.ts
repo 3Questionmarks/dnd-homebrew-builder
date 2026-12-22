@@ -1,4 +1,5 @@
 import type { Dur } from './timed'
+import type { CurrencyDef, CurrencyLook } from './coins'
 // Content formats. Every content file (YAML or JSON) is one of these shapes.
 // See content/README.md for the authoring guide.
 
@@ -639,6 +640,12 @@ export interface CharacterSettings {
   abilityColors: Record<string, string>
   /** Per-speed colour overrides: walk, climb, swim, fly, burrow. */
   speedColors: Record<string, string>
+  /** Armor Class colour by where it comes from: natural (no armour), armour, other (set by hand) */
+  armorColors: Record<string, string>
+  /** How each coin is named, shortened and coloured (Settings) */
+  currencyLook: Record<string, CurrencyLook>
+  /** The coins and what each is worth (Rules); empty = the usual five */
+  currencyDefs: CurrencyDef[]
   /** history entry colours by kind (add, remove, damage, heal, temp, death, roll) */
   historyColors: Record<string, string>
   /** damage type colour overrides, e.g. { fire: '#ff7043' } */

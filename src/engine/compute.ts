@@ -1,4 +1,5 @@
 import { fitsIn } from './items'
+import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
@@ -99,6 +100,9 @@ export interface Computed {
   /** Display colour for each ability id (Settings override, else rules.yaml, else grey). */
   colors: Record<string, string>
   speedColors: Record<string, string>
+  /** where the Armor Class comes from, and its colour */
+  acKind: 'natural' | 'armor' | 'other'
+  acColor: string
   /** Display helpers for the character's measurement system. */
   units: Units
   /** Every active `add` to a stat, with where it came from, e.g. hp from Dwarven Toughness. */
@@ -127,6 +131,8 @@ export const DEFENSE_KINDS: [string, string][] = [['resist', 'Resistances'], ['i
 /** Special senses; each is a stat `sense.<kind>` in feet (0 = none). */
 export const SENSE_KINDS = ['darkvision', 'blindsight', 'tremorsense', 'truesight']
 export const SENSE_NAMES: Record<string, string> = { darkvision: 'Darkvision', blindsight: 'Blindsight', tremorsense: 'Tremorsense', truesight: 'Truesight' }
+export const ARMOR_COLORS: Record<string, string> = { natural: '#7fc98f', armor: '#9fb3c8', other: '#e3b341' }
+export const ARMOR_KINDS: [string, string][] = [['natural', 'Natural (no armour)'], ['armor', 'Wearing armour'], ['other', 'Set by hand']]
 export const SPEED_COLORS: Record<string, string> = { walk: '#d8dbe0', climb: '#e0a84a', swim: '#4a90e2', fly: '#9ad8f0', burrow: '#b0805a' }
 export const SPEED_NAMES: Record<string, string> = { walk: 'Walk', climb: 'Climb', swim: 'Swim', fly: 'Fly', burrow: 'Burrow' }
 
@@ -192,6 +198,8 @@ export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? s
 
 export function compute(char: Character, reg: Registry): Computed {
   const settings = settingsOf(char, reg)
+  // the coin table follows this character's rules (values) and settings (names, colours)
+  setCurrencies(settings.currencyDefs, settings.currencyLook)
   // `requires` is checked while walking, before stats exist, so it only sees options and level
   const requiresOk = (f?: string | number) =>
     f === undefined || !!evaluate(f, (n) => (n === 'level' ? char.level : optionVar(n, settings, reg)))
@@ -723,6 +731,7 @@ export function compute(char: Character, reg: Registry): Computed {
   // touch the common stats so errors surface
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
 
+  const acKind: Computed['acKind'] = char.statAdjust?.override?.ac != null ? 'other' : equippedArmor ? 'armor' : 'natural'
   return {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
     profSources: (k) => profs().src.get(k) ?? [],
@@ -759,6 +768,7 @@ export function compute(char: Character, reg: Registry): Computed {
     })(),
     attacksPerAction: formula('attacksPerAction') === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
     actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
+    acKind, acColor: settings.armorColors[acKind] ?? ARMOR_COLORS[acKind],
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
