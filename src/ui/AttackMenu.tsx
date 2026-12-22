@@ -211,7 +211,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
               <small>{res.crit ? 'Critical hit! · ' : miss ? 'Natural 1: miss · ' : ''}d20 rolled {res.hit.natural ?? '?'}</small>
-              <span className="tip"><strong>{res.hit.label.replace(/ \(.*\)$/, '')}</strong>
+              <span className="tip"><strong><ItemText text={res.hit.label.replace(/ \(.*\)$/, '')} /></strong>
                 {lines(res.hit.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {/\((.*)\)$/.test(res.hit.label) && <ul className="tip-list">{res.hit.label.match(/\((.*)\)$/)![1].split('; ').map((x) => <li key={x}><ItemText text={x} /></li>)}</ul>}
                 {res.added.filter((x) => x.to === 'attack').map((x) => <span key={x.name} className="tip-body">+{x.total} {x.name}</span>)}
@@ -221,7 +221,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               <span className="s2-label">Damage</span>{miss ? <b>—</b> : res.added.some((x) => x.to === 'damage') ? <b>{dmgTotal}</b> : <RollTotal expr={res.dmg.expr} total={dmgTotal} />}
               {!miss && (res.dmg.split ?? []).length < 2 && mainType(res.a) && <small className={`dmg-${mainType(res.a)}`}>{mainType(res.a)}</small>}
               {!miss && <small className="atk-split"><SplitTotals split={[...(res.dmg.split ?? []), ...res.added.filter((x) => x.to === 'damage').map((x) => ({ type: mainType(res.a), total: x.total }))]} /></small>}
-              {!miss && <span className="tip"><strong>{res.dmg.label}</strong>
+              {!miss && <span className="tip"><strong><ItemText text={res.dmg.label} /></strong>
                 {lines(res.dmg.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {res.added.filter((x) => x.to === 'damage').map((x) => <span key={x.name} className="tip-body">{x.name}: {x.total}</span>)}
               </span>}

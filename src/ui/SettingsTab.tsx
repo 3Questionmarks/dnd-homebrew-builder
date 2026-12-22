@@ -182,10 +182,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
           <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
         </div>
-        <div className="setting-row">
-          <div><strong>Only apply an action's effect when its check succeeds</strong><div className="muted small">Taking Hide rolls the DC 15 Stealth check; with this on you only become Hidden if you meet the DC. Off: the effect comes on whatever you roll.</div></div>
-          <button className={`switch ${saved.checkGates ? 'on' : ''}`} aria-pressed={saved.checkGates} onClick={() => setCosmetic({ checkGates: !saved.checkGates })}><span /></button>
-        </div>
       </section>
 
       </div>

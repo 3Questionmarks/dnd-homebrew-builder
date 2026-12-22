@@ -49,18 +49,25 @@ const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
  * Everything that applies to one D20 Test: Advantage/Disadvantage from effects (plus any extra sources, and the
  * roll-mode toggle), bonus dice, automatic failure. Advantage and Disadvantage cancel, as in the rules.
  */
+/** How Advantage and Disadvantage sources combine: any of each cancels (the rule), or by count when stacking is on. */
+export function resolveAdv(adv: number, dis: number, stacking: boolean): RollMode {
+  if (stacking) return adv > dis ? 'advantage' : dis > adv ? 'disadvantage' : 'normal'
+  return adv && dis ? 'normal' : adv ? 'advantage' : dis ? 'disadvantage' : 'normal'
+}
+
 export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = []) {
   const m = comp.rollMods(keys)
   const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
   // the roll mode toggle and Shift/Ctrl-click give Advantage/Disadvantage without naming a source in the label
   if (globalMode === 'advantage') adv.push('')
   if (globalMode === 'disadvantage') dis.push('')
-  const mode: RollMode = adv.length && dis.length ? 'normal' : adv.length ? 'advantage' : dis.length ? 'disadvantage' : 'normal'
+  const mode = resolveAdv(adv.length, dis.length, comp.advStacking)
   const expr = d20(mod, mode) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
   const notes: string[] = []
   if (m.autoFail.length) notes.push(`automatic failure: ${m.autoFail.map(short).join(', ')}`)
   const named = (l: string[]) => l.filter(Boolean).join(', ')
-  if (adv.length && dis.length) notes.push(`Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''} cancel`)
+  const both = `Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''}`
+  if (adv.length && dis.length) notes.push(mode === 'normal' ? `${both} cancel` : `${both}: ${mode === 'advantage' ? 'Advantage' : 'Disadvantage'} wins ${Math.max(adv.length, dis.length)}–${Math.min(adv.length, dis.length)}`)
   else if (adv.length) notes.push(named(adv) ? `Advantage: ${named(adv)}` : 'Advantage')
   else if (dis.length) notes.push(named(dis) ? `Disadvantage: ${named(dis)}` : 'Disadvantage')
   // the bonus dice are in the roll itself; the label just says where they came from
@@ -84,8 +91,10 @@ export function RollTags({ comp, keys, extraAdv = [], except, noBonus }: { comp:
   return (
     <span className="roll-tags" onClick={(e) => e.stopPropagation()}>
       {m.autoFail.length > 0 && <span className="adv-tag fail" title={`Automatic failure\nFrom ${m.autoFail.map(short).join(', ')}`}>FAIL</span>}
-      {adv.length > 0 && dis.length > 0
+      {adv.length > 0 && dis.length > 0 && resolveAdv(adv.length, dis.length, comp.advStacking) === 'normal'
         ? <span className="adv-tag both" title={`Advantage and Disadvantage cancel\nAdvantage from ${adv.join(', ')}\nDisadvantage from ${dis.join(', ')}`}>A/D</span>
+        : adv.length > 0 && dis.length > 0
+        ? <span className={`adv-tag ${resolveAdv(adv.length, dis.length, comp.advStacking) === 'disadvantage' ? 'dis' : ''}`} title={`${resolveAdv(adv.length, dis.length, comp.advStacking) === 'advantage' ? 'Advantage' : 'Disadvantage'} (sources stack, ${adv.length}–${dis.length})\nAdvantage from ${adv.join(', ')}\nDisadvantage from ${dis.join(', ')}`}>{resolveAdv(adv.length, dis.length, comp.advStacking) === 'advantage' ? 'ADV' : 'DIS'}</span>
         : <>
           {adv.length > 0 && <span className="adv-tag" title={`Advantage\nFrom ${adv.join(', ')}`}>ADV</span>}
           {dis.length > 0 && <span className="adv-tag dis" title={`Disadvantage\nFrom ${dis.join(', ')}`}>DIS</span>}

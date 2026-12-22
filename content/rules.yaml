@@ -88,6 +88,14 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: advStacking
+    name: Advantage and Disadvantage stack
+    description: "Count the sources of each instead of letting any one cancel the other (PHB p. 21 says they cancel). More sources of Advantage than Disadvantage: you roll with Advantage; more Disadvantage: Disadvantage; the same number: they cancel. E.g. Hidden and an ally beside the target, but Poisoned, still gives Advantage."
+    default: false
+  - id: checkGates
+    name: An action's effect needs its check to succeed
+    description: "Taking Hide rolls the DC 15 Dexterity (Stealth) check; you only become Hidden if you meet the DC (PHB p. 633). Off: the effect comes on whatever you roll."
+    default: true
   - id: concentrationBreaks
     name: Damage can break Concentration
     description: "Taking damage while Concentrating calls for a Constitution save (PHB p. 623). Off: damage never breaks Concentration."

@@ -82,6 +82,8 @@ export interface Computed {
   notes: { text: string; source: string }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
   rollMods: (keys: string[]) => RollMods
+  /** Rules option: Advantage and Disadvantage sources are counted against each other instead of cancelling outright. */
+  advStacking: boolean
   warnings: string[]
   errors: string[]
   interp: (text: string) => string
@@ -736,7 +738,7 @@ export function compute(char: Character, reg: Registry): Computed {
       return out
     })(),
     attacksPerAction: formula('attacksPerAction') === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
-    actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
+    actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },

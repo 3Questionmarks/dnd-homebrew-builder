@@ -5,7 +5,7 @@ import type { CharacterSettings } from './types'
 // that hasn't been given its own (Character.ownDisplay / ownRules). Kept in this browser.
 
 /** Display-only settings (the Settings tab). */
-export const DISPLAY_KEYS = ['units', 'abilityColors', 'speedColors', 'historyColors', 'damageColors', 'rollClick', 'autoCrit', 'quickDice', 'splitSkills', 'liveValues', 'featurePrompts', 'checkGates'] as const
+export const DISPLAY_KEYS = ['units', 'abilityColors', 'speedColors', 'historyColors', 'damageColors', 'rollClick', 'autoCrit', 'quickDice', 'splitSkills', 'liveValues', 'featurePrompts'] as const
 /** Always the character's own: its numbers and rolls, not rules. */
 export const CHARACTER_KEYS = ['xp', 'startingLevel', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign'] as const
 

@@ -686,7 +686,7 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
                       const pass = !g.check.dc || res.total >= g.check.dc
                       res.label = `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc}${pass ? ', success' : ', failed'})` : ''}${t.suffix}`
                       roller.push(res)
-                      if (!pass && settingsOf(char, reg).checkGates) { update((c) => spendSlot(c, comp, title === 'Reactions' ? 'reaction' : 'action')); return }
+                      if (!pass && settingsOf(char, reg).options.checkGates !== false) { update((c) => spendSlot(c, comp, title === 'Reactions' ? 'reaction' : 'action')); return }
                     }
                     use(g.applies!, undefined, undefined, '', title === 'Reactions' ? 'reaction' : 'action')
                   }}>{on ? '✓ ' : ''}{n}</button>
