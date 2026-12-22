@@ -64,7 +64,7 @@ export function newTurn(c: Character, reg: Registry): Character {
   noteEnded([...ended], 'ended: its duration ran out')
   noteEnded((c.activeEffects ?? []).filter((e) => turnly.has(e)), 'ended at the start of your turn')
   // hand-set modifiers with a duration count down a round too
-  return { ...advanceClock(tickTimed(c, { rounds: 1 }).char, 6), turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
+  return { ...advanceClock(tickTimed(c, { rounds: 1 }).char, 6, settingsOf(c, reg).options), turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
 }
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */

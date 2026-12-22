@@ -49,7 +49,7 @@ const tickSet = (vals: Record<string, number | null> | undefined, durs: Record<s
  * Things that ended by themselves, for the sheet's notices: timed modifiers that ran out, and effects or
  * conditions ended by time or a rest (key e:<id> / c:<id> → why). The change log takes them on its next look.
  */
-export const endNotices = { gone: new Set<string>(), ended: new Map<string, string>() }
+export const endNotices = { gone: new Set<string>(), ended: new Map<string, string>(), say: new Set<string>() }
 export const noteEnded = (ids: string[], why: string) => { for (const id of ids) endNotices.ended.set(`e:${id}`, why) }
 
 /** Count every timed modifier down; returns the character and what ran out. */

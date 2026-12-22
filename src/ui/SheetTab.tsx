@@ -1,3 +1,4 @@
+import { endNotices } from '../engine/timed'
 import { Timeline } from './Timeline'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
@@ -131,6 +132,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} />
       <Timeline char={char} update={update} reg={reg} />
+      <DailySaves char={char} comp={comp} update={update} roller={roller} />
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
@@ -851,4 +853,28 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
         Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
       </button>
     </div>, document.body)
+}
+
+/**
+ * Constitution saves the timeline asks for (going without a Long Rest or food): rolled straight away,
+ * shown in the roll log, and a failure adds 1 Exhaustion level.
+ */
+function DailySaves({ char, comp, update, roller }: { char: TabProps['char']; comp: TabProps['comp']; update: TabProps['update']; roller: Roller }) {
+  const list = char.pendingSaves
+  useEffect(() => {
+    if (!list?.length) return
+    let fails = 0
+    const notes: string[] = []
+    for (const p of list) {
+      const t = d20Test(comp, 'normal', comp.stat('save.con'), K.save('con'))
+      const r = rollDice(t.expr, `Constitution save (DC ${p.dc}): ${p.why}${t.suffix}`)
+      roller.push(r)
+      const ok = r.total >= p.dc
+      if (!ok) fails++
+      notes.push(`${p.why}: Constitution save ${r.total} vs DC ${p.dc}, ${ok ? 'passed' : 'failed (+1 Exhaustion)'}`)
+    }
+    for (const n of notes) endNotices.say.add(n)
+    update((c) => ({ ...c, pendingSaves: undefined, exhaustion: fails ? Math.min(6, (c.exhaustion ?? 0) + fails) : c.exhaustion }))
+  }, [list, comp, update, roller])
+  return null
 }

@@ -613,6 +613,17 @@ export interface Character {
   longRestsTaken?: number
   /** the adventuring-day clock: days since the start date, seconds into the day */
   clock?: { day: number; sec: number }
+  /** when the last Long Rest ended (seconds since the start of day 1 on the timeline) */
+  lastRestEnd?: number
+  /** days in a row without a Long Rest / without enough food */
+  daysNoRest?: number
+  daysNoFood?: number
+  /** days in a row eating nothing at all (the 2024 malnutrition rule) */
+  daysStarving?: number
+  /** food eaten and not yet counted against a day */
+  foodBank?: number
+  /** Constitution saves the sheet should roll (from going without rest or food) */
+  pendingSaves?: { why: string; dc: number }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */
   restProgress?: import('./restProgress').RestProgress
   /** the order an hour-by-hour rest hands out its recovery: item keys (hp, hd, res:<name>) */

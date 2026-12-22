@@ -116,6 +116,10 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       if (now.ds.fail > pd.fail) entries.push({ time: t, kind: 'death', auto: false, text: `Death save failure${now.ds.fail - pd.fail > 1 ? 's' : ''} (${now.ds.fail}/3)${now.ds.fail >= 3 ? ': Dead' : ''}` })
     }
     // timed modifiers that ran out
+    if (endNotices.say.size) {
+      for (const g of endNotices.say) entries.push({ time: t, kind: 'add', auto: true, text: g })
+      endNotices.say.clear()
+    }
     if (endNotices.gone.size) {
       for (const g of endNotices.gone) entries.push({ time: t, kind: 'remove', auto: true, text: `${g[0].toUpperCase()}${g.slice(1)} ended: its time ran out` })
       endNotices.gone.clear()

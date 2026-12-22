@@ -1,4 +1,5 @@
-import { advanceClock } from '../engine/clock'
+import { advanceClock, nowOf } from '../engine/clock'
+import { eatFood, markRest } from '../engine/daily'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
@@ -363,13 +364,17 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
           }
         }
         next = { ...next, inventory: next.inventory.map((e) => (now[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, now[e.uid]) } : e)).filter((e) => e.qty > 0) }
-      }
+        next = eatFood(next, foods.reduce((n, f) => n + f.food * (now[f.uid] ?? 0), 0))
+      } else if (foodOn) next = eatFood(next, kind === 'full' ? need / 2 : need)
+      next = markRest(next, nowOf(next) + (kind === 'full' ? 48 : 8) * 3600)
       // a Long Rest uses one of your limited Long Rests when it starts
       if (kind === 'long' && fullOn && counts) next = { ...next, longRestsTaken: (c.longRestsTaken ?? 0) + 1 }
       const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
       const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
       const rp: RestProgress = {
         kind: kind as 'long' | 'full', hours: 0, total: kind === 'full' ? 48 : 8, items, interruptions: 0, maxHp, foodLater,
+        prevRestEnd: c.lastRestEnd,
+        foodLaterValue: kind === 'full' && foodOn ? (fed ? need / 2 : foods.reduce((n, f) => n + f.food * (foodLater?.[f.uid] ?? 0), 0)) : undefined,
         finish: {
           exhaustion: pick('exh'), partial: isPartial,
           dropMods: mods.map((m) => m.k).filter(on), endEffects: ending.filter((id) => on(`eff:${id}`)),
@@ -399,10 +404,16 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
       // the rest's time passes for hand-set modifiers with a duration (1 hour, 8 hours / 1 day, 2 days)
-      next = advanceClock(tickTimed(next, REST_TICK[kind]).char, { short: 1, long: 8, full: 48 }[kind] * 3600)
+      const hrs = { short: 1, long: 8, full: 48 }[kind]
+      if (long) {
+        // the days this rest covers count as rested, and the food eaten feeds them
+        next = markRest(next, nowOf(next) + hrs * 3600)
+        if (foodOn) next = eatFood(next, fed ? need : eaten)
+      }
+      next = advanceClock(tickTimed(next, REST_TICK[kind]).char, hrs * 3600, opts)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
-      if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (c.exhaustion ?? 0) - pick('exh')) }
+      if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - pick('exh')) || undefined }
       if (foodOn && !fed) {
         const inv = next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0)
         next = { ...next, inventory: inv }
@@ -555,7 +566,7 @@ function RestProgressPanel({ char, update, reg, onClose }: { char: Character; up
   const o = settingsOf(char, reg).options
   const title = rp.kind === 'full' ? 'Full Rest' : 'Long Rest'
   const longLeft = o.fullRests !== true || (char.longRestsTaken ?? 0) < (typeof o.longRestsPerFull === 'number' ? o.longRestsPerFull : 5)
-  const go = (h: number) => update((c) => restHours(c, h, dropMods))
+  const go = (h: number) => update((c) => restHours(c, h, dropMods, o))
   const next = allotted(rp, rp.hours + 1)
   const pts = totalPoints(rp)
   const asLong = rp.kind === 'full' && rp.hours >= 8 && longLeft

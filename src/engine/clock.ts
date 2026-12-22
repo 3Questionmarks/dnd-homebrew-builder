@@ -1,22 +1,35 @@
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
+import { settingsOf } from './settings'
 import { SECONDS_PER_DAY } from './calendar'
+import { endOfDay, restCheck } from './daily'
 
 // The adventuring-day clock: days since the character's start date, and seconds into the day.
 
 export const clockOf = (c: Character) => c.clock ?? { day: 0, sec: 8 * 3600 }
+/** seconds since the start of day 1 */
+export const nowOf = (c: Character) => { const k = clockOf(c); return k.day * SECONDS_PER_DAY + k.sec }
 
-/** Move the clock on (rests and New turn use this; they count their own durations). */
-export function advanceClock(c: Character, seconds: number): Character {
+/**
+ * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
+ * each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
+ */
+export function advanceClock(c: Character, seconds: number, opts?: Record<string, unknown>): Character {
   const k = clockOf(c)
   const total = k.sec + Math.max(0, Math.round(seconds))
-  return { ...c, clock: { day: k.day + Math.floor(total / SECONDS_PER_DAY), sec: total % SECONDS_PER_DAY } }
+  const days = Math.floor(total / SECONDS_PER_DAY)
+  let next: Character = { ...c, clock: { day: k.day + days, sec: total % SECONDS_PER_DAY } }
+  if (opts) {
+    for (let d = 0; d < days; d++) next = endOfDay(next, opts)
+    next = restCheck(next, nowOf(next), opts)
+  }
+  return next
 }
 
 /** Let time pass by hand: the clock moves, and effects and modifiers with a duration in rounds, minutes or hours count down. */
 export function passTime(c: Character, seconds: number, reg: Registry): Character {
   const rounds = Math.floor(seconds / 6)
-  let next = advanceClock(c, seconds)
+  let next = advanceClock(c, seconds, settingsOf(c, reg).options)
   if (rounds > 0) {
     next = tickTimed(next, { rounds }).char
     const er = { ...(next.effectRounds ?? {}) }, ended: string[] = []

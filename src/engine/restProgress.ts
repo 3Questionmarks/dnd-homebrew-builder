@@ -1,4 +1,5 @@
-import { advanceClock } from './clock'
+import { advanceClock, nowOf } from './clock'
+import { eatFood, markRest } from './daily'
 import type { Character } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { setSources } from './temphp'
@@ -31,8 +32,11 @@ export interface RestProgress {
   /** interrupted: the rest is on hold until you resume it or stop it */
   paused?: boolean
   maxHp: number
-  /** food still to eat at hour 24 of a Full Rest: inventory uid → how many */
+  /** food still to eat at hour 24 of a Full Rest: inventory uid → how many, and its food value */
   foodLater?: Record<string, number>
+  foodLaterValue?: number
+  /** when the Long Rest before this one ended (put back if this one is stopped without counting) */
+  prevRestEnd?: number
   /** the end-of-rest steps chosen when it started */
   finish: {
     exhaustion: number
@@ -86,7 +90,7 @@ function hand(c: Character, rp: RestProgress, hours: number): { c: Character; rp
 }
 
 /** Rest `h` more hours. At the end of the rest, finish it. */
-export function restHours(c: Character, h: number, dropMods: (c: Character, keys: Set<string>) => Character): Character {
+export function restHours(c: Character, h: number, dropMods: (c: Character, keys: Set<string>) => Character, opts?: Record<string, unknown>): Character {
   let rp = c.restProgress
   if (!rp || rp.paused) return c
   const from = rp.hours, to = Math.min(rp.total, from + h)
@@ -95,11 +99,13 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
     // an hour passes for timed modifiers; a day every 24 hours
-    next = advanceClock(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 3600)
+    next = advanceClock(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 3600, opts)
+    if (rp.kind === 'full' && hr === 24 && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
     if (rp.kind === 'full' && hr === 24 && rp.foodLater) {
       const eat = rp.foodLater
+      next = eatFood(next, rp.foodLaterValue ?? 0)
       next = { ...next, inventory: next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0) }
-      rp = { ...rp, foodLater: undefined }
+      rp = { ...rp, foodLater: undefined, foodLaterValue: undefined }
     }
   }
   next = { ...next, restProgress: rp }
@@ -111,7 +117,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   const rp = c.restProgress
   if (!rp) return c
   const f = rp.finish
-  let next: Character = dropMods({ ...c, restProgress: undefined }, new Set(f.dropMods))
+  let next: Character = dropMods(markRest({ ...c, restProgress: undefined }, nowOf(c)), new Set(f.dropMods))
   if (f.endEffects.length) {
     noteEnded(f.endEffects, rp.kind === 'full' ? 'ended with the Full Rest' : 'ended with the Long Rest')
     const er = { ...(next.effectRounds ?? {}) }
@@ -147,7 +153,7 @@ export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Characte
     for (const name of rp.asLong.resources) delete next.resourcesUsed[name]
     return finishRest(next, dropMods, 'long')
   }
-  return { ...c, restProgress: undefined }
+  return { ...c, restProgress: undefined, lastRestEnd: rp.prevRestEnd }
 }
 
 /** Resume after an interruption: with the Rules option, the rest takes an hour longer. */
