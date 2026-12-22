@@ -2,12 +2,10 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import { PICTURE_LIMIT } from '../online/config'
+import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
 import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type Version } from '../online/session'
-
-/** The sign-up code from a link such as …/#join=code. */
-export const joinCode = () => { const m = /^#join=(.+)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : '' } catch { return '' } }
 
 export function AccountPage({ chars }: { chars: Character[] }) {
   const online = useOnline()
@@ -64,7 +62,7 @@ function SignUpForm() {
     <form className="account-form" onSubmit={(e) => {
       e.preventDefault()
       if (!saved) { t.setError('Save your password somewhere first, then switch on "I\'ve saved it".'); return }
-      void t.run(async () => { await signUp(name, password, code); if (joinCode()) history.replaceState(null, '', location.pathname + location.search) })
+      void t.run(async () => { await signUp(name, password, code); clearJoinCode() })
     }}>
       <label>Username
         <input autoComplete="username" autoCapitalize="none" spellCheck={false} required pattern="[A-Za-z0-9_\-]{3,20}" title="3 to 20 letters, numbers, dashes or underscores" value={name} onChange={(e) => setName(e.target.value)} />

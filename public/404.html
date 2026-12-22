@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Homebrew Builder</title>
+    <!-- GitHub Pages shows this for any address under the site that doesn't exist. A link that got mangled on the way
+         (such as the # of #join=code sent as %23) still goes to the app, with its sign-up code. -->
+    <script>
+      (function () {
+        var base = '/' + location.pathname.split('/')[1] + '/'
+        var code = /join(?:=|%3d)([^&#]+)/i.exec(location.pathname + location.search + location.hash)
+        location.replace(base + (code ? '?join=' + code[1] : ''))
+      })()
+    </script>
+  </head>
+  <body><p>Taking you to the character builder…</p></body>
+</html>

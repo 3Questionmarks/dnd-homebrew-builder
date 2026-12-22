@@ -18,8 +18,9 @@ import { DEFAULT_QUICK_DICE, seedStandard, settingsOf, viewFor } from './engine/
 import { hasStandard, useStandard } from './engine/standard'
 import { RichCtx } from './ui/RichText'
 import { DEFAULT_RNG, setRng } from './engine/random'
-import { AccountPage, ConflictDialog, joinCode, OnlineNotices, SavedChip } from './ui/AccountPage'
+import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
+import { joinCode } from './online/join'
 import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 

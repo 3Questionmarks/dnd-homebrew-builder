@@ -58,4 +58,4 @@ select private.set_signup_code(null);                 -- close sign-ups; existin
 select private.reset_player_password('username');     -- gives a new password to pass on, and signs them out everywhere
 ```
 
-Send players `<site address>/#join=a-long-code` to fill the code in for them.
+Send players `<site address>/?join=a-long-code` to fill the code in for them.
