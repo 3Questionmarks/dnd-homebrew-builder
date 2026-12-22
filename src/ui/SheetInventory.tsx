@@ -8,7 +8,7 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
-import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
+import { addToInventory, CartView, catOf, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
 import { isConfigurable, needsBase } from '../engine/items'
 
@@ -115,7 +115,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
       </div>
       <div className="sinv-search">
         <input type="search" placeholder="Search item names, types, rarities or tags" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="primary" onClick={() => setPanel({ kind: 'add' })}>Add items</button>
+        <button className="primary" onClick={() => setPanel({ kind: 'add' })}>Manage items</button>
       </div>
       <div className="filter-chips sinv-filters">
         {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
@@ -214,7 +214,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
   const shop = useCart({ char, update, reg })
   return (
     <>
-      <PanelHead title={mode === 'shop' ? 'Shop' : mode === 'sell' ? 'Sell' : 'Add items'} onClose={onClose} />
+      <PanelHead title={mode === 'shop' ? 'Shop' : mode === 'sell' ? 'Sell' : 'Manage items'} onClose={onClose} />
       <div className="seg add-mode">
         <button className={mode === 'free' ? 'on' : ''} onClick={() => pick('free')}>Add</button>
         <button className={mode === 'shop' ? 'on' : ''} onClick={() => pick('shop')}>Shop{shop.cart.length ? ` (${shop.cart.reduce((n, l) => n + l.qty, 0)})` : ''}</button>
@@ -263,21 +263,22 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   const pct = Math.round((100 / div) * 10) / 10
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [prices, setPrices] = useState<Record<string, number>>({})
-  const [q, setQ] = useState('')
   // a piece's value in copper: its price (per piece for bundles), else the DMG guideline value
   const valueCp = (it?: ItemDef) => {
     const c = costCp(it?.cost)
     if (c !== undefined) return c / (it?.bundle || 1)
     return it?.value ? it.value * 100 : undefined
   }
-  const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((r) => r.it && (!q || r.it.name.toLowerCase().includes(q.toLowerCase())))
+  const mine = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((r) => r.it)
+  const f = useItemFilters(reg, comp, mine.map((r) => r.it!), 'Search your items')
+  const rows = mine.filter((r) => f.pass(r.it!))
   const unitCp = (r: { e: Inv; it?: ItemDef }) => {
     const v = prices[r.e.uid] ?? valueCp(r.it)
     return v === undefined ? undefined : Math.floor((v * pct) / 100)
   }
-  const total = rows.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
+  const total = mine.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
   const count = Object.values(picks).reduce((a, b) => a + b, 0)
-  const missing = rows.some((r) => (picks[r.e.uid] ?? 0) > 0 && unitCp(r) === undefined)
+  const missing = mine.some((r) => (picks[r.e.uid] ?? 0) > 0 && unitCp(r) === undefined)
   const sell = () => update((c) => {
     const gone = new Set<string>()
     for (const e of c.inventory) {
@@ -315,7 +316,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
           <input type="range" min={-100} max={100} step={5} value={att} onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} />
           <b>{att > 0 ? '+' : ''}{att}</b></div>}
       </div>
-      <input className="item-search" placeholder="Search your items" value={q} onChange={(e) => setQ(e.target.value)} />
+      {f.ui}
       <ul className="sell-list">
         {rows.map((r) => {
           const k = picks[r.e.uid] ?? 0, u = unitCp(r)

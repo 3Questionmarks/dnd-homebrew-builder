@@ -647,28 +647,19 @@ function rollDice(expr: string) {
 }
 
 /** The searchable, filterable item list (Build → Equipment and the Sheet's Add items). `actions` renders each row's buttons. */
-export function ItemCatalog({ reg, comp, actions }: {
-  reg: Registry; comp: TabProps['comp']
-  actions: (it: ItemDef, pv: ItemDef, ctx: { blocked: boolean; choose: () => void }) => ReactNode
-}) {
+/** The item list's search and filters (type, flags, rarity, source), over any list of items: the catalog or your own inventory. */
+export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: ItemDef[], placeholder = 'Weapon, Longsword, Potion of Healing, finesse…') {
   const [q, setQ] = useState('')
   const [cats, setCats] = useState<Set<string>>(new Set())
   const [flags, setFlags] = useState<Set<string>>(new Set())
   const [books, setBooks] = useState<Set<string>>(new Set())
   const [rarities, setRarities] = useState<Set<string>>(new Set())
-  const [open, setOpen] = useState<Set<string>>(new Set())
-  const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
     const n = new Set(set)
     if (n.has(v)) n.delete(v)
     else n.add(v)
     setter(n)
   }
-  const allItems = Object.values(reg.items)
-  // choices made in the item list's version / base pickers, per entry
-  const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
-  const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
-  const [limit, setLimit] = useState(150)
   const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
   const proficient = (it: ItemDef) => {
     const p = comp.proficiencies
@@ -685,22 +676,19 @@ export function ItemCatalog({ reg, comp, actions }: {
           : f === 'container' ? !!it.tags?.includes('container')
             : true
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
-  const results = allItems
-    .filter((i) => {
-      const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
-      return words.every((w) => hay.includes(w))
-        && (cats.size === 0 || cats.has(catOf(i)))
-        && [...flags].every((f) => passFlag(i, f))
-        && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
-        && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
-    })
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const pass = (i: ItemDef) => {
+    const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
+    return words.every((w) => hay.includes(w))
+      && (cats.size === 0 || cats.has(catOf(i)))
+      && [...flags].every((f) => passFlag(i, f))
+      && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
+      && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
+  }
+  const shown = allItems.filter(pass).length
   const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
-
-  return (
-    <>
+  const ui = (
         <div className="item-filters">
-          <input className="item-search" type="search" placeholder="Weapon, Longsword, Potion of Healing, finesse…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="item-search" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
           <span className="lbl">Type</span>
           <div className="filter-chips">
             {ITEM_CATS.map((c) => {
@@ -733,10 +721,31 @@ export function ItemCatalog({ reg, comp, actions }: {
             </div>
           </>}
           <div className="filter-foot">
-            <span className="muted small">{results.length} of {allItems.length} items</span>
+            <span className="muted small">{shown} of {allItems.length} items</span>
             {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()) }}>Clear filters</button>}
           </div>
         </div>
+  )
+  return { ui, pass }
+}
+
+export function ItemCatalog({ reg, comp, actions }: {
+  reg: Registry; comp: TabProps['comp']
+  actions: (it: ItemDef, pv: ItemDef, ctx: { blocked: boolean; choose: () => void }) => ReactNode
+}) {
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
+  const allItems = Object.values(reg.items)
+  // choices made in the item list's version / base pickers, per entry
+  const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
+  const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
+  const [limit, setLimit] = useState(150)
+  const f = useItemFilters(reg, comp, allItems)
+  const results = allItems.filter(f.pass).sort((a, b) => a.name.localeCompare(b.name))
+
+  return (
+    <>
+        {f.ui}
         {results.length === 0 && <p className="muted">No items match these filters.</p>}
         <div className="catalog">
           {results.slice(0, limit).map((it) => (
