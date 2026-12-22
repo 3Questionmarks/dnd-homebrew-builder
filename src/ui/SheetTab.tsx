@@ -1,3 +1,4 @@
+import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
 import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
@@ -267,7 +268,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
             {tab === 'features' && <FeatureList {...props} />}
             {tab === 'background' && <CharacterDetails {...props} sheet />}
-            {tab === 'notes' && <><textarea rows={10} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} /><Journal char={char} update={update} reg={reg} /></>}
+            {tab === 'notes' && <><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div><Journal char={char} update={update} reg={reg} /></>}
           </section>
         </div>
       </div>

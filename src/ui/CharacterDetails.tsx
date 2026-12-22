@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TabProps } from './common'
 import { RichText } from './RichText'
+import { appendLine, plainText, RichEditor } from './RichEditor'
 
 type Field = { id: string; label: string; placeholder?: string }
 
@@ -97,10 +98,9 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
         <h2>Notes</h2>
         <div className="detail-fields two">
           {NOTES.map((f) => (
-            <label key={f.id} className={f.id === 'backstory' ? 'span2' : ''}>{f.label}
-              <textarea rows={f.id === 'backstory' ? 8 : 3} value={d[f.id] ?? ''} placeholder={f.placeholder}
-                onChange={(e) => set(f.id, e.target.value)} />
-            </label>
+            <div key={f.id} className={`rich-field ${f.id === 'backstory' ? 'span2' : ''}`}><span className="field-label">{f.label}</span>
+              <RichEditor value={d[f.id] ?? ''} placeholder={f.placeholder} minRows={f.id === 'backstory' ? 8 : 3} onChange={(v) => set(f.id, v)} />
+            </div>
           ))}
         </div>
       </section>
@@ -113,12 +113,12 @@ function PersonalField({ label, value, onChange, suggestions, placeholder }: {
   suggestions: { list: string[]; from: string } | null
 }) {
   const [rolled, setRolled] = useState<string | null>(null)
-  const add = (s: string) => onChange(value.trim() ? `${value.trim()}\n${s}` : s)
+  const add = (s: string) => onChange(appendLine(value, s))
   return (
     <div className="personal-field">
-      <label>{label}
-        <textarea rows={3} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      </label>
+      <div className="rich-field"><span className="field-label">{label}</span>
+        <RichEditor value={value} placeholder={placeholder} minRows={3} onChange={onChange} />
+      </div>
       {suggestions && (
         <div className="suggest">
           <div className="row tight">
@@ -132,7 +132,7 @@ function PersonalField({ label, value, onChange, suggestions, placeholder }: {
           </div>
           <div className="opt-chips">
             {suggestions.list.map((s, i) => (
-              <button key={i} className={`opt-chip ${value.includes(s) ? 'on' : ''}`} title="Add to the box above" onClick={() => add(s)}>
+              <button key={i} className={`opt-chip ${plainText(value).includes(s) ? 'on' : ''}`} title="Add to the box above" onClick={() => add(s)}>
                 <span className="muted">{i + 1}.</span> <RichText text={s} />
               </button>
             ))}

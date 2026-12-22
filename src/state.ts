@@ -36,7 +36,10 @@ function load<T>(key: string, fallback: T): T {
 export function useStored<T>(key: 'chars' | 'homebrew' | 'active', fallback: T) {
   const k = key === 'chars' ? CHARS : key === 'homebrew' ? HOMEBREW : ACTIVE
   const [v, setV] = useState<T>(() => load(k, fallback))
-  useEffect(() => { localStorage.setItem(k, JSON.stringify(v)) }, [k, v])
+  useEffect(() => {
+    try { localStorage.setItem(k, JSON.stringify(v)) }
+    catch (e) { window.dispatchEvent(new CustomEvent('dnd-save-failed', { detail: (e as Error).message })) }
+  }, [k, v])
   return [v, setV] as const
 }
 

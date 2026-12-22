@@ -6,6 +6,7 @@ import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
 import { heldMode, useHolding } from './ui/rolls'
 import { download, newCharacter, useStored, type LocalFile } from './state'
+import { getImage, imageIdsIn, putImage } from './engine/images'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
@@ -38,6 +39,8 @@ export default function App() {
   const abilityIds = reg.rules.abilities.map((a) => a.id)
 
   const [chars, setChars] = useStored<Character[]>('chars', [])
+  const [saveError, setSaveError] = useState<string | null>(null)
+  useEffect(() => { const on = (e: Event) => setSaveError((e as CustomEvent<string>).detail || 'storage full'); window.addEventListener('dnd-save-failed', on); return () => window.removeEventListener('dnd-save-failed', on) }, [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
   const [tab, setTab] = useState<Tab>('build')
   const [menu, setMenu] = useState(false)
@@ -100,7 +103,8 @@ export default function App() {
   }
   const importChar = async (file: File) => {
     try {
-      const c = JSON.parse(await file.text()) as Character
+      const c = JSON.parse(await file.text()) as Character & { images?: Record<string, string> }
+      if (c.images) { for (const [id, url] of Object.entries(c.images)) await putImage(id, url); delete c.images }
       c.id = Math.random().toString(36).slice(2, 10)
       // a character from elsewhere keeps the settings it came with
       if (c.settings && c.ownRules === undefined) { c.ownRules = true; c.ownDisplay = true }
@@ -113,6 +117,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {saveError && <div className="save-error" role="alert">Your changes could not be saved in this browser ({saveError}). The browser's storage may be full: export your characters to keep them safe, then remove anything you don't need. <button className="linkish" onClick={() => setSaveError(null)}>Dismiss</button></div>}
       <header className="topbar">
         <strong className="brand">Homebrew Builder</strong>
         <select value={char?.id ?? ''} onChange={(e) => setActiveId(e.target.value)}>
@@ -120,7 +125,13 @@ export default function App() {
           {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <button onClick={create}>+ New</button>
-        {char && <button onClick={() => download(`${char.name}.json`, JSON.stringify(char, null, 2))}>Export</button>}
+        {char && <button onClick={async () => {
+          // pictures live outside the character: put the ones it uses in the file
+          const text = JSON.stringify(char)
+          const images: Record<string, string> = {}
+          for (const id of imageIdsIn(text)) { const v = await getImage(id); if (v) images[id] = v }
+          download(`${char.name}.json`, JSON.stringify(Object.keys(images).length ? { ...char, images } : char, null, 2))
+        }}>Export</button>}
         <label className="button">Import<input type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importChar(e.target.files[0])} /></label>
         {char && <button className="danger" onClick={remove}>Delete</button>}
         <span className="spacer" />

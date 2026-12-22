@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react'
+import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
+import { Paint } from './Paint'
+
+const FONTS: [string, string][] = [
+  ['Default', 'inherit'], ['Serif', 'Georgia, "Times New Roman", serif'], ['Sans', 'Inter, Arial, sans-serif'],
+  ['Handwritten', '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive'], ['Typewriter', '"Courier New", monospace'],
+]
+// execCommand's font sizes 1–7
+const SIZES: [string, string][] = [['Small', '2'], ['Normal', '3'], ['Large', '4'], ['Larger', '5'], ['Huge', '6']]
+const COLORS = ['#e8e6e3', '#e0b440', '#d9534f', '#5fae5f', '#4a90d9', '#a66bd6', '#9a8f80']
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+/** Text written before the editor existed is plain: keep its line breaks. */
+export const asHtml = (v: string) => (!v ? '' : /<(p|br|div|span|b|i|u|img|ul|h3|font|s)\b/i.test(v) ? v : esc(v).replace(/\n/g, '<br>'))
+/** Add a line at the end (the suggestion tables). */
+export const appendLine = (v: string, line: string) => `${asHtml(v)}${v.trim() ? '<br>' : ''}${esc(line)}`
+/** Plain text of some saved html, e.g. to check for words. */
+export const plainText = (v: string) => { const d = document.createElement('div'); d.innerHTML = asHtml(v); return d.textContent ?? '' }
+
+/** Keep the formatting, drop anything that could run, and leave pictures as references (they're kept elsewhere). */
+function clean(root: HTMLElement) {
+  const d = root.cloneNode(true) as HTMLElement
+  d.querySelectorAll('script, style, iframe, object, embed').forEach((n) => n.remove())
+  d.querySelectorAll('*').forEach((n) => {
+    for (const a of [...n.attributes]) if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name)
+  })
+  d.querySelectorAll('img[data-img]').forEach((n) => { n.removeAttribute('src'); n.classList.remove('sel') })
+  return d.innerHTML
+}
+
+/** Show the pictures a piece of text refers to. */
+function hydrate(root: HTMLElement) {
+  root.querySelectorAll<HTMLImageElement>('img[data-img]').forEach(async (img) => {
+    const src = await getImage(img.dataset.img!)
+    if (src) img.src = src; else img.alt = 'Picture not found in this browser'
+  })
+}
+
+/**
+ * The text editor for notes, backstory and the journal: fonts, sizes, colours, bold/italic/underline, lists,
+ * pictures (resizable) and drawings (reopen to edit). `extra` adds buttons (the journal's date).
+ */
+export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, id, alwaysTools }: {
+  value: string; onChange: (html: string) => void; placeholder?: string; minRows?: number; alwaysTools?: boolean
+  extra?: (insert: (text: string) => void) => React.ReactNode; id?: string
+}) {
+  const ed = useRef<HTMLDivElement>(null)
+  const last = useRef<string | null>(null)
+  const [sel, setSel] = useState<HTMLImageElement | null>(null)
+  const [paint, setPaint] = useState<{ img?: HTMLImageElement; start?: string } | null>(null)
+  const [tools, setTools] = useState(false)
+
+  // load the text into the editor when it changes from outside (not on our own keystrokes, or the caret jumps)
+  useEffect(() => {
+    const html = asHtml(value)
+    if (ed.current && html !== last.current) { ed.current.innerHTML = html; last.current = html; hydrate(ed.current); setSel(null) }
+  }, [value, id])
+
+  const save = () => { if (!ed.current) return; const html = clean(ed.current); last.current = html; onChange(html) }
+  const cmd = (name: string, v?: string) => { ed.current?.focus(); document.execCommand('styleWithCSS', false, 'true'); document.execCommand(name, false, v); save() }
+  const insertText = (t: string) => { ed.current?.focus(); document.execCommand('insertText', false, t); save() }
+  const insertImage = async (dataUrl: string, drawing = false) => {
+    const id = newImageId()
+    await putImage(id, dataUrl)
+    ed.current?.focus()
+    document.execCommand('insertHTML', false, `<img data-img="${id}"${drawing ? ' data-drawing="1"' : ''} src="${dataUrl}" style="width: 50%;">`)
+    save()
+  }
+  const addFile = async (f: File) => { if (!f.type.startsWith('image/')) return; insertImage(await shrinkImage(await fileToDataUrl(f))) }
+  const setWidth = (pct: number) => { if (!sel) return; sel.style.width = `${pct}%`; save() }
+  const float = (side: 'left' | 'right' | 'none') => { if (!sel) return; sel.style.float = side === 'none' ? '' : side; sel.style.margin = side === 'none' ? '' : side === 'left' ? '0 .6rem .3rem 0' : '0 0 .3rem .6rem'; save() }
+
+  const empty = !asHtml(value)
+  return (
+    <div className={`rich ${tools || alwaysTools || paint ? 'tools-on' : ''}`} onFocus={() => setTools(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTools(false) }}>
+      <div className="jr-tools" onMouseDown={(e) => { const t = (e.target as HTMLElement).tagName; if (t === 'BUTTON' || t === 'B' || t === 'I' || t === 'U' || t === 'S') e.preventDefault() }}>
+        <button title="Bold (Ctrl+B)" onClick={() => cmd('bold')}><b>B</b></button>
+        <button title="Italic (Ctrl+I)" onClick={() => cmd('italic')}><i>I</i></button>
+        <button title="Underline (Ctrl+U)" onClick={() => cmd('underline')}><u>U</u></button>
+        <button title="Strikethrough" onClick={() => cmd('strikeThrough')}><s>S</s></button>
+        <select title="Font" value="" onChange={(e) => { if (e.target.value) cmd('fontName', e.target.value) }}>
+          <option value="">Font</option>{FONTS.map(([l, f]) => <option key={l} value={f}>{l}</option>)}
+        </select>
+        <select title="Size" value="" onChange={(e) => { if (e.target.value) cmd('fontSize', e.target.value) }}>
+          <option value="">Size</option>{SIZES.map(([l, v]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <span className="jr-colors">{COLORS.map((c) => <button key={c} className="jr-color" style={{ background: c }} title="Text colour" onClick={() => cmd('foreColor', c)} />)}
+          <label className="jr-color jr-pick" title="Any colour"><input type="color" onChange={(e) => cmd('foreColor', e.target.value)} />+</label></span>
+        <button title="Bulleted list" onClick={() => cmd('insertUnorderedList')}>• List</button>
+        <button title="Heading" onClick={() => cmd('formatBlock', 'h3')}>Heading</button>
+        <button title="Plain text" onClick={() => cmd('removeFormat')}>Clear</button>
+        <label className="button" title="Insert a picture">🖼 Picture<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addFile(f); e.target.value = '' }} /></label>
+        <button title="Draw a picture" onClick={() => setPaint({})}>✏ Draw</button>
+        {extra?.(insertText)}
+      </div>
+      {sel && <div className="jr-tools img-tools">
+        <span className="muted small">Picture:</span>
+        {[25, 50, 75, 100].map((p) => <button key={p} onClick={() => setWidth(p)}>{p}%</button>)}
+        <input type="range" min={10} max={100} value={parseInt(sel.style.width) || 50} onChange={(e) => setWidth(+e.target.value)} />
+        <button onClick={() => float('left')}>Wrap left</button><button onClick={() => float('right')}>Wrap right</button><button onClick={() => float('none')}>On its own line</button>
+        {sel.dataset.drawing && <button onClick={() => setPaint({ img: sel, start: sel.src })}>✏ Edit drawing</button>}
+        <button className="danger" onClick={() => { sel.remove(); setSel(null); save() }}>Remove</button>
+      </div>}
+      <div ref={ed} className={`jr-editor ${empty ? 'is-empty' : ''}`} contentEditable suppressContentEditableWarning data-placeholder={placeholder}
+        style={{ minHeight: `${minRows * 1.5 + 1.4}rem` }}
+        onInput={save} onBlur={save}
+        onClick={(e) => { const t = e.target as HTMLElement; ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); if (t.tagName === 'IMG') { t.classList.add('sel'); setSel(t as HTMLImageElement) } else setSel(null) }}
+        onDoubleClick={(e) => { const t = e.target as HTMLImageElement; if (t.tagName === 'IMG' && t.dataset.drawing) setPaint({ img: t, start: t.src }) }}
+        onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }}
+        onDrop={(e) => { const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }} />
+      {paint && <Paint start={paint.start} onClose={() => setPaint(null)} onSave={async (url) => {
+        if (paint.img) { const id = paint.img.dataset.img!; await putImage(id, url); paint.img.src = url; save() } else await insertImage(url, true)
+        setPaint(null)
+      }} />}
+    </div>
+  )
+}
