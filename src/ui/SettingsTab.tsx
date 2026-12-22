@@ -1,4 +1,4 @@
-import { customRows, presetRows, type ExhRow } from '../engine/exhaustion'
+import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
 import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
@@ -528,7 +528,13 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </span>
       </section>
 
-      {st.options.exhaustionRule === 'custom' && <ExhaustionCard opts={st.options} table={st.exhaustionTable} set={(t, levels) => setS({ exhaustionTable: t, ...(levels ? { options: { ...st.options, exhLevels: levels } } : {}) })} />}
+      {(() => {
+        const rule = (['r2014', 'homebrew', 'custom'].includes(String(st.options.exhaustionRule)) ? st.options.exhaustionRule : 'r2024') as ExhRule
+        const edited = !!st.exhaustionEdits?.[rule]?.length
+        return <ExhaustionCard opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
+          set={(l) => setS({ exhaustionEdits: { ...st.exhaustionEdits, [rule]: l } })}
+          reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} />
+      })()}
 
       <CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} />
 
@@ -620,37 +626,45 @@ const PRESET_NAMES: [Calendar['preset'], string][] = [['gregorian', 'Gregorian']
 const DIS_CHOICES: [string, string][] = [['d20', 'All D20 Tests'], ['check', 'Ability checks'], ['attack', 'Attack rolls'], ['save', 'Saving throws'],
   ...(['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).flatMap((a) => [[`check.${a}`, `${a.toUpperCase()} checks`], [`save.${a}`, `${a.toUpperCase()} saves`]] as [string, string][])]
 
-/** Custom Exhaustion: a row per level with its totals. Fill it from another rule, then change anything. */
-function ExhaustionCard({ opts, table, set }: { opts: Record<string, unknown>; table?: ExhRow[]; set: (t: ExhRow[] | undefined, levels?: number) => void }) {
-  const rows = customRows(opts, table)
-  const ch = (i: number, p: Partial<ExhRow>) => set(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
-  const n = (v: string) => Math.max(0, Math.floor(+v || 0))
+/** Custom Exhaustion: levels you add, each with the modifiers it adds; every earlier level still applies. */
+function ExhaustionCard({ opts, rule, edited, levels, set, reset }: { opts: Record<string, unknown>; rule: ExhRule; edited: boolean; levels: ExhLevel[]; set: (l: ExhLevel[]) => void; reset: () => void }) {
+  const totals = rowsFromLevels(levels)
+  const death = deathLevel(levels)
+  const chL = (i: number, mods: ExhMod[]) => set(levels.map((l, j) => (j === i ? { mods } : l)))
+  const n = (v: string) => Math.floor(+v || 0)
+  const sumText = (r?: ExhRow) => !r ? '' : [r.d20 && `−${r.d20} D20`, r.speedFt && `−${r.speedFt} ft`, r.speed >= 100 ? 'Speed 0' : r.speed && `Speed −${r.speed}%`, r.hp && `max HP −${r.hp}%`, r.dis.length && `Disadvantage: ${r.dis.map((d) => DIS_CHOICES.find(([k]) => k === d)?.[1] ?? d).join(', ')}`].filter(Boolean).join(' · ') || 'nothing yet'
   return (
     <section className="card exh-card">
-      <h2>Custom Exhaustion levels</h2>
-      <p className="muted small">What each level does in total (not on top of the level before). Level {rows.length + 1} is death: change it with "you die at level" above (filling from a rule sets it to that rule's).{!table?.length && ' This table is made from the per-level settings above until you change it.'}</p>
-      <div className="seg">
-        {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => { const lv = id === 'homebrew' ? 11 : 6; set(presetRows(id, opts, lv), lv) }}>Fill from {l}</button>)}
-        <button onClick={() => set(undefined)}>From the settings above</button>
-      </div>
-      <table className="exh-table">
-        <thead><tr><th>Level</th><th>D20 Tests</th><th>Speed −ft</th><th>Speed −%</th><th>Max HP −%</th><th>Disadvantage on</th></tr></thead>
-        <tbody>{rows.map((r, i) => (
-          <tr key={i}>
-            <td>{i + 1}</td>
-            <td>−<input type="number" min={0} value={r.d20} onChange={(e) => ch(i, { d20: n(e.target.value) })} /></td>
-            <td><input type="number" min={0} value={r.speedFt ?? 0} onChange={(e) => ch(i, { speedFt: n(e.target.value) })} /></td>
-            <td><input type="number" min={0} max={100} value={r.speed} onChange={(e) => ch(i, { speed: Math.min(100, n(e.target.value)) })} /></td>
-            <td><input type="number" min={0} max={100} value={r.hp} onChange={(e) => ch(i, { hp: Math.min(100, n(e.target.value)) })} /></td>
-            <td className="exh-dis">
-              {r.dis.map((d) => <button key={d} className="chip on" title="Remove" onClick={() => ch(i, { dis: r.dis.filter((x) => x !== d) })}>{DIS_CHOICES.find(([k]) => k === d)?.[1] ?? d} ×</button>)}
-              <select value="" onChange={(e) => { if (e.target.value) ch(i, { dis: [...r.dis, e.target.value] }) }}>
-                <option value="">+ add</option>{DIS_CHOICES.filter(([k]) => !r.dis.includes(k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      <h2>Exhaustion levels <small className="muted">{({ r2024: '2024 rules', r2014: '2014 rules', homebrew: 'Homebrew', custom: 'Custom' } as const)[rule]}{edited && rule !== 'custom' ? ' · edited' : ''}</small>
+        {edited && rule !== 'custom' && <button className="linkish small" onClick={reset}>Back to the rule as written</button>}</h2>
+      <p className="muted small">Each level lists what it adds. Everything from earlier levels still applies, and numbers add up. {death <= levels.length ? `Level ${death} is death.` : `With no Death level, level ${death} is death.`}</p>
+      {rule === 'custom' && <div className="seg">
+        {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => set(presetLevels(id, opts))}>Start from {l}</button>)}
+      </div>}
+      <ol className="exh-levels">
+        {levels.map((l, i) => (
+          <li key={i} className={i + 1 >= death && i + 1 !== death ? 'muted' : ''}>
+            <div className="exh-lv-head"><b>Level {i + 1}</b>
+              <span className="muted small">{l.mods.some((m) => m.kind === 'death') ? 'You die' : `In total: ${sumText(totals[i])}`}</span>
+              <button className="linkish small danger" onClick={() => set(levels.filter((_, j) => j !== i))}>Remove level</button></div>
+            <div className="exh-mods">
+              {l.mods.map((m, k) => {
+                const ch = (p: Partial<ExhMod>) => chL(i, l.mods.map((x, y) => (y === k ? { ...x, ...p } : x)))
+                return <span key={k} className="exh-mod">
+                  <span>{EXH_MOD_NAMES[m.kind]}</span>
+                  {(m.kind === 'd20' || m.kind === 'speedFt' || m.kind === 'speedPct' || m.kind === 'hpPct') && <input type="number" value={m.value ?? 0} onChange={(e) => ch({ value: n(e.target.value) })} />}
+                  {m.kind === 'dis' && <select value={m.target ?? ''} onChange={(e) => ch({ target: e.target.value })}>{DIS_CHOICES.map(([k2, lbl]) => <option key={k2} value={k2}>{lbl}</option>)}</select>}
+                  <button className="linkish" title="Remove" onClick={() => chL(i, l.mods.filter((_, y) => y !== k))}>×</button>
+                </span>
+              })}
+              <select value="" onChange={(e) => { const kind = e.target.value as ExhModKind; if (kind) chL(i, [...l.mods, kind === 'dis' ? { kind, target: 'd20' } : kind === 'noMove' || kind === 'death' ? { kind } : { kind, value: kind === 'd20' ? 1 : kind === 'speedFt' ? 5 : 10 }]) }}>
+                <option value="">+ add a modifier</option>{(Object.keys(EXH_MOD_NAMES) as ExhModKind[]).map((k) => <option key={k} value={k}>{EXH_MOD_NAMES[k]}</option>)}
               </select>
-            </td>
-          </tr>
-        ))}</tbody>
-      </table>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button onClick={() => set([...levels, { mods: [] }])}>+ Add level</button>
     </section>
   )
 }

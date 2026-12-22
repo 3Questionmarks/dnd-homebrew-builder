@@ -174,12 +174,7 @@ options:
       - { id: r2024, name: "2024 rules", description: "Each level: −2 to every D20 Test and −5 ft Speed. You die at level 6. A Long Rest removes 1 level." }
       - { id: r2014, name: "2014 rules", description: "Level 1: Disadvantage on ability checks. 2: Speed halved. 3: Disadvantage on attack rolls and saving throws. 4: Hit Point maximum halved. 5: Speed 0. 6: death. Each level keeps the ones before it. A Long Rest (with food and drink) removes 1 level." }
       - { id: homebrew, name: "Homebrew (11 levels)", description: "Each level: −1 to every D20 Test. Speed drops by 20% at each even level (0 at level 10); the Hit Point maximum drops by 10% at each odd level (−50% at level 9). You die at level 11. A Long Rest removes 1 level." }
-      - { id: custom, name: "Custom", description: "Set the levels and how many a Long Rest removes below, then what each level does in the table (you can fill it from any of the other rules)." }
-  - id: exhLevels
-    name: "Custom Exhaustion: you die at level"
-    type: number
-    default: 6
-    showIf: { exhaustionRule: custom }
+      - { id: custom, name: "Custom", description: "Build your own: add levels and pick what each one adds (everything from earlier levels still applies). Start from any of the other rules." }
   - id: exhShortRest
     name: "Exhaustion levels a Short Rest removes"
     type: number
@@ -195,40 +190,6 @@ options:
     type: number
     default: null
     showIf: { fullRests: true }
-  - id: exhD20
-    name: "Custom Exhaustion: penalty to D20 Tests per level"
-    type: number
-    default: 2
-    showIf: { exhaustionRule: custom }
-  - id: exhSpeed
-    name: "Custom Exhaustion: Speed lost per level (ft)"
-    type: number
-    default: 5
-    showIf: { exhaustionRule: custom }
-  - id: exhDisFrom
-    name: "Custom Exhaustion: Disadvantage on D20 Tests from level"
-    description: 0 for never.
-    type: number
-    default: 0
-    showIf: { exhaustionRule: custom }
-  - id: exhHalfSpeedFrom
-    name: "Custom Exhaustion: Speed halved from level"
-    description: 0 for never.
-    type: number
-    default: 0
-    showIf: { exhaustionRule: custom }
-  - id: exhHalfHpFrom
-    name: "Custom Exhaustion: Hit Point maximum halved from level"
-    description: 0 for never.
-    type: number
-    default: 0
-    showIf: { exhaustionRule: custom }
-  - id: exhNoMoveFrom
-    name: "Custom Exhaustion: Speed 0 from level"
-    description: 0 for never.
-    type: number
-    default: 0
-    showIf: { exhaustionRule: custom }
   - id: noRestExhaustion
     name: Going without a Long Rest
     description: "What happens at the end of each day (on the timeline) that you haven't had a Long Rest. A Full Rest or a partial rest counts as resting. The 2024 Player's Handbook has no rule for this."
@@ -406,16 +367,8 @@ conditionRules:
   restrained: { effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, disadvantage: [attack, save.dex], note: "Restrained: attacks against you have Advantage" }] }
   stunned: { implies: [incapacitated], effects: [{ autoFail: [save.str, save.dex], note: "Stunned: attacks against you have Advantage" }] }
   unconscious: { implies: [incapacitated, prone], remains: [prone], effects: [{ set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }, autoFail: [save.str, save.dex], note: "Unconscious: attacks against you have Advantage; hits from within 5 ft are critical" }] }
-  exhaustion:
-    levels: 6
-    effects:
-      - { when: "option.exhaustionRule.r2024", add: { speed: "-5 * exhaustion" }, rollBonus: { d20: "-2 * exhaustion" } }
-      - { when: "option.exhaustionRule.homebrew", rollBonus: { d20: "-exhaustion" }, scale: { speed: "-min(100, 20 * floor(exhaustion / 2))", speed.climb: "-min(100, 20 * floor(exhaustion / 2))", speed.swim: "-min(100, 20 * floor(exhaustion / 2))", speed.fly: "-min(100, 20 * floor(exhaustion / 2))", speed.burrow: "-min(100, 20 * floor(exhaustion / 2))", hp: "-min(100, 10 * ceil(exhaustion / 2))" } }
-      - { when: "option.exhaustionRule.r2014 && exhaustion >= 1", disadvantage: [check] }
-      - { when: "option.exhaustionRule.r2014 && exhaustion >= 2", scale: { speed: -50, speed.climb: -50, speed.swim: -50, speed.fly: -50, speed.burrow: -50 } }
-      - { when: "option.exhaustionRule.r2014 && exhaustion >= 3", disadvantage: [attack, save] }
-      - { when: "option.exhaustionRule.r2014 && exhaustion >= 4", scale: { hp: -50 } }
-      - { when: "option.exhaustionRule.r2014 && exhaustion >= 5", set: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }
+  # Exhaustion's effects come from the level tables (Build → Rules → Exhaustion)
+  exhaustion: { levels: 6 }
 
 # Effects: like conditions, but not the rules' named conditions. auto: on by itself while the formula is true.
 # link/page: where it's described (opens on D&D Beyond from the hover tip).

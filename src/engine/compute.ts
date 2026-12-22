@@ -1,4 +1,4 @@
-import { customRows, exhMax } from './exhaustion'
+import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn } from './items'
 import { setCurrencies } from './coins'
 import { resolveItem } from './items'
@@ -334,9 +334,9 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const e of condRules[id]?.effects ?? []) effects.push({ effect: e, source: `Condition: ${name}` })
     void why
   }
-  // Custom Exhaustion: the row for your level in the Rules table
-  if (settings.options.exhaustionRule === 'custom' && (char.exhaustion ?? 0) > 0) {
-    const rows = customRows(settings.options, settings.exhaustionTable)
+  // Exhaustion: the totals for your level in the active rule's level table
+  if ((char.exhaustion ?? 0) > 0) {
+    const rows = rowsFromLevels(settings.exhaustionLevels ?? [])
     const row = rows[Math.min(rows.length, char.exhaustion!) - 1]
     if (row) {
       const sp = (k: string) => Object.fromEntries(['speed', 'speed.climb', 'speed.swim', 'speed.fly', 'speed.burrow'].map((s) => [s, k]))

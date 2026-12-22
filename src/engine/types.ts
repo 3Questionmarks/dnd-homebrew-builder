@@ -702,6 +702,10 @@ export interface CharacterSettings {
   startingLevel: number
   /** Custom Exhaustion: what each level does (a rule) */
   exhaustionTable?: import('./exhaustion').ExhRow[]
+  /** Custom Exhaustion: each level and what it adds */
+  exhaustionLevels?: import('./exhaustion').ExhLevel[]
+  /** your edits to each Exhaustion rule's levels */
+  exhaustionEdits?: Partial<Record<import('./exhaustion').ExhRule, import('./exhaustion').ExhLevel[]>>
   /** the calendar (a rule: it's the setting's) */
   calendar: import('./calendar').Calendar
   /** the date the character's adventure starts (the character's own) */

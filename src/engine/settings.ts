@@ -1,3 +1,5 @@
+import { deathLevel, levelsFor, type ExhRule } from './exhaustion'
+const exhRuleOf = (o: Record<string, unknown>): ExhRule => (['r2014', 'homebrew', 'custom'].includes(String(o.exhaustionRule)) ? o.exhaustionRule as ExhRule : 'r2024')
 import { DEFAULT_CALENDAR } from './calendar'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
 import { DEFAULT_RNG, die } from './random'
@@ -19,6 +21,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
   }
+  // Custom Exhaustion's death level comes from its levels
+  options.exhLevels = deathLevel(levelsFor(exhRuleOf(options), s.options ?? {}, s.exhaustionEdits, s.exhaustionLevels, s.exhaustionTable))
   // the Long Rest's Exhaustion used to be a Custom-only setting
   if (s.options?.exhLongRest === undefined && typeof s.options?.exhPerRest === 'number' && s.options.exhaustionRule === 'custom') options.exhLongRest = s.options.exhPerRest
   return {
@@ -47,6 +51,9 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     calendar: s.calendar ? { ...s.calendar, leapDayName: s.calendar.leapDayName === 'Cycles End' ? "Cycle's End" : s.calendar.leapDayName, months: s.calendar.months.map((m) => (m.name === 'Years End' ? { ...m, name: "Year's End" } : m)) } : DEFAULT_CALENDAR,
     startDate: s.startDate ?? { year: 1, month: 0, day: 1 },
     exhaustionTable: s.exhaustionTable,
+    exhaustionEdits: s.exhaustionEdits,
+    // the active rule's levels (what the sheet applies)
+    exhaustionLevels: levelsFor(exhRuleOf(options), s.options ?? {}, s.exhaustionEdits, s.exhaustionLevels, s.exhaustionTable),
     ...migrateHp(s),
     hpRolls: s.hpRolls ?? [],
     hpRollLog: s.hpRollLog ?? [],

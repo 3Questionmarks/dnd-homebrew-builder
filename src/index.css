@@ -1702,3 +1702,10 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .exh-dis .chip { font-size: .72rem; padding: .05rem .35rem; }
 .tl-awake { font-size: .6rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 .2rem; }
 .tl-awake.late { color: #e0b440; border-color: #e0b440; }
+.exh-levels { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: .4rem; margin: .6rem 0; }
+.exh-levels li { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; }
+.exh-lv-head { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.exh-lv-head .danger { margin-left: auto; }
+.exh-mods { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; align-items: center; }
+.exh-mod { display: inline-flex; gap: .3rem; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: .1rem .35rem; font-size: .82rem; }
+.exh-mod input { width: 3.5rem; }

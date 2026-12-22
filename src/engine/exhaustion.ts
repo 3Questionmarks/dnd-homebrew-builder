@@ -6,7 +6,7 @@ const num = (o: Opts, k: string, d: number) => (typeof o[k] === 'number' && (o[k
 /** One level's totals: −d20 on D20 Tests, Speed lowered by speedFt feet then by speed %, Hit Point maximum lowered by hp %, Disadvantage on these rolls. */
 export interface ExhRow { d20: number; speedFt?: number; speed: number; hp: number; dis: string[] }
 
-export const exhMax = (o: Opts) => (o.exhaustionRule === 'custom' ? num(o, 'exhLevels', 6) : o.exhaustionRule === 'homebrew' ? 11 : 6)
+export const exhMax = (o: Opts) => num(o, 'exhLevels', o.exhaustionRule === 'homebrew' ? 11 : 6)
 /** Exhaustion levels a rest removes (Rules: 0 for a Short Rest, 1 for a Long Rest, twice that for a Full Rest by default). */
 export function exhRestLevels(o: Opts, kind: 'short' | 'long' | 'full'): number {
   const v = (k: string) => (typeof o[k] === 'number' && (o[k] as number) >= 0 ? (o[k] as number) : undefined)
@@ -42,4 +42,70 @@ export function customRows(o: Opts, table?: ExhRow[]): ExhRow[] {
   const n = num(o, 'exhLevels', 6) - 1
   if (!table?.length) return presetRows('scalars', o)
   return Array.from({ length: n }, (_, i) => table[i] ?? table[table.length - 1])
+}
+
+// ---------- Custom: a list of levels, each with what it adds (every earlier level still applies) ----------
+export type ExhModKind = 'd20' | 'speedFt' | 'speedPct' | 'hpPct' | 'dis' | 'noMove' | 'death'
+export interface ExhMod { kind: ExhModKind; value?: number; target?: string }
+export interface ExhLevel { mods: ExhMod[] }
+
+export const EXH_MOD_NAMES: Record<ExhModKind, string> = {
+  d20: 'D20 Test penalty', speedFt: 'Speed −ft', speedPct: 'Speed −%', hpPct: 'Max HP −%', dis: 'Disadvantage', noMove: 'Speed 0', death: 'Death',
+}
+
+/** Totals at each level (adding up everything from level 1). */
+export function rowsFromLevels(levels: ExhLevel[]): ExhRow[] {
+  const out: ExhRow[] = []
+  let cur: ExhRow = { d20: 0, speedFt: 0, speed: 0, hp: 0, dis: [] }
+  for (const l of levels) {
+    if (l.mods.some((m) => m.kind === 'death')) break
+    cur = { ...cur, dis: [...cur.dis] }
+    for (const m of l.mods) {
+      const v = m.value ?? 0
+      if (m.kind === 'd20') cur.d20 += v
+      else if (m.kind === 'speedFt') cur.speedFt = (cur.speedFt ?? 0) + v
+      else if (m.kind === 'speedPct') cur.speed = Math.min(100, cur.speed + v)
+      else if (m.kind === 'hpPct') cur.hp = Math.min(100, cur.hp + v)
+      else if (m.kind === 'noMove') cur.speed = 100
+      else if (m.kind === 'dis' && m.target && !cur.dis.includes(m.target)) cur.dis.push(m.target)
+    }
+    out.push(cur)
+  }
+  return out
+}
+
+/** The level you die at: the first level with Death, or the one after the last level. */
+export const deathLevel = (levels: ExhLevel[]) => { const i = levels.findIndex((l) => l.mods.some((m) => m.kind === 'death')); return i >= 0 ? i + 1 : levels.length + 1 }
+
+/** Totals per level → what each level adds (for presets and tables saved the old way), with Death after the last. */
+export function levelsFromRows(rows: ExhRow[]): ExhLevel[] {
+  const prev: ExhRow = { d20: 0, speedFt: 0, speed: 0, hp: 0, dis: [] }
+  const out: ExhLevel[] = rows.map((r, i) => {
+    const p = i ? rows[i - 1] : prev
+    const mods: ExhMod[] = []
+    if (r.d20 !== p.d20) mods.push({ kind: 'd20', value: r.d20 - p.d20 })
+    if ((r.speedFt ?? 0) !== (p.speedFt ?? 0)) mods.push({ kind: 'speedFt', value: (r.speedFt ?? 0) - (p.speedFt ?? 0) })
+    if (r.speed !== p.speed) mods.push(r.speed >= 100 ? { kind: 'noMove' } : { kind: 'speedPct', value: r.speed - p.speed })
+    if (r.hp !== p.hp) mods.push({ kind: 'hpPct', value: r.hp - p.hp })
+    for (const d of r.dis) if (!p.dis.includes(d)) mods.push({ kind: 'dis', target: d })
+    return { mods }
+  })
+  return [...out, { mods: [{ kind: 'death' }] }]
+}
+
+export const presetLevels = (rule: 'r2024' | 'r2014' | 'homebrew', o: Opts) => levelsFromRows(presetRows(rule, o))
+
+/** Custom's levels: as saved, or from a table saved the old way, or from the old per-level settings (or 2024 if none). */
+export function customLevels(raw: Opts, levels?: ExhLevel[], table?: ExhRow[]): ExhLevel[] {
+  if (levels?.length) return levels
+  if (table?.length) return levelsFromRows(customRows(raw, table))
+  const old = ['exhD20', 'exhSpeed', 'exhDisFrom', 'exhHalfSpeedFrom', 'exhHalfHpFrom', 'exhNoMoveFrom', 'exhLevels'].some((k) => typeof raw[k] === 'number')
+  return old ? levelsFromRows(presetRows('scalars', raw)) : presetLevels('r2024', raw)
+}
+
+export type ExhRule = 'r2024' | 'r2014' | 'homebrew' | 'custom'
+/** The levels for a rule: your edits to it, or the rule as written (Custom: as saved before, or 2024). */
+export function levelsFor(rule: ExhRule, raw: Opts, edits?: Partial<Record<ExhRule, ExhLevel[]>>, oldLevels?: ExhLevel[], oldTable?: ExhRow[]): ExhLevel[] {
+  if (edits?.[rule]?.length) return edits[rule]!
+  return rule === 'custom' ? customLevels(raw, oldLevels, oldTable) : presetLevels(rule, raw)
 }
