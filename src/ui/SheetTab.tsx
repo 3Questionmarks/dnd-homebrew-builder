@@ -1,3 +1,4 @@
+import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
 import { Journal } from './Journal'
@@ -553,9 +554,10 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
     ? { ...c, exhaustion: Math.max(0, (c.exhaustion ?? 0) - 1) }
     : { ...c, conditions: endCondition(reg, c.conditions, id) })
   const removeEffect = (id: string) => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== id) }))
+  const days = dayTags(char, settingsOf(char, reg).options)
   return (
-    <PopBox className="s2-conditions" onEdit={onEdit} label="Conditions" count={comp.conditions.length + effs.length}>
-        {comp.conditions.length + effs.length === 0 && <span className="muted small">None</span>}
+    <PopBox className="s2-conditions" onEdit={onEdit} label="Conditions" count={comp.conditions.length + effs.length + days.length}>
+        {comp.conditions.length + effs.length + days.length === 0 && <span className="muted small">None</span>}
         {[...comp.conditions].sort((a, b) => condName(a.id).localeCompare(condName(b.id))).map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
           const tip = conditionTip(reg, c.id, c.manual ? undefined : c.from)
@@ -572,6 +574,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
         })}
+        {days.map((t) => <span key={t.id} className="def-chip eff-chip day-chip" title={t.tip}>{t.name}</span>)}
     </PopBox>
   )
 }

@@ -87,3 +87,27 @@ export function eatNow(c: Character, amount: number, uid?: string): Character {
 
 /** Food eaten (or provided) goes in the bank. */
 export const eatFood = (c: Character, amount: number): Character => (amount > 0 ? { ...c, foodBank: (c.foodBank ?? 0) + amount } : c)
+
+/** The two day counters as Conditions-box tags: days since a Long Rest, and since a day with enough food, with what the next check does. */
+export function dayTags(c: Character, o: Opts): { id: string; name: string; tip: string }[] {
+  const out: { id: string; name: string; tip: string }[] = []
+  const rule = (o.noRestExhaustion as string) ?? 'xanathar'
+  const r = c.daysNoRest ?? 0
+  if (rule !== 'off' && r > 0) {
+    const n = r + 1
+    const next = rule === 'xanathar' ? `a DC ${10 + 5 * (n - 1)} Constitution save, or 1 Exhaustion`
+      : rule === 'tiered' ? `a Constitution save against DCs ${Array.from({ length: n }, (_, i) => 10 + 5 * i).join(', ')}: 1 Exhaustion for each one missed`
+      : `+${rule === 'escalating' ? n : 1} Exhaustion`
+    out.push({ id: 'norest', name: `No Long Rest: ${r} day${r === 1 ? '' : 's'}`, tip: `${r * 24} hours or more since your last Long Rest.\nAfter the next 24 hours without one: ${next}.\nA Long Rest resets this.` })
+  }
+  const frule = (o.noFoodExhaustion as string) ?? 'phb'
+  const f = c.daysNoFood ?? 0
+  if (o.foodRule === true && frule !== 'off' && f > 0) {
+    const need = num(o, 'foodPerRest', 10), st = c.daysStarving ?? 0
+    const next = frule === 'phb' ? `less than half (${need / 2}): a DC 10 Constitution save, or 1 Exhaustion. Nothing at all for 5 days in a row: 1 Exhaustion (${st} so far)`
+      : frule === 'scaled' ? `less than all of it: a Constitution save, DC 10 at half, 1 lower for each 5% more. Nothing at all for 5 days in a row: 1 Exhaustion (${st} so far)`
+      : `less than ${need}: +${frule === 'escalating' ? f + 1 : 1} Exhaustion`
+    out.push({ id: 'nofood', name: `Hungry: ${f} day${f === 1 ? '' : 's'}`, tip: `${f} day${f === 1 ? '' : 's'} in a row without your full ${need} food.\nIf you eat ${next}.\nA day with all ${need} resets this.` })
+  }
+  return out
+}
