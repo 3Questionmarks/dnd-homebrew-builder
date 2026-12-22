@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 import { settingsOf } from '../engine/settings'
+import { tickTimed } from '../engine/timed'
 
 type Kind = 'action' | 'bonus' | 'reaction'
 const KIND_NAME: Record<Kind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
@@ -58,7 +59,8 @@ export function newTurn(c: Character, reg: Registry): Character {
     if (n < 0) continue // no time limit
     if (n - 1 <= 0) { ended.add(id); delete rounds[id] } else rounds[id] = n - 1
   }
-  return { ...c, turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
+  // hand-set modifiers with a duration count down a round too
+  return { ...tickTimed(c, { rounds: 1 }).char, turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
 }
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */

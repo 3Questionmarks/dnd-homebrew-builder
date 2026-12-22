@@ -5,7 +5,7 @@ import { d20, signed } from '../engine/dice'
 import { toolOf } from '../engine/describe'
 import { blockedEffects } from './changeLog'
 import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
-import { AbilityCalc, ModRows } from './BuildTab'
+import { AbilityCalc, DurPick, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
 import { applyAdjust, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { ProfLevel } from '../engine/types'
@@ -210,6 +210,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
                 <tr><td>Set value</td><td className="num">
                   <input type="number" step={adjKey === 'speed' ? 5 : 1} placeholder="—" value={adj.override?.[adjKey] ?? ''}
                     onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : +e.target.value } }))} />
+                {adj.override?.[adjKey] != null && <DurPick dur={adj.overrideDur?.[adjKey]} onChange={(d) => setAdj((a) => ({ ...a, overrideDur: { ...(a.overrideDur ?? {}), [adjKey!]: d! } }))} />}
                 </td></tr>
               </>}
               <tr className="sd-total"><td>Total</td><td className="num">{value}</td></tr>
@@ -322,7 +323,8 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
           <tr><td>Set value</td><td className="num">
             <input type="number" step={5} placeholder="—" value={adj.override?.[key] ?? ''}
               onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
-          </td></tr>
+          {adj.override?.[key] != null && <DurPick dur={adj.overrideDur?.[key]} onChange={(d) => setAdj((a) => ({ ...a, overrideDur: { ...(a.overrideDur ?? {}), [key]: d! } }))} />}
+                </td></tr>
           <tr className="sd-total"><td>Total</td><td className="num">{v ? d(v) : '—'}</td></tr>
         </tbody>
       </table>
@@ -442,7 +444,8 @@ function RangeCalc({ char, update, comp, statKey: key, name, color, open }: TabP
           <tr><td>Set value</td><td className="num">
             <input type="number" step={5} placeholder="—" value={adj.override?.[key] ?? ''}
               onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [key]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
-          </td></tr>
+          {adj.override?.[key] != null && <DurPick dur={adj.overrideDur?.[key]} onChange={(d) => setAdj((a) => ({ ...a, overrideDur: { ...(a.overrideDur ?? {}), [key]: d! } }))} />}
+                </td></tr>
           <tr className="sd-total"><td>Total</td><td className="num">{v ? d(v) : '—'}</td></tr>
         </tbody>
       </table>

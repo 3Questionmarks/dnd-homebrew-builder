@@ -1,3 +1,4 @@
+import type { Dur } from './timed'
 // Content formats. Every content file (YAML or JSON) is one of these shapes.
 // See content/README.md for the authoring guide.
 
@@ -571,7 +572,7 @@ export interface Character {
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean
   /** Sheet "other modifiers" and set values for any stat (save.dex, skill.stealth, passive.perception, tool.x, initiative, ac, speed, prof, hp). */
-  statAdjust?: { others?: Record<string, { amount: number; note: string }[]>; override?: Record<string, number | null>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }
+  statAdjust?: { others?: Record<string, { amount: number; note: string; dur?: Dur }[]>; override?: Record<string, number | null>; overrideDur?: Record<string, Dur>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>
@@ -579,10 +580,12 @@ export interface Character {
   abilityAdjust?: {
     /** legacy single other modifier */
     other?: Record<string, number>
-    others?: Record<string, { amount: number; note: string }[]>
+    others?: Record<string, { amount: number; note: string; dur?: Dur }[]>
     override?: Record<string, number | null>
-    maxOthers?: Record<string, { amount: number; note: string }[]>
+    overrideDur?: Record<string, Dur>
+    maxOthers?: Record<string, { amount: number; note: string; dur?: Dur }[]>
     maxOverride?: Record<string, number | null>
+    maxOverrideDur?: Record<string, Dur>
   }
   /** Which starting-equipment option was added to the inventory, per source (class / background). */
   startingApplied?: Record<string, { option: string; uids: string[]; gold: number; added?: { uid: string; qty: number }[] }>

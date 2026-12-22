@@ -165,6 +165,12 @@ options:
     type: number
     default: 0.1
     showIf: { sellAdjust: true }
+  - id: sellPersuasionCap
+    name: "Selling: most Persuasion can count (± points)"
+    description: "Your Persuasion bonus only counts up to this many points either way, so a very persuasive (or very awkward) character can't swing prices too far. 5 points × 0.1 = up to 0.5 off the divisor, as much as the best attitude. Leave empty for no cap."
+    type: number
+    default: 5
+    showIf: { sellAdjust: true }
   - id: sellPerAttitude
     name: "Selling: divisor change per point of attitude"
     description: "Baldur's Gate 3 uses 0.005 (attitude 100 = 0.5)."

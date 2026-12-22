@@ -256,13 +256,18 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   const n = (k: string, d: number) => (typeof o[k] === 'number' ? (o[k] as number) : d)
   const basePct = Math.max(1, n('sellPct', 50)), maxPct = Math.max(basePct, n('sellMaxPct', 100))
   const adjOn = o.sellAdjust !== false
-  const pers = comp.stat('passive.persuasion') - 10
+  const persRaw = comp.stat('passive.persuasion') - 10
+  const cap = typeof o.sellPersuasionCap === 'number' ? Math.abs(o.sellPersuasionCap as number) : Infinity
+  const pers = Math.max(-cap, Math.min(cap, persRaw))
   const att = Math.max(-100, Math.min(100, char.vendorAttitude ?? 0))
   const div0 = 100 / basePct
   const div = adjOn ? Math.max(100 / maxPct, div0 - pers * n('sellPerPersuasion', 0.1) - att * n('sellPerAttitude', 0.005)) : div0
   const pct = Math.round((100 / div) * 10) / 10
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [prices, setPrices] = useState<Record<string, number>>({})
+  // in the checkout: a price per piece typed over the vendor's, and extra adjustments (a guild deal, a fee…)
+  const [sale, setSale] = useState<Record<string, number>>({})
+  const [mods, setMods] = useState<{ label: string; amount: number; unit: '%' | 'gp' }[]>([])
   // a piece's value in copper: its price (per piece for bundles). Magic items without a set price have none: type one in
   const valueCp = (it?: ItemDef) => {
     const c = costCp(it?.cost)
@@ -273,9 +278,13 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   const rows = mine.filter((r) => f.pass(r.it!))
   const unitCp = (r: { e: Inv; it?: ItemDef }) => {
     const v = prices[r.e.uid] ?? valueCp(r.it)
+    if (sale[r.e.uid] !== undefined) return sale[r.e.uid]
     return v === undefined ? undefined : Math.floor((v * pct) / 100)
   }
-  const total = mine.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
+  const subtotal = mine.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
+  const modCp = (m: (typeof mods)[number]) => Math.round(m.unit === '%' ? (subtotal * m.amount) / 100 : m.amount * 100)
+  const total = Math.max(0, subtotal + mods.reduce((t, m) => t + modCp(m), 0))
+  const picked = mine.filter((r) => (picks[r.e.uid] ?? 0) > 0)
   const count = Object.values(picks).reduce((a, b) => a + b, 0)
   const missing = mine.some((r) => (picks[r.e.uid] ?? 0) > 0 && unitCp(r) === undefined)
   const sell = () => update((c) => {
@@ -291,7 +300,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
     cur.gp = (cur.gp ?? 0) + Math.floor(cp / 100); cp %= 100
     cur.sp = (cur.sp ?? 0) + Math.floor(cp / 10)
     cur.cp = (cur.cp ?? 0) + (cp % 10)
-    setPicks({})
+    setPicks({}); setSale({})
     return { ...c, currency: cur, inventory: c.inventory.filter((e) => !gone.has(e.uid)).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
   })
   const fmt = (x: number) => (x % 1 ? x.toFixed(3).replace(/0+$/, '') : String(x))
@@ -305,7 +314,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
             {adjOn ? <>
               <span className="tip-body">Price = value ÷ divisor. Divisor = 100 ÷ {basePct}% = {fmt(div0)}, then:</span>
               <ul className="tip-list">
-                <li>Persuasion {pers >= 0 ? '+' : ''}{pers} (passive {pers + 10}) × {n('sellPerPersuasion', 0.1)} = {sub(pers * n('sellPerPersuasion', 0.1))}</li>
+                <li>Persuasion {pers >= 0 ? '+' : ''}{pers} (passive {persRaw + 10}{pers !== persRaw ? `, capped at ±${cap}` : ''}) × {n('sellPerPersuasion', 0.1)} = {sub(pers * n('sellPerPersuasion', 0.1))}</li>
                 <li>Attitude {att} × {n('sellPerAttitude', 0.005)} = {sub(att * n('sellPerAttitude', 0.005))}</li>
               </ul>
               <span className="tip-body">Divisor {fmt(Math.round(div * 1000) / 1000)} (never below {fmt(Math.round((100 / maxPct) * 1000) / 1000)}, so at most {maxPct}%): you get <b>{pct}%</b>. Change the numbers in Build → Rules.</span>
@@ -317,6 +326,58 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
             onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} onDoubleClick={() => update((c) => ({ ...c, vendorAttitude: undefined }))} title="Double-click to reset to 0" />
           <div className="sell-att-scale"><span>−100</span><span>0</span><span>+100</span></div></div>}
       </div>
+      {picked.length > 0 && <section className="card cart sell-cart">
+        <h2>Selling <small className="muted">{count} item{count === 1 ? '' : 's'}</small></h2>
+        <table className="inv cart-table">
+          <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
+          <tbody>
+            {picked.map((r) => {
+              const k = picks[r.e.uid], u = unitCp(r)
+              return (
+                <tr key={r.e.uid}>
+                  <td><span className={rarityClass(r.it!.rarity)} style={{ color: r.it!.color ?? 'var(--rar, inherit)' }}>{r.it!.name}</span></td>
+                  <td className="qty">
+                    <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.max(0, k - 1) }))}>−</button>
+                    <span>{k}</span>
+                    <button disabled={k >= r.e.qty} onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.min(r.e.qty, k + 1) }))}>+</button>
+                  </td>
+                  <td>
+                    <input type="number" min={0} step={0.01} className={`price-in ${sale[r.e.uid] !== undefined ? 'changed' : ''} ${u === undefined ? 'needs-price' : ''}`}
+                      value={u === undefined ? '' : u / 100} placeholder={u === undefined ? 'Price?' : undefined}
+                      onChange={(e) => { if (e.target.value === '') return; const v = Math.max(0, Math.round(+e.target.value * 100)); setSale((p) => ({ ...p, [r.e.uid]: v })) }} />
+                    {sale[r.e.uid] !== undefined && <button className="linkish" onClick={() => setSale((p) => { const n = { ...p }; delete n[r.e.uid]; return n })}>reset</button>}
+                  </td>
+                  <td className="num">{u === undefined ? <span className="muted">—</span> : formatCp(u * k)}</td>
+                  <td><button className="danger" title="Don't sell this" onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: 0 }))}>✕</button></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        <div className="sell-mods">
+          <span className="lbl">Price adjustments</span>
+          {mods.map((m, i) => (
+            <div key={i} className="sell-mod">
+              <input className="mod-note" placeholder="Why (optional)" value={m.label} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+              <input type="number" step={m.unit === '%' ? 5 : 1} value={m.amount} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, amount: +e.target.value || 0 } : x)))} />
+              <select value={m.unit} onChange={(e) => setMods((xs) => xs.map((x, j) => (j === i ? { ...x, unit: e.target.value as '%' | 'gp' } : x)))}><option value="%">%</option><option value="gp">gp</option></select>
+              <span className="num muted">{modCp(m) < 0 ? '−' : '+'}{formatCp(Math.abs(modCp(m)))}</span>
+              <button className="link danger" title="Remove" onClick={() => setMods((xs) => xs.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button className="link" onClick={() => setMods((xs) => [...xs, { label: '', amount: 10, unit: '%' }])}>+ Add adjustment</button>
+        </div>
+        <div className="cart-sum">
+          <div><span className="muted">Subtotal at {pct}%</span> {formatCp(subtotal)}</div>
+          {mods.map((m, i) => <div key={i}><span className="muted">{m.label || 'Adjustment'} ({m.amount > 0 ? '+' : ''}{m.amount}{m.unit === '%' ? '%' : ' gp'})</span> {modCp(m) < 0 ? '−' : '+'}{formatCp(Math.abs(modCp(m)))}</div>)}
+          <div className="cart-total"><span className="muted">You get</span> {formatCp(total)}</div>
+          {missing && <div className="small bad-text">Set a price for everything you're selling first</div>}
+          <span className="row">
+            <button onClick={() => { setPicks({}); setSale({}) }}>Clear</button>
+            <button className="good" disabled={missing} onClick={sell}>Sell for {formatCp(total)}</button>
+          </span>
+        </div>
+      </section>}
       {f.ui}
       <ul className="sell-list">
         {rows.map((r) => {
@@ -337,10 +398,6 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
         })}
         {rows.length === 0 && <li className="muted">Nothing to sell.</li>}
       </ul>
-      <div className="sell-foot">
-        <span>{count} item{count === 1 ? '' : 's'} · <b>{formatCp(total)}</b></span>
-        <button className="good" disabled={!count || missing} title={missing ? 'Give a value to everything you picked' : undefined} onClick={sell}>Sell</button>
-      </div>
     </div>
   )
 }

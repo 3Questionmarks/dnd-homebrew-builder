@@ -1,0 +1,65 @@
+// Durations on hand-set modifiers and set values. Rounds, minutes and hours count down in rounds
+// (a new turn = 1 round, a Short Rest = 1 hour, a Long Rest = 8 hours); days count down on rests
+// (a Long Rest = 1 day, a Full Rest = 2). When a duration runs out the modifier or set value goes.
+import type { Character } from './types'
+
+export type DurUnit = 'round' | 'minute' | 'hour' | 'day'
+export interface Dur { n: number; unit: DurUnit; /** what's left: rounds for round/minute/hour, days for day */ left: number }
+
+export const ROUNDS: Record<Exclude<DurUnit, 'day'>, number> = { round: 1, minute: 10, hour: 600 }
+export const durOf = (n: number, unit: DurUnit): Dur => ({ n, unit, left: unit === 'day' ? n : n * ROUNDS[unit] })
+
+/** "3 days left", "4 min left", "2 rd left" */
+export function durLeft(d: Dur) {
+  if (d.unit === 'day') return `${d.left} day${d.left === 1 ? '' : 's'} left`
+  const r = d.left
+  if (r >= 600 && d.unit === 'hour') return `${Math.ceil(r / 600)} hr left`
+  if (r >= 10 && d.unit !== 'round') return `${Math.ceil(r / 10)} min left`
+  return `${r} rd left`
+}
+
+type Tick = { rounds?: number; days?: number }
+const tick = (d: Dur, t: Tick): Dur | null => {
+  const by = d.unit === 'day' ? t.days ?? 0 : t.rounds ?? 0
+  if (!by) return d
+  const left = d.left - by
+  return left > 0 ? { ...d, left } : null
+}
+
+type ModList = Record<string, { amount: number; note: string; dur?: Dur }[]>
+const tickList = (rec: ModList | undefined, t: Tick, gone: string[]) => rec && Object.fromEntries(Object.entries(rec).map(([k, l]) => [k, l.flatMap((m) => {
+  if (!m.dur) return [m]
+  const d = tick(m.dur, t)
+  if (!d) { gone.push(m.note ? `${m.note} (${k})` : `a modifier on ${k}`); return [] }
+  return [{ ...m, dur: d }]
+})]))
+const tickSet = (vals: Record<string, number | null> | undefined, durs: Record<string, Dur> | undefined, t: Tick, gone: string[]) => {
+  if (!durs) return { vals, durs }
+  const v = { ...(vals ?? {}) }, d: Record<string, Dur> = {}
+  for (const [k, x] of Object.entries(durs)) {
+    if (v[k] == null) continue
+    const n = tick(x, t)
+    if (n) d[k] = n
+    else { v[k] = null; gone.push(`the set value on ${k}`) }
+  }
+  return { vals: v, durs: d }
+}
+
+/** Count every timed modifier down; returns the character and what ran out. */
+export function tickTimed(c: Character, t: Tick): { char: Character; gone: string[] } {
+  const gone: string[] = []
+  const sa = c.statAdjust, aa = c.abilityAdjust
+  let next = c
+  if (sa) {
+    const o = tickSet(sa.override, sa.overrideDur, t, gone)
+    next = { ...next, statAdjust: { ...sa, others: tickList(sa.others, t, gone), override: o.vals, overrideDur: o.durs } }
+  }
+  if (aa) {
+    const o = tickSet(aa.override, aa.overrideDur, t, gone), mo = tickSet(aa.maxOverride, aa.maxOverrideDur, t, gone)
+    next = { ...next, abilityAdjust: { ...aa, others: tickList(aa.others, t, gone), maxOthers: tickList(aa.maxOthers, t, gone), override: o.vals, overrideDur: o.durs, maxOverride: mo.vals, maxOverrideDur: mo.durs } }
+  }
+  return { char: next, gone }
+}
+
+/** How much a rest moves the clock. */
+export const REST_TICK: Record<'short' | 'long' | 'full', Tick> = { short: { rounds: 600 }, long: { rounds: 4800, days: 1 }, full: { rounds: 28800, days: 2 } }

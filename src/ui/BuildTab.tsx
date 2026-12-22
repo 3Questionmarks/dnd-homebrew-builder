@@ -1,4 +1,5 @@
 import type React from 'react'
+import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
 import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
 import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
@@ -706,7 +707,7 @@ function RolledArrays({ st, rollText, abilities, setS, apply, colors }: {
   )
 }
 
-type Mod = { amount: number; note: string }
+type Mod = { amount: number; note: string; dur?: Dur }
 
 /** Bonuses grouped by where they come from: a header per group, one line per bonus. */
 function BonusRows({ list }: { list: Contribution[] }) {
@@ -722,18 +723,44 @@ function BonusRows({ list }: { list: Contribution[] }) {
 }
 
 /** Editable list of extra modifiers, each with an optional source note. */
+/** A duration for a hand-set modifier or value: off ("lasts until removed") or N rounds / minutes / hours / days, counting down by itself. */
+export function DurPick({ dur, onChange }: { dur?: Dur; onChange: (d?: Dur) => void }) {
+  const [open, setOpen] = useState(false)
+  const [n, setN] = useState(dur?.n ?? 1)
+  const [unit, setUnit] = useState<DurUnit>(dur?.unit ?? 'day')
+  if (!open) return (
+    <span className="dur-pick">
+      <button className={`linkish small dur-btn ${dur ? 'dur-on' : ''}`} onClick={() => setOpen(true)} title={dur ? `Lasts ${dur.n} ${dur.unit}${dur.n === 1 ? '' : 's'}: removed by itself when it runs out (new turns count rounds, rests count hours and days)` : 'Give it a duration: it goes by itself when the time is up'}>
+        ⏱ {dur ? durLeft(dur) : 'Until removed'}</button>
+      {dur && <button className="link danger small" title="No time limit" onClick={() => onChange(undefined)}>✕</button>}
+    </span>
+  )
+  return (
+    <span className="dur-pick editing">
+      ⏱ <input type="number" min={1} value={n} onChange={(e) => setN(Math.max(1, Math.floor(+e.target.value || 1)))} />
+      <select value={unit} onChange={(e) => setUnit(e.target.value as DurUnit)}>
+        {(['round', 'minute', 'hour', 'day'] as DurUnit[]).map((u) => <option key={u} value={u}>{u}{n === 1 ? '' : 's'}</option>)}
+      </select>
+      <button className="small good" onClick={() => { onChange(durOf(n, unit)); setOpen(false) }}>Set</button>
+      <button className="linkish small" onClick={() => setOpen(false)}>Cancel</button>
+    </span>
+  )
+}
+
 export function ModRows({ mods, onChange, label, step = 1 }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string; /** new modifiers start at, and the arrows move by, this */ step?: number }) {
   return <>
     {mods.length > 0 && <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
     {mods.map((m, i) => (
       <tr key={i} className="mod-row">
-        <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
+        <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} />
+          <DurPick dur={m.dur} onChange={(d) => onChange(mods.map((x, j) => (j === i ? { ...x, dur: d } : x)))} /></td>
         <td className="num">
           <input type="number" step={step} value={m.amount} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, amount: +e.target.value } : x)))} />
           <button className="link danger" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button>
         </td>
       </tr>
     ))}
+
     <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: step, note: '' }])}>+ Add {label.toLowerCase().replace(/s$/, '')}</button></td></tr>
   </>
 }
@@ -784,6 +811,7 @@ export function AbilityCalc({ char, update, reg, comp, abilityId, bare }: TabPro
         <ModRows label="Other modifiers" mods={others} onChange={(m) => setOthers(a.id, m)} />
         <tr><td>Override score</td><td className="num">
           <input type="number" placeholder="—" value={adj.override?.[a.id] ?? ''} onChange={(e) => setOverride('override', a.id, e.target.value === '' ? null : +e.target.value)} />
+        {adj.override?.[a.id] != null && <DurPick dur={adj.overrideDur?.[a.id]} onChange={(d) => patch((x) => ({ ...x, overrideDur: { ...(x.overrideDur ?? {}), [a.id]: d! } }))} />}
         </td></tr>
         {raw > max && adj.override?.[a.id] == null && <tr className="cap-row"><td colSpan={2}>Capped at {max} (would be {raw})</td></tr>}
 
@@ -796,6 +824,7 @@ export function AbilityCalc({ char, update, reg, comp, abilityId, bare }: TabPro
         <ModRows label="Other modifiers" mods={adj.maxOthers?.[a.id] ?? []} onChange={(m) => setMaxOthers(a.id, m)} />
         <tr><td>Override maximum</td><td className="num">
           <input type="number" placeholder="—" value={adj.maxOverride?.[a.id] ?? ''} onChange={(e) => setOverride('maxOverride', a.id, e.target.value === '' ? null : +e.target.value)} />
+        {adj.maxOverride?.[a.id] != null && <DurPick dur={adj.maxOverrideDur?.[a.id]} onChange={(d) => patch((x) => ({ ...x, maxOverrideDur: { ...(x.maxOverrideDur ?? {}), [a.id]: d! } }))} />}
         </td></tr>
       </tbody>
     </table>

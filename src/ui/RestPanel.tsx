@@ -10,6 +10,7 @@ import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
+import { REST_TICK, tickTimed } from '../engine/timed'
 
 export type RestKind = 'short' | 'long' | 'full'
 type Kind = RestKind
@@ -334,6 +335,8 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         for (const id of end) delete er[id]
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
+      // the rest's time passes for hand-set modifiers with a duration (1 hour, 8 hours / 1 day, 2 days)
+      next = tickTimed(next, REST_TICK[kind]).char
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
       if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (c.exhaustion ?? 0) - pick('exh')) }
