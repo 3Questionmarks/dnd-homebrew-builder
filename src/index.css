@@ -1434,3 +1434,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .atk-hist-row button { min-width: 2.4rem; padding: .15rem .45rem; position: relative; }
 .atk-hist-row button b { font-size: .95rem; }
 .atk-hist-row .tip b { font-size: inherit; }
+/* to-hit tags sit on top of the bonus button instead of beside it, so they never cover the damage box */
+.s2-attack-hit { position: relative; }
+.s2-attack-hit .roll-tags { top: -.5rem; left: 50%; transform: translateX(-50%); flex-direction: row; gap: .15rem; white-space: nowrap; z-index: 1; }
+.s2-attack-hit { padding-top: .5rem; }

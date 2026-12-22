@@ -88,7 +88,13 @@ export function RollTags({ comp, keys, extraAdv = [], except }: { comp: Computed
           {adv.length > 0 && <span className="adv-tag" title={`Advantage\nFrom ${adv.join(', ')}`}>ADV</span>}
           {dis.length > 0 && <span className="adv-tag dis" title={`Disadvantage\nFrom ${dis.join(', ')}`}>DIS</span>}
         </>}
-      {m.bonus.map((b, i) => <span key={i} className="adv-tag bonus" title={`Added to the roll\nFrom ${short(b.source)}`}>{/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}</span>)}
+      {m.bonus.length > 0 && (() => {
+        const sg = (e: string) => (/^[-+]/.test(e) ? e : `+${e}`)
+        const all = m.bonus.map((b) => sg(b.expr)).join('')
+        // one tag: the dice themselves when short, otherwise how many bonuses there are; the tip lists each
+        const text = m.bonus.length === 1 || all.length <= 7 ? all : `+${m.bonus.length} bonuses`
+        return <span className="adv-tag bonus" title={`Added to the roll\n${m.bonus.map((b) => `${sg(b.expr)} from ${short(b.source)}`).join('\n')}`}>{text}</span>
+      })()}
     </span>
   )
 }
