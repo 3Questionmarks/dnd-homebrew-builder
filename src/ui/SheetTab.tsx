@@ -10,11 +10,12 @@ import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, 
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
-import { d20Test, K, RollTags } from './rolls'
+import { bonusText, d20Test, K, RollTags } from './rolls'
 import { blockedKind, Economy, spendSlot, takeAttack } from './Economy'
 import { AttackMenu } from './AttackMenu'
 import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
+import { ChoiceBlock } from './BuildTab'
 import { SheetDetail, type Detail } from './SheetDetail'
 import { toolInfo } from './tools'
 import type { Roller } from '../App'
@@ -248,8 +249,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             </nav>
             {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
             {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
-            {tab === 'features' && <FeatureList comp={comp} />}
-            {tab === 'background' && <CharacterDetails {...props} />}
+            {tab === 'features' && <FeatureList {...props} />}
+            {tab === 'background' && <CharacterDetails {...props} sheet />}
             {tab === 'notes' && <textarea rows={14} className="s2-notes" value={char.notes} onChange={(e) => update((c) => ({ ...c, notes: e.target.value }))} />}
           </section>
         </div>
@@ -577,7 +578,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
+                <><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus /></>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -727,21 +728,52 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
   )
 }
 
-function FeatureList({ comp }: { comp: TabProps['comp'] }) {
+function FeatureList(props: TabProps) {
+  const { comp, reg } = props
+  const [editing, setEditing] = useState<string | null>(null)
   if (comp.features.length === 0) return <p className="muted">None yet.</p>
   const groups = new Map<string, typeof comp.features>()
   for (const f of comp.features) groups.set(f.source, [...(groups.get(f.source) ?? []), f])
+  // a feat's own feature often has no text of its own: use the feat's description
+  const descOf = (f: TabProps['comp']['features'][number]) => f.feature.description
+    || (f.source.startsWith('Feat: ') ? Object.values(reg.feats).find((ft) => ft.name === f.source.slice(6))?.description : undefined)
+  // the choices this feature asks for (not ones nested inside an option)
+  const choicesOf = (f: TabProps['comp']['features'][number]) => comp.choices.filter((c) => c.source === f.source && c.feature === f.feature.name && !/\/\d+\//.test(c.key.slice(c.key.lastIndexOf('/choice') + 1)))
+  const optName = (c: TabProps['comp']['choices'][number], id: string) => c.options.find((o) => (o.id ?? o.name) === id)?.name ?? id
   return (
     <div className="features">
       {[...groups].map(([src, list]) => (
         <div key={src}>
           <h3 className="s2-sec">{src}</h3>
-          {list.map((f) => (
-            <details key={f.key} className="feature">
-              <summary><span>{f.feature.name}</span>{f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}</summary>
-              {f.feature.description && <div className="feat-desc"><RichDoc text={f.feature.description} /></div>}
-            </details>
-          ))}
+          {list.map((f) => {
+            const desc = descOf(f), chs = choicesOf(f)
+            return (
+              <details key={f.key} className="feature">
+                <summary>
+                  <span>{f.feature.name}</span>
+                  {chs.map((c) => {
+                    const n = c.choice.choose ?? 1, picked = c.selected.map((x) => optName(c, x))
+                    return <small key={c.key} className={`feat-pick ${picked.length < n ? 'todo' : ''}`}>{picked.length ? picked.join(', ') : `${n} to choose`}</small>
+                  })}
+                  {f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}
+                </summary>
+                {desc && <div className="feat-desc"><RichDoc text={desc} /></div>}
+                {chs.map((c) => {
+                  const fixed = !c.choice.allowDuplicates && c.options.length > 0 && c.options.length <= (c.choice.choose ?? 1)
+                  return (
+                    <div key={c.key} className="feat-choice">
+                      <div className="feat-choice-head">
+                        <strong>{c.choice.name ?? 'Your choice'}:</strong> {c.selected.length ? c.selected.map((x) => optName(c, x)).join(', ') : <span className="muted">nothing chosen yet</span>}
+                        {!fixed && <button className="linkish small" onClick={() => setEditing(editing === c.key ? null : c.key)}>{editing === c.key ? 'Done' : 'Change'}</button>}
+                      </div>
+                      {editing === c.key && <ChoiceBlock {...props} ch={c} />}
+                    </div>
+                  )
+                })}
+                {!desc && chs.length === 0 && <p className="muted small">No description.</p>}
+              </details>
+            )
+          })}
         </div>
       ))}
     </div>

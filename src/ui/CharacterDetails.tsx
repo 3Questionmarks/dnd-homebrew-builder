@@ -23,7 +23,7 @@ const NOTES: Field[] = [
 ]
 
 /** Alignment, physical and personal characteristics, and notes. Shown on the Background page. */
-export function CharacterDetails({ char, update, reg, comp }: TabProps) {
+export function CharacterDetails({ char, update, reg, comp, sheet = false }: TabProps & { sheet?: boolean }) {
   const d = char.details ?? {}
   const set = (id: string, v: string) => update((c) => ({ ...c, details: { ...(c.details ?? {}), [id]: v } }))
   const species = char.speciesId ? reg.species[char.speciesId] : undefined
@@ -57,7 +57,7 @@ export function CharacterDetails({ char, update, reg, comp }: TabProps) {
               <option value="">Not chosen</option>
               {reg.rules.alignments?.map((a) => <option key={a.name} value={a.name}>{a.name}{a.abbr ? ` (${a.abbr})` : ''}</option>)}
             </select>
-            {alignment?.description && <small className="muted">{alignment.description}</small>}
+            {alignment?.description && (sheet ? <details className="cd-more"><summary>What {alignment.name} means</summary><small className="muted">{alignment.description}</small></details> : <small className="muted">{alignment.description}</small>)}
           </label>
           <label>Faith
             <input value={d.faith ?? ''} placeholder="A deity, pantheon, philosophy or none" onChange={(e) => set('faith', e.target.value)} />
@@ -67,7 +67,7 @@ export function CharacterDetails({ char, update, reg, comp }: TabProps) {
               <option value="">Not chosen</option>
               {reg.rules.lifestyles?.map((l) => <option key={l.name} value={l.name}>{l.name}{l.cost ? ` (${l.cost})` : ''}</option>)}
             </select>
-            {lifestyle?.description && <small className="muted">{lifestyle.description}</small>}
+            {lifestyle?.description && (sheet ? <details className="cd-more"><summary>About this lifestyle</summary><small className="muted">{lifestyle.description}</small></details> : <small className="muted">{lifestyle.description}</small>)}
           </label>
         </div>
       </section>
@@ -88,7 +88,7 @@ export function CharacterDetails({ char, update, reg, comp }: TabProps) {
         <div className="detail-fields two">
           {PERSONAL.map((f) => (
             <PersonalField key={f.id} label={f.label} placeholder={f.placeholder} value={d[f.id] ?? ''} onChange={(v) => set(f.id, v)}
-              suggestions={suggestions(f.table)} />
+              suggestions={sheet ? null : suggestions(f.table)} />
           ))}
         </div>
       </section>

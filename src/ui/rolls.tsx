@@ -68,7 +68,7 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
 }
 
 /** Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL. */
-export function RollTags({ comp, keys, extraAdv = [], except }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[] }) {
+export function RollTags({ comp, keys, extraAdv = [], except, noBonus }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[]; noBonus?: boolean }) {
   const all = comp.rollMods(keys)
   // `except`: leave out what already applies to every roll of that kind (shown once in a summary instead)
   const g = except ? comp.rollMods(except) : undefined
@@ -88,7 +88,7 @@ export function RollTags({ comp, keys, extraAdv = [], except }: { comp: Computed
           {adv.length > 0 && <span className="adv-tag" title={`Advantage\nFrom ${adv.join(', ')}`}>ADV</span>}
           {dis.length > 0 && <span className="adv-tag dis" title={`Disadvantage\nFrom ${dis.join(', ')}`}>DIS</span>}
         </>}
-      {m.bonus.length > 0 && (() => {
+      {!noBonus && m.bonus.length > 0 && (() => {
         const sg = (e: string) => (/^[-+]/.test(e) ? e : `+${e}`)
         const all = m.bonus.map((b) => sg(b.expr)).join('')
         // one tag: the dice themselves when short, otherwise how many bonuses there are; the tip lists each
@@ -104,4 +104,13 @@ export function RollSummary({ comp, keys, label }: { comp: Computed; keys: strin
   const m = comp.rollMods(keys)
   if (!m.adv.length && !m.dis.length && !m.bonus.length && !m.autoFail.length) return null
   return <div className="roll-summary"><span className="muted">{label}</span><RollTags comp={comp} keys={keys} /></div>
+}
+
+/** Effect bonuses on a roll as one short text ('+1d4', '+1d4+1d6'), with each source for a tooltip. */
+export function bonusText(comp: Computed, keys: string[]) {
+  const m = comp.rollMods(keys)
+  if (!m.bonus.length) return null
+  const sg = (e: string) => (/^[-+]/.test(e) ? e : `+${e}`)
+  const all = m.bonus.map((b) => sg(b.expr)).join('')
+  return { text: m.bonus.length === 1 || all.length <= 7 ? all : `+${m.bonus.length}`, tip: m.bonus.map((b) => `${sg(b.expr)} from ${short(b.source)}`).join('\n') }
 }

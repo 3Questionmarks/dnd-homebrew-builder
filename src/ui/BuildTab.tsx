@@ -843,7 +843,7 @@ function FeatureCard(props: TabProps & {
   )
 }
 
-function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
+export function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
   const { ch, update, reg, comp } = props
   const n = ch.choice.choose ?? 1
   const dup = !!ch.choice.allowDuplicates
