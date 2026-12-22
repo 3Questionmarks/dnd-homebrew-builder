@@ -1477,3 +1477,16 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 button.hd-box { padding: 0; cursor: pointer; background: transparent; }
 button.hd-box.used { background: var(--accent); }
 .food-tag { margin-left: .4rem; color: #8fc96a; border-color: #8fc96a; }
+.food-meter { position: relative; height: 1.3rem; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: .4rem 0; background: color-mix(in srgb, var(--line) 30%, transparent); }
+.food-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #6a9a4a, #8fc96a); transition: width .2s; }
+.food-meter.full { border-color: #8fc96a; }
+.food-meter span { position: relative; display: block; text-align: center; font-size: .78rem; font-weight: 700; line-height: 1.25rem; }
+.food-btns { gap: .4rem; margin-bottom: .3rem; }
+.food-list { display: flex; flex-direction: column; gap: .2rem; }
+.food-item { display: flex; align-items: center; gap: .5rem; opacity: .75; }
+.food-item.on { opacity: 1; }
+.food-name { flex: 1; }
+.food-excl { white-space: nowrap; }
+.food-excl.on { color: #e3a14a; }
+.small-qty button { padding: 0 .4rem; }
+.rest-n { min-width: 2.4rem; text-align: center; display: inline-block; font-size: .85rem; }

@@ -17,7 +17,8 @@ type Kind = RestKind
 /** How many uses of a resource a rest gives back (null: all of them, 0: none). "short rest (1) / long rest" = 1 on a Short Rest. */
 export function restRegain(reset: string | undefined, kind: Kind): number | null {
   const r = (reset ?? '').toLowerCase()
-  if (kind !== 'short') return r.includes('long') || r.includes('short') ? null : 0
+  if (kind === 'full') return r.includes('full') || r.includes('long') || r.includes('short') ? null : 0
+  if (kind === 'long') return r.includes('long') || r.includes('short') ? null : 0
   if (!r.includes('short')) return 0
   const n = r.match(/short rest\s*\((\d+)\)/)
   return n ? +n[1] : null
@@ -90,19 +91,39 @@ function dropMods(c: Character, drop: Set<string>): Character {
   }
 }
 
-/** Food in your inventory, used up smallest first until the need is met. */
-function foodPlan(char: Character, reg: Registry, need: number) {
-  const items = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((x) => (x.it?.food ?? 0) > 0 && !x.e.in || (x.it?.food ?? 0) > 0)
-    .sort((a, b) => (a.it!.food! - b.it!.food!))
-  const have = items.reduce((n, x) => n + x.it!.food! * x.e.qty, 0)
-  const use: { uid: string; name: string; qty: number; food: number }[] = []
-  let got = 0
-  for (const { e, it } of items) {
-    if (got >= need) break
-    const q = Math.min(e.qty, Math.ceil((need - got) / it!.food!))
-    use.push({ uid: e.uid, name: it!.name, qty: q, food: q * it!.food! }); got += q * it!.food!
+/** Food you carry: one entry per inventory stack with a food value. */
+function foodsOf(char: Character, reg: Registry) {
+  return char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((x) => (x.it?.food ?? 0) > 0)
+    .map(({ e, it }) => ({ uid: e.uid, name: it!.name, food: it!.food!, qty: e.qty, excluded: !!e.noAutoFood }))
+}
+
+/**
+ * Auto pick: the combination of food (left-out items aside) whose total is closest to the need without falling short,
+ * using as few items as possible. Short of food: everything that's allowed.
+ */
+export function autoPickFood(foods: { uid: string; food: number; qty: number; excluded?: boolean }[], need: number): Record<string, number> {
+  const pool = foods.filter((f) => !f.excluded && f.food > 0)
+  const total = pool.reduce((n, f) => n + f.food * f.qty, 0)
+  if (total <= need) return Object.fromEntries(pool.map((f) => [f.uid, f.qty]))
+  const cap = need + Math.max(...pool.map((f) => f.food))
+  // best[s]: fewest items reaching exactly s, with the counts used
+  let best: (null | { n: number; use: Record<string, number> })[] = Array(cap + 1).fill(null)
+  best[0] = { n: 0, use: {} }
+  for (const f of pool) {
+    const next = best.slice()
+    for (let s = 0; s <= cap; s++) {
+      const b = best[s]
+      if (!b) continue
+      for (let k = 1; k <= f.qty; k++) {
+        const t = s + k * f.food
+        if (t > cap) break
+        if (!next[t] || next[t]!.n > b.n + k) next[t] = { n: b.n + k, use: { ...b.use, [f.uid]: k } }
+      }
+    }
+    best = next
   }
-  return { have, use, enough: have >= need }
+  for (let s = need; s <= cap; s++) if (best[s]) return best[s]!.use
+  return Object.fromEntries(pool.map((f) => [f.uid, f.qty]))
 }
 
 /** Hit Point Dice: boxes (spent / about to be spent), a roll button and what each roll healed. */
@@ -186,49 +207,76 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     ? Math.min(hdSpent, hdPct > 0 ? Math.max(1, Math.floor((hdMax * hdPct) / 100)) : 0)
     : recoverHalf ? Math.min(hdSpent, Math.max(1, Math.floor(hdMax / 2))) : hdSpent
   const hpGain = Math.ceil((maxHp * hpPct) / 100)
+  const exhBack = Math.min(char.exhaustion ?? 0, kind === 'full' ? 2 : long ? 1 : 0)
 
   // limits
   const shortLeft = opts.shortRestLimit === true ? num('shortRestsPerLong', 2) - (char.shortRestsTaken ?? 0) : Infinity
   const longLeft = fullOn ? num('longRestsPerFull', 5) - (char.longRestsTaken ?? 0) : Infinity
-  // food
+
+  // food: a meter you fill with food you carry (or tick "provided")
   const foodOn = opts.foodRule === true && long
   const need = num('foodPerRest', 10) * (kind === 'full' ? 2 : 1)
+  const foods = foodsOf(char, reg)
   const [fed, setFed] = useState(false)
-  const food = foodPlan(char, reg, need)
+  const [eat, setEat] = useState<Record<string, number>>(() => autoPickFood(foods, need))
+  const eaten = foods.reduce((n, f) => n + f.food * Math.min(f.qty, eat[f.uid] ?? 0), 0)
+  const have = foods.reduce((n, f) => n + f.food * f.qty, 0)
+  const share = !foodOn || fed ? 1 : Math.min(1, eaten / need)
+  const isPartial = share < 1
 
-  const recover = comp.resources.map((r) => ({ r, n: restRegain(r.reset, kind), used: char.resourcesUsed[r.name] ?? 0 }))
-    .filter((x) => x.n !== 0 && x.used > 0)
+  // what this rest can give back, each in units (uses, dice, levels) with a point cost per unit for partial rests:
+  // a Short Rest resource (any uses back on a Short Rest) ½ a use, a Long Rest one 1, a Full Rest one 2
+  type Benefit = { k: string; label: React.ReactNode; max: number; cost: number; unit: string; note?: string }
+  const costOf = (reset?: string) => { const r = (reset ?? '').toLowerCase(); return r.includes('short') ? 0.5 : r.includes('long') ? 1 : 2 }
+  const resources = comp.resources.map((r) => {
+    const used = char.resourcesUsed[r.name] ?? 0, n = restRegain(r.reset, kind)
+    return { r, used, max: n === null ? used : Math.min(n, used) }
+  }).filter((x) => x.max > 0)
+  const benefits: Benefit[] = [
+    ...(long && cur < maxHp ? [{ k: 'hp', label: hpPct >= 100 ? 'Regain all lost Hit Points' : `Regain ${hpPct}% of your Hit Points`, max: 1, cost: 1, unit: '', note: `${cur} → ${Math.min(maxHp, cur + hpGain)}` }] : []),
+    ...(long && hdBack > 0 ? [{ k: 'hd', label: 'Regain spent Hit Point Dice', max: hdBack, cost: 1, unit: 'die', note: `up to ${hdBack} of ${hdSpent} spent${recoverHalf ? ' (half your level, by the Rules setting)' : hdPct !== null && hdPct < 100 ? ` (${hdPct}% of your level)` : ''}` }] : []),
+    ...(exhBack > 0 ? [{ k: 'exh', label: 'Exhaustion level decreases', max: exhBack, cost: 1, unit: 'level', note: `now ${char.exhaustion}` }] : []),
+    ...resources.map(({ r, used, max }) => ({ k: `res:${r.name}`, label: r.name, max, cost: kind === 'short' ? 0 : costOf(r.reset), unit: 'use', note: `${used} spent` })),
+  ]
+  const points = benefits.reduce((n, b) => n + b.cost * b.max, 0)
+  const budget = Math.floor(points * share * 2) / 2
+  // picks: how many units of each to take back. Full food: everything; short: filled in order until the points run out
+  const fillPicks = (sh: number) => {
+    const out: Record<string, number> = {}
+    let left = Math.floor(points * sh * 2) / 2
+    for (const b of benefits) {
+      const n = sh >= 1 ? b.max : b.cost ? Math.min(b.max, Math.floor(left / b.cost)) : b.max
+      out[b.k] = n; left -= n * b.cost
+    }
+    return out
+  }
+  const [picks, setPicks] = useState<Record<string, number>>(() => fillPicks(share))
+  const pick = (k: string) => picks[k] ?? 0
+  const setPick = (k: string, n: number) => setPicks((p) => ({ ...p, [k]: n }))
+  const spentPts = benefits.reduce((n, b) => n + b.cost * Math.min(b.max, pick(b.k)), 0)
+  // re-fill the picks when the food changes
+  const refill = (nextEat: Record<string, number>, nextFed: boolean) => {
+    const e = foods.reduce((n, f) => n + f.food * Math.min(f.qty, nextEat[f.uid] ?? 0), 0)
+    setPicks(fillPicks(!foodOn || nextFed ? 1 : Math.min(1, e / need)))
+  }
+
   const ending = effectsEnding(char, reg, kind)
   const mods = handMods(char, reg)
   const temps = (char.hp.tempSources ?? []).filter((x) => x.amount > 0)
-  // short on food: a partial rest. Each benefit costs points (a Long Rest benefit 1, a Short Rest one ½), and the food you
-  // have buys that share of all of them (50% of the food → 50% of the points). Picked in order to start; change the picks.
-  const partial = foodOn && !food.enough
-  const benefits: { k: string; cost: number }[] = long ? [
-    ...(cur < maxHp ? [{ k: 'hp', cost: 1 }] : []),
-    ...(hdBack > 0 ? [{ k: 'hd', cost: 1 }] : []),
-    ...((char.exhaustion ?? 0) > 0 ? [{ k: 'exh', cost: 1 }] : []),
-    ...recover.map(({ r }) => ({ k: `res:${r.name}`, cost: restRegain(r.reset, 'short') === 0 ? 1 : 0.5 })),
-  ] : []
-  const points = benefits.reduce((n, b) => n + b.cost, 0)
-  const budget = Math.floor(points * Math.min(1, food.have / need) * 2) / 2
-  const startPicks = () => { const out = new Set<string>(); let n = 0; for (const b of benefits) { if (n + b.cost <= budget) n += b.cost; else out.add(b.k) } return out }
-  // removing hand-set modifiers and temporary HP is offered, but only ticked to start for temp HP on a Long Rest
-  // a Long Rest restores a reduced Hit Point maximum and reduced ability scores, so those start ticked
-  const defaultOff = (fedNow = false) => new Set([...(partial && !fedNow ? startPicks() : []), ...mods.filter((m) => !(long && m.reduction)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
-  const [skip, setSkip] = useState<Set<string>>(() => defaultOff())
+  // removing hand-set modifiers and temporary HP is offered (free); ticked to start: temp HP on a Long Rest, and the
+  // reductions a Long Rest ends (Hit Point maximum, ability scores)
+  const defaultOff = () => new Set([...mods.filter((m) => !(long && m.reduction)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
+  const [skip, setSkip] = useState<Set<string>>(defaultOff)
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
   const on = (k: string) => !skip.has(k)
-  const isPartial = partial && !fed
-  const spentPts = isPartial ? benefits.filter((b) => on(b.k)).reduce((n, b) => n + b.cost, 0) : 0
   const toggle = (k: string) => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
 
   // Hit Point Dice: on a Short Rest, and on a Long Rest with Full Rests (it can spend the dice it gives back)
   const canSpendHd = kind === 'short' || (fullOn && opts.longRestSpendHd !== false)
-  const back = long && on('hd') ? hdBack : 0
+  const back = long ? Math.min(hdBack, pick('hd')) : 0
   const spentBase = hdSpent - back
-  const base = long && on('hp') ? Math.min(maxHp, cur + hpGain) : cur
+  const base = long && pick('hp') > 0 ? Math.min(maxHp, cur + hpGain) : cur
   const pendingHeal = autoHeal ? rolls.reduce((n, x) => n + x.total, 0) : 0
   const after = Math.min(maxHp, base + pendingHeal)
 
@@ -242,10 +290,10 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const take = () => {
     update((c) => {
       const used = { ...c.resourcesUsed }
-      for (const { r, n } of recover) {
-        if (!on(`res:${r.name}`)) continue
-        if (n === null) delete used[r.name]
-        else { const left = (used[r.name] ?? 0) - n; if (left > 0) used[r.name] = left; else delete used[r.name] }
+      for (const { r } of resources) {
+        const n = Math.min(pick(`res:${r.name}`), used[r.name] ?? 0)
+        const left = (used[r.name] ?? 0) - n
+        if (left > 0) used[r.name] = left; else delete used[r.name]
       }
       let next: Character = dropMods({ ...c, resourcesUsed: used }, new Set(mods.map((m) => m.k).filter(on)))
       const end = ending.filter((id) => on(`eff:${id}`))
@@ -254,20 +302,15 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         for (const id of end) delete er[id]
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
-      const hp = after
-      next = { ...next, hp: { ...next.hp, current: hp >= maxHp ? null : hp }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
-      if (long) {
-        if (on('hp') && hp > 0) next = { ...next, deathSaves: undefined }
-        const exh = kind === 'full' ? 2 : 1
-        if (on('exh') && (c.exhaustion ?? 0) > 0) next = { ...next, exhaustion: Math.max(0, (c.exhaustion ?? 0) - exh) }
-        if (foodOn && !fed) {
-          const inv = next.inventory.map((e) => { const u = food.use.find((x) => x.uid === e.uid); return u ? { ...e, qty: e.qty - u.qty } : e }).filter((e) => e.qty > 0)
-          next = { ...next, inventory: inv }
-        }
+      next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
+      if (long && after > 0) next = { ...next, deathSaves: undefined }
+      if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (c.exhaustion ?? 0) - pick('exh')) }
+      if (foodOn && !fed) {
+        const inv = next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0)
+        next = { ...next, inventory: inv }
       }
-      // rest counters for the limits
+      // rest counters for the limits; without enough food your Short Rests don't come back
       if (kind === 'short') next = { ...next, shortRestsTaken: (c.shortRestsTaken ?? 0) + 1 }
-      // without enough food your Short Rests don't come back
       if (kind === 'long') next = { ...next, shortRestsTaken: isPartial ? c.shortRestsTaken : undefined, longRestsTaken: fullOn ? (c.longRestsTaken ?? 0) + 1 : undefined }
       if (kind === 'full') next = { ...next, shortRestsTaken: isPartial ? c.shortRestsTaken : undefined, longRestsTaken: undefined }
       // temporary HP: all of it, or source by source when there are several
@@ -287,22 +330,35 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     kind === 'long' && longLeft <= 0 && `You've taken all ${num('longRestsPerFull', 5)} Long Rests allowed before a Full Rest.`,
     isPartial && spentPts > budget && `You've picked ${spentPts} points of benefits, but your food only covers ${budget}.`,
   ].filter(Boolean) as string[]
-  const costOf = (k: string) => benefits.find((b) => b.k === k)?.cost
   const row = (k: string, label: React.ReactNode, note?: React.ReactNode) => (
-    <div key={k} className="rest-row">{isPartial && costOf(k) !== undefined && <span className="rest-cost" title="Points this costs on a partial rest">{costOf(k) === 0.5 ? '½' : costOf(k)}</span>}<button type="button" className={`act-box ${on(k) ? 'on' : ''}`} aria-pressed={on(k)} onClick={() => toggle(k)} />
+    <div key={k} className="rest-row"><button type="button" className={`act-box ${on(k) ? 'on' : ''}`} aria-pressed={on(k)} onClick={() => toggle(k)} />
       <span onClick={() => toggle(k)}>{label}{note && <small className="muted"> · {note}</small>}</span></div>
   )
-  const longRows = long ? [
-    cur < maxHp && row('hp', hpPct >= 100 ? 'Regain all lost Hit Points' : `Regain ${hpPct}% of your Hit Points`, `${cur} → ${Math.min(maxHp, cur + hpGain)}`),
-    hdBack > 0 && row('hd', `Regain ${hdBack === hdSpent ? 'all' : hdBack} spent Hit Point Dice`, `${hdMax - hdSpent} → ${hdMax - hdSpent + hdBack} of ${hdMax}${recoverHalf ? ' (half your level, by the Rules setting)' : hdPct !== null && hdPct < 100 ? ` (${hdPct}% of your level)` : ''}`),
-    (char.exhaustion ?? 0) > 0 && row('exh', `Exhaustion level decreases by ${kind === 'full' ? 2 : 1}`, `${char.exhaustion} → ${Math.max(0, (char.exhaustion ?? 0) - (kind === 'full' ? 2 : 1))}`),
-  ].filter(Boolean) : []
+  // a benefit: a tickbox when it's all or nothing, a stepper when you can take back part of it
+  const benefitRow = (b: Benefit) => {
+    const n = Math.min(b.max, pick(b.k))
+    return (
+      <div key={b.k} className="rest-row">
+        {isPartial && b.cost > 0 && <span className="rest-cost" title="Points per unit on a partial rest">{b.cost === 0.5 ? '½' : b.cost}</span>}
+        {b.max > 1
+          ? <span className="qty small-qty">
+            <button onClick={() => setPick(b.k, Math.max(0, n - 1))} disabled={n <= 0}>−</button>
+            <b className="rest-n">{n}/{b.max}</b>
+            <button onClick={() => setPick(b.k, Math.min(b.max, n + 1))} disabled={n >= b.max}>+</button>
+          </span>
+          : <button type="button" className={`act-box ${n ? 'on' : ''}`} aria-pressed={!!n} onClick={() => setPick(b.k, n ? 0 : 1)} />}
+        <span>{b.label}{b.max > 1 && b.unit ? <small className="muted"> ({b.unit === 'die' ? 'dice' : `${b.unit}s`})</small> : null}{b.note && <small className="muted"> · {b.note}</small>}</span>
+      </div>
+    )
+  }
   const tempRows = temps.length
     ? temps.map((t) => row(`temp:${t.name}`, <>Lose Temporary Hit Points from <span style={t.color ? { color: t.color } : undefined}>{t.name}</span></>, `${t.amount}`))
     : char.hp.temp > 0 ? [row('temp', 'Lose Temporary Hit Points', `${char.hp.temp}`)] : []
-  const nothing = !recover.length && !ending.length && !longRows.length && !tempRows.length && !mods.length
+  const nothing = !benefits.length && !ending.length && !tempRows.length && !mods.length
   const limitNote = kind === 'short' && shortLeft !== Infinity ? `${Math.max(0, shortLeft)} of ${num('shortRestsPerLong', 2)} Short Rests left before a Long Rest`
     : kind === 'long' && longLeft !== Infinity ? `${Math.max(0, longLeft)} of ${num('longRestsPerFull', 5)} Long Rests left before a Full Rest` : ''
+  const setEatN = (uid: string, n: number) => { const e = { ...eat, [uid]: n }; setEat(e); refill(e, fed) }
+  const pct = Math.min(100, Math.round((eaten / need) * 100))
 
   return createPortal(
     <div className="sd-backdrop" onClick={onClose}>
@@ -311,10 +367,45 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
         {limitNote && <p className="small rest-limit">{limitNote}</p>}
 
+        {foodOn && (
+          <div className="rest-food">
+            <h4>Food <small className="muted">{need} needed{kind === 'full' ? ' (2 days)' : ''} · you carry {have}</small></h4>
+            <div className="rest-row"><button type="button" className={`act-box ${fed ? 'on' : ''}`} aria-pressed={fed} onClick={() => { setFed(!fed); refill(eat, !fed) }} />
+              <span onClick={() => { setFed(!fed); refill(eat, !fed) }}>Food is provided <small className="muted">· an inn, a host… nothing comes from your supplies</small></span></div>
+            {!fed && <>
+              <div className={`food-meter ${eaten >= need ? 'full' : ''}`} title={`${eaten} of ${need}`}>
+                <div className="food-fill" style={{ width: `${pct}%` }} />
+                <span>{eaten} / {need}{eaten > need ? ` (+${eaten - need} over)` : ''}</span>
+              </div>
+              <div className="row food-btns">
+                <button onClick={() => { const e = autoPickFood(foods, need); setEat(e); refill(e, fed) }}>Auto pick</button>
+                <button onClick={() => { setEat({}); refill({}, fed) }}>Clear</button>
+              </div>
+              {foods.length === 0 && <p className="small muted">You carry no food. Items with a food value (Rations: 10) count; give any item one under Customize.</p>}
+              <div className="food-list">
+                {foods.map((f) => (
+                  <div key={f.uid} className={`food-item ${(eat[f.uid] ?? 0) > 0 ? 'on' : ''}`}>
+                    <span className="qty small-qty">
+                      <button onClick={() => setEatN(f.uid, Math.max(0, (eat[f.uid] ?? 0) - 1))} disabled={!(eat[f.uid] ?? 0)}>−</button>
+                      <b className="rest-n">{eat[f.uid] ?? 0}/{f.qty}</b>
+                      <button onClick={() => setEatN(f.uid, Math.min(f.qty, (eat[f.uid] ?? 0) + 1))} disabled={(eat[f.uid] ?? 0) >= f.qty}>+</button>
+                    </span>
+                    <span className="food-name">{f.name} <small className="tag food-tag">{f.food}</small></span>
+                    <button className={`linkish small food-excl ${f.excluded ? 'on' : ''}`} title={f.excluded ? 'Left out of Auto pick: click to include it again' : 'Leave this out of Auto pick'}
+                      onClick={() => update((c) => ({ ...c, inventory: c.inventory.map((e) => (e.uid === f.uid ? { ...e, noAutoFood: !e.noAutoFood || undefined } : e)) }))}>
+                      {f.excluded ? 'kept out of auto pick' : 'keep out'}</button>
+                  </div>
+                ))}
+              </div>
+            </>}
+          </div>
+        )}
+
         <h4>Recover</h4>
         {nothing && <p className="muted small">Nothing to recover right now.</p>}
-        {longRows}
-        {recover.map(({ r, n, used }) => row(`res:${r.name}`, r.name, n === null ? `all ${used} spent use${used === 1 ? '' : 's'}` : `${Math.min(n, used)} use${Math.min(n, used) === 1 ? '' : 's'} back (${used} spent)`))}
+        {isPartial && benefits.length > 0 && <div className={`small rest-budget ${spentPts > budget ? 'over' : ''}`}>
+          Partial rest: your food covers <b>{budget}</b> of {points} points ({Math.round(share * 100)}%). Each use or Hit Point Die back costs ½ for a Short Rest resource, 1 for a Long Rest one and 2 for a Full Rest one. Picked: <b>{spentPts}</b>. Your Short Rests don't come back without enough food.</div>}
+        {benefits.map(benefitRow)}
         {tempRows}
         {ending.map((id) => {
           const d = reg.rules.effects?.find((x) => x.id === id)
@@ -327,18 +418,6 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
           {mods.map((m) => row(m.k, m.label, m.note))}
         </>}
 
-        {foodOn && (
-          <div className="rest-food">
-            <h4>Food <small className="muted">{need} needed{kind === 'full' ? ' (2 days)' : ''} · you have {food.have}</small></h4>
-            <div className="rest-row"><button type="button" className={`act-box ${fed ? 'on' : ''}`} aria-pressed={fed} onClick={() => { setFed(!fed); setSkip(defaultOff(!fed)) }} /><span onClick={() => { setFed(!fed); setSkip(defaultOff(!fed)) }}>Food is provided <small className="muted">· an inn, a host… nothing comes from your supplies</small></span></div>
-            {!fed && (food.use.length
-              ? <div className="small">Uses {food.use.map((u) => `${u.qty} × ${u.name} (${u.food})`).join(', ')}{food.enough ? '' : ' (all you have)'}</div>
-              : <div className="small muted">You have no food. Items with a food value (Rations: 10) count; you can give any item one under Customize.</div>)}
-            {isPartial && benefits.length > 0 && <div className={`small rest-budget ${spentPts > budget ? 'over' : ''}`}>
-              Partial rest: your food covers <b>{budget}</b> of {points} points of benefits ({Math.round((food.have / need) * 100)}%). Pick what you recover above: each Long Rest benefit costs 1, each Short Rest one ½. Picked: {spentPts}. Your Short Rests don't come back without enough food.</div>}
-          </div>
-        )}
-
         {canSpendHd && (
           <HitDiceBlock hd={hd} con={con} max={hdMax} spent={Math.max(0, spentBase)} pending={rolls.length} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
             onRoll={spendHitDie} canRoll={spentBase + rolls.length < hdMax && !(after >= maxHp && autoHeal)}
@@ -348,7 +427,7 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         {blocked.map((b) => <p key={b} className="warn small">{b}</p>)}
         <div className="row mt">
           <button className="primary" onClick={take}>{blocked.length ? 'Rest anyway' : `Take ${t.title}`}</button>
-          <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(false) }}>Reset</button>
+          <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(false); const e = autoPickFood(foods, need); setEat(e); refill(e, false) }}>Reset</button>
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
       </aside>

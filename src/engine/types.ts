@@ -504,6 +504,8 @@ export interface InventoryEntry {
   chargesMax?: number
   /** The container (inventory uid) this item is stored in. */
   in?: string
+  /** Left out when food is picked automatically for a rest. */
+  noAutoFood?: boolean
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
   edits?: Partial<ItemDef>
 }
