@@ -1379,3 +1379,30 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .econ-edit label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .85rem; }
 .econ-edit input { width: 3.5rem; }
 .econ-group small.ovr { font-style: italic; }
+/* stacked pips: 1 = one big, 2-4 = 2x2 grid of small ones */
+.econ-stack { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; align-items: center; justify-items: center; }
+.econ-stack.n1 { grid-template-columns: auto; }
+.econ-stack:not(.n1) .econ-pip { width: 17px; height: 17px; }
+.econ-stack:not(.n1) .econ-shape { width: 13px; height: 13px; }
+.econ-stack:not(.n1) .econ-reaction .econ-shape, .econ-stack:not(.n1) .econ-pip.econ-reaction .econ-shape { width: 10px; height: 10px; }
+.econ-stack:not(.n1) .econ-mark { font-size: .5rem; top: -4px; right: -4px; }
+.econ-stack.n2 { grid-template-columns: repeat(2, auto); }
+.econ-count { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: .78rem; color: #111; }
+.econ-group { min-height: 34px; }
+/* attack menu options */
+.sd-panel.atk-menu { width: min(34rem, 100vw); overflow-x: hidden; }
+.atk-opt { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .5rem; }
+.atk-opt .seg button { flex: 1; font-size: .8rem; padding: .3rem .4rem; }
+.atk-opt .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.atk-opt .seg button.adv.on { background: color-mix(in srgb, #3fb950 75%, #000); border-color: #3fb950; }
+.atk-opt .seg button.dis.on { background: color-mix(in srgb, #e0524c 75%, #000); border-color: #e0524c; }
+.atk-opt .seg button small { display: block; font-size: .7rem; opacity: .85; }
+.atk-opt-name { font-weight: 600; font-size: .85rem; }
+.atk-crit { grid-template-columns: 7.5rem auto 1fr; cursor: default; }
+.atk-w small { overflow-wrap: anywhere; }
+.atk-num { min-width: 0; position: relative; }
+.atk-num b.die-max { color: #5fd08f; }
+.atk-num b.die-min { color: #ff8a7a; }
+.atk-split { overflow-wrap: anywhere; }
+.econ-stack:not(.n1) .econ-pip.special .econ-shape { outline-width: 1.5px; outline-offset: 1px; } .econ-stack { gap: 4px; }
+.atk-num > b, .atk-num > .die-max, .atk-num > .die-min { font-size: 2rem; line-height: 1.1; }

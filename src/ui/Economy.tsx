@@ -38,17 +38,36 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
     <div className="econ">
       {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => (
         <div key={k} className="econ-group">
-          {comp.economy.filter((s) => s.kind === k).map((s) => {
-            const spent = !!used[s.id]
-            const tip = s.source
-              ? `Extra ${KIND_NAME[k]} from ${s.source.replace(/^(Effect|Condition): /, "")}${s.note ? `\n${s.note}` : ''}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
-              : `${KIND_NAME[k]}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
+          {(() => {
+            const slots = comp.economy.filter((s) => s.kind === k)
+            // up to 4: a 2x2 grid like BG3; 5 or more: one pip with how many are left
+            if (slots.length >= 5) {
+              const free = slots.filter((s) => !used[s.id]), next = free[0], last = slots.filter((s) => used[s.id]).pop()
+              const specials = slots.filter((s) => s.source)
+              return (
+                <button className={`econ-pip econ-${k} ${free.length ? '' : 'spent'} ${specials.length ? 'special' : ''}`} aria-label={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left`}
+                  title={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left${specials.length ? `\nExtras: ${specials.map((s) => `${s.source!.replace(/^(Effect|Condition): /, '')}${s.note ? ` (${s.note})` : ''}`).join('; ')}` : ''}\n\nClick to use one; right-click to get one back.`}
+                  onClick={() => next && toggle(next.id)} onContextMenu={(e) => { e.preventDefault(); if (last) toggle(last.id) }}>
+                  <span className="econ-shape" /><span className="econ-count">{free.length}</span>
+                </button>
+              )
+            }
             return (
-              <button key={s.id} className={`econ-pip econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} title={tip} aria-pressed={spent} onClick={() => toggle(s.id)}>
-                <span className="econ-shape" />{s.source && <span className="econ-mark">★</span>}
-              </button>
+              <div className={`econ-stack n${slots.length}`}>
+                {slots.map((s) => {
+                  const spent = !!used[s.id]
+                  const tip = s.source
+                    ? `Extra ${KIND_NAME[k]} from ${s.source.replace(/^(Effect|Condition): /, "")}${s.note ? `\n${s.note}` : ''}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
+                    : `${KIND_NAME[k]}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
+                  return (
+                    <button key={s.id} className={`econ-pip econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} title={tip} aria-pressed={spent} onClick={() => toggle(s.id)}>
+                      <span className="econ-shape" />{s.source && <span className="econ-mark">★</span>}
+                    </button>
+                  )
+                })}
+              </div>
             )
-          })}
+          })()}
           <small className={char.economyBase?.[k] != null ? 'ovr' : ''}>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}{char.economyBase?.[k] != null ? '*' : ''}</small>
         </div>
       ))}

@@ -5,11 +5,15 @@ import { critExpr, critRoll, critRuleOf, roll, signed, type RollResult } from '.
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
-import { d20Test, K } from './rolls'
+import { d20Test, K, useHolding } from './rolls'
+import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
+import type { RollMode } from '../engine/dice'
 import { ItemText } from './ItemText'
 import { DmgFormula } from './DmgText'
 
 type Rider = Computed['riders'][number]
+/** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
+const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? ls.slice(1) : ls }
 
 /**
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
@@ -24,6 +28,10 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const a = attacks.find((x) => x.name === pick) ?? attacks[0]
   const [two, setTwo] = useState(() => (a?.itemUid ? twoHanded.has(a.itemUid) : false))
   const [chosen, setChosen] = useState<Set<string>>(new Set())
+  // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
+  const [mode, setMode] = useState<'auto' | RollMode>('auto')
+  const [forceCrit, setForceCrit] = useState(false)
+  const held = useHolding()
   const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
@@ -66,18 +74,18 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
   const go = () => {
     onAct('attack', `your ${a.name} attack roll`)
-    const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability))
+    const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, a.toHit!, K.attack(a.ranged, a.ability))
     const hit = roll(t.expr, `${a.name} attack${t.suffix}`)
     roller.push(hit)
-    const isCrit = (hit.natural ?? 0) >= critRange
+    const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
     const extras = before.filter((r) => chosen.has(r.name) && !why(r, a))
     const base = two && a.altDamage ? a.altDamage : a.damage
     const expr = [base, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => `${r.add} ${mainType(a)}`)].join(' + ')
     const label = `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}`
-    const dmg = hit.natural === 1 ? null : damageRoll(expr, label, isCrit)
+    const dmg = hit.natural === 1 && !forceCrit ? null : damageRoll(expr, label, isCrit)
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
     setRes({ a, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })) })
-    setChosen(new Set())
+    setChosen(new Set()); setForceCrit(false)
   }
   const after = (r: Rider) => {
     if (!res || !r.add) return
@@ -90,7 +98,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
   const hitTotal = res ? res.hit.total + res.added.filter((x) => x.to === 'attack').reduce((n, x) => n + x.total, 0) : 0
   const dmgTotal = res ? res.dmg.total + res.added.filter((x) => x.to === 'damage').reduce((n, x) => n + x.total, 0) : 0
-  const miss = res?.hit.natural === 1
+  const miss = res?.hit.natural === 1 && !res.crit
   const laters = res ? riders.filter((r) => (miss ? false : r.when === 'hit' || r.when === 'miss') && !res.added.some((x) => x.name === r.name)) : []
 
   return createPortal(
@@ -108,8 +116,30 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
           ))}
         </div>
         {a.altDamage && (
-          <label className="atk-two"><input type="checkbox" checked={two} onChange={(e) => setTwo(e.target.checked)} /> Two-handed (<DmgFormula expr={a.altDamage} />)</label>
+          <div className="atk-opt">
+            <span className="atk-opt-name">Grip <small className="muted">(versatile)</small></span>
+            <div className="seg">
+              <button className={!two ? 'on' : ''} aria-pressed={!two} onClick={() => setTwo(false)}>One-handed <small><DmgFormula expr={a.damage.split(' + ')[0]} /></small></button>
+              <button className={two ? 'on' : ''} aria-pressed={two} onClick={() => setTwo(true)}>Two-handed <small><DmgFormula expr={a.altDamage.split(' + ')[0]} /></small></button>
+            </div>
+          </div>
         )}
+        <div className="atk-opt">
+          <span className="atk-opt-name">Roll</span>
+          <div className="seg">
+            {(['disadvantage', 'auto', 'advantage'] as const).map((m) => {
+              const lit = mode === m || (mode === 'auto' && m !== 'auto' && held === m)
+              return <button key={m} className={`${lit ? 'on' : ''} ${m === 'advantage' ? 'adv' : m === 'disadvantage' ? 'dis' : ''}`} aria-pressed={mode === m}
+                title={m === 'auto' ? 'Uses the roll toggle at the top right; hold Shift for Advantage or Ctrl for Disadvantage while clicking Roll' : undefined}
+                onClick={() => setMode(m)}>{m === 'auto' ? 'Normal' : m === 'advantage' ? 'Advantage' : 'Disadvantage'}</button>
+            })}
+          </div>
+        </div>
+        <label className="atk-opt atk-crit">
+          <span className="atk-opt-name">Critical hit</span>
+          <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
+          <small className="muted">{forceCrit ? 'This attack counts as a crit whatever the d20 shows' : `Automatic on a natural ${critRange === 20 ? '20' : `${critRange}–20`}; switch on to force one`}</small>
+        </label>
 
         {before.length > 0 && (
           <section>
@@ -133,13 +163,23 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
         {res && (
           <section className="atk-result">
-            <div className={`atk-num ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
-              <span className="s2-label">To hit</span><b>{hitTotal}</b>
+            <div className={`atk-num rtip ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
+              <span className="s2-label">To hit</span>
+              <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
               <small>{res.crit ? 'Critical hit!' : miss ? 'Natural 1: miss' : `d20 rolled ${res.hit.natural ?? '?'}`}</small>
+              <span className="tip"><strong>{res.hit.label}</strong>
+                {lines(res.hit.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
+                {res.added.filter((x) => x.to === 'attack').map((x) => <span key={x.name} className="tip-body">+{x.total} {x.name}</span>)}
+              </span>
             </div>
-            <div className="atk-num">
-              <span className="s2-label">Damage</span><b>{miss ? '—' : dmgTotal}</b>
-              <small>{(res.dmg.split ?? []).map((x) => `${x.total} ${x.type}`).join(' + ')}{res.added.filter((x) => x.to === 'damage').map((x) => ` + ${x.total} (${x.name})`).join('')}</small>
+            <div className="atk-num rtip">
+              <span className="s2-label">Damage</span>{miss ? <b>—</b> : res.added.some((x) => x.to === 'damage') ? <b>{dmgTotal}</b> : <RollTotal expr={res.dmg.expr} total={dmgTotal} />}
+              {!miss && (res.dmg.split ?? []).length < 2 && mainType(res.a) && <small className={`dmg-${mainType(res.a)}`}>{mainType(res.a)}</small>}
+              {!miss && <small className="atk-split"><SplitTotals split={[...(res.dmg.split ?? []), ...res.added.filter((x) => x.to === 'damage').map((x) => ({ type: mainType(res.a), total: x.total }))]} /></small>}
+              {!miss && <span className="tip"><strong>{res.dmg.label}</strong>
+                {lines(res.dmg.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
+                {res.added.filter((x) => x.to === 'damage').map((x) => <span key={x.name} className="tip-body">{x.name}: {x.total}</span>)}
+              </span>}
             </div>
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
             {laters.length > 0 && (
