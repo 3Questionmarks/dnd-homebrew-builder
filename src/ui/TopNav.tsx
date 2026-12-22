@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Page } from '../route'
 import { SITE_NAME } from '../site'
 import { useCampaigns } from '../online/campaigns'
+import { HAS_ACCOUNTS } from '../online/config'
 import { unread } from '../online/party'
 import { useOnline } from '../online/session'
 import { Link } from './Link'
@@ -45,7 +46,7 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
         <Link to={['home']} className="brand" title="Home" current={page === 'home'}><D20 /><span>{SITE_NAME}</span></Link>
         <nav aria-label="Main">
           {tab('characters', 'My Characters')}
-          {tab('campaigns', 'My Campaigns', news)}
+          {HAS_ACCOUNTS && tab('campaigns', 'My Campaigns', news)}
           <div className="nav-drop" ref={box}>
             {tab('rules', 'Rules')}
             <button aria-label="Browse the rules" aria-expanded={menu} onClick={() => setMenu(!menu)}>▾</button>
@@ -56,9 +57,9 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
         <span className="spacer" />
         <nav aria-label="You" className="nav-you">
           {tab('settings', 'Settings')}
-          <Link to={['profile']} className="nav-profile" current={page === 'profile'} title={bad ? "Your characters aren't being saved online" : 'Profile and online saves'}>
+          {HAS_ACCOUNTS && <Link to={['profile']} className="nav-profile" current={page === 'profile'} title={bad ? "Your characters aren't being saved online" : 'Profile and online saves'}>
             {online.user && online.phase === 'in' ? <><span className="face">{online.user.name[0].toUpperCase()}</span><span className="who">{online.user.name}</span></> : online.phase === 'starting' ? 'Signing in…' : 'Sign in'}{bad && <span className="badge">!</span>}
-          </Link>
+          </Link>}
         </nav>
       </div>
     </header>

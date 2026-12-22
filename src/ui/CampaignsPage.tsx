@@ -8,12 +8,14 @@ import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick } from '../engine/standard'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
+import { HAS_ACCOUNTS } from '../online/config'
 import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { go } from '../route'
 import { newCharacter } from '../state'
+import { NoAccounts } from './HostPage'
 import { Link } from './Link'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
@@ -32,6 +34,7 @@ export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; rol
 export function CampaignsPage(props: CampaignsProps) {
   const online = useOnline(), { campaigns } = useCampaigns(), party = useParty()
   const [adding, setAdding] = useState<'create' | 'join' | null>(null)
+  if (!HAS_ACCOUNTS) return <NoAccounts title="My campaigns" />
   if (online.phase !== 'in') return (
     <section className="card account"><h2>My campaigns</h2>
       <p>Play with friends: a DM sets the rules, and everyone sees the party's hit points, conditions and sheets as they change.</p>

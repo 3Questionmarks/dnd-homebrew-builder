@@ -25,6 +25,7 @@ import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
 import { CharactersPage } from './ui/CharactersPage'
 import { HomePage } from './ui/HomePage'
+import { HostPage } from './ui/HostPage'
 import { Link } from './ui/Link'
 import { RulesPage } from './ui/RulesPage'
 import { TopNav } from './ui/TopNav'
@@ -39,7 +40,7 @@ import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
 /** A character's own pages. */
 const TABS = ['settings', 'build', 'sheet'] as const
-const TITLES: Record<Page, string> = { home: '', characters: 'My characters', campaigns: 'My campaigns', rules: 'Rules', homebrew: 'Homebrew', settings: 'Settings', profile: 'Profile' }
+const TITLES: Record<Page, string> = { home: '', characters: 'My characters', campaigns: 'My campaigns', rules: 'Rules', homebrew: 'Homebrew', settings: 'Settings', host: 'Host your own copy', profile: 'Profile' }
 
 export interface Roller {
   mode: RollMode
@@ -209,6 +210,8 @@ export default function App() {
         {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {page === 'home' ? (
           <HomePage chars={chars} last={last} regFor={regFor} create={create} />
+        ) : page === 'host' ? (
+          <HostPage />
         ) : page === 'homebrew' ? (
           <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} />
         ) : page === 'settings' ? (

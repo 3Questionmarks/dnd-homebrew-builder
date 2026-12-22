@@ -7,6 +7,7 @@ import type { Character, CharacterSettings } from '../engine/types'
 import { getStored, onStored, setStored, type LocalFile } from '../state'
 import { dropLog, forgetSnapshot, readLog, replaceLog, type LogEntry } from '../ui/changeLog'
 import { getBase, putBase } from './bases'
+import { HAS_ACCOUNTS } from './config'
 import { cardOf, registryFor } from './campaigns'
 import { Engine, NewerFormat, noLinks, type AccountData, type Host, type Links } from './engine'
 import { withLock } from './lock'
@@ -176,6 +177,7 @@ function session(u: { id: string; name: string } | null) {
 
 /** Called once, when the app opens. */
 export function startOnline() {
+  if (!HAS_ACCOUNTS) return
   onStored((k) => {
     if (k === 'active') return
     if (engine && (state.sync === 'saved' || state.sync === 'error')) set({ sync: 'syncing' })
