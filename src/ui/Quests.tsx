@@ -154,7 +154,7 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
       return { ...q, overdueNoted: true }
     }) }))
   }, [due]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { document.body.classList.add('quest-dock'); return () => document.body.classList.remove('quest-dock') }, [])
+  const [hidePins, setHidePins] = useState(false)
   return (
     <div className="q-overlay">
       <button className="q-badge" onClick={() => setOpen(!open)} aria-expanded={open} title="Your quests">📜 Quests <b>{active.length}</b> <span className="muted">{open ? '▴' : '▾'}</span></button>
@@ -169,7 +169,8 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
         ))}
         <button className="small mt" onClick={() => onOpen()}>Open the Quests tab</button>
       </div>}
-      {pinned.map((q) => {
+      {pinned.length > 0 && <button className="q-hide" onClick={() => setHidePins(!hidePins)} title={hidePins ? 'Show your pinned quests' : 'Hide your pinned quests, to reach what they cover'}>{hidePins ? `📌 Show pinned (${pinned.length})` : '📌 Hide pinned'}</button>}
+      {!hidePins && pinned.map((q) => {
         const nx = nextObjective(q)
         return (
           <button key={q.id} className="q-card" onClick={() => onOpen(q.id)}>

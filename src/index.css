@@ -1827,8 +1827,7 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .q-pin.on { opacity: 1; background: none; }
 .q-card { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; background: var(--panel); border-left: 3px solid var(--accent2); box-shadow: 0 2px 10px #0006; }
 .q-next { color: var(--accent2); }
-@media (max-width: 1779px) { body.quest-dock .app { margin-left: 14.6rem; margin-right: 4.4rem; max-width: none; } }
-@media (max-width: 900px) { body.quest-dock .app { margin-left: 1rem; } .q-overlay { position: static; width: auto; margin: .4rem 1rem 0; } }
+.q-hide { align-self: flex-start; font-size: .75rem; padding: .1rem .45rem; background: var(--panel); }
 .q-fields input, .q-obj input { min-width: 0; }
 .q-edit, .q-list { min-width: 0; }
 .q-list { padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
