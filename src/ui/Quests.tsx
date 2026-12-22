@@ -11,6 +11,7 @@ type Up = (f: (c: Character) => Character) => void
 const qid = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 const STATUS: Record<Quest['status'], string> = { active: 'Active', done: 'Completed', failed: 'Failed', abandoned: 'Abandoned' }
 const nextObjective = (q: Quest) => q.objectives.find((o) => !o.done && o.text.trim())
+const objCount = (q: Quest) => { const os = q.objectives.filter((o) => o.text.trim()); return os.length ? `${os.filter((o) => o.done).length}/${os.length} objectives` : '' }
 export const BASE_TAGS = [{ name: 'Main', color: '#e0a84a' }, { name: 'Side', color: '#4a90d9' }, { name: 'Personal', color: '#a66bd6' }]
 const tagsOf = (c: Character) => [...BASE_TAGS, ...(c.questTags ?? []).filter((t) => !BASE_TAGS.some((b) => b.name === t.name))]
 const childrenOf = (qs: Quest[], id: string) => qs.filter((x) => x.parent === id)
@@ -96,7 +97,8 @@ export function QuestsTab({ char, update, reg, openId, setOpenId }: { char: Char
   const tree = (x: Quest, depth: number): React.ReactNode[] => [
     <button key={x.id} className={`q-item ${x.id === openId ? 'on' : ''}`} style={{ marginLeft: `${depth * 1.1}rem` }} onClick={() => { setOpenId(x.id); setSure(false); setForceDone(false) }}>
       <b>{depth ? '↳ ' : ''}{x.pinned ? '📌 ' : ''}{x.name || 'Untitled quest'}</b>
-      <span className="q-item-meta"><TagChips char={char} tags={x.tags} />{progress(x) && <small className="muted">{progress(x)}</small>}</span>
+      <span className="q-item-meta"><TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
+      {x.status === 'active' && nextObjective(x) && <small className="q-next">▸ {nextObjective(x)!.text}</small>}
       {x.destination && <small className="muted">→ {x.destination}</small>}
       {x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
     </button>,
@@ -207,7 +209,7 @@ export function QuestOverlay({ char, update, onOpen }: { char: Character; update
           <div key={q.id} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id) }}>
             <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id) }} title="Unpin" aria-label="Unpin">✕</button>
             <b>{q.name || 'Untitled quest'}</b>
-            <TagChips char={char} tags={q.tags} />
+            <span className="q-item-meta"><TagChips char={char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
             {q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
             {(char.quests ?? []).filter((y) => y.parent === q.id && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
