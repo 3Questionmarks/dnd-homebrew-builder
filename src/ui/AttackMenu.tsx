@@ -5,7 +5,7 @@ import { critExpr, critRoll, critRuleOf, diceOf, rerollDie, roll, signed, type R
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
-import { d20Test, K, RollTags, useHolding } from './rolls'
+import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { takeAttack } from './Economy'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
@@ -126,7 +126,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(w.itemUid ? twoHanded.has(w.itemUid) : false); setRes(null) }}>
               <strong><ItemText text={w.name} /></strong>
-              <small>{signed(w.toHit!)} to hit<RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} /> · <DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></small>
+              <small>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus" title={`Added to the roll\n${bt.tip}`}> {bt.text}</span> })()} to hit<RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></small>
             </button>
           ))}
         </div>
@@ -212,11 +212,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <div className={`atk-num rtip ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
-              <small>{res.crit ? 'Critical hit!' : miss ? 'Natural 1: miss' : `d20 rolled ${res.hit.natural ?? '?'}`}</small>
-              <small className="atk-hit-detail"><DiceDetail text={lines(res.hit.detail).join(' ')} /></small>
-              {/\((.*)\)$/.test(res.hit.label) && <small className="atk-hit-why">{res.hit.label.match(/\((.*)\)$/)![1]}</small>}
-              <span className="tip"><strong>{res.hit.label}</strong>
+              {(res.crit || miss) && <small>{res.crit ? 'Critical hit!' : 'Natural 1: miss'}</small>}
+              <span className="tip"><strong>{res.hit.label.replace(/ \(.*\)$/, '')}</strong>
+                <span className="tip-body">d20 rolled {res.hit.natural ?? '?'}</span>
                 {lines(res.hit.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
+                {/\((.*)\)$/.test(res.hit.label) && <span className="tip-body">{res.hit.label.match(/\((.*)\)$/)![1]}</span>}
                 {res.added.filter((x) => x.to === 'attack').map((x) => <span key={x.name} className="tip-body">+{x.total} {x.name}</span>)}
               </span>
             </div>
