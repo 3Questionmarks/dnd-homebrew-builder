@@ -263,11 +263,10 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   const pct = Math.round((100 / div) * 10) / 10
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [prices, setPrices] = useState<Record<string, number>>({})
-  // a piece's value in copper: its price (per piece for bundles), else the DMG guideline value
+  // a piece's value in copper: its price (per piece for bundles). Magic items without a set price have none: type one in
   const valueCp = (it?: ItemDef) => {
     const c = costCp(it?.cost)
-    if (c !== undefined) return c / (it?.bundle || 1)
-    return it?.value ? it.value * 100 : undefined
+    return c === undefined ? undefined : c / (it?.bundle || 1)
   }
   const mine = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((r) => r.it)
   const f = useItemFilters(reg, comp, mine.map((r) => r.it!), 'Search your items')
@@ -312,9 +311,11 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
               <span className="tip-body">Divisor {fmt(Math.round(div * 1000) / 1000)} (never below {fmt(Math.round((100 / maxPct) * 1000) / 1000)}, so at most {maxPct}%): you get <b>{pct}%</b>. Change the numbers in Build → Rules.</span>
             </> : <span className="tip-body">A flat {basePct}% of value (Build → Rules).</span>}
           </span></span>
-        {adjOn && <div className="sell-att"><span>Vendor attitude</span>
-          <input type="range" min={-100} max={100} step={5} value={att} onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} />
-          <b>{att > 0 ? '+' : ''}{att}</b></div>}
+        {adjOn && <div className="sell-att">
+          <div className="sell-att-head"><span>Vendor attitude</span><b className={att > 0 ? 'good' : att < 0 ? 'bad' : ''}>{att > 0 ? '+' : ''}{att} · {att <= -60 ? 'Hostile' : att < -15 ? 'Unfriendly' : att <= 15 ? 'Indifferent' : att < 60 ? 'Friendly' : 'Adoring'}</b></div>
+          <input type="range" min={-100} max={100} step={5} value={att} style={{ '--att': `${(att + 100) / 2}%` } as React.CSSProperties}
+            onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} onDoubleClick={() => update((c) => ({ ...c, vendorAttitude: undefined }))} title="Double-click to reset to 0" />
+          <div className="sell-att-scale"><span>−100</span><span>0</span><span>+100</span></div></div>}
       </div>
       {f.ui}
       <ul className="sell-list">
@@ -322,10 +323,10 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
           const k = picks[r.e.uid] ?? 0, u = unitCp(r)
           return (
             <li key={r.e.uid} className={k ? 'picked' : ''}>
-              <span className="sell-name"><span className={rarityClass(r.it!.rarity)} style={r.it!.color ? { color: r.it!.color } : undefined}>{r.it!.name}</span> <span className="muted small">×{r.e.qty}{r.e.equipped ? ' · equipped' : ''}</span></span>
+              <span className="sell-name"><span className={rarityClass(r.it!.rarity)} style={{ color: r.it!.color ?? 'var(--rar, inherit)' }}>{r.it!.name}</span> <span className="muted small">×{r.e.qty}{r.e.equipped ? ' · equipped' : ''}</span></span>
               {u !== undefined
                 ? <span className="price" title={`Value ${formatCp(prices[r.e.uid] ?? valueCp(r.it)!)} each`}>{formatCp(u)}</span>
-                : <label className="sell-price-in small">value <input type="number" min={0} placeholder="gp" onChange={(e) => setPrices((p) => ({ ...p, [r.e.uid]: Math.round(+e.target.value * 100) }))} /> gp</label>}
+                : <span className="sell-price-in small" title="No set price: type what it's worth"><input type="number" min={0} placeholder="value" aria-label="Value in gp" onChange={(e) => setPrices((p) => ({ ...p, [r.e.uid]: Math.round(+e.target.value * 100) }))} /> gp</span>}
               <span className="qty">
                 <button onClick={() => setPicks((p) => ({ ...p, [r.e.uid]: Math.max(0, k - 1) }))} disabled={!k}>−</button>
                 <b>{k}</b>
