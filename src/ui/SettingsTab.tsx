@@ -27,7 +27,7 @@ import type { TabProps } from './common'
 // mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
 export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired }: TabProps & {
   mode: 'cosmetic' | 'rules'
-  /** editing the standard settings themselves (from the menu), not a character's */
+  /** editing the standard settings themselves (the Settings page), not a character's */
   standalone?: boolean
   fullReg: Registry
   /** editing a campaign's rules: what to say at the top, and which are required */
@@ -66,19 +66,19 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     }
     setDraft(null)
   }
-  // on the standard, this character's page shows the standard values greyed out: they're edited from ☰ → Standard settings
+  // on the standard, this character's page shows the standard values greyed out: they're edited on the Settings page
   const locked = !standalone && !own
   const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
-      <h2>Standard {mode === 'cosmetic' ? 'display settings' : 'rules'}</h2>
-      <p className="muted small">Used by every character that doesn't have its own. New characters start on these.</p>
+      <h2>{mode === 'cosmetic' ? 'General display settings' : 'Default rules'}</h2>
+      <p className="muted small">Used by every character that doesn't have its own. New characters start on these.{mode === 'cosmetic' && ' They also set the look of every page outside a character.'}</p>
     </section>
   ) : (
     <section className="card scope-card">
       <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
-        ['standard', 'Standard', `Uses your standard ${mode === 'cosmetic' ? 'settings' : 'rules'}, shown greyed out below. Change them from ☰ → Standard settings & rules, where they change for every character on the standard.`],
+        ['standard', 'General', `Uses your ${mode === 'cosmetic' ? 'general settings' : 'default rules'}, shown greyed out below. Change them on the Settings page (top right), where they change for every character that uses them.`],
         ['own', 'This character only', `${char.name} keeps its own copy, starting from the current ones. Changes here affect only ${char.name}.`],
       ]} />
     </section>

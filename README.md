@@ -37,7 +37,9 @@ A file can hold one entry or a YAML list of entries. See [content/README.md](con
 
 Each character has a **Settings** tab: milestone or XP, average or rolled HP, ability score method, optional rules (declared under `options` in `content/rules.yaml`, so you can add your own) and source books (set `book:` on any entry).
 
-The **Homebrew** tab lets you paste YAML in the browser to try things without touching the repo, and shows any errors in your content files.
+The tabs at the top are **My Characters**, **My Campaigns**, **Rules**, **Homebrew**, **Settings** and your profile (`src/ui/TopNav.tsx`). Which page is open is kept in the address after `#/` (`src/route.ts`). Outside a character, the look comes from the general settings.
+
+The **Homebrew** page lets you paste YAML in the browser to try things without touching the repo, and shows any errors in your content files. The **Rules** page lists everything loaded: homebrew in full, and anything from a book with a `url` in `rules.yaml` as a link to it.
 
 ## Deploying
 
@@ -46,7 +48,7 @@ once Pages is enabled (Settings → Pages → Source: GitHub Actions).
 
 ## Online saves
 
-Players can make an account (☰ → Account & online saves) to open their characters on other computers. Accounts,
+Players can make an account (**Sign in**, top right) to open their characters on other computers. Accounts,
 characters and pictures are stored in Supabase. The database setup is in `supabase/migrations`, and the app's side is
 in `src/online`. Without an account the app works as before, in one browser.
 
@@ -66,7 +68,7 @@ Each option in `content/rules.yaml` has a `group`, which picks its card on the r
 
 ## Campaigns
 
-☰ → **Campaigns**. A DM starts a campaign and gives out its invite code; each player joins with a character, which is saved online if it wasn't.
+**My Campaigns**. A DM starts a campaign and gives out its invite code; each player joins with a character, which is saved online if it wasn't.
 
 - **Rules:** every rule starts as required, and the DM can leave any to the players. Required rules go over a character's own while it's in the campaign and are never written into it (`src/engine/campaignRules.ts`).
 - **Homebrew:** a character in a campaign uses the campaign's approved homebrew instead of its player's own. Players send entries in and the DM approves them.

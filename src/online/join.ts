@@ -8,4 +8,4 @@ export function codeIn(search: string, hash: string): string {
 }
 export const joinCode = () => codeIn(location.search, location.hash)
 /** Used: take it out of the address, so a bookmark or reload doesn't bring it back. */
-export const clearJoinCode = () => { if (joinCode()) history.replaceState(null, '', location.pathname) }
+export const clearJoinCode = () => { if (joinCode()) history.replaceState(null, '', location.pathname + (/^#\/?join=/i.test(location.hash) ? '' : location.hash)) }

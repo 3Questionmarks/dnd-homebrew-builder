@@ -6,9 +6,8 @@ import type { Character, CharacterSettings, Registry } from '../engine/types'
 import { newCharacter } from '../state'
 import { SettingsTab } from './SettingsTab'
 
-/** The standard display settings and rules, edited on their own (menu → Standard settings). */
-export function StandardPage({ reg }: { reg: Registry }) {
-  const [part, setPart] = useState<'cosmetic' | 'rules'>('rules')
+/** The standard display settings and rules, edited on their own (the Settings page). */
+export function StandardPage({ reg, part, setPart }: { reg: Registry; part: 'cosmetic' | 'rules'; setPart: (p: 'cosmetic' | 'rules') => void }) {
   // a stand-in character that uses the standard for everything, so the normal settings pages can edit it
   const [char, setChar] = useState<Character>(() => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), name: 'Standard', ownDisplay: false, ownRules: false }))
   const [draft, setDraft] = useState<CharacterSettings | null>(null)
@@ -18,10 +17,10 @@ export function StandardPage({ reg }: { reg: Registry }) {
   const update = (fn: (c: Character) => Character) => setChar((c) => ({ ...fn(structuredClone(c)), ownDisplay: false, ownRules: false }))
   return (
     <div>
-      <div className="seg std-switch">
-        <button className={part === 'rules' ? 'on' : ''} onClick={() => setPart('rules')}>Rules</button>
-        <button className={part === 'cosmetic' ? 'on' : ''} onClick={() => setPart('cosmetic')}>Display settings</button>
-      </div>
+      <div className="page-head"><h1>Settings</h1><div className="seg std-switch">
+        <button className={part === 'cosmetic' ? 'on' : ''} onClick={() => setPart('cosmetic')}>Display</button>
+        <button className={part === 'rules' ? 'on' : ''} onClick={() => setPart('rules')}>Default rules</button>
+      </div></div>
       <SettingsTab key={part} mode={part} standalone char={char} update={update} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={setDraft} />
     </div>
   )
