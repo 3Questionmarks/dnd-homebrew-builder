@@ -624,6 +624,8 @@ export interface Character {
   foodBank?: number
   /** food eaten by hand since the last Long or Full Rest: it counts towards the next rest's food */
   foodSinceRest?: number
+  /** the attack the Attack menu opens with (its name) */
+  defaultAttack?: string
   /** Constitution saves the sheet should roll (from going without rest or food) */
   pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */

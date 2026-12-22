@@ -627,6 +627,9 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
             return (
             <tr key={i}>
               <td className="s2-att-name clickable" onClick={() => (a.itemUid ? setItemPanel(a.itemUid) : setFeatPanel({ kind: 'attack', attack: a }))}>
+                {a.toHit !== null && <button className={`atk-default ${char.defaultAttack === a.name ? 'on' : ''}`} aria-pressed={char.defaultAttack === a.name}
+                  title={char.defaultAttack === a.name ? 'Default for the Attack menu (click to clear)' : 'Make this the default for the Attack menu'}
+                  onClick={(ev) => { ev.stopPropagation(); update((c) => ({ ...c, defaultAttack: c.defaultAttack === a.name ? undefined : a.name })) }}>{char.defaultAttack === a.name ? '★' : '☆'}</button>}
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (

@@ -25,7 +25,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   onAct: (event: string, what: string) => void; onClose: () => void; twoHanded: Set<string>; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'
 }) {
   const attacks = comp.attacks.filter((a) => a.toHit !== null)
-  const [pick, setPick] = useState(attacks[0]?.name ?? '')
+  const [pick, setPick] = useState((attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
   const a = attacks.find((x) => x.name === pick) ?? attacks[0]
   const [two, setTwo] = useState(() => (a?.itemUid ? twoHanded.has(a.itemUid) : false))
   const [chosen, setChosen] = useState<Set<string>>(new Set())

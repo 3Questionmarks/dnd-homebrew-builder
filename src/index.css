@@ -1670,3 +1670,6 @@ tr.row-off td { opacity: .45; }
 .tl-food-bar.wide { width: 100%; height: 7px; }
 .tl-food-bar i { display: block; height: 100%; background: #c9903a; }
 .tl-food-bar.full i { background: #5fae5f; }
+.atk-default { background: none; border: 0; padding: 0 .3rem 0 0; color: var(--muted); font-size: 1rem; cursor: pointer; vertical-align: -1px; }
+.atk-default:hover { color: var(--accent2); }
+button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background: none; border: 0; }
