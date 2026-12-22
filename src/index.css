@@ -1592,3 +1592,8 @@ button.hd-box.used { background: var(--accent); }
 tr.row-off td { opacity: .45; }
 .sinv-coins span.zero { opacity: .4; }
 .sinv-coins b { font-variant-numeric: tabular-nums; }
+
+/* every chip in the Conditions/Defenses boxes: one size, font and alignment, whether it can be removed or not */
+.s2-def-list { align-items: center; }
+.s2-def-list .def-chip { display: inline-flex; align-items: center; gap: .3rem; box-sizing: border-box; min-height: 1.7rem; padding: .1rem .55rem; font: inherit; font-size: .9rem; line-height: 1.2; margin: 0; vertical-align: middle; }
+.s2-def-list .def-chip.removable .x { margin-left: 0; }
