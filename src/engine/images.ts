@@ -61,3 +61,32 @@ export function shrinkImage(dataUrl: string, max = 1600): Promise<string> {
 }
 
 export const fileToDataUrl = (f: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f) })
+
+/** When a picture id was made (ids are "img" + time in base 36 + 4 random characters). */
+const madeAt = (id: string) => { const t = parseInt(id.slice(3, -4), 36); return Number.isFinite(t) ? t : 0 }
+
+/**
+ * Clear pictures nothing uses any more (removed, replaced, re-cropped). A picture is kept if its id appears
+ * anywhere in this browser's saved data: every character (text, portrait, crop originals, settings such as the
+ * background), the standard settings, homebrew, everything. Pictures made in the last 10 minutes are always kept,
+ * so one that's just been added and not saved yet is safe. Returns how many were removed.
+ */
+export async function sweepImages(graceMs = 10 * 60 * 1000): Promise<number> {
+  let saved = ''
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k) saved += localStorage.getItem(k) ?? '' } } catch { return 0 }
+  const db = await open()
+  const keys = await new Promise<string[]>((res) => {
+    const r = db.transaction(STORE).objectStore(STORE).getAllKeys()
+    r.onsuccess = () => res((r.result as IDBValidKey[]).map(String))
+    r.onerror = () => res([])
+  })
+  const now = Date.now()
+  const gone = keys.filter((id) => !saved.includes(id) && now - madeAt(id) > graceMs)
+  if (!gone.length) return 0
+  await new Promise<void>((res) => {
+    const t = db.transaction(STORE, 'readwrite')
+    for (const id of gone) { t.objectStore(STORE).delete(id); cache.delete(id) }
+    t.oncomplete = () => res(); t.onerror = () => res()
+  })
+  return gone.length
+}

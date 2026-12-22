@@ -7,7 +7,7 @@ import type { Character, CharacterSettings } from './engine/types'
 import { roll, type RollMode, type RollResult } from './engine/dice'
 import { heldMode, useHolding } from './ui/rolls'
 import { download, newCharacter, useStored, type LocalFile } from './state'
-import { getImage, imageIdsIn, putImage } from './engine/images'
+import { getImage, imageIdsIn, putImage, sweepImages } from './engine/images'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
@@ -42,6 +42,16 @@ export default function App() {
   const [chars, setChars] = useStored<Character[]>('chars', [])
   const [saveError, setSaveError] = useState<string | null>(null)
   useEffect(() => { const on = (e: Event) => setSaveError((e as CustomEvent<string>).detail || 'storage full'); window.addEventListener('dnd-save-failed', on); return () => window.removeEventListener('dnd-save-failed', on) }, [])
+  // clear pictures nothing uses any more, soon after opening and every 10 minutes; never once a save has failed
+  // (the saved data might then be missing a picture that's still in use)
+  useEffect(() => {
+    let failed = false
+    const fail = () => { failed = true }
+    window.addEventListener('dnd-save-failed', fail)
+    const run = () => { if (!failed) sweepImages().catch(() => {}) }
+    const t0 = setTimeout(run, 30_000), t = setInterval(run, 10 * 60_000)
+    return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener('dnd-save-failed', fail) }
+  }, [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
   const [tab, setTab] = useState<Tab>('build')
   const [menu, setMenu] = useState(false)
