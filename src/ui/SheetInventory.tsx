@@ -1,3 +1,4 @@
+import { eatNow } from '../engine/daily'
 import { fitsIn } from '../engine/items'
 import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
@@ -149,6 +150,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
                   {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
+                  {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
                     : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
@@ -464,6 +466,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
         {!canEquip(it) ? null : e.in && !e.equipped
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
           : <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>}
+        {(it?.food ?? 0) > 0 && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
         <span className="qty">
           <button onClick={() => patch(u, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
           <input type="number" className="qty-in" min={1} value={e.qty} onChange={(ev) => patch(u, (x) => { x.qty = Math.max(1, Math.floor(+ev.target.value || 1)) })} />

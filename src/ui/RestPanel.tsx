@@ -260,8 +260,11 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   const need = num('foodPerRest', 10) * (kind === 'full' ? 2 : 1)
   const foods = foodsOf(char, reg)
   const [fed, setFed] = useState(false)
-  const [eat, setEat] = useState<Record<string, number>>(() => autoPickFood(foods, need))
-  const eaten = foods.reduce((n, f) => n + f.food * Math.min(f.qty, eat[f.uid] ?? 0), 0)
+  // food already eaten since the last rest (eaten by hand on the sheet) counts first
+  const pre = foodOn ? Math.min(need, char.foodSinceRest ?? 0) : 0
+  const [eat, setEat] = useState<Record<string, number>>(() => autoPickFood(foods, need - pre))
+  const picked = foods.reduce((n, f) => n + f.food * Math.min(f.qty, eat[f.uid] ?? 0), 0)
+  const eaten = pre + picked
   const have = foods.reduce((n, f) => n + f.food * f.qty, 0)
   const share = !foodOn || fed ? 1 : Math.min(1, eaten / need)
   // a Full Rest is all or nothing: no partial Full Rests
@@ -299,7 +302,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   const spentPts = benefits.reduce((n, b) => n + b.cost * Math.min(b.max, pick(b.k)), 0)
   // re-fill the picks when the food changes
   const refill = (nextEat: Record<string, number>, nextFed: boolean) => {
-    const e = foods.reduce((n, f) => n + f.food * Math.min(f.qty, nextEat[f.uid] ?? 0), 0)
+    const e = pre + foods.reduce((n, f) => n + f.food * Math.min(f.qty, nextEat[f.uid] ?? 0), 0)
     setPicks(fillPicks(!foodOn || nextFed || kind === 'full' ? 1 : Math.min(1, e / need)))
   }
 
@@ -354,7 +357,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         let now = eat
         if (kind === 'full') {
           now = {}; foodLater = {}
-          let half = need / 2
+          let half = need / 2 - pre
           for (const f of foods) {
             const n = Math.min(f.qty, eat[f.uid] ?? 0)
             const a = Math.min(n, Math.max(0, Math.ceil(half / f.food)))
@@ -365,7 +368,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         }
         next = { ...next, inventory: next.inventory.map((e) => (now[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, now[e.uid]) } : e)).filter((e) => e.qty > 0) }
         next = eatFood(next, foods.reduce((n, f) => n + f.food * (now[f.uid] ?? 0), 0))
-      } else if (foodOn) next = eatFood(next, kind === 'full' ? need / 2 : need)
+      } else if (foodOn) next = eatFood(next, Math.max(0, (kind === 'full' ? need / 2 : need) - pre))
+      if (foodOn) next = { ...next, foodSinceRest: undefined }
       next = markRest(next, nowOf(next) + (kind === 'full' ? 48 : 8) * 3600)
       // a Long Rest uses one of your limited Long Rests when it starts
       if (kind === 'long' && fullOn && counts) next = { ...next, longRestsTaken: (c.longRestsTaken ?? 0) + 1 }
@@ -408,7 +412,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
       if (long) {
         // the days this rest covers count as rested, and the food eaten feeds them
         next = markRest(next, nowOf(next) + hrs * 3600)
-        if (foodOn) next = eatFood(next, fed ? need : eaten)
+        if (foodOn) next = { ...eatFood(next, fed ? Math.max(0, need - pre) : picked), foodSinceRest: undefined }
       }
       next = advanceClock(tickTimed(next, REST_TICK[kind]).char, hrs * 3600, opts)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
@@ -488,12 +492,13 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
             <div className="rest-row"><button type="button" className={`act-box ${fed ? 'on' : ''}`} aria-pressed={fed} onClick={() => { setFed(!fed); refill(eat, !fed) }} />
               <span onClick={() => { setFed(!fed); refill(eat, !fed) }}>Food is provided <small className="muted">· an inn, a host… nothing comes from your supplies</small></span></div>
             {!fed && <>
+              {pre > 0 && <p className="small muted">Already eaten since your last rest: <b>{pre}</b> (counts first).</p>}
               <div className={`food-meter ${eaten >= need ? 'full' : ''}`} title={`${eaten} of ${need}`}>
                 <div className="food-fill" style={{ width: `${pct}%` }} />
                 <span>{eaten} / {need}{eaten > need ? ` (+${eaten - need} over)` : ''}</span>
               </div>
               <div className="row food-btns">
-                <button onClick={() => { const e = autoPickFood(foods, need); setEat(e); refill(e, fed) }}>Auto pick</button>
+                <button onClick={() => { const e = autoPickFood(foods, need - pre); setEat(e); refill(e, fed) }}>Auto pick</button>
                 <button onClick={() => { setEat({}); refill({}, fed) }}>Clear</button>
               </div>
               {foods.length === 0 && <p className="small muted">You carry no food. Items with a food value (Rations: 10) count; give any item one under Customize.</p>}
@@ -553,7 +558,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         {blocked.map((b) => <p key={b} className="warn small">{b}</p>)}
         <div className="row mt">
           <button className="primary" onClick={take}>{blocked.length ? 'Rest anyway' : hourly ? `Start ${t.title}` : `Take ${t.title}`}</button>
-          <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(false); const e = autoPickFood(foods, need); setEat(e); refill(e, false) }}>Reset</button>
+          <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(false); const e = autoPickFood(foods, need - pre); setEat(e); refill(e, false) }}>Reset</button>
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
       </aside>

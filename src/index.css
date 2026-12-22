@@ -1660,3 +1660,6 @@ tr.row-off td { opacity: .45; }
 .s2-def-list .def-chip { min-height: 1.35rem; padding: 0 .45rem; font-size: .76rem; }
 .s2-def-list .def-chip .eff-rounds { font-size: .62rem; }
 .tl-sec { font-size: .55em; color: var(--muted); font-weight: 600; }
+.tl-food { display: flex; flex-direction: column; gap: .2rem; border-top: 1px solid var(--line); padding-top: .35rem; }
+.tl-food input { width: 4rem; }
+.eat-btn { margin-left: .3rem; font-size: .7rem; }

@@ -77,5 +77,13 @@ export function restCheck(c: Character, now: number, o: Opts): Character {
 /** A Long (or Full, or partial) Rest that ends at `end` (seconds since the start of day 1): the 24-hour count starts again from there. */
 export const markRest = (c: Character, end: number): Character => ({ ...c, lastRestEnd: end, daysNoRest: undefined })
 
+/** Eat food outside a rest: it feeds the day and counts towards the next rest. An inventory item is used up. */
+export function eatNow(c: Character, amount: number, uid?: string): Character {
+  let next = eatFood(c, amount)
+  next = { ...next, foodSinceRest: (c.foodSinceRest ?? 0) + amount }
+  if (uid) next = { ...next, inventory: next.inventory.map((e) => (e.uid === uid ? { ...e, qty: e.qty - 1 } : e)).filter((e) => e.qty > 0) }
+  return next
+}
+
 /** Food eaten (or provided) goes in the bank. */
 export const eatFood = (c: Character, amount: number): Character => (amount > 0 ? { ...c, foodBank: (c.foodBank ?? 0) + amount } : c)

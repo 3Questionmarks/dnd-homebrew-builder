@@ -1,3 +1,4 @@
+import { eatNow } from '../engine/daily'
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Registry } from '../engine/types'
 import { settingsOf } from '../engine/settings'
@@ -15,6 +16,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
   const date = fromAbs(cal, start + k.day)
   const [open, setOpen] = useState(false)
   const [custom, setCustom] = useState({ n: 1, unit: 3600 })
+  const [food, setFood] = useState(5)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -55,6 +57,11 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
           </select>
           <button onClick={() => pass(custom.n * custom.unit)}>Pass</button>
         </div>
+        {st.options.foodRule === true && <div className="tl-food">
+          <span className="small">Food eaten since your last rest: <b>{char.foodSinceRest ?? 0}</b> <span className="muted">(of {typeof st.options.foodPerRest === 'number' ? st.options.foodPerRest : 10} a day)</span></span>
+          <span className="row tight"><input type="number" min={1} value={food} onChange={(e) => setFood(Math.max(1, +e.target.value || 1))} />
+            <button onClick={() => update((c) => eatNow(c, food))} title="Food from somewhere other than your supplies (eat an item from your inventory with its Eat button)">Eat</button></span>
+        </div>}
         <label className="tl-set"><span className="muted small">Set the time</span>
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
         <p className="muted small">Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>

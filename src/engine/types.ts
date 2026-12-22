@@ -622,6 +622,8 @@ export interface Character {
   daysStarving?: number
   /** food eaten and not yet counted against a day */
   foodBank?: number
+  /** food eaten by hand since the last Long or Full Rest: it counts towards the next rest's food */
+  foodSinceRest?: number
   /** Constitution saves the sheet should roll (from going without rest or food) */
   pendingSaves?: { why: string; dc: number; /** every DC the roll is checked against: 1 Exhaustion for each one missed */ tiers?: number[] }[]
   /** a Long or Full Rest under way, hour by hour (Rules option) */
