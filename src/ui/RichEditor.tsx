@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { Paint } from './Paint'
+import { Crop, cropImage, type CropBox } from './Crop'
 
 const FONTS: [string, string][] = [
   ['Default', 'inherit'], ['Serif', 'Georgia, "Times New Roman", serif'], ['Sans', 'Inter, Arial, sans-serif'],
@@ -49,7 +50,78 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
   const last = useRef<string | null>(null)
   const [sel, setSel] = useState<HTMLImageElement | null>(null)
   const [paint, setPaint] = useState<{ img?: HTMLImageElement; start?: string } | null>(null)
+  // cropping keeps the original under data-orig, and the box under data-crop, so it can be changed or taken off
+  const [crop, setCrop] = useState<{ img: HTMLImageElement; src: string; start?: CropBox } | null>(null)
+  const openCrop = async (img: HTMLImageElement) => {
+    const orig = img.dataset.orig ? await getImage(img.dataset.orig) : img.src
+    if (!orig) return
+    const c = img.dataset.crop?.split(',').map(Number)
+    setCrop({ img, src: orig, start: c && c.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
+  }
+  const applyCrop = async (b: CropBox) => {
+    if (!crop) return
+    const { img, src } = crop
+    if (!img.dataset.orig) { const o = newImageId(); await putImage(o, src); img.dataset.orig = o }
+    const url = await cropImage(src, b)
+    await putImage(img.dataset.img!, url); img.src = url
+    img.dataset.crop = [b.x, b.y, b.w, b.h].map((v) => v.toFixed(4)).join(',')
+    setCrop(null); save(); requestAnimationFrame(place)
+  }
+  const resetCrop = async () => {
+    if (!crop) return
+    const { img, src } = crop
+    await putImage(img.dataset.img!, src); img.src = src
+    delete img.dataset.orig; delete img.dataset.crop
+    setCrop(null); save(); requestAnimationFrame(place)
+  }
   const [tools, setTools] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  // the selected picture's box, for its corner handles (relative to the editor's wrapper)
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const place = () => {
+    if (!sel || !wrap.current || !sel.isConnected) { setBox(null); return }
+    const r = sel.getBoundingClientRect(), o = wrap.current.getBoundingClientRect()
+    setBox({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height })
+  }
+  useEffect(() => {
+    place()
+    if (!sel) return
+    const on = () => place()
+    window.addEventListener('resize', on); window.addEventListener('scroll', on, true)
+    const ro = new ResizeObserver(on); if (ed.current) ro.observe(ed.current)
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('scroll', on, true); ro.disconnect() }
+  }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Drag a corner: resize, keeping the proportions (width as a share of the box). */
+  const startResize = (e: React.PointerEvent, corner: 'nw' | 'ne' | 'sw' | 'se') => {
+    if (!sel || !ed.current) return
+    e.preventDefault(); e.stopPropagation()
+    const x0 = e.clientX, w0 = sel.getBoundingClientRect().width, full = ed.current.clientWidth - 24
+    const dir = corner === 'ne' || corner === 'se' ? 1 : -1
+    const mv = (ev: PointerEvent) => { const w = Math.max(30, Math.min(full, w0 + dir * (ev.clientX - x0))); sel.style.width = `${Math.round((w / full) * 100)}%`; place() }
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save() }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+  }
+  /** Drag the picture: it moves to where you let go in the text. */
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
+  const startMove = (e: React.PointerEvent) => {
+    if (!sel || !wrap.current) return
+    e.preventDefault()
+    const o = wrap.current.getBoundingClientRect()
+    const mv = (ev: PointerEvent) => setGhost({ x: ev.clientX - o.left, y: ev.clientY - o.top })
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up)
+      setGhost(null)
+      const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }
+      let range: Range | null = null
+      if (doc.caretRangeFromPoint) range = doc.caretRangeFromPoint(ev.clientX, ev.clientY)
+      else if (doc.caretPositionFromPoint) { const p = doc.caretPositionFromPoint(ev.clientX, ev.clientY); if (p) { range = document.createRange(); range.setStart(p.offsetNode, p.offset) } }
+      if (!range || !ed.current?.contains(range.startContainer) || sel.contains(range.startContainer)) return
+      range.insertNode(sel)
+      save(); requestAnimationFrame(place)
+    }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+  }
 
   // load the text into the editor when it changes from outside (not on our own keystrokes, or the caret jumps)
   useEffect(() => {
@@ -73,8 +145,8 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
 
   const empty = !asHtml(value)
   return (
-    <div className={`rich ${tools || alwaysTools || paint ? 'tools-on' : ''}`} onFocus={() => setTools(true)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTools(false) }}>
+    <div ref={wrap} className={`rich ${tools || alwaysTools || paint ? 'tools-on' : ''}`} onFocus={() => setTools(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setTools(false); ed.current?.querySelectorAll('img.sel').forEach((n) => n.classList.remove('sel')); setSel(null) } }}>
       <div className="jr-tools" onMouseDown={(e) => { const t = (e.target as HTMLElement).tagName; if (t === 'BUTTON' || t === 'B' || t === 'I' || t === 'U' || t === 'S') e.preventDefault() }}>
         <button title="Bold (Ctrl+B)" onClick={() => cmd('bold')}><b>B</b></button>
         <button title="Italic (Ctrl+I)" onClick={() => cmd('italic')}><i>I</i></button>
@@ -100,6 +172,7 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
         {[25, 50, 75, 100].map((p) => <button key={p} onClick={() => setWidth(p)}>{p}%</button>)}
         <input type="range" min={10} max={100} value={parseInt(sel.style.width) || 50} onChange={(e) => setWidth(+e.target.value)} />
         <button onClick={() => float('left')}>Wrap left</button><button onClick={() => float('right')}>Wrap right</button><button onClick={() => float('none')}>On its own line</button>
+        <button onClick={() => openCrop(sel)}>✂ Crop</button>
         {sel.dataset.drawing && <button onClick={() => setPaint({ img: sel, start: sel.src })}>✏ Edit drawing</button>}
         <button className="danger" onClick={() => { sel.remove(); setSel(null); save() }}>Remove</button>
       </div>}
@@ -110,8 +183,14 @@ export function RichEditor({ value, onChange, placeholder, minRows = 4, extra, i
         onDoubleClick={(e) => { const t = e.target as HTMLImageElement; if (t.tagName === 'IMG' && t.dataset.drawing) setPaint({ img: t, start: t.src }) }}
         onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }}
         onDrop={(e) => { const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); addFile(f) } }} />
+      {sel && box && <div className="img-frame" onMouseDown={(e) => e.preventDefault()} style={{ left: box.x, top: box.y, width: box.w, height: box.h }} onPointerDown={startMove}
+        onDoubleClick={() => { if (sel.dataset.drawing) setPaint({ img: sel, start: sel.src }) }} title="Drag to move it in the text; drag a corner to resize">
+        {(['nw', 'ne', 'sw', 'se'] as const).map((c) => <span key={c} className={`img-handle ${c}`} onPointerDown={(e) => startResize(e, c)} />)}
+      </div>}
+      {ghost && <div className="img-ghost" style={{ left: ghost.x, top: ghost.y }} />}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={applyCrop} onReset={crop.img.dataset.orig ? resetCrop : undefined} onClose={() => setCrop(null)} />}
       {paint && <Paint start={paint.start} onClose={() => setPaint(null)} onSave={async (url) => {
-        if (paint.img) { const id = paint.img.dataset.img!; await putImage(id, url); paint.img.src = url; save() } else await insertImage(url, true)
+        if (paint.img) { const id = paint.img.dataset.img!; await putImage(id, url); paint.img.src = url; delete paint.img.dataset.orig; delete paint.img.dataset.crop; save() } else await insertImage(url, true)
         setPaint(null)
       }} />}
     </div>

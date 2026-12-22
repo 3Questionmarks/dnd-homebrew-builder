@@ -41,7 +41,7 @@ export async function getImage(id: string): Promise<string | undefined> {
 export const newImageId = () => `img${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 /** The picture ids a saved character's text refers to. */
-export const imageIdsIn = (text: string) => [...new Set([...text.matchAll(/data-img=\\?"([\w-]+)\\?"/g)].map((m) => m[1]))]
+export const imageIdsIn = (text: string) => [...new Set([...text.matchAll(/data-(?:img|orig)=\\?"([\w-]+)\\?"/g)].map((m) => m[1]))]
 
 /** Shrink a picture so its longer side is at most `max` px (photos as JPEG, the rest as PNG). */
 export function shrinkImage(dataUrl: string, max = 1600): Promise<string> {
