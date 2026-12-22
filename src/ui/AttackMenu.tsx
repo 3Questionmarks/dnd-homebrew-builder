@@ -37,7 +37,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
   const held = useHolding()
-  const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[] } | null>(null)
+  const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
@@ -236,22 +236,47 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
               <div className="atk-reroll-btns">
                 <button onClick={() => {
                   const h = roll(res.hit.expr, `${res.hit.label.replace(/ \(reroll\)$/, '')} (reroll)`); roller.push(h)
-                  setRes({ ...res, hit: h, crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })
+                  setRes({ ...res, hit: h, hitHist: [res.hit, ...(res.hitHist ?? [])], crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })
                 }}>↻ Attack roll</button>
-                {!miss && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out }) }}>↻ All damage</button>}
+                {!miss && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) }}>↻ All damage</button>}
               </div>
               {!miss && diceOf(res.dmg).length > 0 && (
                 <div className="atk-dice">
                   <small className="muted">Or one damage die:</small>
                   {diceOf(res.dmg).map((d, i) => (
                     <button key={i} className={`atk-die ${d.type ? `dmg-${d.type}` : ''} ${d.value === d.sides ? 'die-max' : d.value === 1 ? 'die-min' : ''}`} title={`Reroll this d${d.sides}${d.type ? ` (${d.type})` : ''}`}
-                      onClick={() => { const out = rerollDie(res.dmg, i); if (out) { roller.push(out); setRes({ ...res, dmg: out }) } }}>
+                      onClick={() => { const out = rerollDie(res.dmg, i); if (out) { roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) } }}>
                       <small>d{d.sides}</small>{d.value}
                     </button>
                   ))}
                 </div>
               )}
             </div>
+            {((res.hitHist ?? []).length > 0 || (res.dmgHist ?? []).length > 0) && (
+              <div className="atk-hist">
+                <strong>Earlier rolls</strong> <small className="muted">(click one to use it instead, e.g. roll twice and keep the higher)</small>
+                {(res.hitHist ?? []).length > 0 && (
+                  <div className="atk-hist-row"><span className="muted small">To hit:</span>
+                    {res.hitHist!.map((h, i) => (
+                      <button key={h.id + '-' + i} className="rtip" onClick={() => setRes({ ...res, hit: h, hitHist: [res.hit, ...res.hitHist!.filter((_, j) => j !== i)], crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })}>
+                        <b className={h.natural === 20 ? 'die-max' : h.natural === 1 ? 'die-min' : ''}>{h.total}</b>
+                        <span className="tip">{lines(h.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {(res.dmgHist ?? []).length > 0 && (
+                  <div className="atk-hist-row"><span className="muted small">Damage:</span>
+                    {res.dmgHist!.map((d, i) => (
+                      <button key={d.id + '-' + i} className="rtip" onClick={() => setRes({ ...res, dmg: d, dmgHist: [res.dmg, ...res.dmgHist!.filter((_, j) => j !== i)] })}>
+                        <b>{d.total}</b>
+                        <span className="tip">{lines(d.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button onClick={() => go()}>Attack again</button>
           </section>
         )}
