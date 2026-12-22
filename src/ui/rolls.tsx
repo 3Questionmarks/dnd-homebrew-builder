@@ -63,7 +63,9 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
   if (adv.length && dis.length) notes.push(`Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''} cancel`)
   else if (adv.length) notes.push(named(adv) ? `Advantage: ${named(adv)}` : 'Advantage')
   else if (dis.length) notes.push(named(dis) ? `Disadvantage: ${named(dis)}` : 'Disadvantage')
-  for (const b of m.bonus) notes.push(`${short(b.source)} ${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}`)
+  // the bonus dice are in the roll itself; the label just says where they came from
+  const bonusFrom = [...new Set(m.bonus.map((b) => short(b.source)))].filter((n) => !adv.includes(n) && !dis.includes(n))
+  if (bonusFrom.length) notes.push(bonusFrom.join(', '))
   return { expr, mode, suffix: notes.length ? ` (${notes.join('; ')})` : '', autoFail: m.autoFail.length > 0 }
 }
 

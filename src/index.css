@@ -1450,3 +1450,4 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .feat-choice-head button { margin-left: auto; }
 .s2-bonus .in-bonus { display: inline-block; margin-left: .25rem; font-size: .68rem; font-weight: 600; color: #6cb6ff; vertical-align: middle; }
 .atk-w .in-bonus { color: #6cb6ff; font-weight: 600; }
+.effect-text { color: var(--effect-color, #c69cff); font-weight: 600; }

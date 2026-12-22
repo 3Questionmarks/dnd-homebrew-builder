@@ -61,6 +61,7 @@ export default function App() {
   const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
   setRng(rng)
   applyDamageColors(char ? settingsOf(char, reg).damageColors : {})
+  document.documentElement.style.setProperty('--effect-color', (char && settingsOf(char, reg).historyColors.effectName) || '#c69cff')
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {

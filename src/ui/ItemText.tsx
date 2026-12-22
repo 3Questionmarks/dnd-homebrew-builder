@@ -4,7 +4,7 @@ import type { Character, Registry } from '../engine/types'
 import { rarityClass } from './EquipmentTab'
 
 /** Item names that have a rarity (magic items), with their rarity; longest first so "+1 Longsword" beats "Longsword". */
-type Names = { re: RegExp | null; rarity: Map<string, string>; color?: Map<string, string> }
+type Names = { re: RegExp | null; rarity: Map<string, string>; color?: Map<string, string>; effRe?: RegExp | null }
 export const ItemNamesCtx = createContext<Names>({ re: null, rarity: new Map() })
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -22,16 +22,29 @@ export function useItemNames(reg: Registry, char?: Character): Names {
     }
     const names = [...rarity.keys()].sort((a, b) => b.length - a.length)
     const re = names.length ? new RegExp(`(?<![\\w+])(${names.map(esc).join('|')})(?!\\w)`, 'g') : null
-    return { re, rarity, color }
+    // effect names (Blessed, Hasted…) get one shared colour in roll names
+    const effs = (reg.rules.effects ?? []).map((e) => e.name).sort((a, b) => b.length - a.length)
+    const effRe = effs.length ? new RegExp(`(?<!\\w)(${effs.map(esc).join('|')})(?!\\w)`, 'g') : null
+    return { re, rarity, color, effRe }
   }, [reg, char?.inventory])
 }
 
 /** Text with magic item names in their rarity colour, and "(Crit)", Advantage and Disadvantage highlighted. */
 export function ItemText({ text }: { text: string }) {
-  const { re, rarity, color } = useContext(ItemNamesCtx)
+  const { re, rarity, color, effRe } = useContext(ItemNamesCtx)
   const out: ReactNode[] = []
   const crit = /\(Crit\)|\bDisadvantage\b|\bAdvantage\b/g
-  const push = (s: string, k: string) => {
+  const push = (s0: string, k0: string) => {
+    if (!effRe) return pushPlain(s0, k0)
+    let l = 0
+    for (const m of s0.matchAll(effRe)) {
+      if (m.index! > l) pushPlain(s0.slice(l, m.index), `${k0}e${l}`)
+      out.push(<span key={`${k0}f${m.index}`} className="effect-text">{m[1]}</span>)
+      l = m.index! + m[0].length
+    }
+    if (l < s0.length) pushPlain(s0.slice(l), `${k0}e${l}`)
+  }
+  const pushPlain = (s: string, k: string) => {
     let last = 0
     for (const m of s.matchAll(crit)) {
       if (m.index! > last) out.push(s.slice(last, m.index))

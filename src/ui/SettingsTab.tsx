@@ -131,6 +131,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
               </label>
             )
           })}
+          <label className="color-pick" style={{ '--ab': saved.historyColors.effectName ?? '#c69cff' } as React.CSSProperties} title="Effect names (Blessed, Hasted…) wherever they appear in roll names">
+            <input type="color" value={saved.historyColors.effectName ?? '#c69cff'} onChange={(e) => setCosmetic({ historyColors: { ...saved.historyColors, effectName: e.target.value } })} />
+            <span>Effect names in rolls</span>
+          </label>
         </div>
         {Object.keys(saved.historyColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ historyColors: {} })}>Reset to default colours</button>}
       </section>
