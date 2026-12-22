@@ -88,6 +88,14 @@ options:
     name: Coins have weight
     description: Every 50 coins weigh 1 lb.
     default: false
+  - id: speedMultiply
+    name: Speed multipliers
+    description: "How effects that multiply your Speed (Haste, Dash, encumbrance tiers) combine."
+    type: select
+    default: total
+    values:
+      - { id: total, name: Multiply the total, description: "Each multiplies your Speed after the others, as the rules have it (Dash gives extra movement equal to your Speed after modifiers): 30 ft with Haste and Dash is 120 ft." }
+      - { id: base, name: Multiply the base, description: "Each adds its share of your Speed before multipliers: 30 ft with Haste and Dash is 30 + 30 + 30 = 90 ft." }
   - id: advStacking
     name: Advantage and Disadvantage stack
     description: "Count the sources of each instead of letting any one cancel the other (PHB p. 21 says they cancel). More sources of Advantage than Disadvantage: you roll with Advantage; more Disadvantage: Disadvantage; the same number: they cancel. E.g. Hidden and an ally beside the target, but Poisoned, still gives Advantage."
@@ -264,7 +272,7 @@ effects:
     page: 479
     link: "spells#Haste"
     description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
-    effects: [{ add: { ac: 2, speed: "speed.base" }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }]
+    effects: [{ add: { ac: 2 }, scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }]
   - { id: concentrating, name: Concentrating, link: "rules-glossary#Concentration", description: "You're concentrating on a spell or effect. Taking damage forces a Constitution save (DC 10 or half the damage, whichever is higher, up to 30) to keep it.", see: Concentration, effects: [{ note: "Concentrating: on damage, Con save DC 10 or half the damage (max 30)" }] }
   - { id: dashing, untilTurn: true, name: Dashing, page: 627, link: "rules-glossary#DashAction", description: "Dash action: extra movement this turn equal to your Speed after modifiers, so your Speed is doubled.", effects: [{ scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 } }] }
   - { id: disengaging, untilTurn: true, name: Disengaging, page: 629, link: "rules-glossary#DisengageAction", description: "Disengage action: your movement doesn't provoke Opportunity Attacks for the rest of the turn.", effects: [{ note: "Disengaging: your movement doesn't provoke Opportunity Attacks this turn" }] }

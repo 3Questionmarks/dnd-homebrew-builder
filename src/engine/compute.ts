@@ -373,12 +373,20 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const { effect, source } of effects) {
       if (effect.atLeast && stat in effect.atLeast && active(effect, source)) note(source, Math.max(v, ev(effect.atLeast[stat], source)))
     }
-    let pct = 0
+    // multipliers (Haste, Dash, encumbrance tiers): compound by default (Haste + Dash on 30 ft = 120 ft),
+    // or with the Rules option each one adds its share of the base (30 + 30 + 30 = 90 ft)
+    const compound = settings.options.speedMultiply !== 'base'
+    let factor = 1
     const pctFrom: string[] = []
     for (const { effect, source } of effects) {
-      if (effect.scale && stat in effect.scale && active(effect, source)) { pct += ev(effect.scale[stat], source); pctFrom.push(source) }
+      if (effect.scale && stat in effect.scale && active(effect, source)) {
+        const p = ev(effect.scale[stat], source)
+        factor = compound ? factor * (1 + p / 100) : factor + p / 100
+        pctFrom.push(source)
+      }
     }
-    if (pct && v > 0) { // halves round away from 0
+    const pct = (factor - 1) * 100
+    if (pctFrom.length && Math.abs(pct) > 1e-9 && v > 0) { // halves round away from 0
       const d = (v * pct) / 100 / 5
       const nv = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5)
       scaled[stat] = nv - v; note(pctFrom.join(', '), nv)
