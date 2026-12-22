@@ -8,7 +8,7 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
   const p = char.portrait
   const [src, setSrc] = useState<string>()
   const [menu, setMenu] = useState(false)
-  const [crop, setCrop] = useState<{ src: string; start?: CropBox } | null>(null)
+  const [crop, setCrop] = useState<{ src: string; whole: boolean; start?: CropBox } | null>(null)
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => { let on = true; if (p?.img) getImage(p.img).then((v) => on && setSrc(v)); else setSrc(undefined); return () => { on = false } }, [p?.img, p?.crop])
   const set = (portrait: Character['portrait']) => update((c) => ({ ...c, portrait }))
@@ -21,14 +21,15 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
   }
   const openCrop = async () => {
     if (!p) return
-    const orig = p.orig ? await getImage(p.orig) : src
+    // the uncropped original stays on the computer it was added on: without it, crop what there is
+    const full = p.orig ? await getImage(p.orig) : undefined, orig = full ?? src
     if (!orig) return
-    const c = p.crop?.split(',').map(Number)
-    setCrop({ src: orig, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined }); setMenu(false)
+    const c = full ? p.crop?.split(',').map(Number) : undefined
+    setCrop({ src: orig, whole: !!full, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined }); setMenu(false)
   }
   const apply = async (b: CropBox) => {
     if (!p || !crop) return
-    let orig = p.orig
+    let orig = p.orig && (await getImage(p.orig)) ? p.orig : undefined
     if (!orig) { orig = newImageId(); await putImage(orig, crop.src) }
     const url = await cropImage(crop.src, b), id = newImageId()
     await putImage(id, url)
@@ -47,7 +48,7 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
         <button onClick={openCrop}>✂ Crop</button>
         <button className="danger" onClick={() => { set(undefined); setMenu(false) }}>Remove</button>
       </div>}
-      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={p?.orig ? reset : undefined} onClose={() => setCrop(null)} />}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={crop.whole ? reset : undefined} onClose={() => setCrop(null)} />}
     </div>
   )
 }

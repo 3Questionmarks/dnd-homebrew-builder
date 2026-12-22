@@ -85,6 +85,7 @@ export class Engine {
   private link(id: string) { return this.host.links().chars[id] as { id: string; version: number } | undefined }
   private setLink(id: string, l: { id: string; version: number } | undefined) {
     const links = structuredClone(this.host.links())
+    if (l && links.deleted.includes(l.id)) return // stopped or deleted here meanwhile
     if (l) links.chars[id] = l
     else delete links.chars[id]
     this.host.setLinks(links)
@@ -132,16 +133,18 @@ export class Engine {
     await this.run()
   }
 
-  /** Stop saving a character online: the online copy goes, the one here stays. (Delete it here first to remove both.) */
-  async stop(local: string) {
+  /** Stop saving a character online: the online copy goes, the one here stays. */
+  async stop(local: string) { this.forget(local); await this.run() }
+
+  /** Note at once that the online copy is to go; the next run deletes it. Also for when it's being deleted here. */
+  forget(local: string) {
     const l = this.link(local)
     if (!l) return
     const links = structuredClone(this.host.links())
     delete links.chars[local]
-    if (l.version > 0) links.deleted.push(l.id)
+    links.deleted.push(l.id) // even if it may never have been sent: that reply could have been lost
     this.host.setLinks(links)
-    await this.host.setBase(l.id, undefined)
-    await this.run()
+    void this.host.setBase(l.id, undefined)
   }
 
   private async deleteOnline(id: string) {
@@ -170,6 +173,7 @@ export class Engine {
       const data = strip(c), log = this.host.log(local)
       if (l.version === 0) {
         const r = await this.cloud.rpc<{ version?: number; current?: Row }>('create_character', { p_id: l.id, p_data: data, p_history: { log }, p_pictures: {}, p_format: FORMAT })
+        if (!this.link(local)) return // stopped or deleted here meanwhile
         const now = r.current ?? { version: r.version!, data, pictures: {} }
         await this.host.setBase(l.id, { data: now.data, pictures: now.pictures, log })
         this.setLink(local, { id: l.id, version: now.version })
@@ -183,6 +187,7 @@ export class Engine {
       if (r.newer_format) throw new NewerFormat()
       if (r.missing) return // deleted on another computer meanwhile: the next run notices
       if (r.conflict) { await this.pull(local, l.id); continue }
+      if (!this.link(local)) return // stopped or deleted here meanwhile
       await this.host.setBase(l.id, { data, pictures, log })
       this.setLink(local, { id: l.id, version: r.version! })
       if (!same(base?.pictures, pictures)) await this.tidy(l.id, pictures, true)
@@ -246,14 +251,14 @@ export class Engine {
     const base = await this.host.base(id)
     const both = await this.fetchPictures(id, row.pictures, base?.pictures ?? {})
     const cur = this.char(local)
-    if (!cur) return
+    if (!cur || !this.link(local)) return
     const m = merge(base?.data, strip(cur) as unknown, row.data as unknown)
     const conflicts = [...m.conflicts, ...both.map((x) => `pictures.${x}`)]
     let side: Side = 'here'
     if (conflicts.length) {
       side = await this.host.ask(cur.name, conflicts)
       const now = this.char(local)
-      if (!now) return
+      if (!now || !this.link(local)) return
       // the side not chosen is kept as an older version
       const lost = side === 'here' ? { data: row.data, pictures: row.pictures } : { data: strip(now), pictures: await this.sendPictures(id, strip(now), base?.pictures ?? {}, local) }
       await this.cloud.rpc('keep_version', { p_id: id, p_data: lost.data, p_pictures: lost.pictures, p_format: FORMAT })
@@ -270,6 +275,7 @@ export class Engine {
     const row = await this.cloud.rpc<Row | null>('get_character', { p_id: id })
     if (!row) return
     await this.fetchPictures(id, row.pictures, {})
+    if (this.host.links().deleted.includes(id)) return // deleted here meanwhile
     const local = Math.random().toString(36).slice(2, 10)
     this.host.setLog(local, row.history.log ?? [])
     await this.host.setBase(id, { data: row.data, pictures: row.pictures, log: row.history.log ?? [] })

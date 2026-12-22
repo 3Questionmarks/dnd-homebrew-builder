@@ -1868,3 +1868,29 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .qline-plus { position: absolute; right: -11px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: .85rem; line-height: 1; background: var(--panel2); z-index: 2; }
 .qline-pop { position: absolute; z-index: 5; transform: translate(-50%, 8px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; display: flex; flex-direction: column; gap: .3rem; box-shadow: 0 6px 20px #0008; min-width: 15rem; }
 .qline-box { overflow: visible; }
+
+/* account and online saves */
+.account { max-width: 720px; margin-left: auto; margin-right: auto; }
+.account-form { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; margin-top: 1rem; max-width: 26rem; }
+.account-form label { width: 100%; }
+.account-form p { margin: 0; }
+.pw-choice { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.pw-row { display: flex; gap: .4rem; }
+.pw-row .pw { flex: 1; min-width: 0; color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 15px; }
+.pw-note { border-left: 3px solid var(--accent2); padding-left: .6rem; }
+.acct-chars { display: flex; flex-direction: column; margin-bottom: .6rem; }
+.acct-char { border-top: 1px solid var(--line); padding: .5rem 0; }
+.acct-char .row { margin-top: 0; min-height: 2.1rem; }
+.acct-char p { margin: .3rem 0 0; }
+.acct-versions { padding: .3rem 0 0 3.3rem; }
+.acct-part { margin-top: 1rem; }
+.acct-backdrop { justify-content: center; align-items: center; padding: 1rem; z-index: 980; }
+.acct-dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; width: min(34rem, 100%); max-height: 100%; overflow-y: auto; }
+.acct-dialog h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.acct-dialog p { line-height: 1.5; }
+.dis-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; height: 11rem; margin: 1rem 0; }
+.dis-buttons button { min-width: 0; }
+.saved-chip { font-size: .78rem; padding: .15rem .6rem; border-radius: 999px; color: #7fe0a3; background: transparent; white-space: nowrap; }
+.saved-chip.wait { color: var(--accent2); }
+.saved-chip.bad { color: #ff8b7f; }
+.online-note { background: var(--panel2); border: 1px solid var(--accent2); border-radius: 8px; padding: .5rem .8rem; margin-top: .6rem; }
