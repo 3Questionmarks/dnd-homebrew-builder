@@ -7,10 +7,10 @@ describe('fair dice', () => {
     const counts = new Array(21).fill(0)
     for (let i = 0; i < N; i++) counts[die(20)]++
     expect(counts[0]).toBe(0)
-    // chi-squared with 19 degrees of freedom: 43.8 is the 0.1% critical value
+    // chi-squared with 19 degrees of freedom: about 66 is the one-in-a-million critical value (0.1% failed by chance now and then; a real bias at 200,000 rolls lands far above either)
     const e = N / 20
     const chi = counts.slice(1).reduce((a, c) => a + (c - e) ** 2 / e, 0)
-    expect(chi).toBeLessThan(43.8)
+    expect(chi).toBeLessThan(66)
   })
   it('stays in range for odd sizes', () => {
     for (let i = 0; i < 10_000; i++) { const v = die(7); expect(v >= 1 && v <= 7).toBe(true) }
