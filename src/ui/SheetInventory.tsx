@@ -105,7 +105,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
               </div>
               <div className="muted small load-legend">
                 {marks.map(([v, l]) => <span key={l}>{l} <b>{w(v)}</b></span>)}
-                {st.options.coinWeight ? <span>includes coins</span> : null}
+                {st.options.coinWeight ? <span>Coins <b>{w(coinWeight(char, comp, reg))}</b></span> : null}
               </div>
             </>
           )}
@@ -401,8 +401,15 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   )
 }
 
+/** What your coins weigh (0 when the Rules don't count coin weight). */
+export function coinWeight(char: TabProps['char'], comp: TabProps['comp'], reg: TabProps['reg']) {
+  if (!settingsOf(char, reg).options.coinWeight) return 0
+  const n = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+  return Math.round(n * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) * 100) / 100
+}
+
 /** Coins: each kind, adjust by an amount, total worth. */
-function Coins({ char, update, onClose }: TabProps & { onClose: () => void }) {
+function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () => void }) {
   const [amt, setAmt] = useState<Record<string, string>>({})
   const set = (k: string, v: number) => update((c) => ({ ...c, currency: { ...c.currency, [k]: Math.max(0, v) } }))
   const worth = walletCp(char.currency) / 100
@@ -429,6 +436,7 @@ function Coins({ char, update, onClose }: TabProps & { onClose: () => void }) {
         </tbody>
       </table>
       <p className="coin-total">Total worth <b><Cp cp={worth * 100} /></b></p>
+      <p className="coin-total small muted">{settingsOf(char, reg).options.coinWeight ? <>Your coins weigh <b>{comp.units.weight(coinWeight(char, comp, reg))}</b></> : 'Coins weigh nothing (Build → Rules)'}</p>
     </>
   )
 }
