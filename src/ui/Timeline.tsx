@@ -1,3 +1,4 @@
+import { nightRecovery } from '../engine/nightRest'
 import { exhPerRest } from '../engine/exhaustion'
 import { eatFood, eatNow, markRest } from '../engine/daily'
 import { autoPickFood, foodsOf } from './RestPanel'
@@ -39,6 +40,9 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
     return () => document.removeEventListener('mousedown', close)
   }, [open])
   const dt = char.downtime ?? {}
+  // time since your last Long or Full Rest finished (the missed-rest check counts from the same point)
+  const awake = Math.max(0, nowOf(char) - (char.lastRestEnd ?? 8 * 3600))
+  const awakeText = (() => { const d = Math.floor(awake / 86400), h = Math.floor((awake % 86400) / 3600), m = Math.floor((awake % 3600) / 60); return [d && `${d} d`, h && `${h} h`, `${m} min`].filter(Boolean).join(' ') })()
   const pass = (s: number) => update((c0) => {
     const days = Math.floor(s / SECONDS_PER_DAY)
     if (!days) return passTime(c0, s, reg)
@@ -58,7 +62,9 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
       }
       // a night's rest: counts as rested, and takes a day off durations in days (as a Long Rest does)
       const fed = o.foodRule !== true || (c.foodBank ?? 0) >= need
-      if (dtc.rest) c = tickTimed(markRest(c, nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
+      const share = o.foodRule !== true ? 1 : Math.min(1, (c.foodBank ?? 0) / need)
+      // the night's rest: a Long Rest's recovery (a share of it when short on food), and the day counts as rested
+      if (dtc.rest) c = tickTimed(markRest(nightRecovery(c, reg, share), nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
       c = passTime(c, SECONDS_PER_DAY, reg)
       // and, with the day's food, it lowers Exhaustion as a Long Rest does
       if (dtc.rest && fed && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhPerRest(o)) || undefined }
@@ -80,6 +86,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
     <div className={`timeline ${open ? 'open' : ''}`} ref={ref}>
       <button className="tl-strip" onClick={() => setOpen(!open)} title={`${dateText(cal, date)} · ${timeText(k.sec)} · Day ${k.day + 1}`} aria-expanded={open}>
         <span className="tl-day">Day {k.day + 1}</span>
+        {awake >= 3600 && <span className={`tl-awake ${awake >= 16 * 3600 ? 'late' : ''}`} title={`Awake ${awakeText} since your last Long Rest`}>{Math.floor(awake / 3600)}h</span>}
         <b className="tl-time">{timeText(k.sec)}</b>
         <span className="tl-track">
           {[6, 12, 18].map((x) => <i key={x} className="tl-tick" style={{ top: `${(x / 24) * 100}%` }} />)}
@@ -92,6 +99,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         <div className="tl-head"><b>{timeText(k.sec)}<small className="tl-sec">:{String(k.sec % 60).padStart(2, '0')}</small></b> <span className="muted">{part}</span></div>
         <div>{dateText(cal, date)}</div>
         <div className="muted small">Day {k.day + 1} of the adventure</div>
+        <div className="small">Awake <b>{awakeText}</b> <span className="muted">since your last Long Rest</span></div>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>
         <div className="tl-custom">
           <input type="number" min={1} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.max(1, +e.target.value || 1) })} />
@@ -107,7 +115,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
               <button key={id} className={(dt.food ?? 'none') === id ? 'on' : ''} onClick={() => setDt({ food: id })}>{l}</button>))}
           </span>}
           <span className="row tight small"><button className={`act-box ${dt.rest ? 'on' : ''}`} aria-pressed={!!dt.rest} onClick={() => setDt({ rest: !dt.rest })} /><span onClick={() => setDt({ rest: !dt.rest })}>Rest each night</span>
-            <span className="muted rtip">ⓘ<span className="tip">Each day counts as rested, so going without a Long Rest doesn't give Exhaustion. It doesn't give a Long Rest's recovery: take one at the end for that.</span></span></span>
+            <span className="muted rtip">ⓘ<span className="tip">Each night counts as a Long Rest: you get its recovery (Hit Points, Hit Point Dice, uses, 1 Exhaustion with the day's food) without using one of your limited Long Rests. Short on food, you get that share of it.</span></span></span>
         </div>
         {st.options.foodRule === true && <div className="tl-food">
           <span className="small">Food for today: <b>{bank}</b> / {needDay}</span>

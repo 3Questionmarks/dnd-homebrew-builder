@@ -1700,3 +1700,5 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .exh-table input { width: 4rem; }
 .exh-dis { display: flex; flex-wrap: wrap; gap: .2rem; align-items: center; }
 .exh-dis .chip { font-size: .72rem; padding: .05rem .35rem; }
+.tl-awake { font-size: .6rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 .2rem; }
+.tl-awake.late { color: #e0b440; border-color: #e0b440; }
