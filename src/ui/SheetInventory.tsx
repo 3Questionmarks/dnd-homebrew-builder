@@ -127,7 +127,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
         {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
       {shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
-      <table className="inv sinv-table">
+      {shownFilter !== 'other' && <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
         {groups.filter((g) => shownFilter !== 'other' || g.list.length).map(({ key, label, list, cont }) => {
           const cit = cont && itemOf(reg, cont)
@@ -159,15 +159,18 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
           </tbody>
           )
         })}
-        {(possessions.length > 0 || shownFilter === 'other') && (
+      </table>}
+      {(possessions.length > 0 || shownFilter === 'other') && (
+        <table className="inv sinv-table sinv-poss">
+          <thead><tr><th>Other possessions <span className="muted">({possessions.length})</span>
+            <button className="linkish small sinv-group-act" onClick={() => setPanel({ kind: 'possessions' })}>{possessions.length ? 'Edit' : '+ Add possession'}</button></th>
+            <th className="num">Qty</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr className="sinv-group"><td /><td colSpan={5}><b>Other possessions</b> <span className="muted">({possessions.length})</span>
-              <button className="linkish small sinv-group-act" onClick={() => setPanel({ kind: 'possessions' })}>{possessions.length ? 'Edit' : '+ Add possession'}</button></td></tr>
-            {possessions.map((p) => <tr key={p.uid} className="sinv-row" onClick={() => setPanel({ kind: 'possessions' })}><td /><td>{p.name || <span className="muted">Unnamed</span>}</td><td /><td className="num">{p.qty}</td><td /><td className="muted small">{p.note}</td></tr>)}
+            {possessions.map((p) => <tr key={p.uid} className="sinv-row" onClick={() => setPanel({ kind: 'possessions' })}><td>{p.name || <span className="muted">Unnamed</span>}</td><td className="num">{p.qty}</td><td className="muted small">{p.note}</td></tr>)}
           </tbody>
-        )}
-      </table>
-      {char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
+        </table>
+      )}
+      {shownFilter !== 'other' && char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
       </>}
 
       {panel && createPortal(

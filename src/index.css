@@ -1193,3 +1193,12 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-panel .grow-input { width: 100%; }
 .price-in.needs-price { border-color: var(--accent); }
 .bad-text { color: #e06c6c; }
+/* inventory columns: numbers centred under their headings, fixed widths so every group lines up */
+.sinv-table { table-layout: fixed; }
+.sinv-table th:first-child, .sinv-table td:first-child { width: 3.6rem; }
+.sinv-table th.num, .sinv-table td.num { text-align: center; width: 5.5rem; white-space: nowrap; }
+.sinv-table th:last-child, .sinv-table td:last-child { width: 30%; }
+.sinv-table td { vertical-align: middle; }
+.sinv-poss { margin-top: 1.2rem; }
+.sinv-poss th:first-child, .sinv-poss td:first-child { width: auto; }
+.sinv-poss th:first-child { text-transform: none; font-size: .9rem; color: var(--text); }
