@@ -65,7 +65,7 @@ function SignUpForm() {
       </label>
       <PasswordChoice password={password} onChange={(p) => { setPassword(p); setSaved(false) }} />
       <div className="row"><button type="button" className={`switch ${saved ? 'on' : ''}`} aria-pressed={saved} aria-label="I've saved it" onClick={() => setSaved(!saved)}><span /></button><span>I've saved it</span></div>
-      <label>Sign-up code<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><small>From whoever runs the site.</small></label>
+      <label>Sign-up code<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><small>From whoever runs the site. Online saves use a free database with limited space, so the code keeps it from being overwhelmed.</small></label>
       <p className="muted small">No code? You can use everything except online saves and campaigns without an account, or <Link to={['host']}>host your own copy</Link> to have those too.</p>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="on" disabled={t.busy}>{t.busy ? 'Creating…' : 'Create account'}</button>

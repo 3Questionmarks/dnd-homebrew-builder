@@ -57,7 +57,7 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
         <h2>Found this site by chance?</h2>
         {HAS_ACCOUNTS
           ? <><p>You're welcome to use it. Building characters, playing from the sheet, house rules and homebrew all work without an account, and stay in your browser.</p>
-            <p>Accounts here are for a group of friends, so making one needs a code. For online saves and campaigns with your own group, you can host your own copy with your own database. It's free, and you don't need to know how to code.</p></>
+            <p>Making an account needs a code from whoever runs the site. Accounts, characters and pictures are kept on a free database plan with limited space, so the code keeps it to one group of friends and stops it filling up. For online saves and campaigns with your own group, you can host your own copy with your own database. It's free, and you don't need to know how to code.</p></>
           : <p>You're welcome to use it, or to host your own copy and change anything you like. It's free, and you don't need to know how to code.</p>}
         <Link to={['host']}>Read more: how to host your own, with a prompt for an AI assistant to help →</Link>
       </section>

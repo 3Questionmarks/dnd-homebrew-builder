@@ -8,7 +8,7 @@ bonus, skills and attacks are data, so homebrew can replace whole mechanics, not
 
 This was made for private use with friends, and it's public because free GitHub Pages needs that. You're welcome to clone it and build on it; it's all AI-assisted code anyway.
 
-Making an account on our site needs a code, but everything except online saves and campaigns works without one. To have those for your own group, **[host your own copy](HOSTING.md)**: it goes through every step, and has a prompt for an AI assistant to help you.
+Making an account on our site needs a code, so that the free database plan it runs on doesn't get overwhelmed, but everything except online saves and campaigns works without one. To have those for your own group, **[host your own copy](HOSTING.md)**: it goes through every step, and has a prompt for an AI assistant to help you.
 
 ## Run it
 

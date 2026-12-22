@@ -66,7 +66,7 @@ The script is every file in `supabase/migrations`, in order. There's a button th
 ## 4. Set up accounts
 
 1. Open [Authentication, Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers), choose **Email**, turn **Confirm email** off and save. Players have usernames, not email addresses, so there's nothing to confirm.
-2. Open [Authentication, Hooks](https://supabase.com/dashboard/project/_/auth/hooks) and add a **Before User Created** hook. Choose **Postgres**, the schema `private` and the function `before_user_created`, and turn it on. This is what checks the sign-up code. **Without it, anyone can make an account.**
+2. Open [Authentication, Hooks](https://supabase.com/dashboard/project/_/auth/hooks) and add a **Before User Created** hook. Choose **Postgres**, the schema `private` and the function `before_user_created`, and turn it on. This is what checks the sign-up code, which keeps strangers from filling up your free database. **Without it, anyone can make an account.**
 3. In the SQL Editor, choose the code your players will need. Use one of your own, at least 8 characters long:
 
 ```
