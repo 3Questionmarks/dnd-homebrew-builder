@@ -59,3 +59,13 @@ select private.reset_player_password('username');     -- gives a new password to
 ```
 
 Send players `<site address>/?join=a-long-code` to fill the code in for them.
+
+## Campaigns
+
+☰ → **Campaigns**. A DM starts a campaign and gives out its invite code; each player joins with a character, which is saved online if it wasn't.
+
+- **Rules:** the DM's required rules go over a character's own while it's in the campaign and are never written into it (`src/engine/campaignRules.ts`).
+- **Homebrew:** a character in a campaign uses the campaign's approved homebrew instead of its player's own. Players send entries in and the DM approves them.
+- **Who sees what:** the database takes hidden sections out before it sends a sheet to anyone (`private.redact`). A new saved field is hidden from everyone else until it's added to `private.section_of` in a new migration and, if it can be hidden, to `src/online/sections.ts`. `tests/campaignDb.test.ts` fails until it is.
+- **The DM's edits** are sent field by field, keep the version from before, and win over the player's own except for hit points, where damage and healing from both add up.
+- **Live updates:** the database sends an empty "changed" message and each page fetches what it may see. Without live updates, pages check every 15 seconds.

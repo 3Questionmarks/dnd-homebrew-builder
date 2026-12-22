@@ -370,6 +370,9 @@ begin
   v_dm := private.is_dm(v_m.campaign_id, v_me);
   v_data := private.redact(v_c.data, v_m.visibility, case when v_dm then 'dm' else 'all' end);
   return jsonb_build_object('data', v_data, 'version', v_c.version, 'format', v_c.format, 'rules', v_m.rules, 'campaign', v_m.campaign_id,
+    'hidden', (select coalesce(jsonb_agg(s), '[]') from unnest(array['about', 'personality', 'ideals', 'bonds', 'flaws', 'organizations', 'allies', 'enemies',
+        'backstory', 'other', 'possessions', 'coins', 'notes', 'journal', 'quests']) s
+      where not (case coalesce(v_m.visibility ->> s, private.section_default(s)) when 'all' then true when 'dm' then v_dm else false end)),
     'player', private.name_of(v_m.user_id), 'owner', v_m.user_id, 'can_edit', v_dm,
     'pictures', (select coalesce(jsonb_object_agg(p.key, p.value), '{}') from jsonb_each_text(v_c.pictures) p where length(p.key) >= 4 and position(p.key in v_data::text) > 0));
 end $$;

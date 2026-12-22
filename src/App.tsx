@@ -20,11 +20,16 @@ import { RichCtx } from './ui/RichText'
 import { DEFAULT_RNG, setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
+import { campaignOf, campaignRegistry, useCampaigns } from './online/campaigns'
+import { setCurrencies } from './engine/coins'
+import { CampaignsPage, type CampaignsProps } from './ui/CampaignsPage'
+import { Mismatches, PartyBar } from './ui/PartyBar'
+import { PartyToasts } from './ui/PartyHistory'
 import { joinCode } from './online/join'
 import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
-type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard' | 'account'
+type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard' | 'account' | 'campaigns'
 
 
 export interface Roller {
@@ -40,8 +45,8 @@ export interface Roller {
 
 export default function App() {
   const [homebrew, setHomebrew] = useStored<LocalFile[]>('homebrew', [])
-  const reg = useMemo(() => buildRegistry(homebrew), [homebrew])
-  const abilityIds = reg.rules.abilities.map((a) => a.id)
+  const ownReg = useMemo(() => buildRegistry(homebrew), [homebrew])
+  const abilityIds = ownReg.rules.abilities.map((a) => a.id)
 
   const [chars, setChars] = useStored<Character[]>('chars', [])
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -66,9 +71,14 @@ export default function App() {
   const [drafts, setDrafts] = useState<Record<string, CharacterSettings>>({})
 
   const char = chars.find((c) => c.id === activeId) ?? chars[0]
+  // in a campaign, a character uses the campaign's homebrew and required rules instead of this browser's homebrew
+  const party = useCampaigns(), campaign = campaignOf(char?.id, party)
+  const reg = campaign?.full ? campaignRegistry(campaign) : ownReg
+  const [campaignAt, setCampaignAt] = useState<CampaignsProps['start'] & { n: number }>()
+  const openCampaign = (at?: CampaignsProps['start']) => { setCampaignAt(at && { ...at, n: Date.now() }); setTab('campaigns') }
   // standard settings: re-render when they change; created from the current character the first time
   const standard = useStandard()
-  useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, char, reg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, char, ownReg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const update = (fn: (c: Character) => Character) =>
     setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
 
@@ -78,6 +88,7 @@ export default function App() {
   const itemNames = useItemNames(view, char)
   const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
   setRng(rng)
+  if (char) setCurrencies(settingsOf(char, reg).currencyDefs, settingsOf(char, reg).currencyLook)
   applyDamageColors(char ? settingsOf(char, reg).damageColors : {})
   applyTheme(char ? settingsOf(char, reg).themeColors : (standard?.themeColors ?? {}))
   applyBackground(char ? settingsOf(char, reg).sheetBackground : standard?.sheetBackground, char ? settingsOf(char, reg).themeColors : (standard?.themeColors ?? {}))
@@ -142,6 +153,7 @@ export default function App() {
       {saveError && <div className="save-error" role="alert">Your changes could not be saved in this browser ({saveError}). The browser's storage may be full: export your characters to keep them safe, then remove anything you don't need. <button className="linkish" onClick={() => setSaveError(null)}>Dismiss</button></div>}
       <OnlineNotices />
       <ConflictDialog />
+      <PartyToasts />
       <header className="topbar">
         <strong className="brand">Homebrew Builder</strong>
         <select value={char?.id ?? ''} onChange={(e) => setActiveId(e.target.value)}>
@@ -169,8 +181,8 @@ export default function App() {
           ))}
         </div>
         <div className="app-menu">
-          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' || tab === 'account' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-            ☰{reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
+          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' || tab === 'account' || tab === 'campaigns' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            ☰{ownReg.errors.length > 0 && <span className="badge">{ownReg.errors.length}</span>}
           </button>
           {menu && (
             <>
@@ -180,7 +192,10 @@ export default function App() {
                   <strong>Standard settings & rules</strong><small>Shared by every character that doesn't have its own</small>
                 </button>
                 <button role="menuitem" className={tab === 'homebrew' ? 'on' : ''} onClick={() => { setTab('homebrew'); setMenu(false) }}>
-                  <strong>Homebrew {reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}</strong><small>Your own content files</small>
+                  <strong>Homebrew {ownReg.errors.length > 0 && <span className="badge">{ownReg.errors.length}</span>}</strong><small>Your own content files</small>
+                </button>
+                <button role="menuitem" className={tab === 'campaigns' ? 'on' : ''} onClick={() => { openCampaign(); setMenu(false) }}>
+                  <strong>Campaigns</strong><small>Play with friends, or run a game as DM</small>
                 </button>
                 <button role="menuitem" className={tab === 'account' ? 'on' : ''} onClick={() => { setTab('account'); setMenu(false) }}>
                   <strong>Account & online saves</strong><small>Use your characters on other computers</small>
@@ -202,13 +217,17 @@ export default function App() {
 
       <ItemNamesCtx.Provider value={itemNames}>
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: char ? !settingsOf(char, reg).liveValues : false }}>
+      {campaign && (tab === 'sheet' || tab === 'build') && <PartyBar campaign={campaign} open={(character) => openCampaign({ id: campaign.id, character })} openHistory={() => openCampaign({ id: campaign.id, part: 'history' })} />}
       <main>
+        {campaign && char && (tab === 'sheet' || tab === 'build') && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {tab === 'homebrew' ? (
-          <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />
+          <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} />
         ) : tab === 'standard' ? (
-          <StandardPage reg={reg} />
+          <StandardPage reg={ownReg} />
         ) : tab === 'account' ? (
           <AccountPage chars={chars} />
+        ) : tab === 'campaigns' ? (
+          <CampaignsPage key={campaignAt?.n} chars={chars} homebrew={homebrew} roller={roller} start={campaignAt} openAccount={() => setTab('account')} openOwn={(id) => { setActiveId(id); setTab('sheet') }} />
         ) : !char || !comp ? (
           <div className="empty">
             <p>No character yet.</p>

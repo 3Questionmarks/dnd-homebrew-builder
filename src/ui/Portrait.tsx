@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import type { Character } from '../engine/types'
+import { useAccess } from './access'
 import { Crop, cropImage, type CropBox } from './Crop'
 
 /** The character's portrait: click to add, change, crop or remove it. */
 export function Portrait({ char, update, size = 'big' }: { char: Character; update: (f: (c: Character) => Character) => void; size?: 'big' | 'small' }) {
-  const p = char.portrait
+  const p = char.portrait, others = !!useAccess()
   const [src, setSrc] = useState<string>()
   const [menu, setMenu] = useState(false)
   const [crop, setCrop] = useState<{ src: string; whole: boolean; start?: CropBox } | null>(null)
   const file = useRef<HTMLInputElement>(null)
-  useEffect(() => { let on = true; if (p?.img) getImage(p.img).then((v) => on && setSrc(v)); else setSrc(undefined); return () => { on = false } }, [p?.img, p?.crop])
+  useEffect(() => {
+    let on = true
+    const show = () => { if (p?.img) getImage(p.img).then((v) => on && setSrc(v)); else setSrc(undefined) }
+    const arrived = (e: Event) => { if ((e as CustomEvent<string>).detail === p?.img) show() }
+    show(); window.addEventListener('dnd-image', arrived)
+    return () => { on = false; window.removeEventListener('dnd-image', arrived) }
+  }, [p?.img, p?.crop])
   const set = (portrait: Character['portrait']) => update((c) => ({ ...c, portrait }))
 
   const choose = async (f?: File) => {
@@ -37,6 +44,8 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
   }
   const reset = () => { if (p?.orig) set({ img: p.orig }); setCrop(null) }
 
+  // pictures are added by the player they belong to
+  if (others) return <div className={`portrait ${size}`}><span className="portrait-pic">{src ? <img src={src} alt={`${char.name} portrait`} /> : <span>No portrait</span>}</span></div>
   return (
     <div className={`portrait ${size}`}>
       <button className="portrait-pic" onClick={() => (p ? setMenu(!menu) : file.current?.click())} title={p ? 'Change, crop or remove the portrait' : 'Add a portrait'}>

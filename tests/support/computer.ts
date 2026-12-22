@@ -48,6 +48,7 @@ export class Computer implements Host {
   async setImage(id: string, url: string) { this.pics.set(id, url) }
   async hash(url: string) { return createHash('sha256').update(url).digest('hex').slice(0, 16) }
   async ask(_n: string, c: string[]) { this.asked.push(c); return this.answer }
+  maxHp() { return 30 }
   notice(t: string) { this.notices.push(t) }
   edit(patch: Partial<Character>, i = 0) { this.list = this.list.map((c, j) => (j === i ? { ...c, ...patch } : c)) }
 }

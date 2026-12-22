@@ -1,3 +1,4 @@
+import { Section } from './access'
 import { carryCalc, type CarryId } from './SheetDetail'
 import { eatNow } from '../engine/daily'
 import { fitsIn } from '../engine/items'
@@ -132,9 +133,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
           )}
         </div>
         {/* every coin, in a fixed-width grid of three columns: more coin types add rows, never width */}
-        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
+        <Section id="coins"><button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
           {CURRENCIES.map((c) => <span key={c.id} className={char.currency[c.id] ? '' : 'zero'}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
-        </button>
+        </button></Section>
       </div>
       <div className="sinv-search">
         <input type="search" placeholder="Search item names, types, rarities or tags" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -188,14 +189,14 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
         })}
       </table>}
       {(possessions.length > 0 || shownFilter === 'other') && (
-        <table className="inv sinv-table sinv-poss">
+        <Section id="possessions"><table className="inv sinv-table sinv-poss">
           <thead><tr><th>Other possessions <span className="muted">({possessions.length})</span>
             <button className="linkish small sinv-group-act" onClick={() => setPanel({ kind: 'possessions' })}>{possessions.length ? 'Edit' : '+ Add possession'}</button></th>
             <th className="num">Qty</th><th>Notes</th></tr></thead>
           <tbody>
             {possessions.map((p) => <tr key={p.uid} className="sinv-row" onClick={() => setPanel({ kind: 'possessions' })}><td>{p.name || <span className="muted">Unnamed</span>}</td><td className="num">{p.qty}</td><td className="muted small">{p.note}</td></tr>)}
           </tbody>
-        </table>
+        </table></Section>
       )}
       {shownFilter !== 'other' && char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
       </>}

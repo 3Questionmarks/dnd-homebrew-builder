@@ -2,7 +2,9 @@ import { nowOf } from '../engine/clock'
 import { endNotices } from '../engine/timed'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
+import type { Campaign } from '../online/campaigns'
 import { ItemText } from './ItemText'
+import { PartyHistory } from './PartyHistory'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
@@ -33,6 +35,8 @@ const save = (id: string, s: Stored) => {
   localStorage.setItem(KEY(id), JSON.stringify({ ...s, log: s.log.slice(0, 150) }))
   window.dispatchEvent(new CustomEvent('dnd-history-saved', { detail: id }))
 }
+/** New entries, for the party's history. */
+const announce = (id: string, entries: LogEntry[]) => window.dispatchEvent(new CustomEvent('dnd-history-entry', { detail: { id, entries } }))
 export const readLog = (id: string): LogEntry[] => load(id).log ?? []
 /** Replace the history with one merged from another computer. */
 export function replaceLog(id: string, log: LogEntry[]) {
@@ -68,7 +72,7 @@ function snapshot(char: Character, comp: Computed) {
  * - applies `ends` rules (Incapacitated switches off Concentrating, Raging switches off Concentrating…)
  * - records every change in a per-character history, and pops up a notice for the ones the sheet made itself
  */
-export function useChangeLog(char: Character, comp: Computed, reg: Registry, update: (fn: (c: Character) => Character) => void) {
+export function useChangeLog(char: Character, comp: Computed, reg: Registry, update: (fn: (c: Character) => Character) => void, off = false) {
   const [stored, setStored] = useState<Stored>(() => load(char.id))
   const [toasts, setToasts] = useState<(LogEntry & { id: number })[]>([])
   const endedBy = useRef(new Map<string, string>())
@@ -86,6 +90,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   }, [char.id])
 
   useEffect(() => {
+    if (off) return
     const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
     const effDef = (id: string) => (reg.rules.effects ?? []).find((d) => d.id === id)
     const nameOf = (k: string) => (k.startsWith('c:') ? condName(k.slice(2)) : effDef(k.slice(2))?.name ?? k.slice(2))
@@ -172,6 +177,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     for (const e of entries) e.game = g
     const next = { ...now, log: [...entries.reverse(), ...(prev.log ?? [])] }
     save(char.id, next)
+    announce(char.id, entries)
     setStored(next)
     const autos = entries.filter((e) => e.auto && (e.kind === 'add' || e.kind === 'remove'))
     if (autos.length) {
@@ -179,20 +185,21 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       setToasts((ts) => [...items, ...ts].slice(0, 4))
       window.setTimeout(() => setToasts((ts) => ts.filter((x) => !items.some((i) => i.id === x.id))), 5000)
     }
-  }, [char, comp, reg, update])
+  }, [char, comp, reg, update, off])
 
   // rolls made while this character is open
   useEffect(() => {
+    if (off) return
     const on = (e: Event) => {
       const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string; split?: { type: string; total: number }[] }>).detail
       const cur = load(char.id)
       const entry: LogEntry = { time: Date.now(), game: nowOf(charRef.current), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
       const next = { ...cur, log: [entry, ...(cur.log ?? [])] }
-      save(char.id, next); setStored(next)
+      save(char.id, next); announce(char.id, [entry]); setStored(next)
     }
     window.addEventListener('dnd-roll', on)
     return () => window.removeEventListener('dnd-roll', on)
-  }, [char.id])
+  }, [char.id, off])
 
   const clear = () => { const s = { ...load(char.id), log: [] }; save(char.id, s); setStored(s) }
   /** Something you did (e.g. 'attack'): end the effects that it ends, unless something keeps them. */
@@ -239,13 +246,14 @@ const FILTERS: { id: string; name: string; kinds: LogEntry['kind'][] }[] = [
 ]
 
 /** History widget (top right, opens and closes like the Rolls one): every roll, hit point change, death save and condition change. */
-export function HistoryWidget({ log, clear, colors, gameText }: { log: LogEntry[]; clear: () => void; colors: Record<string, string>; gameText?: (sec: number) => string }) {
+export function HistoryWidget({ log, clear, colors, gameText, campaign }: { campaign?: Campaign; log: LogEntry[]; clear: () => void; colors: Record<string, string>; gameText?: (sec: number) => string }) {
   const [open, setOpenState] = useState(() => localStorage.getItem('dnd.historyOpen') === '1')
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.historyOpen', v ? '1' : '0') }
   const [off, setOff] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dnd.historyFilters') ?? '[]') } catch { return [] } })
   const toggle = (id: string) => { const n = off.includes(id) ? off.filter((x) => x !== id) : [...off, id]; setOff(n); localStorage.setItem('dnd.historyFilters', JSON.stringify(n)) }
   const hidden = new Set(FILTERS.filter((f) => off.includes(f.id)).flatMap((f) => f.kinds))
   const shown = log.filter((e) => !hidden.has(e.kind))
+  const [whole, setWhole] = useState(false)
   const [openRow, setOpenRow] = useState<string | null>(null)
   const color = (k: string) => colors[k] ?? HISTORY_KINDS.find((x) => x.id === k)?.color
   const last = log[0]
@@ -257,7 +265,9 @@ export function HistoryWidget({ log, clear, colors, gameText }: { log: LogEntry[
         {open && <span className="spacer" />}
         <span>{open ? '▴' : '▾'}</span>
       </div>
-      {open && <>
+      {open && campaign && <div className="seg hw-who"><button className={whole ? '' : 'on'} onClick={() => setWhole(false)}>This character</button><button className={whole ? 'on' : ''} onClick={() => setWhole(true)}>The party</button></div>}
+      {open && campaign && whole && <PartyHistory campaign={campaign} compact />}
+      {open && !(campaign && whole) && <>
         <div className="hw-filters">
           {FILTERS.map((f) => (
             <button key={f.id} className={`hw-filter ${off.includes(f.id) ? '' : 'on'}`} aria-pressed={!off.includes(f.id)} onClick={() => toggle(f.id)}

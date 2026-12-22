@@ -1,0 +1,248 @@
+import { useSyncExternalStore } from 'react'
+import type { CampaignRules } from '../engine/campaignRules'
+import type { HomebrewEntry } from '../engine/homebrew'
+import { getStandard, onStandard, pick } from '../engine/standard'
+import type { Character } from '../engine/types'
+import { getStored } from '../state'
+import type { LogEntry } from '../ui/changeLog'
+import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
+import type { Who } from './sections'
+import { connection, onlineState, onOnline, syncNow } from './session'
+
+// Keeps the player's campaigns up to date: fetches what changed, sends their characters' cards and history, and pops up
+// what others did. Saving the characters themselves is session.ts's job.
+
+// ---------- this browser's choices ----------
+
+const PREFS = 'dndb.party.prefs'
+export interface PartyPrefs { /** kinds of news that don't pop up */ quiet: string[]; /** campaigns the DM shares their rolls with */ shareRolls: string[] }
+let prefs: PartyPrefs = { quiet: ['roll'], shareRolls: [] }
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') } } catch { /* the defaults */ }
+
+// ---------- what the pages watch ----------
+
+export interface PartyState { prefs: PartyPrefs; /** just happened */ toasts: PartyEvent[]; error: string; /** this Supabase project hasn't got campaigns yet */ missing: boolean }
+let state: PartyState = { prefs, toasts: [], error: '', missing: false }
+const subs = new Set<() => void>()
+const set = (p: Partial<PartyState>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
+export const useParty = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
+export function setPrefs(p: Partial<PartyPrefs>) { prefs = { ...prefs, ...p }; localStorage.setItem(PREFS, JSON.stringify(prefs)); set({ prefs }) }
+export const dismissToast = (id: number) => set({ toasts: state.toasts.filter((t) => t.id !== id) })
+
+/** History kinds, grouped as the filters and pop-up switches show them. */
+export const NEWS: { id: string; name: string; kinds: string[] }[] = [
+  { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp', 'death'] },
+  { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove'] },
+  { id: 'dm', name: 'DM changes', kinds: ['dm', 'rules'] },
+  { id: 'party', name: 'Joining & homebrew', kinds: ['join', 'leave', 'homebrew'] },
+  { id: 'roll', name: 'Rolls', kinds: ['roll'] },
+]
+export const newsOf = (kind: string) => NEWS.find((n) => n.kinds.includes(kind))?.id ?? 'party'
+export const unread = (c: Campaign) => c.events.filter((e) => e.id > c.seen && !e.mine && newsOf(e.kind) !== 'roll')
+export const markSeen = (id: string) => {
+  const c = campaigns().campaigns.find((x) => x.id === id), last = c?.events[0]?.id ?? 0
+  if (c && last > c.seen) setCampaigns({ campaigns: campaigns().campaigns.map((x) => (x.id === id ? { ...x, seen: last } : x)) })
+}
+
+// ---------- errors in words ----------
+
+const WORDS: [RegExp, string][] = [
+  [/bad_invite/, "That invite code isn't right. The DM may have made a new one."],
+  [/already_in_campaign/, 'That character is already in a campaign. Take it out of that one first.'],
+  [/campaign_full/, 'That campaign is full (20 characters).'],
+  [/too_many_campaigns/, 'You can run up to 10 campaigns. Delete one first.'],
+  [/too_much_homebrew/, 'This campaign has as much homebrew as it can hold (300 entries).'],
+  [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
+  [/not_found/, "That's no longer there, or isn't yours to change."],
+  [/offline/, "You're offline. Try again when you're connected."],
+]
+export const sayError = (e: unknown) => { const m = (e as Error).message; return WORDS.find(([re]) => re.test(m))?.[1] ?? m }
+
+async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const c = await connection()
+  if (!c) throw new Error('Sign in first.')
+  return c.rpc<T>(fn, args)
+}
+/** Something the player asked for: errors are shown to them, and the result is fetched straight away. */
+async function act<T>(fn: string, args: Record<string, unknown>, changes?: string): Promise<T> {
+  try { const r = await call<T>(fn, args); if (changes) refetch.add(changes); await refresh(); return r } catch (e) { throw new Error(sayError(e)) }
+}
+
+// ---------- keeping up to date ----------
+
+/** campaigns whose homebrew this player just changed: waiting entries don't change the campaign's version */
+const refetch = new Set<string>()
+let running: Promise<void> | null = null, again = false
+export function refresh(): Promise<void> {
+  if (running) { again = true; return running }
+  running = (async () => {
+    try { do { again = false; await once() } while (again); if (state.error) set({ error: '' }) }
+    catch (e) {
+      const m = (e as Error).message
+      if (/could not find the function|PGRST202/i.test(m)) set({ missing: true })
+      else if (!/offline|signed_out/.test(m)) set({ error: m })
+    } finally { running = null }
+  })()
+  return running
+}
+
+async function once() {
+  const user = onlineState().user?.id
+  if (!user || !(await connection())) return
+  if (campaigns().user !== user) setCampaigns({ user, campaigns: [], byChar: {} })
+  const had = campaigns().campaigns
+  const rows = await call<Campaign[]>('party_state', { p_since: Object.fromEntries(had.map((c) => [c.id, c.events[0]?.id ?? 0])) })
+  const news: PartyEvent[] = [], next: Campaign[] = []
+  for (const r of rows) {
+    const old = had.find((c) => c.id === r.id)
+    let full = old?.full
+    if (!full || refetch.delete(r.id) || full.version !== r.version || r.waiting || full.homebrew.some((h) => h.mine && h.status === 'waiting')) {
+      const f = await call<{ rules: CampaignRules; homebrew: CampaignHomebrew[]; version: number } | null>('get_campaign', { p_id: r.id })
+      if (!f) continue // removed from it a moment ago
+      const fresh = { version: f.version, rules: f.rules, homebrew: f.homebrew }
+      if (!full || JSON.stringify(full) !== JSON.stringify(fresh)) full = fresh
+    }
+    if (old) news.push(...r.events.filter((e) => !e.mine))
+    const events = [...r.events, ...(old?.events ?? [])].slice(0, 300)
+    // someone who has just joined starts from now
+    next.push({ ...r, full, events, seen: old?.seen ?? events[0]?.id ?? 0 })
+  }
+  if (onlineState().user?.id !== user) return
+  const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}
+  for (const c of next) for (const m of c.members) if (m.mine) { const local = Object.keys(links).find((k) => links[k].id === m.character); if (local) byChar[local] = c.id }
+  const now = campaigns()
+  // what was looked at while this was being fetched stays looked at
+  for (const c of next) c.seen = Math.max(c.seen, now.campaigns.find((x) => x.id === c.id)?.seen ?? 0)
+  if (JSON.stringify([next, byChar]) !== JSON.stringify([now.campaigns, now.byChar])) setCampaigns({ user, campaigns: next, byChar })
+  const show = news.filter((e) => !prefs.quiet.includes(newsOf(e.kind)))
+  if (show.length) {
+    set({ toasts: [...show, ...state.toasts].slice(0, 5) })
+    setTimeout(() => set({ toasts: state.toasts.filter((t) => !show.includes(t)) }), 8000)
+  }
+  // an edit by the DM: fetch the character now rather than at the next save
+  if (news.some((e) => e.kind === 'dm' && e.about_me)) void syncNow()
+  listenTo(next.map((c) => c.id))
+  await publishCards()
+  await sendHistory()
+}
+
+const listening = new Map<string, () => void>(), live = new Set<string>()
+async function listenTo(ids: string[]) {
+  const c = await connection()
+  for (const [id, stop] of listening) if (!c || !ids.includes(id)) { stop(); listening.delete(id); live.delete(id) }
+  if (c) for (const id of ids) if (!listening.has(id)) listening.set(id, c.listen(id, () => soon(250), (on) => { if (on) live.add(id); else live.delete(id) }))
+}
+
+const published = new Map<string, string>()
+/** Send each of the player's campaign characters' cards, once the save it's worked out from is online. */
+async function publishCards() {
+  const { links } = onlineState(), { byChar, campaigns: cs } = campaigns(), std = getStandard()
+  for (const [local, campaign] of Object.entries(byChar)) {
+    const l = links?.chars[local], char = getStored<Character[]>('chars', []).find((c) => c.id === local), full = cs.find((c) => c.id === campaign)?.full
+    if (!l?.version || !char || !full) continue
+    const rules = std && !char.ownRules ? pick(std, 'rules') : null
+    let card
+    try { card = cardOf(char, registryFor(local)) } catch { continue } // a sheet that can't be worked out has no card
+    const text = JSON.stringify([card, rules])
+    if (published.get(l.id) === text) continue
+    await call('publish_card', { p_character: l.id, p_version: l.version, p_card: card, p_rules: rules })
+    published.set(l.id, text)
+  }
+}
+
+// ---------- the party's history ----------
+
+interface Queued { campaign: string; /** null = the DM's own */ character: string | null; entry: Pick<LogEntry, 'kind' | 'text' | 'time' | 'result' | 'detail'> }
+const QUEUE = 'dndb.party.queue'
+const queue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]') } catch { return [] } }
+const setQueue = (q: Queued[]) => { if (q.length) localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QUEUE) }
+const brief = ({ kind, text, time, result, detail }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail })
+
+function record(items: Queued[]) { if (items.length) { setQueue([...queue(), ...items]); soon(1200) } }
+
+async function sendHistory() {
+  for (;;) {
+    const q = queue(), first = q[0]
+    if (!first) return
+    const batch = q.filter((x) => x.campaign === first.campaign && x.character === first.character).slice(0, 50)
+    try { await call('add_events', { p_campaign: first.campaign, p_character: first.character, p_events: batch.map((x) => x.entry) }) }
+    catch (e) { if (/offline|signed_out/.test((e as Error).message)) throw e } // refused, such as after leaving: let it go
+    const sent = new Set(batch.map((x) => JSON.stringify(x)))
+    setQueue(queue().filter((x) => !sent.has(JSON.stringify(x))))
+  }
+}
+
+/** The campaign whose page the DM has open: their rolls there can be shared. */
+let dmAt: string | null = null
+export const setDmAt = (id: string | null) => { dmAt = id }
+
+let timer: ReturnType<typeof setTimeout> | undefined, due = 0
+function soon(ms: number) {
+  const at = Date.now() + ms
+  if (due && due <= at) return
+  clearTimeout(timer); due = at
+  timer = setTimeout(() => { due = 0; void refresh() }, ms)
+}
+
+/** Called once, when the app opens. */
+export function startParty() {
+  let last = ''
+  onOnline(() => {
+    const o = onlineState(), key = `${o.phase}|${o.user?.id}|${JSON.stringify(o.links?.chars ?? {})}`
+    if (key === last) return
+    last = key
+    if (o.phase === 'in') soon(100)
+    else if (o.phase === 'out') void listenTo([])
+  })
+  onStandard(() => soon(2500))
+  window.addEventListener('dnd-history-entry', (e) => {
+    const { id, entries } = (e as CustomEvent<{ id: string; entries: LogEntry[] }>).detail
+    const { byChar } = campaigns(), l = onlineState().links?.chars[id]
+    if (byChar[id] && l) record(entries.map((x) => ({ campaign: byChar[id], character: l.id, entry: brief(x) })).reverse())
+  })
+  window.addEventListener('dnd-roll', (e) => {
+    if (!dmAt || !prefs.shareRolls.includes(dmAt)) return
+    const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string }>).detail
+    record([{ campaign: dmAt, character: null, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}` } }])
+  })
+  window.addEventListener('focus', () => soon(0))
+  window.addEventListener('online', () => soon(500))
+  // live updates say when to look; without them, look often
+  let ticks = 0
+  setInterval(() => { ticks++; if (!document.hidden && onlineState().phase === 'in' && campaigns().campaigns.length && (ticks % 4 === 0 || campaigns().campaigns.some((c) => !live.has(c.id)))) soon(0) }, 15_000)
+}
+
+// ---------- what the pages do ----------
+
+export const createCampaign = async (name: string) => {
+  const id = await act<string>('create_campaign', { p_name: name })
+  return id
+}
+export const saveCampaign = (id: string, name: string, rules: CampaignRules) => act<void>('update_campaign', { p_id: id, p_name: name, p_rules: rules })
+export const newInvite = (id: string) => act<string>('new_invite', { p_id: id })
+export const deleteCampaign = (id: string) => act<void>('delete_campaign', { p_id: id })
+export const findCampaign = async (code: string) => {
+  let r: { id: string; name: string; dm: string; mine: boolean } | null
+  try { r = await call('find_campaign', { p_code: code }) } catch (e) { throw new Error(sayError(e)) }
+  if (!r) throw new Error(sayError(new Error('bad_invite')))
+  return r
+}
+/** `online`: the character's online id. */
+export const joinCampaign = (code: string, online: string) => act<string>('join_campaign', { p_code: code, p_character: online })
+export const leaveCampaign = (online: string) => act<void>('leave_campaign', { p_character: online })
+export const setVisibility = (online: string, v: Record<string, Who>) => act<void>('set_visibility', { p_character: online, p_visibility: v })
+export const submitHomebrew = (campaign: string, e: HomebrewEntry) => act<void>('submit_homebrew', { p_campaign: campaign, p_key: e.key, p_kind: e.kind, p_name: e.name, p_text: e.text }, campaign)
+export const decideHomebrew = (campaign: string, id: string, ok: boolean, note = '') => act<void>('decide_homebrew', { p_id: id, p_ok: ok, p_note: note }, campaign)
+export const removeHomebrew = (campaign: string, id: string) => act<void>('remove_homebrew', { p_id: id }, campaign)
+
+// ---------- someone else's sheet ----------
+
+export interface PartySheet {
+  data: Omit<Character, 'id'>; version: number; format: number; rules: Record<string, unknown> | null; campaign: string
+  player: string; owner: string; can_edit: boolean; hidden: string[]; pictures: Record<string, string>
+}
+export const getPartySheet = async (character: string) => { try { return await call<PartySheet | null>('get_party_sheet', { p_character: character }) } catch (e) { throw new Error(sayError(e)) } }
+export const getPartyPicture = async (path: string) => (await connection())?.download(path)
+export const editPartySheet = (character: string, base: number, change: { set: Record<string, unknown>; unset: string[] }, summary: string, format: number) =>
+  call<{ version?: number; conflict?: boolean; newer_format?: boolean }>('edit_party_sheet', { p_character: character, p_base: base, p_set: change.set, p_unset: change.unset, p_summary: summary, p_format: format })
+export const publishDmCard = (character: string, version: number, card: unknown) => call<void>('publish_card', { p_character: character, p_version: version, p_card: card, p_rules: null })

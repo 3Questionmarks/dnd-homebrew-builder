@@ -34,7 +34,8 @@ export type Side = 'here' | 'online'
 export interface Merged<T> { value: T; /** what both sides changed differently, as paths such as "hp.current" */ conflicts: string[] }
 
 /** Merge both sides' changes since `base`. Where they conflict, `prefer` decides. */
-export function merge<T>(base: T | undefined, here: T, online: T, prefer: Side = 'here'): Merged<T> {
+/** With `maxHp`, damage and healing done on both sides add up instead of conflicting (the DM and the player at once). */
+export function merge<T>(base: T | undefined, here: T, online: T, prefer: Side = 'here', maxHp?: number): Merged<T> {
   const conflicts: string[] = []
   const go = (b: unknown, h: unknown, o: unknown, path: string[]): unknown => {
     if (same(h, o) || same(o, b)) return h
@@ -65,6 +66,10 @@ export function merge<T>(base: T | undefined, here: T, online: T, prefer: Side =
           return out
         }
       }
+    }
+    if (maxHp !== undefined && path.join('.') === 'hp.current') {
+      const n = (v: unknown) => (typeof v === 'number' ? v : maxHp) // not set = full
+      return Math.max(0, Math.min(maxHp, n(o) + n(h) - n(b)))
     }
     conflicts.push(path.join('.'))
     return prefer === 'here' ? h : o

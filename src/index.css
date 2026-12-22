@@ -1894,3 +1894,52 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .saved-chip.wait { color: var(--accent2); }
 .saved-chip.bad { color: #ff8b7f; }
 .online-note { background: var(--panel2); border: 1px solid var(--accent2); border-radius: 8px; padding: .5rem .8rem; margin-top: .6rem; }
+
+/* campaigns */
+.rule-gate { position: relative; }
+.rule-gate.on > [inert] { opacity: .6; }
+.rule-tag { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; font-size: .82rem; color: var(--muted); padding: .1rem .2rem .35rem; }
+.rule-gate.on > .rule-tag { color: var(--accent2); }
+.rule-gate:not(.row-gate) > div > .card { margin-bottom: 1rem; }
+.rule-gate.row-gate { display: flex; flex-direction: row-reverse; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); }
+.rule-gate.row-gate > div:last-child { flex: 1; min-width: 0; }
+.rule-gate.row-gate .setting-row { border-bottom: 0; }
+.rule-gate.row-gate > .rule-tag { flex: none; width: 9rem; justify-content: flex-start; padding: 0; }
+.saving { opacity: .75; }
+.camp-pick h2 { margin: 0 .6rem 0 0; }
+.camp-parts { margin-bottom: 1rem; flex-wrap: wrap; }
+.join-notes { margin: .4rem 0; padding-left: 1.2rem; line-height: 1.5; }
+.invite code { font-size: 1.1rem; letter-spacing: .08em; padding: .15rem .5rem; background: var(--panel2); border-radius: 6px; user-select: all; }
+.party-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .8rem; margin: .8rem 0; }
+.party-card { --hp: var(--line); display: flex; flex-direction: column; gap: .35rem; text-align: left; padding: .75rem .9rem; border-left: 4px solid var(--hp); }
+.party-card.pc-ok, .pb-one.pc-ok { --hp: #4cb86a; } .party-card.pc-mid, .pb-one.pc-mid { --hp: #e3c43c; } .party-card.pc-low, .pb-one.pc-low { --hp: #ea8f35; } .party-card.pc-down, .pb-one.pc-down { --hp: #e0524c; }
+.pc-name { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.pc-hp { display: flex; gap: .6rem; align-items: baseline; width: 100%; }
+.pc-hp > b:first-child { font-size: 1.15rem; }
+.pc-temp { color: #8fc7f0; font-size: .85em; }
+.pc-bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pc-bar > span { display: block; height: 100%; background: var(--hp); }
+.pc-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.party-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .2rem 0 .8rem; }
+.pb-one { --hp: var(--line); display: inline-flex; gap: .45rem; align-items: baseline; font-size: .82rem; padding: .2rem .6rem; border-left: 3px solid var(--hp); }
+.pb-news { font-size: .8rem; padding: .2rem .7rem; border-radius: 999px; border-color: var(--accent2); color: var(--accent2); }
+.party-toasts { position: fixed; left: 1rem; bottom: 1rem; z-index: 1150; display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
+.party-toasts button { max-width: 340px; text-align: left; font-size: .85rem; padding: .45rem .75rem; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--hc); box-shadow: 0 8px 22px #000b; }
+.ph-list { list-style: none; margin: .4rem 0 1rem; padding: 0; }
+.ph-list li { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; padding: .4rem .2rem .4rem .6rem; border-top: 1px solid var(--line); border-left: 3px solid var(--hc); }
+.ph-list .ph-text { flex: 1; min-width: 10rem; }
+.ph-list li.new { background: color-mix(in srgb, var(--hc) 9%, transparent); }
+.ph-list .ph-detail { flex-basis: 100%; white-space: pre-line; }
+.ph-list.compact { max-height: 55vh; overflow: auto; font-size: .8rem; }
+.party-history .hw-filters select { width: auto; font-size: .78rem; padding: .1rem .3rem; }
+.hb-row { border-top: 1px solid var(--line); padding: .6rem 0; }
+.hb-row .row { margin-top: 0; }
+.hb-row p { margin: .3rem 0; }
+.hb-text { max-height: 20rem; overflow: auto; white-space: pre-wrap; background: var(--panel2); padding: .6rem; border-radius: 6px; font-size: .8rem; }
+.warn-text { color: var(--accent2); }
+.party-open .row { margin-top: 0; }
+.hand-set { columns: 18rem; margin: .4rem 0 0; padding-left: 1.2rem; }
+.kept { font-style: italic; margin: .3rem 0; }
+.hw-who { margin-top: .45rem; }
+.hw-who button { font-size: .78rem; padding: .15rem .6rem; }
+.camp-pick button.on .badge, .camp-parts button.on .badge { background: #0007; }

@@ -488,6 +488,10 @@ export interface Registry {
   /** Old item ids -> entry + version (from before versions were merged into one entry). */
   itemAlias: Record<string, { itemId: string; variant?: string; baseId?: string }>
   glossary: Record<string, GlossaryEntry>
+  /** The campaign the character is in: its required rules go over the character's own (engine/campaignRules.ts). */
+  campaign?: import('./campaignRules').CampaignRules & { name: string }
+  /** Someone else's sheet: the standard settings and rules it falls back on, instead of this browser's. */
+  standard?: Partial<CharacterSettings>
   errors: { file: string; message: string }[]
   files: { file: string; kind: string; ids: string[]; origin: 'bundled' | 'local' }[]
 }

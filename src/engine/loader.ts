@@ -32,7 +32,7 @@ function inferFromPath(path: string): { kind?: Kind; parentClass?: string } {
   return { kind: FOLDER_KIND[parts[0]] }
 }
 
-function parseDocs(text: string, isJson: boolean): unknown[] {
+export function parseDocs(text: string, isJson: boolean): unknown[] {
   if (isJson) {
     const v = JSON.parse(text)
     return Array.isArray(v) ? v : [v]
@@ -48,7 +48,7 @@ function parseDocs(text: string, isJson: boolean): unknown[] {
   return out
 }
 
-function slug(s: string) {
+export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 }
 
@@ -93,7 +93,7 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
       const d = { ...defaults, ...(raw as Record<string, unknown>) }
       const kind = (d.kind as Kind | undefined) ?? inferred.kind
       fileKind = kind ?? fileKind
-      if (!kind) {
+      if (!kind || (kind !== 'rules' && !(kind in COLLECTION))) {
         reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|item|rules`.' })
         continue
       }

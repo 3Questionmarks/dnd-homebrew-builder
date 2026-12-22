@@ -5,6 +5,8 @@ import { clampExh } from '../engine/exhaustion'
 import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
+import { Section, useAccess } from './access'
+import { campaignOf, useCampaigns } from '../online/campaigns'
 import { Journal } from './Journal'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
@@ -56,7 +58,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
   const [questId, setQuestId] = useState<string>()
   const openQuest = (id?: string) => { setTab('notes'); setNotesSub('quests'); if (id) setQuestId(id); requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
-  const history = useChangeLog(char, comp, reg, update)
+  // someone else's sheet: their own page applies what follows from a change, and keeps the history
+  const others = !!useAccess(), campaign = campaignOf(char.id, useCampaigns())
+  const history = useChangeLog(char, comp, reg, update, others)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
@@ -144,11 +148,13 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       )}
 
       <Reminders comp={comp} />
+      {!others && <>
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
-      <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
+      <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
+      </>}
       <section className="s2-top">
         {reg.rules.abilities.map((a) => (
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
@@ -280,8 +286,8 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
             {tab === 'notes' && <>
               <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${(char.quests ?? []).filter((q) => q.status === 'active').length})`]] as const).map(([k, n]) =>
                 <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
-              {notesSub === 'notes' ? <><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div><Journal char={char} update={update} reg={reg} /></>
-                : <QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId} />}
+              {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
+                : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId} /></Section>}
             </>}
           </section>
         </div>

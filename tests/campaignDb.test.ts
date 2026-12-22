@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
+import { SECTIONS, sectionOf } from '../src/online/sections'
 import { as, makeDb, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, stranger: string, camp: string, annChar: string, bobChar: string
@@ -101,6 +102,13 @@ describe('what others can see', () => {
     expect(keys.length).toBeGreaterThan(60)
     const { rows } = await db.query<{ k: string }>(`select k from unnest($1::text[]) k where private.section_of(k) is null`, [keys])
     expect(rows).toEqual([])
+    const details = ['age', 'alignment', 'faith', 'lifestyle', 'gender', 'personality', 'backstory', 'enemies', 'other'].map((d) => `details.${d}`)
+    for (const k of [...keys, ...details]) {
+      const { rows: [r] } = await db.query<{ s: string }>(`select private.section_of($1) s`, [k])
+      expect(r.s === 'sheet' ? null : r.s, k).toBe(sectionOf(k))
+    }
+    for (const x of SECTIONS) expect((await db.query<{ s: string }>(`select private.section_default($1) s`, [x.id])).rows[0].s, x.id).toBe(x.start)
+    expect((await call(bob, 'get_party_sheet', { p_character: annChar })).hidden.sort()).toEqual(SECTIONS.filter((x) => x.start !== 'all').map((x) => x.id).sort())
   })
 })
 

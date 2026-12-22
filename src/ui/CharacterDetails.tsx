@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { TabProps } from './common'
+import { Section } from './access'
 import { RichText } from './RichText'
 import { appendLine, plainText, RichEditor } from './RichEditor'
 
@@ -52,7 +53,7 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
     <>
       <section className="card">
         <h2>Character details</h2>
-        <div className="detail-fields three">
+        <Section id="about"><div className="detail-fields three">
           <label>Alignment
             <select value={d.alignment ?? ''} onChange={(e) => set('alignment', e.target.value)}>
               <option value="">Not chosen</option>
@@ -70,25 +71,25 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
             </select>
             {lifestyle?.description && (sheet ? <details className="cd-more"><summary aria-label="About this lifestyle" /><small className="muted">{lifestyle.description}</small></details> : <small className="muted">{lifestyle.description}</small>)}
           </label>
-        </div>
+        </div></Section>
       </section>
 
       <section className="card">
         <h2>Physical characteristics</h2>
-        <div className="detail-fields four">
+        <Section id="about"><div className="detail-fields four">
           {PHYSICAL.map((f) => (
             <label key={f.id}>{f.label}
               <input value={d[f.id] ?? ''} placeholder={placeholderFor(f.id)} onChange={(e) => set(f.id, e.target.value)} />
             </label>
           ))}
-        </div>
+        </div></Section>
       </section>
 
       <section className="card">
         <h2>Personal characteristics</h2>
         <div className="detail-fields two">
           {PERSONAL.map((f) => (
-            <PersonalField key={f.id} label={f.label} placeholder={f.placeholder} value={d[f.id] ?? ''} onChange={(v) => set(f.id, v)}
+            <PersonalField key={f.id} id={f.id} label={f.label} placeholder={f.placeholder} value={d[f.id] ?? ''} onChange={(v) => set(f.id, v)}
               suggestions={sheet ? null : suggestions(f.table)} />
           ))}
         </div>
@@ -99,7 +100,7 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
         <div className="detail-fields two">
           {NOTES.map((f) => (
             <div key={f.id} className={`rich-field ${f.id === 'backstory' ? 'span2' : ''}`}><span className="field-label">{f.label}</span>
-              <RichEditor value={d[f.id] ?? ''} placeholder={f.placeholder} minRows={f.id === 'backstory' ? 8 : 3} onChange={(v) => set(f.id, v)} />
+              <Section id={f.id}><RichEditor value={d[f.id] ?? ''} placeholder={f.placeholder} minRows={f.id === 'backstory' ? 8 : 3} onChange={(v) => set(f.id, v)} /></Section>
             </div>
           ))}
         </div>
@@ -108,8 +109,8 @@ export function CharacterDetails({ char, update, reg, comp, sheet = false }: Tab
   )
 }
 
-function PersonalField({ label, value, onChange, suggestions, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string
+function PersonalField({ id, label, value, onChange, suggestions, placeholder }: {
+  id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string
   suggestions: { list: string[]; from: string } | null
 }) {
   const [rolled, setRolled] = useState<string | null>(null)
@@ -117,7 +118,7 @@ function PersonalField({ label, value, onChange, suggestions, placeholder }: {
   return (
     <div className="personal-field">
       <div className="rich-field"><span className="field-label">{label}</span>
-        <RichEditor value={value} placeholder={placeholder} minRows={3} onChange={onChange} />
+        <Section id={id}><RichEditor value={value} placeholder={placeholder} minRows={3} onChange={onChange} /></Section>
       </div>
       {suggestions && (
         <div className="suggest">
