@@ -7,7 +7,7 @@ import { blockedEffects } from './changeLog'
 import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
 import { AbilityCalc, DurPick, ModRows } from './BuildTab'
 import { toolInfo } from './tools'
-import { applyAdjust, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
+import { applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { ProfLevel } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
@@ -49,6 +49,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
 
   let title = '', value = '', color: string | undefined
   let rows: Row[] = [], total = 0, rollMod: number | null = null, rollLabel = ''
+  let lateRows: [string, number][] = []
   let body: React.ReactNode = null
   let adjKey: string | undefined
   let rollAdv = false
@@ -166,7 +167,9 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       comp.baseStat('speed') // works out the adjustments below
       const later = (comp.adjusted.speed ?? []).map(({ source, delta }) => [source.split(': ').at(-1)!, delta] as [string, number])
       const lateSum = later.reduce((n, r) => n + r[1], 0)
-      rows = [['Base walking speed', comp.baseStat('speed') - extra - lateSum], ...parts, ...later]; finish(comp.baseStat('speed')); rules.push('Speed')
+      const setBase = props.char.statAdjust?.baseSet?.speed
+      rows = [[setBase != null ? 'Base walking speed (set)' : 'Base walking speed', comp.baseStat('speed') - extra - lateSum - othersSum(props.char, 'speed')], ...parts]
+      lateRows = later; finish(comp.baseStat('speed') - lateSum - othersSum(props.char, 'speed')); total = comp.baseStat('speed'); rules.push('Speed')
       body = <Speeds {...props} />
     } else if (id === 'attunementSlots') {
       title = 'Attunement slots'
@@ -206,7 +209,9 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
             <tbody>
               {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && detail.id === 'speed' ? (i === 0 ? comp.units.distance(n) : `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`) : detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp') && i === 0 ? n : signed(n)}</td></tr>)}
               {adjKey && <>
-                <ModRows step={adjKey === 'speed' ? 5 : 1} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
+                {adjKey === 'speed' && <SetBaseRow adj={adj} k="speed" setAdj={setAdj} />}
+                <ModRows step={adjKey === 'speed' ? 5 : 1} label="Other modifiers" mods={mods} fmt={adjKey === 'speed' ? (n) => `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}` : undefined} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
+                {lateRows.map(([label, n], i) => <tr key={`late${i}`}><td>{label}</td><td className="num">{`${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`}</td></tr>)}
                 <tr><td>Set value</td><td className="num">
                   <input type="number" step={adjKey === 'speed' ? 5 : 1} placeholder="—" value={adj.override?.[adjKey] ?? ''}
                     onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : +e.target.value } }))} />
@@ -299,7 +304,7 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
   const v = comp.stat(key)
   const parts = comp.contributions(key)
   const later = comp.adjusted[key] ?? []
-  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0) - later.reduce((n, c) => n + c.delta, 0)
+  const base = comp.baseStat(key) - parts.reduce((n, c) => n + c.amount, 0) - later.reduce((n, c) => n + c.delta, 0) - othersSum(char, key)
   const adj = char.statAdjust ?? {}
   const mods = adj.others?.[key] ?? []
   const match = !!adj.matchWalk?.[key]
@@ -312,10 +317,11 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
       <summary><span className="sp-name">{SPEED_NAMES[kind]}</span><span className="sp-val">{v ? d(v) : '—'}</span></summary>
       <table className="sd-calc">
         <tbody>
-          <tr><td>Base{match && <small className="muted"> · equal to walking speed</small>}</td><td className="num">{d(base)}</td></tr>
+          <tr><td>Base{adj.baseSet?.[key] != null ? ' (set)' : match ? <small className="muted"> · equal to walking speed</small> : null}</td><td className="num">{d(base)}</td></tr>
+          <SetBaseRow adj={adj} k={key} setAdj={setAdj} />
           {parts.map((c, i) => <tr key={i}><td>{c.source.replace(/^Effect: /, '')}</td><td className="num">{sd(c.amount)}</td></tr>)}
+          <ModRows step={5} label="Other modifiers" mods={mods} fmt={sd} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
           {later.map((c, i) => <tr key={`l${i}`}><td>{c.source.split(': ').at(-1)}</td><td className="num">{sd(c.delta)}</td></tr>)}
-          <ModRows step={5} label="Other modifiers" mods={mods} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [key]: m } }))} />
           <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
             <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}
               onClick={() => setAdj((a) => ({ ...a, matchWalk: { ...(a.matchWalk ?? {}), [key]: !match } }))}><span /></button>
@@ -329,6 +335,17 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
         </tbody>
       </table>
     </details>
+  )
+}
+
+type StatAdj = NonNullable<TabProps['char']['statAdjust']>
+/** "Set base": replaces a speed's base, and every modifier (Haste, Dash, encumbrance, your own) then applies to it. */
+function SetBaseRow({ adj, k, setAdj }: { adj: StatAdj; k: string; setAdj: (fn: (a: StatAdj) => StatAdj) => void }) {
+  return (
+    <tr><td>Set base<small className="muted block">Replaces the base; everything else still applies</small></td><td className="num">
+      <input type="number" step={5} min={0} placeholder="—" value={adj.baseSet?.[k] ?? ''}
+        onChange={(e) => setAdj((a) => ({ ...a, baseSet: { ...(a.baseSet ?? {}), [k]: e.target.value === '' ? null : Math.max(0, +e.target.value) } }))} />
+    </td></tr>
   )
 }
 

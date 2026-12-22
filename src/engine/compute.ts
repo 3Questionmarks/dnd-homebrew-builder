@@ -116,12 +116,15 @@ export interface Computed {
 /** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
 export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
 
+/** Speeds take the sheet's own modifiers (and a set base) before multipliers like Haste and Dash, so those scale them too. */
+export const isSpeedStat = (name: string) => name === 'speed' || (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6)))
+export const othersSum = (char: { statAdjust?: Character['statAdjust'] }, name: string) => (char.statAdjust?.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
 export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name: string, v: number) {
   const adj = char.statAdjust
   if (!adj) return v
   const o = adj.override?.[name]
   if (o != null) return o
-  return v + (adj.others?.[name] ?? []).reduce((n, m) => n + (m.amount || 0), 0)
+  return isSpeedStat(name) ? v : v + othersSum(char, name)
 }
 
 /** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
@@ -364,7 +367,11 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     return t
   }
-  const finalize = (stat: string, base: number) => finalizeSetOnly(stat, base + bonus(stat))
+  const finalize = (stat: string, base: number) => {
+    if (!isSpeedStat(stat)) return finalizeSetOnly(stat, base + bonus(stat))
+    const set = char.statAdjust?.baseSet?.[stat]
+    return finalizeSetOnly(stat, (set ?? base) + bonus(stat) + othersSum(char, stat))
+  }
   const scaled: Record<string, number> = {}
   const adjusted: Record<string, { source: string; delta: number }[]> = {}
   const finalizeSetOnly = (stat: string, start: number) => {
@@ -384,22 +391,22 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     // multipliers (Haste, Dash, encumbrance tiers): compound by default (Haste + Dash on 30 ft = 120 ft),
     // or with the Rules option each one adds its share of the base (30 + 30 + 30 = 90 ft)
+    // Each multiplier gets its own line. Penalties (negative) go first, so an Encumbered −30% takes 10 ft off a
+    // 30 ft Speed before Haste and Dash double what's left. Each step rounds to 5 ft (halves away from 0).
     const compound = settings.options.speedMultiply !== 'base'
-    let factor = 1
-    const pctFrom: string[] = []
+    const steps: { p: number; source: string }[] = []
     for (const { effect, source } of effects) {
-      if (effect.scale && stat in effect.scale && active(effect, source)) {
-        const p = ev(effect.scale[stat], source)
-        factor = compound ? factor * (1 + p / 100) : factor + p / 100
-        pctFrom.push(source)
-      }
+      if (effect.scale && stat in effect.scale && active(effect, source)) steps.push({ p: ev(effect.scale[stat], source), source })
     }
-    const pct = (factor - 1) * 100
-    if (pctFrom.length && Math.abs(pct) > 1e-9 && v > 0) { // halves round away from 0
-      const d = (v * pct) / 100 / 5
-      const nv = Math.max(0, v + Math.sign(d) * Math.round(Math.abs(d)) * 5)
-      scaled[stat] = nv - v; note(pctFrom.join(', '), nv)
+    steps.sort((a, b) => a.p - b.p)
+    const round5 = (x: number) => Math.sign(x) * Math.round(Math.abs(x) / 5) * 5
+    const before = v
+    if (v > 0) for (const st of steps) {
+      if (Math.abs(st.p) < 1e-9) continue
+      const from = compound ? v : before
+      note(st.source, Math.max(0, v + round5((from * st.p) / 100)))
     }
+    if (v !== before) scaled[stat] = v - before
     for (const { effect, source } of effects) {
       if (effect.atMost && stat in effect.atMost && active(effect, source)) note(source, Math.min(v, ev(effect.atMost[stat], source)))
     }

@@ -747,9 +747,9 @@ export function DurPick({ dur, onChange }: { dur?: Dur; onChange: (d?: Dur) => v
   )
 }
 
-export function ModRows({ mods, onChange, label, step = 1 }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string; /** new modifiers start at, and the arrows move by, this */ step?: number }) {
+export function ModRows({ mods, onChange, label, step = 1, fmt = signed }: { mods: Mod[]; onChange: (m: Mod[]) => void; label: string; /** new modifiers start at, and the arrows move by, this */ step?: number; /** how the total is written (e.g. in the unit setting) */ fmt?: (n: number) => string }) {
   return <>
-    {mods.length > 0 && <tr><td>{label}</td><td className="num">{signed(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
+    {mods.length > 1 && <tr><td>{label}</td><td className="num">{fmt(mods.reduce((n, m) => n + (m.amount || 0), 0))}</td></tr>}
     {mods.map((m, i) => (
       <tr key={i} className="mod-row">
         <td><input className="mod-note" placeholder="Source (optional)" value={m.note} onChange={(e) => onChange(mods.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} />

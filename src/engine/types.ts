@@ -573,7 +573,7 @@ export interface Character {
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean
   /** Sheet "other modifiers" and set values for any stat (save.dex, skill.stealth, passive.perception, tool.x, initiative, ac, speed, prof, hp). */
-  statAdjust?: { others?: Record<string, { amount: number; note: string; dur?: Dur }[]>; override?: Record<string, number | null>; overrideDur?: Record<string, Dur>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }
+  statAdjust?: { others?: Record<string, { amount: number; note: string; dur?: Dur }[]>; override?: Record<string, number | null>; overrideDur?: Record<string, Dur>; /** speeds: replaces the base, before every modifier */ baseSet?: Record<string, number | null>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>
