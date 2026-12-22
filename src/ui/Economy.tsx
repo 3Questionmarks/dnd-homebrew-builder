@@ -28,6 +28,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
     ...turnly.map((n) => `${n} ends`),
   ]
   const [shown, setShown] = useState<string[] | null>(null)
+  const [editing, setEditing] = useState(false)
   const turn = () => {
     setShown(resets.length ? resets : ['Nothing to reset'])
     window.setTimeout(() => setShown(null), 3500)
@@ -48,9 +49,29 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
               </button>
             )
           })}
-          <small>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}</small>
+          <small className={char.economyBase?.[k] != null ? 'ovr' : ''}>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}{char.economyBase?.[k] != null ? '*' : ''}</small>
         </div>
       ))}
+      <div className="econ-set-wrap">
+        <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
+        {editing && (
+          <div className="econ-edit">
+            <strong>Each turn you get</strong>
+            {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => {
+              const v = char.economyBase?.[k]
+              return (
+                <label key={k}>
+                  <span>{KIND_NAME[k]}s</span>
+                  <input type="number" min={0} max={9} value={v ?? ''} placeholder={String(comp.economy.filter((s) => s.kind === k && !s.source).length)}
+                    className={v != null ? 'ovr-num' : ''}
+                    onChange={(e) => update((c) => { const b = { ...(c.economyBase ?? {}) }; if (e.target.value === '') delete b[k]; else b[k] = Math.max(0, Math.min(9, +e.target.value)); return { ...c, economyBase: b } })} />
+                </label>
+              )
+            })}
+            <small className="muted">Blank uses the rules (Build → Rules or homebrew can change them). Extras from Haste or Action Surge come on top.</small>
+          </div>
+        )}
+      </div>
       <div className="econ-turn-wrap">
         <button className="econ-turn" title={['Starts a new turn:', ...(resets.length ? resets : ['Nothing used yet'])].join('\n• ').replace(':\n• ', ':\n• ')} onClick={turn}>New turn</button>
         {shown && <ul className="econ-reset" onClick={() => setShown(null)}><li className="muted">New turn</li>{shown.map((x) => <li key={x}>{x}</li>)}</ul>}

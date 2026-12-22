@@ -720,7 +720,10 @@ export function compute(char: Character, reg: Registry): Computed {
     attacks, resources, notes,
     riders: effects.filter(({ effect, source }) => effect.rider && active(effect, source)).map(({ effect, source }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add), note: effect.rider!.note && interp(effect.rider!.note), source })),
     economy: [
-      { id: 'action', kind: 'action' as const }, { id: 'bonus', kind: 'bonus' as const }, { id: 'reaction', kind: 'reaction' as const },
+      ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {
+        const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f) === undefined ? 1 : rule(f) })())
+        return Array.from({ length: n }, (_, i) => ({ id: i ? `${k}${i + 1}` : k, kind: k }))
+      }),
       ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note })),
     ],
     actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,

@@ -516,6 +516,8 @@ export interface Character {
   turnUsed?: Record<string, number>
   /** features the sheet shouldn't offer when their trigger happens (by name) */
   promptsOff?: string[]
+  /** set by hand on the sheet: how many of each you get per turn */
+  economyBase?: { action?: number; bonus?: number; reaction?: number }
   currency: Record<string, number>
   notes: string
   /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */

@@ -317,6 +317,10 @@ formulas:
   # highest an ability score can go from base + bonuses (raise it per ability with add: { max.str: 2 })
   abilityMax: 20
   proficiencyBonus: "2 + floor((level - 1) / 4)"
+  # each turn: actions, Bonus Actions and Reactions (a feature can override these; the sheet can set them per character)
+  actionsPerTurn: 1
+  bonusActionsPerTurn: 1
+  reactionsPerTurn: 1
   # `mod`, `proficient`, `expertise` are provided for saves and skills
   savingThrow: "mod + (expertise ? 2 * prof : proficient ? prof : half ? floor(prof / 2) : 0)"
   skill: "mod + (expertise ? 2 * prof : proficient ? prof : half ? floor(prof / 2) : 0)"
