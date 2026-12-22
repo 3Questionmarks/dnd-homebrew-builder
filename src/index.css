@@ -1476,3 +1476,4 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .rest-cost { min-width: 1.3rem; text-align: center; font-size: .72rem; font-weight: 700; padding: .05rem .25rem; border-radius: 4px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
 button.hd-box { padding: 0; cursor: pointer; background: transparent; }
 button.hd-box.used { background: var(--accent); }
+.food-tag { margin-left: .4rem; color: #8fc96a; border-color: #8fc96a; }

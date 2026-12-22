@@ -515,9 +515,10 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.ability) stats.push(['Ability', ctx?.reg.rules.abilities.find((a) => a.id === item.ability)?.name ?? item.ability])
   if (item.utilize) stats.push(['Utilize', item.utilize])
   if (item.craft) stats.push(['Craft', item.craft])
+  if (item.food) stats.push(['Food value', `${item.food}${item.bundle ? ` per ${item.bundle}` : ' each'}`])
   const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  const tags = item.tags ?? []
+  const tags = [...(item.food ? ['food'] : []), ...(item.tags ?? [])]
   return (
     <div className="item-details" onClick={(e) => e.stopPropagation()}>
       {children}
@@ -530,7 +531,7 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
       {item.contents?.length ? <p className="tip-body">Unpacks into: {item.contents.join(', ')}.</p> : null}
       {item.description && <div className="tip-body pre"><RichDoc text={item.description} /></div>}
       <div className="item-details-foot">
-        {tags.length > 0 && <span className="item-tags">{tags.map((t) => <small key={t} className="tag">{t}</small>)}</span>}
+        {tags.length > 0 && <span className="item-tags">{tags.map((t) => <small key={t} className={`tag ${t === 'food' ? 'food-tag' : ''}`}>{t}</small>)}</span>}
         <span className="tip-src"><SourceSuffix book={item.book} page={item.page} link={magic ? `${item.link}#${anchorOf(item.name)}` : item.link} /></span>
       </div>
     </div>
