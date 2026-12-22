@@ -77,6 +77,10 @@ export const fileToDataUrl = (f: Blob) => new Promise<string>((res, rej) => { co
 /** When a picture id was made (ids are "img" + time in base 36 + 4 random characters). */
 const madeAt = (id: string) => { const t = parseInt(id.slice(3, -4), 36); return Number.isFinite(t) ? t : 0 }
 
+/** Picture ids on a character that isn't saved yet, so they aren't cleared while the new character menu is open. */
+let unsaved = ''
+export const holdImages = (ids: string) => { unsaved = ids }
+
 /**
  * Clear pictures nothing uses any more (removed, replaced, re-cropped). A picture is kept if its id appears
  * anywhere in this browser's saved data: every character (text, portrait, crop originals, settings such as the
@@ -84,7 +88,7 @@ const madeAt = (id: string) => { const t = parseInt(id.slice(3, -4), 36); return
  * so one that's just been added and not saved yet is safe. Returns how many were removed.
  */
 export async function sweepImages(graceMs = 10 * 60 * 1000): Promise<number> {
-  let saved = ''
+  let saved = unsaved
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k) saved += localStorage.getItem(k) ?? '' } } catch { return 0 }
   const db = await open()
   const keys = await new Promise<string[]>((res) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
-import { namesFor, randomName } from '../src/engine/names'
+import { moreNames, namesFor, randomName } from '../src/engine/names'
 
 const reg = buildRegistry([{ name: 'hb.yaml', text: `
 - { kind: species, name: Half-Orc }
@@ -29,6 +29,15 @@ describe('random names', () => {
     expect(namesFor('half_orc', reg)).toEqual(namesFor('orc', reg))
     expect(namesFor('moonfolk', reg)).toEqual(namesFor(undefined, reg))
     expect(namesFor('broken', reg)).toEqual(namesFor(undefined, reg))
+  })
+  it('links to the page for the species, or the list of them', () => {
+    const page = (name?: string) => moreNames(name ? { name } : undefined).url.replace('https://www.fantasynamegenerators.com/', '')
+    for (const s of Object.values(buildRegistry([]).species)) expect(page(s.name)).toBe(`dnd-${s.id}-names.php`)
+    expect(page('Half-Orc')).toBe('dnd-half-orc-names.php')
+    expect(page('Wood Elf')).toBe('dnd-elf-names.php')
+    expect(page('Yuan-Ti Pureblood')).toBe('dnd-yuan-ti-names.php')
+    expect(page('Selfborn')).toBe('dungeons-and-dragons.php')
+    expect(page()).toBe('dungeons-and-dragons.php')
   })
   it('gives a different name each time', () => {
     let name = ''

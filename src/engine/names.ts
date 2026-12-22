@@ -41,3 +41,14 @@ export function randomName(speciesId: string | undefined, reg: Registry, not = '
   for (let i = 0; name === not && i < 20; i++) name = make()
   return name
 }
+
+/** Species with a page of their own on Fantasy Name Generators: /dnd-<this>-names.php */
+const PAGES = `aarakocra aasimar bugbear centaur changeling deep-gnome deva dragonborn drow duergar dwarf eladrin elf fairy firbolg genasi githyanki githzerai
+gnome goblin goliath grung half-elf half-orc halfling harengon hobgoblin human kalashtar kenku kobold leonin lizardfolk locathah loxodon minotaur orc satyr
+shadar-kai shardmind shifter simic-hybrid tabaxi tiefling tortle triton vedalken verdan warforged wilden yuan-ti`.split(/\s+/).sort((a, b) => b.length - a.length)
+
+/** Where to find more names for a species (Wood Elf goes to Elf), or the list of every D&D species there. */
+export function moreNames(species?: { name: string }): { url: string; page?: string } {
+  const name = `-${slug(species?.name ?? '').replaceAll('_', '-')}-`, page = PAGES.find((p) => name.includes(`-${p}-`))
+  return { url: `https://www.fantasynamegenerators.com/${page ? `dnd-${page}-names` : 'dungeons-and-dragons'}.php`, page }
+}

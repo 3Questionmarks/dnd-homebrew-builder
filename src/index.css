@@ -2165,3 +2165,8 @@ button.cta { background: var(--accent); border-color: var(--accent); color: #fff
 .nc-pick > .field-label { display: block; margin-bottom: .4rem; }
 .nc-about { margin-top: .6rem; color: #cfd2d8; line-height: 1.45; font-size: .92rem; }
 .nc-missing { margin-right: auto; align-self: center; }
+.nc-more { display: inline-block; margin-top: .5rem; font-size: .85rem; }
+.nc-top { display: flex; align-items: flex-start; gap: .9rem; }
+.nc-who { flex: 1; min-width: 0; }
+.nc-top .portrait-pic { width: 84px; height: 84px; }
+@media (max-width: 520px) { .nc-name { flex-wrap: wrap; } .nc-name label { flex-basis: 100%; } }

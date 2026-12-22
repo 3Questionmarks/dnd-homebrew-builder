@@ -1,14 +1,25 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export type CropBox = { x: number; y: number; w: number; h: number } // shares of the original, 0–1
 
 /** Crop a picture. Always shows the original, so a crop can be changed or taken off later. */
-export function Crop({ src, start, onApply, onReset, onClose }: {
+export function Crop({ src, start, onApply, onReset, onClose, within }: {
   src: string; start?: CropBox; onApply: (b: CropBox) => void; onReset?: () => void; onClose: () => void
+  /** the popup it's opened from, if any: anything outside an open popup is behind it */
+  within?: Element | null
 }) {
   const [b, setB] = useState<CropBox>(start ?? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 })
   const area = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
+  useEffect(() => {
+    if (!within) return
+    // Escape closes the crop, not the popup under it
+    const esc = (e: Event) => { e.preventDefault(); e.stopPropagation(); close.current() }
+    window.addEventListener('cancel', esc, true)
+    return () => window.removeEventListener('cancel', esc, true)
+  }, [within])
   const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
   const at = (e: { clientX: number; clientY: number }) => {
     const r = area.current!.getBoundingClientRect()
@@ -53,7 +64,7 @@ export function Crop({ src, start, onApply, onReset, onClose }: {
           <button className="primary" onClick={() => onApply(b)}>Crop</button>
         </div>
       </div>
-    </div>, document.body)
+    </div>, within ?? document.body)
 }
 
 /** Cut a box out of a picture. */

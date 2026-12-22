@@ -25,7 +25,7 @@ import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './onl
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
 import { CharacterFace, CharactersPage } from './ui/CharactersPage'
-import { NewCharacter, type Start } from './ui/NewCharacter'
+import { NewCharacter } from './ui/NewCharacter'
 import { HomePage } from './ui/HomePage'
 import { HostPage } from './ui/HostPage'
 import { Link } from './ui/Link'
@@ -138,12 +138,11 @@ export default function App() {
   })
 
   // the menu that asks for a name, species and class; it offers what a new character could pick in the Builder
-  const [creating, setCreating] = useState(false)
-  const newReg = useMemo(() => (creating ? viewFor(ownReg, settingsOf(newCharacter([]), ownReg)) : ownReg), [creating, ownReg, standard])
-  const create = () => setCreating(true)
-  const createFrom = ({ name, speciesId, classId }: Start) => {
-    const blank = newCharacter(abilityIds), c = { ...blank, name: name || blank.name, speciesId, classId }
-    setCreating(false)
+  const [creating, setCreating] = useState<Character | null>(null)
+  const newReg = useMemo(() => (creating ? viewFor(ownReg, settingsOf(creating, ownReg)) : ownReg), [creating, ownReg, standard])
+  const create = () => setCreating(newCharacter(abilityIds))
+  const createFrom = (c: Character) => {
+    setCreating(null)
     setChars((cs) => [...cs, c])
     go('characters', c.id, 'build')
   }
@@ -189,7 +188,7 @@ export default function App() {
       <OnlineNotices />
       <ConflictDialog />
       <AskPopup />
-      {creating && <NewCharacter reg={newReg} create={createFrom} close={() => setCreating(false)} />}
+      {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
       <PartyToasts />
       {char && (
         <header className="charbar">
