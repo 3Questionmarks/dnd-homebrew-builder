@@ -52,10 +52,10 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const cur = char.hp.current ?? maxHp
   const hd = comp.stat('hitDie')
   const hdMax = char.level
-  const hdUsed = Math.min(hdMax, char.hitDiceUsed ?? 0)
+  const hdSpent = Math.min(hdMax, char.hitDiceUsed ?? 0)
   const con = comp.stat('con')
   const recoverHalf = st.options.hitDiceRecovery === 'half'
-  const hdBack = recoverHalf ? Math.min(hdUsed, Math.max(1, Math.floor(hdMax / 2))) : hdUsed
+  const hdBack = recoverHalf ? Math.min(hdSpent, Math.max(1, Math.floor(hdMax / 2))) : hdSpent
 
   const recover = comp.resources.map((r) => ({ r, n: restRegain(r.reset, kind), used: char.resourcesUsed[r.name] ?? 0 }))
     .filter((x) => x.n !== 0 && x.used > 0)
@@ -64,6 +64,10 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
   const on = (k: string) => !skip.has(k)
+  // Hit Point Dice rolled here only count once you take the rest
+  const hdUsed = Math.min(hdMax, hdSpent + rolls.length)
+  const pendingHeal = autoHeal ? rolls.reduce((n, x) => n + x.total, 0) : 0
+  const after = Math.min(maxHp, cur + pendingHeal)
   const toggle = (k: string) => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
 
   const spendHitDie = () => {
@@ -72,10 +76,6 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
     const heal = Math.max(1, r.total)
     roller.push(r)
     setRolls((x) => [...x, { id: r.id, total: heal, detail: r.detail }])
-    update((c) => {
-      const now = c.hp.current ?? maxHp
-      return { ...c, hitDiceUsed: Math.min(hdMax, (c.hitDiceUsed ?? 0) + 1), hp: autoHeal ? { ...c.hp, current: Math.min(maxHp, now + heal) >= maxHp ? null : now + heal } : c.hp }
-    })
   }
 
   const take = () => {
@@ -87,6 +87,11 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         else { const left = (used[r.name] ?? 0) - n; if (left > 0) used[r.name] = left; else delete used[r.name] }
       }
       let next: Character = { ...c, resourcesUsed: used }
+      if (rolls.length) {
+        const now = c.hp.current ?? maxHp
+        const hp = Math.min(maxHp, now + pendingHeal)
+        next = { ...next, hitDiceUsed: Math.min(hdMax, (c.hitDiceUsed ?? 0) + rolls.length), hp: { ...c.hp, current: hp >= maxHp ? null : hp } }
+      }
       const end = ending.filter((id) => on(`eff:${id}`))
       if (end.length) {
         const er = { ...(c.effectRounds ?? {}) }
@@ -137,13 +142,13 @@ export function RestPanel({ kind, char, update, comp, reg, roller, onClose }: {
         {kind === 'short' && (
           <div className="rest-hd">
             <h4>Hit Point Dice <small className="muted">d{hd}{con ? `${con > 0 ? '+' : ''}${con}` : ''} each · {hdMax - hdUsed} of {hdMax} left</small></h4>
-            <div className="hd-boxes">{Array.from({ length: hdMax }, (_, i) => <span key={i} className={`hd-box ${i < hdUsed ? 'used' : ''}`} />)}</div>
+            <div className="hd-boxes">{Array.from({ length: hdMax }, (_, i) => <span key={i} className={`hd-box ${i < hdSpent ? 'used' : i < hdUsed ? 'pending' : ''}`} />)}</div>
             <div className="row">
-              <button className="primary" disabled={hdUsed >= hdMax || cur >= maxHp && autoHeal} onClick={spendHitDie}>Roll Hit Point Die</button>
+              <button className="primary" disabled={hdUsed >= hdMax || (after >= maxHp && autoHeal)} onClick={spendHitDie}>Roll Hit Point Die</button>
               <div className="rest-row inline"><button type="button" className={`act-box ${autoHeal ? 'on' : ''}`} aria-pressed={autoHeal} onClick={() => setAutoHeal(!autoHeal)} /><span onClick={() => setAutoHeal(!autoHeal)}>Heal by the result</span></div>
             </div>
-            {rolls.map((r) => <div key={r.id} className="small">+{r.total} HP <span className="muted"><DiceDetail text={r.detail.split('\n').pop() ?? ''} /></span></div>)}
-            <div className="small muted">Hit Points: {cur} / {maxHp}</div>
+            {rolls.map((r) => <div key={r.id} className="small">{autoHeal ? '+' : ''}{r.total}{autoHeal ? ' HP' : ''} <span className="muted"><DiceDetail text={r.detail.split('\n').pop() ?? ''} /></span></div>)}
+            <div className="small muted">Hit Points: {cur}{after !== cur ? <> → <b>{after}</b> when you take the rest</> : ''} / {maxHp}</div>
           </div>
         )}
 

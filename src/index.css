@@ -1468,3 +1468,4 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .hd-box.used { background: var(--accent); border-color: var(--accent); }
 .rest-row { flex-direction: row; justify-content: flex-start; text-align: left; }
 .rest-row > span { cursor: pointer; }
+.hd-box.pending { background: color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent); border-style: dashed; }
