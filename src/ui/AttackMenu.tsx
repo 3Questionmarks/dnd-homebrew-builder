@@ -20,9 +20,9 @@ const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, twoHanded }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, twoHanded, initialUses = 'action' }: {
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
-  onAct: (event: string, what: string) => void; onClose: () => void; twoHanded: Set<string>
+  onAct: (event: string, what: string) => void; onClose: () => void; twoHanded: Set<string>; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'
 }) {
   const attacks = comp.attacks.filter((a) => a.toHit !== null)
   const [pick, setPick] = useState(attacks[0]?.name ?? '')
@@ -36,6 +36,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
+  const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding()
   const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
@@ -80,7 +81,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
   const go = (force = false) => {
     // the attack uses your action (Extra Attack: several attacks per action)
-    const take = takeAttack(char, comp)
+    const take = takeAttack(char, comp, uses)
     if (!take.ok && !force) { setNote(take.note); return }
     update(() => (take.ok ? take.char : char))
     setNote(take.ok ? take.note : `rolled without an action (${take.note})`)
@@ -139,6 +140,15 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
           </div>
         )}
         <div className="atk-opt">
+          <span className="atk-opt-name">Uses</span>
+          <div className="seg">
+            {([['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['free', 'Nothing']] as const).map(([k, n]) => (
+              <button key={k} className={uses === k ? 'on' : ''} aria-pressed={uses === k} onClick={() => { setUses(k); setNote('') }}
+                title={k === 'action' ? `The Attack action${comp.attacksPerAction > 1 ? `: ${comp.attacksPerAction} attacks for one action (Extra Attack)` : ''}` : k === 'bonus' ? 'An attack a feature lets you make as a Bonus Action' : k === 'reaction' ? 'An Opportunity Attack, or another attack made as a Reaction' : "Doesn't spend anything (an attack something else grants)"}>{n}</button>
+            ))}
+          </div>
+        </div>
+        <div className="atk-opt">
           <span className="atk-opt-name">Roll</span>
           <div className="seg">
             {(['disadvantage', 'auto', 'advantage'] as const).map((m) => {
@@ -195,7 +205,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
         <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
         {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
-          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without an action: ${note.slice(23, -1)}.` : `This was ${note}.`}</small>}
+          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything: ${note.slice(23, -1)}.` : `This was ${note}.`}</small>}
 
         {res && (
           <section className="atk-result">

@@ -527,7 +527,7 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
   const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
-  const [atkMenu, setAtkMenu] = useState(false)
+  const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false)
   const twoH = new Set(char.twoHanded ?? [])
   const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
@@ -562,8 +562,8 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
-      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu(true)}>⚔ Attack</button></h3>
-      {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} onClose={() => setAtkMenu(false)} />}
+      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}>⚔ Attack</button></h3>
+      {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
@@ -599,9 +599,9 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" onAttack={() => setAtkMenu(true)} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Actions" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
       <ActionGroup title="Bonus Actions" list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Reactions" std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Reactions" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
       <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} {...props} />
 
       {loose.length > 0 && (
@@ -666,7 +666,7 @@ function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, 
             {known.map((n) => {
               const g = Object.values(reg.glossary).find((x) => x.name === n)
               const tip = g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined
-              if (n === 'Attack' && onAttack) return (
+              if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
                 <span key={n} className="act-chip split">
                   <button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}>⚔ {n}</button>
                   <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>

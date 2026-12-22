@@ -20,8 +20,17 @@ export function spendSlot(c: Character, comp: Computed, kind: Kind): Character {
  * Make one attack: the first attack of an Attack action spends an action (and gives you the rest of
  * your Extra Attack attacks); later ones use those up. ok = false when there's no action left.
  */
-export function takeAttack(c: Character, comp: Computed): { char: Character; ok: boolean; note: string } {
+export function takeAttack(c: Character, comp: Computed, kind: Kind | 'free' = 'action'): { char: Character; ok: boolean; note: string } {
   const used = c.turnUsed ?? {}
+  if (kind === 'free') return { char: c, ok: true, note: 'made without using an action' }
+  if (kind !== 'action') {
+    // a Bonus Action attack (e.g. from a feature) or a Reaction (Opportunity Attack): one attack, one slot
+    const why = blockedKind(comp, kind)
+    if (why) return { char: c, ok: false, note: `can't take ${KIND_NAME[kind]}s: ${why}` }
+    const slot = comp.economy.find((s) => s.kind === kind && !used[s.id])
+    if (!slot) return { char: c, ok: false, note: `no ${KIND_NAME[kind]}s left this turn` }
+    return { char: { ...c, turnUsed: { ...used, [slot.id]: 1 } }, ok: true, note: `your ${KIND_NAME[kind]}` }
+  }
   const left = used.attacksLeft ?? 0
   if (left > 0) {
     const total = used.attacksTotal ?? comp.attacksPerAction
