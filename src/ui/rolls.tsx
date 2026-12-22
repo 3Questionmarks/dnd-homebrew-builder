@@ -9,7 +9,7 @@ export const K = {
   skill: (id: string, ab: string) => ['d20', 'check', `check.${ab}`, `skill.${id}`],
   tool: (id: string, ab?: string) => ['d20', 'check', ...(ab ? [`check.${ab}`] : []), `tool.${id}`],
   initiative: ['d20', 'check', 'check.dex', 'initiative'],
-  attack: (ranged?: boolean) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee'],
+  attack: (ranged?: boolean, ab?: string) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee', ...(ab ? [`attack.${ab}`] : [])],
   deathSave: ['d20', 'save', 'deathSave'],
   concentration: ['d20', 'save', 'save.con', 'concentration'],
 }

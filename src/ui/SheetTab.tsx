@@ -534,7 +534,7 @@ function Actions(props: TabProps & { roller: Roller }) {
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" data-d20 onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged)} /></>
+                <><button className="s2-bonus" data-d20 onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -593,10 +593,22 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
+function ActionGroup({ title, std, list, open, char, update, reg, comp }: TabProps & {
   title: string; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
+  const effName = (id: string) => reg.rules.effects?.find((d) => d.id === id)?.name ?? id
+  const isOn = (id: string) => comp.activeEffects.includes(id)
+  // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it
+  const use = (id: string, r?: TabProps['comp']['resources'][number], tempHp?: string | number, name = '') => update((c) => {
+    const on = c.activeEffects ?? []
+    if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
+    const next = { ...c, activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
+    if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
+    if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), typeof tempHp === 'number' ? tempHp : comp.evalF(tempHp), name)
+    return next
+  })
+  const left = (r?: TabProps['comp']['resources'][number]) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
   if (!known.length && !list.length) return null
   return (
     <section className="act-group">
@@ -607,7 +619,15 @@ function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
           <div className="act-chips">
             {known.map((n) => {
               const g = Object.values(reg.glossary).find((x) => x.name === n)
-              return <button key={n} className="act-chip" title={g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
+              const tip = g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined
+              if (!g?.applies) return <button key={n} className="act-chip" title={tip} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
+              const on = isOn(g.applies)
+              return (
+                <span key={n} className={`act-chip split ${on ? 'on' : ''}`}>
+                  <button title={`${tip}\n\n${on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} onClick={() => use(g.applies!)}>{on ? '✓ ' : ''}{n}</button>
+                  <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
+                </span>
+              )
             })}
           </div>
         </div>
@@ -616,6 +636,12 @@ function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
         <article key={f.key} className="act-entry">
           <header>
             <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
+            {f.feature.applies && (() => {
+              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0
+              return <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={on} disabled={none}
+                title={on ? `End ${effName(id)}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
+                onClick={() => use(id, r, f.feature.tempHp, f.feature.name)}>{on ? `✓ ${effName(id)}` : 'Use'}</button>
+            })()}
             <small className="muted"><SourceSuffix book={f.parent?.book} page={f.feature.page} extra={f.source} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} /></small>
           </header>
           {f.feature.description && <div className="act-text"><RichDoc text={f.feature.description} /></div>}

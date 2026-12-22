@@ -114,6 +114,10 @@ export interface Feature {
   hidden?: boolean
   /** Shown under Actions on the sheet: what it takes to use it. 'other' = used as part of something else (e.g. Reckless Attack). */
   action?: 'action' | 'bonus' | 'reaction' | 'other'
+  /** an effect that using it switches on (spending one of its uses), e.g. Rage → raging */
+  applies?: string
+  /** Temporary Hit Points gained when it's used this way */
+  tempHp?: Formula
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */
@@ -374,6 +378,8 @@ export interface GlossaryEntry {
   category: string
   aliases?: string[]
   description: string
+  /** an effect (rules.yaml effects id) that taking this action switches on, e.g. Dash → dashing */
+  applies?: string
   book?: string
   page?: number | string
   link?: string

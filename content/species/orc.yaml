@@ -19,6 +19,8 @@ features:
   - name: Adrenaline Rush
     description: "You can take the [a]Dash[/a] action as a [a]Bonus Action[/a]. When you do so, you gain a number of [r]Temporary Hit Points[/r] equal to your Proficiency Bonus.\n\nYou can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest."
     action: bonus
+    applies: dashing
+    tempHp: prof
     effects:
       - resource: { name: Adrenaline Rush, max: prof, reset: short rest }
     page: 318

@@ -627,7 +627,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it),
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability,
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }

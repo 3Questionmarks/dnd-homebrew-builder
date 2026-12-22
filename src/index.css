@@ -1299,3 +1299,10 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
 .act-text { font-size: .88rem; line-height: 1.45; color: #cfd2d8; }
 .act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }
+.act-chip.split { display: inline-flex; padding: 0; overflow: hidden; }
+.act-chip.split > button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: .22rem .55rem .22rem .65rem; }
+.act-chip.split .act-info { padding: .22rem .5rem; border-left: 1px solid var(--line); color: var(--muted); font-style: italic; font-family: Georgia, serif; }
+.act-chip.split.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.act-chip.split.on .act-info { color: #fff; border-left-color: #fff5; }
+.act-use { font-size: .75rem; padding: .12rem .6rem; border-radius: 999px; margin-left: auto; }
+.act-use.on { background: var(--accent); border-color: var(--accent); color: #fff; }
