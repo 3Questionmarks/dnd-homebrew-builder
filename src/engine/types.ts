@@ -399,6 +399,8 @@ export interface RuleOption {
   placeholder?: string
   /** Only show this option when other options have these values, e.g. { critRule: floor } */
   showIf?: Record<string, string | boolean | (string | boolean)[]>
+  /** Which card it's listed in on the rules page (RULE_GROUPS in campaignRules.ts). Without one: Other rules. */
+  group?: string
   /** For selects: the allowed values. option.<id>.<value> is 1 when chosen. */
   values?: { id: string; name: string; description?: string }[]
   default?: boolean | string | number | null

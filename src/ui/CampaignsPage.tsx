@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
-import { ruleName, type CampaignRules } from '../engine/campaignRules'
+import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
 import { compute } from '../engine/compute'
 import { homebrewEntries } from '../engine/homebrew'
 import { buildRegistry, type LocalFile } from '../engine/loader'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick } from '../engine/standard'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
-import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member } from '../online/campaigns'
+import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { onlineState, saveOnline, useOnline } from '../online/session'
@@ -56,8 +56,8 @@ function Create({ onDone }: { onDone: (id: string) => void }) {
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(async () => {
       const id = await createCampaign(name.trim())
-      // it starts from the DM's own standard rules, none of them required
-      await saveCampaign(id, name.trim(), { values: pick(getStandard(), 'rules'), required: [] })
+      // it starts from the DM's own standard rules, all of them required
+      await saveCampaign(id, name.trim(), { values: pick(getStandard(), 'rules'), required: allRules(registryFor('')) })
       onDone(id)
     }) }}>
       <label>Campaign name<input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -84,7 +84,7 @@ function Join({ chars, onDone }: { chars: Character[]; onDone: (id: string) => v
         <p><strong>{found.name}</strong>, run by {found.dm}.</p>
         <ul className="join-notes">
           <li>The DM can change your character. You're told when they do, and the version from before is kept.</li>
-          <li>Everyone in the party can open its sheet. Notes, journal and quests are private, and only the DM sees your backstory, ideals, bonds, flaws and enemies. You can change this after joining.</li>
+          <li>Everyone in the party can open its sheet. Only the DM sees your notes, journal, quests, backstory, personality, ideals, bonds, flaws, organizations, allies and enemies. After joining you can hide any of these from the DM too, or show them to everyone.</li>
           <li>The rules the DM requires apply while it's in the campaign. Its own rules come back if it leaves.</li>
           <li>Homebrew the DM hasn't approved stops working on this character until they do.</li>
         </ul>
@@ -180,6 +180,7 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
   const reg = useMemo((): Registry => ({ ...campaignRegistry(c), campaign: undefined }), [c])
   const char = useMemo((): Character => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), id: `rules-${c.id}`, name: c.name, ownRules: true, settings: rules.values }), [reg, c.id, c.name, rules])
   const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => compute(char, view), [char, view])
+  const every = allRules(reg)
   const save = (next: CampaignRules) => t.run(() => saveCampaign(c.id, c.name, next))
   return (
     <div className={t.busy ? 'saving' : undefined}>
@@ -187,8 +188,15 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
         update={(fn) => void save({ ...rules, values: JSON.parse(JSON.stringify(pick(fn(structuredClone(char)).settings, 'rules'))) })}
         required={rules.required} setRequired={(required) => void save({ ...rules, required })}
         intro={<section className="card scope-card"><h2>Rules for {c.name}</h2>
-          <p>Switch a rule to <strong>Required</strong> and every character in the campaign uses it as set here, whatever the player's own rules say. Players see it locked, with the campaign's name.</p>
-          <p className="muted small">Rules that aren't required are left to each player. Nothing on a character is reset: if their scores or hit points don't fit, their sheet says so.</p>
+          <p>Set each rule as you want it, then use the lock above it to say who it's for:</p>
+          <ul className="join-notes">
+            <li><strong>🔒 Required for players:</strong> every character in the campaign uses the rule as set here. Players see it locked.</li>
+            <li><strong>🔓 Players choose their own:</strong> each player's own rule applies, and what's set here does nothing.</li>
+          </ul>
+          <p className="row wrap"><span>{every.filter((id) => rules.required.includes(id)).length} of {every.length} rules are required.</span>
+            <button onClick={() => void save({ ...rules, required: every })}>Require all</button>
+            <button onClick={() => void save({ ...rules, required: [] })}>Let players choose all</button></p>
+          <p className="muted small">Nothing on a character is reset: if their scores or hit points don't fit, their sheet says so.</p>
           {t.error && <p className="err" role="alert">{t.error}</p>}</section>} />
     </div>
   )
@@ -211,7 +219,10 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
   }
   return (
     <section className="card"><h2>Rules {c.dm} requires</h2>
-      {req.length === 0 ? <p className="muted">None yet. Your own rules apply.</p> : <div>{req.map((id) => <div key={id} className="setting-row"><strong>{ruleName(id, reg)}</strong><span>{say(id)}</span></div>)}</div>}
+      {req.length === 0 ? <p className="muted">None yet. Your own rules apply.</p> : RULE_GROUPS.map((g) => {
+        const ids = rulesUnder(g, reg).filter((id) => req.includes(id))
+        return ids.length > 0 && <div key={g.name}><h3>{g.name}</h3>{ids.map((id) => <div key={id} className="setting-row"><strong>{ruleName(id, reg)}</strong><span>{say(id)}</span></div>)}</div>
+      })}
       <p className="muted small mt">They apply to your character in this campaign only, and show as locked under Build → Rules. Everything else follows your own rules.</p>
     </section>
   )

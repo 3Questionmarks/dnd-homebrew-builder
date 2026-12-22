@@ -11,15 +11,15 @@ import { DAMAGE_TYPES } from '../engine/dice'
 import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
-import { ruleOfOption } from '../engine/campaignRules'
+import { optionRule, RULE_GROUPS, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { DistChart } from './DistChart'
-import type { CharacterSettings, Registry } from '../engine/types'
+import type { CharacterSettings, Registry, RuleOption } from '../engine/types'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -230,21 +230,65 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     </div>
   )
 
-  return (
-    <div className="settings">
-      {!standalone && <section className="card">
-        <h2>Starting level</h2>
-        <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
-        <div className="row tight">
-          <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
-          <span className="level-num">{st.startingLevel}</span>
-          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
+  const shown = (o: RuleOption) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))
+  /** A card of options, each rule with its details under it. */
+  const card = (group: string, title: string) => {
+    const rules = rulesIn(group, reg).map(([rule, all]) => [rule, all.filter(shown)] as const).filter(([, list]) => list.length)
+    if (!rules.length) return null
+    return (
+      <section key={group} className="card">
+        <h2>{title}</h2>
+        {group === 'other' && <p className="muted small">Rules added by homebrew that don't say which group they're in.</p>}
+        {rules.map(([rule, list]) => {
+          const main = list.find((o) => optionRule(o.id) === rule)?.id
+          return (
+            <RuleGate key={rule} id={rule} gate={gate} row follows={main ? undefined : ruleName(rule, reg)}>
+              {list.map((o) => option(o, main))}
+              {rule === 'exhaustion' && main && exhaustion()}
+            </RuleGate>
+          )
+        })}
+      </section>
+    )
+  }
+  const option = (o: RuleOption, main?: string) => (
+      <div key={o.id} className={`setting-row ${o.id === main ? '' : 'sub-setting'}`}>
+        <div>
+          <strong>{o.name}</strong>
+          {o.description && <div className="muted small">{o.description}</div>}
+          {o.type === 'select' && <div className="muted small">{o.values?.find((x) => x.id === st.options[o.id])?.description}</div>}
         </div>
-      </section>}
-      {!standalone && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
-      {scope}
-      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
+        {o.type === 'formula' ? (
+          <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
+            onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
+        ) : o.type === 'number' ? (
+          <input type="number" step="any" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
+            onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
+        ) : o.type === 'select' ? (
+          <div className="seg">
+            {o.values?.map((v) => (
+              <button key={v.id} title={v.description} className={st.options[o.id] === v.id ? 'on' : ''}
+                onClick={() => setS({ options: { ...st.options, [o.id]: v.id } })}>{v.name}</button>
+            ))}
+          </div>
+        ) : (
+          <button className={`switch ${st.options[o.id] ? 'on' : ''}`} aria-pressed={!!st.options[o.id]}
+            onClick={() => setS({ options: { ...st.options, [o.id]: !st.options[o.id] } })}>
+            <span />
+          </button>
+        )}
+      </div>
+  )
+  const exhaustion = () => {
+    const rule = (['r2014', 'homebrew', 'custom'].includes(String(st.options.exhaustionRule)) ? st.options.exhaustionRule : 'r2024') as ExhRule
+    const edited = !!st.exhaustionEdits?.[rule]?.length
+    return <ExhaustionLevels opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
+      set={(l) => setS({ exhaustionEdits: { ...st.exhaustionEdits, [rule]: l } })}
+      reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} />
+  }
 
+  const parts: Record<string, React.ReactNode> = {
+    advancement: (
       <RuleGate id="advancement" gate={gate}>
       <section className="card">
         <h2>Advancement</h2>
@@ -257,7 +301,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         ]} />
       </section>
       </RuleGate>
-
+    ),
+    hp: (
       <RuleGate id="hp" gate={gate}>
       <section className="card">
         <h2>Hit point type</h2>
@@ -311,7 +356,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
       </section>
       </RuleGate>
-
+    ),
+    scores: (
       <RuleGate id="scores" gate={gate}>
       <section className="card">
         <h2>Ability score method</h2>
@@ -426,7 +472,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         )}
       </section>
       </RuleGate>
-
+    ),
+    skills: (
       <RuleGate id="skills" gate={gate}>
       <section className="card">
         <h2>Skill abilities</h2>
@@ -463,42 +510,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </table>
       </section>
       </RuleGate>
-
-      <section className="card">
-        <h2>Optional rules</h2>
-        <p className="muted small">These are defined in <code>content/rules.yaml</code> under <code>options</code>, so you can add your own.</p>
-        {(reg.rules.options ?? []).filter((o) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))).map((o) => (
-          <RuleGate key={o.id} id={ruleOfOption(o.id, reg)} gate={gate} row part={!!o.showIf || o.id === 'exhaustionRule'}>
-          <div className={`setting-row ${o.showIf ? 'sub-setting' : ''}`}>
-            <div>
-              <strong>{o.name}</strong>
-              {o.description && <div className="muted small">{o.description}</div>}
-              {o.type === 'select' && <div className="muted small">{o.values?.find((x) => x.id === st.options[o.id])?.description}</div>}
-            </div>
-            {o.type === 'formula' ? (
-              <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
-                onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
-            ) : o.type === 'number' ? (
-              <input type="number" step="any" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
-                onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
-            ) : o.type === 'select' ? (
-              <div className="seg">
-                {o.values?.map((v) => (
-                  <button key={v.id} title={v.description} className={st.options[o.id] === v.id ? 'on' : ''}
-                    onClick={() => setS({ options: { ...st.options, [o.id]: v.id } })}>{v.name}</button>
-                ))}
-              </div>
-            ) : (
-              <button className={`switch ${st.options[o.id] ? 'on' : ''}`} aria-pressed={!!st.options[o.id]}
-                onClick={() => setS({ options: { ...st.options, [o.id]: !st.options[o.id] } })}>
-                <span />
-              </button>
-            )}
-          </div>
-          </RuleGate>
-        ))}
-      </section>
-
+    ),
+    dice: (
       <RuleGate id="dice" gate={gate}>
       <section className="card">
         <h2>Randomness</h2>
@@ -518,7 +531,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         )}
       </section>
       </RuleGate>
-
+    ),
+    currency: (
       <RuleGate id="currency" gate={gate}>
       <section className="card">
         <h2>Currencies</h2>
@@ -554,17 +568,11 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </span>
       </section>
       </RuleGate>
-
-      {(() => {
-        const rule = (['r2014', 'homebrew', 'custom'].includes(String(st.options.exhaustionRule)) ? st.options.exhaustionRule : 'r2024') as ExhRule
-        const edited = !!st.exhaustionEdits?.[rule]?.length
-        return <RuleGate id="exhaustion" gate={gate}><ExhaustionCard opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
-          set={(l) => setS({ exhaustionEdits: { ...st.exhaustionEdits, [rule]: l } })}
-          reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} /></RuleGate>
-      })()}
-
+    ),
+    calendar: (
       <RuleGate id="calendar" gate={gate}><CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} /></RuleGate>
-
+    ),
+    books: (
       <RuleGate id="books" gate={gate}>
       <section className="card">
         <h2>Source books</h2>
@@ -583,7 +591,30 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         })}
       </section>
       </RuleGate>
+    ),
+  }
 
+  return (
+    <div className="settings">
+      {!standalone && <section className="card">
+        <h2>Starting level</h2>
+        <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
+        <div className="row tight">
+          <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
+          <span className="level-num">{st.startingLevel}</span>
+          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
+        </div>
+      </section>}
+      {!standalone && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
+      {scope}
+      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
+        {RULE_GROUPS.map((g) => (
+          <div key={g.name} className="rule-group" role="group" aria-label={g.name}>
+            <h2 className="rule-group-name">{g.name}</h2>
+            {g.parts.map((id) => <Fragment key={id}>{parts[id]}</Fragment>)}
+            {g.cards.map(([id, title]) => card(id, title))}
+          </div>
+        ))}
       </div>
       {dirty && (
         <div className="save-bar">
@@ -602,16 +633,18 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
 }
 
 interface Gate { required: string[]; /** the campaign that requires them */ by?: string; /** the DM choosing which are required */ set?: (ids: string[]) => void }
-/** A rule a campaign can require: locked with the campaign's name for its players, with a switch for its DM. */
-function RuleGate({ id, gate, row, part, children }: { id: string; gate: Gate; row?: boolean; /** a detail of the rule above it, which has the switch */ part?: boolean; children: React.ReactNode }) {
+/** A rule a campaign can require: locked with the campaign's name for its players, with a labelled lock for its DM. */
+function RuleGate({ id, gate, row, follows, children }: { id: string; gate: Gate; row?: boolean; /** these are details of a rule in another card, which has the lock */ follows?: string; children: React.ReactNode }) {
   const on = gate.required.includes(id)
   if (!gate.set && !on) return children
   return (
-    <div className={`rule-gate ${row ? 'row-gate' : ''} ${on ? 'on' : ''}`}>
-      {gate.set ? !part && (
-        <div className="rule-tag"><button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} aria-label="Required"
-          onClick={() => gate.set!(on ? gate.required.filter((x) => x !== id) : [...gate.required, id])}><span /></button><span>{on ? 'Required' : 'Not required'}</span></div>
-      ) : !part && <div className="rule-tag">Set by {gate.by}</div>}
+    <div className={`rule-gate ${row ? 'row-gate' : ''} ${on ? 'on' : ''} ${gate.set ? 'choosing' : ''}`}>
+      <div className="rule-tag">
+        {follows ? <span>Goes with the {follows} rule</span>
+          : gate.set ? <button type="button" className="req" aria-pressed={on} title={on ? 'Every player uses this rule as set here. Press to let players choose.' : 'Each player uses their own rule. Press to require this one.'}
+            onClick={() => gate.set!(on ? gate.required.filter((x) => x !== id) : [...gate.required, id])}>{on ? '🔒 Required for players' : '🔓 Players choose their own'}</button>
+          : <span>🔒 Set by {gate.by}</span>}
+      </div>
       <div inert={(!gate.set && on) || undefined}>{children}</div>
     </div>
   )
@@ -672,16 +705,16 @@ const DIS_CHOICES: [string, string][] = [['d20', 'All D20 Tests'], ['check', 'Ab
   ...(['str', 'dex', 'con', 'int', 'wis', 'cha'] as const).flatMap((a) => [[`check.${a}`, `${a.toUpperCase()} checks`], [`save.${a}`, `${a.toUpperCase()} saves`]] as [string, string][])]
 
 /** Custom Exhaustion: levels you add, each with the modifiers it adds; every earlier level still applies. */
-function ExhaustionCard({ opts, rule, edited, levels, set, reset }: { opts: Record<string, unknown>; rule: ExhRule; edited: boolean; levels: ExhLevel[]; set: (l: ExhLevel[]) => void; reset: () => void }) {
+function ExhaustionLevels({ opts, rule, edited, levels, set, reset }: { opts: Record<string, unknown>; rule: ExhRule; edited: boolean; levels: ExhLevel[]; set: (l: ExhLevel[]) => void; reset: () => void }) {
   const totals = rowsFromLevels(levels)
   const death = deathLevel(levels)
   const chL = (i: number, mods: ExhMod[]) => set(levels.map((l, j) => (j === i ? { mods } : l)))
   const n = (v: string) => Math.floor(+v || 0)
   const sumText = (r?: ExhRow) => !r ? '' : [r.d20 && `−${r.d20} D20`, r.speedFt && `−${r.speedFt} ft`, r.speed >= 100 ? 'Speed 0' : r.speed && `Speed −${r.speed}%`, r.hp && `max HP −${r.hp}%`, r.dis.length && `Disadvantage: ${r.dis.map((d) => DIS_CHOICES.find(([k]) => k === d)?.[1] ?? d).join(', ')}`].filter(Boolean).join(' · ') || 'nothing yet'
   return (
-    <section className="card exh-card">
-      <h2>Exhaustion levels <small className="muted">{({ r2024: '2024 rules', r2014: '2014 rules', homebrew: 'Homebrew', custom: 'Custom' } as const)[rule]}{edited && rule !== 'custom' ? ' · edited' : ''}</small>
-        {edited && rule !== 'custom' && <button className="linkish small" onClick={reset}>Back to the rule as written</button>}</h2>
+    <div className="exh-card">
+      <h3>Exhaustion levels <small className="muted">{({ r2024: '2024 rules', r2014: '2014 rules', homebrew: 'Homebrew', custom: 'Custom' } as const)[rule]}{edited && rule !== 'custom' ? ' · edited' : ''}</small>
+        {edited && rule !== 'custom' && <button className="linkish small" onClick={reset}>Back to the rule as written</button>}</h3>
       <p className="muted small">Each level lists what it adds. Everything from earlier levels still applies, and numbers add up. {death <= levels.length ? `Level ${death} is death.` : `With no Death level, level ${death} is death.`}</p>
       {rule === 'custom' && <div className="seg">
         {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => set(presetLevels(id, opts))}>Start from {l}</button>)}
@@ -710,7 +743,7 @@ function ExhaustionCard({ opts, rule, edited, levels, set, reset }: { opts: Reco
         ))}
       </ol>
       <button onClick={() => set([...levels, { mods: [] }])}>+ Add level</button>
-    </section>
+    </div>
   )
 }
 

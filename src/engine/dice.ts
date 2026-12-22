@@ -234,7 +234,7 @@ export function critRuleOf(opts: Record<string, unknown>): { rule: CritRule; flo
 }
 
 /**
- * Critical hit damage under the chosen rule (Build → Rules → Optional rules):
+ * Critical hit damage under the chosen rule (Build → Rules → Combat):
  *  normal: roll the damage dice twice · floor: as normal, but the extra dice add at least `floorPerDie` each
  *  (default the die's average) · crunchy: roll once and add the dice's maximum · crunchyAvg: roll once and add their average.
  * Averages round down.
