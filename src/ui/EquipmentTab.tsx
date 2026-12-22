@@ -182,39 +182,8 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     const opt = a && entry!.startingEquipment!.find((o) => o.label === a.option)
     return opt && !opt.items?.length ? `${entry!.name} option ${opt.label}` : undefined
   }).filter(Boolean)
-  const cart = char.cart ?? []
-  const refOf = (it: ItemDef) => (it.familyId ? { itemId: it.familyId, variant: it.variantId, baseId: it.baseId } : { itemId: it.id })
-  const sameRef = (a: { itemId: string; variant?: string; baseId?: string }, b: { itemId: string; variant?: string; baseId?: string }) =>
-    a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId
-  const inCart = (it: ItemDef) => cart.find((l) => sameRef(l, refOf(it)))
-  const addToCart = (it: ItemDef) => update((c) => {
-    const list = [...(c.cart ?? [])]
-    const ref = refOf(it)
-    const i = list.findIndex((x) => sameRef(x, ref))
-    if (i >= 0) list[i] = { ...list[i], qty: list[i].qty + 1 }
-    else list.push({ uid: uid(), ...ref, qty: 1 })
-    return { ...c, cart: list }
-  })
-  const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
-    update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
-  const lineItem = (l: { itemId: string; variant?: string; baseId?: string }) => resolveItem(reg, l.itemId, l)
-  const listCp = (l: { itemId: string; variant?: string; baseId?: string }) => priceCp(lineItem(l)) ?? 0
-  const unitCp = (l: { itemId: string; variant?: string; baseId?: string; priceCp?: number }) => l.priceCp ?? listCp(l)
-  const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
-  const adjust = char.cartAdjust ?? 0
-  const cartTotal = Math.max(0, Math.round(subtotal * (1 + adjust / 100)))
-  const checkout = () => update((c) => {
-    const next = pay(c.currency, cartTotal)
-    if (!next) return c
-    c.currency = next
-    for (const l of c.cart ?? []) {
-      const it = lineItem(l)
-      if (it) addToInventory(reg, c.inventory, it, l.qty * (it.bundle || 1))
-    }
-    c.cart = []
-    c.cartAdjust = 0
-    return c
-  })
+  const shop = useCart({ char, update, reg })
+  const { inCart, addToCart } = shop
 
   const possessions = char.possessions ?? []
   const setPossessions = (list: NonNullable<TabProps['char']['possessions']>) => update((c) => ({ ...c, possessions: list }))
@@ -323,58 +292,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
         </table>
       </section>
 
-      {cart.length > 0 && (
-        <section className="card cart">
-          <h2>Cart <small className="muted">{cart.reduce((n, l) => n + l.qty, 0)} items</small></h2>
-          <table className="inv cart-table">
-            <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
-            <tbody>
-              {cart.map((l) => {
-                const it = lineItem(l)
-                const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l)
-                return (
-                  <Fragment key={l.uid}>
-                  <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
-                    <td>{it ? <><ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> <ItemMeta it={it} /></> : <strong>{l.itemId}</strong>}</td>
-                    <td className="qty">
-                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
-                      <span>{l.qty}</span>
-                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
-                    </td>
-                    <td>
-                      <input type="number" min={0} step={0.01} className={`price-in ${overridden ? 'changed' : ''}`} value={unitCp(l) / 100}
-                        onChange={(e) => { const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
-                      {overridden && <button className="linkish" onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: undefined } : x)))}>reset</button>}
-                    </td>
-                    <td className="num">{formatCp(unitCp(l) * l.qty)}</td>
-                    <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
-                  </tr>
-                  {it && open.has(l.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
-          <div className="cart-foot">
-            <label className="cart-adjust">Discount / markup
-              <span className="row">
-                <input type="number" step={5} value={adjust} onChange={(e) => update((c) => ({ ...c, cartAdjust: +e.target.value || 0 }))} />%
-              </span>
-              <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
-            </label>
-            <div className="cart-sum">
-              <div><span className="muted">Subtotal</span> {formatCp(subtotal)}</div>
-              {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}{formatCp(Math.abs(cartTotal - subtotal))}</div>}
-              <div className="cart-total"><span className="muted">Total</span> {formatCp(cartTotal)}</div>
-              <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
-              <span className="row">
-                <button onClick={() => update((c) => ({ ...c, cart: [], cartAdjust: 0 }))}>Empty cart</button>
-                <button className="good" disabled={cartTotal > purse} onClick={checkout}>Buy for {formatCp(cartTotal)}</button>
-              </span>
-            </div>
-          </div>
-        </section>
-      )}
+      <CartView update={update} shop={shop} />
 
       <section className="card">
         <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
@@ -849,5 +767,104 @@ export function ItemCatalog({ reg, comp, actions }: {
           {results.length > limit && <button className="show-more" onClick={() => setLimit(limit + 300)}>Show more ({results.length - limit} more)</button>}
         </div>
     </>
+  )
+}
+
+/** The shopping cart: add items, override prices, discount or markup, then pay from your coins in one go. */
+export function useCart({ char, update, reg }: Pick<TabProps, 'char' | 'update' | 'reg'>) {
+  const cart = char.cart ?? []
+  const refOf = (it: ItemDef) => (it.familyId ? { itemId: it.familyId, variant: it.variantId, baseId: it.baseId } : { itemId: it.id })
+  const sameRef = (a: { itemId: string; variant?: string; baseId?: string }, b: { itemId: string; variant?: string; baseId?: string }) =>
+    a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId
+  const inCart = (it: ItemDef) => cart.find((l) => sameRef(l, refOf(it)))
+  const addToCart = (it: ItemDef) => update((c) => {
+    const list = [...(c.cart ?? [])]
+    const ref = refOf(it)
+    const i = list.findIndex((x) => sameRef(x, ref))
+    if (i >= 0) list[i] = { ...list[i], qty: list[i].qty + 1 }
+    else list.push({ uid: uid(), ...ref, qty: 1 })
+    return { ...c, cart: list }
+  })
+  const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
+    update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
+  const lineItem = (l: { itemId: string; variant?: string; baseId?: string }) => resolveItem(reg, l.itemId, l)
+  const listCp = (l: { itemId: string; variant?: string; baseId?: string }) => priceCp(lineItem(l)) ?? 0
+  const unitCp = (l: { itemId: string; variant?: string; baseId?: string; priceCp?: number }) => l.priceCp ?? listCp(l)
+  const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
+  const adjust = char.cartAdjust ?? 0
+  const cartTotal = Math.max(0, Math.round(subtotal * (1 + adjust / 100)))
+  const checkout = () => update((c) => {
+    const next = pay(c.currency, cartTotal)
+    if (!next) return c
+    c.currency = next
+    for (const l of c.cart ?? []) {
+      const it = lineItem(l)
+      if (it) addToInventory(reg, c.inventory, it, l.qty * (it.bundle || 1))
+    }
+    c.cart = []
+    c.cartAdjust = 0
+    return c
+  })
+  const purse = walletCp(char.currency)
+  return { cart, inCart, addToCart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse }
+}
+export type CartApi = ReturnType<typeof useCart>
+
+export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: CartApi }) {
+  const { cart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
+  if (!cart.length) return null
+  return (
+        <section className="card cart">
+          <h2>Cart <small className="muted">{cart.reduce((n, l) => n + l.qty, 0)} items</small></h2>
+          <table className="inv cart-table">
+            <thead><tr><th>Item</th><th>Qty</th><th>Price each (GP)</th><th className="num">Line</th><th /></tr></thead>
+            <tbody>
+              {cart.map((l) => {
+                const it = lineItem(l)
+                const overridden = l.priceCp !== undefined && l.priceCp !== listCp(l)
+                return (
+                  <Fragment key={l.uid}>
+                  <tr className={it && open.has(l.uid) ? 'expanded' : ''}>
+                    <td>{it ? <><ItemName item={it} open={open.has(l.uid)} onToggle={() => toggleOpen(l.uid)} /> <ItemMeta it={it} /></> : <strong>{l.itemId}</strong>}</td>
+                    <td className="qty">
+                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
+                      <span>{l.qty}</span>
+                      <button onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
+                    </td>
+                    <td>
+                      <input type="number" min={0} step={0.01} className={`price-in ${overridden ? 'changed' : ''}`} value={unitCp(l) / 100}
+                        onChange={(e) => { const v = Math.max(0, Math.round(+e.target.value * 100)); setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: v } : x))) }} />
+                      {overridden && <button className="linkish" onClick={() => setCart((xs) => xs.map((x) => (x.uid === l.uid ? { ...x, priceCp: undefined } : x)))}>reset</button>}
+                    </td>
+                    <td className="num">{formatCp(unitCp(l) * l.qty)}</td>
+                    <td><button className="danger" title="Take out of the cart" onClick={() => setCart((xs) => xs.filter((x) => x.uid !== l.uid))}>✕</button></td>
+                  </tr>
+                  {it && open.has(l.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it} /></td></tr>}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
+          <div className="cart-foot">
+            <label className="cart-adjust">Discount / markup
+              <span className="row">
+                <input type="number" step={5} value={adjust} onChange={(e) => update((c) => ({ ...c, cartAdjust: +e.target.value || 0 }))} />%
+              </span>
+              <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
+            </label>
+            <div className="cart-sum">
+              <div><span className="muted">Subtotal</span> {formatCp(subtotal)}</div>
+              {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}{formatCp(Math.abs(cartTotal - subtotal))}</div>}
+              <div className="cart-total"><span className="muted">Total</span> {formatCp(cartTotal)}</div>
+              <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
+              <span className="row">
+                <button onClick={() => update((c) => ({ ...c, cart: [], cartAdjust: 0 }))}>Empty cart</button>
+                <button className="good" disabled={cartTotal > purse} onClick={checkout}>Buy for {formatCp(cartTotal)}</button>
+              </span>
+            </div>
+          </div>
+        </section>
   )
 }

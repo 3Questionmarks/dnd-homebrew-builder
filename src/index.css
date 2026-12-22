@@ -1185,3 +1185,7 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .attune-row { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
 .attuned-mark { color: var(--accent); }
 @media (max-width: 700px) { .attune { grid-template-columns: 1fr; } }
+
+.add-mode { margin: .2rem 0 .6rem; }
+.sinv-panel .cart { padding: .6rem; margin: .4rem 0 .8rem; }
+.sinv-panel .cart-foot { flex-direction: column; align-items: stretch; gap: .6rem; }
