@@ -14,7 +14,7 @@ export function PartyRoles({ campaign: c }: { campaign: Campaign }) {
   return (
     <>
       <section className="card"><h2>Roles</h2>
-        <p className="muted small">A character can have several roles, and a role can be shared. {c.is_dm ? 'These two are a starting point: rename, change or remove them, or add your own.' : `${c.dm} decides what each role allows.`}</p>
+        <p className="muted small">A character can have several roles, and a role can be shared. {c.is_dm ? 'These are a starting point: rename, change or remove them, or add your own.' : `${c.dm} decides what each role allows.`}</p>
         {s.roles.length === 0 && <p className="muted">No roles.</p>}
         {s.roles.map((r) => <OneRole key={r.id} campaign={c} role={r} />)}
         {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveRole(c.id, null, name.trim(), [])).then((ok) => { if (ok) setName('') }) }}>

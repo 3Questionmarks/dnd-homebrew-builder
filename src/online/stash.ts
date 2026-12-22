@@ -4,10 +4,12 @@ import type { Campaign } from './campaigns'
 // The party's shared items and gold, the bases they're kept at, and the roles that say who may do what. The database
 // decides (private.may and private.place); this is the same thing for the pages, so they only offer what will work.
 
-export type Perm = 'gold' | 'items' | 'roles'
+export type Perm = 'gold' | 'items' | 'time' | 'quests' | 'roles'
 export const PERMS: { id: Perm; name: string; what: string }[] = [
   { id: 'gold', name: 'Party gold', what: 'Take, move, spend and share out party gold' },
   { id: 'items', name: 'Party items', what: 'Take, move and remove party items' },
+  { id: 'time', name: 'Party time', what: 'Move party time on and start party rests' },
+  { id: 'quests', name: 'Party quests', what: 'Add and change party quests' },
   { id: 'roles', name: 'Handing out roles', what: 'Give and take away the other roles' },
 ]
 /** Carried by a character, kept at a base, or neither: with nobody. */

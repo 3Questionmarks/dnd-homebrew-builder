@@ -26,9 +26,12 @@ export function advanceClock(c: Character, seconds: number, opts?: Record<string
   return next
 }
 
-/** Let time pass by hand: the clock moves, and effects and modifiers with a duration in rounds, minutes or hours count down. */
-export function passTime(c: Character, seconds: number, reg: Registry): Character {
-  const rounds = Math.floor(seconds / 6)
+/**
+ * Let time pass by hand: the clock moves, and effects and modifiers with a duration in rounds, minutes or hours count
+ * down. `counted` seconds of it were already taken off those durations, turn by turn (party time).
+ */
+export function passTime(c: Character, seconds: number, reg: Registry, counted = 0): Character {
+  const rounds = Math.floor(Math.max(0, seconds - counted) / 6)
   let next = advanceClock(c, seconds, settingsOf(c, reg).options)
   if (rounds > 0) {
     next = tickTimed(next, { rounds }).char

@@ -1,16 +1,16 @@
 import { createPortal } from 'react-dom'
 import { CalendarView } from './CalendarView'
 import { questMarks } from './Quests'
-import { nightRecovery } from '../engine/nightRest'
-import { exhRestLevels } from '../engine/exhaustion'
-import { eatFood, eatNow, markRest } from '../engine/daily'
-import { autoPickFood, foodsOf } from './RestPanel'
-import { endNotices, tickTimed } from '../engine/timed'
+import { eatNow } from '../engine/daily'
+import { skipTime } from '../engine/skipTime'
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Registry } from '../engine/types'
+import type { Campaign } from '../online/campaigns'
+import { may } from '../online/stash'
+import { PartyClockButtons, SetPartyClock } from './PartyTime'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
-import { clockOf, nowOf, passTime } from '../engine/clock'
+import { clockOf, nowOf } from '../engine/clock'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
 
@@ -23,7 +23,7 @@ export function gameTimeText(char: Character, reg: Registry, sec: number) {
 }
 
 /** The adventuring day down the right side: time of day, the date and day count, and quick ways to let time pass. */
-export function Timeline({ char, update, reg }: { char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry }) {
+export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign; char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry }) {
   const st = settingsOf(char, reg)
   const cal = st.calendar
   const k = clockOf(char)
@@ -39,7 +39,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const close = (e: MouseEvent) => { const at = e.target as HTMLElement; if (!ref.current?.contains(at) && !at.closest?.('.trig-back')) setOpen(false) }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [open])
@@ -47,35 +47,9 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
   // time since your last Long or Full Rest finished (the missed-rest check counts from the same point)
   const awake = Math.max(0, nowOf(char) - (char.lastRestEnd ?? 8 * 3600))
   const awakeText = (() => { const d = Math.floor(awake / 86400), h = Math.floor((awake % 86400) / 3600), m = Math.floor((awake % 3600) / 60); return [d && `${d} d`, h && `${h} h`, `${m} min`].filter(Boolean).join(' ') })()
-  const pass = (s: number) => update((c0) => {
-    const days = Math.floor(s / SECONDS_PER_DAY)
-    if (!days) return passTime(c0, s, reg)
-    // whole days: eat and rest each day as chosen, so downtime doesn't need a rest per day
-    let c = c0, shortDay = 0
-    const o = settingsOf(c0, reg).options, need = typeof o.foodPerRest === 'number' && o.foodPerRest > 0 ? o.foodPerRest : 10
-    const dtc = c0.downtime ?? {}
-    for (let d = 1; d <= days; d++) {
-      if (o.foodRule === true && dtc.food === 'provided') c = eatFood(c, Math.max(0, need - (c.foodBank ?? 0)))
-      else if (o.foodRule === true && dtc.food === 'supplies') {
-        const want = Math.max(0, need - (c.foodBank ?? 0))
-        const foods = foodsOf(c, reg)
-        const pick = want ? autoPickFood(foods, want) : {}
-        const got = foods.reduce((n, f) => n + f.food * Math.min(f.qty, pick[f.uid] ?? 0), 0)
-        if (got < want && !shortDay) shortDay = d
-        c = eatFood({ ...c, inventory: c.inventory.map((e) => (pick[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, pick[e.uid]) } : e)).filter((e) => e.qty > 0) }, got)
-      }
-      // a night's rest: counts as rested, and takes a day off durations in days (as a Long Rest does)
-      const fed = o.foodRule !== true || (c.foodBank ?? 0) >= need
-      const share = o.foodRule !== true ? 1 : Math.min(1, (c.foodBank ?? 0) / need)
-      // the night's rest: a Long Rest's recovery (a share of it when short on food), and the day counts as rested
-      if (dtc.rest) c = tickTimed(markRest(nightRecovery(c, reg, share), nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
-      c = passTime(c, SECONDS_PER_DAY, reg)
-      // and, with the day's food, it lowers Exhaustion as a Long Rest does
-      if (dtc.rest && fed && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhRestLevels(o, 'long')) || undefined }
-    }
-    if (shortDay) endNotices.say.add(`Your food ran out on day ${shortDay} of the ${days} skipped: from then on you went hungry`)
-    return passTime(c, s - days * SECONDS_PER_DAY, reg)
-  })
+  const pass = (s: number) => update((c) => skipTime(c, s, reg))
+  // in a campaign with party time, this is the party's clock
+  const party = campaign?.time ? campaign : undefined, waiting = party && char.partyTime && char.partyTime.step < party.time!.step
   const setDt = (p: Partial<NonNullable<Character['downtime']>>) => update((c) => ({ ...c, downtime: { ...c.downtime, ...p } }))
   const frac = k.sec / SECONDS_PER_DAY
   const h = Math.floor(k.sec / 3600)
@@ -105,6 +79,10 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
         <div className="muted small">Day {k.day + 1} of the adventure</div>
         <div className="small">Awake <b>{awakeText}</b> <span className="muted">since your last Long Rest</span></div>
         <button className="tl-calbtn" onClick={() => setCalOpen(true)}>📅 Calendar</button>
+        {party ? <>
+          {waiting && <p className="small warn-text">Party time is further on than you. Answer the rest at the top of the page to catch up.</p>}
+          <PartyClockButtons campaign={party} />
+        </> : <>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>
         <div className="tl-custom">
           <input type="number" min={1} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.max(1, +e.target.value || 1) })} />
@@ -113,6 +91,7 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
           </select>
           <button onClick={() => pass(custom.n * custom.unit)}>Pass</button>
         </div>
+        </>}
         <div className="tl-downtime">
           <span className="muted small">When skipping whole days</span>
           {st.options.foodRule === true && <span className="seg">
@@ -129,9 +108,15 @@ export function Timeline({ char, update, reg }: { char: Character; update: (fn: 
           <span className="row tight"><input type="number" min={1} value={food} onChange={(e) => setFood(Math.max(1, +e.target.value || 1))} />
             <button onClick={() => update((c) => eatNow(c, food))} title="Food from somewhere other than your supplies (eat an item from your inventory with its Eat button)">Eat</button></span>
         </div>}
+        {party ? <>
+          {may(party, 'time') && <details><summary className="small">Put the clock right</summary><SetPartyClock key={party.time!.step} campaign={party} /></details>}
+          <p className="muted small">This is {party.name}'s clock, the same for everyone. Your New turn counts down your effects without moving it.</p>
+        </> : <>
         <label className="tl-set"><span className="muted small">Set the time</span>
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
         <p className="muted small">Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
+          {campaign && <p className="muted small">Party time isn't on in {campaign.name}, so this clock is yours alone.</p>}
+        </>}
       </div>}
       {calOpen && createPortal(
         <div className="sd-backdrop" onClick={() => setCalOpen(false)}>

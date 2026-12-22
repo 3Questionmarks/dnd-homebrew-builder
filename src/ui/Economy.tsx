@@ -64,7 +64,11 @@ export function newTurn(c: Character, reg: Registry): Character {
   noteEnded([...ended], 'ended: its duration ran out')
   noteEnded((c.activeEffects ?? []).filter((e) => turnly.has(e)), 'ended at the start of your turn')
   // hand-set modifiers with a duration count down a round too
-  return { ...advanceClock(tickTimed(c, { rounds: 1 }).char, 6, settingsOf(c, reg).options), turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
+  const ticked = tickTimed(c, { rounds: 1 }).char
+  // party time is everyone's, so one player's turn doesn't move it. What the turn counted down isn't counted again when it does move.
+  const next = !reg.campaign?.time ? advanceClock(ticked, 6, settingsOf(c, reg).options)
+    : c.partyTime ? { ...ticked, partyTime: { ...c.partyTime, ahead: (c.partyTime.ahead ?? 0) + 6 } } : ticked
+  return { ...next, turnUsed: {}, effectRounds: rounds, activeEffects: (c.activeEffects ?? []).filter((e) => !turnly.has(e) && !ended.has(e)) }
 }
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */

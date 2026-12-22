@@ -25,6 +25,7 @@ import { setCurrencies } from './engine/coins'
 import { CampaignsPage, type CampaignsProps } from './ui/CampaignsPage'
 import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
+import { PartyRestPrompt } from './ui/PartyTime'
 import { PartyToasts } from './ui/PartyHistory'
 import { joinCode } from './online/join'
 import { ifUnlocked } from './online/lock'
@@ -220,6 +221,7 @@ export default function App() {
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: char ? !settingsOf(char, reg).liveValues : false }}>
       {campaign && (tab === 'sheet' || tab === 'build') && <PartyBar campaign={campaign} open={(character) => openCampaign({ id: campaign.id, character })} openHistory={() => openCampaign({ id: campaign.id, part: 'history' })} />}
       {campaign && char && comp && reg.party && (tab === 'sheet' || tab === 'build') && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
+      {campaign && char && comp && (tab === 'sheet' || tab === 'build') && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
       <main>
         {campaign && char && (tab === 'sheet' || tab === 'build') && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {tab === 'homebrew' ? (

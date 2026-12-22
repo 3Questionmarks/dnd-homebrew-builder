@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
+import type { PartyRest } from '../engine/partyTime'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
 import type { Character, InventoryEntry } from '../engine/types'
@@ -9,9 +10,11 @@ import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
 import { FORMAT } from './config'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
+import { onQuestsChanged, rebase, sendQuests } from './quests'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash } from './stash'
+import { catchUpAll, isBehind } from './time'
 
 // Keeps the player's campaigns up to date: fetches what changed, sends their characters' cards and history, and pops up
 // what others did. Saving the characters themselves is session.ts's job.
@@ -38,6 +41,8 @@ export const NEWS: { id: string; name: string; kinds: string[] }[] = [
   { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp', 'death'] },
   { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove', 'cast'] },
   { id: 'items', name: 'Items & gold', kinds: ['item', 'gold', 'base'] },
+  { id: 'time', name: 'Party time & rests', kinds: ['time'] },
+  { id: 'quest', name: 'Party quests', kinds: ['quest'] },
   { id: 'dm', name: 'DM changes', kinds: ['dm', 'rules'] },
   { id: 'party', name: 'Joining, roles & homebrew', kinds: ['join', 'leave', 'role', 'homebrew'] },
   { id: 'roll', name: 'Rolls', kinds: ['roll'] },
@@ -65,6 +70,9 @@ const WORDS: [RegExp, string][] = [
   [/too_many\b/, 'You can have up to 20 of these.'],
   [/cant_concentrate/, "You can't concentrate right now, so it wasn't cast."],
   [/casts_full/, 'Too many casts are waiting for people to open their sheets. End some first.'],
+  [/time_moved/, 'Party time moved just before you pressed that. Check the clock, and press again if it still needs to move.'],
+  [/time_off/, "Party time isn't on."],
+  [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
   [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
   [/not_found/, "That's no longer there, or isn't yours to change."],
@@ -121,10 +129,12 @@ async function once() {
     }
     let things = old?.things
     if (r.stash !== undefined && things?.version !== r.stash) things = (await call<Stash | null>('get_party_stash', { p_campaign: r.id })) ?? undefined
+    let board = old?.board
+    if (r.quests !== undefined && board?.version !== r.quests) { board = (await call<Campaign['board'] | null>('get_party_quests', { p_campaign: r.id })) ?? undefined; if (board) rebase(r.id, board) }
     if (old) news.push(...r.events.filter((e) => !e.mine))
     const events = [...r.events, ...(old?.events ?? [])].slice(0, 300)
     // someone who has just joined starts from now
-    next.push({ ...r, full, things, events, seen: old?.seen ?? events[0]?.id ?? 0 })
+    next.push({ ...r, full, things, board, events, seen: old?.seen ?? events[0]?.id ?? 0 })
   }
   if (onlineState().user?.id !== user) return
   const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}, ids: Record<string, string> = {}
@@ -141,7 +151,10 @@ async function once() {
   // someone changed the player's character: fetch it now rather than at the next save
   if (news.some((e) => ['dm', 'item', 'gold'].includes(e.kind) && e.about_me)) void syncNow()
   listenTo(next.map((c) => c.id))
-  await takeCasts(call)
+  // another of the player's devices may have caught the character up already
+  if (isBehind()) await syncNow()
+  do await takeCasts(call); while (await catchUpAll())
+  await sendQuests(call)
   await publishCards()
   await sendHistory()
 }
@@ -206,6 +219,7 @@ function soon(ms: number) {
 
 /** Called once, when the app opens. */
 export function startParty() {
+  onQuestsChanged(() => soon(0))
   let last = ''
   onOnline(() => {
     const o = onlineState(), key = `${o.phase}|${o.user?.id}|${JSON.stringify(o.links?.chars ?? {})}`
@@ -285,6 +299,24 @@ export const saveRole = (campaign: string, id: string | null, name: string, perm
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
 export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })
 export const setDmOnly = (campaign: string, perms: Perm[]) => act<void>('set_dm_only', { p_campaign: campaign, p_perms: perms })
+
+// ---------- party time and quests ----------
+
+/** DM only. Starting it: what the clock says, and the adventure's first day. While it's on, only that day changes. */
+export const savePartyTime = (campaign: string, on: boolean, clock: number, start: { year: number; month: number; day: number } | null) =>
+  act<void>('save_party_time', { p_campaign: campaign, p_on: on, p_clock: clock, p_start: start })
+
+/** The move being tried, so pressing again after a lost connection doesn't move time twice. */
+let trying: { what: string; id: string } | null = null
+/** Let `seconds` pass, `set` the clock to them, or take a rest. */
+export async function moveTime(campaign: string, kind: 'pass' | 'set' | 'rest', seconds: number, rest: PartyRest | null = null) {
+  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, from, kind, seconds, rest])
+  if (trying?.what !== what) trying = { what, id: crypto.randomUUID() }
+  await act<void>('move_party_time', { p_campaign: campaign, p_id: trying.id, p_from: from, p_kind: kind, p_seconds: Math.round(seconds), p_rest: rest })
+  trying = null
+}
+/** After a player answers a party rest: the time after it goes on. */
+export const carryOn = async () => { await catchUpAll(); await refresh() }
 
 // ---------- casting on each other ----------
 
