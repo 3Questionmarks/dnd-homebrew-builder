@@ -212,9 +212,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <div className={`atk-num rtip ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
-              {(res.crit || miss) && <small>{res.crit ? 'Critical hit!' : 'Natural 1: miss'}</small>}
+              <small>{res.crit ? 'Critical hit! · ' : miss ? 'Natural 1: miss · ' : ''}d20 rolled {res.hit.natural ?? '?'}</small>
               <span className="tip"><strong>{res.hit.label.replace(/ \(.*\)$/, '')}</strong>
-                <span className="tip-body">d20 rolled {res.hit.natural ?? '?'}</span>
                 {lines(res.hit.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {/\((.*)\)$/.test(res.hit.label) && <span className="tip-body">{res.hit.label.match(/\((.*)\)$/)![1]}</span>}
                 {res.added.filter((x) => x.to === 'attack').map((x) => <span key={x.name} className="tip-body">+{x.total} {x.name}</span>)}
