@@ -25,7 +25,8 @@ features:
     page: 89
   - level: 1
     name: Rage
-    description: "As a [a]bonus action[/a] you can enter a Rage for up to 10 minutes if you aren't wearing heavy armor. While raging you have [r]resistance[/r] to bludgeoning, piercing and slashing damage, deal +{level >= 16 ? 4 : level >= 9 ? 3 : 2|your Rage Damage bonus} damage with Strength-based weapon attacks, and have [r]advantage[/r] on Strength checks and saving throws. You can't cast or concentrate on spells. The rage ends early if you don't attack, take damage or extend it with a [a]bonus action[/a] on your turn."
+    description: "You can imbue yourself with a primal power called Rage, a force that grants you extraordinary might and resilience. You can enter it as a [a]Bonus Action[/a] if you aren't wearing Heavy armor.\n\nYou can enter your Rage the number of times shown for your Barbarian level in the Rages column of the Barbarian Features table. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhile active, your Rage follows the rules below.\n\n**Damage Resistance.** You have [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage.\n\n**Rage Damage.** When you make an attack using Strength—with either a weapon or an Unarmed Strike—and deal damage to the target, you gain a bonus to the damage that increases as you gain levels as a Barbarian, as shown in the Rage Damage column of the Barbarian Features table.\n\n**Strength Advantage.** You have [r]Advantage[/r] on Strength checks and Strength saving throws.\n\n**No Concentration or Spells.** You can't maintain [r]Concentration[/r], and you can't cast spells.\n\n**Duration.** The Rage lasts until the end of your next turn, and it ends early if you don Heavy armor or have the [c]Incapacitated[/c] condition. If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following:\n\n• Make an attack roll against an enemy.\n• Force an enemy to make a saving throw.\n• Take a Bonus Action to extend your Rage.\n\nEach time the Rage is extended, it lasts until the end of your next turn. You can maintain a Rage for up to 10 minutes."
+    action: bonus
     effects:
       - resource: { name: Rage, max: "level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2", reset: long rest }
       - { when: "effect.raging", defense: [resist.bludgeoning, resist.piercing, resist.slashing] }
@@ -47,7 +48,8 @@ features:
     page: 92
   - level: 2
     name: Reckless Attack
-    description: When you make your first attack on your turn, you can attack recklessly. You gain [r]advantage[/r] on Strength-based attack rolls this turn, but attack rolls against you have [r]advantage[/r] until your next turn.
+    description: "You can throw aside all concern for defense to attack with increased ferocity. When you make your first attack roll on your turn, you can decide to attack recklessly. Doing so gives you [r]Advantage[/r] on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time."
+    action: other
     page: 92
   - level: 3
     name: Primal Knowledge

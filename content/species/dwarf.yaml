@@ -30,7 +30,8 @@ features:
     effects: [{ add: { hp: level } }]
     page: 309
   - name: Stonecunning
-    description: "[a]Bonus action[/a] [r]tremorsense[/r] (60 ft) on stone, proficiency-bonus times per [r]long rest[/r]."
+    description: "As a [a]Bonus Action[/a], you gain [r]Tremorsense[/r] with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a [r]Long Rest[/r]."
+    action: bonus
     effects:
       - resource: { name: Stonecunning, max: prof, reset: long rest }
     page: 309

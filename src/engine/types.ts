@@ -112,6 +112,8 @@ export interface Feature {
   choices?: Choice[]
   /** Hide from the feature list (pure mechanics). */
   hidden?: boolean
+  /** Shown under Actions on the sheet: what it takes to use it. 'other' = used as part of something else (e.g. Reckless Attack). */
+  action?: 'action' | 'bonus' | 'reaction' | 'other'
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */

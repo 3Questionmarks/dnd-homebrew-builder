@@ -9,7 +9,7 @@ import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
-import { RichText, conditionTip, effectTip } from './RichText'
+import { RichDoc, RichText, conditionTip, effectTip } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
 import { ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -513,8 +513,15 @@ function Actions(props: TabProps & { roller: Roller }) {
     else roller.push(critRoll(dmg, `${label} (Crit)`, crit.rule, crit.floor))
     arm(name, false)
   }
+  // the panel follows the live numbers (overrides change them while it's open)
+  const fresh = (t: FeatureTarget): FeatureTarget => t.kind === 'attack' ? { kind: 'attack', attack: comp.attacks.find((x) => x.name === t.attack.name) ?? t.attack }
+    : t.kind === 'resource' ? { kind: 'resource', resource: comp.resources.find((x) => x.name === t.resource.name) ?? t.resource }
+    : { ...t, resource: t.resource && (comp.resources.find((x) => x.name === t.resource!.name) ?? t.resource) }
+  // limited uses that aren't part of an action entry below
+  const loose = comp.resources.filter((r) => !comp.actions.some((x) => x.resource?.name === r.name))
   return (
     <div>
+      <h3 className="s2-sec">Attacks</h3>
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
@@ -548,28 +555,68 @@ function Actions(props: TabProps & { roller: Roller }) {
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
-      {featPanel && <FeaturePanel {...props} target={featPanel.kind === 'attack' ? { kind: 'attack', attack: comp.attacks.find((x) => x.name === featPanel.attack.name) ?? featPanel.attack } : { kind: 'resource', resource: comp.resources.find((x) => x.name === featPanel.resource.name) ?? featPanel.resource }} onClose={() => setFeatPanel(null)} />}
+      {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      {comp.resources.length > 0 && (
+      <ActionGroup title="Actions" std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Bonus Actions" list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Reactions" std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} {...props} />
+
+      {loose.length > 0 && (
         <>
           <h3 className="s2-sec">Limited use</h3>
-          {comp.resources.map((r) => {
-            const used = char.resourcesUsed[r.name] ?? 0
-            return (
-              <div key={r.name} className="resource">
-                <span className="s2-res-name" onClick={() => setFeatPanel({ kind: 'resource', resource: r })}><span className={char.resourceMax?.[r.name] !== undefined ? 'ovr' : ''}>{r.name}{char.resourceMax?.[r.name] !== undefined ? '*' : ''}</span> <small className="muted">{r.reset}</small></span>
-                <span className="pips">
-                  {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
-                    <button key={i} className={`pip ${i < r.max - used ? 'on' : ''}`} aria-label={`Use ${i + 1}`}
-                      onClick={() => update((c) => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [r.name]: i < r.max - used ? r.max - i : r.max - i - 1 } }))} />
-                  ))}
-                </span>
-              </div>
-            )
-          })}
+          {loose.map((r) => (
+            <div key={r.name} className="resource">
+              <span className="s2-res-name" onClick={() => setFeatPanel({ kind: 'resource', resource: r })}><span className={char.resourceMax?.[r.name] !== undefined ? 'ovr' : ''}>{r.name}{char.resourceMax?.[r.name] !== undefined ? '*' : ''}</span> <small className="muted">{r.reset}</small></span>
+              <Pips r={r} char={char} update={update} />
+            </div>
+          ))}
         </>
       )}
     </div>
+  )
+}
+
+// the actions everyone has (PHB Rules Glossary), listed like D&D Beyond's "Actions in Combat"
+const STD_ACTIONS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide', 'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize']
+
+function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabProps['comp']['resources'][number] }) {
+  const used = char.resourcesUsed[r.name] ?? 0
+  return (
+    <span className="pips">
+      {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
+        <button key={i} className={`pip ${i < r.max - used ? 'on' : ''}`} aria-label={`Use ${i + 1}`}
+          onClick={() => update((c) => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [r.name]: i < r.max - used ? r.max - i : r.max - i - 1 } }))} />
+      ))}
+    </span>
+  )
+}
+
+/** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
+function ActionGroup({ title, std, list, open, char, update, reg }: TabProps & {
+  title: string; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
+}) {
+  const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
+  if (!known.length && !list.length) return null
+  return (
+    <section className="act-group">
+      <h3 className="s2-sec">{title}</h3>
+      {known.length > 0 && (
+        <p className="act-std"><span className="muted">{title === 'Reactions' ? 'Everyone' : 'Actions in combat'}:</span>{' '}
+          {known.map((n, i) => <span key={n}>{i > 0 && ', '}<button className="linkish" onClick={() => open({ kind: 'feature', name: n })}>{n}</button></span>)}
+        </p>
+      )}
+      {list.map(({ feature: f, resource: r }) => (
+        <article key={f.key} className="act-entry">
+          <header>
+            <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
+            <small className="muted">{f.source}</small>
+          </header>
+          {f.feature.description && <div className="act-text"><RichDoc text={f.feature.description} /></div>}
+          {r && <div className="act-uses"><Pips r={r} char={char} update={update} /><small className="muted">/ {r.reset}</small></div>}
+        </article>
+      ))}
+    </section>
   )
 }
 

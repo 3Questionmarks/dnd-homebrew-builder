@@ -1284,3 +1284,15 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: var
 .seg button.on.held { outline: 1px dashed #fff8; outline-offset: -3px; }
 /* settings controlled by the standard: visible, not editable here */
 .std-locked { opacity: .45; filter: grayscale(.6); pointer-events: none; user-select: none; }
+.rich-bullet { padding-left: 1.1rem; position: relative; }
+.rich-bullet::before { content: '•'; position: absolute; left: .3rem; color: var(--muted); }
+.rich-text-block.rich-bullet + .rich-text-block.rich-bullet { margin-top: .2rem; }
+/* Actions tab groups */
+.act-group { margin-top: 1rem; }
+.act-std { margin: .2rem 0 .7rem; line-height: 1.6; }
+.act-std .linkish { font-weight: 600; }
+.act-entry { padding: .55rem 0 .65rem; border-top: 1px solid var(--line); }
+.act-entry header { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .25rem; }
+.act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
+.act-text { font-size: .88rem; line-height: 1.45; color: #cfd2d8; }
+.act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }

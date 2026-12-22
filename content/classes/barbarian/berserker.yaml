@@ -5,7 +5,8 @@ description: Rage as pure, untethered violence.
 features:
   - level: 3
     name: Frenzy
-    description: While raging, if you use Reckless Attack, deal extra damage equal to a number of d6s equal to your rage damage bonus on the first hit each turn.
+    description: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
+    action: other
     page: 95
   - level: 6
     name: Mindless Rage

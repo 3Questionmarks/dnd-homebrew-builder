@@ -51,7 +51,8 @@ features:
 
   - level: 1
     name: Second Wind
-    description: "You have a limited well of stamina. As a [a]bonus action[/a], you can regain 1d10 + {level|your fighter level} hit points. You regain one use on a [r]short rest[/r] and all uses on a [r]long rest[/r]."
+    description: "You have a limited well of physical and mental stamina that you can draw on. As a [a]Bonus Action[/a], you can use it to regain Hit Points equal to 1d10 plus your Fighter level.\n\nYou can use this feature twice. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhen you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
+    action: bonus
     effects:
       - resource: { name: Second Wind, max: "level >= 10 ? 4 : level >= 4 ? 3 : 2", reset: short rest (1) / long rest }
     page: 157
@@ -63,14 +64,16 @@ features:
 
   - level: 2
     name: Action Surge
-    description: On your turn, you can take one additional action, except the Magic action. Once used, you need a short or [r]long rest[/r] to use it again.
+    description: "You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the [a]Magic[/a] action. Once you use this feature, you can't do so again until you finish a Short or Long Rest. Starting at level 17, you can use it twice before a rest but only once on a turn."
+    action: other
     effects:
       - resource: { name: Action Surge, max: "level >= 17 ? 2 : 1", reset: short rest }
     page: 157
 
   - level: 2
     name: Tactical Mind
-    description: When you fail an ability check, you can expend a use of Second Wind to roll 1d10 and add it to the check. If the check still fails, the use isn't expended.
+    description: "You have a mind for tactics on and off the battlefield. When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success. Rather than regaining Hit Points, you roll 1d10 and add the number rolled to the ability check, potentially turning it into a success. If the check still fails, this use of Second Wind isn't expended."
+    action: other
     page: 157
 
   - level: 4
@@ -98,7 +101,8 @@ features:
 
   - level: 5
     name: Tactical Shift
-    description: When you use Second Wind, you can move up to half your speed without provoking [r]opportunity attacks[/r].
+    description: "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
+    action: other
     page: 158
 
   - level: 6

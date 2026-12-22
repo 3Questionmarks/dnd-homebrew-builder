@@ -31,7 +31,8 @@ features:
     page: 220
   - level: 1
     name: Sneak Attack
-    description: "Once per turn, you can deal an extra {ceil(level / 2)|half your rogue level, rounded up}d6 damage to one creature you hit with a Finesse or Ranged weapon if you have [r]advantage[/r] on the attack roll, or if an ally of yours is within 5 feet of the target and you don't have [r]disadvantage[/r]."
+    description: "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack roll if you have [r]Advantage[/r] on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n\nYou don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the [c]Incapacitated[/c] condition, and you don't have Disadvantage on the attack roll.\n\nThe extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table."
+    action: other
     effects:
       - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
     page: 220
@@ -41,7 +42,8 @@ features:
     page: 220
   - level: 2
     name: Cunning Action
-    description: You can take the [a]Dash[/a], [a]Disengage[/a] or [a]Hide[/a] action as a [a]bonus action[/a] on each of your turns.
+    description: "Your quick thinking and agility allow you to move and act quickly. On your turn, you can take one of the following actions as a [a]Bonus Action[/a]: [a]Dash[/a], [a]Disengage[/a], or [a]Hide[/a]."
+    action: bonus
     page: 220
   - level: 4
     name: Ability Score Improvement
@@ -62,6 +64,7 @@ features:
     page: 221
   - level: 5
     name: Uncanny Dodge
-    description: When an attacker you can see hits you with an attack roll, you can use your [a]reaction[/a] to halve the damage against you.
+    description: "When an attacker that you can see hits you with an attack roll, you can take a [r]Reaction[/r] to halve the attack's damage against you (round down)."
+    action: reaction
     page: 222
 page: 218

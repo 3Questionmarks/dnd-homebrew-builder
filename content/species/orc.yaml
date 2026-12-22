@@ -17,7 +17,8 @@ lore: |
   Orcs are, on average, tall and broad. They have gray skin, ears that are sharply pointed, and prominent lower canines that resemble small tusks. Orc youths on some worlds are told about their ancestors’ great travels and travails. Inspired by those tales, many of those orcs wonder when Gruumsh will call on them to match the heroic deeds of old and if they will prove worthy of his favor. Other orcs are happy to leave old tales in the past and find their own way.
 features:
   - name: Adrenaline Rush
-    description: "[a]Dash[/a] as a [a]bonus action[/a] and gain [r]temporary HP[/r] equal to your proficiency bonus."
+    description: "You can take the [a]Dash[/a] action as a [a]Bonus Action[/a]. When you do so, you gain a number of [r]Temporary Hit Points[/r] equal to your Proficiency Bonus.\n\nYou can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest."
+    action: bonus
     effects:
       - resource: { name: Adrenaline Rush, max: prof, reset: short rest }
     page: 318
@@ -25,7 +26,8 @@ features:
     description: 120 feet.
     page: 318
   - name: Relentless Endurance
-    description: When reduced to 0 HP but not killed, drop to 1 HP instead.
+    description: "When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can't do so again until you finish a [r]Long Rest[/r]."
+    action: other
     effects:
       - resource: { name: Relentless Endurance, max: 1, reset: long rest }
     page: 318

@@ -193,19 +193,21 @@ export function SourceSuffix({ book, page, extra, link }: { book?: string; page?
  */
 export function RichDoc({ text }: { text?: string }) {
   if (!text) return null
-  const blocks: { table?: string[][]; text?: string }[] = []
+  const blocks: { table?: string[][]; text?: string; bullet?: boolean }[] = []
   for (const line of text.split('\n')) {
     const last = blocks[blocks.length - 1]
     if (line.startsWith('| ')) {
       const cells = line.slice(2).split(' | ').map((c) => c.trim())
       if (last?.table) last.table.push(cells)
       else blocks.push({ table: [cells] })
-    } else if (last && last.text !== undefined) last.text += '\n' + line
+    } else if (!line.trim()) blocks.push({})                       // a blank line ends the paragraph
+    else if (/^\s*• /.test(line)) blocks.push({ text: line.replace(/^\s*• /, ''), bullet: true }, {})
+    else if (last && last.text !== undefined && !last.bullet) last.text += '\n' + line
     else blocks.push({ text: line })
   }
   return (
     <>
-      {blocks.map((b, i) => b.table ? (
+      {blocks.filter((b) => b.table || b.text?.trim()).map((b, i) => b.table ? (
         <table key={i} className="rich-table">
           {b.table.length > 1 && <thead><tr>{b.table[0].map((c, j) => <th key={j}>{c.replace(/\[(\w+)[^\]]*\]([\s\S]*?)\[\/\1\]/g, "$2")}</th>)}</tr></thead>}
           <tbody>
@@ -215,7 +217,7 @@ export function RichDoc({ text }: { text?: string }) {
           </tbody>
         </table>
       ) : (
-        <div key={i} className="rich-text-block"><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} /></div>
+        <div key={i} className={b.bullet ? 'rich-text-block rich-bullet' : 'rich-text-block'}><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} /></div>
       ))}
     </>
   )

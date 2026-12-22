@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
-import type { ComputedAttack, Computed } from '../engine/compute'
+import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/compute'
 import { DAMAGE_TYPES, signed } from '../engine/dice'
 import type { TabProps } from './common'
 import { DmgFormula } from './DmgText'
@@ -9,6 +9,8 @@ import { ItemText } from './ItemText'
 
 type Resource = Computed['resources'][number]
 export type FeatureTarget = { kind: 'attack'; attack: ComputedAttack } | { kind: 'resource'; resource: Resource }
+  /** a feature from the Actions lists, or a standard action / rule by its glossary name */
+  | { kind: 'feature'; name: string; feature?: ResolvedFeature; resource?: Resource }
 
 /** A feature's side panel from Actions (Unarmed Strike, Second Wind…): what it does, its numbers, and sheet overrides. */
 export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabProps & { target: FeatureTarget; onClose: () => void }) {
@@ -17,8 +19,9 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
-  const name = target.kind === 'attack' ? target.attack.name : target.resource.name
-  const feature = target.kind === 'attack' ? target.attack.feature : target.resource.feature
+  const name = target.kind === 'attack' ? target.attack.name : target.kind === 'resource' ? target.resource.name : target.feature?.feature.name ?? target.name
+  const feature = target.kind === 'attack' ? target.attack.feature : target.kind === 'resource' ? target.resource.feature : target.feature
+  const resource = target.kind === 'resource' ? target.resource : target.kind === 'feature' ? target.resource : undefined
   const gloss = Object.values(reg.glossary).find((g) => g.name === name)
   const text = feature?.feature.description || gloss?.description
   const abName = (id?: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id?.toUpperCase()
@@ -29,7 +32,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           <h3>{name}</h3>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </header>
-        {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : <ResourceBody r={target.resource} char={char} update={update} />}
+        {target.kind === 'attack' ? <AttackBody a={target.attack} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
         {text && <div className="sd-rule"><RichDoc text={text} /></div>}
         {feature && (feature.feature.page || !gloss) && <p className="muted small">From {feature.source}{feature.feature.page ? ` · p. ${feature.feature.page}` : ''}</p>}
         {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
