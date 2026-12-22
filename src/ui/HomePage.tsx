@@ -1,4 +1,5 @@
 import type { Character, Registry } from '../engine/types'
+import { HAS_ACCOUNTS } from '../online/config'
 import { useOnline } from '../online/session'
 import { SITE_NAME } from '../site'
 import { CharacterCard } from './CharactersPage'
@@ -27,7 +28,7 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
         <h2>What's here</h2>
         <div className="home-tiles">
           <Link to={['characters']} className="card"><strong>My Characters</strong><span>Build a character step by step, then play from a sheet that rolls the dice and tracks hit points, conditions, rests, time, inventory and quests.</span></Link>
-          <Link to={['campaigns']} className="card"><strong>My Campaigns</strong><span>Play with friends. The DM picks the rules, and the party shares its hit points, inventory, quests and buffs as they change.</span></Link>
+          {HAS_ACCOUNTS && <Link to={['campaigns']} className="card"><strong>My Campaigns</strong><span>Play with friends. The DM picks the rules, and the party shares its hit points, inventory, quests and buffs as they change.</span></Link>}
           <Link to={['rules']} className="card"><strong>Rules</strong><span>Everything the app has in it. Homebrew is explained in full, and the rest links to where it is in the books on D&D Beyond.</span></Link>
           <Link to={['homebrew']} className="card"><strong>Homebrew</strong><span>Write your own content, and override any formula the game uses: proficiency, Armor Class, carrying capacity and more.</span></Link>
         </div>
@@ -40,16 +41,25 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
             <li><button className="linkish" onClick={create}>Create a character</button> and follow the steps under Build.</li>
             <li>Open its Sheet to play. Click any number to roll it.</li>
             <li>Choose the look and house rules you like under <Link to={['settings']}>Settings</Link>. A character can have its own, too.</li>
-            <li>Got an invite code from a DM? Go to <Link to={['campaigns']}>My Campaigns</Link> and join.</li>
+            {HAS_ACCOUNTS && <li>Got an invite code from a DM? Go to <Link to={['campaigns']}>My Campaigns</Link> and join.</li>}
           </ol>
         </div>
         <div className="card">
           <h2>Where your characters are kept</h2>
-          {online.phase === 'in' && online.user
+          {!HAS_ACCOUNTS ? <p>In this browser, on this computer.</p> : online.phase === 'in' && online.user
             ? <p>You're signed in as <strong>{online.user.name}</strong>. Choose which characters are saved online on your <Link to={['profile']}>profile</Link>. The others stay in this browser.</p>
             : <><p>In this browser, unless you sign in. With an account you can open them on any computer and join campaigns.</p><p><Link to={['profile']}>Sign in or create an account</Link></p></>}
           <p className="muted small">You can also export a character to a file from its page, to keep a copy or pass it on.</p>
         </div>
+      </section>
+
+      <section className="card home-host">
+        <h2>Found this site by chance?</h2>
+        {HAS_ACCOUNTS
+          ? <><p>You're welcome to use it. Building characters, playing from the sheet, house rules and homebrew all work without an account, and stay in your browser.</p>
+            <p>Accounts here are for a group of friends, so making one needs a code. For online saves and campaigns with your own group, you can host your own copy with your own database. It's free, and you don't need to know how to code.</p></>
+          : <p>You're welcome to use it, or to host your own copy and change anything you like. It's free, and you don't need to know how to code.</p>}
+        <Link to={['host']}>Read more: how to host your own, with a prompt for an AI assistant to help →</Link>
       </section>
     </div>
   )

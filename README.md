@@ -4,8 +4,11 @@ A D&D 5e / 5.5e character builder where **all game content and core rules live i
 Classes, subclasses, species, backgrounds, feats, items, and even the formulas for AC, HP, proficiency
 bonus, skills and attacks are data, so homebrew can replace whole mechanics, not just add options.
 
-## Note If you have stumbled upon this
-Note this instead for private use, if you have found this randomly, (since for the website to be run without github pro it needs to be public) it probably is not that useful yet since it is in very early stages of development. You welcome to clone it and whatever and build upon it - its all ai assisted code anyway so I really don't care
+## If you've stumbled upon this
+
+This was made for private use with friends, and it's public because free GitHub Pages needs that. You're welcome to clone it and build on it; it's all AI-assisted code anyway.
+
+Making an account on our site needs a code, but everything except online saves and campaigns works without one. To have those for your own group, **[host your own copy](HOSTING.md)**: it goes through every step, and has a prompt for an AI assistant to help you.
 
 ## Run it
 
@@ -41,10 +44,16 @@ The tabs at the top are **My Characters**, **My Campaigns**, **Rules**, **Homebr
 
 The **Homebrew** page lets you paste YAML in the browser to try things without touching the repo, and shows any errors in your content files. The **Rules** page lists everything loaded: homebrew in full, and anything from a book with a `url` in `rules.yaml` as a link to it.
 
+## Settings for this copy of the site
+
+`site.config.ts` holds the site's name, its Supabase project and its web address. The build stops with an explanation if something in it is wrong (`configProblems` in `src/site.ts`), including a secret key. With no database in it, the site has no accounts or campaigns.
+
 ## Deploying
 
 `.github/workflows/deploy.yml` builds, tests and publishes to GitHub Pages on every push to `main`
-once Pages is enabled (Settings → Pages → Source: GitHub Actions).
+once Pages is enabled (Settings → Pages → Source: GitHub Actions). It works under any account and repository name.
+
+`HOSTING.md` is also the site's `#/host` page (`src/ui/HostPage.tsx`), so write it with the Markdown listed in `src/guide.ts`. New files in `supabase/migrations` go into its setup script by themselves.
 
 ## Online saves
 

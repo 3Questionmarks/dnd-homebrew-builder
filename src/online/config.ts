@@ -1,7 +1,11 @@
-// The Supabase project online saves use. Both values are public by design: what a player can reach is decided
-// by the database's own rules (supabase/migrations), not by keeping these secret.
-export const SUPABASE_URL: string = import.meta.env?.VITE_SUPABASE_URL ?? 'https://owaopwhbbfgktiadpkja.supabase.co'
-export const SUPABASE_KEY: string = import.meta.env?.VITE_SUPABASE_KEY ?? 'sb_publishable_LIKPmWOOSH_78rDAzw7YDQ_x2IQ82Fw'
+import config from '../../site.config.ts'
+
+// The Supabase project online saves use, from site.config.ts. Both values are public by design: what a player can
+// reach is decided by the database's own rules (supabase/migrations), not by keeping these secret.
+export const SUPABASE_URL: string = import.meta.env?.VITE_SUPABASE_URL ?? config.database.url
+export const SUPABASE_KEY: string = import.meta.env?.VITE_SUPABASE_KEY ?? config.database.key
+/** Whether this copy of the site has a database. Without one there are no accounts or campaigns. */
+export const HAS_ACCOUNTS = !!SUPABASE_URL && !!SUPABASE_KEY
 
 /** The save format this version of the app writes. Raise it when an older app would damage a newer save. */
 export const FORMAT = 1

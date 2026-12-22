@@ -1,6 +1,6 @@
 /**
  * The sign-up code in a link: …/?join=code, or the older …/#join=code. The ? form is the one to share, as some apps
- * turn the # into %23 when passing a link on, which makes it a page that doesn't exist (see public/404.html).
+ * turn the # into %23 when passing a link on, which makes it a page that doesn't exist (see 404.html).
  */
 export function codeIn(search: string, hash: string): string {
   const raw = /[?&]join=([^&]+)/i.exec(search)?.[1] ?? /^#\/?join=(.+)$/i.exec(hash)?.[1] ?? ''

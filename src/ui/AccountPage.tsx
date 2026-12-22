@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { NoAccounts } from './HostPage'
+import { Link } from './Link'
 import type { Character } from '../engine/types'
 import { useCampaigns } from '../online/campaigns'
 import { useTask } from './useTask'
-import { PICTURE_LIMIT } from '../online/config'
+import { HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
 import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
@@ -11,6 +13,7 @@ import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, resto
 
 export function AccountPage({ chars }: { chars: Character[] }) {
   const online = useOnline()
+  if (!HAS_ACCOUNTS) return <NoAccounts title="Profile & online saves" />
   if (online.phase === 'starting') return <section className="card account"><h2>Profile & online saves</h2><p className="muted">Signing you in…</p></section>
   return online.user ? <SignedIn chars={chars} online={online} /> : <SignedOut />
 }
@@ -63,6 +66,7 @@ function SignUpForm() {
       <PasswordChoice password={password} onChange={(p) => { setPassword(p); setSaved(false) }} />
       <div className="row"><button type="button" className={`switch ${saved ? 'on' : ''}`} aria-pressed={saved} aria-label="I've saved it" onClick={() => setSaved(!saved)}><span /></button><span>I've saved it</span></div>
       <label>Sign-up code<input required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /><small>From whoever runs the site.</small></label>
+      <p className="muted small">No code? You can use everything except online saves and campaigns without an account, or <Link to={['host']}>host your own copy</Link> to have those too.</p>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="on" disabled={t.busy}>{t.busy ? 'Creating…' : 'Create account'}</button>
       <p className="muted small">What's stored: your username, your characters, general settings and homebrew. The service that hosts it also records sign-in times and IP addresses.</p>
