@@ -9,7 +9,7 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
   const p = char.portrait, others = !!useAccess()
   const [src, setSrc] = useState<string>()
   const [menu, setMenu] = useState(false)
-  const [crop, setCrop] = useState<{ src: string; whole: boolean; start?: CropBox } | null>(null)
+  const [crop, setCrop] = useState<{ src: string; whole: boolean; start?: CropBox; within?: Element | null } | null>(null)
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => {
     let on = true
@@ -32,7 +32,7 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
     const full = p.orig ? await getImage(p.orig) : undefined, orig = full ?? src
     if (!orig) return
     const c = full ? p.crop?.split(',').map(Number) : undefined
-    setCrop({ src: orig, whole: !!full, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined }); setMenu(false)
+    setCrop({ src: orig, whole: !!full, within: file.current?.closest('dialog'), start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined }); setMenu(false)
   }
   const apply = async (b: CropBox) => {
     if (!p || !crop) return
@@ -48,16 +48,16 @@ export function Portrait({ char, update, size = 'big' }: { char: Character; upda
   if (others) return <div className={`portrait ${size}`}><span className="portrait-pic">{src ? <img src={src} alt={`${char.name} portrait`} /> : <span>No portrait</span>}</span></div>
   return (
     <div className={`portrait ${size}`}>
-      <button className="portrait-pic" onClick={() => (p ? setMenu(!menu) : file.current?.click())} title={p ? 'Change, crop or remove the portrait' : 'Add a portrait'}>
+      <button type="button" className="portrait-pic" onClick={() => (p ? setMenu(!menu) : file.current?.click())} title={p ? 'Change, crop or remove the portrait' : 'Add a portrait'}>
         {src ? <img src={src} alt={`${char.name} portrait`} /> : <span>+ Portrait</span>}
       </button>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
       {menu && <div className="portrait-menu" onMouseLeave={() => setMenu(false)}>
-        <button onClick={() => file.current?.click()}>Choose another picture</button>
-        <button onClick={openCrop}>✂ Crop</button>
-        <button className="danger" onClick={() => { set(undefined); setMenu(false) }}>Remove</button>
+        <button type="button" onClick={() => file.current?.click()}>Choose another picture</button>
+        <button type="button" onClick={openCrop}>✂ Crop</button>
+        <button type="button" className="danger" onClick={() => { set(undefined); setMenu(false) }}>Remove</button>
       </div>}
-      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={crop.whole ? reset : undefined} onClose={() => setCrop(null)} />}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={crop.whole ? reset : undefined} onClose={() => setCrop(null)} within={crop.within} />}
     </div>
   )
 }

@@ -187,6 +187,9 @@ export interface SubclassDef {
   link?: string
 }
 
+/** For the random name button. A plain list is first names only. */
+export type SpeciesNames = { first?: string[]; last?: string[] } | string[]
+
 export interface SpeciesDef {
   kind?: 'species'
   id: string
@@ -206,6 +209,8 @@ export interface SpeciesDef {
   size?: string
   /** Extra size text, e.g. "about 4–5 feet tall" */
   sizeNote?: string
+  /** Names the random name button can give a new character of this species. */
+  names?: SpeciesNames
   /** Languages this species always knows (2024 species grant none; older and homebrew ones often do). */
   languages?: string[]
   features: Feature[]

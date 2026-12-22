@@ -123,6 +123,9 @@ speed: 30
 size: Medium
 sizeNote: about 4–5 feet tall
 languages: [Dwarvish]       # optional: languages the species always knows (2024 species have none)
+names:                      # optional: for the Random name button when creating a character
+  first: [Bolgrin, Brynja]  # without any, it uses the names of a species it's named after
+  last: [Stonebridge]       # (Hill Dwarf uses Dwarf's), else general fantasy names
 details:                    # any facts you like, shown in the Details table
   Lifespan: About 350 years
   Height: About 4–5 feet

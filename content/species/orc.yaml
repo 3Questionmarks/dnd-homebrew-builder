@@ -35,3 +35,8 @@ features:
       - resource: { name: Relentless Endurance, max: 1, reset: long rest }
     page: 318
 page: 317
+names:
+  first: [Argut, Bargath, Brugor, Dorgul, Drokmar, Ghorak, Grashk, Gurthag, Hrogar, Karguk, Korgath, Lugrat, Mogrul, Nargol, Rokhar, Skarn, Tharg, Ulgrim, Vorgash, Zugor,
+    Azhra, Bragda, Dursha, Ghazra, Gorsha, Grella, Harga, Ishka, Kharza, Lagra, Marguk, Morgha, Nazra, Orgha, Ragsha, Sharga, Ushnar, Urzha, Varka, Zogra]
+  last: [Ashwalker, Battleborn, Bearslayer, Blackhand, Bloodmoon, Bonebreaker, Boulderfist, Broadtusk, Drumcaller, Dustrunner, Farstrider, Firebrand, Foebane, Greyscar, Gutripper, Halfear,
+    Ironhide, Longspear, Nightstalker, Oathkeeper, Plainsrider, Redtusk, Skullsplitter, Stormcaller, Stormhowl, Strongback, the Patient, the Restless, the Unbowed, Thunderstep, Wolfrunner, Wyrmscar]
