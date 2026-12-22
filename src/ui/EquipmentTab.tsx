@@ -185,8 +185,6 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const shop = useCart({ char, update, reg })
   const { inCart, addToCart } = shop
 
-  const possessions = char.possessions ?? []
-  const setPossessions = (list: NonNullable<TabProps['char']['possessions']>) => update((c) => ({ ...c, possessions: list }))
   const COINS = [['cp', 'Copper', 0.01], ['sp', 'Silver', 0.1], ['ep', 'Electrum', 0.5], ['gp', 'Gold', 1], ['pp', 'Platinum', 10]] as const
   const worth = COINS.reduce((n, [k, , v]) => n + (char.currency[k] ?? 0) * v, 0)
 
@@ -355,25 +353,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
       </section>
       <section className="card">
         <h2>Other possessions</h2>
-        {possessions.length > 0 && (
-          <table className="inv">
-            <tbody>
-              {possessions.map((p, i) => (
-                <tr key={p.uid}>
-                  <td><input className="grow-input" placeholder="Name, e.g. Letter from my sister" value={p.name} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
-                  <td><input className="grow-input" placeholder="Notes" value={p.note ?? ''} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
-                  <td className="qty">
-                    <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
-                    <span>{p.qty}</span>
-                    <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
-                  </td>
-                  <td><button className="danger" onClick={() => setPossessions(possessions.filter((_, j) => j !== i))}>✕</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <button onClick={() => setPossessions([...possessions, { uid: uid(), name: '', qty: 1 }])}>+ Add possession</button>
+        <PossessionsEditor char={char} update={update} />
       </section>
 
       <section className="card">
@@ -866,5 +846,34 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
             </div>
           </div>
         </section>
+  )
+}
+
+/** Free-text things you carry that aren't items ("Letter from my sister"): name, notes, quantity. */
+export function PossessionsEditor({ char, update }: Pick<TabProps, 'char' | 'update'>) {
+  const possessions = char.possessions ?? []
+  const setPossessions = (list: NonNullable<TabProps['char']['possessions']>) => update((c) => ({ ...c, possessions: list }))
+  return (
+    <>
+      {possessions.length > 0 && (
+        <table className="inv">
+          <tbody>
+            {possessions.map((p, i) => (
+              <tr key={p.uid}>
+                <td><input className="grow-input" placeholder="Name, e.g. Letter from my sister" value={p.name} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
+                <td><input className="grow-input" placeholder="Notes" value={p.note ?? ''} onChange={(e) => setPossessions(possessions.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
+                <td className="qty">
+                  <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}>−</button>
+                  <span>{p.qty}</span>
+                  <button onClick={() => setPossessions(possessions.map((x, j) => (j === i ? { ...x, qty: x.qty + 1 } : x)))}>+</button>
+                </td>
+                <td><button className="danger" onClick={() => setPossessions(possessions.filter((_, j) => j !== i))}>✕</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <button onClick={() => setPossessions([...possessions, { uid: uid(), name: '', qty: 1 }])}>+ Add possession</button>
+    </>
   )
 }

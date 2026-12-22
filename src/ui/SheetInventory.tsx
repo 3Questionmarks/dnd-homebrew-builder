@@ -6,12 +6,12 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
-import { addToInventory, CartView, catOf, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart } from './EquipmentTab'
+import { addToInventory, CartView, catOf, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart } from './EquipmentTab'
 import { costCp, formatCp } from '../engine/coins'
 import { isConfigurable } from '../engine/items'
 
 type Inv = TabProps['char']['inventory'][number]
-type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | null
+type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
 
 const COINS: [string, string][] = [['pp', 'Platinum'], ['gp', 'Gold'], ['ep', 'Electrum'], ['sp', 'Silver'], ['cp', 'Copper']]
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
@@ -129,7 +129,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
       {shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
       <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
-        {groups.map(({ key, label, list, cont }) => {
+        {groups.filter((g) => shownFilter !== 'other' || g.list.length).map(({ key, label, list, cont }) => {
           const cit = cont && itemOf(reg, cont)
           const used = cont ? contentsWeight(cont.uid) : weightOf(list)
           return (
@@ -159,10 +159,11 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
           </tbody>
           )
         })}
-        {possessions.length > 0 && (
+        {(possessions.length > 0 || shownFilter === 'other') && (
           <tbody>
-            <tr className="sinv-group"><td /><td colSpan={5}><b>Other possessions</b> <span className="muted">({possessions.length})</span></td></tr>
-            {possessions.map((p) => <tr key={p.uid}><td /><td>{p.name || <span className="muted">Unnamed</span>}</td><td /><td className="num">{p.qty}</td><td /><td className="muted small">{p.note}</td></tr>)}
+            <tr className="sinv-group"><td /><td colSpan={5}><b>Other possessions</b> <span className="muted">({possessions.length})</span>
+              <button className="linkish small sinv-group-act" onClick={() => setPanel({ kind: 'possessions' })}>{possessions.length ? 'Edit' : '+ Add possession'}</button></td></tr>
+            {possessions.map((p) => <tr key={p.uid} className="sinv-row" onClick={() => setPanel({ kind: 'possessions' })}><td /><td>{p.name || <span className="muted">Unnamed</span>}</td><td /><td className="num">{p.qty}</td><td /><td className="muted small">{p.note}</td></tr>)}
           </tbody>
         )}
       </table>
@@ -174,6 +175,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
           <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">
             {panel.kind === 'add' && <AddItems {...props} onClose={() => setPanel(null)} />}
             {panel.kind === 'coins' && <Coins {...props} onClose={() => setPanel(null)} />}
+            {panel.kind === 'possessions' && <><PanelHead title="Other possessions" onClose={() => setPanel(null)} />
+              <p className="muted small">Things you carry that aren't items, like a letter or a keepsake. The same list as in Build → Equipment.</p>
+              <PossessionsEditor char={char} update={update} /></>}
             {panel.kind === 'item' && <ItemPanel {...props} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
           </aside>
         </div>, document.body)}
