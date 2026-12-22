@@ -244,7 +244,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
                 <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
               ))}
             </nav>
-            {tab === 'actions' && <Actions {...props} />}
+            {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
             {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
             {tab === 'features' && <FeatureList comp={comp} />}
             {tab === 'background' && <CharacterDetails {...props} />}
@@ -483,7 +483,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   )
 }
 
-function Actions(props: TabProps & { roller: Roller }) {
+function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what: string) => void }) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
@@ -534,7 +534,7 @@ function Actions(props: TabProps & { roller: Roller }) {
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">5 ft. reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <><button className="s2-bonus" data-d20 onClick={() => { const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
+                <><button className="s2-bonus" data-d20 onClick={() => { props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} /></>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -664,7 +664,7 @@ function FeatureList({ comp }: { comp: TabProps['comp'] }) {
           {list.map((f) => (
             <details key={f.key} className="feature">
               <summary><span>{f.feature.name}</span>{f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}</summary>
-              {f.feature.description && <p><RichText text={f.feature.description} /></p>}
+              {f.feature.description && <div className="feat-desc"><RichDoc text={f.feature.description} /></div>}
             </details>
           ))}
         </div>

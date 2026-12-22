@@ -1,6 +1,7 @@
 book: "Player's Handbook (2024)"
 link: character-classes-continued#Thief
 name: Thief
+description: "**Hunt for Treasure as a Classic Adventurer.** A mix of burglar, treasure hunter, and explorer, you are the epitome of an adventurer. In addition to improving your agility and stealth, you gain abilities useful for delving into ruins and getting maximum benefit from the magic items you find there."
 features:
   - level: 3
     name: Fast Hands
@@ -9,6 +10,6 @@ features:
     page: 230
   - level: 3
     name: Second-Story Work
-    description: Climb speed equal to your speed; jump further using Dex.
+    description: "You've trained to get into especially hard-to-reach places, granting you these benefits.\n\n**Climber.** You gain a Climb Speed equal to your Speed.\n\n**Jumper.** You can determine your jump distance using your Dexterity rather than your Strength."
     page: 230
 page: 229

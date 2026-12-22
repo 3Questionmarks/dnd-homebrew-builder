@@ -141,7 +141,15 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   }, [char.id])
 
   const clear = () => { const s = { ...load(char.id), log: [] }; save(char.id, s); setStored(s) }
-  return { log: stored.log ?? [], toasts, clear, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
+  /** Something you did (e.g. 'attack'): end the effects that it ends, unless something keeps them. */
+  const onEvent = (event: string, what: string) => {
+    const defs = reg.rules.effects ?? []
+    const ending = (char.activeEffects ?? []).filter((id) => defs.find((d) => d.id === id)?.endsOn?.includes(event) && !comp.keptBy(id).length)
+    if (!ending.length) return
+    for (const e of ending) endedBy.current.set(`e:${e}`, what)
+    update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !ending.includes(x)) }))
+  }
+  return { log: stored.log ?? [], toasts, clear, onEvent, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
 }
 
 const ICON: Record<LogEntry['kind'], string> = { add: '+', remove: '−', damage: '−', heal: '+', temp: '◆', death: '☠', roll: '⚄' }

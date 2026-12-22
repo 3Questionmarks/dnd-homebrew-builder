@@ -170,6 +170,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
           <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
         </div>
+        <div className="setting-row">
+          <div><strong>Fill in your numbers in rule text</strong><div className="muted small">Feature text uses the book's wording. With this on, phrases like "the number of times shown in the Rages column" show your actual number (e.g. 3 times), underlined; hover one to see the book's words and how it was worked out. Off: the text reads exactly as the book does.</div></div>
+          <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
+        </div>
       </section>
 
       </div>

@@ -1,21 +1,21 @@
 book: "Player's Handbook (2024)"
 link: character-classes#Champion
 name: Champion
-description: Raw physical power honed to deadly perfection.
+description: "**Pursue Physical Excellence in Combat.** A Champion focuses on the development of martial prowess in a relentless pursuit of victory. Champions combine rigorous training with physical excellence to deal devastating blows, withstand peril, and garner glory. Whether in athletic contests or bloody battle, Champions strive for the crown of the victor."
 features:
   - level: 3
     name: Improved Critical
-    description: Your attack rolls with weapons and unarmed strikes score a [r]critical hit[/r] on a roll of 19 or 20 on the d20.
+    description: "Your attack rolls with weapons and Unarmed Strikes can score a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20."
     effects: [{ add: { critRange: -1 } }]
     page: 164
   - level: 3
     name: Remarkable Athlete
-    description: You have [r]advantage[/r] on Initiative rolls and Strength (Athletics) checks. When you score a [r]critical hit[/r], you can move up to half your speed without provoking [r]opportunity attacks[/r].
+    description: "Thanks to your athleticism, you have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nIn addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
     effects: [{ advantage: [initiative, skill.athletics] }]
     page: 164
   - level: 15
     name: Superior Critical
-    description: Your attack rolls with weapons and Unarmed Strikes can now score a [r]critical hit[/r] on a roll of 18–20 on the d20.
+    description: "Your attack rolls with weapons and Unarmed Strikes can now score a [r]Critical Hit[/r] on a roll of 18–20 on the d20."
     effects: [{ add: { critRange: -1 } }]
     page: 165
 page: 163

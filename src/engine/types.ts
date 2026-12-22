@@ -35,6 +35,8 @@ export interface Effect {
   attack?: AttackDef
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
   note?: string
+  /** Effects that don't end on their `endsOn` events while this is active, e.g. keeps: [hidden] lets you attack and stay hidden. */
+  keeps?: string[]
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**
@@ -343,6 +345,10 @@ export interface EffectDef {
   see?: string
   /** effects this switches off when it comes on (Raging ends Concentrating) */
   ends?: string[]
+  /** conditions you have while this is on (Hidden gives Invisible) */
+  conditions?: string[]
+  /** things you do that end it: 'attack' = making an attack roll (Hidden). An Effect with `keeps` can stop this. */
+  endsOn?: string[]
   /** where it's described: a D&D Beyond path (relative to the PHB) and PDF page */
   link?: string
   page?: number
@@ -585,6 +591,8 @@ export interface CharacterSettings {
   skillAbilities: Record<string, string[]>
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean
+  /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */
+  liveValues: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

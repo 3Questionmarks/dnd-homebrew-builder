@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChoiceOption, FeatDef, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
 import { describeFeature } from '../engine/describe'
-import { RichText, SourceSuffix } from './RichText'
+import { RichDoc, SourceSuffix } from './RichText'
 
 const CATEGORY_NAMES: Record<string, string> = {
   origin: 'Origin', general: 'General', fighting_style: 'Fighting Style', epic_boon: 'Epic Boon',
@@ -37,7 +37,7 @@ export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry;
       <div className={`feat-prereq ${met ? '' : 'unmet'}`}>
         <span className="muted">Prerequisite:</span> {ft.prerequisite ?? 'None'}{!met && ' (not met)'}
       </div>
-      {ft.description && <p><RichText text={ft.description} /></p>}
+      {ft.description && <div className="entry-desc"><RichDoc text={ft.description} /></div>}
       {grants.length > 0 && <div className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</div>}
     </div>
   )

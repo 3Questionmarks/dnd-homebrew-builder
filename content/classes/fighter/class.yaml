@@ -3,7 +3,7 @@ book: "Player's Handbook (2024)"
 link: character-classes#Fighter
 name: Fighter
 id: fighter
-description: A master of martial combat, skilled with a variety of weapons and armor.
+description: "Fighters rule many battlefields. Questing knights, royal champions, elite soldiers, and hardened mercenaries—as Fighters, they all share an unparalleled prowess with weapons and armor. And they are well acquainted with death, both meting it out and defying it."
 hitDie: 10
 savingThrows: [str, con]
 subclassLevel: 3
@@ -15,7 +15,7 @@ startingEquipment:
 features:
   - level: 1
     name: Proficiencies
-    description: Light, medium, and heavy armor, shields, simple and martial weapons. Choose 2 skills.
+    description: "**Saving Throw Proficiencies.** Strength and Constitution\n\n**Skill Proficiencies.** Choose 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, or Survival\n\n**Weapon Proficiencies.** Simple and Martial weapons\n\n**Armor Training.** Light, Medium, and Heavy armor and Shields"
     effects:
       - proficiency: [armor.light, armor.medium, armor.heavy, armor.shield, weapon.simple, weapon.martial]
     choices:
@@ -28,30 +28,30 @@ features:
 
   - level: 1
     name: Fighting Style
-    description: You adopt a particular style of fighting as your specialty.
+    description: "You have honed your martial prowess and gain a Fighting Style feat of your choice (see chapter 5). Defense is recommended. Whenever you gain a Fighter level, you can replace the feat you chose with a different Fighting Style feat."
     choices:
       - id: style
         name: Fighting style
         options:
           - name: Archery
-            description: You gain a **+2 bonus** to **attack rolls** you make with **ranged weapons**.
+            description: "You gain a +2 bonus to attack rolls you make with Ranged weapons."
             effects: [{ add: { attack.ranged: 2 } }]
           - name: Defense
-            description: While you are **wearing light, medium or heavy armor**, you gain a **+1 bonus to Armor Class**.
+            description: "While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class."
             effects: [{ when: armored, add: { ac: 1 } }]
           - name: Dueling
-            description: When you hold a **melee weapon in one hand** and no other weapons, you gain a **+2 bonus to damage rolls** with that weapon.
+            description: "When you're holding a Melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon."
             effects: [{ note: "Dueling: +2 damage when wielding a one-handed melee weapon and no other weapons" }]
           - name: Great Weapon Fighting
-            description: When you roll damage for a melee weapon you are **holding with two hands**, you can **treat any 1 or 2 on a damage die as a 3**. The weapon must have the Two-Handed or Versatile property.
+            description: "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit."
             effects: [{ note: "Great Weapon Fighting: treat 1-2 on damage dice as 3 with two-handed/versatile weapons" }]
           - name: Two-Weapon Fighting
-            description: When you make the extra attack from wielding **two Light weapons**, you can **add your ability modifier to the damage** of that attack, if you are not already adding it.
+            description: "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren't already adding it to the damage."
     page: 157
 
   - level: 1
     name: Second Wind
-    description: "You have a limited well of physical and mental stamina that you can draw on. As a [a]Bonus Action[/a], you can use it to regain Hit Points equal to 1d10 plus your Fighter level.\n\nYou can use this feature twice. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhen you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
+    description: "You have a limited well of physical and mental stamina that you can draw on. As a [a]Bonus Action[/a], you can use it to regain Hit Points equal to 1d10 + {level|your Fighter level}.\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhen you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
     action: bonus
     effects:
       - resource: { name: Second Wind, max: "level >= 10 ? 4 : level >= 4 ? 3 : 2", reset: short rest (1) / long rest }
@@ -59,7 +59,7 @@ features:
 
   - level: 1
     name: Weapon Mastery
-    description: You can use the mastery property (such as Cleave, Graze, Push or Sap) of three kinds of simple or martial weapons. You can change one choice after a [r]long rest[/r], and learn more kinds at higher levels.
+    description: "Your training with weapons allows you to use the mastery properties of {level >= 16 ? 6 : level >= 10 ? 5 : level >= 4 ? 4 : 3|three|#} kinds of Simple or Martial weapons of your choice. Whenever you finish a [r]Long Rest[/r], you can practice weapon drills and change one of those weapon choices.\n\nWhen you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table."
     page: 157
 
   - level: 2
@@ -78,13 +78,13 @@ features:
 
   - level: 4
     name: Ability Score Improvement
-    description: Increase one ability by 2, or two abilities by 1 — or take a feat.
+    description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16."
     choices: &asi
       - id: asi
         name: Improvement
         options:
           - name: Ability scores
-            description: Increase one ability score by 2, or two ability scores by 1 each (max 20).
+            description: "Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20."
             choices:
               - { id: scores, name: "+1 to two scores (pick the same twice for +2)", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat
@@ -96,7 +96,7 @@ features:
 
   - level: 5
     name: Extra Attack
-    description: You can attack twice, instead of once, whenever you take the [a]Attack[/a] action on your turn.
+    description: "You can attack twice instead of once whenever you take the [a]Attack[/a] action on your turn."
     page: 158
 
   - level: 5
@@ -108,7 +108,7 @@ features:
   - level: 6
     name: Ability Score Improvement
     id: asi6
-    description: Increase one ability by 2, or two abilities by 1 — or take a feat.
+    description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16."
     choices: *asi
     page: 158
 page: 155

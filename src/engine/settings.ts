@@ -31,6 +31,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     splitSkills: s.splitSkills ?? false,
+    liveValues: s.liveValues ?? true,
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     ...migrateHp(s),

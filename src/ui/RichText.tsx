@@ -11,6 +11,8 @@ export interface RichCtxValue {
   reg: Registry
   comp?: Computed
   roll?: (expr: string, label: string) => void
+  /** show rule text as the book words it, without filling in this character's numbers */
+  bookText?: boolean
 }
 export const RichCtx = createContext<RichCtxValue | null>(null)
 
@@ -47,9 +49,10 @@ export function diceStats(expr: string) {
   return { mean, sd: Math.sqrt(varr), min, max }
 }
 
+// {formula}, {formula|book words} or {formula|book words|how it reads with the number, # = the value}
 function splitFormula(inner: string) {
-  const [f, label] = inner.split('|')
-  return { f: f.trim(), label: label?.trim() }
+  const [f, label, tpl] = inner.split(/(?<!\|)\|(?!\|)/)
+  return { f: f.trim(), label: label?.trim(), tpl: tpl?.trim() }
 }
 
 export function RichText({ text, raw = false }: { text?: string; raw?: boolean }) {
@@ -57,6 +60,8 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
   if (!text) return null
   if (!ctx) return <>{text}</>
   const { reg, comp, roll } = ctx
+  // "Fill in your numbers" off: rule text reads exactly as the book does
+  if (ctx.bookText) raw = true
   const ev = (f: string) => (comp ? comp.evalF(f) : NaN)
   const conv = (t: string) => (comp ? comp.units.text(t) : t)
   const out: ReactNode[] = []
@@ -122,12 +127,17 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
     } else if (m[6]) {
       out.push(<mark key={key} className="hl"><RichText text={m[6]} raw={raw} /></mark>)
     } else if (m[5]) {
-      const { f, label } = splitFormula(m[5])
+      const { f, label, tpl } = splitFormula(m[5])
       const v = ev(f)
+      const filled = tpl ? tpl.replace(/#/g, String(v)) : String(v)
       out.push(
-        <span key={key} className="calc" tabIndex={0}>
-          {raw || isNaN(v) ? (label ?? f) : v}
-          <span className="tip" role="tooltip"><strong>{v}</strong><span className="tip-body">{label ?? f}{label ? ` = ${f}` : ''}</span></span>
+        <span key={key} className={`calc ${raw ? 'book' : ''}`} tabIndex={0}>
+          {raw || isNaN(v) ? (label ?? f) : filled}
+          <span className="tip" role="tooltip">
+            <strong>{isNaN(v) ? (label ?? f) : filled}</strong>
+            {label && <span className="tip-body">Book: “{label}”</span>}
+            <span className="tip-src">Worked out: {f} = {isNaN(v) ? '?' : v}</span>
+          </span>
         </span>,
       )
     }
@@ -191,7 +201,7 @@ export function SourceSuffix({ book, page, extra, link }: { book?: string; page?
  *   | 1d100 | Effect
  *   | 01–20 | You cast a spell…
  */
-export function RichDoc({ text }: { text?: string }) {
+export function RichDoc({ text, raw }: { text?: string; raw?: boolean }) {
   if (!text) return null
   const blocks: { table?: string[][]; text?: string; bullet?: boolean }[] = []
   for (const line of text.split('\n')) {
@@ -217,7 +227,7 @@ export function RichDoc({ text }: { text?: string }) {
           </tbody>
         </table>
       ) : (
-        <div key={i} className={b.bullet ? 'rich-text-block rich-bullet' : 'rich-text-block'}><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} /></div>
+        <div key={i} className={b.bullet ? 'rich-text-block rich-bullet' : 'rich-text-block'}><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} raw={raw} /></div>
       ))}
     </>
   )

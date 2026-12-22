@@ -2,13 +2,13 @@
 - defaults: { book: "Player's Handbook (2024)" }
 - name: Soldier
   link: character-origins#Soldier
-  description: You trained for war.
+  description: "You began training for war as soon as you reached adulthood and carry precious few memories of life before you took up arms. Battle is in your blood. Sometimes you catch yourself reflexively performing the basic fighting exercises you learned first. Eventually, you put that training to use on the battlefield, protecting the realm by waging war."
   startingEquipment:
     - { label: A, items: [Spear, Shortbow, 20 Arrows, Gaming Set, Healer's Kit, Quiver, Traveler's Clothes], gold: 14 }
     - { label: B, gold: 50 }
   features:
     - name: Ability Scores
-      description: +2 to one and +1 to another of Str, Dex, Con — or +1 to all three.
+      description: "**Strength, Dexterity, Constitution.** Increase one by 2 and another one by 1, or increase all three by 1. None of these increases can raise a score above 20."
       choices: &bgasi
         - id: asi
           name: Ability score increase
@@ -23,17 +23,17 @@
               effects: [{ add: { score.str: 1, score.dex: 1, score.con: 1 } }]
       page: 304
     - name: Skill Proficiencies
-      description: You gain proficiency in the skills (and tools) your background trained you in.
+      description: "Athletics and Intimidation"
       effects: [{ proficiency: [skill.athletics, skill.intimidation] }]
       page: 304
     - name: Tool Proficiency
-      description: Choose one kind of Gaming Set.
+      description: "Choose one kind of Gaming Set (see chapter 6)."
       choices:
         - { id: tool, name: Gaming Set, from: tools, category: gaming }
       page: 304
     - name: Origin Feat
       requires: option.originFeats
-      description: Your background grants you this Origin feat.
+      description: "Savage Attacker (see chapter 5)."
       choices:
         - { id: feat, name: Feat, from: feats, filter: [savage_attacker] }
       page: 304
@@ -41,13 +41,13 @@
 
 - name: Criminal
   link: character-origins#Criminal
-  description: You made a living outside the law.
+  description: "You eked out a living in dark alleyways, cutting purses or burgling shops. Perhaps you were part of a small gang of like-minded wrongdoers who looked out for each other. Or maybe you were a lone wolf, fending for yourself against the local thieves' guild and more fearsome lawbreakers."
   startingEquipment:
     - { label: A, items: [2 Dagger, Thieves' Tools, Crowbar, 2 Pouch, Traveler's Clothes], gold: 16 }
     - { label: B, gold: 50 }
   features:
     - name: Ability Scores
-      description: +2/+1 or +1/+1/+1 among Dex, Con, Int.
+      description: "**Dexterity, Constitution, Intelligence.** Increase one by 2 and another one by 1, or increase all three by 1. None of these increases can raise a score above 20."
       choices:
         - id: asi
           name: Ability score increase
@@ -62,16 +62,16 @@
               effects: [{ add: { score.dex: 1, score.con: 1, score.int: 1 } }]
       page: 298
     - name: Skill Proficiencies
-      description: You gain proficiency in the skills (and tools) your background trained you in.
+      description: "Sleight of Hand and Stealth"
       effects: [{ proficiency: [skill.sleight_of_hand, skill.stealth] }]
       page: 299
     - name: Tool Proficiency
-      description: Thieves' Tools.
+      description: "Thieves' Tools"
       effects: [{ proficiency: [tool.thieves_tools] }]
       page: 298
     - name: Origin Feat
       requires: option.originFeats
-      description: Your background grants you this Origin feat.
+      description: "Alert (see chapter 5)."
       choices:
         - { id: feat, name: Feat, from: feats, filter: [alert] }
       page: 298
@@ -79,13 +79,13 @@
 
 - name: Acolyte
   link: character-origins#Acolyte
-  description: You devoted yourself to service in a temple.
+  description: "You devoted yourself to service in a temple, either nestled in a town or secluded in a sacred grove. There you performed rites in honor of a god or pantheon. You served under a priest and studied religion. Thanks to your priest's instruction and your own devotion, you also learned how to channel a modicum of divine power in service to your place of worship and the people who prayed there."
   startingEquipment:
     - { label: A, items: [Calligrapher's Supplies, "Book (prayers)", Holy Symbol, 10 Parchment, Robe], gold: 8 }
     - { label: B, gold: 50 }
   features:
     - name: Ability Scores
-      description: +2/+1 or +1/+1/+1 among Int, Wis, Cha.
+      description: "**Intelligence, Wisdom, Charisma.** Increase one by 2 and another one by 1, or increase all three by 1. None of these increases can raise a score above 20."
       choices:
         - id: asi
           name: Ability score increase
@@ -100,16 +100,16 @@
               effects: [{ add: { score.int: 1, score.wis: 1, score.cha: 1 } }]
       page: 296
     - name: Skill Proficiencies
-      description: You gain proficiency in the skills (and tools) your background trained you in.
+      description: "Insight and Religion"
       effects: [{ proficiency: [skill.insight, skill.religion] }]
       page: 296
     - name: Tool Proficiency
-      description: Calligrapher's Supplies.
+      description: "Calligrapher's Supplies"
       effects: [{ proficiency: [tool.calligraphers_supplies] }]
       page: 296
     - name: Origin Feat
       requires: option.originFeats
-      description: Your background grants you this Origin feat.
+      description: "Tough (see chapter 5). In the Player's Handbook the Acolyte's feat is Magic Initiate (Cleric); spells aren't in the builder yet, so Tough stands in."
       choices:
         - { id: feat, name: Feat, from: feats, filter: [tough] }
       page: 296

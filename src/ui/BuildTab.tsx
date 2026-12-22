@@ -13,7 +13,7 @@ import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
 import { CharacterDetails } from './CharacterDetails'
 import { EquipmentTab } from './EquipmentTab'
 import { HoldLock, useLock } from './HoldLock'
-import { featureLink, hasFormulas, refUrl, RichCtx, RichText, SourceSuffix } from './RichText'
+import { featureLink, hasFormulas, refUrl, RichCtx, RichDoc, RichText, SourceSuffix } from './RichText'
 
 type Page = 'rules' | 'class' | 'background' | 'species' | 'abilities' | 'equipment'
 
@@ -116,7 +116,7 @@ function EntryHeader({ title, description, facts, onChange, changeLabel, book, p
         </div>
       </div>
       {facts && facts.length > 0 && <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>}
-      {description && <p><RichText text={description} /></p>}
+      {description && <div className="entry-desc"><RichDoc text={description} /></div>}
       <SourceSuffix book={book} page={page} link={link} />
     </section>
   )
@@ -302,7 +302,7 @@ function ClassPage(props: TabProps) {
                         <strong>{sub.name}</strong>
                         <SourceSuffix book={sub.book} page={sub.page} link={sub.link} />
                       </div>
-                      {sub.description && <p><RichText text={sub.description} /></p>}
+                      {sub.description && <div className="entry-desc"><RichDoc text={sub.description} /></div>}
                       <div className="sub-levels">
                         {[...new Set(sub.features.map((f) => f.level ?? subLevel))].sort((a, b) => a - b).map((lv) => (
                           <div key={lv} className={`sub-level ${lv > char.level ? 'future' : ''}`}>
@@ -831,7 +831,7 @@ function FeatureCard(props: TabProps & {
         {!preview && open > 0 && <span className="badge">{open} to choose</span>}
       </div>
       <div className="feature-body">
-        {f.description && <p><RichText text={f.description} raw={raw} /></p>}
+        {f.description && <div className="feat-desc"><RichDoc text={f.description} raw={raw} /></div>}
         <Grants lines={grants} />
         {preview
           ? (f.choices ?? []).map((ch) => <p key={ch.id} className="muted small">Choice: {ch.name ?? ch.id}{ch.choose && ch.choose > 1 ? ` (choose ${ch.choose})` : ''}</p>)

@@ -195,3 +195,24 @@ and `class: <id>` for subclasses. An entry with the same id as an existing one r
 `rules.yaml` defines abilities, skills and every derived formula (`armorClass`, `hitPoints`, `skill`,
 `attackBonus`, ...). Edit it to change the game for everyone, add a `kind: rules` entry in the Homebrew tab,
 or use an `override` effect on a feature to change a rule for one character.
+
+## Actions, live values and effects you switch on
+
+```yaml
+features:
+  - name: Rage
+    action: bonus                  # listed under Bonus Actions on the sheet (action | bonus | reaction | other)
+    applies: raging                # the Use button switches on this effect (rules.yaml `effects:`)
+    tempHp: "level"                # optional: temp HP gained on use (follows the temp HP rule)
+    description: "You can enter your Rage {rages|the number of times shown in the Rages column|# times}."
+```
+
+`{formula|book words|template}` in any description: with "Fill in your numbers in rule text"
+on, the sheet shows the template with `#` replaced by the value; hovering shows the book words
+and the calculation. With it off, the book words are shown. `{formula}` alone shows just the value.
+
+Effects (rules.yaml `effects:`) can also have:
+- `conditions: [invisible]` — conditions you have while it's on (Hidden → Invisible)
+- `ends: [concentrating]` — effects it switches off
+- `endsOn: [attack]` — ends when you make an attack roll (Hidden). A feature or item effect with
+  `keeps: [hidden]` stops that, for things that let you attack and stay hidden.

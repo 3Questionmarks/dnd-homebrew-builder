@@ -259,6 +259,14 @@ effects:
   - { id: disengaging, name: Disengaging, page: 629, link: "rules-glossary#DisengageAction", description: "Disengage action: your movement doesn't provoke Opportunity Attacks for the rest of the turn.", effects: [{ note: "Disengaging: your movement doesn't provoke Opportunity Attacks this turn" }] }
   - { id: reckless, name: Attacking recklessly, page: 92, link: "character-classes#Level2RecklessAttack", description: "Reckless Attack: Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage.", effects: [{ advantage: [attack.str], note: "Reckless: attack rolls against you have Advantage until the start of your next turn" }] }
   - { id: stonecunning, name: Stonecunning, page: 309, link: "character-origins#Dwarf", description: "Stonecunning: Tremorsense with a range of 60 feet for 10 minutes, while you're on or touching a stone surface.", effects: [{ atLeast: { sense.tremorsense: 60 } }] }
+  - id: hidden
+    name: Hidden
+    page: 633
+    link: "rules-glossary#HideAction"
+    description: "Hide action: on a successful DC 15 Dexterity (Stealth) check you have the Invisible condition while hidden; the check's total is the DC for a creature to find you with a Wisdom (Perception) check. You stop being hidden immediately after you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component."
+    conditions: [invisible]
+    endsOn: [attack]
+    effects: [{ note: "Hidden: ends if you make a sound louder than a whisper, an enemy finds you, or you cast a spell with a Verbal component" }]
   - { id: dodging, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
   - { id: blessed, name: Blessed, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
   - { id: inspired, name: Bardic Inspiration, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }

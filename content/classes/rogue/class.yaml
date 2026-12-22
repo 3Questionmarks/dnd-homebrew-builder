@@ -2,7 +2,7 @@ book: "Player's Handbook (2024)"
 link: character-classes-continued#Rogue
 name: Rogue
 id: rogue
-description: A scoundrel who uses stealth and trickery.
+description: "Rogues rely on cunning, stealth, and their foes' vulnerabilities to get the upper hand in any situation. They have a knack for finding the solution to just about any problem. A few even learn magical tricks to supplement their other abilities. Many Rogues focus on stealth and deception, while others refine skills that help them in a dungeon environment, such as climbing, finding and disarming traps, and opening locks."
 hitDie: 8
 savingThrows: [dex, int]
 subclassLevel: 3
@@ -13,7 +13,7 @@ startingEquipment:
 features:
   - level: 1
     name: Proficiencies
-    description: You are trained with light armor, simple weapons, martial weapons with the Finesse or Light property, and thieves' tools. Choose 4 skills from the rogue list.
+    description: "**Saving Throw Proficiencies.** Dexterity and Intelligence\n\n**Skill Proficiencies.** Choose 4: Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Persuasion, Sleight of Hand, or Stealth\n\n**Weapon Proficiencies.** Simple weapons and Martial weapons that have the Finesse or Light property\n\n**Tool Proficiencies.** Thieves' Tools\n\n**Armor Training.** Light armor"
     effects:
       - proficiency: [armor.light, weapon.simple, weapon.rapier, weapon.shortsword, weapon.hand_crossbow, weapon.longsword, weapon.scimitar, tool.thieves_tools]
     choices:
@@ -25,20 +25,20 @@ features:
     page: 218
   - level: 1
     name: Expertise
-    description: Double your proficiency bonus for two of your skill proficiencies.
+    description: "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them.\n\nAt Rogue level 6, you gain Expertise in two more of your skill proficiencies of your choice."
     choices:
       - { id: expertise, name: Expertise, choose: 2, from: skills, grant: expertise }
     page: 220
   - level: 1
     name: Sneak Attack
-    description: "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack roll if you have [r]Advantage[/r] on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n\nYou don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the [c]Incapacitated[/c] condition, and you don't have Disadvantage on the attack roll.\n\nThe extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table."
+    description: "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra {ceil(level / 2)|1}d6 damage to one creature you hit with an attack roll if you have [r]Advantage[/r] on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n\nYou don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the [c]Incapacitated[/c] condition, and you don't have Disadvantage on the attack roll.\n\nThe extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table."
     action: other
     effects:
       - attack: { name: Sneak Attack, damageOnly: true, addAbilityToDamage: false, damage: "{ceil(level / 2)}d6", notes: "Once per turn on a finesse/ranged hit with advantage or an adjacent ally" }
     page: 220
   - level: 1
     name: Thieves' Cant
-    description: You know the secret mix of dialect, jargon and code that lets you hide messages in seemingly normal conversation, and one extra language.
+    description: "You picked up various languages in the communities where you plied your roguish talents. You know Thieves' Cant and one other language of your choice, which you choose from the language tables in chapter 2."
     page: 220
   - level: 2
     name: Cunning Action
@@ -47,13 +47,13 @@ features:
     page: 220
   - level: 4
     name: Ability Score Improvement
-    description: Increase one ability by 2, or two abilities by 1, or take a feat.
+    description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16."
     choices:
       - id: asi
         name: Improvement
         options:
           - name: Ability scores
-            description: Increase one ability score by 2, or two ability scores by 1 each (max 20).
+            description: "Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can't increase an ability score above 20."
             choices:
               - { id: scores, name: "+1 to two scores", from: abilities, choose: 2, allowDuplicates: true }
           - name: Feat

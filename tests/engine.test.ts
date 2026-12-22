@@ -481,6 +481,13 @@ describe('conditions and effects', () => {
     const ac = compute(base(), reg).stat('ac')
     expect(compute(c, reg).stat('ac')).toBe(ac + 2)
   })
+  it('Hidden gives the Invisible condition and ends on attack unless kept', () => {
+    const comp = compute({ ...base(), activeEffects: ['hidden'] }, reg)
+    expect(comp.conditions.map((x) => x.id)).toContain('invisible')
+    expect(comp.rollMods(['attack']).adv.length).toBeGreaterThan(0)
+    expect(reg.rules.effects!.find((d) => d.id === 'hidden')!.endsOn).toContain('attack')
+    expect(comp.keptBy('hidden')).toEqual([])
+  })
   it('initiative proficiency can be overridden', () => {
     const c = { ...base(), profOverride: { initiative: 'prof' as const } }
     expect(compute(c, reg).stat('initiative')).toBe(compute(base(), reg).stat('initiative') + 2)

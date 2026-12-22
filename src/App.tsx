@@ -160,7 +160,7 @@ export default function App() {
       </nav>
 
       <ItemNamesCtx.Provider value={itemNames}>
-      <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll }}>
+      <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: char ? !settingsOf(char, reg).liveValues : false }}>
       <main>
         {tab === 'homebrew' ? (
           <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />

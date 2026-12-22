@@ -58,6 +58,8 @@ export interface Computed {
   conditions: { id: string; manual: boolean; from: string[] }[]
   /** Active effect ids, manual and automatic. */
   activeEffects: string[]
+  /** sources that stop an effect ending on its `endsOn` events */
+  keptBy: (effectId: string) => string[]
   /** Resistances, immunities, vulnerabilities, condition immunities (key like resist.fire) with sources; suppressed = switched off on the sheet. */
   defenses: { key: string; sources: string[]; manual: boolean; suppressed: boolean }[]
   profLevel: (key: string) => ProfLevel
@@ -294,6 +296,11 @@ export function compute(char: Character, reg: Registry): Computed {
   for (const id of char.conditions ?? []) addCond(id.replace(/^condition:/, ''), 'manual')
   if ((char.exhaustion ?? 0) > 0 && !condWhy.has('exhaustion')) addCond('exhaustion', 'manual')
   if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
+  // effects you've switched on that bring conditions with them (Hidden → Invisible)
+  for (const id of char.activeEffects ?? []) {
+    const d = (reg.rules.effects ?? []).find((x) => x.id === id)
+    for (const c of d?.conditions ?? []) addCond(c, d!.name)
+  }
   for (const [id, why] of condWhy) {
     const name = reg.glossary[`condition:${id}`]?.name ?? id
     for (const e of condRules[id]?.effects ?? []) effects.push({ effect: e, source: `Condition: ${name}` })
@@ -689,6 +696,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profSources: (k) => profs().src.get(k) ?? [],
     conditions: [...condWhy.entries()].map(([id, why]) => ({ id, manual: why.includes('manual'), from: why.filter((w) => w !== 'manual') })),
     activeEffects: activeEffectIds(),
+    keptBy: (id: string) => effects.filter(({ effect, source }) => effect.keeps?.includes(id) && active(effect, source)).map((x) => x.source),
     defenses: (() => {
       const map = new Map<string, string[]>()
       for (const { effect, source } of effects) {

@@ -1,7 +1,7 @@
 book: "Player's Handbook (2024)"
 link: character-origins#Dwarf
 name: Dwarf
-description: Dwarves were raised from the earth by a god of the forge. Hardy and long-lived, they carry the strength of stone.
+description: "Dwarves were raised from the earth in the elder days by a deity of the forge. Called by various names on different worlds—Moradin, Reorx, and others—that god gave dwarves an affinity for stone and metal and for living underground. The god also made them resilient like the mountains, with a life span of about 350 years."
 speed: 30
 creatureType: Humanoid
 size: Medium
@@ -19,18 +19,18 @@ lore: |
   On some worlds in the multiverse, the first settlements of dwarves were built in hills or mountains, and the families who trace their ancestry to those settlements call themselves hill dwarves or mountain dwarves, respectively. The Greyhawk and Dragonlance settings have such communities.
 features:
   - name: Darkvision
-    description: 120 feet.
+    description: "You have [r]Darkvision[/r] with a range of 120 feet."
     page: 309
   - name: Dwarven Resilience
-    description: "[r]Resistance[/r] to poison damage; [r]advantage[/r] on saves against being poisoned."
+    description: "You have [r]Resistance[/r] to Poison damage. You also have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Poisoned[/c] condition."
     effects: [{ defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }]
     page: 309
   - name: Dwarven Toughness
-    description: Your hit point maximum increases by 1 per level.
+    description: "Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."
     effects: [{ add: { hp: level } }]
     page: 309
   - name: Stonecunning
-    description: "As a [a]Bonus Action[/a], you gain [r]Tremorsense[/r] with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a [r]Long Rest[/r]."
+    description: "As a [a]Bonus Action[/a], you gain [r]Tremorsense[/r] with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action {prof|a number of times equal to your Proficiency Bonus|# times}, and you regain all expended uses when you finish a [r]Long Rest[/r]."
     action: bonus
     applies: stonecunning
     effects:

@@ -1,16 +1,16 @@
 book: "Player's Handbook (2024)"
 link: character-classes#PathoftheBerserker
 name: Path of the Berserker
-description: Rage as pure, untethered violence.
+description: "**Channel Rage into Violent Fury.** Barbarians who walk the Path of the Berserker direct their Rage primarily toward violence. Their path is one of untrammeled fury, and they thrill in the chaos of battle as they allow their Rage to seize and empower them."
 features:
   - level: 3
     name: Frenzy
-    description: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
+    description: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll {level >= 16 ? 4 : level >= 9 ? 3 : 2|a number of d6s equal to your Rage Damage bonus|#d6}, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
     action: other
     page: 95
   - level: 6
     name: Mindless Rage
-    description: Immune to charmed and frightened while raging.
+    description: "You have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you."
     effects: [{ when: "effect.raging", defense: [conditionImmune.charmed, conditionImmune.frightened] }]
     page: 96
 page: 94

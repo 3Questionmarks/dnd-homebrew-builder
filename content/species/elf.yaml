@@ -1,7 +1,7 @@
 book: "Player's Handbook (2024)"
 link: character-origins#Elf
 name: Elf
-description: Elves are a magical people of otherworldly grace, living in the world but not entirely of it.
+description: "Created by the god Corellon, the first elves could change their forms at will. They lost this ability when Corellon cursed them for plotting with the deity Lolth, who tried and failed to usurp Corellon's dominion. When Lolth was cast into the Abyss, most elves renounced her and earned Corellon's forgiveness, but that which Corellon had taken from them was lost forever."
 speed: 30
 creatureType: Humanoid
 size: Medium
@@ -27,18 +27,18 @@ lore: |
   **Wood Elves.** Wood elves carry the magic of primeval forests within themselves. They are known by many other names, including wild elves, green elves, and forest elves. Grugach are reclusive wood elves of the Greyhawk setting, while the Kagonesti and the Tairnadal are wood elves of the Dragonlance and Eberron settings, respectively.
 features:
   - name: Darkvision
-    description: 60 feet.
+    description: "You have [r]Darkvision[/r] with a range of 60 feet."
     page: 311
   - name: Fey Ancestry
-    description: "[r]Advantage[/r] on saves to avoid or end being charmed."
+    description: "You have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Charmed[/c] condition."
     effects: [{ note: "Advantage on saves vs. Charmed" }]
     page: 311
   - name: Keen Senses
-    description: Proficiency in Insight, Perception, or Survival.
+    description: "You have proficiency in the Insight, Perception, or Survival skill."
     choices:
       - { id: skill, name: Skill, from: skills, filter: [insight, perception, survival] }
     page: 311
   - name: Trance
-    description: You don't need to sleep; a [r]long rest[/r] takes 4 hours.
+    description: "You don't need to sleep, and magic can't put you to sleep. You can finish a [r]Long Rest[/r] in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
     page: 311
 page: 310
