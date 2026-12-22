@@ -1,5 +1,5 @@
 import { applyDamageColors } from './ui/DmgText'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { buildRegistry } from './engine/loader'
 import { compute } from './engine/compute'
 import type { Character, CharacterSettings } from './engine/types'
@@ -11,12 +11,14 @@ import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab } from './ui/SettingsTab'
-import { DEFAULT_QUICK_DICE, settingsOf, viewFor } from './engine/settings'
+import { StandardPage } from './ui/StandardPage'
+import { DEFAULT_QUICK_DICE, seedStandard, settingsOf, viewFor } from './engine/settings'
+import { hasStandard, useStandard } from './engine/standard'
 import { RichCtx } from './ui/RichText'
 import { DEFAULT_RNG, setRng } from './engine/random'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
-type Tab = 'sheet' | 'build' | 'settings' | 'homebrew'
+type Tab = 'sheet' | 'build' | 'settings' | 'homebrew' | 'standard'
 
 
 export interface Roller {
@@ -38,18 +40,22 @@ export default function App() {
   const [chars, setChars] = useStored<Character[]>('chars', [])
   const [activeId, setActiveId] = useStored<string | null>('active', null)
   const [tab, setTab] = useState<Tab>('build')
+  const [menu, setMenu] = useState(false)
   const [mode, setMode] = useState<RollMode>('normal')
   const [rolls, setRolls] = useState<RollResult[]>([])
   // unsaved Settings edits, per character
   const [drafts, setDrafts] = useState<Record<string, CharacterSettings>>({})
 
   const char = chars.find((c) => c.id === activeId) ?? chars[0]
+  // standard settings: re-render when they change; created from the current character the first time
+  const standard = useStandard()
+  useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, char, reg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const update = (fn: (c: Character) => Character) =>
     setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
 
   // content from books switched off in this character's settings is hidden everywhere
-  const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg])
-  const comp = useMemo(() => (char ? compute(char, view) : null), [char, view])
+  const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg, standard])
+  const comp = useMemo(() => (char ? compute(char, view) : null), [char, view, standard])
   const itemNames = useItemNames(view, char)
   const rng = char ? settingsOf(char, reg).rng : DEFAULT_RNG
   setRng(rng)
@@ -94,6 +100,8 @@ export default function App() {
     try {
       const c = JSON.parse(await file.text()) as Character
       c.id = Math.random().toString(36).slice(2, 10)
+      // a character from elsewhere keeps the settings it came with
+      if (c.settings && c.ownRules === undefined) { c.ownRules = true; c.ownDisplay = true }
       setChars((cs) => [...cs, c])
       setActiveId(c.id)
     } catch (e) {
@@ -121,14 +129,31 @@ export default function App() {
             </button>
           ))}
         </div>
+        <div className="app-menu">
+          <button className={`menu-btn ${menu || tab === 'homebrew' || tab === 'standard' ? 'on' : ''}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            ☰{reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
+          </button>
+          {menu && (
+            <>
+              <div className="menu-backdrop" onClick={() => setMenu(false)} />
+              <div className="menu-pop" role="menu">
+                <button role="menuitem" className={tab === 'standard' ? 'on' : ''} onClick={() => { setTab('standard'); setMenu(false) }}>
+                  <strong>Standard settings & rules</strong><small>Shared by every character that doesn't have its own</small>
+                </button>
+                <button role="menuitem" className={tab === 'homebrew' ? 'on' : ''} onClick={() => { setTab('homebrew'); setMenu(false) }}>
+                  <strong>Homebrew {reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}</strong><small>Your own content files</small>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </header>
 
       <nav className="tabs">
-        {(['settings', 'build', 'sheet', 'homebrew'] as Tab[]).map((t) => (
+        {(['settings', 'build', 'sheet'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
             {t === 'build' && char && drafts[char.id] && <span className="badge" title="Unsaved rule changes">•</span>}
-            {t === 'homebrew' && reg.errors.length > 0 && <span className="badge">{reg.errors.length}</span>}
           </button>
         ))}
       </nav>
@@ -138,6 +163,8 @@ export default function App() {
       <main>
         {tab === 'homebrew' ? (
           <HomebrewTab reg={reg} files={homebrew} setFiles={setHomebrew} />
+        ) : tab === 'standard' ? (
+          <StandardPage reg={reg} />
         ) : !char || !comp ? (
           <div className="empty">
             <p>No character yet.</p>

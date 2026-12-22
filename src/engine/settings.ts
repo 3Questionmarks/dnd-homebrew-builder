@@ -1,3 +1,4 @@
+import { getStandard, pick, setStandard, type SettingsKind } from './standard'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
@@ -6,7 +7,13 @@ export const DEFAULT_QUICK_DICE = ['20', '4', '6', '8', '10', '%', '12'] as cons
 export const ALL_DICE = ['4', '6', '8', '10', '12', '20', '%'] as const
 
 export function settingsOf(char: Character, reg: Registry): CharacterSettings {
-  const s = char.settings ?? {}
+  // the standard settings fill in whatever this character doesn't keep its own copy of
+  const std = getStandard()
+  const s: Partial<CharacterSettings> = {
+    ...char.settings,
+    ...(char.ownDisplay ? {} : pick(std, 'display')),
+    ...(char.ownRules ? {} : pick(std, 'rules')),
+  }
   const options: Record<string, boolean | string | number | null> = {}
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
@@ -267,4 +274,22 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
 /** Rolled arrays only stay valid while the rolling rules are unchanged. */
 function rollRulesChanged(cur: CharacterSettings, next: CharacterSettings) {
   return next.abilityMethod !== cur.abilityMethod || JSON.stringify(next.abilityRoll) !== JSON.stringify(cur.abilityRoll)
+}
+
+/** The standard settings, filled in with defaults (what a character without its own copy uses). */
+export const standardSettings = (reg: Registry): CharacterSettings => settingsOf({ settings: {} } as Character, reg)
+
+/**
+ * First run with standard settings: they start as the active character's, and any character whose
+ * settings differ keeps its own copy, so nobody's rules change.
+ */
+export function seedStandard(chars: Character[], active: Character | undefined, reg: Registry): Character[] {
+  const norm = (c: Character) => settingsOf({ ...c, ownDisplay: true, ownRules: true }, reg)
+  const seed = active ? norm(active) : standardSettings(reg)
+  setStandard({ ...pick(seed, 'display'), ...pick(seed, 'rules') })
+  const same = (a: CharacterSettings, kind: SettingsKind) => JSON.stringify(pick(a, kind)) === JSON.stringify(pick(seed, kind))
+  return chars.map((c) => {
+    const n = norm(c)
+    return { ...c, ownDisplay: !same(n, 'display'), ownRules: !same(n, 'rules') }
+  })
 }

@@ -530,6 +530,9 @@ export interface Character {
   levelWealth?: { level: number; rolls: number[]; gold: number }
   /** Things carried that aren't items with rules: keepsakes, letters, deeds… */
   possessions?: { uid: string; name: string; qty: number; note?: string }[]
+  /** keeps its own display settings / rules instead of the standard ones */
+  ownDisplay?: boolean
+  ownRules?: boolean
   /** sheet overrides for attacks from features, by attack name */
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string }>
   /** sheet overrides for limited-use maximums, by resource name */

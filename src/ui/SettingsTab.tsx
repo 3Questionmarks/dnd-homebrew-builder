@@ -4,7 +4,8 @@ import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { useState } from 'react'
-import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings } from '../engine/settings'
+import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings } from '../engine/settings'
+import { pick, setStandardKind } from '../engine/standard'
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
@@ -14,8 +15,10 @@ import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
 // mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode }: TabProps & {
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone }: TabProps & {
   mode: 'cosmetic' | 'rules'
+  /** editing the standard settings themselves (from the menu), not a character's */
+  standalone?: boolean
   fullReg: Registry
   draft: CharacterSettings | null
   setDraft: (d: CharacterSettings | null) => void
@@ -27,12 +30,42 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
   const setS = (patch: Partial<CharacterSettings>) => setDraft({ ...st, ...patch })
   // display settings can't lose anything, so they apply straight away (and into any open rules draft)
   const setCosmetic = (patch: Partial<CharacterSettings>) => {
+    if (!char.ownDisplay) setStandardKind('display', { ...saved, ...patch })
     update((c) => applySettings(c, { ...saved, ...patch }, reg))
     if (draft) setDraft({ ...draft, ...patch })
   }
   const setStart = (lv: number) => setS({ startingLevel: Math.max(1, Math.min(reg.rules.maxLevel, lv)) })
   const warnings = dirty ? settingsWarnings(char, st, reg) : []
-  const save = () => { update((c) => applySettings(c, st, reg)); setDraft(null) }
+  const save = () => {
+    const next = applySettings(char, st, reg)
+    if (!char.ownRules) setStandardKind('rules', st)
+    update(() => next); setDraft(null)
+  }
+  const kind = mode === 'cosmetic' ? 'display' : 'rules'
+  const own = mode === 'cosmetic' ? !!char.ownDisplay : !!char.ownRules
+  const flag = mode === 'cosmetic' ? 'ownDisplay' : 'ownRules'
+  const setOwn = (v: boolean) => {
+    if (v) update((c) => ({ ...c, [flag]: true, settings: { ...c.settings, ...pick(saved, kind) } }))
+    else {
+      const next = applySettings(char, { ...saved, ...pick(standardSettings(reg), kind) }, reg)
+      update(() => ({ ...next, [flag]: false }))
+    }
+    setDraft(null)
+  }
+  const scope = standalone ? (
+    <section className="card scope-card">
+      <h2>Standard {mode === 'cosmetic' ? 'display settings' : 'rules'}</h2>
+      <p className="muted small">Used by every character that doesn't have its own. New characters start on these.</p>
+    </section>
+  ) : (
+    <section className="card scope-card">
+      <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
+      <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
+        ['standard', 'Standard', `Your standard ${mode === 'cosmetic' ? 'settings' : 'rules'}, shared with every character that uses them. Changing them here changes them for all of those characters.`],
+        ['own', 'This character only', `${char.name} keeps its own copy, starting from the current ones. Changes here affect only ${char.name}.`],
+      ]} />
+    </section>
+  )
   const pb = st.pointBuy
   const num = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0))
   const cls = char.classId ? reg.classes[char.classId] : undefined
@@ -41,6 +74,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
 
   if (mode === 'cosmetic') return (
     <div className="settings">
+      {scope}
       <section className="card">
         <h2>Measurement system</h2>
         <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
@@ -125,20 +159,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
         </div>
         <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
-        <h3 className="mt">Randomness</h3>
-        <Choice value={saved.rng.method} onChange={(method) => setCosmetic({ rng: { ...saved.rng, method } })} options={[
-          ['fair', 'Fair (recommended)', "The browser's cryptographic random numbers. Every face of every die is exactly equally likely."],
-          ['basic', 'Basic', "The browser's ordinary random numbers (Math.random). Plenty random for dice, but not cryptographic."],
-          ['karmic', 'Karmic dice', 'Bad-luck protection, like Baldur\'s Gate 3. Fair dice, except that after a run of low rolls, each further die of that size secretly rolls extra and keeps the highest, until one comes up above the low line. Works on every die, each size keeping its own streak. This changes the odds in your favour. Rolls it helped are marked "karmic dice" in their details.'],
-        ]} />
-        {saved.rng.method === 'karmic' && (
-          <div className="karma-cfg">
-            <label>Low roll: <input type="number" min={1} max={19} value={saved.rng.low} onChange={(e) => setCosmetic({ rng: { ...saved.rng, low: Math.min(19, Math.max(1, +e.target.value || 1)) } })} /> or lower on the d20 <span className="muted small">(scaled for other dice: {[4, 6, 8, 10, 12, 100].map((n) => `d${n} ≤${lowLine(n, saved.rng.low)}`).join(', ')}; a die whose line works out below 1 isn't affected)</span></label>
-            <label>Steps in after <input type="number" min={1} max={10} value={saved.rng.streak} onChange={(e) => setCosmetic({ rng: { ...saved.rng, streak: Math.min(10, Math.max(1, +e.target.value || 1)) } })} /> low rolls in a row</label>
-            <label>Extra dice: <input type="number" min={1} max={3} value={saved.rng.extra} onChange={(e) => setCosmetic({ rng: { ...saved.rng, extra: Math.min(3, Math.max(1, +e.target.value || 1)) } })} /> (keeps the highest)</label>
-            <p className="muted small">With these numbers, once you've rolled {saved.rng.streak} d20s of {saved.rng.low} or lower in a row, your d20s are rolled as the best of {saved.rng.extra + 1} until one beats {saved.rng.low}; other dice work the same with their own line. It applies to every roll: attacks, damage, hit dice and ability scores too. The roll panel's Stats show the fair odds, without karma.</p>
-          </div>
-        )}
       </section>
 
       <section className="card">
@@ -154,7 +174,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
 
   return (
     <div className="settings">
-      <section className="card">
+      {scope}
+      {!standalone && <section className="card">
         <h2>Starting level</h2>
         <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
         <div className="row tight">
@@ -162,7 +183,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
           <span className="level-num">{st.startingLevel}</span>
           <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
         </div>
-      </section>
+      </section>}
 
       <section className="card">
         <h2>Advancement</h2>
@@ -406,6 +427,24 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode 
             )}
           </div>
         ))}
+      </section>
+
+      <section className="card">
+        <h2>Randomness</h2>
+        
+        <Choice value={st.rng.method} onChange={(method) => setS({ rng: { ...st.rng, method } })} options={[
+          ['fair', 'Fair (recommended)', "The browser's cryptographic random numbers. Every face of every die is exactly equally likely."],
+          ['basic', 'Basic', "The browser's ordinary random numbers (Math.random). Plenty random for dice, but not cryptographic."],
+          ['karmic', 'Karmic dice', 'Bad-luck protection, like Baldur\'s Gate 3. Fair dice, except that after a run of low rolls, each further die of that size secretly rolls extra and keeps the highest, until one comes up above the low line. Works on every die, each size keeping its own streak. This changes the odds in your favour. Rolls it helped are marked "karmic dice" in their details.'],
+        ]} />
+        {st.rng.method === 'karmic' && (
+          <div className="karma-cfg">
+            <label>Low roll: <input type="number" min={1} max={19} value={st.rng.low} onChange={(e) => setS({ rng: { ...st.rng, low: Math.min(19, Math.max(1, +e.target.value || 1)) } })} /> or lower on the d20 <span className="muted small">(scaled for other dice: {[4, 6, 8, 10, 12, 100].map((n) => `d${n} ≤${lowLine(n, st.rng.low)}`).join(', ')}; a die whose line works out below 1 isn't affected)</span></label>
+            <label>Steps in after <input type="number" min={1} max={10} value={st.rng.streak} onChange={(e) => setS({ rng: { ...st.rng, streak: Math.min(10, Math.max(1, +e.target.value || 1)) } })} /> low rolls in a row</label>
+            <label>Extra dice: <input type="number" min={1} max={3} value={st.rng.extra} onChange={(e) => setS({ rng: { ...st.rng, extra: Math.min(3, Math.max(1, +e.target.value || 1)) } })} /> (keeps the highest)</label>
+            <p className="muted small">With these numbers, once you've rolled {st.rng.streak} d20s of {st.rng.low} or lower in a row, your d20s are rolled as the best of {st.rng.extra + 1} until one beats {st.rng.low}; other dice work the same with their own line. It applies to every roll: attacks, damage, hit dice and ability scores too. The roll panel's Stats show the fair odds, without karma.</p>
+          </div>
+        )}
       </section>
 
       <section className="card">
