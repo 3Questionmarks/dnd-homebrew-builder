@@ -12,6 +12,7 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { CarriedForParty, GiveToParty, PutInPartyGold } from './PartyStash'
 import { addToInventory, CartView, catOf, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
 import { isConfigurable, needsBase } from '../engine/items'
@@ -188,6 +189,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
           )
         })}
       </table>}
+      {shownFilter === 'all' && <CarriedForParty reg={reg} comp={comp} />}
       {(possessions.length > 0 || shownFilter === 'other') && (
         <Section id="possessions"><table className="inv sinv-table sinv-poss">
           <thead><tr><th>Other possessions <span className="muted">({possessions.length})</span>
@@ -424,10 +426,17 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   )
 }
 
-/** What your coins weigh (0 when the Rules don't count coin weight). */
+/** An entry with everything inside it, at any depth. */
+function withInside(inv: Inv[], e: Inv, seen = new Set<string>()): Inv[] {
+  if (seen.has(e.uid)) return []
+  seen.add(e.uid)
+  return [e, ...inv.filter((x) => x.in === e.uid).flatMap((x) => withInside(inv, x, seen))]
+}
+
+/** What your coins, and any you carry for the party, weigh (0 when the Rules don't count coin weight). */
 export function coinWeight(char: TabProps['char'], comp: TabProps['comp'], reg: TabProps['reg']) {
   if (!settingsOf(char, reg).options.coinWeight) return 0
-  const n = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
+  const n = [char.currency, reg.party?.coins ?? {}].flatMap((c) => Object.values(c)).reduce((a, b) => a + (b || 0), 0)
   return Math.round(n * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) * 100) / 100
 }
 
@@ -459,7 +468,8 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
         </tbody>
       </table>
       <p className="coin-total">Total worth <b><Cp cp={worth * 100} /></b></p>
-      <p className="coin-total small muted">{settingsOf(char, reg).options.coinWeight ? <>Your coins weigh <b>{comp.units.weight(coinWeight(char, comp, reg))}</b></> : 'Coins weigh nothing (Build → Rules)'}</p>
+      <p className="coin-total small muted">{settingsOf(char, reg).options.coinWeight ? <>Your coins{Object.keys(reg.party?.coins ?? {}).length ? ' and the party\'s that you carry' : ''} weigh <b>{comp.units.weight(coinWeight(char, comp, reg))}</b></> : 'Coins weigh nothing (Build → Rules)'}</p>
+      <PutInPartyGold coins={char.currency} reg={reg} />
     </>
   )
 }
@@ -502,6 +512,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       <StoredIn char={char} reg={reg} e={e} patch={patch} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
+      <GiveToParty key={u} e={e} items={withInside(char.inventory, e)} reg={reg} onDone={onClose} />
 
       <details className="feat-custom" open={!!e.edits}>
       <summary>Customize {e.edits ? <span className="muted small">· {Object.keys(e.edits).length} changed</span> : null}</summary>

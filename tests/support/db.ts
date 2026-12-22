@@ -46,7 +46,7 @@ export async function as<T = Record<string, unknown>>(db: PGlite, uid: string | 
 /** Call one of the app's functions with named arguments, as the API does. */
 export async function rpc(db: PGlite, uid: string | null, fn: string, args: Record<string, unknown> = {}): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const names = Object.keys(args)
-  const vals = names.map((n) => { const v = args[n]; return n !== 'p_unset' && v !== null && typeof v === 'object' ? JSON.stringify(v) : v })
+  const vals = names.map((n) => { const v = args[n]; return n !== 'p_unset' && n !== 'p_perms' && v !== null && typeof v === 'object' ? JSON.stringify(v) : v })
   const rows = await as<{ r: unknown }>(db, uid, `select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as r`, vals)
   return rows[0]?.r
 }

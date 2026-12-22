@@ -1949,3 +1949,27 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 .hw-who { margin-top: .45rem; }
 .hw-who button { font-size: .78rem; padding: .15rem .6rem; }
 .camp-pick button.on .badge, .camp-parts button.on .badge { background: #0007; }
+
+/* the party's things */
+.party-top h2, .party-place h3 { margin: 0; }
+.party-gold { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
+.coin-list { display: inline-flex; flex-wrap: wrap; gap: .2rem .8rem; }
+.party-place { border-top: 1px solid var(--line); padding: .8rem 0; }
+.party-items { list-style: none; margin: .4rem 0 0; padding: 0; }
+.party-items button { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 1fr) auto; gap: .8rem; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 6px; background: none; padding: .4rem .5rem; }
+.party-items button:hover, .party-items button:focus-visible { background: var(--panel2); }
+.party-act { display: flex; flex-direction: column; gap: .6rem; margin: .7rem 0; }
+.party-act .row { margin-top: 0; }
+.party-act select { width: auto; flex: 1; min-width: 0; }
+.coin-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; margin: .6rem 0; }
+.coin-inputs input { width: 100%; }
+.gold-modes { flex-wrap: wrap; margin-bottom: .6rem; }
+.share-out label { flex-direction: row; justify-content: flex-start; align-items: center; margin-top: .3rem; }
+.share-out input { width: auto; }
+.carried-party { margin: 1rem 0; }
+.carried-party h4 { margin: 0 0 .3rem; }
+.base-acts { margin-top: 0; justify-content: flex-end; }
+.role-line { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .45rem; }
+.role-line > .muted:first-child { width: 4rem; }
+.role-chip { border-radius: 999px; padding: .2rem .8rem; font-size: .84rem; }
+.pc-roles { color: var(--accent2); font-size: .8rem; }

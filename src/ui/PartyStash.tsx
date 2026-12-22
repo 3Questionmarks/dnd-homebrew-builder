@@ -1,0 +1,299 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { CURRENCIES, setCurrencies, walletCp } from '../engine/coins'
+import { compute, itemOf, weightOf, type Computed } from '../engine/compute'
+import { settingsOf, viewFor } from '../engine/settings'
+import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
+import { campaignRegistry, useCampaigns, type Campaign, type Member } from '../online/campaigns'
+import { addPartyItems, deleteBase, giveItem, moveGold, moveItem, removeItem, saveBase, takeItem, type GoldTo } from '../online/party'
+import { addCoins, coinsAt, inReach, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
+import { newCharacter, uid } from '../state'
+import { useAccess } from './access'
+import { Cp } from './Coin'
+import { addToInventory, ItemCatalog, ItemDetails, rarityClass, stacks } from './EquipmentTab'
+import { useTask } from './useTask'
+
+type Coins = Record<string, number>
+const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name ?? e.itemId ?? 'Item'
+const thing = (reg: Registry, items: InventoryEntry[]) => ({ name: nameOf(reg, items[0]), stack: items.length === 1 && stacks(itemOf(reg, items[0])) })
+/** The campaign's content and rules, and a stand-in character to work units out with. */
+function useCampaignView(c: Campaign) {
+  return useMemo(() => {
+    const full = campaignRegistry(c), char = { ...newCharacter(full.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }
+    const st = settingsOf(char, full), reg = viewFor(full, st)
+    return { reg, comp: compute(char, reg), st }
+  }, [c])
+}
+
+export function SidePanel({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  return createPortal(
+    <div className="sd-backdrop" onClick={onClose}>
+      <aside className="sd-panel sinv-panel" role="dialog" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
+        <header><h3>{title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+        {children}
+      </aside>
+    </div>, document.body)
+}
+
+function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
+  const s = stashOf(c), show = (p: Place) => !not || !samePlace(p, not)
+  return (
+    <select value={placeKey(value)} onChange={(e) => onChange(placeFrom(e.target.value))}>
+      {c.members.filter((m) => show({ carrier: m.character })).map((m) => <option key={m.character} value={`c:${m.character}`}>Carried by {m.name}</option>)}
+      {s.bases.filter((b) => show({ base: b.id })).map((b) => <option key={b.id} value={`b:${b.id}`} disabled={!inReach(c, { base: b.id })}>At {b.name}{b.reachable ? '' : ' (out of reach)'}</option>)}
+      {show({}) && <option value="">With nobody</option>}
+    </select>
+  )
+}
+/** Where something new goes to begin with: with the player's own character, or else nobody. */
+const startPlace = (c: Campaign): Place => { const m = c.members.find((x) => x.mine); return m ? { carrier: m.character } : {} }
+
+function Qty({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <span className="qty">
+      <button type="button" disabled={value <= 1} onClick={() => onChange(value - 1)}>−</button>
+      <input type="number" className="qty-in" aria-label="How many" min={1} max={max} value={value} onChange={(e) => onChange(Math.max(1, Math.min(max, Math.floor(+e.target.value || 1))))} />
+      <button type="button" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+      <span className="muted small">of {max}</span>
+    </span>
+  )
+}
+
+function CoinInputs({ value, onChange, max }: { value: Coins; onChange: (c: Coins) => void; max?: Coins }) {
+  return (
+    <div className="coin-inputs">{CURRENCIES.map((k) => (
+      <label key={k.id} title={k.name}><span><i className="coin-dot" style={{ background: k.color }} /> {k.short}</span>
+        <input type="number" min={0} max={max ? max[k.id] ?? 0 : undefined} placeholder={max ? String(max[k.id] ?? 0) : '0'} value={value[k.id] || ''}
+          onChange={(e) => { const n = Math.max(0, Math.floor(+e.target.value || 0)), next = { ...value }; if (n) next[k.id] = max ? Math.min(n, max[k.id] ?? 0) : n; else delete next[k.id]; onChange(next) }} /></label>
+    ))}</div>
+  )
+}
+export function CoinList({ coins }: { coins: Coins }) {
+  const has = CURRENCIES.filter((k) => coins[k.id])
+  // a coin that's since been taken out of the rules still shows
+  const other = Object.keys(coins).filter((k) => coins[k] && !CURRENCIES.some((c) => c.id === k))
+  return <span className="coin-list">{has.map((k) => <span key={k.id}><b>{coins[k.id].toLocaleString()}</b> <i className="coin-dot" style={{ background: k.color }} />{k.short}</span>)}{other.map((k) => <span key={k}><b>{coins[k]}</b> {k}</span>)}{!has.length && !other.length && <span className="muted">No coins</span>}</span>
+}
+
+// ---------- one item ----------
+
+/** A party item's side panel. */
+export function PartyItemPanel({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: PartyItem | undefined; reg: Registry; onClose: () => void }) {
+  if (!item) return <SidePanel title="No longer in the party inventory" onClose={onClose}><p className="muted">Someone took or moved it.</p></SidePanel>
+  return <Item key={item.id} {...{ campaign: c, item, reg, onClose }} />
+}
+function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: PartyItem; reg: Registry; onClose: () => void }) {
+  const e = item.items[0], it = itemOf(reg, e), whole = item.items.length > 1
+  const here: Place = { carrier: item.carrier, base: item.base }, able = may(c, 'items'), reach = inReach(c, here)
+  const takers = c.is_dm ? c.members : c.members.filter((m) => m.mine)
+  const [want, setQty] = useState(e.qty), [who, setWho] = useState((takers.find((m) => m.mine) ?? takers[0])?.character ?? '')
+  const places = [...c.members.map((m): Place => ({ carrier: m.character })), ...stashOf(c).bases.filter((b) => inReach(c, { base: b.id })).map((b): Place => ({ base: b.id })), {}].filter((p) => !samePlace(p, here))
+  const [picked, setTo] = useState<Place>(places[0]), to = places.find((p) => samePlace(p, picked)) ?? places[0]
+  const t = useTask(), qty = Math.min(want, e.qty), n = whole || qty >= e.qty ? null : qty, what = thing(reg, item.items)
+  const go = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) onClose() })
+  return (
+    <SidePanel title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{what.name}</span>} onClose={onClose}>
+      <p className="muted small">{item.carrier ? `Carried by ${placeName(c, here)}` : item.base ? `At ${placeName(c, here)}` : 'With nobody'} · added by {item.by}</p>
+      {!able ? <p>Your roles don't let you move party items.</p> : !reach ? <p>{placeName(c, here)} is out of reach right now, so this can't be moved.</p> : (
+        <div className="party-act">
+          {!whole && e.qty > 1 && <div className="row"><span>How many</span><Qty value={qty} max={e.qty} onChange={setQty} /></div>}
+          {takers.length > 0 && <div className="row"><button className="good" disabled={t.busy} onClick={() => go(() => takeItem(item.id, who, n, what))}>{c.is_dm ? 'Give to' : 'Take'}</button>
+            {takers.length > 1 ? <select aria-label="Which character" value={who} onChange={(x) => setWho(x.target.value)}>{takers.map((m) => <option key={m.character} value={m.character}>{m.name}</option>)}</select>
+              : <span className="muted small">{c.is_dm ? takers[0].name : `into ${takers[0].name}'s own inventory`}</span>}</div>}
+          <div className="row"><button disabled={t.busy} onClick={() => go(() => moveItem(item.id, n, to, what))}>Move</button><PlaceSelect campaign={c} value={to} onChange={setTo} not={here} /></div>
+          <div className="row"><button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Remove ${n ?? e.qty} × ${what.name} for the whole party?${whole ? ' What\'s inside goes too.' : ''}`)) go(() => removeItem(item.id, n, what.name)) }}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>
+        </div>
+      )}
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      {e.notes && <p>{e.notes}</p>}
+      {whole && <><h4>Inside</h4><ul className="join-notes">{item.items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
+      {it && <ItemDetails item={it} />}
+    </SidePanel>
+  )
+}
+
+/** On your own sheet: hand this item over to the party. Shows nothing for a character that isn't in a campaign. */
+export function GiveToParty({ e, items, reg, onDone }: { e: InventoryEntry; /** it and what's inside it */ items: InventoryEntry[]; reg: Registry; onDone: () => void }) {
+  const { campaigns } = useCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
+  const [open, setOpen] = useState(false), [want, setQty] = useState(e.qty), [to, setTo] = useState<Place>({ carrier: reg.party?.character }), t = useTask()
+  if (!c || someoneElses || !reg.party) return null
+  const character = reg.party.character, whole = items.length > 1, qty = Math.min(want, e.qty)
+  return (
+    <details className="feat-custom give-party" open={open} onToggle={(x) => setOpen(x.currentTarget.open)}>
+      <summary>Give to the party</summary>
+      <div className="party-act">
+        <p className="muted small">It leaves your inventory, and the party can see and take it.{whole ? ' What\'s inside goes with it.' : ''}</p>
+        {!whole && e.qty > 1 && <div className="row"><span>How many</span><Qty value={qty} max={e.qty} onChange={setQty} /></div>}
+        <div className="row"><button className="good" disabled={t.busy} onClick={() => void t.run(() => giveItem(character, e.uid, whole || qty >= e.qty ? null : qty, to, thing(reg, items))).then((ok) => { if (ok) onDone() })}>{t.busy ? 'Giving…' : 'Give'}</button>
+          <PlaceSelect campaign={c} value={to} onChange={setTo} /></div>
+        {t.error && <p className="err" role="alert">{t.error}</p>}
+      </div>
+    </details>
+  )
+}
+
+/** On your own sheet: put some of your coins in the party's. */
+export function PutInPartyGold({ coins, reg }: { coins: Coins; reg: Registry }) {
+  const { campaigns } = useCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
+  const [put, setPut] = useState<Coins>({}), [to, setTo] = useState<Place>({ carrier: reg.party?.character }), t = useTask()
+  if (!c || someoneElses || !reg.party) return null
+  const character = reg.party.character
+  return (
+    <details className="feat-custom give-party"><summary>Put in the party gold</summary>
+      <div className="party-act"><CoinInputs value={put} onChange={setPut} max={coins} />
+        <div className="row"><button className="good" disabled={t.busy || !Object.keys(put).length} onClick={() => void t.run(() => moveGold(c.id, { character }, [{ ...to, coins: put }])).then((ok) => { if (ok) setPut({}) })}>Put in</button><PlaceSelect campaign={c} value={to} onChange={setTo} /></div>
+        {t.error && <p className="err" role="alert">{t.error}</p>}</div>
+    </details>
+  )
+}
+
+/** On a sheet: what the character carries for the party. */
+export function CarriedForParty({ reg, comp }: { reg: Registry; comp: Computed }) {
+  const { campaigns } = useCampaigns(), c = campaigns.find((x) => x.id === reg.party?.campaign), [open, setOpen] = useState<string>()
+  if (!c || !reg.party) return null
+  const { character } = reg.party, items = stashOf(c).items.filter((i) => i.carrier === character), coins = coinsAt(stashOf(c), { carrier: character }), gold = Object.values(coins).some(Boolean)
+  if (!items.length && !gold) return null
+  return (
+    <div className="carried-party">
+      <h4>Carrying for the party <span className="muted small">· {comp.units.weight(weightOf(reg, reg.party.items))} · counts toward the load</span></h4>
+      {gold && <CoinList coins={coins} />}
+      <Rows items={items} reg={reg} comp={comp} open={setOpen} />
+      {open && <PartyItemPanel campaign={c} item={items.find((i) => i.id === open)} reg={reg} onClose={() => setOpen(undefined)} />}
+    </div>
+  )
+}
+
+function Rows({ items, reg, comp, open }: { items: PartyItem[]; reg: Registry; comp: Computed; open: (id: string) => void }) {
+  if (!items.length) return null
+  return (
+    <ul className="party-items">{items.map((i) => {
+      const e = i.items[0], it = itemOf(reg, e), w = weightOf(reg, i.items)
+      return <li key={i.id}><button onClick={() => open(i.id)}>
+        <span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{nameOf(reg, e)}{e.qty > 1 && <b> × {e.qty}</b>}</span>
+        <span className="muted small">{[i.items.length > 1 && `${i.items.length - 1} thing${i.items.length > 2 ? 's' : ''} inside`, e.notes].filter(Boolean).join(' · ')}</span>
+        <span className="muted small num">{w ? comp.units.weight(Math.round(w * 100) / 100) : '—'}</span></button></li>
+    })}</ul>
+  )
+}
+
+// ---------- the campaign page ----------
+
+export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
+  const { reg, comp, st } = useCampaignView(c), s = stashOf(c)
+  const [open, setOpen] = useState<string>(), [panel, setPanel] = useState<'add' | 'gold' | null>(null), [q, setQ] = useState('')
+  setCurrencies(st.currencyDefs, st.currencyLook) // the coin table is shared with the player's own sheet
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const match = (i: PartyItem) => { const hay = i.items.map((e) => `${nameOf(reg, e)} ${itemOf(reg, e)?.type ?? ''} ${e.notes ?? ''}`).join(' ').toLowerCase(); return words.every((w) => hay.includes(w)) }
+  const places: { place: Place; name: string; note?: string; base?: Base }[] = [
+    ...c.members.map((m) => ({ place: { carrier: m.character }, name: `Carried by ${m.name}`, note: 'counts toward their load' })),
+    ...s.bases.map((b) => ({ place: { base: b.id }, name: b.name, note: b.reachable ? 'a base · weighs on nobody' : 'a base · out of reach', base: b })),
+    { place: {}, name: 'With nobody', note: 'weighs on nobody until someone carries it' },
+  ]
+  const total = addCoins(s.purses.map((p) => p.coins))
+  return (
+    <>
+      <section className="card">
+        <div className="row wrap party-top"><h2>Party inventory</h2><span className="spacer" />
+          <button className="on" onClick={() => setPanel('add')}>Add items</button><button onClick={() => setPanel('gold')}>Gold…</button></div>
+        <p className="party-gold"><strong>Party gold</strong> <CoinList coins={total} /> <span className="muted small">worth <Cp cp={walletCp(total)} /></span></p>
+        {s.items.length > 8 && <input type="search" placeholder="Search the party's items" value={q} onChange={(e) => setQ(e.target.value)} />}
+        {!s.items.length && <p className="muted">Nothing here yet. Add items here, or open one on your sheet's Inventory and choose "Give to the party".</p>}
+        {places.map((p) => {
+          const items = s.items.filter((i) => samePlace(i, p.place)), coins = coinsAt(s, p.place), gold = Object.values(coins).some(Boolean)
+          if (!items.length && !gold && !p.base) return null
+          return (
+            <div key={placeKey(p.place)} className="party-place">
+              <h3>{p.name} <small className="muted">· {items.length ? `${comp.units.weight(Math.round(items.reduce((w, i) => w + weightOf(reg, i.items), 0) * 100) / 100)} · ` : ''}{p.note}</small></h3>
+              {gold && <CoinList coins={coins} />}
+              <Rows items={items.filter(match)} reg={reg} comp={comp} open={setOpen} />
+              {!items.length && !gold && <p className="muted small">Empty.</p>}
+            </div>
+          )
+        })}
+      </section>
+      {(c.is_dm || s.bases.length > 0) && <Bases campaign={c} />}
+      {open && <PartyItemPanel campaign={c} item={s.items.find((i) => i.id === open)} reg={reg} onClose={() => setOpen(undefined)} />}
+      {panel === 'add' && <AddPanel campaign={c} reg={reg} comp={comp} onClose={() => setPanel(null)} />}
+      {panel === 'gold' && <GoldPanel campaign={c} onClose={() => setPanel(null)} />}
+    </>
+  )
+}
+
+function AddPanel({ campaign: c, reg, comp, onClose }: { campaign: Campaign; reg: Registry; comp: Computed; onClose: () => void }) {
+  const [to, setTo] = useState<Place>(() => startPlace(c)), [name, setName] = useState(''), [added, setAdded] = useState<string[]>([]), t = useTask()
+  const add = (entries: InventoryEntry[], say: string) => void t.run(async () => {
+    for (const e of entries) await addPartyItems(c.id, [e], to, thing(reg, [e]))
+    setAdded((a) => [say, ...a].slice(0, 5))
+  })
+  const custom = () => { if (!name.trim()) return; const u = uid(); add([{ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }], name.trim()); setName('') }
+  return (
+    <SidePanel title="Add to the party inventory" onClose={onClose}>
+      <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>
+      {added.length > 0 && <p className="good small" role="status">Added {added.join(', ')}</p>}
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+      <div className="temp-add"><input placeholder="Or add a custom item by name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') custom() }} /><button disabled={!name.trim() || t.busy} onClick={custom}>Add</button></div>
+      <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose…</button>
+        : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); add(list, pv.name) }}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />
+    </SidePanel>
+  )
+}
+
+type GoldMode = 'put' | 'found' | 'take' | 'share' | 'move' | 'spend'
+function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () => void }) {
+  const s = stashOf(c), able = may(c, 'gold'), mine = c.members.filter((m) => m.mine)
+  const has = (p: Place) => Object.values(coinsAt(s, p)).some(Boolean)
+  const holders = [...c.members.map((m): Place => ({ carrier: m.character })), ...s.bases.map((b): Place => ({ base: b.id })), {}].filter((p) => has(p) && inReach(c, p))
+  const [mode, setMode] = useState<GoldMode>('found'), [coins, setCoins] = useState<Coins>({}), [to, setTo] = useState<Place>(() => startPlace(c)), [fromKey, setFrom] = useState<string>()
+  const [who, setWho] = useState<string>(mine[0]?.character ?? c.members[0]?.character ?? ''), [not, setNot] = useState<string[]>([]), [done, setDone] = useState(''), t = useTask()
+  const from = holders.find((p) => placeKey(p) === fromKey) ?? holders[0], out = mode !== 'put' && mode !== 'found'
+  const sharing = c.members.filter((m) => !not.includes(m.character)), { each, left } = splitCoins(coins, Math.max(1, sharing.length))
+  const MODES: [GoldMode, string][] = [['found', 'Add found gold'], ...(able && holders.length ? [['share', 'Share out'], ['take', c.is_dm ? 'Give' : 'Take'], ['move', 'Move'], ['spend', 'Spend']] as [GoldMode, string][] : [])]
+  const max = out && from ? coinsAt(s, from) : undefined, any = Object.keys(coins).length > 0
+  const over = !!max && Object.entries(coins).some(([k, v]) => v > (max[k] ?? 0))
+  const target = to && from && mode === 'move' && samePlace(to, from) ? undefined : to
+  const ready = any && !over && (mode !== 'share' || (sharing.length > 0 && Object.keys(each).length > 0)) && (mode !== 'move' || !!target)
+  const go = () => void t.run(async () => {
+    const list: GoldTo[] = mode === 'share' ? sharing.map((m) => ({ character: m.character, coins: each })) : mode === 'take' ? [{ character: who, coins }] : mode === 'spend' ? [{ spent: true, coins }] : [{ ...to, coins }]
+    await moveGold(c.id, out ? from : { new: true }, list)
+    setCoins({}); setDone('Done.')
+  })
+  const pick = (m: GoldMode) => { setMode(m); setCoins({}); setDone('') }
+  return (
+    <SidePanel title="Party gold" onClose={onClose}>
+      <div className="seg gold-modes">{MODES.map(([id, name]) => <button key={id} className={mode === id ? 'on' : ''} onClick={() => pick(id)}>{name}</button>)}</div>
+      {!able && <p className="muted small">Your roles don't let you take party gold, but anyone can add to it.</p>}
+      <p className="muted small">To put in your own coins, open the coins on your sheet's Inventory.</p>
+      {out && from && <label className="stored-in">From<select value={placeKey(from)} onChange={(e) => { setFrom(e.target.value); setCoins({}) }}>{holders.map((p) => <option key={placeKey(p)} value={placeKey(p)}>{p.carrier ? `Carried by ${placeName(c, p)}` : placeName(c, p)}</option>)}</select></label>}
+      {(!out || from) && <CoinInputs value={coins} onChange={(x) => { setCoins(x); setDone('') }} max={max} />}
+      {max && <button className="linkish small" onClick={() => setCoins(Object.fromEntries(Object.entries(max).filter(([, v]) => v > 0)))}>All of it</button>}
+      {(mode === 'found' || mode === 'move') && <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>}
+      {mode === 'move' && !target && <p className="muted small">It's already there. Pick somewhere else.</p>}
+      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{c.members.map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select></label>}
+      {mode === 'share' && <div className="share-out"><h4>Between</h4>
+        {c.members.map((m) => <label key={m.character} className="row"><input type="checkbox" checked={!not.includes(m.character)} onChange={(e) => setNot(e.target.checked ? not.filter((x) => x !== m.character) : [...not, m.character])} /> {m.name}</label>)}
+        {any && <p>Each gets <CoinList coins={each} />{Object.keys(left).length > 0 && <span className="muted small block"><CoinList coins={left} /> can't be split evenly, so it stays with the party.</span>}</p>}</div>}
+      <p><button className="good" disabled={!ready || t.busy} onClick={go}>{MODES.find(([id]) => id === mode)?.[1]}</button> {done && <span className="good small" role="status">{done}</span>}</p>
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+    </SidePanel>
+  )
+}
+
+function Bases({ campaign: c }: { campaign: Campaign }) {
+  const s = stashOf(c), [name, setName] = useState(''), t = useTask()
+  return (
+    <section className="card"><h2>Bases</h2>
+      <p className="muted small">Things kept at a base weigh on nobody. {c.is_dm ? "Mark one out of reach while the party is away, and only you can move what's there." : `${c.dm} can mark one out of reach while the party is away.`}</p>
+      {s.bases.length === 0 && <p className="muted">No bases yet.</p>}
+      {s.bases.map((b) => (
+        <div key={b.id} className="setting-row"><strong>{b.name}</strong>{c.is_dm ? <span className="row wrap base-acts">
+          <button disabled={t.busy} aria-pressed={b.reachable} className={b.reachable ? 'on' : ''} onClick={() => void t.run(() => saveBase(c.id, b.id, b.name, !b.reachable))}>{b.reachable ? 'Within reach' : 'Out of reach'}</button>
+          <button disabled={t.busy} onClick={() => { const n = prompt('Name', b.name)?.trim(); if (n) void t.run(() => saveBase(c.id, b.id, n.slice(0, 60), b.reachable)) }}>Rename</button>
+          <button className="danger" disabled={t.busy} onClick={() => { if (confirm(`Remove ${b.name}? What's there stays in the party inventory, with nobody.`)) void t.run(() => deleteBase(c.id, b.id)) }}>Remove</button></span>
+          : <span className="muted">{b.reachable ? 'Within reach' : 'Out of reach'}</span>}</div>
+      ))}
+      {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, null, name.trim(), true)).then((ok) => { if (ok) setName('') }) }}>
+        <input className="grow" aria-label="New base" placeholder="A base, such as Bell's Keep" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /><button disabled={t.busy || !name.trim()}>Add a base</button></form>}
+      {t.error && <p className="err" role="alert">{t.error}</p>}
+    </section>
+  )
+}

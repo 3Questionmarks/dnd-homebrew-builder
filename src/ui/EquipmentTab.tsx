@@ -46,6 +46,8 @@ function allVersions(reg: Registry): ItemDef[] {
 }
 
 type Inv = TabProps['char']['inventory']
+/** Whether identical ones go in one stack. */
+export const stacks = (it?: ItemDef) => !it || !EQUIPPABLE.has(it.type)
 /** Weight of one piece (ammunition weight is per bundle). */
 export const pieceWeight = (it?: ItemDef) => (it?.weight ?? 0) / (it?.bundle || 1)
 
@@ -108,7 +110,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
   const enc = String(st.options.encumbrance ?? 'standard')
   const coins = Object.values(char.currency).reduce((a, b) => a + (b || 0), 0)
   const coinLb = st.options.coinWeight ? coins * comp.evalF(reg.rules.formulas.coinWeight ?? 0.02) : 0
-  const weight = char.inventory.reduce((w, e) => w + pieceWeight(itemOf(reg, e)) * e.qty, 0) + coinLb
+  const weight = comp.stat('carried')
   const capacity = comp.stat('carryingCapacity')
   let load = ''
   if (enc === 'standard' && weight > capacity) load = 'Over carrying capacity'
