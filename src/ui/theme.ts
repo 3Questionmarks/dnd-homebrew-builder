@@ -30,3 +30,26 @@ export function lum(hex: string) {
 }
 /** WCAG contrast ratio, 1–21. */
 export const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+
+import { getImage } from '../engine/images'
+import type { SheetBackground } from '../engine/types'
+
+let bgKey = ''
+/** Put the background picture behind the app, dimmed, and make the panels see-through if asked. */
+export function applyBackground(b: SheetBackground | undefined, theme: Record<string, string>) {
+  const st = document.documentElement.style
+  const t = { ...DEFAULT_THEME, ...theme }
+  const op = b?.img ? Math.max(30, Math.min(100, b.panelOpacity ?? 100)) : 100
+  for (const k of ['panel', 'panel2'] as const) {
+    if (op < 100) st.setProperty(`--${k}`, `color-mix(in srgb, ${t[k]} ${op}%, transparent)`)
+    else if (theme[k]) st.setProperty(`--${k}`, theme[k]); else st.removeProperty(`--${k}`)
+  }
+  let el = document.getElementById('app-bg')
+  if (!b?.img) { el?.remove(); bgKey = ''; return }
+  if (!el) { el = document.createElement('div'); el.id = 'app-bg'; document.body.prepend(el) }
+  const shade = lum(t.bg) > 0.4 ? '255,255,255' : '0,0,0'
+  el.style.setProperty('--dim', `rgba(${shade},${(b.dim ?? 40) / 100})`)
+  el.dataset.fit = b.fit; el.dataset.fixed = b.fixed ? '1' : ''
+  const key = b.img
+  if (key !== bgKey) { bgKey = key; const node = el; getImage(key).then((u) => { if (u && bgKey === key) node.style.backgroundImage = `url("${u}")` }) }
+}

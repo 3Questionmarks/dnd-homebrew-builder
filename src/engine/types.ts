@@ -671,6 +671,8 @@ export interface CharacterSettings {
   armorColors: Record<string, string>
   /** Sheet colours: bg, panel, panel2, line, text, muted, accent, accent2 (empty = the default theme) */
   themeColors: Record<string, string>
+  /** A picture behind the whole app */
+  sheetBackground: SheetBackground
   /** How each coin is named, shortened and coloured (Settings) */
   currencyLook: Record<string, CurrencyLook>
   /** The coins and what each is worth (Rules); empty = the usual five */
@@ -757,4 +759,15 @@ export interface CharacterSettings {
   options: Record<string, boolean | string | number | null>
   /** Books switched off for this character. */
   disabledBooks: string[]
+}
+
+export interface SheetBackground {
+  img?: string; orig?: string; crop?: string
+  fit: 'cover' | 'tile' | 'center'
+  /** stays put while the page scrolls */
+  fixed: boolean
+  /** 0–90: how much the picture is darkened (or lightened on a light theme) */
+  dim: number
+  /** 30–100: how solid the panels are */
+  panelOpacity: number
 }

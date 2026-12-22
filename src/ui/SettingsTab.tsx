@@ -1,3 +1,6 @@
+import { Crop, cropImage, type CropBox } from './Crop'
+import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
+import type { SheetBackground } from '../engine/types'
 import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast } from './theme'
 import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
 import { CALENDARS, monthLength, yearText, type Calendar } from '../engine/calendar'
@@ -8,7 +11,7 @@ import { DAMAGE_TYPES } from '../engine/dice'
 import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
 import { lowLine } from '../engine/random'
@@ -124,7 +127,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
       </section>
 
-      <SheetColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })} />
+      <SheetColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })}
+        bg={saved.sheetBackground} onBg={(sheetBackground) => setCosmetic({ sheetBackground })} />
 
       <section className="card">
         <h2>Armor Class colours</h2>
@@ -742,7 +746,7 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: { year: number
   )
 }
 
-function SheetColours({ value, onChange }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+function SheetColours({ value, onChange, bg, onBg }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; bg: SheetBackground; onBg: (b: SheetBackground) => void }) {
   const cur = { ...DEFAULT_THEME, ...value }
   const pairs: [string, string, string][] = [['text', 'bg', 'Text on the background'], ['text', 'panel', 'Text on panels'], ['text', 'panel2', 'Text on buttons'], ['muted', 'panel', 'Faint text on panels']]
   const bad = pairs.filter(([a, b]) => contrast(cur[a], cur[b]) < (a === 'muted' ? 3 : 4.5))
@@ -769,6 +773,57 @@ function SheetColours({ value, onChange }: { value: Record<string, string>; onCh
       </div>
       {bad.length > 0 && <p className="theme-warn small mt">Hard to read: {bad.map(([a, b, n]) => `${n} (contrast ${contrast(cur[a], cur[b]).toFixed(1)}:1)`).join(', ')}. Aim for 4.5:1 or more.</p>}
       {Object.keys(value).length > 0 && <button className="mt" onClick={() => onChange({})}>Reset to the default colours</button>}
+      <BackgroundPicker value={bg} onChange={onBg} />
     </section>
+  )
+}
+
+function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onChange: (b: SheetBackground) => void }) {
+  const [crop, setCrop] = useState<{ src: string; start?: CropBox } | null>(null)
+  const [thumb, setThumb] = useState<string>()
+  useEffect(() => { let on = true; if (b.img) getImage(b.img).then((u) => on && setThumb(u)); else setThumb(undefined); return () => { on = false } }, [b.img])
+  const set = (p: Partial<SheetBackground>) => onChange({ ...b, ...p })
+  const choose = async (f?: File) => {
+    if (!f) return
+    const url = await shrinkImage(await fileToDataUrl(f), 2400), id = newImageId()
+    await putImage(id, url); set({ img: id, orig: undefined, crop: undefined })
+  }
+  const openCrop = async () => {
+    const src = b.orig ? await getImage(b.orig) : thumb
+    if (!src) return
+    const c = b.crop?.split(',').map(Number)
+    setCrop({ src, start: c?.length === 4 ? { x: c[0], y: c[1], w: c[2], h: c[3] } : undefined })
+  }
+  const apply = async (box: CropBox) => {
+    if (!crop) return
+    let orig = b.orig
+    if (!orig) { orig = newImageId(); await putImage(orig, crop.src) }
+    const id = newImageId(); await putImage(id, await cropImage(crop.src, box))
+    set({ img: id, orig, crop: [box.x, box.y, box.w, box.h].map((v) => v.toFixed(4)).join(',') }); setCrop(null)
+  }
+  const slider = (label: string, k: 'dim' | 'panelOpacity', min: number, max: number) => (
+    <label className="bg-slider"><span>{label}</span>
+      <span className="img-size"><input type="range" min={min} max={max} value={b[k]} style={{ '--f': (b[k] - min) / (max - min) } as React.CSSProperties} onChange={(e) => set({ [k]: +e.target.value })} />
+        <input type="number" min={min} max={max} value={b[k]} onChange={(e) => set({ [k]: Math.max(min, Math.min(max, +e.target.value)) })} /><span>%</span></span>
+    </label>
+  )
+  return (
+    <div className="bg-pick mt">
+      <strong>Background picture</strong>
+      <div className="row wrap mt" style={{ alignItems: 'center' }}>
+        <div className="bg-thumb">{thumb ? <img src={thumb} alt="" /> : <span className="muted small">None</span>}</div>
+        <label className="button">{b.img ? 'Choose another' : 'Choose a picture'}<input type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} /></label>
+        {b.img && <><button onClick={openCrop}>✂ Crop</button><button className="danger" onClick={() => set({ img: undefined, orig: undefined, crop: undefined })}>Remove</button></>}
+      </div>
+      {b.img && <>
+        <div className="row wrap mt" style={{ alignItems: 'center' }}>
+          <span className="seg">{([['cover', 'Fill the screen'], ['tile', 'Tile'], ['center', 'Centre']] as const).map(([k, n]) =>
+            <button key={k} className={b.fit === k ? 'on' : ''} onClick={() => set({ fit: k })}>{n}</button>)}</span>
+          <button className={`switch ${b.fixed ? 'on' : ''}`} aria-pressed={b.fixed} onClick={() => set({ fixed: !b.fixed })}><span /></button><span className="small">Stays put while scrolling</span>
+        </div>
+        <div className="row wrap mt">{slider('Dim the picture', 'dim', 0, 90)}{slider('Panel solidity', 'panelOpacity', 30, 100)}</div>
+      </>}
+      {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={b.orig ? () => { set({ img: b.orig, orig: undefined, crop: undefined }); setCrop(null) } : undefined} onClose={() => setCrop(null)} />}
+    </div>
   )
 }
