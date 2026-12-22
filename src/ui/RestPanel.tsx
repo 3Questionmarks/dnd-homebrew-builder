@@ -1,4 +1,5 @@
-import { advanceClock, nowOf } from '../engine/clock'
+import { advanceClock, clockOf, nowOf, passTime } from '../engine/clock'
+import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { eatFood, markRest } from '../engine/daily'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -12,7 +13,7 @@ import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
-import { REST_TICK, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
+import { restLength, restTick, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem, type RestProgress } from '../engine/restProgress'
 
 export type RestKind = 'short' | 'long' | 'full'
@@ -97,6 +98,8 @@ function dropMods(c: Character, drop: Set<string>): Character {
 }
 
 /** Food you carry: one entry per inventory stack with a food value. */
+const fmtLead = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') || '0 min' }
+
 function foodsOf(char: Character, reg: Registry) {
   return char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter((x) => (x.it?.food ?? 0) > 0)
     .map(({ e, it }) => ({ uid: e.uid, name: it!.name, food: it!.food!, qty: e.qty, excluded: !!e.noAutoFood }))
@@ -234,6 +237,21 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   const fullOn = opts.fullRests === true
   const long = kind !== 'short'
   const start = useRef(char) // for Reset: the sheet as it was when the panel opened
+  // when the rest started: players rarely keep the clock exact, so they can say "it's actually 10 PM"
+  const clockSec = clockOf(char).sec
+  const [startAt, setStartAt] = useState(() => timeText(clockSec))
+  const [earlierIs, setEarlierIs] = useState<'today' | 'tomorrow'>('today')
+  const startSec = (() => { const [h, m] = startAt.split(':').map(Number); return Number.isFinite(h) ? (h * 60 + (m || 0)) * 60 : clockSec })()
+  const sameMinute = Math.floor(startSec / 60) === Math.floor(clockSec / 60)
+  const earlier = !sameMinute && startSec < clockSec
+  const lead = sameMinute ? 0 : earlier ? (earlierIs === 'tomorrow' ? startSec + SECONDS_PER_DAY - clockSec : 0) : startSec - clockSec
+  /** Put the clock at the rest's start: later times let the time pass (durations count down); an earlier time today just corrects the clock. */
+  const begin = (c: Character): Character => {
+    if (sameMinute) return c
+    if (lead > 0) return passTime(c, lead, reg)
+    const k = clockOf(c)
+    return { ...c, clock: { day: k.day, sec: startSec } }
+  }
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
   const hd = comp.stat('hitDie')
@@ -337,7 +355,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
   // hour by hour (Rules option): write the plan down and start; recovery comes in as the hours pass
   const hourly = opts.restHourly === true && long
   const startRest = () => {
-    update((c) => {
+    update((c0) => {
+      const c = begin(c0)
       const itemsRaw: RestItem[] = []
       const hpUnits = Math.max(0, after - cur)
       // Hit Points: 1 point for each quarter of your maximum, coming back a few at a time
@@ -370,13 +389,13 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         next = eatFood(next, foods.reduce((n, f) => n + f.food * (now[f.uid] ?? 0), 0))
       } else if (foodOn) next = eatFood(next, Math.max(0, (kind === 'full' ? need / 2 : need) - pre))
       if (foodOn) next = { ...next, foodSinceRest: undefined }
-      next = markRest(next, nowOf(next) + (kind === 'full' ? 48 : 8) * 3600)
+      next = markRest(next, nowOf(next) + restLength(kind, opts) * 3600)
       // a Long Rest uses one of your limited Long Rests when it starts
       if (kind === 'long' && fullOn && counts) next = { ...next, longRestsTaken: (c.longRestsTaken ?? 0) + 1 }
       const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
       const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
       const rp: RestProgress = {
-        kind: kind as 'long' | 'full', hours: 0, total: kind === 'full' ? 48 : 8, items, interruptions: 0, maxHp, foodLater,
+        kind: kind as 'long' | 'full', hours: 0, total: restLength(kind, opts), longAt: kind === 'full' ? restLength('long', opts) : undefined, foodAt: kind === 'full' ? Math.max(1, Math.floor(restLength('full', opts) / 2)) : undefined, items, interruptions: 0, maxHp, foodLater,
         prevRestEnd: c.lastRestEnd,
         foodLaterValue: kind === 'full' && foodOn ? (fed ? need / 2 : foods.reduce((n, f) => n + f.food * (foodLater?.[f.uid] ?? 0), 0)) : undefined,
         finish: {
@@ -392,7 +411,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
 
   const take = () => {
     if (hourly) { startRest(); return }
-    update((c) => {
+    update((c0) => {
+      const c = begin(c0)
       const used = { ...c.resourcesUsed }
       for (const { r } of resources) {
         const n = Math.min(pick(`res:${r.name}`), used[r.name] ?? 0)
@@ -408,13 +428,13 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
       // the rest's time passes for hand-set modifiers with a duration (1 hour, 8 hours / 1 day, 2 days)
-      const hrs = { short: 1, long: 8, full: 48 }[kind]
+      const hrs = restLength(kind, opts)
       if (long) {
         // the days this rest covers count as rested, and the food eaten feeds them
         next = markRest(next, nowOf(next) + hrs * 3600)
         if (foodOn) next = { ...eatFood(next, fed ? Math.max(0, need - pre) : picked), foodSinceRest: undefined }
       }
-      next = advanceClock(tickTimed(next, REST_TICK[kind]).char, hrs * 3600, opts)
+      next = advanceClock(tickTimed(next, restTick(kind, hrs)).char, hrs * 3600, opts)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
       if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - pick('exh')) || undefined }
@@ -555,6 +575,16 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose }: {
             note={<>Hit Points: {cur}{after !== cur ? <> → <b>{after}</b> when you take the rest</> : ''} / {maxHp}{long && back > 0 ? <> · you can spend the {back} Hit Point Dice this rest gives back</> : ''}</>} />
         )}
 
+        <div className="rest-start">
+          <label className="row tight"><span>Rest starts at</span>
+            <input type="time" value={startAt} onChange={(e) => setStartAt(e.target.value || timeText(clockSec))} /></label>
+          {earlier && <span className="row tight">
+            <button className={earlierIs === 'today' ? 'on' : ''} onClick={() => setEarlierIs('today')}>Earlier today</button>
+            <button className={earlierIs === 'tomorrow' ? 'on' : ''} onClick={() => setEarlierIs('tomorrow')}>Tomorrow</button></span>}
+          <small className="muted">{sameMinute ? `Now (${timeText(clockSec)}).`
+            : lead > 0 ? `The clock moves on ${fmtLead(lead)} first, and durations count down.`
+            : `Puts the clock back to ${startAt}. Durations aren't given back.`}</small>
+        </div>
         {blocked.map((b) => <p key={b} className="warn small">{b}</p>)}
         <div className="row mt">
           <button className="primary" onClick={take}>{blocked.length ? 'Rest anyway' : hourly ? `Start ${t.title}` : `Take ${t.title}`}</button>
@@ -585,7 +615,7 @@ function RestProgressPanel({ char, update, reg, onClose }: { char: Character; up
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <header><h3>{title} <small className="muted">{rp.paused ? 'interrupted' : 'in progress'}</small></h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         <div className="rp-time">
-          <div className="rp-bar"><div style={{ width: `${(rp.hours / rp.total) * 100}%` }} />{rp.kind === 'full' && <span className="rp-mark" style={{ left: `${(8 / rp.total) * 100}%` }} title="After 8 hours, stopping counts as a Long Rest" />}</div>
+          <div className="rp-bar"><div style={{ width: `${(rp.hours / rp.total) * 100}%` }} />{rp.kind === 'full' && <span className="rp-mark" style={{ left: `${((rp.longAt ?? 8) / rp.total) * 100}%` }} title={`After ${rp.longAt ?? 8} hours, stopping counts as a Long Rest`} />}</div>
           <span><b>{rp.hours}</b> of {rp.total} hours{rp.interruptions ? <small className="muted"> · {rp.interruptions} interruption{rp.interruptions === 1 ? '' : 's'}{o.restInterruptHour !== false ? ` (+${rp.interruptions} h)` : ''}</small> : null}</span>
         </div>
         <h4>Recovery <small className="muted">in this order · about {Math.round((pts / rp.total) * 10) / 10} points an hour</small></h4>

@@ -101,6 +101,22 @@ options:
     name: Full Rests
     description: "Homebrew: a Full Rest is about 2 days spent resting (small interruptions allowed). It fully restores Hit Points and Hit Point Dice; a Long Rest then only restores part of them, and you can only take so many Long Rests before you need a Full Rest."
     default: false
+  - id: restHoursShort
+    name: Short Rest length (hours)
+    description: How long a Short Rest takes. The clock and durations follow it. The book says 1 hour.
+    type: number
+    default: 1
+  - id: restHoursLong
+    name: Long Rest length (hours)
+    description: How long a Long Rest takes. It counts as at least 1 day for durations, or its length in days when longer. The book says 8 hours.
+    type: number
+    default: 8
+  - id: restHoursFull
+    name: Full Rest length (hours)
+    description: How long a Full Rest takes. A Full Rest stopped after the Long Rest length counts as a Long Rest.
+    type: number
+    default: 48
+    showIf: { fullRests: true }
   - id: restHourly
     name: Hour-by-hour Long and Full Rests
     description: "Homebrew: Long and Full Rests go hour by hour. What the rest gives back is spread over its hours, in an order you choose (Hit Points first to start). You can be interrupted, keep what you've recovered, and resume or stop. A Full Rest stopped after 8 hours counts as a Long Rest if you have one left."

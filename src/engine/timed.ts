@@ -71,3 +71,13 @@ export function tickTimed(c: Character, t: Tick): { char: Character; gone: strin
 
 /** How much a rest moves the clock. */
 export const REST_TICK: Record<'short' | 'long' | 'full', Tick> = { short: { rounds: 600 }, long: { rounds: 4800, days: 1 }, full: { rounds: 28800, days: 2 } }
+/** How long each rest takes, in hours (Rules: restHoursShort / Long / Full; 1, 8 and 48 by default). */
+export function restLength(kind: 'short' | 'long' | 'full', opts: Record<string, unknown>): number {
+  const v = opts[{ short: 'restHoursShort', long: 'restHoursLong', full: 'restHoursFull' }[kind]]
+  return typeof v === 'number' && v > 0 ? v : { short: 1, long: 8, full: 48 }[kind]
+}
+/** What a rest of `hours` counts as for durations: its rounds, and its days (a Long or Full Rest is at least 1 day). */
+export function restTick(kind: 'short' | 'long' | 'full', hours: number): Tick {
+  const days = Math.floor(hours / 24)
+  return { rounds: Math.round(hours * 600), days: kind === 'short' ? days : Math.max(1, days) }
+}

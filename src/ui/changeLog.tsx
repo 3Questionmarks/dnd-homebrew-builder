@@ -1,3 +1,4 @@
+import { nowOf } from '../engine/clock'
 import { endNotices } from '../engine/timed'
 import { useEffect, useRef, useState } from 'react'
 import { ItemText } from './ItemText'
@@ -14,6 +15,8 @@ const rolledLines = (d: string) => { const ls = d.split('\n'); return ls.length 
 export interface LogEntry {
   time: number; text: string; auto: boolean
   kind: 'add' | 'remove' | 'damage' | 'heal' | 'temp' | 'death' | 'roll'
+  /** in-game time (seconds since day 1 began), shown when the entry is opened */
+  game?: number
   /** roll total, shown on the right */
   result?: number
   /** full calculation, shown on hover */
@@ -57,6 +60,8 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   const [toasts, setToasts] = useState<(LogEntry & { id: number })[]>([])
   const endedBy = useRef(new Map<string, string>())
   const toastId = useRef(0)
+  const charRef = useRef(char)
+  charRef.current = char
 
   useEffect(() => { setStored(load(char.id)) }, [char.id])
 
@@ -142,6 +147,8 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       const byYou = !by && (prev.manual ?? []).includes(k) && !now.manual.includes(k)
       entries.push({ time: t, kind: 'remove', auto: !byYou, text: by ? `${nameOf(k)} ended by ${by}` : `${nameOf(k)} off${byYou ? '' : ' (automatically)'}` })
     }
+    const g = nowOf(char)
+    for (const e of entries) e.game = g
     const next = { ...now, log: [...entries.reverse(), ...(prev.log ?? [])] }
     save(char.id, next)
     setStored(next)
@@ -158,7 +165,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const on = (e: Event) => {
       const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string; split?: { type: string; total: number }[] }>).detail
       const cur = load(char.id)
-      const entry: LogEntry = { time: Date.now(), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
+      const entry: LogEntry = { time: Date.now(), game: nowOf(charRef.current), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
       const next = { ...cur, log: [entry, ...(cur.log ?? [])] }
       save(char.id, next); setStored(next)
     }
@@ -211,14 +218,14 @@ const FILTERS: { id: string; name: string; kinds: LogEntry['kind'][] }[] = [
 ]
 
 /** History widget (top right, opens and closes like the Rolls one): every roll, hit point change, death save and condition change. */
-export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: () => void; colors: Record<string, string> }) {
+export function HistoryWidget({ log, clear, colors, gameText }: { log: LogEntry[]; clear: () => void; colors: Record<string, string>; gameText?: (sec: number) => string }) {
   const [open, setOpenState] = useState(() => localStorage.getItem('dnd.historyOpen') === '1')
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.historyOpen', v ? '1' : '0') }
   const [off, setOff] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dnd.historyFilters') ?? '[]') } catch { return [] } })
   const toggle = (id: string) => { const n = off.includes(id) ? off.filter((x) => x !== id) : [...off, id]; setOff(n); localStorage.setItem('dnd.historyFilters', JSON.stringify(n)) }
   const hidden = new Set(FILTERS.filter((f) => off.includes(f.id)).flatMap((f) => f.kinds))
   const shown = log.filter((e) => !hidden.has(e.kind))
-  const [openRow, setOpenRow] = useState<number | null>(null)
+  const [openRow, setOpenRow] = useState<string | null>(null)
   const color = (k: string) => colors[k] ?? HISTORY_KINDS.find((x) => x.id === k)?.color
   const last = log[0]
   return createPortal(
@@ -239,21 +246,22 @@ export function HistoryWidget({ log, clear, colors }: { log: LogEntry[]; clear: 
         </div>
         {shown.length === 0 ? <p className="muted small">{log.length ? 'Nothing matches the filters.' : 'Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.'}</p> : (
           <ul className="hw-list">
-            {shown.map((e, i) => (
-              <li key={i} className={`${e.kind} ${e.detail ? 'has-detail rtip' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
-                onClick={e.detail ? () => setOpenRow(openRow === e.time ? null : e.time) : undefined}>
+            {shown.map((e, i) => { const rk = `${e.time}|${i}|${e.text}`, isOpen = openRow === rk, canOpen = !!e.detail || e.game !== undefined; return (
+              <li key={i} className={`${e.kind} ${canOpen ? 'has-detail' : ''} ${e.detail ? 'rtip' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
+                onClick={canOpen ? () => setOpenRow(isOpen ? null : rk) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
                 {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
                 {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
-                {e.detail && openRow === e.time && <span className="ch-detail">{rolledLines(e.detail).map((l, j) => <span key={j}><DiceDetail text={l} /></span>)}</span>}
-                {e.detail && openRow !== e.time && (
+                {isOpen && (e.detail || e.game !== undefined) && <span className="ch-detail">
+                  {e.detail && rolledLines(e.detail).map((l, j) => <span key={j}><DiceDetail text={l} /></span>)}
+                  {e.game !== undefined && gameText && <span className="ch-game muted small">In game: {gameText(e.game)}</span>}</span>}
+                {e.detail && !isOpen && (
                   <span className="tip"><strong><ItemText text={e.text} /></strong>
                     {rolledLines(e.detail).map((l, j) => <span key={j} className="tip-body"><DiceDetail text={l} /></span>)}</span>
                 )}
-              </li>
-            ))}
+              </li>) })}
           </ul>
         )}
       </>}

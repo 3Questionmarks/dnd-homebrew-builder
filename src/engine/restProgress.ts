@@ -47,6 +47,9 @@ export interface RestProgress {
     /** temp HP: source names to clear, or 'all' */
     temps: string[] | 'all' | null
   }
+  /** a Full Rest: hours after which stopping counts as a Long Rest (the Long Rest length), and the hour the second half of the food is eaten */
+  longAt?: number
+  foodAt?: number
   /** for a Full Rest stopped after 8 hours: what a Long Rest would give, so it can count as one */
   asLong?: { hpGain: number; hdBack: number; resources: string[] }
 }
@@ -100,8 +103,8 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
     next = step.c; rp = { ...step.rp, hours: hr }
     // an hour passes for timed modifiers; a day every 24 hours
     next = advanceClock(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 3600, opts)
-    if (rp.kind === 'full' && hr === 24 && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
-    if (rp.kind === 'full' && hr === 24 && rp.foodLater) {
+    if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
+    if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLater) {
       const eat = rp.foodLater
       next = eatFood(next, rp.foodLaterValue ?? 0)
       next = { ...next, inventory: next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0) }
@@ -142,7 +145,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
 export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Character, keys: Set<string>) => Character): Character {
   const rp = c.restProgress
   if (!rp) return c
-  if (rp.kind === 'full' && rp.hours >= 8 && longLeft && rp.asLong) {
+  if (rp.kind === 'full' && rp.hours >= (rp.longAt ?? 8) && longLeft && rp.asLong) {
     let next: Character = { ...c, resourcesUsed: { ...c.resourcesUsed } }
     const hpGiven = rp.items.find((x) => x.k === 'hp')?.given ?? 0
     const hdGiven = rp.items.find((x) => x.k === 'hd')?.given ?? 0

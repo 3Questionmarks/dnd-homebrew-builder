@@ -1,5 +1,5 @@
 import { endNotices } from '../engine/timed'
-import { Timeline } from './Timeline'
+import { gameTimeText, Timeline } from './Timeline'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
@@ -111,11 +111,14 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
         <div className="row">
           <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
             Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>
-          <button onClick={() => setResting('short')}>Short rest</button>
-          {char.restProgress
-            ? <button className="resting-btn" onClick={() => setResting(char.restProgress!.kind)}>{char.restProgress.kind === 'full' ? 'Full' : 'Long'} rest: {char.restProgress.hours}/{char.restProgress.total} h{char.restProgress.paused ? ' (interrupted)' : ''}</button>
-            : <button onClick={() => setResting('long')}>Long rest</button>}
-          {st.options.fullRests === true && !char.restProgress && <button onClick={() => setResting('full')}>Full rest</button>}
+          {(() => {
+            const rp = char.restProgress
+            const busy = rp ? `Finish or stop the ${rp.kind === 'full' ? 'Full' : 'Long'} Rest first` : undefined
+            const btn = (k: 'short' | 'long' | 'full', name: string) => rp?.kind === k
+              ? <button key={k} className="resting-btn" onClick={() => setResting(k)}>{name}: {rp.hours}/{rp.total} h{rp.paused ? ' (interrupted)' : ''}</button>
+              : <button key={k} disabled={!!rp} title={busy} onClick={() => setResting(k)}>{name}</button>
+            return <>{btn('short', 'Short rest')}{btn('long', 'Long rest')}{st.options.fullRests === true && btn('full', 'Full rest')}</>
+          })()}
           {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
           {hdOpen && <HitDicePanel {...{ char, update, comp, reg, roller }} onClose={() => setHdOpen(false)} />}
         </div>
@@ -130,7 +133,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
 
       <Reminders comp={comp} />
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
-      <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} />
+      <HistoryWidget log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       <section className="s2-top">
