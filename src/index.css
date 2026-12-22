@@ -2031,7 +2031,7 @@ button.atk-default.on, button.atk-default.on:hover { color: #e0b440; background:
 
 /* pages outside a character */
 .page { padding-top: 1.4rem; }
-:where(.page) a:where(:not([class])), .crumb a, a.crumb { color: var(--accent2); }
+:where(.page, .scope-card) a:where(:not([class])), .crumb a, a.crumb { color: var(--accent2); }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; }
 .crumb { margin: 0 .4rem .8rem 0; text-decoration: none; }
 .crumb a { text-decoration: none; }
