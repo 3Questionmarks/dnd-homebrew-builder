@@ -109,8 +109,8 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void }) {
             </>
           )}
         </div>
-        {/* every coin, in a fixed grid (two rows), so its size doesn't change with what you carry */}
-        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins" style={{ '--cols': Math.ceil(CURRENCIES.length / 2) } as React.CSSProperties}>
+        {/* every coin, in a fixed-width grid of three columns: more coin types add rows, never width */}
+        <button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
           {CURRENCIES.map((c) => <span key={c.id} className={char.currency[c.id] ? '' : 'zero'}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
         </button>
       </div>
