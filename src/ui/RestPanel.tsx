@@ -155,7 +155,6 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Hit Point Dice">
         <header><h3>Hit Point Dice</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
-        <p className="muted small">You have one Hit Point Die per level. Spend them on a Short Rest to heal (roll the die and add your Constitution modifier, minimum 1); a Long Rest gives them back. Rolling here spends one and heals you straight away.</p>
         <HitDiceBlock hd={hd} con={con} max={max} spent={spent} pending={0} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
           canRoll={spent < max} onBox={(i) => setSpent(i < spent ? i : i + 1)}
           onRoll={() => {
@@ -436,16 +435,16 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
           <p className="small rest-limit">{limitNote}</p>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
-            <span onClick={() => setCounts(!counts)}>This rest uses one up <small className="muted">· untick to rest without using one</small></span></div>
+            <span onClick={() => setCounts(!counts)}>This rest uses one up</span></div>
         </>}
 
         {foodOn && (
           <div className="rest-food">
             <h4>Food <small className="muted">{need} needed{kind === 'full' ? ' (2 days)' : ''} · you carry {have}{shared > 0 ? ` · the party has ${shared}` : ''}</small></h4>
             <div className="rest-row"><button type="button" className={`act-box ${fed ? 'on' : ''}`} aria-pressed={fed} onClick={() => { setFed(!fed); refill(eat, !fed) }} />
-              <span onClick={() => { setFed(!fed); refill(eat, !fed) }}>Food is provided <small className="muted">· an inn, a host… nothing comes from your supplies</small></span></div>
+              <span onClick={() => { setFed(!fed); refill(eat, !fed) }}>Food is provided</span></div>
             {!fed && <>
-              {pre > 0 && <p className="small muted">Already eaten since your last rest: <b>{pre}</b> (counts first).</p>}
+              {pre > 0 && <p className="small muted">Already eaten since your last rest: <b>{pre}</b></p>}
               <div className={`food-meter ${eaten >= need ? 'full' : ''}`} title={`${eaten} of ${need}`}>
                 <div className="food-fill" style={{ width: `${pct}%` }} />
                 <span>{eaten} / {need}{eaten > need ? ` (+${eaten - need} over)` : ''}</span>
@@ -454,7 +453,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
                 <button onClick={() => { const e = autoPick(); setEat(e); refill(e, fed) }}>Auto pick</button>
                 <button onClick={() => { setEat({}); refill({}, fed) }}>Clear</button>
               </div>
-              {foods.length === 0 && <p className="small muted">{together ? 'Neither you nor the party has any food within reach.' : 'You carry no food.'} Items with a food value (Rations: 10) count; give any item one under Customize.</p>}
+              {foods.length === 0 && <p className="small muted">{together ? 'Neither you nor the party has any food within reach.' : 'You carry no food.'} Any item can be given a food value under Customize.</p>}
               <div className="food-list">
                 {foods.map((f) => (
                   <div key={f.uid} className={`food-item ${(eat[f.uid] ?? 0) > 0 ? 'on' : ''}`}>
@@ -486,7 +485,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
             <span className="rb-stat"><b>{fmtPts(spentPts)}</b> picked</span>
             <span className={`rb-stat ${spentPts > budget ? 'bad' : ''}`}><b>{fmtPts(Math.max(0, budget - spentPts))}</b> left</span>
           </div>
-          <div className="muted">Partial rest: {Math.round(share * 100)}% food, so {fmtPts(budget)} of {fmtPts(points)} points.</div></div>}
+          <div className="muted">Partial rest: {Math.round(share * 100)}% food</div></div>}
         {!nothingBack && benefits.map(benefitRow)}
         {nothingBack && <p className="muted small">Nothing, without the food.</p>}
         {tempRows}
@@ -499,14 +498,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
           const d = effectDef(reg, id)
           const n = char.effectRounds?.[id]
           return row(`eff:${id}`, <>End <span className="effect-text">{d?.name ?? id}</span></>,
-            n != null && n > 0 ? <>{roundsText(n, 2)} → {roundsText(n - restRounds, 2)} left{on(`eff:${id}`) ? '' : ', counts down as normal'}</> : on(`eff:${id}`) ? 'until removed' : 'until removed · kept')
+            n != null && n > 0 ? <>{roundsText(n, 2)} → {roundsText(n - restRounds, 2)} left</> : 'until removed')
         })}
 
         {mods.length > 0 && <>
           <h4>Remove modifiers</h4>
-          {mods.map((m) => row(m.k, m.label, m.dur
-            ? <>{durLeft(m.dur)} · {on(m.k) ? <b>removed now</b> : 'counts down as normal'}</>
-            : <>until removed · {on(m.k) ? <b>removed now</b> : 'kept'}</>))}
+          {mods.map((m) => row(m.k, m.label, m.dur ? durLeft(m.dur) : 'until removed'))}
         </>}
 
         {canSpendHd && !nothingBack && (
@@ -515,21 +512,18 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
             note={<>Hit Points: {cur}{after !== cur ? <> → <b>{after}</b> when you take the rest</> : ''} / {maxHp}{long && back > 0 ? <> · you can spend the {back} Hit Point Dice this rest gives back</> : ''}</>} />
         )}
 
-        {party && <p className="muted small">Its {length === 1 ? 'hour passes' : `${length} hours pass`} for you now, and durations count down.</p>}
-        {withParty && ownLen < length && <p className="small">You only need {ownLen} hours, so you're done before the others, and still have your rest if it's broken off after that.</p>}
+        {withParty && ownLen < length && <p className="small">You only need {ownLen} hours, so you're done before the others.</p>}
         {!withParty && ownLen < length && <div className="rest-start"><span>You only need {ownLen} hours</span><span className="seg">
           <button className={quick ? 'on' : ''} aria-pressed={quick} onClick={() => setQuick(true)}>Rest {ownLen} hours</button>
           <button className={quick ? '' : 'on'} aria-pressed={!quick} onClick={() => setQuick(false)}>Rest all {length}</button></span></div>}
-        {still && <p className="muted small">Only this character rests, and party time doesn't move. For a rest that takes time, start one from the campaign's Time page.</p>}
+        {still && <p className="muted small">Party time doesn't move for this rest.</p>}
         {!withParty && !still && <div className="rest-start">
           <label className="row tight"><span>Rest starts at</span>
             <input type="time" value={startAt} onChange={(e) => setStartAt(e.target.value || timeText(clockSec))} /></label>
           {earlier && <span className="row tight">
             <button className={earlierIs === 'today' ? 'on' : ''} onClick={() => setEarlierIs('today')}>Earlier today</button>
             <button className={earlierIs === 'tomorrow' ? 'on' : ''} onClick={() => setEarlierIs('tomorrow')}>Tomorrow</button></span>}
-          <small className="muted">{sameMinute ? `Now (${timeText(clockSec)}).`
-            : lead > 0 ? `The clock moves on ${fmtLead(lead)} first, and durations count down.`
-            : `Puts the clock back to ${startAt}. Durations aren't given back.`}</small>
+          {!sameMinute && <small className="muted">{lead > 0 ? `${fmtLead(lead)} pass first.` : "Puts the clock back. Durations aren't given back."}</small>}
         </div>}
         {blocked.map((b) => <p key={b} className="warn small">{b}</p>)}
         {error && <p className="err small" role="alert">{error}</p>}
@@ -566,8 +560,8 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
           <div className="rp-bar"><div style={{ width: `${(rp.hours / rp.total) * 100}%` }} />{rp.kind === 'full' && <span className="rp-mark" style={{ left: `${((rp.longAt ?? 8) / rp.total) * 100}%` }} title={`After ${rp.longAt ?? 8} hours, stopping counts as a Long Rest`} />}</div>
           <span><b>{rp.hours}</b> of {rp.total} hours{rp.interruptions ? <small className="muted"> · {rp.interruptions} interruption{rp.interruptions === 1 ? '' : 's'}{o.restInterruptHour !== false ? ` (+${rp.interruptions} h)` : ''}</small> : null}</span>
         </div>
-        <h4>Recovery <small className="muted">in this order · about {Math.round((pts / rp.total) * 10) / 10} points an hour</small></h4>
-        {rp.items.length === 0 && <p className="muted small">Nothing to recover: the rest still ends Exhaustion and the rest's other effects when it finishes.</p>}
+        <h4>Recovery <small className="muted">about {Math.round((pts / rp.total) * 10) / 10} points an hour</small></h4>
+        {rp.items.length === 0 && <p className="muted small">Nothing to recover.</p>}
         {rp.items.map((x, i) => (
           <div key={x.k} className="rp-item">
             <span className="rp-move">

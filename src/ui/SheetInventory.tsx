@@ -213,7 +213,6 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
             {panel.kind === 'add' && <AddItems {...props} onClose={() => setPanel(null)} />}
             {panel.kind === 'coins' && <Coins {...props} onClose={() => setPanel(null)} />}
             {panel.kind === 'possessions' && <><PanelHead title="Other possessions" onClose={() => setPanel(null)} />
-              <p className="muted small">Things you carry that aren't items, like a letter or a keepsake. The same list as in Build → Equipment.</p>
               <PossessionsEditor char={char} update={update} /></>}
             {panel.kind === 'item' && <ItemPanel {...props} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
           </aside>
@@ -265,14 +264,14 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
           return (
             <span className="buy-actions">
               {pv.cost && <span className="price"><Cost cost={pv.cost} /></span>}
-              {blocked ? <button onClick={choose}>Choose…</button>
+              {blocked ? <button onClick={choose}>Choose</button>
                 : <button className="good" onClick={() => shop.addToCart(pv)} title={pv.bundle ? `A bundle of ${pv.bundle} for ${pv.cost}` : undefined}>Add {pv.bundle ? `${pv.bundle} ` : ''}to cart{c ? ` (${c.qty * (pv.bundle || 1)})` : ''}</button>}
             </span>
           )
         }
         return (
           <span className="buy-actions">
-            {blocked ? <button onClick={choose}>Choose…</button>
+            {blocked ? <button onClick={choose}>Choose</button>
               : <button className="good" onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}{n ? ` (${n * (pv.bundle || 1)})` : ''}</button>}
           </span>
         )
@@ -353,7 +352,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
             onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} onDoubleClick={() => update((c) => ({ ...c, vendorAttitude: undefined }))} title="Double-click to reset to 0" />
           <div className="sell-att-scale"><span>−100</span><span>0</span><span>+100</span></div></div>}
       </div>
-      {picked.length === 0 && <section className="card cart sell-cart cart-empty"><h2>Selling</h2><p className="muted">Nothing in the cart yet. Use + on an item below to sell it.</p></section>}
+      {picked.length === 0 && <section className="card cart sell-cart cart-empty"><h2>Selling</h2><p className="muted">Nothing in the cart yet.</p></section>}
       {picked.length > 0 && <section className="card cart sell-cart">
         <h2>Selling <small className="muted">{count} item{count === 1 ? '' : 's'}</small></h2>
         <table className="inv cart-table">

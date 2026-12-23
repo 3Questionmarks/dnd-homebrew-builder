@@ -183,7 +183,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
           {c.is_dm && c.full && <PartyCasts campaign={c} reg={campaignRegistry(c)} roller={roller} />}
           {c.is_dm && <div className="row"><button className={`switch ${prefs.shareRolls.includes(c.id) ? 'on' : ''}`} aria-pressed={prefs.shareRolls.includes(c.id)} aria-label="Share my rolls"
             onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
-            <span>Share my rolls <small className="muted">What you roll on this page goes in the party's history. Off, your rolls stay yours.</small></span></div>}
+            <span>Share my rolls</span></div>}
         </section>
         {c.members.filter((m) => m.mine).map((m) => <div key={m.character}><Privacy m={m} /><GiftsFrom campaign={c} m={m} /></div>)}
       </>}
@@ -266,7 +266,7 @@ function Privacy({ m }: { m: Member }) {
   return (
     <section className="card">
       <h2>Who can see {m.name}</h2>
-      <p className="muted small">Hidden parts are never sent to other players, or to the DM for "Only me". The rest of the sheet, such as hit points, features and inventory, is open to the whole party. The DM can change anything they can see.</p>
+      <p className="muted small">Hidden parts are never sent to other players, or to the DM for "Only me". The rest of the sheet is open to the whole party, and the DM can change anything they can see.</p>
       <div className="privacy">{SECTIONS.map((s) => (
         <div key={s.id} className="setting-row"><strong>{s.name}</strong>
           <div className="seg">{WHO.map(([id, name]) => <button key={id} disabled={t.busy} className={(v[s.id] ?? s.start) === id ? 'on' : ''} onClick={() => t.run(() => setVisibility(m.character, { ...v, [s.id]: id }))}>{name}</button>)}</div></div>
@@ -278,8 +278,7 @@ function Privacy({ m }: { m: Member }) {
 
 function InviteCode({ campaign: c }: { campaign: Campaign }) {
   const [copied, setCopied] = useState(false)
-  return <p className="row wrap invite">Invite code: <code>{c.invite}</code><button onClick={() => { void navigator.clipboard?.writeText(c.invite ?? '').then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}>{copied ? 'Copied' : 'Copy'}</button>
-    <small className="muted">Players use it under My Campaigns → Join a campaign.</small></p>
+  return <p className="row wrap invite">Invite code: <code>{c.invite}</code><button onClick={() => { void navigator.clipboard?.writeText(c.invite ?? '').then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}>{copied ? 'Copied' : 'Copy'}</button></p>
 }
 
 // ---------- rules ----------
@@ -301,9 +300,8 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
         update={(fn) => void save({ ...rules, values: JSON.parse(JSON.stringify(pick(fn(structuredClone(char)).settings, 'rules'))) })}
         required={rules.required} setRequired={(required) => void save({ ...rules, required })}
         intro={<section className="card scope-card"><h2>Rules for {c.name}</h2>
-          <p>Set each rule as you want it, then use the lock above it to say who it's for:</p>
           <ul className="join-notes">
-            <li><strong>🔒 Required for players:</strong> every character in the campaign uses the rule as set here. Players see it locked.</li>
+            <li><strong>🔒 Required for players:</strong> every character uses the rule as set here.</li>
             <li><strong>🔓 Players choose their own:</strong> each player's own rule applies, and what's set here does nothing.</li>
           </ul>
           <p className="row wrap"><span>{every.filter((id) => rules.required.includes(id)).length} of {every.length} rules are required.</span>
@@ -336,7 +334,7 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
         const ids = rulesUnder(g, reg).filter((id) => req.includes(id))
         return ids.length > 0 && <div key={g.name}><h3>{g.name}</h3>{ids.map((id) => <div key={id} className="setting-row"><strong>{ruleName(id, reg)}</strong><span>{say(id)}</span></div>)}</div>
       })}
-      <p className="muted small mt">They apply to your character in this campaign only, and show as locked under Build → Rules. Everything else follows your own rules.</p>
+      <p className="muted small mt">Everything else follows your own rules.</p>
     </section>
   )
 }
@@ -355,11 +353,10 @@ function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile
         {waiting.length === 0 && <p className="muted">Nothing to approve.</p>}
         {waiting.map((h) => <Decide key={h.id + h.text} h={h} list={list} campaign={c} />)}</section>}
       <section className="card"><h2>In use</h2>
-        <p className="muted small">Everyone in the campaign has these, on their characters in it.</p>
         {used.length === 0 && <p className="muted">None yet.</p>}
         {used.map((h) => <InUse key={h.id} h={h} dm={c.is_dm} campaign={c.id} />)}</section>
       {!may(c, 'homebrew') ? <p className="muted">Your roles don't let you send in homebrew. {whoMay(c, 'homebrew')} can.</p> : <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
-        <p className="muted small">{c.is_dm ? 'Each thing from your Homebrew page. What you add is in use straight away.' : `Each thing from your Homebrew page. ${c.dm} approves it before anyone can use it here. Then the whole party gets it.`}</p>
+        <p className="muted small">{c.is_dm ? 'In use as soon as you add it.' : `${c.dm} approves it before anyone can use it.`}</p>
         {looking ? <p className="muted">{c.view!.name}'s own homebrew is only on their computer and account, so it can't be shown here.</p> : mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
         {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c} />)}
       </section>}

@@ -143,7 +143,7 @@ function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Regi
       <section className="card">
         <h2>Homebrew that comes with the app</h2>
         <h3>Rules</h3>
-        <p className="muted small">Each is optional. Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
+        <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
         {topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}
         {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
           <details key={g} className="rules-group" open={list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
@@ -275,7 +275,7 @@ function Options({ reg }: { reg: Registry }) {
   return (
     <section className="card">
       <h2>Optional & house rules</h2>
-      <p className="muted">Rules you can switch or adjust, and what they're set to now. Change them under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
+      <p className="muted">Change them under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
       {[...new Set(list.map(([g]) => g))].map((g) => <div key={g}><h3>{g}</h3>{list.filter(([x]) => x === g).map(([, o, more]) => (
         <Fold key={slug(o.id)} id={o.id} open={false} name={o.name} what={say(o)}><Option o={o} more={more} /></Fold>
       ))}</div>)}

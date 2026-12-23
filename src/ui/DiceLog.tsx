@@ -119,7 +119,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         <div className="quick">
           <button type="button" className={arm === 'advantage' ? 'on adv' : ''} onClick={() => setArm(arm === 'advantage' ? null : 'advantage')}>Advantage</button>
           <button type="button" className={arm === 'disadvantage' ? 'on dis' : ''} onClick={() => setArm(arm === 'disadvantage' ? null : 'disadvantage')}>Disadvantage</button>
-          <button type="button" className={tools ? 'on' : ''} onClick={() => setTools(!tools)}>More…</button>
+          <button type="button" className={tools ? 'on' : ''} onClick={() => setTools(!tools)}>More</button>
           <button type="button" className={stats ? 'on' : ''} onClick={() => setStats(!stats)}>Stats</button>
         </div>
         {arm && <div className="dl-hint">Pick a die to add it with {arm === 'advantage' ? 'Advantage' : 'Disadvantage'}.</div>}
@@ -143,7 +143,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
               <button type="button" onClick={() => edit(wrapLastDie(expr, (d) => { const n = parseInt(d, 10) || 1; return `[lowest ${Math.max(1, n - 1)} of ${n > 1 ? d : `2${d.replace(/^\d*/, '')}`}]` }))}>Drop highest</button>
               <button type="button" onClick={() => edit(wrapLastDie(expr, (d) => `[explode ${d}]`))}>Explode</button>
             </div>
-            <p className="muted small">These change the last dice in the formula. Written the way AnyDice writes them, so you can also type them.</p>
+            <p className="muted small">These change the last dice in the formula.</p>
           </div>
         )}
         {stats && <RollStats expr={expr} />}

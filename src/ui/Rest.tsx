@@ -34,7 +34,7 @@ export function RestButton({ campaign: c, ...sheet }: Sheet & { campaign?: Campa
   const group = c?.members.find((m) => m.character === me)?.group ?? null, party = c?.rests && me ? c : undefined, now = party && restIn(party, group)
   return <>
     {rp ? <button className="resting-btn" onClick={() => setSolo(rp.kind)}>{REST[rp.kind]}: {rp.hours}/{rp.total} h{rp.paused ? ' (interrupted)' : ''}</button>
-      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}>Rest…</button>}
+      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}>Rest</button>}
     {menu && (party ? <RestMenu campaign={party} group={group} character={me} alone={(k) => { setMenu(false); setSolo(k) }} onClose={() => setMenu(false)} />
       : <KindMenu options={settingsOf(char, reg).options} pick={(k) => { setMenu(false); setSolo(k) }} onClose={() => setMenu(false)} />)}
     {solo && <RestPanel kind={solo} {...sheet} led={led && (led.mine ? 'You or the DM' : `${led.by} or the DM`)} onClose={() => setSolo(undefined)} />}
@@ -90,9 +90,7 @@ export function RestMenu({ campaign: c, group, character, alone, onClose }: { ca
       <Kinds options={o} kind={kind} set={setKind} />
       {me && !single && <div className="seg"><button type="button" className={mine ? '' : 'on'} aria-pressed={!mine} disabled={!together} title={together ? undefined : 'Only the Timekeeper and the DM start a party rest'} onClick={() => setMine(false)}>{name ?? 'Whole party'}</button>
         <button type="button" className={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(true)}>Just me</button></div>}
-      {takesFood(o, kind) && !(mine && !c.time) && <label className="cast-line"><input type="checkbox" checked={fed} onChange={(e) => setFed(e.target.checked)} /> Food is provided <small className="muted">by an inn or a host</small></label>}
-      {mine ? <p className="muted small">{!c.time ? 'Only your own clock moves.' : `You split off into a group of your own first, with your own clock. You're back with the others when the group rejoins, or at the party's next Long Rest.`}</p>
-        : <p className="muted small">{single ? 'Nobody else is here, so nobody is asked.' : `Everyone ${name ? `in ${name}` : 'in the party'} is asked, and has ${c.settings?.restWait ?? 60} seconds to answer.`} {hourly ? 'Once everyone is ready, you move it on hour by hour, or finish it at once.' : 'It happens once everyone who accepts is ready.'}{!c.time && !single && " Party time is off, so each character's own clock moves."}</p>}
+      {takesFood(o, kind) && !(mine && !c.time) && <label className="cast-line"><input type="checkbox" checked={fed} onChange={(e) => setFed(e.target.checked)} /> Food is provided</label>}
       {stuck && <p className="warn-text small">Your roles don't let you split off from the party.</p>}
       {others.length > 0 && <Regroup campaign={c} groups={others.map((g) => g.id)} left={left} setLeft={setLeft} set={setAt} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -110,10 +108,10 @@ function Regroup({ campaign: c, groups, left, setLeft, set }: { campaign: Campai
   useEffect(() => { set({ clock, count }) }, [clock, count])
   return (
     <div className="rest-back">
-      <p className="small"><b>Asked to come back for it</b> <span className="muted">Those who decline stay in their group.</span></p>
+      <p className="small"><b>Asked to come back for it</b></p>
       <div className="cast-kinds">{all.map((g) => { const on = !left.includes(g.id); return <button type="button" key={g.id} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setLeft(on ? [...left, g.id] : left.filter((x) => x !== g.id))}>{g.name}</button> })}</div>
       {differ && <>
-        <p className="small"><b>What time is it when you're all together?</b> <span className="muted">The rest starts then.</span></p>
+        <p className="small"><b>What time is it when you're all together?</b></p>
         <div className="cast-kinds">{[{ id: '', name: 'Main party', clock: main }, ...back].map((g) => <button type="button" key={g.id} className={`role-chip ${value === g.clock ? 'on' : ''}`} onClick={() => jump(g.clock)}>{g.name}: {clockText(c, g.clock)}</button>)}</div>
         <div className="set-clock">{inputs}</div>
         <div className="seg"><button type="button" className={count ? 'on' : ''} aria-pressed={count} onClick={() => setCount(true)}>The time between goes by</button><button type="button" className={count ? '' : 'on'} aria-pressed={!count} onClick={() => setCount(false)}>Just set the clocks</button></div>
@@ -152,7 +150,7 @@ function AskCard({ c, r, m, drop, open }: { c: Campaign; r: PartyRestNow; m: Cam
     <Card title={`${REST[r.kind]}${several ? ` for ${m.name}` : ''}?`} onClose={drop} onSubmit={() => say(true)}>
       <p><b>{r.by}</b> asks {groupOf(c, r.group)?.name ?? 'the party'} to take a {REST[r.kind]} ({hoursText(r.hours)}).{r.fed ? ' Food is provided.' : ''}</p>
       {from && <p>If you accept, you leave {from.name} and are back with the main party. If you decline, you stay in {from.name}.</p>}
-      <p className="muted small">{from ? '' : 'If you decline, the time still passes for you, but you get nothing back and nothing is used up. '}Without an answer you count as away, and choose when you're back.</p>
+      {!from && <p className="muted small">If you decline, the time still passes for you, but you get nothing back and nothing is used up.</p>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       <div className="row"><button className="on" disabled={t.busy}>Accept</button><button type="button" disabled={t.busy} onClick={() => say(false)}>Decline</button><span className="rest-left" role="timer">{leftText(left)}</span></div>
     </Card>

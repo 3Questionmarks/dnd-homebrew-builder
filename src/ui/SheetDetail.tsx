@@ -204,7 +204,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       rows = [[how, Math.round((comp.baseStat(id) - extra) * 10) / 10], ...parts]; finish(comp.baseStat(id)); rules.push('Carrying Capacity')
       body = <div className="carry-body">
         <p className="small">Rule: <b>{c.ruleName}</b> · Size: <b>{c.sizeName}</b> (×{c.mult}){c.bPct || c.bLb ? <> · Rules bonus: <b>{[c.bPct && `${c.bPct > 0 ? '+' : ''}${c.bPct}%`, c.bLb && `${c.bLb > 0 ? '+' : ''}${c.bLb} lb`].filter(Boolean).join(', ')}</b></> : null}</p>
-        <p className="small">Changes here are for this character only. Carrying bonuses for everyone are in Build → Rules.</p>
+        <p className="small">Changes here are for this character only.</p>
         <div className="row tight">{(c.enc === 'variant' ? ['encumberedAt', 'heavilyEncumberedAt', 'carryingCapacity', 'dragLimit'] : c.enc === 'graded' ? ['gradedLightAt', 'gradedMidAt', 'gradedHeavyAt', 'carryingCapacity', 'dragLimit'] : ['carryingCapacity', 'dragLimit']).map((s) => (
           <button key={s} className={s === id ? 'on' : ''} onClick={() => onOpen({ kind: 'stat', id: s as CarryId })}>{CARRY_NAMES[s]} <b>{comp.units.weight(Math.round(comp.stat(s) * 10) / 10)}</b></button>))}</div>
       </div>
@@ -353,7 +353,7 @@ function SpeedCalc({ char, update, comp, kind }: TabProps & { kind: string }) {
         <tbody>
           <tr><td>Base{adj.baseSet?.[key] != null ? ' (set)' : match ? <small className="muted"> · equal to walking speed</small> : null}</td><td className="num">{d(base)}</td></tr>
           <SetBaseRow adj={adj} k={key} setAdj={setAdj} off={match} />
-          <tr><td>Equal to walking speed<small className="muted block">Base follows your walking speed, including its bonuses and modifiers</small></td><td className="num">
+          <tr><td>Equal to walking speed</td><td className="num">
             <button className={`switch ${match ? 'on' : ''}`} aria-pressed={match}
               onClick={() => setAdj((a) => ({ ...a, matchWalk: { ...(a.matchWalk ?? {}), [key]: !match } }))}><span /></button>
           </td></tr>
@@ -558,7 +558,7 @@ function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'sk
   return (
     <section className="sd-custom">
       <div className="seg">{kinds.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setQ('') }}>{l}</button>)}</div>
-      <p className="muted small">Click one to add it. Click one you already have to take it away (marked * and struck through on the sheet); click again to give it back.</p>
+      <p className="muted small">Click to add or take away.</p>
 
       {kind === 'skill' && (
         <ul className="prof-pick">
@@ -694,7 +694,7 @@ function DefenseEditor({ char, update, comp, reg }: TabProps) {
           </div>
         )
       })}
-      <p className="muted small">Filled: you have it. Italic *: changed on the sheet. Struck through: a feature gives it but you've switched it off.</p>
+      <p className="muted small">* Changed on the sheet. Struck through: switched off.</p>
       {touched && <button className="link small" onClick={() => update((c) => ({ ...c, defenses: undefined }))}>Undo all sheet changes</button>}
     </section>
   )
@@ -772,7 +772,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
                 </label>
               )
             })}
-            <p className="muted small">Each New turn on the Actions tab takes one round off; at 0 the effect ends. Clear a box for no time limit.</p>
+            <p className="muted small">Clear a box for no time limit.</p>
             {(char.activeEffects ?? []).includes('inspired') && (
               <label className="eff-dur"><span>Bardic Inspiration die</span>
                 <select value={char.inspirationDie ?? 6} onChange={(e) => update((c) => ({ ...c, inspirationDie: +e.target.value }))}>

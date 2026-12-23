@@ -26,7 +26,7 @@ export function GroupPrompts({ campaign: c }: { campaign: Campaign }) {
           <button className="on" disabled={t.busy || by < 0} onClick={() => void t.run(() => answerAlong(a.id, true))}>Go along</button>
           <button disabled={t.busy} onClick={() => void t.run(() => answerAlong(a.id, false))}>Stay</button></div>) })}
       {back.map((g) => <div key={g.id} className="cast-row cast-ask" role="alert"><span><b>{g.name}</b> ({names(inGroup(c, g.id))}) want to rejoin the main party. What time is it now?</span>
-        <button className="on" onClick={() => setSetting(g.id)}>Set the time…</button>
+        <button className="on" onClick={() => setSetting(g.id)}>Set the time</button>
         <button disabled={t.busy} onClick={() => void t.run(() => askRejoin(c.id, g.id, false))}>Not yet</button></div>)}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {open && <RejoinDialog campaign={c} group={open} onClose={() => setSetting(undefined)} />}
@@ -39,7 +39,7 @@ function Rejoin({ campaign: c, group: g }: { campaign: Campaign; group: PartyGro
   const t = useTask(), [open, setOpen] = useState(false), mine = isIn(c, g.id), same = g.clock === c.time!.clock, sets = c.is_dm || (setsTime(c) && (mine || g.asking))
   if (!sets && !mine) return null
   return <>
-    {sets || same ? <button disabled={t.busy} onClick={() => (same ? void t.run(() => askRejoin(c.id, g.id, true)) : setOpen(true))}>Rejoin the main party{same ? '' : '…'}</button>
+    {sets || same ? <button disabled={t.busy} onClick={() => (same ? void t.run(() => askRejoin(c.id, g.id, true)) : setOpen(true))}>Rejoin the main party</button>
       : <button disabled={t.busy} title={g.asking ? `Waiting for the Timekeeper or ${c.dm} to set the time` : undefined} onClick={() => void t.run(() => askRejoin(c.id, g.id, !g.asking))}>{g.asking ? 'Stop asking to rejoin' : 'Ask to rejoin the main party'}</button>}
     {t.error && <span className="err small" role="alert">{t.error}</span>}
     {open && <RejoinDialog campaign={c} group={g} onClose={() => setOpen(false)} />}
@@ -55,7 +55,7 @@ export function SheetGroup({ campaign: c, character }: { campaign: Campaign; cha
     <span className="sheet-group">
       {g && <span className="small">Split off: <b>{g.name}</b></span>}
       {g && <Rejoin campaign={c} group={g} />}
-      {maySplit(c, m) && <button onClick={() => setOpen(true)}>Split off…</button>}
+      {maySplit(c, m) && <button onClick={() => setOpen(true)}>Split off</button>}
       {open && <SplitDialog campaign={c} character={character} onClose={() => setOpen(false)} />}
     </span>
   )
@@ -69,7 +69,6 @@ export function PartyGroups({ campaign: c }: { campaign: Campaign }) {
   const along = open && 'along' in open ? groups.find((g) => g.id === open.along) : undefined
   return (
     <section className="card"><h2>Who is where</h2>
-      <p className="muted small">Characters who do something apart from the others can split off. Their group has its own clock, which any of them can move, and roles don't matter there. While everyone who holds a role for something is away, all of the main party can do it.</p>
       <div className="group-row"><div><strong>Main party</strong> <span className="muted small">{clockText(c, c.time!.clock)}</span><div>{names(inGroup(c, null))}</div></div></div>
       {groups.map((g) => {
         const mine = isIn(c, g.id)
@@ -78,11 +77,11 @@ export function PartyGroups({ campaign: c }: { campaign: Campaign }) {
             {g.asking && <div className="muted small">They've asked to rejoin. The Timekeeper or {c.is_dm ? 'you' : c.dm} set the time first.</div>}</div>
             <div className="group-acts">
               <Rejoin campaign={c} group={g} />
-              {(c.is_dm || mine) && <button onClick={() => setOpen({ along: g.id })}>{c.is_dm ? 'Move someone here…' : 'Ask someone along…'}</button>}
+              {(c.is_dm || mine) && <button onClick={() => setOpen({ along: g.id })}>{c.is_dm ? 'Move someone here' : 'Ask someone along'}</button>}
             </div></div>
         )
       })}
-      {canSplit && <p><button onClick={() => setOpen({ split: true })}>Split off…</button></p>}
+      {canSplit && <p><button onClick={() => setOpen({ split: true })}>Split off</button></p>}
       {open && 'split' in open && <SplitDialog campaign={c} onClose={() => setOpen(undefined)} />}
       {along && <AlongDialog campaign={c} group={along} onClose={() => setOpen(undefined)} />}
     </section>
@@ -109,11 +108,9 @@ function SplitDialog({ campaign: c, character, onClose }: { campaign: Campaign; 
   const go = () => void t.run(() => splitOff(c.id, who.map((m) => m.character), called, ask)).then((ok) => { if (ok) onClose() })
   return (
     <Dialog title="Split off" onClose={onClose} onSubmit={go}>
-      <p>The new group starts at the current time, and then has its own clock.</p>
       {!me && places.length > 1 && <label className="cast-line"><span>From</span><select value={from ?? ''} onChange={(e) => { const g = e.target.value || null; setFrom(g); setPicked(c.is_dm ? [] : inGroup(c, g).filter((m) => m.mine).map((m) => m.character)); setAsk([]) }}>{places.map((g) => <option key={g ?? ''} value={g ?? ''}>{groups.find((x) => x.id === g)?.name ?? 'Main party'}</option>)}</select></label>}
       {(c.is_dm || free.length > 1) && <div className="cast-line"><span>Who goes</span><Pick of={free} on={picked} set={setPicked} /></div>}
       {others.length > 0 && <div className="cast-line"><span>Ask along</span><Pick of={others} on={ask} set={setAsk} /></div>}
-      {ask.length > 0 && <p className="muted small">They join you once they accept.</p>}
       <label className="cast-line"><span>Name</span><input maxLength={40} value={name} placeholder={called || 'Such as Scouts'} onChange={(e) => setName(e.target.value)} /></label>
       {all && <p className="warn-text small">Someone has to stay behind.</p>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -127,7 +124,7 @@ function AlongDialog({ campaign: c, group: g, onClose }: { campaign: Campaign; g
   const go = () => void t.run(() => askAlong(c.id, g.id, picked)).then((ok) => { if (ok) onClose() })
   return (
     <Dialog title={c.is_dm ? `Move someone to ${g.name}` : 'Ask someone along'} onClose={onClose} onSubmit={go}>
-      <p>{c.is_dm ? 'They go' : 'If they accept, they go'} from their clock to this group's. If it's further on, that much time goes by for them. Nobody can go to an earlier time.</p>
+      <p className="muted small">If this group's clock is further on, that time goes by for them. Nobody can go to an earlier time.</p>
       <Pick of={c.members.filter((m) => m.group !== g.id && !asked.includes(m.character))} on={picked} set={setPicked} />
       {asked.length > 0 && <p className="muted small">Already asked: {names(c.members.filter((m) => asked.includes(m.character)))}.</p>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -144,7 +141,7 @@ function RejoinDialog({ campaign: c, group: g, onClose }: { campaign: Campaign; 
     return !by ? 'No change.' : by < 0 ? `Their clock goes back ${spanText(-by)}. Nothing is undone.` : count ? `${spanText(by)} go${/^1 \w+$/.test(spanText(by)) ? 'es' : ''} by. Effects count down, going without food or rest counts, and they can spend it resting if it's long enough.` : `Their clock goes forward ${spanText(by)}, and nothing counts down.` }
   return (
     <Dialog title={`${g.name} rejoin the main party`} onClose={onClose} onSubmit={() => { if (value !== null) go() }}>
-      <p>Set what time it is now for everyone.</p>
+      <p>What time is it now for everyone?</p>
       <div className="cast-kinds"><button type="button" className={`role-chip ${value === main ? 'on' : ''}`} onClick={() => set(main)}>Main party: {clockText(c, main)}</button>
         <button type="button" className={`role-chip ${value === g.clock ? 'on' : ''}`} onClick={() => set(g.clock)}>{g.name}: {clockText(c, g.clock)}</button></div>
       <div className="set-clock">{inputs}</div>

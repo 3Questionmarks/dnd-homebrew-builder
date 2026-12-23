@@ -127,7 +127,7 @@ function Open({ char, reg, sheet, status, error, update, roller, onClose, viewer
         <div className="row wrap">
           <button onClick={onClose}>← Back to the party</button>
           <span><strong>{char.name}</strong> <span className="muted">played by {sheet.player}</span></span>
-          <span className="muted small" role="status">{dm ? (status === 'saving' ? 'Saving…' : "Changes you make are saved to the player's sheet, and they're told.") : viewer === sheet.player ? `This is ${viewer}'s own sheet, which they can change. You're only looking.` : "You're only looking: nothing you press changes this sheet."}</span>
+          <span className="muted small" role="status">{dm ? (status === 'saving' ? 'Saving…' : "The player is told about your changes.") : viewer === sheet.player ? `${viewer}'s own sheet. You're only looking.` : "You're only looking."}</span>
           <span className="spacer" />
           {dm && <div className="seg"><button className={tab === 'sheet' ? 'on' : ''} onClick={() => setTab('sheet')}>Sheet</button><button className={tab === 'build' ? 'on' : ''} onClick={() => setTab('build')}>Build</button></div>}
         </div>

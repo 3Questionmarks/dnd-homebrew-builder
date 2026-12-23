@@ -46,7 +46,7 @@ function Prompt({ w: { gift: g, by, to, why, reg } }: { w: ReturnType<typeof toA
 
 const ASK: ['askCustom' | 'askChanged' | 'askLoad', string, string][] = [
   ['askCustom', 'Custom items', "Items a player made up on their sheet. Homebrew the DM has approved doesn't count."],
-  ['askChanged', 'Items with changed values', 'Items whose name, weight, damage or anything else was changed under Customize.'],
+  ['askChanged', 'Items with changed values', 'Changed under Customize.'],
   ['askLoad', 'Anything that makes your encumbrance level worse', 'Such as from Light load to Normal load, or from Heavy load to Encumbered.'],
 ]
 /** Settings: what to take from other players without being asked. */
@@ -56,11 +56,11 @@ export function GiftSettings({ value: v, onChange }: { value: GiftPrefs; onChang
     <section className="card">
       <h2>Items and coins from other players</h2>
       <div className="setting-row">
-        <div><strong>When a player gives you something</strong><div className="muted small">You can choose differently for each player on the campaign's Party page.</div></div>
+        <div><strong>When a player gives you something</strong></div>
         <div className="seg">{([['ask', 'Ask me'], ['auto', 'Accept it']] as const).map(([id, name]) => <button key={id} className={v.mode === id ? 'on' : ''} aria-pressed={v.mode === id} onClick={() => onChange({ ...v, mode: id })}>{name}</button>)}</div>
       </div>
       <div className="setting-row gift-kinds">
-        <div><strong>Always accept</strong><div className="muted small">{v.mode === 'auto' ? 'Everything is accepted already, apart from what you ask about below. Coins picked here are accepted even then.' : 'These are accepted without asking. The rules below still ask first, except for coins, which are then accepted from anyone.'}</div></div>
+        <div><strong>Always accept</strong><div className="muted small">{v.mode === 'auto' ? 'Only coins matter here, as everything else is accepted already.' : 'The rules below still ask first, except for coins.'}</div></div>
         <div className="filter-chips">{kinds.map((k) => { const on = v.acceptKinds.includes(k); return <button key={k} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onChange({ ...v, acceptKinds: on ? v.acceptKinds.filter((x) => x !== k) : [...v.acceptKinds, k] })}>{k}</button> })}</div>
       </div>
       <h3>Always ask me about</h3>
@@ -82,7 +82,7 @@ export function GiftsFrom({ campaign: c, m }: { campaign: Campaign; m: Member })
   return (
     <section className="card">
       <h2>Gifts to {m.name}</h2>
-      <p className="muted small">Your usual settings are under Settings, in "Items and coins from other players". What you always ask about there still asks, and coins you always accept are still accepted.</p>
+      <p className="muted small">What you always ask about under Settings still asks.</p>
       {others.map(([id, player]) => (
         <div key={id} className="setting-row"><span><strong>{player}</strong> <span className="muted">{c.members.filter((x) => x.folder === id).map((x) => x.name).join(', ')}</span></span>
           <div className="seg">{FROM.map(([how, name]) => <button key={how} disabled={t.busy} aria-pressed={(from[id] ?? '') === how} className={(from[id] ?? '') === how ? 'on' : ''} onClick={() => pick(id, how)}>{name}</button>)}</div></div>

@@ -26,7 +26,6 @@ export function NewCharacter({ blank, reg, create, close }: { blank: Character; 
       onClose={() => { if (!box.current?.open) close() /* the browser can close it without asking */ }}>
       <form onSubmit={(e) => { e.preventDefault(); if (!missing.length) start() }}>
         <h3 id={`${id}t`}>Create a character</h3>
-        <p className="muted">You can change any of this later in the Builder.</p>
         <div className="nc-top">
           <Portrait char={char} update={(f) => setChar(f)} />
           <div className="nc-who">

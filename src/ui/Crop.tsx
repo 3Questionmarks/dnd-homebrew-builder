@@ -50,7 +50,7 @@ export function Crop({ src, start, onApply, onReset, onClose, within }: {
   return createPortal(
     <div className="sd-backdrop paint-backdrop" onClick={onClose}>
       <div className="paint crop" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Crop picture">
-        <p className="muted small">Drag the box or its corners, or drag across the picture to start a new box.</p>
+        <p className="muted small">Drag the box or its corners.</p>
         <div className="crop-area" ref={area} onPointerDown={(e) => drag(e, 'new')}>
           <img src={src} alt="" draggable={false} />
           <div className="crop-box" style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }} onPointerDown={(e) => drag(e, 'move')}>

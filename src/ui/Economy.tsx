@@ -205,7 +205,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
                 </label>
               )
             })}
-            <small className="muted">Blank uses the rules (Build → Rules or homebrew can change them). Extras from Haste or Action Surge come on top.</small>
+            <small className="muted">Blank uses the rules. Extras from Haste or Action Surge come on top.</small>
           </div>
         )}
       </div>
