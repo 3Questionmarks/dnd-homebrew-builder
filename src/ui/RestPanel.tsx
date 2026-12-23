@@ -432,7 +432,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         {limited && <>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
-            <span onClick={() => setCounts(!counts)}>This rest uses one up</span></div>
+            <span onClick={() => setCounts(!counts)}>Use a {t.title}</span></div>
         </>}
 
         {foodOn && (
