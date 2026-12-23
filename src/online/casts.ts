@@ -36,10 +36,13 @@ export const localOf = (online: string) => Object.entries(campaigns().ids).find(
 /** With party time, a cast waits until the sheet has caught up to when it was made. */
 export const reached = (c: Character, x: PartyCast) => { const k = campaigns().campaigns.find((k) => k.id === campaigns().byChar[c.id]), t = k && timeOf(k, x.to); return !t || (!!c.partyTime?.in.startsWith(`${t.id}:`) && isPast(c, t, x.step ?? 0)) }
 
+/** Given by the DM. One whose giver has left has no character either, but keeps its name. */
+export const fromDm = (x: Pick<PartyCast, 'from' | 'by'>) => !x.from && x.by === 'The DM'
+
 /** Casts the player has to say yes to first. */
 export const toAnswer = (casts: PartyCast[] | undefined) => (casts ?? []).flatMap((x) => {
   const char = x.status === 'waiting' ? charsHere().find((c) => c.id === localOf(x.to)) : undefined
-  return char && reached(char, x) && asksFirst(x.what, char, registryFor(char.id)) ? [{ ...x, char }] : []
+  return char && reached(char, x) && asksFirst(x.what, char, registryFor(char.id), fromDm(x)) ? [{ ...x, char }] : []
 })
 
 /** Apply what's waiting and take off what's over. `yes`: a cast the player has just accepted. */
@@ -65,7 +68,7 @@ export const takeCasts = (call: Call, yes?: string) => withLock(async () => {
   for (const c of cs) for (const [online, ids] of Object.entries(c.over ?? {})) {
     const char = localOf(online)
     // only the sheet on screen has a history to say it in now; others note it when they're opened
-    if (char) change(char, (x) => dropCasts(x, ids, registryFor(char), getStored<string | null>('active', null) === char ? (by) => `ended: it was cast by ${by}, and is over` : undefined))
+    if (char) change(char, (x) => dropCasts(x, ids, registryFor(char), getStored<string | null>('active', null) === char ? (by) => `ended: it came from ${by}, and is over` : undefined))
   }
   for (const char of Object.keys(byChar)) change(char, tidyCasts)
 }, 'dndb-casts')

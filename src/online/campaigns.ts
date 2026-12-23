@@ -1,3 +1,4 @@
+import { effectName } from '../engine/effects'
 import { useSyncExternalStore } from 'react'
 import { compute } from '../engine/compute'
 import type { CampaignRules } from '../engine/campaignRules'
@@ -156,7 +157,7 @@ export function cardOf(char: Character, full: Registry): Card {
     speed: comp.stat('speed'), passive: comp.stat('passive.perception'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
     what: [char.speciesId && reg.species[char.speciesId]?.name, char.classId && reg.classes[char.classId]?.name].filter(Boolean).join(' '),
     conditions: comp.conditions.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`).slice(0, 30),
-    effects: comp.activeEffects.map((id) => reg.rules.effects?.find((e) => e.id === id)?.name ?? id).slice(0, 30),
+    effects: comp.activeEffects.map((id) => effectName(reg, id)).slice(0, 30),
     ...(hp <= 0 ? { dying: ds.fail >= 3 ? 'Dead' : ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
   }
 }

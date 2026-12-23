@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
+import { effectDef } from '../engine/effects'
 import type { GiftFrom } from '../engine/giftPrefs'
 import type { PartyRest } from '../engine/partyTime'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
-import type { Character, InventoryEntry } from '../engine/types'
+import type { Character, InventoryEntry, Registry } from '../engine/types'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
@@ -406,6 +407,13 @@ export async function endCast(group: string, target: string | null = null) {
   const others = target && campaigns().campaigns.some((c) => c.casts?.some((x) => x.group === group && x.to !== target))
   await act<void>('end_casts', { p_group: group, p_target: target })
   if (!others) stopLocally(group)
+}
+/** A character's turn starts: what it gave others until then (Help) ends. By its id in this browser. */
+export async function turnStarted(char: string, reg: Registry) {
+  const me = campaigns().ids[char], c = campaigns().campaigns.find((x) => x.id === campaigns().byChar[char])
+  const over = (c?.casts ?? []).filter((x) => x.mine && x.from === me && x.what.effect && effectDef(reg, x.what.effect)?.untilCasterTurn)
+  // if this doesn't get through, its rounds run out on their sheet
+  for (const g of new Set(over.map((x) => x.group))) try { await endCast(g) } catch { /* as above */ }
 }
 export const acceptCast = async (cast: string) => { try { await takeCasts(call, cast) } catch (e) { throw new Error(sayError(e)) } }
 export const declineCast = (cast: string) => act<boolean>('answer_cast', { p_cast: cast, p_answer: 'decline', p_device: null })

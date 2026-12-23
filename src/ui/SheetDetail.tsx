@@ -1,3 +1,5 @@
+import { effectDef, withPick } from '../engine/effects'
+import { PickSkill } from './UseOn'
 import { offered } from '../engine/sources'
 import { clampExh } from '../engine/exhaustion'
 import { roundsText } from './SheetTab'
@@ -709,7 +711,8 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   })
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: clampExh(n, settingsOf(c, reg).options) }))
-  const defs = (reg.rules.effects ?? []).filter((d) => !d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
+  const defs = [...(reg.rules.effects ?? []).filter((d) => !d.pick && (!d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id))),
+    ...comp.activeEffects.filter((id) => id.includes(':')).flatMap((id) => effectDef(reg, id) ?? [])].sort((a, b) => a.name.localeCompare(b.name))
   const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []
@@ -751,6 +754,8 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
               {...effectTip(reg, d, by ? `Blocked: ${by} rules it out` : auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined)}
               onClick={() => { if (!by) toggleEffect(d.id) }}>{d.name}{auto && ' · auto'}{off && '*'}{by && <span className="blocked-by"> · blocked by {by}</span>}</button></li>
           })}
+          {(reg.rules.effects ?? []).filter((d) => d.pick).map((d) => <li key={d.id} className="eff-pick" title={d.description?.replaceAll('{pickName}', 'the chosen skill or tool')}><span>{d.name}</span>
+            <PickSkill reg={reg} value="" label={d.name} onChange={(k) => { const id = withPick(d.id, k); if (k && !comp.activeEffects.includes(id)) toggleEffect(id) }} /></li>)}
         </ul>
         {(char.activeEffects ?? []).some((id) => char.effectRounds?.[id] != null || defs.find((d) => d.id === id)?.duration) && (
           <div className="eff-durations">

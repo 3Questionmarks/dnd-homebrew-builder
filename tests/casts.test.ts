@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { applyCast, asksFirst, dropCasts, tidyCasts, undoCast, type Cast } from '../src/engine/casts'
 import { buildRegistry } from '../src/engine/loader'
 import { compute } from '../src/engine/compute'
+import { effectDef, endedByRoll } from '../src/engine/effects'
+import { fromDm } from '../src/online/casts'
+import { newTurn, slotLeft, takeAction, tookIt } from '../src/ui/Economy'
 import { newCharacter } from '../src/state'
 import type { Character } from '../src/engine/types'
 
@@ -63,5 +66,51 @@ describe('a cast on a sheet', () => {
     expect(tidyCasts(c)).toBe(c)
     expect(tidyCasts({ ...c, activeEffects: [] }).effectFrom).toBeUndefined()
     expect(tidyCasts(char({ concentratingOn: { id: 'g', name: 'Haste' }, activeEffects: [] })).concentratingOn).toBeUndefined()
+  })
+})
+
+describe('Help', () => {
+  const HELP = { name: 'Help', effect: 'helped:skill.athletics', rounds: 2 }
+  const check = (c: Character, skill: string, ab: string) => compute(c, reg).rollMods(['d20', 'check', `check.${ab}`, `skill.${skill}`]).adv
+  it('gives Advantage on the chosen skill only, by name', () => {
+    const c = apply(char(), cast(HELP)).char
+    expect(check(c, 'athletics', 'str')).toEqual(['Effect: Helped (Athletics)']); expect(check(c, 'stealth', 'dex')).toEqual([])
+    expect(effectDef(reg, 'helped:tool.thieves_tools')?.description).not.toContain('{')
+    expect(compute(char({ activeEffects: ['helped:nonsense'] }), reg).errors).toEqual([])
+  })
+  it('goes on without asking, and two people can help with two skills', () => {
+    expect(asksFirst(HELP, char(), reg)).toBe(false)
+    let c = apply(apply(char(), cast(HELP)).char, cast({ ...HELP, effect: 'helped:skill.stealth' }, 'b', 'Tom')).char
+    expect(c.activeEffects).toEqual(['helped:skill.athletics', 'helped:skill.stealth'])
+    c = dropCasts(c, ['a'], reg)
+    expect(c.activeEffects).toEqual(['helped:skill.stealth'])
+  })
+  it('is used up by that check, or by an attack for a distracted enemy', () => {
+    const on = ['helped:skill.athletics', 'helped:skill.stealth', 'enemyDistracted']
+    expect(endedByRoll(reg, on, ['d20', 'check', 'check.str', 'skill.athletics'])).toEqual(['helped:skill.athletics'])
+    expect(endedByRoll(reg, on, ['d20', 'save', 'save.str'])).toEqual([])
+    expect(effectDef(reg, 'enemyDistracted')?.endsOn).toEqual(['attack'])
+  })
+  it("lasts through the ally's own next turn, in case the helper's never comes", () => {
+    const one = newTurn(apply(char({ turnBased: true }), cast(HELP)).char, reg)
+    expect(one.activeEffects).toEqual(['helped:skill.athletics'])
+    expect(newTurn(one, reg).activeEffects).toEqual([])
+  })
+  it('from the DM, conditions and any effect go straight on', () => {
+    expect(asksFirst({ name: 'Trap', condition: 'poisoned' }, char(), reg, true)).toBe(false)
+    expect(asksFirst({ name: '?', effect: 'raging' }, char(), reg, true)).toBe(false)
+    expect(asksFirst({ name: '?', effect: 'distracted' }, char(), reg)).toBe(true)
+    expect(fromDm({ from: null, by: 'The DM' })).toBe(true); expect(fromDm({ from: null, by: 'Someone who left' })).toBe(false)
+  })
+})
+
+describe('taking an action', () => {
+  it('spends one action a turn, and nothing out of turn-based mode', () => {
+    const c = char({ turnBased: true }), comp = compute(c, reg), one = takeAction(c, comp, 'action', 'Search')
+    expect(tookIt(one, 'Search')).toBe(true); expect(slotLeft(one, comp, 'action')).toBe(false); expect(slotLeft(one, comp, 'bonus')).toBe(true)
+    expect(takeAction(one, comp, 'action', 'Study')).toBe(one)
+    expect(newTurn(one, reg).turnUsed).toEqual({})
+    const free = char()
+    expect(takeAction(free, comp, 'action', 'Search')).toBe(free); expect(slotLeft(free, comp, 'action')).toBe(true)
   })
 })

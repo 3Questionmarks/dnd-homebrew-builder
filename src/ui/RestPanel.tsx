@@ -1,3 +1,4 @@
+import { effectDef } from '../engine/effects'
 import { exhRestLevels } from '../engine/exhaustion'
 import { advanceClock, clockOf, nowOf, passTime, putClock } from '../engine/clock'
 import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
@@ -34,7 +35,7 @@ export function restRegain(reset: string | undefined, kind: Kind): number | null
 /** Effects a rest outlasts: a Short Rest is an hour (600 rounds), a Long Rest ends every timed effect. */
 function effectsEnding(char: Character, reg: Registry, kind: Kind, restRounds = 600) {
   return (char.activeEffects ?? []).filter((id) => {
-    const d = reg.rules.effects?.find((x) => x.id === id)
+    const d = effectDef(reg, id)
     if (d?.untilTurn) return true
     const n = char.effectRounds?.[id]
     return n != null && n > 0 && (kind !== 'short' || n <= restRounds)
@@ -542,12 +543,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party }: Re
         {benefits.map(benefitRow)}
         {tempRows}
         {ending.map((id) => {
-          const d = reg.rules.effects?.find((x) => x.id === id)
+          const d = effectDef(reg, id)
           const n = char.effectRounds?.[id]
           return row(`eff:${id}`, <>End <span className="effect-text">{d?.name ?? id}</span></>, d?.untilTurn ? 'lasts until your next turn' : n ? `${roundsText(n, 2)} left` : undefined)
         })}
         {lasting.map((id) => {
-          const d = reg.rules.effects?.find((x) => x.id === id)
+          const d = effectDef(reg, id)
           const n = char.effectRounds?.[id]
           return row(`eff:${id}`, <>End <span className="effect-text">{d?.name ?? id}</span></>,
             n != null && n > 0 ? <>{roundsText(n, 2)} → {roundsText(n - restRounds, 2)} left{on(`eff:${id}`) ? '' : ', counts down as normal'}</> : on(`eff:${id}`) ? 'until removed' : 'until removed · kept')

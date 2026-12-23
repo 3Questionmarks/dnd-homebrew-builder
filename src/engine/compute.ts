@@ -1,3 +1,4 @@
+import { baseEffect, effectDef } from './effects'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn } from './items'
 import { setCurrencies } from './coins'
@@ -343,7 +344,7 @@ export function compute(char: Character, reg: Registry): Computed {
   if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
   // effects you've switched on that bring conditions with them (Hidden → Invisible)
   for (const id of char.activeEffects ?? []) {
-    const d = (reg.rules.effects ?? []).find((x) => x.id === id)
+    const d = effectDef(reg, id)
     for (const c of d?.conditions ?? []) addCond(c, d!.name)
   }
   for (const [id, why] of condWhy) {
@@ -367,7 +368,7 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const effectDefs = reg.rules.effects ?? []
   for (const id of char.activeEffects ?? []) {
-    const d = effectDefs.find((x) => x.id === id)
+    const d = effectDef(reg, id)
     for (const e of d?.effects ?? []) effects.push({ effect: e, source: `Effect: ${d!.name}` })
   }
   // automatic effects (e.g. encumbrance) apply their mechanics while their formula holds
@@ -505,7 +506,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
     if (name === 'deathSaves.fail') return char.deathSaves?.fail ?? 0
     if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0
-    if (name.startsWith('effect.')) return activeEffectIds().includes(name.slice(7)) ? 1 : 0
+    if (name.startsWith('effect.')) return activeEffectIds().some((x) => x === name.slice(7) || baseEffect(x) === name.slice(7)) ? 1 : 0
     if (name === 'hitDie') return cls?.hitDie ?? 0
     if (name === 'prof') return finalize('prof', rule('proficiencyBonus'))
     if (name === 'armored') return equippedArmor ? 1 : 0
