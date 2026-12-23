@@ -1902,7 +1902,9 @@ button.reset:disabled { opacity: .4; }
 .saves-space { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
 .saves-bar { height: .35rem; border-radius: 999px; background: var(--line); overflow: hidden; }
 .saves-bar i { display: block; height: 100%; background: var(--accent); }
-.acct-versions { padding: .3rem 0 0 1rem; }
+.acct-backups { padding: .3rem 0 0 1rem; }
+.acct-backups h3 { margin: .6rem 0 0; }
+.acct-backups .row { margin: .3rem 0; }
 @media (max-width: 760px) {
   .saves-head, .saves-none { display: none; }
   .saves-label { display: inline; }

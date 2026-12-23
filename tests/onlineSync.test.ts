@@ -85,6 +85,34 @@ describe('two computers', () => {
     await b.engine.run(); expect(b.list[0].notes).toBe('start')
     expect((await rpc(db, a.user, 'list_versions', { p_id: id }))[0].reason).toBe('restore')
   })
+  it('a manual backup keeps its pictures when room runs out, and deleting it frees them', async () => {
+    const id = a.list[0].id, MB = 1024 * 1024
+    a.pics.set('p1', 'x'.repeat(20 * MB)); a.pics.set('p2', 'y')
+    a.edit({ portrait: { img: 'p1' } }); expect(await a.engine.backUp(id)).toBe(true)
+    a.edit({ portrait: { img: 'p2' } }); await a.engine.run()
+    expect(a.engine.full.has(id)).toBe(true)
+    const l = a.l.chars[id].id, names = async () => (await a.engine.cloud.files(`${a.user}/${l}`)).map((f) => f.name.split('-')[0])
+    expect(await names()).toContain('p1')
+    const mine = (await rpc(db, a.user, 'list_versions', { p_id: l })).find((v: { reason: string }) => v.reason === 'manual')
+    await a.engine.deleteBackup(id, mine.id); await a.engine.run()
+    expect(a.engine.full.has(id)).toBe(false)
+    expect(await names()).toEqual(['p2'])
+  })
+  it('a manual backup has the latest changes, pictures included, until it is deleted', async () => {
+    const id = a.list[0].id, l = a.l.chars[id].id
+    const files = async () => (await a.engine.cloud.files(`${a.user}/${l}`)).map((f) => f.name.split('-')[0])
+    a.pics.set('old', 'data:old'); a.pics.set('new', 'data:new')
+    a.edit({ notes: 'not sent yet', portrait: { img: 'old' } })
+    expect(await a.engine.backUp(id)).toBe(true)
+    a.edit({ notes: 'later', portrait: { img: 'new' } }); await a.engine.run()
+    expect((await files()).sort()).toEqual(['new', 'old'])
+    const mine = (await rpc(db, a.user, 'list_versions', { p_id: l })).find((v: { reason: string }) => v.reason === 'manual')
+    await a.engine.restore(id, mine.id)
+    expect(a.list[0]).toMatchObject({ notes: 'not sent yet', portrait: { img: 'old' } })
+    await a.engine.deleteBackup(id, mine.id)
+    expect((await rpc(db, a.user, 'list_versions', { p_id: l })).some((v: { reason: string }) => v.reason === 'manual')).toBe(false)
+    expect(await files()).toContain('old')
+  })
 })
 
 describe('pictures', () => {

@@ -7,11 +7,11 @@ import { useCampaigns } from '../online/campaigns'
 import { ask } from './Ask'
 import { whatOf } from './CharactersPage'
 import { useTask } from './useTask'
-import { ACCOUNT_PICTURE_LIMIT, HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
+import { ACCOUNT_PICTURE_LIMIT, AUTO_BACKUP_LIMIT, BACKUP_LIMIT, HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
 import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
-import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type PictureUse, type Version } from '../online/session'
+import { backUp, changePassword, deleteAccount, deleteBackup, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type PictureUse, type Version } from '../online/session'
 
 export function AccountPage({ chars, regFor }: { chars: Character[]; regFor: (c: Character) => Registry }) {
   const online = useOnline()
@@ -164,7 +164,7 @@ function SignedIn({ chars, regFor, online }: { chars: Character[]; regFor: (c: C
             <strong>All pictures online</strong><span /><strong>{total === undefined ? '…' : `${mb(total)} MB`}</strong>
           </div>
         </div>
-        <p className="muted small">Each character has its own {PICTURE_LIMIT / MB} MB for pictures, including those in its older versions. Pictures that don't belong to a character have {ACCOUNT_PICTURE_LIMIT / MB} MB.</p>
+        <p className="muted small">Each character has its own {PICTURE_LIMIT / MB} MB for pictures, including those in its backups. Pictures that don't belong to a character have {ACCOUNT_PICTURE_LIMIT / MB} MB.</p>
       </section>
       <section className="card account saves">
         <h2>Your account</h2>
@@ -211,7 +211,7 @@ function CharacterRow({ char, reg, online, use }: { char: Character; reg: Regist
   const on = !!online.links?.chars[char.id], full = online.full.includes(char.id)
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
   const flip = async () => {
-    if (on && !await ask({ title: `Stop saving ${char.name} online?`, yes: 'Stop saving online', danger: true, body: <p>The online copy and its older versions are deleted. The copy on this computer stays, and so does any on your other computers.</p> })) return
+    if (on && !await ask({ title: `Stop saving ${char.name} online?`, yes: 'Stop saving online', danger: true, body: <p>The online copy and its backups are deleted. The copy on this computer stays, and so does any on your other computers.</p> })) return
     setBusy(true)
     await (on ? stopOnline(char.id) : saveOnline(char.id))
     setBusy(false)
@@ -224,36 +224,58 @@ function CharacterRow({ char, reg, online, use }: { char: Character; reg: Regist
           <span className={`switch ${on ? 'on' : ''}`}><span /></span>{busy ? 'Working…' : on ? SAVING[online.sync] : 'This computer only'}
         </button>
         {on ? <Space use={use} limit={PICTURE_LIMIT} /> : <span className="muted saves-none">None</span>}
-        {on && <button className="saves-older" onClick={() => setOpen(!open)} aria-expanded={open}>Older versions</button>}
+        {on && <button className="saves-older" onClick={() => setOpen(!open)} aria-expanded={open}>Backups</button>}
       </div>
-      {full && <p className="err small">Not all of its pictures fit online. They're still on this computer. Remove some to make room, then the rest will follow.</p>}
-      {on && open && <Versions char={char} sync={online.sync} />}
+      {full && <p className="err small">Not all of its pictures fit online. They're still on this computer. Remove some, or delete a backup of your own that has old ones, then the rest will follow.</p>}
+      {on && open && <Backups char={char} sync={online.sync} />}
     </div>
   )
 }
 
-const WHY: Record<Version['reason'], string> = { earlier: '', conflict: 'not chosen when two computers disagreed', restore: 'before going back to an older version', dm: 'before the DM changed it' }
+const WHY: Record<Version['reason'], string> = { earlier: '', manual: '', conflict: 'not chosen when two computers disagreed', restore: 'before going back to a backup', dm: 'before the DM changed it' }
 
-function Versions({ char, sync }: { char: Character; sync: OnlineState['sync'] }) {
-  const [list, setList] = useState<Version[]>()
+function Backups({ char, sync }: { char: Character; sync: OnlineState['sync'] }) {
+  const [list, setList] = useState<Version[]>(), [changes, setChanges] = useState(0)
   const t = useTask(), { run } = t
-  useEffect(() => { versions(char.id).then(setList).catch(() => setList([])) }, [char.id, sync])
+  useEffect(() => {
+    let live = true
+    versions(char.id).then((l) => live && setList(l)).catch(() => live && setList((l) => l ?? []))
+    return () => { live = false }
+  }, [char.id, sync, changes])
   if (!list) return <p className="muted small">Loading…</p>
+  const mine = list.filter((v) => v.reason === 'manual'), auto = list.filter((v) => v.reason !== 'manual')
+  const full = mine.length >= BACKUP_LIMIT
+  const when = (v: Version) => new Date(v.saved_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const change = (fn: () => Promise<void>) => void run(async () => { try { await fn() } finally { setChanges((n) => n + 1) } })
+  const make = () => change(async () => { if (!await backUp(char.id)) throw new Error(`${char.name} already has ${BACKUP_LIMIT} backups of your own. Delete one to make room.`) })
   const goBack = async (v: Version) => {
-    if (await ask({ title: `Go back to this version of ${char.name}?`, yes: 'Go back to it', body: <p>The current one is kept as an older version.</p> })) void run(() => restoreVersion(char.id, v.id))
+    if (await ask({ title: `Go back to this backup of ${char.name}?`, yes: 'Go back to it', body: <p>{char.name} as it is now is kept as an automatic backup.</p> })) change(() => restoreVersion(char.id, v.id))
   }
+  const remove = async (v: Version) => {
+    if (await ask({ title: 'Delete this backup?', yes: 'Delete backup', danger: true, body: <p>Your backup of {char.name} from {when(v)} is deleted. {char.name} itself doesn't change.</p> })) change(() => deleteBackup(char.id, v.id))
+  }
+  const row = (v: Version) => (
+    <div className="row" key={v.id}>
+      <span>{when(v)}</span>
+      <span className="muted small">{v.name}, level {v.level}{WHY[v.reason] && ` (${WHY[v.reason]})`}</span>
+      <span className="spacer" />
+      <button disabled={t.busy} onClick={() => void goBack(v)}>Go back to this</button>
+      {v.reason === 'manual' && <button className="danger" disabled={t.busy} aria-label={`Delete the backup from ${when(v)}`} onClick={() => void remove(v)}>Delete</button>}
+    </div>
+  )
   return (
-    <div className="acct-versions">
-      {!list.length && <p className="muted small">None yet. An older version is kept at most once an hour while you play, up to 10.</p>}
-      {list.map((v) => (
-        <div className="row" key={v.id}>
-          <span>{new Date(v.saved_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
-          <span className="muted small">{v.name}, level {v.level}{WHY[v.reason] && ` (${WHY[v.reason]})`}</span>
-          <span className="spacer" />
-          <button disabled={t.busy} onClick={() => void goBack(v)}>Go back to this</button>
-        </div>
-      ))}
+    <div className="acct-backups">
+      <div className="row">
+        <h3>Your backups <span className="muted small">{mine.length} of {BACKUP_LIMIT}</span></h3>
+        <span className="spacer" />
+        <button className="on" disabled={t.busy || full} onClick={make}>{t.busy ? 'Working…' : 'Back up now'}</button>
+      </div>
       {t.error && <p className="err" role="alert">{t.error}</p>}
+      <p className="muted small">{full ? 'Delete one to make room for another.' : 'Kept until you delete them.'}</p>
+      {mine.map(row)}
+      <h3>Automatic backups <span className="muted small">{auto.length} of {AUTO_BACKUP_LIMIT}</span></h3>
+      <p className="muted small">Made at most once an hour while you play. The oldest makes room for the newest.</p>
+      {auto.map(row)}
     </div>
   )
 }
@@ -295,7 +317,7 @@ function DeleteAccount({ name }: { name: string }) {
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(deleteAccount) }}>
       {campaigns.some((c) => c.is_dm) && <p className="err">You're the DM of {campaigns.filter((c) => c.is_dm).map((c) => c.name).join(', ')}. That goes too, for everyone in it. Other players keep their characters.</p>}
-      <p>This deletes your account and everything saved online: characters, pictures, older versions, settings and homebrew. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
+      <p>This deletes your account and everything saved online: characters, pictures, backups, settings and homebrew. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
       <label>Type your username to confirm<input autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="danger" disabled={t.busy || typed.trim().toLowerCase() !== name.toLowerCase()}>{t.busy ? 'Deleting…' : 'Delete my account'}</button>
@@ -335,7 +357,7 @@ export function ConflictDialog() {
         <h3>{ask.name} was changed on two computers</h3>
         <p>These were changed on both, so one has to win:</p>
         <ul>{[...new Set(ask.conflicts.map(conflictName))].map((n) => <li key={n}>{n}</li>)}</ul>
-        <p className="muted small">All other changes from both are kept. The one you don't pick stays under Older versions.</p>
+        <p className="muted small">All other changes from both are kept. The one you don't pick stays under Backups on your profile page.</p>
         <div className="row wrap">
           <button className="on" autoFocus onClick={() => ask.answer('here')}>Keep this computer's</button>
           <button onClick={() => ask.answer('online')}>Keep the other computer's</button>

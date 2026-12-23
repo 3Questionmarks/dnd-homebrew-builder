@@ -91,6 +91,32 @@ describe('saving', () => {
     expect((await rpc(db, ann, 'get_version', { p_id: id, p_version_id: vs[0].id })).data.level).toBe(19)
     expect(await rpc(db, bob, 'get_version', { p_id: id, p_version_id: vs[0].id })).toBeNull()
   })
+  it('manual backups have their own limit and leave the automatic ones alone', async () => {
+    const id = await make(ann), other = await make(ann)
+    const list = async () => (await rpc(db, ann, 'list_versions', { p_id: id })) as { id: number; reason: string }[]
+    const count = async (manual: boolean) => (await list()).filter((v) => (v.reason === 'manual') === manual).length
+    for (let i = 0; i < 10; i++) expect(await rpc(db, ann, 'make_backup', { p_id: id })).toEqual({ full: false })
+    expect(await rpc(db, ann, 'make_backup', { p_id: id })).toEqual({ full: true })
+    // the hour's automatic one is still made, and ten of those don't push the manual ones out
+    for (let v = 1; v < 15; v++) {
+      await save(ann, id, v, { name: 'Vex', level: v + 1 })
+      expect(await count(false)).toBe(Math.min(v, 10))
+      await db.query(`update private.character_versions set saved_at = saved_at - interval '2 hours' where character_id = $1 and reason <> 'manual'`, [id])
+    }
+    expect(await count(true)).toBe(10)
+
+    const vs = await list(), mine = vs.find((v) => v.reason === 'manual')!, auto = vs.find((v) => v.reason !== 'manual')!
+    expect((await rpc(db, ann, 'get_version', { p_id: id, p_version_id: mine.id })).data.level).toBe(1)
+    await expect(rpc(db, bob, 'make_backup', { p_id: id })).rejects.toThrow('not_found')
+    await rpc(db, bob, 'delete_backup', { p_id: id, p_version_id: mine.id })
+    await rpc(db, ann, 'delete_backup', { p_id: other, p_version_id: mine.id })
+    await rpc(db, ann, 'delete_backup', { p_id: id, p_version_id: auto.id })
+    expect(await list()).toHaveLength(20)
+    await rpc(db, ann, 'delete_backup', { p_id: id, p_version_id: mine.id })
+    expect(await count(true)).toBe(9)
+    expect(await rpc(db, ann, 'make_backup', { p_id: id })).toEqual({ full: false })
+    for (const [fn, args] of [['make_backup', { p_id: id }], ['delete_backup', { p_id: id, p_version_id: 1 }]] as const) await expect(rpc(db, null, fn, args)).rejects.toThrow('permission denied')
+  })
   it('stores account settings the same way', async () => {
     expect(await rpc(db, bob, 'get_account')).toMatchObject({ username: 'bob', version: null })
     const s = (p_base: number, p_data: object) => rpc(db, bob, 'save_account', { p_base, p_data, p_pictures: {}, p_format: 1 })

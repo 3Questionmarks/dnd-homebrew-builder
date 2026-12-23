@@ -14,3 +14,8 @@ export const FORMAT = 1
 export const PICTURE_LIMIT = 20 * 1024 * 1024
 /** Pictures in the general settings and homebrew, which belong to no character. Set in the same place. */
 export const ACCOUNT_PICTURE_LIMIT = 5 * 1024 * 1024
+
+/** Backups a player can make of each character, as set in the database (public.make_backup). */
+export const BACKUP_LIMIT = 10
+/** Automatic backups kept of each character, set in private.add_version. */
+export const AUTO_BACKUP_LIMIT = 10
