@@ -6,7 +6,7 @@ import type { Campaign } from './campaigns'
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
   | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
-/** Roles can hold a few more, for things that aren't built yet: custom_edit, turns_start, fights_run and rewards. List each here when it does something. */
+/** Roles can hold a few more, for things that aren't built yet: custom_edit and rewards. List each here when it does something. */
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
@@ -26,6 +26,9 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
     { id: 'rest_start', name: 'Start rests', what: 'Start a party rest' },
     { id: 'downtime_start', name: 'Start downtime', what: 'Start days of downtime for the party' },
     { id: 'split', name: 'Split off', what: 'Leave the main party for a while, alone or with others who agree' }] },
+  { name: 'Combat', perms: [
+    { id: 'turns_start', name: 'Start turn-based mode', what: 'Start it for the main party. Anyone can join once it has started' },
+    { id: 'fights_run', name: 'Run the tracker', what: "Use the initiative tracker, and end other creatures' turns" }] },
   { name: 'Quests', perms: [
     { id: 'quests_add', name: 'Add', what: 'Add party quests, and change the ones they added' },
     { id: 'quests_complete', name: 'Complete', what: 'Tick off objectives, and complete, fail or reopen party quests' },
