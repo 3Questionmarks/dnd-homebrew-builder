@@ -69,8 +69,8 @@ export const TEMPLATES: Template[] = [
     ['abilities', 0, 6], ['tabs', 6, 18], ['ac', 0, 2], ['initiative', 2, 2], ['speed', 4, 2],
     ['saves', 0, 6], ['skills', 0, 6], ['prof', 0, 6], ['senses', 0, 6], ['profs', 0, 6]]) },
   { id: 'paper', name: 'Paper sheet', about: 'Ability scores down the left edge, like the printed character sheet.', layout: made([
-    ['head', 0, 24], ['abilities', 0, 2], ['prof', 2, 3], ['inspiration', 5, 3], ['ac', 8, 2], ['initiative', 10, 2], ['speed', 12, 2], ['hp', 14, 10],
-    ['saves', 2, 6], ['conditions', 8, 8], ['defenses', 16, 8], ['skills', 2, 6], ['tabs', 8, 16], ['senses', 2, 6], ['profs', 2, 6]]) },
+    ['head', 0, 24], ['abilities', 0, 2], ['prof', 2, 2], ['inspiration', 5, 2], ['ac', 8, 2], ['initiative', 11, 2], ['speed', 14, 2], ['hp', 17, 7],
+    ['saves', 2, 6], ['conditions', 8, 9, 72], ['defenses', 17, 7, 72], ['skills', 2, 6], ['tabs', 8, 16], ['senses', 2, 6], ['profs', 2, 6]]) },
   { id: 'screen', name: 'One screen', about: 'Short sections that scroll on their own, so nearly everything stays in view.', layout: made([
     ['head', 0, 12], ['hp', 12, 6], ['ac', 18, 2], ['initiative', 20, 2], ['speed', 22, 2],
     ['abilities', 0, 12], ['prof', 12, 2], ['inspiration', 14, 2], ['conditions', 16, 4], ['defenses', 20, 4],
