@@ -1960,6 +1960,8 @@ button.reset:disabled { opacity: .4; }
 .view-as small { opacity: .8; }
 .view-banner { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: 1rem; padding: .55rem .9rem; border: 2px solid var(--accent2); border-radius: 8px; background: var(--panel); }
 .view-banner > span { flex: 1 1 20rem; }
+/* a sheet has buttons and an action bar of its own up there */
+.with-sheet .view-banner { position: static; }
 .join-notes { margin: .4rem 0; padding-left: 1.2rem; line-height: 1.5; }
 .invite code { font-size: 1.1rem; letter-spacing: .08em; padding: .15rem .5rem; background: var(--panel2); border-radius: 6px; user-select: all; }
 .party-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .8rem; margin: .8rem 0; }
