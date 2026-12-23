@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { itemOf } from '../engine/compute'
 import { containersFor, store, withInside } from '../engine/moveItems'
 import type { InventoryEntry, Registry } from '../engine/types'
-import { useCampaigns, type PartyGift } from '../online/campaigns'
+import type { PartyGift } from '../online/campaigns'
 import { giveItem, offerGift, withdrawGift } from '../online/party'
 import type { Place } from '../online/stash'
+import { useOwnCampaigns } from '../online/view'
 import { uid } from '../state'
 import { useAccess } from './access'
 import type { TabProps } from './common'
@@ -14,7 +15,7 @@ import { useTask } from './useTask'
 
 /** The campaign of the sheet on screen, when it's the player's own. */
 function useParty(reg: Registry) {
-  const { campaigns } = useCampaigns(), someoneElses = useAccess()
+  const { campaigns } = useOwnCampaigns(), someoneElses = useAccess()
   const c = someoneElses ? undefined : campaigns.find((x) => x.id === reg.party?.campaign), me = reg.party?.character
   return c && me ? { c, me, others: c.gifts ? c.members.filter((m) => m.character !== me) : [], offered: (c.gifts ?? []).filter((g) => g.from === me) } : null
 }
