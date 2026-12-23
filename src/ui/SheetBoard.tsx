@@ -117,7 +117,7 @@ export function SheetBoard({ sections, abilities, layout, onChange }: { /** how 
         const tall = s.kind === 'list' ? { height: p.h ?? LIST_H } : p.h === undefined ? {} : s.kind === 'box' ? { minHeight: p.h } : { height: p.h }
         return (
           <div key={p.id} ref={(el) => { if (el) boxes.current.set(p.id, el); else boxes.current.delete(p.id) }}
-            className={`sb-item sb-${p.id} sb-${s.kind} ${p.h !== undefined ? 'sb-set' : ''} ${held ? 'held' : ''}`}
+            className={`sb-item sb-${p.id} sb-${s.kind} ${p.h !== undefined ? 'sb-set' : ''} ${p.id === 'hp' && w < 250 ? 'sb-slim' : ''} ${held ? 'held' : ''}`}
             style={{ left: p.x * col, top: top[p.id], width: w, ...tall, ...(held && drag.at) }}>
             <div className={`sb-in ${COMBAT.has(p.id) ? 's2-combat' : s.kind === 'box' && p.id !== 'head' ? 's2-top' : ''}`} inert={!!onChange || undefined}
               style={p.id === 'abilities' ? { gridTemplateColumns: `repeat(${evenCols(abilities, w, ABILITY_W, 7)}, minmax(0, 1fr))` } : undefined}>{sections[p.id]}</div>

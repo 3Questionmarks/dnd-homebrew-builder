@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLS, DEFAULT_LAYOUT, GAP, SHEET_SECTIONS, TEMPLATES, cleanLayout, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, switchTo, templateOf, type SheetLayout } from '../src/engine/sheetLayout'
+import { COLS, DEFAULT_LAYOUT, ROW_GAP, SHEET_SECTIONS, TEMPLATES, cleanLayout, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, switchTo, templateOf, type SheetLayout } from '../src/engine/sheetLayout'
 import { pick } from '../src/engine/standard'
 import { merge } from '../src/online/merge'
 
@@ -16,7 +16,7 @@ describe('sheet layout', () => {
     expect(clash(DEFAULT_LAYOUT)).toEqual([])
     expect(top.head).toBe(0)
     expect(new Set(['abilities', 'prof', 'speed', 'inspiration', 'hp'].map((id) => top[id])).size).toBe(1)
-    expect(top.senses).toBe(top.saves + h('saves') + GAP)
+    expect(top.senses).toBe(top.saves + h('saves') + ROW_GAP)
   })
   it('never overlaps or leaves the sheet, wherever sections are put', () => {
     let l = DEFAULT_LAYOUT, seed = 7
@@ -33,7 +33,7 @@ describe('sheet layout', () => {
     const { top } = pack(DEFAULT_LAYOUT, h)
     const up = place(DEFAULT_LAYOUT, at(DEFAULT_LAYOUT, 'profs'), top.saves, h)
     expect(pack(up, h).top.profs).toBe(top.saves)
-    expect(pack(up, h).top.saves).toBe(top.saves + h('profs') + GAP)
+    expect(pack(up, h).top.saves).toBe(top.saves + h('profs') + ROW_GAP)
     // the other columns don't move
     expect(pack(up, h).top.skills).toBe(top.skills)
   })
