@@ -9,11 +9,12 @@ import { restLength } from '../engine/timed'
 import type { Character, Registry } from '../engine/types'
 import { campaignRegistry, type Campaign } from '../online/campaigns'
 import { carryOn, moveTime, savePartyTime } from '../online/party'
-import { may, stashOf, whoMay } from '../online/stash'
+import { may, whoMay } from '../online/stash'
 import { newCharacter } from '../state'
 import { DateInputs, type GameDate } from './DateInputs'
 import { RestPanel, type RestKind } from './RestPanel'
 import { ask } from './Ask'
+import { Link } from './Link'
 import { useTask } from './useTask'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
@@ -27,15 +28,12 @@ export function campaignRules(c: Campaign) {
   return { reg, char, st: settingsOf(char, reg) }
 }
 /** Who moves party time, in words. */
-export function timekeepers(c: Campaign) {
-  const w = whoMay(stashOf(c), 'time')
-  return w === 'all' ? 'everyone' : w === 'dm' ? c.dm : `${w.map((x) => c.members.find((m) => m.character === x)?.name ?? 'Someone').join(', ')} and ${c.dm}`
-}
+export const timekeepers = (c: Campaign) => whoMay(c, 'time_pass')
 
 /** Let party time pass, or start a rest for everyone. */
 export function PartyClockButtons({ campaign: c }: { campaign: Campaign }) {
   const t = useTask(), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState(false)
-  if (!may(c, 'time')) return <p className="muted small">Party time is moved by {timekeepers(c)}.</p>
+  const passes = may(c, 'time_pass'), rests = may(c, 'rest_start')
   const pass = async (s: number, what: string) => {
     if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for the whole party?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
     void t.run(() => moveTime(c.id, 'pass', s))
@@ -43,15 +41,16 @@ export function PartyClockButtons({ campaign: c }: { campaign: Campaign }) {
   const unit = { 6: 'round', 60: 'minute', 3600: 'hour', [SECONDS_PER_DAY]: 'day' }[custom.unit]
   return (
     <>
-      <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => void pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
+      {!passes && <p className="muted small">Party time is moved by {timekeepers(c)}.</p>}
+      {passes && <><div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => void pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
       <div className="tl-custom">
         <input type="number" aria-label="How many" min={1} max={3650} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(3650, Math.max(1, Math.floor(+e.target.value || 1))) })} />
         <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ ...custom, unit: +e.target.value })}>
           <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option><option value={SECONDS_PER_DAY}>days</option>
         </select>
         <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
-      </div>
-      <button className="tl-rest" disabled={t.busy} onClick={() => setResting(true)}>Party rest…</button>
+      </div></>}
+      {rests && <button className="tl-rest" disabled={t.busy} onClick={() => setResting(true)}>Party rest…</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {resting && <RestDialog campaign={c} onClose={() => setResting(false)} />}
     </>
@@ -95,35 +94,28 @@ export function SetPartyClock({ campaign: c }: { campaign: Campaign }) {
 
 /** The campaign page's Time part. */
 export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
-  const t = c.time, { st } = campaignRules(c), cal = st.calendar, task = useTask()
+  const t = c.time, { st } = campaignRules(c), cal = st.calendar
   if (!t) return (
     <section className="card"><h2>Party time</h2>
       <p>One clock for the whole party. When it moves, everyone's effects count down and the food and rest rules apply, and anyone who's away catches up when they next open their sheet.</p>
-      {c.is_dm ? <StartTime campaign={c} /> : <p className="muted">It isn't on, so each character keeps its own clock. {c.dm} can start it.</p>}
+      <p className="muted">It isn't on, so each character keeps its own clock. {c.is_dm ? <>You can start it under <Link to={['campaigns', c.id, 'settings']}>Settings</Link>.</> : `${c.dm} can start it.`}</p>
     </section>
   )
   const first = absDay(cal, t.start.year, t.start.month, t.start.day), now = clockAt(t.clock)
   const behind = c.members.filter((m) => (m.step ?? -1) < t.step)
-  const switchOff = async () => {
-    if (await ask({ title: 'Switch party time off?', yes: 'Switch it off', danger: true, body: <p>Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through.</p> })) void task.run(() => savePartyTime(c.id, false, 0, null))
-  }
   return (
     <section className="card party-time"><h2>Party time</h2>
       <p className="pt-now"><b>{timeText(now.sec)}</b> <span>{dateText(cal, fromAbs(cal, first + now.day))}</span> <span className="muted">Day {now.day + 1}</span></p>
       <PartyClockButtons campaign={c} />
       {behind.length > 0 && <p className="muted small">Not caught up yet: {behind.map((m) => m.name).join(', ')}. That happens when they open their sheet, and answer any rest.</p>}
-      {may(c, 'time') && <details><summary>Put the clock right</summary><SetPartyClock key={t.step} campaign={c} /></details>}
-      {c.is_dm && <details><summary>First day and switching off</summary>
-        <p className="muted small">The adventure's first day. Changing it changes every date, but not how many days have gone by.</p>
-        <DateInputs cal={cal} date={t.start} set={(d) => void task.run(() => savePartyTime(c.id, true, t.clock, d))} />
-        <p><button className="danger" disabled={task.busy} onClick={() => void switchOff()}>Switch party time off</button></p>
-        {task.error && <p className="err small" role="alert">{task.error}</p>}</details>}
+      {may(c, 'time_set') && <details><summary>Put the clock right</summary><SetPartyClock key={t.step} campaign={c} /></details>}
       <p className="muted small">In combat, each player's New turn counts down their own effects and leaves this clock alone. Once the fight is over, let the time it took pass here: what was counted in turns isn't counted again.</p>
     </section>
   )
 }
 
-function StartTime({ campaign: c }: { campaign: Campaign }) {
+/** For the DM: what the clock says when party time starts. */
+export function StartTime({ campaign: c }: { campaign: Campaign }) {
   const { st } = campaignRules(c), cal = st.calendar, t = useTask()
   const [date, setDate] = useState<GameDate>({ year: st.startDate.year, month: st.startDate.month, day: st.startDate.day }), [time, setTime] = useState('08:00'), [day, setDay] = useState(1)
   const sec = withTime(time)

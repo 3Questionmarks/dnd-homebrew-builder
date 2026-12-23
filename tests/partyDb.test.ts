@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { as, makeDb, migrate, rpc, signUp } from './support/db'
+import { as, everyoneMay, makeDb, migrate, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, stranger: string, camp: string, annChar: string, bobChar: string
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -31,6 +31,7 @@ beforeEach(async () => {
   const k = ++n
   ;[dm, ann, bob, stranger] = await Promise.all(['dm', 'ann', 'bob', 'str'].map((x) => signUp(db, `${x}${k}`, 'long-enough')))
   camp = await call(dm, 'create_campaign', { p_name: 'Curse' })
+  await everyoneMay(db, dm, camp) // tests/permissionsDb.test.ts has what each one does
   annChar = await newChar(ann, 'Vex'); bobChar = await newChar(bob, 'Bix')
   const code = (await call(dm, 'party_state'))[0].invite
   await call(ann, 'join_campaign', { p_code: code, p_character: annChar }); await call(bob, 'join_campaign', { p_code: code, p_character: bobChar })
@@ -89,34 +90,9 @@ describe('items', () => {
     await bad(); await bad({ uid: 'a', qty: 0 }); await bad({ uid: 'a', qty: '3' }); await bad({ qty: 1 })
     await bad({ uid: 'a', qty: 1 }, { uid: 'b', qty: 1 }); await bad({ uid: 'a', qty: 1 }, { uid: 'b', qty: 1, in: 'b' })
   })
-  it('restricted to a role once someone holds it, or to the DM', async () => {
-    await call(dm, 'save_role', { p_campaign: camp, p_id: null, p_name: 'Quartermaster', p_perms: ['items'] })
-    await add(ann, 5)
-    const id = (await stash()).items[0].id
-    await take(bob, id, bobChar, 1) // nobody holds it yet
-    await assign(dm, 'Quartermaster', annChar)
-    for (const f of [() => take(bob, id, bobChar, 1), () => call(bob, 'party_remove', { p_item: id, p_qty: 1, p_name: 'Torch' }), () => call(bob, 'party_move', { p_item: id, p_qty: 1, p_to: { carrier: bobChar }, p_name: 'Torch', p_stack: true })])
-      await expect(f()).rejects.toThrow('no_permission')
-    await add(bob); await take(ann, id, annChar, 1)
-    await call(dm, 'set_dm_only', { p_campaign: camp, p_perms: ['items'] })
-    await expect(take(ann, id, annChar, 1)).rejects.toThrow('no_permission')
-    await take(dm, id, annChar, 1)
-  })
 })
 
 describe('gold', () => {
-  it('once there is a gold keeper, nobody else but the DM takes it', async () => {
-    await gold(ann, { character: annChar }, { coins: { gp: 6 } })
-    expect((await data(ann, annChar)).currency).toEqual({ gp: 4, sp: 5 })
-    await gold(bob, {}, { character: bobChar, coins: { gp: 1 } }) // nobody holds the role
-    await assign(dm, 'Gold keeper', annChar)
-    for (const to of [{ character: bobChar }, { spent: true }, { carrier: bobChar }]) await expect(gold(bob, {}, { ...to, coins: { gp: 1 } })).rejects.toThrow('no_permission')
-    await gold(bob, { new: true }, { coins: { gp: 5 } }) // adding stays open
-    await gold(ann, {}, { character: annChar, coins: { gp: 2 } }, { character: bobChar, coins: { gp: 2 } })
-    await gold(dm, {}, { spent: true, coins: { gp: 1 } })
-    expect((await stash()).purses).toEqual([{ coins: { gp: 5 }, carrier: null, base: null }])
-    expect((await data(bob, bobChar)).currency.gp).toBe(13); expect((await data(ann, annChar)).currency.gp).toBe(6)
-  })
   it('never makes coins from nothing, or loses any', async () => {
     await gold(dm, { new: true }, { coins: { gp: 3 }, carrier: annChar })
     await expect(gold(ann, { carrier: annChar }, { character: annChar, coins: { gp: 2 } }, { character: bobChar, coins: { gp: 2 } })).rejects.toThrow('not_enough')
@@ -132,8 +108,7 @@ describe('gold', () => {
 
 describe('bases', () => {
   const base = async (reachable = true, id: string | null = null) => { await call(dm, 'save_base', { p_campaign: camp, p_id: id, p_name: 'Keep', p_reachable: reachable }); return (await stash()).bases[0].id as string }
-  it('only the DM adds one, and out of reach means only the DM uses it', async () => {
-    await expect(call(ann, 'save_base', { p_campaign: camp, p_id: null, p_name: 'Mine', p_reachable: true })).rejects.toThrow('not_found')
+  it('out of reach means only the DM uses it', async () => {
     const b = await base()
     await add(ann, 2, { base: b }); await gold(ann, { new: true }, { base: b, coins: { gp: 2 } })
     await base(false, b)
@@ -157,8 +132,8 @@ describe('bases', () => {
 
 describe('roles', () => {
   it('only the DM changes them, and only the DM makes a leader', async () => {
-    await expect(call(ann, 'save_role', { p_campaign: camp, p_id: null, p_name: 'King', p_perms: ['gold'] })).rejects.toThrow('not_found')
-    await expect(call(ann, 'set_dm_only', { p_campaign: camp, p_perms: [] })).rejects.toThrow('not_found')
+    await expect(call(ann, 'save_role', { p_campaign: camp, p_id: null, p_name: 'King', p_perms: ['gold_take'] })).rejects.toThrow('not_found')
+    await expect(call(ann, 'reset_roles', { p_campaign: camp })).rejects.toThrow('not_found')
     await expect(call(dm, 'save_role', { p_campaign: camp, p_id: null, p_name: 'King', p_perms: ['everything'] })).rejects.toThrow('bad_data')
     await expect(assign(ann, 'Gold keeper', annChar)).rejects.toThrow('no_permission') // no leader yet
     await assign(dm, 'Party leader', annChar)
@@ -166,9 +141,9 @@ describe('roles', () => {
     await expect(assign(ann, 'Party leader', bobChar)).rejects.toThrow('no_permission')
     await expect(assign(ann, 'Party leader', annChar, false)).rejects.toThrow('no_permission')
     await expect(assign(bob, 'Gold keeper', annChar)).rejects.toThrow('no_permission')
-    expect((await stash()).roles.slice(0, 2).map((r: any) => [r.name, r.holders])).toEqual([['Party leader', [annChar]], ['Gold keeper', [bobChar]]])
+    expect((await stash()).roles.slice(1, 3).map((r: any) => [r.name, r.holders])).toEqual([['Party leader', [annChar]], ['Gold keeper', [bobChar]]])
     await call(bob, 'leave_campaign', { p_character: bobChar })
-    expect((await stash()).roles[1].holders).toEqual([])
+    expect((await stash()).roles[2].holders).toEqual([])
   })
 })
 
@@ -189,5 +164,5 @@ it('a campaign from before gets the standard roles and keeps everything', async 
   await migrate(old, '20261222204556')
   const s = (await rpc(old, who, 'party_state'))[0]
   expect(s.name).toBe('Old')
-  expect((await rpc(old, who, 'get_party_stash', { p_campaign: s.id })).roles.map((r: any) => r.name)).toEqual(['Party leader', 'Gold keeper', 'Timekeeper', 'Quest keeper'])
+  expect((await rpc(old, who, 'get_party_stash', { p_campaign: s.id })).roles.map((r: any) => r.name)).toEqual(['Everyone', 'Party leader', 'Gold keeper', 'Timekeeper', 'Quest keeper'])
 }, 60000)

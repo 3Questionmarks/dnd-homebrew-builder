@@ -4,35 +4,56 @@ import type { Campaign } from './campaigns'
 // The party's shared items and gold, the bases they're kept at, and the roles that say who may do what. The database
 // decides (private.may and private.place); this is the same thing for the pages, so they only offer what will work.
 
-export type Perm = 'gold' | 'items' | 'time' | 'quests' | 'roles'
-export const PERMS: { id: Perm; name: string; what: string }[] = [
-  { id: 'gold', name: 'Party gold', what: 'Take, move, spend and share out party gold' },
-  { id: 'items', name: 'Party items', what: 'Take, move and remove party items' },
-  { id: 'time', name: 'Party time', what: 'Move party time on and start party rests' },
-  { id: 'quests', name: 'Party quests', what: 'Add and change party quests' },
-  { id: 'roles', name: 'Handing out roles', what: 'Give and take away the other roles' },
+export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
+  | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
+/** Roles can hold a few more, for things that aren't built yet: custom_edit, food, downtime_start, split, turns_start, fights_run and rewards. List each here when it does something. */
+export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
+  { name: 'Gold', perms: [
+    { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
+    { id: 'gold_take', name: 'Take', what: 'Move party gold to themselves, or to another player who accepts it' },
+    { id: 'gold_manage', name: 'Manage', what: 'Share out and spend party gold, and move it between carriers and bases' }] },
+  { name: 'Items', perms: [
+    { id: 'items_add', name: 'Add', what: 'Add items to the party inventory' },
+    { id: 'custom_add', name: 'Add custom items', what: 'Add made-up items to the party inventory' },
+    { id: 'items_take', name: 'Take', what: 'Take party items into their own inventory' },
+    { id: 'items_move', name: 'Move', what: "Change who carries an item or where it's kept" },
+    { id: 'items_remove', name: 'Remove', what: 'Mark items as used up, sold or lost' },
+    { id: 'storage', name: 'Manage bases', what: 'Add, rename and remove bases, and say which are within reach' }] },
+  { name: 'Time', perms: [
+    { id: 'time_pass', name: 'Pass', what: 'Move party time forward' },
+    { id: 'time_set', name: 'Set', what: 'Put the party clock right' },
+    { id: 'rest_start', name: 'Start rests', what: 'Start a party rest' }] },
+  { name: 'Quests', perms: [
+    { id: 'quests_add', name: 'Add', what: 'Add party quests, and change the ones they added' },
+    { id: 'quests_complete', name: 'Complete', what: 'Tick off objectives, and complete, fail or reopen party quests' },
+    { id: 'quests_edit', name: 'Edit', what: 'Change or remove any party quest' }] },
+  { name: 'Other', perms: [
+    { id: 'casts', name: 'Cast on others', what: 'Offer effects and healing to other characters' },
+    { id: 'homebrew', name: 'Send in homebrew', what: 'Send homebrew to the DM for approval' },
+    { id: 'roles', name: 'Hand out roles', what: 'Give and take away the other roles' }] },
 ]
 /** Carried by a character, kept at a base, or neither: with nobody. */
 export interface Place { carrier?: string | null; base?: string | null }
 export interface PartyItem extends Place { id: string; /** the thing itself, then what's inside it */ items: InventoryEntry[]; by: string }
 export interface Purse extends Place { coins: Record<string, number> }
 export interface Base { id: string; name: string; reachable: boolean }
-export interface Role { id: string; name: string; perms: Perm[]; holders: string[] }
-export interface Stash { version: number; dm_only: Perm[]; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[] }
+export interface Role { id: string; name: string; perms: Perm[]; holders: string[]; /** the one every character always has */ everyone?: boolean }
+export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[] }
 
-export const NO_STASH: Stash = { version: 0, dm_only: [], items: [], purses: [], bases: [], roles: [] }
+export const NO_STASH: Stash = { version: 0, items: [], purses: [], bases: [], roles: [] }
 export const stashOf = (c: Campaign) => c.things ?? NO_STASH
 
-/** Who may do something, besides the DM: everyone, nobody, or the characters holding a role for it. */
-export function whoMay(s: Stash, perm: Perm): 'all' | 'dm' | string[] {
-  if (s.dm_only.includes(perm)) return 'dm'
-  const holders = [...new Set(s.roles.filter((r) => r.perms.includes(perm)).flatMap((r) => r.holders))]
-  return holders.length ? holders : perm === 'roles' ? 'dm' : 'all'
-}
-export function may(c: Campaign, perm: Perm): boolean {
-  if (c.is_dm) return true
-  const who = whoMay(stashOf(c), perm)
-  return who === 'all' || (who !== 'dm' && c.members.some((m) => m.mine && who.includes(m.character)))
+/** Whether this player may do something: the DM always, and otherwise by what Everyone and their characters' roles allow. */
+export const may = (c: Campaign, perm: Perm): boolean =>
+  c.is_dm || stashOf(c).roles.some((r) => r.perms.includes(perm) && (r.everyone || r.holders.some((h) => isMine(c, h))))
+/** Whose character it is. What one carries for the party can always be taken back or put down, whatever the roles say. */
+export const isMine = (c: Campaign, character?: string | null) => !!character && c.members.some((m) => m.mine && m.character === character)
+/** Who may do something, in words. */
+export function whoMay(c: Campaign, perm: Perm): string {
+  const rs = stashOf(c).roles.filter((r) => r.perms.includes(perm)), dm = c.is_dm ? 'you' : c.dm
+  if (rs.some((r) => r.everyone)) return 'everyone'
+  const names = c.members.filter((m) => rs.some((r) => r.holders.includes(m.character))).map((m) => m.name)
+  return names.length ? `${names.join(', ')} and ${dm}` : dm
 }
 
 export const samePlace = (a: Place, b: Place) => (a.carrier ?? null) === (b.carrier ?? null) && (a.base ?? null) === (b.base ?? null)
@@ -45,7 +66,7 @@ export function placeName(c: Campaign, p: Place): string {
   return 'With nobody'
 }
 /** Whether someone else would have to agree to carry it (the database decides, in private.asks_first). One without the party screen's update doesn't ask, nor send coins. */
-export const asksFirst = (c: Campaign, p: Place) => !c.is_dm && !!p.carrier && c.members.some((m) => m.coins !== undefined) && !c.members.some((m) => m.mine && m.character === p.carrier)
+export const asksFirst = (c: Campaign, p: Place) => !c.is_dm && !!p.carrier && c.members.some((m) => m.coins !== undefined) && !isMine(c, p.carrier)
 export const inReach = (c: Campaign, p: Place) => c.is_dm || !p.base || !!stashOf(c).bases.find((b) => b.id === p.base)?.reachable
 
 export const addCoins = (list: Record<string, number>[]) => list.reduce<Record<string, number>>((sum, x) => { for (const [k, v] of Object.entries(x)) sum[k] = (sum[k] ?? 0) + v; return sum }, {})

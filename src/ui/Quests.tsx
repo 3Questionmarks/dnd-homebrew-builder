@@ -5,6 +5,7 @@ import { dateText, monthLength, SECONDS_PER_DAY, timeText } from '../engine/cale
 import { endNotices } from '../engine/timed'
 import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
+import { AccessCtx } from './access'
 import { RichEditor } from './RichEditor'
 import { QuestLine } from './QuestLine'
 import { ledOf, linksOf, loopLinks, reqOf } from '../engine/questLinks'
@@ -75,15 +76,18 @@ function DeadlinePicker({ char, reg, value, onChange }: { char: Character; reg: 
   )
 }
 
+/** What this player may do with the party's quests. */
+export interface QuestRights { add: boolean; edit: (id: string) => boolean; complete: boolean }
+
 /** Notes → Quests: the list and the quest you're editing. */
 export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra }: {
   char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void
-  /** the party's quests, on a stand-in character: `edit` = may change them, `time` = party time is on, so they can have deadlines */
-  shared?: { edit: boolean; time: boolean }
+  /** the party's quests, on a stand-in character: with what the player may do, and `time` = party time is on, so they can have deadlines */
+  shared?: QuestRights & { time: boolean }
   /** more to offer for the open quest */
   extra?: (q: Quest) => React.ReactNode
 }) {
-  const edit = shared?.edit ?? true, timed = shared?.time ?? true
+  const edit = !shared || (!!openId && shared.edit(openId)), complete = shared?.complete ?? true, adds = shared?.add ?? true, timed = shared?.time ?? true
   const quests = char.quests ?? []
   const [show, setShow] = useState<Quest['status']>('active')
   const [sure, setSure] = useState(false)
@@ -129,7 +133,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
           <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
-          {edit && <button className="primary" onClick={add}>+ Quest</button>}
+          {adds && <button className="primary" onClick={add}>+ Quest</button>}
         </div>
         {list.length === 0 && <p className="muted small">No {STATUS[show].toLowerCase()} quests.</p>}
         <div className="q-filter">{tagsOf(char).map((t) => <button key={t.name} className={`q-tag-btn ${tagFilter.includes(t.name) ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
@@ -139,7 +143,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
         {list.filter((x) => !shown.has(x.id)).flatMap((x) => tree(x, 0))}
       </div>
       {q ? (
-        <div className="q-edit">
+        <Rights shared={shared && { edit, complete }}><div className="q-edit">
           <div className="row" style={{ alignItems: 'center' }}>
             <input className="q-name" placeholder="Quest name" value={q.name} onChange={(e) => setQ(q.id, { name: e.target.value })} />
             <button className={q.pinned ? 'on' : ''} onClick={() => setQ(q.id, { pinned: !q.pinned })} title="Show it down the left side">📌 {q.pinned ? 'Pinned' : 'Pin'}</button>
@@ -202,20 +206,26 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
           <div className="rich-field"><RichEditor id={q.id} value={q.description ?? ''} minRows={5} placeholder="What you know about it" onChange={(v) => setQ(q.id, { description: v })} /></div>
           {forceDone && <p className="warn small">Its part quests aren't all completed yet: {childrenOf(quests, q.id).filter((y) => y.status !== 'done').map((y) => y.name || 'Untitled quest').join(', ')}.</p>}
           {extra?.(q)}
-          {edit && <div className="row mt">
-            {q.status === 'active' ? <>
+          {(edit || complete) && <div className="row mt">
+            {complete && (q.status === 'active' ? <>
               <button className="primary" onClick={() => end(q, 'done')}>{forceDone ? 'Complete anyway' : '✓ Completed'}</button>
               <button onClick={() => end(q, 'failed')}>✕ Failed</button>
               <button onClick={() => end(q, 'abandoned')}>Abandon</button>
-            </> : <button onClick={() => setQ(q.id, { status: 'active', endedAt: undefined })}>Make it active again</button>}
+            </> : <button onClick={() => setQ(q.id, { status: 'active', endedAt: undefined })}>Make it active again</button>)}
             <span style={{ flex: 1 }} />
-            <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => (linksOf(x).some((l) => l.id === q.id) ? { ...x, parent: undefined, ledFrom: undefined, links: linksOf(x).filter((l) => l.id !== q.id) } : x)) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>
+            {edit && <button className="danger" onClick={() => { if (!sure) { setSure(true); return } update((c) => ({ ...c, quests: (c.quests ?? []).filter((x) => x.id !== q.id).map((x) => (linksOf(x).some((l) => l.id === q.id) ? { ...x, parent: undefined, ledFrom: undefined, links: linksOf(x).filter((l) => l.id !== q.id) } : x)) })); setOpenId(undefined); setSure(false) }}>{sure ? 'Delete it for good?' : 'Delete'}</button>}
           </div>}
-        </div>
-      ) : <div className="q-edit muted small">{edit ? 'Pick a quest, or add one.' : 'Pick a quest.'}</div>}
+        </div></Rights>
+      ) : <div className="q-edit muted small">{adds ? 'Pick a quest, or add one.' : 'Pick a quest.'}</div>}
       {line && <QuestLine quests={quests} focus={line.focus} tagColor={(t) => tagsOf(char).find((x) => x.name === t)?.color ?? '#9aa0ab'} onOpen={(id) => { setOpenId(id); setShow(quests.find((x) => x.id === id)?.status ?? 'active') }} onClose={() => setLine(null)} setLinks={setLinks} canLink={(id, to) => !familyOf(quests, id).has(to)} />}
     </div>
   )
+}
+
+/** A party quest, with what the player can't change switched off. */
+function Rights({ shared, children }: { shared?: { edit: boolean; complete: boolean }; children: React.ReactNode }) {
+  if (!shared) return children
+  return <AccessCtx.Provider value={{ readOnly: !shared.edit, hidden: [] }}><div className={`q-shared ${shared.edit ? '' : 'q-looking'} ${shared.complete ? 'q-ticks' : 'q-fixed'}`}>{children}</div></AccessCtx.Provider>
 }
 
 /** Top left: how many quests, the full list when open, and pinned quests underneath. */

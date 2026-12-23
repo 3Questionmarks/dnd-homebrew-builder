@@ -7,6 +7,7 @@ import { rollStrict } from '../engine/dice'
 import type { Character, Registry } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { dismissCast, toAnswer, useReceived } from '../online/casts'
+import { may } from '../online/stash'
 import { acceptCast, castOn, declineCast, endCast, undoCastOn } from '../online/party'
 import { blockedEffects } from './changeLog'
 import { roundsText } from './SheetTab'
@@ -48,7 +49,7 @@ export function PartyCasts({ campaign: c, reg, caster, roller }: { campaign: Cam
           {g[0].concentration && <span className="muted small">while you concentrate</span>}
           {g.length > 1 && <button className="linkish small" disabled={t.busy} onClick={() => void t.run(() => endCast(g[0].group))}>End it for everyone</button>}</div>
       ))}
-      {c.members.length > 0 && <button className="cast-open" onClick={() => setOpen(true)}>Cast on {caster ? 'an ally' : 'the party'}…</button>}
+      {c.members.length > 0 && may(c, 'casts') && <button className="cast-open" onClick={() => setOpen(true)}>Cast on {caster ? 'an ally' : 'the party'}…</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {open && <CastDialog {...{ campaign: c, reg, caster, roller }} onClose={() => setOpen(false)} />}
     </div>

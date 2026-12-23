@@ -46,9 +46,9 @@ export interface PartyCast {
 }
 /** Something offered by one character to another, still in the giver's inventory until it's accepted. */
 export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string
-  /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean }
+  /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean; /** it's party gold, for them to keep */ party?: boolean }
 /** A party quest as it's saved. Its own tags' colours come with it. */
-export interface SharedQuest { version: number; data: Quest & { tagColors?: Record<string, string> } }
+export interface SharedQuest { version: number; /** this player added it */ mine?: boolean; data: Quest & { tagColors?: Record<string, string> } }
 export interface Campaign {
   id: string; name: string; dm: string; is_dm: boolean; version: number; invite: string | null; waiting: number | null
   members: Member[]; events: PartyEvent[]
