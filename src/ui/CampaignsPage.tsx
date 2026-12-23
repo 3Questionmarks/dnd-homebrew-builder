@@ -6,7 +6,6 @@ import { setCurrencies, walletCp } from '../engine/coins'
 import { compute } from '../engine/compute'
 import { signed } from '../engine/dice'
 import { homebrewEntries } from '../engine/homebrew'
-import { lendImage } from '../engine/images'
 import { buildRegistry, type LocalFile } from '../engine/loader'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick } from '../engine/standard'
@@ -14,7 +13,7 @@ import type { AbilityDef, Character, CharacterSettings, Registry } from '../engi
 import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { addCoins, coinsAt, may, stashOf, whoMay } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
@@ -36,7 +35,7 @@ import { PartyTimePage } from './PartyTime'
 import { SettingsTab } from './SettingsTab'
 import { ask } from './Ask'
 import { askLeave } from './askLeave'
-import { usePicture } from './usePicture'
+import { Face, initials, useMemberPicture } from './Face'
 import { useTask } from './useTask'
 import { GroupPrompts } from './PartyGroups'
 import { RestBars } from './Rest'
@@ -86,7 +85,6 @@ export function CampaignsPage(props: CampaignsProps) {
   )
 }
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0].toUpperCase()).join('')
 function CampaignCard({ c }: { c: Campaign }) {
   const news = unread(c).length, waiting = c.waiting ?? 0, players = new Set(c.members.map((m) => m.player)).size, mine = c.members.filter((m) => m.mine)
   return (
@@ -198,18 +196,6 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
       {part === 'manage' && <Manage campaign={c} chars={chars} />}
     </>
   )
-}
-
-/** Another player's portrait, fetched the first time it's needed. */
-function useMemberPicture(m: Member) {
-  const img = m.portrait?.img, file = m.portrait?.file, path = `${m.folder}/${m.character}/${file}`
-  useEffect(() => { if (img && file) void lendImage(img, file, () => getPartyPicture(path)).catch(() => {}) }, [img, file, path])
-  return usePicture(img)
-}
-
-function Face({ m }: { m: Member }) {
-  const pic = useMemberPicture(m)
-  return <span className={pic ? 'has-pic' : undefined} title={`${m.name} (${m.mine ? 'you' : m.player})`}>{pic ? <img src={pic} alt="" /> : initials(m.name)}</span>
 }
 
 /** Everyone in the party at a glance, under the gold they have between them. */
