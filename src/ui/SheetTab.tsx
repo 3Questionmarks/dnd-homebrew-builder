@@ -1,3 +1,5 @@
+import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
+import { SheetBoard, useWide } from './SheetBoard'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
 import { PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
@@ -43,8 +45,9 @@ type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
 
 // Laid out like D&D Beyond's sheet: abilities and vitals across the top, saves/senses/proficiencies on the
 // left, skills and tools in the middle, combat and tabs on the right. Everything with a bonus rolls on click.
-export function SheetTab(props: TabProps & { roller: Roller }) {
-  const { char, update, reg, comp, roller } = props
+export function SheetTab(props: TabProps & { roller: Roller; /** laying the sheet out (Settings), with nothing on it working */ arrange?: { layout: SheetLayout; onChange: (l: SheetLayout) => void } }) {
+  const { char, update, reg, comp, roller, arrange } = props
+  const wide = useWide()
   const { stat } = comp
   const st = settingsOf(char, reg)
   const cls = char.classId ? reg.classes[char.classId] : undefined
@@ -118,8 +121,9 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
     ? s.abilities.map((a) => ({ s, ab: a, stat: `skill.${s.id}.${a}`, split: true }))
     : [{ s, ab: s.ability, stat: `skill.${s.id}`, split: false }])
 
-  return (
-    <div className="sheet2">
+  // each section of the sheet, put in its place by the usual layout below or by the player's own
+  const sections: Record<string, React.ReactNode> = {
+    head: (
       <header className="s2-head card">
         <div className="s2-who">
           <Portrait char={char} update={update} />
@@ -145,6 +149,173 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
           {hdOpen && <HitDicePanel {...{ char, update, comp, reg, roller }} onClose={() => setHdOpen(false)} />}
         </div>
       </header>
+    ),
+    abilities: (
+      <>
+        {reg.rules.abilities.map((a) => (
+          <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+            onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
+            <span className="s2-label">{a.name}</span>
+            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod', K.check(a.id))}
+            <RollTags comp={comp} keys={K.check(a.id)} except={K.check('')} />
+            <span className="s2-score">{stat(`score.${a.id}`)}</span>
+          </div>
+        ))}
+      </>
+    ),
+    prof: (
+      <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
+    ),
+    speed: (
+      <SpeedBox {...props} onClick={open({ kind: 'stat', id: 'speed' })} />
+    ),
+    inspiration: (
+      <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
+        onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))}>
+        <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
+        <span className="s2-label">Heroic Inspiration</span>
+      </button>
+    ),
+    hp: (
+      <HitPoints {...props} roller={roller} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
+    ),
+    saves: (
+      <section className="card">
+        <div className="s2-saves">
+          {reg.rules.abilities.map((a) => (
+            <div key={a.id} className="s2-save" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
+              onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
+              {profDot(`save.${a.id}`)}
+              <span className="s2-ab">{a.abbr}</span>
+              {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val', K.save(a.id))}
+              <RollTags comp={comp} keys={K.save(a.id)} except={K.save('')} />
+            </div>
+          ))}
+        </div>
+        <h3 className="s2-foot">Saving throws<RollTags comp={comp} keys={K.save('')} /></h3>
+      </section>
+    ),
+    senses: (
+      <section className="card">
+        <span className="s2-label s2-group-label">Passive scores</span>
+        {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
+          <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
+        ))}
+        <div className="s2-senses">
+          <span className="s2-label">Special senses</span>
+          {senses.length === 0 ? <span className="muted small">None</span> : (
+            <div className="s2-sense-grid">
+              {senses.map((x) => (
+                <div key={x.k} className="s2-sense" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
+                  <span className="s2-sense-v">{comp.units.distance(x.v)}</span><span className="s2-label">{SENSE_NAMES[x.k]}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
+      </section>
+    ),
+    profs: (
+      <section className="card s2-profs">
+        {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language'], ['Other', 'other']] as const).map(([label, head]) => {
+          const list = profGroup(head)
+          if (head === 'other' && list.length === 0) return null
+          return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.removed ? 'removed' : ''} ${x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet') ? 'sheet' : ''}`}
+            title={x.removed ? `Removed on the sheet\nNormally from ${x.from.join(', ')}` : x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{(x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet')) && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
+        })}
+        <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
+      </section>
+    ),
+    skills: (
+      <section className="card s2-col s2-skills">
+        <table>
+          <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
+          <tbody>
+            {skillRows.map(({ s, ab, stat: k, split }) => {
+              const v = stat(k)
+              const ovr = !!char.skillAbility?.[s.id] && !s.abilities.includes(char.skillAbility[s.id])
+              const picked = !!char.skillAbility?.[s.id] && !ovr && s.abilities.length > 1
+              return (
+                <tr key={k} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[ab] } as React.CSSProperties}>
+                  <td>{profDot(`skill.${s.id}`)}</td>
+                  <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
+                    {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
+                  <td>{s.name}{s.custom && <small className="muted"> · custom</small>}<RollTags comp={comp} keys={K.skill(s.id, ab)} except={K.check('')} /></td>
+                  <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab))}</td>
+                </tr>
+              )
+            })}
+            {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
+            {tools.map((t) => (
+              <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}
+                title={[t.utilize && `Utilize: ${t.utilize}`, t.advantage && `Advantage from ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`].filter(Boolean).join(' · ') || undefined}
+                style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
+                <td>{profDot(t.key)}</td>
+                <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
+                <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}<RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></td>
+                <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button><RollTags comp={comp} keys={K.check('')} /></h3>
+      </section>
+    ),
+    initiative: (
+      <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
+        <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
+        <RollTags comp={comp} keys={K.initiative} except={K.check('')} />
+        <span className="s2-init-prof">{profDot('initiative')}</span>
+        <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
+          title={char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.'}
+          onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...c, turnUsed: {}, turnBased: true })) }}>
+          {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
+      </div>
+    ),
+    ac: (
+      <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} title={comp.acKind === 'armor' ? 'From your armour' : comp.acKind === 'other' ? 'Set by hand' : 'Natural: no armour'}>{stat('ac')}</span><span className="s2-label">Class</span></div>
+    ),
+    defenses: (
+      <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
+    ),
+    conditions: (
+      <Conditions {...props} onEdit={open({ kind: 'conditions', id: 'all' })} />
+    ),
+    tabs: (
+      <section className="card s2-tabs">
+        <nav>
+          {([['actions', 'Actions'], ['inventory', 'Inventory'], ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </nav>
+        {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
+        {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
+        {tab === 'features' && <FeatureList {...props} />}
+        {tab === 'background' && <CharacterDetails {...props} sheet />}
+        {tab === 'notes' && <>
+          <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(char) + activeOf(partyQuests?.char)})`]] as const).map(([k, n]) =>
+            <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
+          {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
+            : <>
+              {partyQuests && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(char)})`], ['party', `Party quests (${activeOf(partyQuests.char)})`]] as const).map(([k, n]) =>
+                <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}
+              {inParty && campaign ? <PartyQuestList campaign={campaign} openId={partyQuestId} setOpenId={setPartyQuestId} />
+                : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId}
+                  extra={campaign && partyQuests ? (q) => <ShareQuest campaign={campaign} char={char} quest={q} open={(id) => openQuest(id, true)} /> : undefined} /></Section>}
+            </>}
+        </>}
+      </section>
+    ),
+  }
+  const layout = st.sheetLayout ? cleanLayout(st.sheetLayout) : undefined
+  const own = wide ? layout : undefined
+  const part = (id: string) => (layout?.hidden.includes(id) ? null : sections[id])
+  if (arrange) return <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={arrange.layout} onChange={arrange.onChange} />
+
+  return (
+    <div className="sheet2">
+      {!own && part('head')}
 
       {(comp.warnings.length > 0 || comp.errors.length > 0) && (
         <section className="card warn">
@@ -161,149 +332,21 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}
+      {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
       <section className="s2-top">
-        {reg.rules.abilities.map((a) => (
-          <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
-            onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
-            <span className="s2-label">{a.name}</span>
-            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod', K.check(a.id))}
-            <RollTags comp={comp} keys={K.check(a.id)} except={K.check('')} />
-            <span className="s2-score">{stat(`score.${a.id}`)}</span>
-          </div>
-        ))}
-        <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
-        <SpeedBox {...props} onClick={open({ kind: 'stat', id: 'speed' })} />
-        <button className={`s2-box s2-insp ${char.inspiration ? 'on' : ''}`} aria-pressed={!!char.inspiration}
-          onClick={() => update((c) => ({ ...c, inspiration: !c.inspiration }))}>
-          <span className="s2-insp-icon">{char.inspiration ? '★' : '☆'}</span>
-          <span className="s2-label">Heroic Inspiration</span>
-        </button>
-        <HitPoints {...props} roller={roller} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
+        {part('abilities')}{part('prof')}{part('speed')}{part('inspiration')}{part('hp')}
       </section>
 
       <div className="s2-cols">
-        <div className="s2-col">
-          <section className="card">
-            <div className="s2-saves">
-              {reg.rules.abilities.map((a) => (
-                <div key={a.id} className="s2-save" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
-                  onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
-                  {profDot(`save.${a.id}`)}
-                  <span className="s2-ab">{a.abbr}</span>
-                  {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val', K.save(a.id))}
-                  <RollTags comp={comp} keys={K.save(a.id)} except={K.save('')} />
-                </div>
-              ))}
-            </div>
-            <h3 className="s2-foot">Saving throws<RollTags comp={comp} keys={K.save('')} /></h3>
-          </section>
-
-          <section className="card">
-            <span className="s2-label s2-group-label">Passive scores</span>
-            {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
-              <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
-            ))}
-            <div className="s2-senses">
-              <span className="s2-label">Special senses</span>
-              {senses.length === 0 ? <span className="muted small">None</span> : (
-                <div className="s2-sense-grid">
-                  {senses.map((x) => (
-                    <div key={x.k} className="s2-sense" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
-                      <span className="s2-sense-v">{comp.units.distance(x.v)}</span><span className="s2-label">{SENSE_NAMES[x.k]}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'sense', id: 'all' })}>Senses ✎</button></h3>
-          </section>
-
-          <section className="card s2-profs">
-            {([['Armor', 'armor'], ['Weapons', 'weapon'], ['Tools', 'tool'], ['Languages', 'language'], ['Other', 'other']] as const).map(([label, head]) => {
-              const list = profGroup(head)
-              if (head === 'other' && list.length === 0) return null
-              return <div key={head}><h4>{label}</h4><p>{list.length ? list.map((x, i) => <span key={x.key}>{i > 0 && ', '}<span className={`prof-name ${x.removed ? 'removed' : ''} ${x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet') ? 'sheet' : ''}`}
-                title={x.removed ? `Removed on the sheet\nNormally from ${x.from.join(', ')}` : x.from.length ? `From ${x.from.join(', ')}` : undefined}>{x.name}{(x.removed || (x.from.length === 1 && x.from[0] === 'Added on the sheet')) && '*'}</span></span>) : <span className="muted">None</span>}</p></div>
-            })}
-            <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'prof' })}>Proficiencies &amp; training ✎</button></h3>
-          </section>
-        </div>
-
-        <section className="card s2-col s2-skills">
-          <table>
-            <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
-            <tbody>
-              {skillRows.map(({ s, ab, stat: k, split }) => {
-                const v = stat(k)
-                const ovr = !!char.skillAbility?.[s.id] && !s.abilities.includes(char.skillAbility[s.id])
-                const picked = !!char.skillAbility?.[s.id] && !ovr && s.abilities.length > 1
-                return (
-                  <tr key={k} onClick={open({ kind: 'skill', id: s.id })} style={{ '--ab': comp.colors[ab] } as React.CSSProperties}>
-                    <td>{profDot(`skill.${s.id}`)}</td>
-                    <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
-                      {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
-                    <td>{s.name}{s.custom && <small className="muted"> · custom</small>}<RollTags comp={comp} keys={K.skill(s.id, ab)} except={K.check('')} /></td>
-                    <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab))}</td>
-                  </tr>
-                )
-              })}
-              {tools.length > 0 && <tr className="s2-subhead"><td colSpan={4}>Tools</td></tr>}
-              {tools.map((t) => (
-                <tr key={t.id} onClick={open({ kind: 'tool', id: t.id })} className={t.prof ? '' : 'unprof'}
-                  title={[t.utilize && `Utilize: ${t.utilize}`, t.advantage && `Advantage from ${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`].filter(Boolean).join(' · ') || undefined}
-                  style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
-                  <td>{profDot(t.key)}</td>
-                  <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
-                  <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}<RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></td>
-                  <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <h3 className="s2-foot"><button className="s2-foot-btn" onClick={open({ kind: 'custom', id: 'skill' })}>Skills &amp; tools ✎</button><RollTags comp={comp} keys={K.check('')} /></h3>
-        </section>
+        <div className="s2-col">{part('saves')}{part('senses')}{part('profs')}</div>
+        {part('skills')}
 
         <div className="s2-col s2-main">
-          <div className="s2-combat">
-            <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
-              <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
-              <RollTags comp={comp} keys={K.initiative} except={K.check('')} />
-              <span className="s2-init-prof">{profDot('initiative')}</span>
-              <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
-                title={char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.'}
-                onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...c, turnUsed: {}, turnBased: true })) }}>
-                {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
-            </div>
-            <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} title={comp.acKind === 'armor' ? 'From your armour' : comp.acKind === 'other' ? 'Set by hand' : 'Natural: no armour'}>{stat('ac')}</span><span className="s2-label">Class</span></div>
-            <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
-            <Conditions {...props} onEdit={open({ kind: 'conditions', id: 'all' })} />
-          </div>
-
-          <section className="card s2-tabs">
-            <nav>
-              {([['actions', 'Actions'], ['inventory', 'Inventory'], ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
-                <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
-              ))}
-            </nav>
-            {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
-            {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
-            {tab === 'features' && <FeatureList {...props} />}
-            {tab === 'background' && <CharacterDetails {...props} sheet />}
-            {tab === 'notes' && <>
-              <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(char) + activeOf(partyQuests?.char)})`]] as const).map(([k, n]) =>
-                <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
-              {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
-                : <>
-                  {partyQuests && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(char)})`], ['party', `Party quests (${activeOf(partyQuests.char)})`]] as const).map(([k, n]) =>
-                    <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}
-                  {inParty && campaign ? <PartyQuestList campaign={campaign} openId={partyQuestId} setOpenId={setPartyQuestId} />
-                    : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId}
-                      extra={campaign && partyQuests ? (q) => <ShareQuest campaign={campaign} char={char} quest={q} open={(id) => openQuest(id, true)} /> : undefined} /></Section>}
-                </>}
-            </>}
-          </section>
+          <div className="s2-combat">{part('initiative')}{part('ac')}{part('defenses')}{part('conditions')}</div>
+          {part('tabs')}
         </div>
       </div>
+      </>}
       {detail && <SheetDetail {...props} detail={detail} onClose={() => setDetail(null)} onOpen={setDetail} roller={roller} />}
     </div>
   )

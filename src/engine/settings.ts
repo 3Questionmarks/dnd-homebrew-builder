@@ -37,6 +37,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     themeColors: s.themeColors ?? {},
     uiColors: s.uiColors ?? {},
     sheetBackground: { fit: 'cover', fixed: true, dim: 40, panelOpacity: 100, ...s.sheetBackground },
+    sheetLayout: s.sheetLayout,
     currencyLook: s.currencyLook ?? {},
     currencyDefs: s.currencyDefs ?? [],
     historyColors: s.historyColors ?? {},

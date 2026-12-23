@@ -2187,3 +2187,66 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .nc-who { flex: 1; min-width: 0; }
 .nc-top .portrait-pic { width: 84px; height: 84px; }
 @media (max-width: 520px) { .nc-name { flex-wrap: wrap; } .nc-name label { flex-basis: 100%; } }
+
+/* ---------- a sheet laid out by the player (SheetBoard), and the editor for it ---------- */
+.sheet-board { position: relative; }
+.sb-item { position: absolute; }
+.sb-in > .card { margin: 0; }
+.sb-box, .sb-box > .sb-in { display: flex; flex-direction: column; }
+.sb-box > .sb-in { flex: 1; margin: 0; padding: 0; gap: 0; }
+.sb-box > .sb-in > * { flex: 1 0 auto; }
+/* as tall as the ability scores with the score hanging under them, so a row lines up */
+.sb-item > .s2-top > .s2-box { height: auto; min-height: 115px; }
+.sb-item > .s2-top > .s2-hp { flex-wrap: wrap; justify-content: center; row-gap: .3rem; padding-bottom: 1.5rem; }
+.sb-item > .s2-top > .s2-hp .s2-hp-vals { padding-bottom: 0; }
+.sb-item > .s2-combat > .s2-box:not(.s2-defenses, .s2-conditions) { height: auto; min-height: 6rem; }
+.sb-item.sb-abilities > .s2-top { display: grid; gap: 1.1rem 7px; padding-bottom: 11px; }
+.sb-abilities > .s2-top > .s2-ability { height: auto; min-height: 104px; }
+.sb-saves .s2-saves { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+.sb-speed .s2-big { white-space: nowrap; }
+.sb-list > .sb-in { height: 100%; display: block; }
+.sb-list .s2-pop { height: 100%; }
+/* given a height, a section scrolls when there's more in it than fits */
+.sb-card.sb-set > .sb-in, .sb-card.sb-set > .sb-in > .card { height: 100%; }
+.sb-card.sb-set > .sb-in > .card { overflow: auto; }
+.sb-set .econ.pinned { top: -1rem; }
+.sb-skills td:nth-child(3) { white-space: normal; }
+.sb-skills td, .sb-skills th { padding-inline: .2rem; }
+.sb-profs p { overflow-wrap: anywhere; }
+
+.lay-card { display: flex; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; }
+.lay-card > div { flex: 1; min-width: 14rem; max-width: 34rem; }
+.lay-card p:first-child { margin-top: 0; }
+.lay-pic { width: 250px; max-height: 260px; }
+.lay-pic rect { fill: var(--line); stroke: var(--muted); stroke-width: 4; }
+.lay-edit { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); }
+.lay-edit[open] { display: flex; flex-direction: column; }
+.lay-edit > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; padding: .7rem 1.2rem; background: var(--panel); border-bottom: 2px solid var(--accent); }
+.lay-edit > header h2 { margin: 0; }
+.lay-edit > header p { margin: .15rem 0 0; }
+.lay-edit > header .row { margin: 0; }
+.lay-hidden { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.lay-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.lay-page { max-width: 1280px; margin: 0 auto; padding: 1rem 1rem 8rem; }
+.arranging .sb-item { transition: top .15s, left .15s; }
+.arranging .sb-item.held { transition: none; z-index: 60; opacity: .88; }
+.arranging .sb-tabs:not(.sb-set) > .sb-in { max-height: 640px; overflow: hidden; }
+.arranging .econ.pinned { position: static; }
+.dragging { user-select: none; }
+.sb-ghost { position: absolute; border: 2px dashed var(--accent2); border-radius: 10px; background: color-mix(in srgb, var(--accent2) 12%, transparent); }
+.sb-edit { position: absolute; inset: 0; z-index: 50; cursor: grab; border-radius: 10px; outline: 1px dashed var(--muted); outline-offset: 2px; touch-action: none; }
+.sb-edit:hover, .sb-edit:focus-visible, .held > .sb-edit { outline: 2px solid var(--accent2); background: color-mix(in srgb, var(--accent2) 8%, transparent); }
+.held > .sb-edit { cursor: grabbing; }
+.sb-bar { position: absolute; top: 0; right: 0; max-width: 100%; display: flex; align-items: stretch; border-radius: 0 10px 0 8px; overflow: hidden; background: var(--accent2); color: var(--bg); font-size: .75rem; font-weight: 600; opacity: 0; }
+.sb-edit:hover > .sb-bar, .sb-edit:focus-within > .sb-bar, .sb-edit:focus > .sb-bar { opacity: 1; }
+.dragging .sb-item:not(.held) .sb-bar { opacity: 0 !important; }
+.sb-name { padding: .15rem .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-bar button { flex: none; padding: .1rem .45rem; border: 0; border-left: 1px solid color-mix(in srgb, var(--bg) 40%, transparent); border-radius: 0; background: none; color: inherit; font-size: inherit; }
+.sb-bar button:hover { background: color-mix(in srgb, var(--bg) 22%, transparent); }
+.sb-edge { position: absolute; }
+.sb-edge.left, .sb-edge.right { top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.sb-edge.left { left: -6px; } .sb-edge.right { right: -6px; }
+.sb-edge.right { top: 1.6rem; }
+.sb-edge.bottom { left: 0; right: 0; bottom: -6px; height: 12px; cursor: ns-resize; }
+.sb-edge.corner { right: -7px; bottom: -7px; width: 18px; height: 18px; cursor: nwse-resize; border-right: 4px solid var(--accent2); border-bottom: 4px solid var(--accent2); border-radius: 0 0 10px 0; }
+@media (pointer: coarse) { .sb-bar { opacity: 1; } }
