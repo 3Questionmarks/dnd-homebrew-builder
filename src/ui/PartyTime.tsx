@@ -124,7 +124,7 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
       <PartyClockButtons key={group} campaign={c} group={group} />
       {behind.length > 0 && <p className="muted small">Not caught up yet: {behind.map((m) => m.name).join(', ')}</p>}
       {mayTime(c, group, 'time_set') && <details><summary>Put the clock right</summary><SetPartyClock key={`${group} ${clockIn(c, group)}`} campaign={c} group={group} /></details>}
-      <p className="muted small">New turns in combat don't move this clock. Let the time pass here after the fight; nothing is counted twice.</p>
+      {!c.fights && <p className="muted small">New turns in combat don't move this clock. Let the time pass here after the fight; nothing is counted twice.</p>}
     </section>
     <PartyGroups campaign={c} />
     </>

@@ -12,6 +12,7 @@ import type { RestPlan } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
+import type { Fight } from './fights'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
 import type { Viewing } from './view'
@@ -21,7 +22,7 @@ import type { Viewing } from './view'
 
 export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string
   /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
-  speed?: number; passive?: number; scores?: { id: string; score: number; mod: number }[] }
+  speed?: number; passive?: number; /** initiative bonus */ init?: number; scores?: { id: string; score: number; mod: number }[] }
 export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
   /** for the player's own characters: how gifts are taken from each other player (by `folder`), when not as usual */
   gift_from?: Record<string, GiftFrom> | null
@@ -88,7 +89,12 @@ export interface Campaign {
   /** rests being taken together now. Missing while the database hasn't got them yet */
   rests?: PartyRestNow[]
   /** how the campaign runs */
-  settings?: { /** seconds to answer a rest request */ restWait?: number }
+  settings?: { /** seconds to answer a rest request */ restWait?: number
+    /** when a round moves on: the DM says so ('dm'), or by itself */ fightRound?: 'dm' | 'auto'
+    /** players pass turns on themselves, in fights they started (yes unless said) and those the DM did (no unless said) */ fightPlayers?: boolean; fightDm?: boolean
+    /** one player at a time, or together with the same initiative, or with no enemy between them */ fightTurns?: 'each' | 'same' | 'between' }
+  /** turn-based mode, one for each group that's in it. Missing while the database hasn't got it yet */
+  fights?: Fight[]
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }
@@ -178,7 +184,7 @@ export function cardOf(char: Character, full: Registry): Card {
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
-    speed: comp.stat('speed'), passive: comp.stat('passive.perception'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
+    speed: comp.stat('speed'), passive: comp.stat('passive.perception'), init: comp.stat('initiative'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
     what: [char.speciesId && reg.species[char.speciesId]?.name, char.classId && reg.classes[char.classId]?.name].filter(Boolean).join(' '),
     conditions: comp.conditions.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`).slice(0, 30),
     effects: comp.activeEffects.map((id) => effectName(reg, id)).slice(0, 30),

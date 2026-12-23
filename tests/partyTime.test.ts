@@ -6,7 +6,7 @@ import { patchSettings, settingsOf, withoutCampaign } from '../src/engine/settin
 import type { Character, Registry } from '../src/engine/types'
 import { merge } from '../src/online/merge'
 import { newCharacter } from '../src/state'
-import { newTurn } from '../src/ui/Economy'
+import { newTurn } from '../src/engine/turns'
 
 const KEY = 'clock1:5', DAY = 86400, base = buildRegistry(), START = { year: 1492, month: 2, day: 5 }
 const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => (o.id === 'exhaustionRule' ? 'exhaustion' : `option.${o.id}`)).concat('calendar'), time: { id: 'clock1', start: START } } })

@@ -5,10 +5,12 @@ import type { RestKind } from '../engine/needs'
 import { restResult } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
 import { endNotices } from '../engine/timed'
+import { followFight } from '../engine/turns'
 import type { Character } from '../engine/types'
 import { getStored } from '../state'
 import { campaigns, registryFor, restsOf, type Campaign } from './campaigns'
 import { change, charsHere } from './casts'
+import { turnOf } from './fights'
 import { withLock } from './lock'
 
 // Takes the player's characters here through party time they haven't been through yet (engine/partyTime.ts).
@@ -21,8 +23,17 @@ const following = () => {
     return c && t && m?.time ? [{ char, c, t, m, key: m.time }] : []
   })
 }
-/** Whether any of them has time to catch up on, other than a rest its player has to answer first. */
-export const isBehind = () => following().some(({ char, t, key }) => char.partyTime?.in !== key || (isLate(char, t) && !restToAnswer(char, t, registryFor(char.id))))
+/** Take a character to where the fight it's in has got to, once it has been through the time before that. */
+const follow = (x: Character, c: Campaign, t: PartyClock, online: string, reg: ReturnType<typeof registryFor>) => (c.fights && x.partyTime && !isLate(x, t) ? followFight(x, turnOf(c, online), reg) : x)
+/** Whether any of them has time to catch up on, other than a rest its player has to answer first, or a turn to start. */
+export const isBehind = () => following().some(({ char, c, t, m, key }) => {
+  if (char.partyTime?.in !== key || (isLate(char, t) && !restToAnswer(char, t, registryFor(char.id)))) return true
+  const f = c.fights && turnOf(c, m.character)
+  return f ? char.fight?.id !== f.id || char.fight.round !== (f.started ? f.round : f.round - 1) : f === null && !!char.fight
+})
+/** Characters whose turn has just started, for what they gave others until then to end (online/party.ts). */
+const started = new Set<string>()
+export const takeStarted = () => { const s = [...started]; started.clear(); return s }
 
 /** What happens to a character that isn't on screen isn't said on the one that is. */
 function unsaid<T>(fn: () => T): T {
@@ -73,7 +84,8 @@ export const catchUpAll = () => withLock(async () => {
   let moved = false, after: [Character, Character] | undefined
   for (const { char, c, t, m, key } of following()) {
     const reg = registryFor(char.id), go = () => change(char.id, (x) => {
-      const n = tidyLogs(catchUp(x, key, t, m.step ?? null, viewFor(reg, settingsOf(x, reg)), holdAt(c, m.character, x, t)), c, t)
+      const view = viewFor(reg, settingsOf(x, reg)), n = follow(tidyLogs(catchUp(x, key, t, m.step ?? null, view, holdAt(c, m.character, x, t)), c, t), c, t, m.character, view)
+      if (n.fight?.before && n.fight.round > (x.fight?.round ?? 0)) started.add(x.id)
       if (n !== x) { moved = true; if (n.partyTime?.in === x.partyTime?.in) after = [x, n] }
       return n
     })

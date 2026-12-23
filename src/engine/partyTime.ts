@@ -1,10 +1,11 @@
 import { SECONDS_PER_DAY } from './calendar'
-import { nowOf, passTime, putClock } from './clock'
+import { advanceClock, nowOf, passTime, putClock } from './clock'
 import { endDays, liveDays, logOf, NO_PLAN, planDays } from './downtime'
 import { ownRestHours, type RestKind } from './needs'
 import { restStretch, type RestPart, type RestPlan } from './restPlan'
 import { settingsOf } from './settings'
 import { skipTime } from './skipTime'
+import { settleRounds } from './turns'
 import type { Character, DowntimePlan, Registry } from './types'
 
 // A campaign has one clock, which moves in numbered steps. Each sheet saves the last step it has been through, next to
@@ -31,6 +32,10 @@ export interface PartyStep {
   answers?: Record<string, RestAnswer>
   /** the one for the character going through it (clockFor) */
   answer?: RestAnswer
+  /** a round of turn-based mode. `in`: the characters whose sheets count it at their own turn. `back`: the round before was undone */
+  fight?: { in?: string[]; back?: boolean }
+  /** the character going through it is one of those (clockFor) */
+  turns?: boolean
 }
 /** Some of the party, off on their own with their own clock. */
 export interface PartyGroup { id: string; name: string; clock: number; /** they've asked to rejoin the main party */ asking: boolean }
@@ -53,8 +58,8 @@ export interface PartyClock {
 /** The party's time as one character (by its online id) goes through it: its group's clock, and only the steps that were for it. */
 export function clockFor(t: PartyClock, character: string | undefined, group: string | null | undefined): PartyClock {
   const g = group ? t.groups?.find((x) => x.id === group) : undefined
-  if (!g && t.steps.every((s) => !s.who && !s.answers)) return t
-  return { ...t, clock: g?.clock ?? t.clock, steps: t.steps.filter((s) => !s.who || (!!character && s.who.includes(character))).map((s) => (character && s.answers?.[character] ? { ...s, answer: s.answers[character] } : s)) }
+  if (!g && t.steps.every((s) => !s.who && !s.answers && !s.fight)) return t
+  return { ...t, clock: g?.clock ?? t.clock, steps: t.steps.filter((s) => !s.who || (!!character && s.who.includes(character))).map((s) => (character && s.answers?.[character] ? { ...s, answer: s.answers[character] } : character && s.fight?.in?.includes(character) ? { ...s, turns: true } : s)) }
 }
 
 export const clockAt = (seconds: number) => ({ day: Math.floor(seconds / SECONDS_PER_DAY), sec: seconds % SECONDS_PER_DAY })
@@ -147,6 +152,15 @@ export function catchUp(c: Character, key: string, t: PartyClock, saved: number 
   for (;;) {
     const s = nextStep(next, t)
     if (!s || s.n > until) return next
+    if (s.fight) {
+      const ahead = (next.partyTime!.ahead ?? 0) + (s.fight.back ? 6 : s.turns ? -6 : 0)
+      if (s.fight.back || s.turns) {
+        const moved = s.fight.back ? next : advanceClock(next, s.seconds, settingsOf(next, reg).options), { ahead: _was, ...p } = next.partyTime!
+        void _was
+        next = { ...moved, clock: clockAt(s.clock), partyTime: { ...p, step: s.n, ...(ahead ? { ahead } : {}) } }
+        continue
+      }
+    } else next = settleRounds(next, reg) // only a fight's own rounds wait for a turn
     if (asks(next, s, reg)) return waitAt(next, s)
     if (s.kind === 'set') { next = { ...putClock(next, s.clock), clock: clockAt(s.clock), partyTime: { ...next.partyTime!, step: s.n } }; continue }
     if (s.rest?.kind === 'downtime') {
