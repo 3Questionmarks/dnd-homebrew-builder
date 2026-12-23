@@ -13,14 +13,15 @@ import { DAMAGE_TYPES } from '../engine/dice'
 import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
-import { Fragment, useEffect, useState } from 'react'
-import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ALL_DICE, DEFAULT_QUICK_DICE, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
 import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { Link } from './Link'
+import { HomebrewCard, HomebrewMenu, SourcesCard } from './Sources'
 import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
 import type { TabProps } from './common'
@@ -94,6 +95,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const pb = st.pointBuy
   const num = (v: string, min = 0) => Math.max(min, Math.floor(+v || 0))
   const cls = char.classId ? reg.classes[char.classId] : undefined
+  // the homebrew switches have a page of their own; coming back returns to where it was opened
+  const [sub, setSub] = useState(false), backTo = useRef(0)
+  useLayoutEffect(() => { if (sub) window.scrollTo(0, 0); else if (backTo.current) window.scrollTo(0, backTo.current) }, [sub])
   const [previewDie, setPreviewDie] = useState<number | null>(null)
   const hpDie = previewDie ?? cls?.hitDie ?? 10
 
@@ -553,29 +557,21 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     ),
     books: (
       <RuleGate id="books" gate={gate}>
-      <section className="card">
-        <h2>Source books</h2>
-        <p className="muted small">Switch off a book to hide its classes, species, feats and items for this character.</p>
-        {allBooks(fullReg).map(([book, n]) => {
-          const required = !!reg.rules.books?.find((b) => b.name === book)?.required
-          const on = required || !st.disabledBooks.includes(book)
-          return (
-            <div key={book} className="setting-row">
-              <div><strong>{book}</strong> <span className="muted small">{n} entries{required ? ' · always on' : ''}</span></div>
-              <button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} disabled={required} title={required ? 'This book is required' : undefined} onClick={() => setS({
-                disabledBooks: on ? [...st.disabledBooks, book] : st.disabledBooks.filter((b) => b !== book),
-              })}><span /></button>
-            </div>
-          )
-        })}
-      </section>
+      <SourcesCard head={head('Sources', 'books')} reg={fullReg} off={st.sourcesOff} setOff={(sourcesOff) => setS({ sourcesOff })} char={standalone ? undefined : char} />
+      </RuleGate>
+    ),
+    homebrew: (
+      <RuleGate id="homebrew" gate={gate}>
+      <HomebrewCard head={head('Homebrew in use', 'homebrew')} reg={fullReg} off={st.homebrewOff} setOff={(homebrewOff) => setS({ homebrewOff })} open={() => { backTo.current = window.scrollY; setSub(true) }} />
       </RuleGate>
     ),
   }
 
+  const inMenu = sub && !locked && !lockedRule('homebrew')
   const groups = RULE_GROUPS.filter((g) => g.parts.length || g.cards.some(([id]) => rulesIn(id, reg).length))
   return (
     <div className="settings">
+      {inMenu ? <HomebrewMenu head={head('Homebrew in use', 'homebrew')} reg={fullReg} off={st.homebrewOff} setOff={(homebrewOff) => setS({ homebrewOff })} char={standalone ? undefined : char} back={() => setSub(false)} /> : <>
       {!standalone && <section className="card">
         <h2>Starting level</h2>
         <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
@@ -597,6 +593,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </div>
         ))}
       </div>
+      </>}
       {dirty && (
         <div className="save-bar">
           <div className="save-msg">

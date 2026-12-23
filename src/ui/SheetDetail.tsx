@@ -1,3 +1,4 @@
+import { offered } from '../engine/sources'
 import { clampExh } from '../engine/exhaustion'
 import { roundsText } from './SheetTab'
 import type React from 'react'
@@ -505,7 +506,7 @@ const PROF_KINDS: [string, string][] = [['tool', 'Tools'], ['armor', 'Armor'], [
 
 /** Known entries of a kind, to pick from (tools include variants such as each Gaming Set). */
 function knownProfs(kind: string, reg: TabProps['reg']): { key: string; name: string; group?: string }[] {
-  const items = Object.values(reg.items)
+  const items = offered(reg.items)
   if (kind === 'armor') return [['light', 'Light armor'], ['medium', 'Medium armor'], ['heavy', 'Heavy armor'], ['shield', 'Shields']].map(([id, n]) => ({ key: `armor.${id}`, name: n }))
   if (kind === 'weapon') return [
     { key: 'weapon.simple', name: 'Simple weapons', group: 'Categories' }, { key: 'weapon.martial', name: 'Martial weapons', group: 'Categories' },
@@ -662,7 +663,7 @@ function ToolSkillsPicker({ char, update, comp, tool }: TabProps & { tool: Retur
 
 /** Defenses: every damage type / condition per kind. Click to add one by hand (*), or to switch off one a feature gives. */
 function DefenseEditor({ char, update, comp, reg }: TabProps) {
-  const conditions = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
+  const conditions = Object.values(reg.glossary).filter((g) => g.category === 'condition' && !g.switchedOff).sort((a, b) => a.name.localeCompare(b.name))
   const byKey = new Map(comp.defenses.map((d) => [d.key, d]))
   const toggle = (key: string) => update((c) => {
     const add = new Set(c.defenses?.add ?? []), remove = new Set(c.defenses?.remove ?? [])
@@ -699,8 +700,8 @@ function DefenseEditor({ char, update, comp, reg }: TabProps) {
 
 /** Conditions (with what each brings along) and effects. Auto ones (0 HP, Bloodied) show why; click to toggle. */
 function ConditionEditor({ char, update, comp, reg }: TabProps) {
-  const conds = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))
   const active = new Map(comp.conditions.map((c) => [c.id, c]))
+  const conds = Object.values(reg.glossary).filter((g) => g.category === 'condition' && (!g.switchedOff || active.has(g.id.replace('condition:', '')))).sort((a, b) => a.name.localeCompare(b.name))
   const toggleCond = (id: string) => update((c) => {
     if (id === 'exhaustion') return { ...c, exhaustion: (c.exhaustion ?? 0) > 0 ? 0 : 1, conditions: (c.conditions ?? []).filter((x) => x !== id) }
     const on = (c.conditions ?? []).map((x) => x.replace(/^condition:/, ''))

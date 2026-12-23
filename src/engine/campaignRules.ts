@@ -1,3 +1,4 @@
+import { usedBy } from './sources'
 import type { Character, CharacterSettings, Registry, RuleOption } from './types'
 
 // A campaign's rules sit on top of a character's own while it's in the campaign, and are never written into the
@@ -15,7 +16,8 @@ const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }>
   currency: { name: 'Currencies', keys: ['currencyDefs'] },
   exhaustion: { name: 'Exhaustion', keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
   calendar: { name: 'Calendar', keys: ['calendar'] },
-  books: { name: 'Source books', keys: ['disabledBooks'] },
+  homebrew: { name: 'Homebrew', keys: ['homebrewOff'] },
+  books: { name: 'Sources', keys: ['sourcesOff', 'disabledBooks'] },
 }
 /** The id of the rule an option belongs to: which Exhaustion rule is used decides its levels, so they go together. */
 export const optionRule = (id: string) => (id === 'exhaustionRule' ? 'exhaustion' : `option.${id}`)
@@ -37,6 +39,7 @@ export const ruleOfOption = (id: string, reg: Registry) => optionRule(parentOf(i
 /** How the rules page is laid out: headings, each with whole-setting rules (PARTS) and cards of options (by their `group`). */
 export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string, title: string][] }[] = [
   { name: 'Sources', parts: ['books'], cards: [] },
+  { name: 'Homebrew', parts: ['homebrew'], cards: [] },
   { name: 'Making a character', parts: ['scores', 'hp', 'advancement'], cards: [['making', 'Feats']] },
   { name: 'Dice and checks', parts: ['dice', 'skills'], cards: [['rolls', 'Rolls and checks']] },
   { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration']] },
@@ -102,6 +105,7 @@ export function mismatches(char: Character, st: CharacterSettings, reg: Registry
     const missing = Array.from({ length: char.level - 1 }, (_, i) => st.hpRolls[i]).filter((x) => x == null).length
     if (missing) out.push(`${missing} level${missing === 1 ? ' has' : 's have'} no hit points ${st.hpMode === 'rolled' ? 'rolled' : 'entered'} yet.`)
   }
+  for (const u of usedBy(char, reg)) if (u.off && c.required.includes(u.homebrew ? 'homebrew' : 'books')) out.push(`${u.name} is switched off in this campaign.`)
   // things it uses that the campaign doesn't have: a book that's off, or homebrew the DM hasn't approved
   const uses: [keyof Registry & ('classes' | 'subclasses' | 'species' | 'backgrounds' | 'feats' | 'items'), string | undefined][] = [
     ['classes', char.classId], ['subclasses', char.subclassId], ['species', char.speciesId], ['backgrounds', char.backgroundId],

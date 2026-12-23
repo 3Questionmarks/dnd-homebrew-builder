@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { offered } from '../engine/sources'
 import { moreNames, randomName } from '../engine/names'
 import { holdImages } from '../engine/images'
 import type { Character, Registry } from '../engine/types'
@@ -51,14 +52,14 @@ export function NewCharacter({ blank, reg, create, close }: { blank: Character; 
 }
 
 function Pick({ label, items, value, onPick }: {
-  label: string; items: Record<string, { id: string; name: string; description?: string }>; value?: string; onPick: (id: string | undefined) => void
+  label: string; items: Record<string, { id: string; name: string; description?: string; switchedOff?: boolean }>; value?: string; onPick: (id: string | undefined) => void
 }) {
   const id = useId(), cur = value ? items[value] : undefined
   return (
     <div className="nc-pick" role="group" aria-labelledby={id}>
       <span id={id} className="field-label">{label}</span>
       <div className="opt-chips">
-        {Object.values(items).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
+        {offered(items).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
           <button key={it.id} type="button" aria-pressed={value === it.id} className={`opt-chip ${value === it.id ? 'on' : ''}`}
             onClick={() => onPick(value === it.id ? undefined : it.id)}>{it.name}</button>
         ))}

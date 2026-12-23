@@ -82,6 +82,6 @@ describe('the rules page', () => {
 })
 
 it('lists sources first, then rules in the order they come up', () => {
-  expect(RULE_GROUPS.map((g) => g.name)).toEqual(['Sources', 'Making a character', 'Dice and checks', 'Combat', 'Resting, food and Exhaustion', 'Money and carrying', 'World'])
+  expect(RULE_GROUPS.map((g) => g.name)).toEqual(['Sources', 'Homebrew', 'Making a character', 'Dice and checks', 'Combat', 'Resting, food and Exhaustion', 'Money and carrying', 'World'])
   expect(rulesIn('resting', plain).map(([id]) => id)).toEqual(['restHoursShort', 'shortRestLimit', 'restHoursLong', 'hitDiceRecovery', 'longRestWait', 'restHourly', 'fullRests'].map((x) => `option.${x}`))
 })

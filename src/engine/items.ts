@@ -27,7 +27,7 @@ export function applyBase(it: ItemDef, b: ItemDef, many: boolean): ItemDef {
     // stats come from the base item (magic ammunition is single pieces)
     category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties,
     range: b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
-    weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: it.cost,
+    weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: it.cost, switchedOff: it.switchedOff,
   }
   if (bonus && (b.type === 'weapon' || b.type === 'ammunition')) out.bonus = bonus
   if (b.ac !== undefined) out.ac = bonus && (b.type === 'armor' || b.type === 'shield') ? `${b.ac} + ${bonus}` : b.ac

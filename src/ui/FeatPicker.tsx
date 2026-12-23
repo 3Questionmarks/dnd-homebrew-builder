@@ -1,3 +1,4 @@
+import { OffTag } from './OffTag'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChoiceOption, FeatDef, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
@@ -30,7 +31,7 @@ export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry;
   return (
     <div className="feat-detail">
       <div className="feat-detail-head">
-        <strong>{ft.name}</strong>
+        <strong>{ft.name}{ft.switchedOff && <OffTag />}</strong>
         <SourceSuffix book={ft.book} page={ft.page} link={ft.link} />
       </div>
       <FeatTags ft={ft} />

@@ -56,7 +56,7 @@ export function PartyCasts({ campaign: c, reg, caster, roller }: { campaign: Cam
 }
 
 function CastDialog({ campaign: c, reg, caster, roller, onClose }: { campaign: Campaign; reg: Registry; caster?: Caster; roller: Roller; onClose: () => void }) {
-  const buffs = castable(reg), conds = Object.values(reg.glossary).filter((g) => g.category === 'condition' && g.id !== 'condition:exhaustion').sort((a, b) => a.name.localeCompare(b.name))
+  const buffs = castable(reg), conds = Object.values(reg.glossary).filter((g) => g.category === 'condition' && !g.switchedOff && g.id !== 'condition:exhaustion').sort((a, b) => a.name.localeCompare(b.name))
   const [kind, setKind] = useState(buffs[0]?.id ?? 'heal'), def = buffs.find((e) => e.id === kind)
   const [name, setName] = useState(''), [amount, setAmount] = useState(''), [die, setDie] = useState(6), [cond, setCond] = useState('')
   const [rounds, setRounds] = useState<number | null>(def?.duration ?? null), [conc, setConc] = useState(!!def?.cast?.concentration), [to, setTo] = useState<string[]>([])

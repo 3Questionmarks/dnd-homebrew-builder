@@ -1,3 +1,4 @@
+import { offSummary } from './Sources'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
 import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
@@ -259,7 +260,7 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
       advancement: st.advancement === 'xp' ? 'Experience points' : 'Milestone', hp: { fixed: 'Fixed', rolled: 'Rolled', manual: 'Manual' }[st.hpMode],
       scores: { manual: 'Manual', rolled: 'Rolled', standard: `Standard array (${st.standardArray.join(', ')})`, pointbuy: `Point buy (${st.pointBuy.budget} points)` }[st.abilityMethod],
       dice: { fair: 'Fair dice', basic: 'Basic dice', karmic: 'Karmic dice' }[st.rng.method], calendar: `${st.calendar.months.length} months`,
-      books: st.disabledBooks.length ? `Without ${st.disabledBooks.join(', ')}` : 'All books',
+      books: offSummary(st.sourcesOff, reg, false), homebrew: offSummary(st.homebrewOff, reg, true),
       exhaustion: reg.rules.options?.find((x) => x.id === 'exhaustionRule')?.values?.find((x) => x.id === st.options.exhaustionRule)?.name ?? '',
     }
     return names[id] ?? 'As set by the DM'
