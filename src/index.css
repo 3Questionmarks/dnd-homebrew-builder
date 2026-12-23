@@ -1890,8 +1890,6 @@ button.reset:disabled { opacity: .4; }
 .pw-row .pw { flex: 1; min-width: 0; color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 15px; }
 .pw-note { border-left: 3px solid var(--accent2); padding-left: .6rem; }
 .account.saves { max-width: 860px; }
-.saves h3 { margin-bottom: .2rem; }
-.saves h3 + p { margin-top: 0; }
 .saves-label { display: none; }
 .saves-list { margin: .8rem 0; }
 .saves-row { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem 8.5rem 8.5rem; gap: .5rem 1rem; align-items: center; min-height: 2.4rem; }
