@@ -87,7 +87,7 @@ export function conflictName(path: string): string {
   const [a, b] = path.split('.')
   const NAMES: Record<string, string> = {
     name: 'Name', level: 'Level', hp: b === 'temp' || b === 'tempSources' ? 'Temporary Hit Points' : 'Hit Points', baseScores: 'Ability scores', choices: 'Build choices',
-    inventory: 'An inventory item', currency: 'Coins', resourcesUsed: 'Limited uses', notes: 'Notes', journal: 'A journal page', quests: 'A quest',
+    inventory: 'An inventory item', currency: 'Coins', resourcesUsed: 'Limited uses', notes: 'Notes', journal: 'A journal page', quests: 'A quest', downtimes: 'Downtime notes',
     details: 'Character details', settings: 'Settings or rules', portrait: 'Portrait', pictures: 'A picture', clock: 'Time', partyTime: 'Party time', effectRounds: 'How long effects have left',
     classId: 'Class', subclassId: 'Subclass', speciesId: 'Species', backgroundId: 'Background', exhaustion: 'Exhaustion', hitDiceUsed: 'Hit Dice', deathSaves: 'Death saves',
   }

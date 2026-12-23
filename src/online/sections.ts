@@ -28,6 +28,7 @@ export function sectionOf(path: string): string | null {
   if (path.startsWith('details.')) { const f = path.slice(8); return ABOUT.includes(f) ? 'about' : f }
   if (path === 'currency') return 'coins'
   if (path === 'questTags') return 'quests'
+  if (path === 'downtimes') return 'notes'
   return SECTIONS.some((s) => s.id === path) ? path : null
 }
 

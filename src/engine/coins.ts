@@ -97,6 +97,17 @@ export function pay(cur: Record<string, number>, cp: number): Record<string, num
   return receive(next, -need)
 }
 
+/** Coins out of a purse that come to `cp`, or as little over it as can be. null when it hasn't got that much. */
+export function coinsFor(cur: Record<string, number>, cp: number): Record<string, number> | null {
+  if (walletCp(cur) < cp) return null
+  const out: Record<string, number> = {}
+  let left = cp
+  for (const c of CURRENCIES) { const n = Math.min(cur[c.id] ?? 0, Math.floor(left / c.cp)); if (n > 0) { out[c.id] = n; left -= n * c.cp } }
+  // no change is given: one more of the smallest coin that covers the rest
+  if (left > 0) { const c = [...CURRENCIES].reverse().find((x) => x.cp >= left && (cur[x.id] ?? 0) > (out[x.id] ?? 0)); if (!c) return null; out[c.id] = (out[c.id] ?? 0) + 1 }
+  return out
+}
+
 /** Add `cp` to a purse in the change coins (gold, silver, copper by default). */
 export function receive(cur: Record<string, number>, cp: number): Record<string, number> {
   const next = { ...cur }

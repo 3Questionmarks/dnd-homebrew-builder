@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { endDays } from '../engine/downtime'
 import { catchUp, isLate, restToAnswer, type PartyClock } from '../engine/partyTime'
 import type { RestKind } from '../engine/needs'
 import { restResult } from '../engine/restPlan'
@@ -37,7 +38,7 @@ function unsaid<T>(fn: () => T): T {
 // ---------- what a rest gave back ----------
 
 /** By character id in this browser. Only in this tab: it's to read once, and the sheet has it all. */
-export interface RestNews { kind: RestKind; stopped: boolean; lines: string[] }
+export interface RestNews { kind: RestKind | 'downtime'; stopped: boolean; lines: string[] }
 let news: Record<string, RestNews> = {}
 /** what each character was like when an hour-by-hour rest began */
 const began = new Map<string, Character>()
@@ -49,12 +50,18 @@ export const dismissNews = (char: string) => { const n = { ...news }; delete n[c
 function noteRests(was: Character, now: Character, t: PartyClock, reg: ReturnType<typeof registryFor>) {
   for (const s of t.steps.filter((s) => s.rest && s.n > (was.partyTime?.step ?? s.n) && s.n <= now.partyTime!.step)) {
     const p = s.rest!.part, key = `${was.id} ${p?.id}`
-    if (s.answer?.as === 'yes' && p) began.set(key, was)
+    if (p && !began.has(key) && (s.answer?.as === 'yes' || s.rest!.kind === 'downtime')) began.set(key, was)
     const before = p ? began.get(key) : s.answer?.as === 'yes' ? was : undefined
     if (!before || (p && !p.stopped && p.to < s.rest!.hours)) continue
     began.delete(key)
     setNews({ ...news, [was.id]: { kind: s.rest!.kind, stopped: !!p?.stopped, lines: restResult(before, now, reg) } })
   }
+}
+
+/** Party downtime that was called off, or that the character is no longer part of, ends in its log too. */
+function tidyLogs(char: Character, c: Campaign, t: PartyClock): Character {
+  if (!c.rests || isLate(char, t)) return char
+  return (char.downtimes ?? []).filter((l) => l.party && !l.over && !c.rests!.some((r) => r.id === l.id)).reduce((x, l) => endDays(x, l.id), char)
 }
 
 /** Something cast later in party time than the sheet has reached goes on in its turn, so time stops there first. */
@@ -66,7 +73,7 @@ export const catchUpAll = () => withLock(async () => {
   let moved = false, after: [Character, Character] | undefined
   for (const { char, c, t, m, key } of following()) {
     const reg = registryFor(char.id), go = () => change(char.id, (x) => {
-      const n = catchUp(x, key, t, m.step ?? null, viewFor(reg, settingsOf(x, reg)), holdAt(c, m.character, x, t))
+      const n = tidyLogs(catchUp(x, key, t, m.step ?? null, viewFor(reg, settingsOf(x, reg)), holdAt(c, m.character, x, t)), c, t)
       if (n !== x) { moved = true; if (n.partyTime?.in === x.partyTime?.in) after = [x, n] }
       return n
     })

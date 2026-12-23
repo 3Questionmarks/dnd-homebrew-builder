@@ -536,6 +536,30 @@ export interface ItemVariant extends Partial<Omit<ItemDef, 'variants' | 'id' | '
   name: string
 }
 
+/** How someone spends downtime: whether each night counts as a Long Rest, and where each day's food comes from. */
+export interface DowntimePlan {
+  rest: boolean
+  food: 'none' | 'supplies' | 'provided' | 'buy' | 'party'
+  /** for the party's food: what a day's comes to, and how many days of a stretch there was enough of it */
+  value?: number; fed?: number
+  /** the day the food or money runs out */
+  lasts?: number
+}
+export interface DowntimeLog {
+  id: string
+  /** when it began, in seconds since the adventure's first day */
+  from: number
+  /** days it's meant to take, and how many have gone by */
+  total: number; done: number
+  /** missing until the player has picked, or when they take no part */
+  plan?: DowntimePlan
+  /** spent with the others in a campaign, who move it on together */
+  party?: boolean
+  over?: boolean
+  /** what the player wrote for each day, from 1 */
+  notes?: Record<string, string>
+}
+
 export interface Registry {
   rules: RulesDef
   classes: Record<string, ClassDef>
@@ -644,7 +668,7 @@ export interface Character {
   concentratingOn?: { id: string; name: string }
   /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since */
   partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number
-    /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full'; hours: number } }
+    /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full' | 'downtime'; hours: number } }
   /** Death saving throws while at 0 HP. */
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean
@@ -704,8 +728,10 @@ export interface Character {
   defaultAttack?: string
   /** journal pages (Notes tab): title and formatted text */
   journal?: { id: string; title: string; html: string }[]
-  /** skipping whole days on the timeline: where the food comes from, and whether each night counts as rest */
-  downtime?: { food?: 'none' | 'supplies' | 'provided'; rest?: boolean }
+  /** what the player picked for their last downtime, to start the next one with */
+  downtime?: Partial<DowntimePlan>
+  /** downtime under way, and any that's over whose notes haven't been put anywhere yet */
+  downtimes?: DowntimeLog[]
   /** Quests (Notes → Quests) */
   quests?: Quest[]
   /** your own quest tags, with their colours */
