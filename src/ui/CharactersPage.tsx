@@ -8,7 +8,7 @@ import { usePicture } from './usePicture'
 import { useTask } from './useTask'
 
 /** "Human | Fighter / Champion" */
-function whatOf(c: Character, reg: Registry) {
+export function whatOf(c: Character, reg: Registry) {
   const cls = c.classId && reg.classes[c.classId]?.name, sub = c.subclassId && reg.subclasses[c.subclassId]?.name
   return [c.speciesId && reg.species[c.speciesId]?.name, cls && (sub ? `${cls} / ${sub}` : cls)].filter(Boolean).join(' | ')
 }

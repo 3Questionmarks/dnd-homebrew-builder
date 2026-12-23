@@ -24,10 +24,12 @@ export interface OnlineState {
   links: Links | null
   /** characters whose pictures didn't all fit */
   full: string[]
+  /** the general settings or homebrew have pictures that didn't fit */
+  accountFull: boolean
   ask: { name: string; conflicts: string[]; answer: (s: Side) => void } | null
   notices: string[]
 }
-let state: OnlineState = { phase: 'out', user: null, sync: 'waiting', error: '', links: null, full: [], ask: null, notices: [] }
+let state: OnlineState = { phase: 'out', user: null, sync: 'waiting', error: '', links: null, full: [], accountFull: false, ask: null, notices: [] }
 const subs = new Set<() => void>()
 const set = (p: Partial<OnlineState>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
 export const useOnline = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
@@ -125,7 +127,7 @@ async function during(fn: (e: Engine) => Promise<void>): Promise<boolean> {
   if (state.sync === 'waiting') set({ sync: 'syncing' }) // later checks are silent unless something changed
   try {
     await withLock(() => fn(e))
-    if (engine === e) set({ sync: 'saved', error: '', full: [...e.full] })
+    if (engine === e) set({ sync: 'saved', error: '', full: [...e.full], accountFull: e.accountFull })
     return true
   } catch (err) {
     if (engine !== e) return false
@@ -160,7 +162,7 @@ function session(u: { id: string; name: string } | null) {
     opening = ''
     const had = state.user
     engine = null; clearTimeout(timer); due = 0
-    set({ phase: 'out', user: null, links: null, sync: 'waiting', full: [], error: '' })
+    set({ phase: 'out', user: null, links: null, sync: 'waiting', full: [], accountFull: false, error: '' })
     if (had && !leaving) notice('You were signed out, so changes are only being saved on this computer. Sign in again to carry on.')
     return
   }
@@ -220,7 +222,15 @@ export function linked(id: string): 'yes' | 'elsewhere' | 'no' {
 }
 /** The character is being deleted here. If it's saved in the account that's signed in, the online copy goes too, now or when next online. */
 export function deleting(id: string) { engine?.forget(id); dropLog(id); soon(0) }
-export const pictureUse = async (id: string) => engine?.usage(id) ?? 0
+/** Bytes of pictures online: each character's (by its id here), and those that belong to none of them. */
+export interface PictureUse { chars: Record<string, number>; account: number }
+export async function pictureUse(): Promise<PictureUse | undefined> {
+  const e = engine
+  if (!e) return undefined
+  const ids = Object.keys(e.host.links().chars)
+  const [account, ...sizes] = await Promise.all([e.accountUsage(), ...ids.map((id) => e.usage(id))])
+  return { account, chars: Object.fromEntries(ids.map((id, i) => [id, sizes[i]])) }
+}
 
 export interface Version { id: number; reason: 'earlier' | 'conflict' | 'restore' | 'dm'; saved_at: string; name: string | null; level: number | null }
 export async function versions(id: string): Promise<Version[]> {

@@ -120,4 +120,16 @@ describe('account', () => {
     expect(b.acc.standard).toEqual({ units: 'metric' })
     for (const c of [a, b]) expect(c.acc.homebrew.map((f) => f.name).sort()).toEqual(['a.yaml', 'b.yaml'])
   })
+  it('pictures that belong to no character are counted, and said to be full past their own limit', async () => {
+    a.acc = { standard: { sheetBackground: { img: 'bg1' } }, homebrew: [] }; a.pics.set('bg1', 'x'.repeat(1e6))
+    await a.engine.run()
+    expect(await a.engine.accountUsage()).toBe(1e6); expect(await a.engine.usage(a.list[0].id)).toBe(0)
+    expect(a.engine.accountFull).toBe(false)
+    a.acc = { standard: { sheetBackground: { img: 'bg1' } }, homebrew: [{ name: 'a.yaml', text: '<img data-img="p1"><img data-img="p2">' }] }
+    a.pics.set('p1', 'y'.repeat(5e6)); a.pics.set('p2', 'z'.repeat(5e6))
+    await a.engine.run()
+    expect(a.engine.accountFull).toBe(true); expect(a.engine.full.size).toBe(0)
+    a.acc = { ...a.acc, homebrew: [] }; await a.engine.run()
+    expect(a.engine.accountFull).toBe(false)
+  })
 })

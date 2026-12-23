@@ -2,21 +2,22 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NoAccounts } from './HostPage'
 import { Link } from './Link'
-import type { Character } from '../engine/types'
+import type { Character, Registry } from '../engine/types'
 import { useCampaigns } from '../online/campaigns'
 import { ask } from './Ask'
+import { whatOf } from './CharactersPage'
 import { useTask } from './useTask'
-import { HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
+import { ACCOUNT_PICTURE_LIMIT, HAS_ACCOUNTS, PICTURE_LIMIT } from '../online/config'
 import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
-import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type Version } from '../online/session'
+import { changePassword, deleteAccount, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type PictureUse, type Version } from '../online/session'
 
-export function AccountPage({ chars }: { chars: Character[] }) {
+export function AccountPage({ chars, regFor }: { chars: Character[]; regFor: (c: Character) => Registry }) {
   const online = useOnline()
   if (!HAS_ACCOUNTS) return <NoAccounts title="Profile & online saves" />
   if (online.phase === 'starting') return <section className="card account"><h2>Profile & online saves</h2><p className="muted">Signing you in…</p></section>
-  return online.user ? <SignedIn chars={chars} online={online} /> : <SignedOut />
+  return online.user ? <SignedIn chars={chars} regFor={regFor} online={online} /> : <SignedOut />
 }
 
 // ---------- signed out ----------
@@ -136,20 +137,38 @@ function status(o: OnlineState): string {
   }
 }
 
-function SignedIn({ chars, online }: { chars: Character[]; online: OnlineState }) {
+function SignedIn({ chars, regFor, online }: { chars: Character[]; regFor: (c: Character) => Registry; online: OnlineState }) {
   const [part, setPart] = useState<'password' | 'delete' | 'out' | null>(null)
   const bad = online.sync === 'error' || online.sync === 'update'
+  const use = usePictureUse(online), saved = chars.filter((c) => online.links?.chars[c.id])
+  const total = use && saved.reduce((n, c) => n + (use.chars[c.id] ?? 0), use.account)
+  const some = online.sync === 'saved' && saved.length < chars.length
   return (
     <>
-      <section className="card account">
+      <section className="card account saves">
         <h2>Profile & online saves</h2>
-        <p>Signed in as <strong>{online.user!.name}</strong>. <span className={bad ? 'err' : 'muted'}>{status(online)}</span> {(bad || online.sync === 'offline') && <button className="linkish" onClick={() => (online.sync === 'update' ? location.reload() : void syncNow())}>{online.sync === 'update' ? 'Refresh' : 'Try again'}</button>}</p>
-        <h3>Characters</h3>
-        {chars.length === 0 && <p className="muted">No characters yet.</p>}
-        <div className="acct-chars">{chars.map((c) => <CharacterRow key={c.id} char={c} online={online} />)}</div>
-        <p className="muted small">Characters switched on are saved online and appear on every computer you sign in on. Your general settings and homebrew always go with your account.</p>
+        <p>Signed in as <strong>{online.user!.name}</strong>. <span className={bad ? 'err' : 'muted'}>{some ? `${saved.length} of ${chars.length} characters ${saved.length === 1 ? 'is' : 'are'} saved online.` : status(online)}</span> {(bad || online.sync === 'offline') && <button className="linkish" onClick={() => (online.sync === 'update' ? location.reload() : void syncNow())}>{online.sync === 'update' ? 'Refresh' : 'Try again'}</button>}</p>
+        <h3>Which characters are saved online</h3>
+        <p className="muted small">Use the switch beside each character. On: it's saved online and appears on every computer you sign in on. Off: it stays on this computer only.</p>
+        <div className="saves-list">
+          <div className="saves-row saves-head" aria-hidden="true"><span>Character</span><span>Save online</span><span>Pictures online</span><span /></div>
+          {chars.length === 0 && <p className="muted">No characters yet.</p>}
+          {chars.map((c) => <CharacterRow key={c.id} char={c} reg={regFor(c)} online={online} use={use?.chars[c.id]} />)}
+          <div className="saves-item">
+            <div className="saves-row">
+              <span className="saves-name"><strong>General settings and homebrew</strong><small>Includes the general background</small></span>
+              <span className="muted">Always on</span>
+              <Space use={use?.account} limit={ACCOUNT_PICTURE_LIMIT} />
+            </div>
+            {online.accountFull && <p className="err small">Some of these pictures, such as the general background, don't fit online. They're still on this computer. A smaller picture may fit.</p>}
+          </div>
+          <div className="saves-row saves-total">
+            <strong>All pictures online</strong><span /><strong>{total === undefined ? '…' : `${mb(total)} MB`}</strong>
+          </div>
+        </div>
+        <p className="muted small">Each character has its own {PICTURE_LIMIT / MB} MB for pictures, including those in its older versions. Pictures that don't belong to a character have {ACCOUNT_PICTURE_LIMIT / MB} MB.</p>
       </section>
-      <section className="card account">
+      <section className="card account saves">
         <h2>Your account</h2>
         <div className="row wrap">
           <button className={part === 'out' ? 'on' : ''} onClick={() => setPart(part === 'out' ? null : 'out')}>Sign out</button>
@@ -164,16 +183,35 @@ function SignedIn({ chars, online }: { chars: Character[]; online: OnlineState }
   )
 }
 
-const mb = (n: number) => (n < 1e5 ? '0' : (n / 1048576).toFixed(1))
+const MB = 1024 * 1024
+const mb = (n: number) => (n === 0 ? '0' : n < 0.1 * MB ? 'under 0.1' : (n / MB).toFixed(1))
 
-function CharacterRow({ char, online }: { char: Character; online: OnlineState }) {
-  const on = !!online.links?.chars[char.id], full = online.full.includes(char.id)
-  const [use, setUse] = useState<number>(), [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
+/** How much room pictures take online, looked up again after each save. */
+function usePictureUse({ sync, links }: OnlineState) {
+  const [use, setUse] = useState<PictureUse>()
   useEffect(() => {
     let live = true
-    if (on && online.sync === 'saved') pictureUse(char.id).then((n) => live && setUse(n)).catch(() => {})
+    if (sync === 'saved') pictureUse().then((u) => live && setUse(u)).catch(() => {})
     return () => { live = false }
-  }, [on, online.sync, char.id])
+  }, [sync, links])
+  return use
+}
+
+function Space({ use, limit }: { use?: number; limit: number }) {
+  if (use === undefined) return <span className="muted">…</span>
+  return (
+    <span className="saves-space">
+      <span><span className="saves-label">Pictures: </span>{mb(use)} of {limit / MB} MB</span>
+      <span className="saves-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (use / limit) * 100)}%` }} /></span>
+    </span>
+  )
+}
+
+const SAVING: Record<OnlineState['sync'], string> = { waiting: 'Saving…', syncing: 'Saving…', saved: 'Saved online', offline: 'Offline', error: 'Not saving', update: 'Not saving' }
+
+function CharacterRow({ char, reg, online, use }: { char: Character; reg: Registry; online: OnlineState; use?: number }) {
+  const on = !!online.links?.chars[char.id], full = online.full.includes(char.id)
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
   const flip = async () => {
     if (on && !await ask({ title: `Stop saving ${char.name} online?`, yes: 'Stop saving online', danger: true, body: <p>The online copy and its older versions are deleted. The copy on this computer stays, and so does any on your other computers.</p> })) return
     setBusy(true)
@@ -181,13 +219,14 @@ function CharacterRow({ char, online }: { char: Character; online: OnlineState }
     setBusy(false)
   }
   return (
-    <div className="acct-char">
-      <div className="row">
-        <button className={`switch ${on ? 'on' : ''}`} disabled={busy} aria-pressed={on} aria-label={`Save ${char.name} online`} onClick={flip}><span /></button>
-        <strong>{char.name}</strong>
-        <span className="muted small">{busy ? 'Working…' : on ? (use === undefined ? '' : `Pictures: ${mb(use)} of ${PICTURE_LIMIT / 1048576} MB`) : 'This computer only'}</span>
-        <span className="spacer" />
-        {on && <button onClick={() => setOpen(!open)} aria-expanded={open}>Older versions</button>}
+    <div className="saves-item">
+      <div className="saves-row">
+        <span className="saves-name"><strong>{char.name || 'No name'}</strong><small>{[`Level ${char.level}`, whatOf(char, reg) || 'No class yet'].join(' | ')}</small></span>
+        <button className="saves-toggle" role="switch" disabled={busy} aria-checked={on} aria-label={`Save ${char.name} online`} onClick={flip}>
+          <span className={`switch ${on ? 'on' : ''}`}><span /></span>{busy ? 'Working…' : on ? SAVING[online.sync] : 'This computer only'}
+        </button>
+        {on ? <Space use={use} limit={PICTURE_LIMIT} /> : <span className="muted saves-none">None</span>}
+        {on && <button className="saves-older" onClick={() => setOpen(!open)} aria-expanded={open}>Older versions</button>}
       </div>
       {full && <p className="err small">Not all of its pictures fit online. They're still on this computer. Remove some to make room, then the rest will follow.</p>}
       {on && open && <Versions char={char} sync={online.sync} />}
