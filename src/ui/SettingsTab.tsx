@@ -72,17 +72,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
-      <h2>{mode === 'cosmetic' ? 'General display settings' : 'Default rules'}</h2>
+      <h2>{mode === 'cosmetic' ? 'General display settings' : 'General rules'}</h2>
       <p className="muted small">Used by every character that doesn't have its own. New characters start on these.{mode === 'cosmetic' && ' They also set the look of every page outside a character.'}</p>
     </section>
   ) : (
     <section className="card scope-card">
       <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
-        ['standard', 'General', `Use the same ${mode === 'cosmetic' ? 'settings' : 'rules'} as your other characters.`],
-        ['own', 'This character only', `Give ${char.name || 'this character'} their own ${mode === 'cosmetic' ? 'settings' : 'rules'}.`],
+        ...(mode === 'cosmetic' ? [
+          ['standard', 'General look', 'Matches your other characters.'],
+          ['own', 'Custom look', `Give ${char.name || 'this character'} a style of their own.`],
+        ] : [
+          ['standard', 'General rules', 'Uses the same rules as your other characters.'],
+          ['own', 'Custom rules', `Give ${char.name || 'this character'} their own rules.`],
+        ]) as ['standard' | 'own', string, string][],
       ]} />
-      {!own && <p className="muted small">To change the general {mode === 'cosmetic' ? 'settings' : 'rules'}, go to <Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Settings</Link>.</p>}
+      {!own && <p className="muted small">To change the general {mode === 'cosmetic' ? 'look' : 'rules'}, go to <Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Settings</Link>.</p>}
     </section>
   ))
   const pb = st.pointBuy

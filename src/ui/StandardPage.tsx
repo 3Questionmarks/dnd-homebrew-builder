@@ -19,7 +19,7 @@ export function StandardPage({ reg, part, setPart }: { reg: Registry; part: 'cos
     <div>
       <div className="page-head"><h1>Settings</h1><div className="seg std-switch">
         <button className={part === 'cosmetic' ? 'on' : ''} onClick={() => setPart('cosmetic')}>Display</button>
-        <button className={part === 'rules' ? 'on' : ''} onClick={() => setPart('rules')}>Default rules</button>
+        <button className={part === 'rules' ? 'on' : ''} onClick={() => setPart('rules')}>General rules</button>
       </div></div>
       <SettingsTab key={part} mode={part} standalone char={char} update={update} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={setDraft} />
     </div>
