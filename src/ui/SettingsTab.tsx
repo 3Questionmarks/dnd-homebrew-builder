@@ -141,7 +141,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
       </section>
 
-      <SheetColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })}
+      <ThemeColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })}
         bg={saved.sheetBackground} onBg={(sheetBackground) => setCosmetic({ sheetBackground })} />
 
       <section className="card">
@@ -813,13 +813,13 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: GameDate; set:
   )
 }
 
-function SheetColours({ value, onChange, bg, onBg }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; bg: SheetBackground; onBg: (b: SheetBackground) => void }) {
+function ThemeColours({ value, onChange, bg, onBg }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; bg: SheetBackground; onBg: (b: SheetBackground) => void }) {
   const cur = { ...DEFAULT_THEME, ...value }
   const pairs: [string, string, string][] = [['text', 'bg', 'Text on the background'], ['text', 'panel', 'Text on panels'], ['text', 'panel2', 'Text on buttons'], ['muted', 'panel', 'Faint text on panels']]
   const bad = pairs.filter(([a, b]) => contrast(cur[a], cur[b]) < (a === 'muted' ? 3 : 4.5))
   return (
     <section className="card">
-      <h2>Sheet colours</h2>
+      <h2>Theme colours</h2>
       <p className="muted small">The colours of the whole app. Colours with a meaning (rarity, coins, damage types, abilities) keep their own settings.</p>
       <div className="row wrap">
         {THEMES.map(([name, t]) => {

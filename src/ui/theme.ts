@@ -13,7 +13,7 @@ export const THEMES: [string, Record<string, string>][] = [
   ['Parchment', { bg: '#e9dfc8', panel: '#f5eedb', panel2: '#e6dbc0', line: '#c7b48e', text: '#2b2117', muted: '#6e5d46', accent: '#9e2b20', accent2: '#8a5a12' }],
 ]
 
-/** Put the sheet colours on the page. */
+/** Put the theme colours on the page. */
 export function applyTheme(t: Record<string, string>) {
   const st = document.documentElement.style
   for (const [k] of THEME_KEYS) { if (t[k]) st.setProperty(`--${k}`, t[k]); else st.removeProperty(`--${k}`) }
