@@ -156,7 +156,7 @@ describe("the party's gold to someone else", () => {
 })
 
 it('campaigns from before keep what everyone could do', async () => {
-  const at = '20261223190000', old = await makeDb(at); await old.query(`select private.set_signup_code('long-enough')`)
+  const at = '20261223173600', old = await makeDb(at); await old.query(`select private.set_signup_code('long-enough')`)
   const d = await signUp(old, 'olddm', 'long-enough'), p = await signUp(old, 'player', 'long-enough'), o = (who: string, fn: string, args = {}) => rpc(old, who, fn, args)
   const make = async (name: string) => {
     const id = await o(d, 'create_campaign', { p_name: name }), char = crypto.randomUUID()
