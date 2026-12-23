@@ -34,32 +34,56 @@ export function GroupPrompts({ campaign: c }: { campaign: Campaign }) {
   )
 }
 
+/** Bring a group back to the main party: at once when the clocks agree, by setting the time for those who may, and otherwise by asking. */
+function Rejoin({ campaign: c, group: g }: { campaign: Campaign; group: PartyGroup }) {
+  const t = useTask(), [open, setOpen] = useState(false), mine = isIn(c, g.id), same = g.clock === c.time!.clock, sets = c.is_dm || (setsTime(c) && (mine || g.asking))
+  if (!sets && !mine) return null
+  return <>
+    {sets || same ? <button disabled={t.busy} onClick={() => (same ? void t.run(() => askRejoin(c.id, g.id, true)) : setOpen(true))}>Rejoin the main party{same ? '' : '…'}</button>
+      : <button disabled={t.busy} title={g.asking ? `Waiting for the Timekeeper or ${c.dm} to set the time` : undefined} onClick={() => void t.run(() => askRejoin(c.id, g.id, !g.asking))}>{g.asking ? 'Stop asking to rejoin' : 'Ask to rejoin the main party'}</button>}
+    {t.error && <span className="err small" role="alert">{t.error}</span>}
+    {open && <RejoinDialog campaign={c} group={g} onClose={() => setOpen(false)} />}
+  </>
+}
+const maySplit = (c: Campaign, m: Member) => inGroup(c, m.group ?? null).length > 1 && (c.is_dm || !!m.group || may(c, 'split'))
+
+/** On the sheet, beside the party: where this character (by its online id) is, splitting off, and coming back. */
+export function SheetGroup({ campaign: c, character }: { campaign: Campaign; character: string | undefined }) {
+  const [open, setOpen] = useState(false), m = c.members.find((x) => x.character === character), g = c.time?.groups?.find((x) => x.id === m?.group)
+  if (!m || !c.time?.groups) return null
+  return (
+    <span className="sheet-group">
+      {g && <span className="small">Split off: <b>{g.name}</b></span>}
+      {g && <Rejoin campaign={c} group={g} />}
+      {maySplit(c, m) && <button onClick={() => setOpen(true)}>Split off…</button>}
+      {open && <SplitDialog campaign={c} character={character} onClose={() => setOpen(false)} />}
+    </span>
+  )
+}
+
 /** Who is where, on the campaign's Time page: splitting off, and coming back. */
 export function PartyGroups({ campaign: c }: { campaign: Campaign }) {
-  const t = useTask(), [open, setOpen] = useState<{ split: true } | { rejoin: string } | { along: string }>(), groups = c.time?.groups
+  const [open, setOpen] = useState<{ split: true } | { along: string }>(), groups = c.time?.groups
   if (!groups) return null
-  const canSplit = c.members.length > 1 && (c.is_dm || c.members.some((m) => m.mine && (m.group ? inGroup(c, m.group).length > 1 : may(c, 'split'))))
-  const group = (id: string) => groups.find((g) => g.id === id), rejoining = open && 'rejoin' in open ? group(open.rejoin) : undefined, along = open && 'along' in open ? group(open.along) : undefined
+  const canSplit = c.members.some((m) => (c.is_dm || m.mine) && maySplit(c, m))
+  const along = open && 'along' in open ? groups.find((g) => g.id === open.along) : undefined
   return (
     <section className="card"><h2>Who is where</h2>
       <p className="muted small">Characters who do something apart from the others can split off. Their group has its own clock, which any of them can move, and roles don't matter there. While everyone who holds a role for something is away, all of the main party can do it.</p>
       <div className="group-row"><div><strong>Main party</strong> <span className="muted small">{clockText(c, c.time!.clock)}</span><div>{names(inGroup(c, null))}</div></div></div>
       {groups.map((g) => {
-        const mine = isIn(c, g.id), same = g.clock === c.time!.clock, sets = c.is_dm || (setsTime(c) && (mine || g.asking))
+        const mine = isIn(c, g.id)
         return (
           <div key={g.id} className="group-row"><div><strong>{g.name}</strong> <span className="muted small">{clockText(c, g.clock)}</span><div>{names(inGroup(c, g.id))}</div>
             {g.asking && <div className="muted small">They've asked to rejoin. The Timekeeper or {c.is_dm ? 'you' : c.dm} set the time first.</div>}</div>
             <div className="group-acts">
-              {(sets || (mine && same)) && <button disabled={t.busy} onClick={() => (same ? void t.run(() => askRejoin(c.id, g.id, true)) : setOpen({ rejoin: g.id }))}>Rejoin the main party{same ? '' : '…'}</button>}
-              {!sets && mine && !same && <button disabled={t.busy} onClick={() => void t.run(() => askRejoin(c.id, g.id, !g.asking))}>{g.asking ? 'Stop asking' : 'Ask to rejoin the main party'}</button>}
+              <Rejoin campaign={c} group={g} />
               {(c.is_dm || mine) && <button onClick={() => setOpen({ along: g.id })}>{c.is_dm ? 'Move someone here…' : 'Ask someone along…'}</button>}
             </div></div>
         )
       })}
       {canSplit && <p><button onClick={() => setOpen({ split: true })}>Split off…</button></p>}
-      {t.error && <p className="err small" role="alert">{t.error}</p>}
       {open && 'split' in open && <SplitDialog campaign={c} onClose={() => setOpen(undefined)} />}
-      {rejoining && <RejoinDialog campaign={c} group={rejoining} onClose={() => setOpen(undefined)} />}
       {along && <AlongDialog campaign={c} group={along} onClose={() => setOpen(undefined)} />}
     </section>
   )
@@ -75,17 +99,18 @@ function Pick({ of, on, set }: { of: Member[]; on: string[]; set: (ids: string[]
   return <div className="cast-kinds">{of.map((m) => { const x = on.includes(m.character); return <button type="button" key={m.character} className={`role-chip ${x ? 'on' : ''}`} aria-pressed={x} onClick={() => set(x ? on.filter((y) => y !== m.character) : [...on, m.character])}>{m.name}</button> })}</div>
 }
 
-function SplitDialog({ campaign: c, onClose }: { campaign: Campaign; onClose: () => void }) {
+function SplitDialog({ campaign: c, character, onClose }: { campaign: Campaign; /** whose sheet it's opened from */ character?: string; onClose: () => void }) {
   const t = useTask(), groups = c.time!.groups!, places = [null, ...groups.map((g) => g.id)].filter((g) => (c.is_dm ? inGroup(c, g).length > 1 : isIn(c, g) && (g ? inGroup(c, g).length > 1 : may(c, 'split'))))
-  const [from, setFrom] = useState(places[0] ?? null), here = inGroup(c, from), free = c.is_dm ? here : here.filter((m) => m.mine), others = here.filter((m) => !free.includes(m))
-  const [picked, setPicked] = useState<string[]>(c.is_dm ? [] : free.map((m) => m.character)), [ask, setAsk] = useState<string[]>([]), [name, setName] = useState('')
+  const me = c.members.find((m) => m.character === character)
+  const [from, setFrom] = useState(me ? me.group ?? null : places[0] ?? null), here = inGroup(c, from), free = c.is_dm ? here : here.filter((m) => m.mine), others = here.filter((m) => !free.includes(m))
+  const [picked, setPicked] = useState<string[]>(me ? [me.character] : c.is_dm ? [] : free.map((m) => m.character)), [ask, setAsk] = useState<string[]>([]), [name, setName] = useState('')
   const who = here.filter((m) => picked.includes(m.character)), all = here.length > 0 && who.length === here.length
   const called = name.trim() || (who.length === 1 ? `${who[0].name.slice(0, 32)}'s group` : names(who).length <= 40 ? names(who) : `${who[0]?.name.slice(0, 25)} and others`)
   const go = () => void t.run(() => splitOff(c.id, who.map((m) => m.character), called, ask)).then((ok) => { if (ok) onClose() })
   return (
     <Dialog title="Split off" onClose={onClose} onSubmit={go}>
       <p>The new group starts at the current time, and then has its own clock.</p>
-      {places.length > 1 && <label className="cast-line"><span>From</span><select value={from ?? ''} onChange={(e) => { const g = e.target.value || null; setFrom(g); setPicked(c.is_dm ? [] : inGroup(c, g).filter((m) => m.mine).map((m) => m.character)); setAsk([]) }}>{places.map((g) => <option key={g ?? ''} value={g ?? ''}>{groups.find((x) => x.id === g)?.name ?? 'Main party'}</option>)}</select></label>}
+      {!me && places.length > 1 && <label className="cast-line"><span>From</span><select value={from ?? ''} onChange={(e) => { const g = e.target.value || null; setFrom(g); setPicked(c.is_dm ? [] : inGroup(c, g).filter((m) => m.mine).map((m) => m.character)); setAsk([]) }}>{places.map((g) => <option key={g ?? ''} value={g ?? ''}>{groups.find((x) => x.id === g)?.name ?? 'Main party'}</option>)}</select></label>}
       {(c.is_dm || free.length > 1) && <div className="cast-line"><span>Who goes</span><Pick of={free} on={picked} set={setPicked} /></div>}
       {others.length > 0 && <div className="cast-line"><span>Ask along</span><Pick of={others} on={ask} set={setAsk} /></div>}
       {ask.length > 0 && <p className="muted small">They join you once they accept.</p>}

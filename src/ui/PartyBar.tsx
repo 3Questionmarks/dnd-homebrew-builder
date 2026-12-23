@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { mismatches } from '../engine/campaignRules'
 import { pointCost, settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
@@ -5,7 +6,7 @@ import type { Campaign } from '../online/campaigns'
 import { unread } from '../online/party'
 
 /** Above a character that's in a campaign: the rest of the party at a glance. */
-export function PartyBar({ campaign: c, open, openHistory }: { campaign: Campaign; open: (character?: string) => void; openHistory: () => void }) {
+export function PartyBar({ campaign: c, open, openHistory, children }: { campaign: Campaign; children?: ReactNode; open: (character?: string) => void; openHistory: () => void }) {
   const others = c.members.filter((m) => !m.mine), news = unread(c).length
   return (
     <div className="party-bar">
@@ -21,6 +22,7 @@ export function PartyBar({ campaign: c, open, openHistory }: { campaign: Campaig
       })}
       {others.length === 0 && <span className="muted small">Nobody else has joined yet.</span>}
       {news > 0 && <button className="pb-news" onClick={openHistory}>{news} new in the history</button>}
+      {children}
     </div>
   )
 }

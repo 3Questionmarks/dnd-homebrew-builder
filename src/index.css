@@ -2046,6 +2046,7 @@ button.reset:disabled { opacity: .4; }
 .pc-roles { color: var(--accent2); font-size: .8rem; }
 .pc-group { font-size: .8rem; color: var(--muted); }
 .group-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.sheet-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .group-acts { display: flex; flex-wrap: wrap; gap: .4rem; }
 .group-tabs { margin-bottom: .6rem; }
 
