@@ -139,7 +139,7 @@ describe('settings', () => {
     expect(asi(c).options.map((o) => o.id)).not.toContain('feat')
   })
 
-  it('derives level from XP and hides disabled books', async () => {
+  it('derives level from XP and marks content from disabled books', async () => {
     const { levelForXp, viewFor, settingsOf } = await import('../src/engine/settings')
     expect(levelForXp(0, reg)).toBe(1)
     expect(levelForXp(2700, reg)).toBe(4)
@@ -150,7 +150,7 @@ describe('settings', () => {
     expect(Object.keys(viewFor(reg, settingsOf(c, reg)).classes).length).toBe(3)
     const hb = buildRegistry([{ name: 'hb.yaml', text: 'kind: class\nname: Witch\nhitDie: 6\nbook: My Book\nfeatures: []' }])
     c.settings = { disabledBooks: ['My Book'] }
-    expect(viewFor(hb, settingsOf(c, hb)).classes.witch).toBeUndefined()
+    expect(viewFor(hb, settingsOf(c, hb)).classes.witch.switchedOff).toBe(true)
   })
 })
 

@@ -197,11 +197,11 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
       // every tool, or one kind ("gaming", "musical", "artisan"); a family's versions are separate tools
       return Object.values(reg.items)
         .filter((it) => it.type === 'tool' && (!choice.category || [choice.category].flat().includes(it.toolKind ?? '')))
-        .flatMap((it) => it.variants?.length ? it.variants.map((v) => ({ id: v.id, name: v.name ?? v.label, utilize: it.utilize, ability: it.ability })) : [{ id: it.id, name: it.name, utilize: it.utilize, ability: it.ability }])
+        .flatMap((it) => it.variants?.length ? it.variants.map((v) => ({ id: v.id, name: v.name ?? v.label, utilize: it.utilize, ability: it.ability, switchedOff: it.switchedOff })) : [{ id: it.id, name: it.name, utilize: it.utilize, ability: it.ability, switchedOff: it.switchedOff }])
         .filter((t) => keep(t.id))
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((t) => ({
-          id: t.id, name: t.name,
+          id: t.id, name: t.name, switchedOff: t.switchedOff,
           description: `Proficiency with ${t.name}${t.ability ? ` (${reg.rules.abilities.find((a) => a.id === t.ability)?.name ?? t.ability} checks)` : ''}.${t.utilize ? ` Utilize: ${t.utilize}.` : ''}`,
           effects: [{ proficiency: [`tool.${t.id}`] }],
         }))
@@ -250,8 +250,11 @@ export function compute(char: Character, reg: Registry): Computed {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
-      const options = optionsFor(choice, reg).filter((o) => requiresOk(o.requires)
+      const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires)
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key)))
+      let options = all
+      // what's switched off isn't offered, unless it's chosen already or there was never a choice
+      if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
       let selected = char.choices[key] ?? []
       // nothing to decide when there are no more options than picks: grant them all
       if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {

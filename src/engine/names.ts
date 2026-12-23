@@ -1,3 +1,4 @@
+import { offered } from './sources'
 import type { Registry, SpeciesNames } from './types'
 import { slug } from './loader'
 
@@ -25,7 +26,7 @@ export function namesFor(speciesId: string | undefined, reg: Registry): NameList
   const own = ownNames(sp.names)
   if (own) return own
   const parts = slug(sp.name).split('_')
-  for (const s of Object.values(reg.species)) {
+  for (const s of offered(reg.species)) {
     const theirs = parts.includes(slug(s.name)) && ownNames(s.names)
     if (theirs) return theirs
   }

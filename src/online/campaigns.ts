@@ -92,8 +92,10 @@ export function campaignRegistry(c: Campaign): Registry {
   const files = (c.full?.homebrew ?? []).filter((h) => h.approved).map((h) => ({ name: `${h.name}.yaml`, text: h.approved! }))
   let content: Registry
   try { content = buildRegistry(files) } catch { content = buildRegistry() } // one broken entry mustn't stop the app opening
-  const reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required: c.full?.rules.required ?? [],
+  let reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required: c.full?.rules.required ?? [],
     ...(c.time ? { required: [...new Set([...(c.full?.rules.required ?? []), 'calendar'])], time: { id: c.time.id, start: c.time.start } } : {}) } }
+  // what the DM has switched off for everyone
+  if (['books', 'homebrew'].some((r) => reg.campaign!.required.includes(r))) reg = viewFor(reg, settingsOf({ ownRules: true, settings: {} } as Character, reg))
   built.set(c.id, { full: c.full, name: c.name, time, reg })
   return reg
 }

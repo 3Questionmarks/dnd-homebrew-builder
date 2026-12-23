@@ -1,6 +1,8 @@
+import { offered } from '../engine/sources'
+import { OffTag } from './OffTag'
 import { die } from '../engine/random'
 import { Cost, Cp } from './Coin'
-import { Fragment, useContext, useState, type ReactNode } from 'react'
+import { useMemo, Fragment, useContext, useState, type ReactNode } from 'react'
 import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
@@ -384,6 +386,7 @@ export function ItemMeta({ it }: { it: ItemDef }) {
     <>
       <small className="muted">{type}</small>{' '}
       {rarityRange(it) && <small className={`rar-tag ${rarityClass(rs.length === 1 ? rs[0] : undefined)}`}>{rarityRange(it)}</small>}
+      {it.switchedOff && <OffTag />}
     </>
   )
 }
@@ -554,7 +557,7 @@ export function baseWord(reg: Registry, fam: ItemDef) {
 /** Version and base pickers for an entry with versions / a choice of base item. */
 export function Configurator({ reg, fam, value, onChange }: { reg: Registry; fam: ItemDef; value: ItemConfig; onChange: (c: ItemConfig) => void }) {
   const variant = value.variant ?? fam.variants?.[0]?.id
-  const bases = (fam.baseOptions ?? []).map((id) => reg.items[id]).filter(Boolean)
+  const bases = (fam.baseOptions ?? []).map((id) => reg.items[id]).filter((b) => b && (!b.switchedOff || b.id === value.baseId))
   const groups = [...new Set(bases.map((b) => b.category ?? b.armorType ?? ''))]
   const word = baseWord(reg, fam)
   return (
@@ -737,7 +740,7 @@ export function ItemCatalog({ reg, comp, actions }: {
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
-  const allItems = Object.values(reg.items)
+  const allItems = useMemo(() => offered(reg.items), [reg])
   // choices made in the item list's version / base pickers, per entry
   const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
   const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)

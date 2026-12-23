@@ -93,6 +93,8 @@ export interface ChoiceOption {
   effects?: Effect[]
   /** Pull in a feat's features by id. */
   feat?: string
+  /** Its item is switched off under Sources. */
+  switchedOff?: boolean
   /** Nested choices revealed when this option is picked. */
   choices?: Choice[]
 }
@@ -162,6 +164,8 @@ export interface ClassDef {
   subclassLabel?: string
   features: Feature[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -180,6 +184,8 @@ export interface SubclassDef {
   description?: string
   features: Feature[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -216,6 +222,8 @@ export interface SpeciesDef {
   languages?: string[]
   features: Feature[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -234,6 +242,8 @@ export interface BackgroundDef {
   personality?: Partial<Record<'traits' | 'ideals' | 'bonds' | 'flaws', string[]>>
   features: Feature[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -258,6 +268,8 @@ export interface FeatDef {
   repeatable?: boolean
   features: Feature[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -342,6 +354,8 @@ export interface ItemDef {
   /** Effects while equipped (magic items etc). */
   effects?: Effect[]
   source?: string
+  /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
+  switchedOff?: boolean
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -430,6 +444,7 @@ export interface GlossaryEntry {
   /** action | condition | rule | ... ; tag it in text as [action]Dash[/action] */
   category: string
   aliases?: string[]
+  switchedOff?: boolean
   description: string
   /** an effect (rules.yaml effects id) that taking this action switches on, e.g. Dash → dashing */
   applies?: string
@@ -505,6 +520,8 @@ export interface Registry {
   party?: { /** the campaign and the character's online id */ campaign: string; character: string; items: InventoryEntry[]; coins: Record<string, number> }
   /** Someone else's sheet: the standard settings and rules it falls back on, instead of this browser's. */
   standard?: Partial<CharacterSettings>
+  /** The homebrew files it was built with, so it can be built again with some of it switched off. */
+  local?: { name: string; text: string }[]
   errors: { file: string; message: string }[]
   files: { file: string; kind: string; ids: string[]; origin: 'bundled' | 'local' }[]
 }
@@ -788,8 +805,12 @@ export interface CharacterSettings {
   rolledAssign: Record<string, number>
   /** Values for rules.yaml options. */
   options: Record<string, boolean | string | number | null>
-  /** Books switched off for this character. */
-  disabledBooks: string[]
+  /** Homebrew switched off: all of it, a category or one thing (engine/sources.ts). */
+  homebrewOff: string[]
+  /** The same for what's in the books. */
+  sourcesOff: string[]
+  /** Whole books switched off, in saves from before `sourcesOff`. */
+  disabledBooks?: string[]
 }
 
 export interface SheetBackground {

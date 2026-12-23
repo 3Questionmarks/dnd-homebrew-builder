@@ -1,3 +1,5 @@
+import { offered } from '../engine/sources'
+import { OffTag } from './OffTag'
 import { Portrait } from './Portrait'
 import type React from 'react'
 import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
@@ -80,7 +82,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
 
 // ---------- pages ----------
 
-interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string }
+interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string; switchedOff?: boolean }
 
 function EntryPicker({ items, onSelect, facts, current }: {
   items: Record<string, Entry>
@@ -90,9 +92,9 @@ function EntryPicker({ items, onSelect, facts, current }: {
 }) {
   return (
     <div className="entry-grid">
-      {Object.values(items).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
+      {offered(items, current).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
         <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} onClick={() => onSelect(it.id)}>
-          <strong>{it.name}</strong>
+          <strong>{it.name}{it.switchedOff && <OffTag />}</strong>
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
           {it.description && <span className="desc"><RichText text={it.description} /></span>}
           <SourceSuffix book={it.book} page={it.page} link={it.link} />
@@ -103,15 +105,15 @@ function EntryPicker({ items, onSelect, facts, current }: {
   )
 }
 
-function EntryHeader({ title, description, facts, onChange, changeLabel, book, page, lock, link }: {
+function EntryHeader({ title, description, facts, onChange, changeLabel, book, page, lock, link, off }: {
   title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string
-  book?: string; page?: number | string; lock?: string; link?: string
+  book?: string; page?: number | string; lock?: string; link?: string; off?: boolean
 }) {
   const { locked, setLocked } = useLock()
   return (
     <section className="card entry-head">
       <div className="row between">
-        <h1>{title}</h1>
+        <h1>{title}{off && <OffTag />}</h1>
         <div className="row tight">
           <div className={`lock-group ${lock && locked ? 'locked' : ''}`}>
             <button onClick={() => { onChange(); setLocked(true) }} disabled={!!lock && locked}>{changeLabel}</button>
@@ -148,7 +150,7 @@ function SimplePage(props: TabProps & {
   }
   return (
     <>
-      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)} book={cur.book} page={cur.page} link={cur.link}
+      <EntryHeader title={cur.name} description={cur.description} facts={facts?.(cur.id)} book={cur.book} page={cur.page} link={cur.link} off={cur.switchedOff}
         onChange={() => setPicking(true)} changeLabel={`Change ${kind}`} />
       <section className="card">
         <h2>Traits</h2>
@@ -185,7 +187,7 @@ function SpeciesPage(props: TabProps) {
   const readUrl = refUrl(reg, cur.book, cur.link)
   return (
     <>
-      <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg, comp)} book={cur.book} page={cur.page} link={cur.link}
+      <EntryHeader title={cur.name} description={cur.description} facts={speciesFacts(cur, reg, comp)} book={cur.book} page={cur.page} link={cur.link} off={cur.switchedOff}
         onChange={() => setPicking(true)} changeLabel="Change species" lock="species" />
 
       {(cur.lore || details.length > 0) && (
@@ -258,7 +260,7 @@ function ClassPage(props: TabProps) {
 
   const subLevel = cls.subclassLevel ?? 3
   const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
-  const subclasses = Object.values(reg.subclasses).filter((s) => s.class === cls.id)
+  const subclasses = offered(reg.subclasses, char.subclassId).filter((s) => s.class === cls.id)
   const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
   const ok = (f: Feature) => props.comp.requiresOk(f.requires)
   const featuresAt = (lv: number) => [
@@ -270,7 +272,7 @@ function ClassPage(props: TabProps) {
 
   return (
     <>
-      <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} link={cls.link} facts={[
+      <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} link={cls.link} off={cls.switchedOff} facts={[
         ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
         `Current max HP: ${props.comp.stat('hp')}`,
       ]} onChange={() => setPicking(true)} changeLabel="Change class" lock="class" />
@@ -296,7 +298,7 @@ function ClassPage(props: TabProps) {
                     {subclasses.map((s) => (
                       <button key={s.id} className={`opt-chip ${char.subclassId === s.id ? 'on' : ''}`}
                         onClick={() => update((c) => ({ ...c, subclassId: c.subclassId === s.id ? undefined : s.id }))}>
-                        {s.name}
+                        {s.name}{s.switchedOff && <OffTag />}
                       </button>
                     ))}
                     {subclasses.length === 0 && <p className="muted">No subclasses found. Add a file to content/classes/{cls.id}/.</p>}

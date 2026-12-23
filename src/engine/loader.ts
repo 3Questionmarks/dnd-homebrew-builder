@@ -52,11 +52,36 @@ export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 }
 
-export function buildRegistry(local: LocalFile[] = []): Registry {
+/** How a thing in a homebrew file is told apart from the others, e.g. "feat:lucky"; undefined if it isn't readable content. */
+export function entryKey(d: Record<string, unknown>): string | undefined {
+  const kind = String(d.kind ?? '')
+  if (kind !== 'rules' && !Object.hasOwn(COLLECTION, kind)) return undefined
+  let id: string
+  if (kind === 'rules') {
+    id = Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort()
+      .map((k) => (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? `${k}(${Object.keys(d[k]).sort().join(',')})` : k)).join('+').slice(0, 180)
+  } else if (d.patch) id = `patch-${String(d.patch)}`
+  else if (!d.name) return undefined
+  else id = kind === 'glossary' ? `${String(d.category ?? 'rule')}-${slug(String(d.name).slice(0, 120))}` : String(d.id ?? slug(String(d.name).slice(0, 120)))
+  return `${kind}:${id}`.slice(0, 200)
+}
+
+// What's switched off is kept as a list: "*" for all of a source, a kind ("feat") or one entry ("feat:lucky").
+// A book's have the book in front.
+export const bookPrefix = (book: string) => `@${book}/`
+export const isOff = (off: ReadonlySet<string>, prefix: string, key: string) =>
+  off.has(`${prefix}*`) || off.has(prefix + key.slice(0, key.indexOf(':'))) || off.has(prefix + key)
+
+/** The app's own files never change, so they're only read once. */
+const parsed = new Map<string, unknown[]>()
+
+/** Everything there is. What's in `sourcesOff` is marked as switched off, or for changes to something else, left out. */
+export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []): Registry {
+  const off = new Set(sourcesOff)
   const reg: Registry = {
     rules: { abilities: [], skills: [], maxLevel: 20, formulas: {} },
     classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, itemAlias: {}, glossary: {},
-    errors: [], files: [],
+    errors: [], files: [], local,
   }
 
   const sources: { file: string; text: string; origin: 'bundled' | 'local' }[] = [
@@ -71,7 +96,8 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
     if (src.file.endsWith('README.md')) continue
     let docs: unknown[]
     try {
-      docs = parseDocs(src.text, src.file.endsWith('.json'))
+      docs = parsed.get(src.file) ?? parseDocs(src.text, src.file.endsWith('.json'))
+      if (src.origin === 'bundled') parsed.set(src.file, docs)
     } catch (e) {
       reg.errors.push({ file: src.file, message: `Parse error: ${(e as Error).message}` })
       continue
@@ -97,6 +123,8 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
         reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|item|rules`.' })
         continue
       }
+      const key = src.origin === 'local' ? entryKey({ ...d, kind }) : undefined, isLocalOff = !!key && isOff(off, '', key)
+      if (isLocalOff && (kind === 'rules' || d.patch)) continue
       if (kind === 'rules') {
         mergeRules(reg.rules, d as Partial<RulesDef>)
         ids.push('rules')
@@ -139,7 +167,13 @@ export function buildRegistry(local: LocalFile[] = []): Registry {
       }
       if (kind !== 'item' && kind !== 'glossary' && !Array.isArray(d.features)) d.features = []
       if (kind === 'item' && !d.type) d.type = 'gear'
-      const coll = reg[COLLECTION[kind]] as Record<string, unknown>
+      const coll = reg[COLLECTION[kind]] as Record<string, { switchedOff?: boolean } | undefined>
+      if (isLocalOff) {
+        // what it replaced is back; and a term nobody can have needs no keeping
+        const had = coll[d.id as string]
+        if ((had && !had.switchedOff) || (kind === 'glossary' && d.category !== 'condition')) continue
+        d.switchedOff = true
+      } else if (src.origin === 'bundled' && kind !== 'glossary' && off.size && isOff(off, bookPrefix(String(d.book)), `${kind}:${String(d.id)}`)) d.switchedOff = true
       // later files win: browser homebrew can replace bundled content with the same id
       coll[d.id as string] = d
       ids.push(d.id as string)

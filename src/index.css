@@ -2189,6 +2189,20 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .nc-top .portrait-pic { width: 84px; height: 84px; }
 @media (max-width: 520px) { .nc-name { flex-wrap: wrap; } .nc-name label { flex-basis: 100%; } }
 
+/* Sources: a tree of switches */
+.switch.part { background: color-mix(in srgb, var(--accent) 45%, #f4f1ea); }
+.switch.part span { left: .85rem; background: white; }
+.src-back { margin-bottom: .8rem; }
+.sources .setting-row { padding: .45rem 0; }
+.sources .setting-row > :first-child { flex: 1; min-width: 0; text-align: left; }
+.src-open { background: none; border: 0; padding: .15rem 0; color: inherit; font: inherit; cursor: pointer; }
+.src-open .caret { display: inline-block; width: 1.2rem; color: var(--muted); }
+.src-kinds, .src-things { margin-left: 1.2rem; }
+.src-things { padding-left: .8rem; border-left: 2px solid var(--line); }
+.src-things > input { width: 100%; margin: .5rem 0; }
+.src-off > :first-child { opacity: .55; }
+.off-tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: .05rem .5rem; margin-left: .4rem; border-radius: 999px; color: var(--muted); border: 1px dashed var(--muted); vertical-align: middle; }
+
 /* ---------- the sheet's boxes: what's in each sits in the middle, in the usual layout and the player's own ---------- */
 .s2-top > .s2-box:not(.s2-hp), .s2-combat > .s2-box:not(.s2-defenses, .s2-conditions) { padding: .4rem .3rem; justify-content: center; gap: .15rem; }
 .s2-head > .row { margin: 0; }

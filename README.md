@@ -38,7 +38,7 @@ Drop a file in `content/` and it's loaded automatically (on the next dev reload 
 A new class is just a new folder: `content/classes/blood_hunter/class.yaml`.
 A file can hold one entry or a YAML list of entries. See [content/README.md](content/README.md) for the full format.
 
-Each character has a **Settings** tab: milestone or XP, average or rolled HP, ability score method, optional rules (declared under `options` in `content/rules.yaml`, so you can add your own) and source books (set `book:` on any entry).
+Each character has a **Settings** tab: milestone or XP, average or rolled HP, ability score method, optional rules (declared under `options` in `content/rules.yaml`, so you can add your own) and which books and homebrew can be used: all of it, a category, or one thing at a time (set `book:` on any entry).
 
 **Settings → Sheet layout** moves, resizes and hides the sheet's sections. The sections and their limits are in `src/engine/sheetLayout.ts`; a new section needs an entry there and in `sections` in `src/ui/SheetTab.tsx`.
 

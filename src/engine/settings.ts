@@ -2,6 +2,8 @@ import { deathLevel, levelsFor, type ExhRule } from './exhaustion'
 const exhRuleOf = (o: Record<string, unknown>): ExhRule => (['r2014', 'homebrew', 'custom'].includes(String(o.exhaustionRule)) ? o.exhaustionRule as ExhRule : 'r2024')
 import { DEFAULT_CALENDAR } from './calendar'
 import { takeRules } from './campaignRules'
+import { bookPrefix, buildRegistry, isOff } from './loader'
+import { fromBooks, isHomebrewKey, usedBy } from './sources'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
@@ -20,7 +22,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   }
   if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
   if (reg.campaign?.time) s = { ...s, calendar: reg.campaign.values.calendar, startDate: reg.campaign.time.start }
-  const options: Record<string, boolean | string | number | null> = {}
+  // values for rules this registry doesn't have (their homebrew is switched off) are kept for when it does
+  const options: Record<string, boolean | string | number | null> = { ...s.options }
   for (const o of reg.rules.options ?? []) {
     options[o.id] = s.options?.[o.id] !== undefined ? s.options[o.id] : o.default ?? (o.type === 'select' ? o.values?.[0]?.id ?? '' : o.type === 'number' || o.type === 'formula' ? null : false)
   }
@@ -28,6 +31,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   options.exhLevels = deathLevel(levelsFor(exhRuleOf(options), s.options ?? {}, s.exhaustionEdits, s.exhaustionLevels, s.exhaustionTable))
   // the Long Rest's Exhaustion used to be a Custom-only setting
   if (s.options?.exhLongRest === undefined && typeof s.options?.exhPerRest === 'number' && s.options.exhaustionRule === 'custom') options.exhLongRest = s.options.exhPerRest
+  const oldBooks = fromBooks(s.disabledBooks ?? [], reg)
   return {
     advancement: s.advancement ?? 'milestone',
     units: s.units ?? 'imperial',
@@ -80,7 +84,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     chosenArray: s.chosenArray ?? null,
     rolledAssign: s.rolledAssign ?? {},
     options,
-    disabledBooks: s.disabledBooks ?? [],
+    homebrewOff: s.homebrewOff ?? oldBooks.filter(isHomebrewKey),
+    sourcesOff: s.sourcesOff ?? oldBooks.filter((k) => !isHomebrewKey(k)),
   }
 }
 
@@ -118,26 +123,23 @@ export function levelForXp(xp: number, reg: Registry) {
   return Math.min(lv, reg.rules.maxLevel)
 }
 
-export function allBooks(reg: Registry) {
-  const books = new Map<string, number>()
-  for (const coll of [reg.classes, reg.subclasses, reg.species, reg.backgrounds, reg.feats, reg.items]) {
-    for (const e of Object.values(coll)) books.set(e.book ?? 'Core Rules', (books.get(e.book ?? 'Core Rules') ?? 0) + 1)
-  }
-  return [...books.entries()].sort(([a], [b]) => a.localeCompare(b))
-}
+/** Everything that's switched off. */
+const offIn = (st: CharacterSettings) => [...st.homebrewOff, ...st.sourcesOff]
 
-/** The registry as this character sees it: content from switched-off books is removed. */
+const views = new WeakMap<Registry, Map<string, Registry>>()
+/** The registry as this character sees it. What's switched off is only marked so, as a character may still have it; `offered` leaves it out. */
 export function viewFor(reg: Registry, st: CharacterSettings): Registry {
-  const required = new Set((reg.rules.books ?? []).filter((b) => b.required).map((b) => b.name))
-  const off = new Set(st.disabledBooks.filter((b) => !required.has(b)))
-  if (off.size === 0) return reg
-  const keep = <T extends { book?: string }>(c: Record<string, T>) =>
-    Object.fromEntries(Object.entries(c).filter(([, e]) => !off.has(e.book ?? 'Core Rules')))
-  return {
-    ...reg,
-    classes: keep(reg.classes), subclasses: keep(reg.subclasses), species: keep(reg.species),
-    backgrounds: keep(reg.backgrounds), feats: keep(reg.feats), items: keep(reg.items),
+  const required = new Set((reg.rules.books ?? []).filter((b) => b.required).map((b) => `${bookPrefix(b.name)}*`))
+  const off = offIn(st).filter((k) => !required.has(k)).sort(), key = JSON.stringify(off)
+  if (off.length === 0) return reg
+  let made = views.get(reg)
+  if (!made) views.set(reg, (made = new Map()))
+  let view = made.get(key)
+  if (!view) {
+    if (made.size > 5) made.clear()
+    made.set(key, (view = { ...reg, ...buildRegistry(reg.local, off) }))
   }
+  return view
 }
 
 /** Standard 5e point-buy step costs: 9-13 cost 1 each, 14 and 15 cost 2 each. Higher scores default to 2. */
@@ -264,12 +266,16 @@ export function settingsWarnings(char: Character, next: CharacterSettings, reg: 
   if (scoresReset(char, cur, next, reg)) w.push('Your ability scores will be reset for the new method.')
   const arrays = cur.rolledArrays.filter((a) => a.valid).length
   if (arrays > 0 && rollRulesChanged(cur, next)) w.push(`${arrays} rolled ability array${arrays === 1 ? '' : 's'} will be cleared.`)
-  const off = new Set(next.disabledBooks)
-  const picked = [
-    char.classId && reg.classes[char.classId], char.subclassId && reg.subclasses[char.subclassId],
-    char.speciesId && reg.species[char.speciesId], char.backgroundId && reg.backgrounds[char.backgroundId],
-  ].filter(Boolean) as { name: string; book?: string }[]
-  for (const p of picked) if (off.has(p.book ?? 'Core Rules')) w.push(`${p.name} is from ${p.book}, which you're switching off. It will disappear from this character.`)
+  if (offIn(next).join() !== offIn(cur).join()) {
+    const after = viewFor(reg, next), was = new Set(cur.homebrewOff), will = new Set(next.homebrewOff)
+    const goes = (key: string) => !isOff(was, '', key) && isOff(will, '', key)
+    const now = usedBy(char, viewFor(reg, cur)), off = usedBy(char, after).filter((x) => x.off)
+    for (const u of now) {
+      if (u.off) continue
+      if (off.some((x) => x.kind === u.kind && x.id === u.id)) w.push(`${char.name || 'This character'} has ${u.name}. They keep it, marked as switched off, but it can't be chosen again.`)
+      else if (goes(`${u.kind}:${u.id}`) || goes(`${u.kind}:patch-${u.id}`)) w.push(`${u.name} goes back to how it is without your homebrew.`)
+    }
+  }
   return w
 }
 
