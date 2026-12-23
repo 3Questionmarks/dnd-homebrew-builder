@@ -16,7 +16,7 @@ import { DayButtons, DaysPicker, daysOk, daysText, DowntimeChoices, DowntimeNote
 import { RestPanel, type PartyFood, type RestKind } from './RestPanel'
 import { campaignRules, clockText, groupOf, hoursText, REST, useClockInput } from './PartyTime'
 import { Face } from './Face'
-import { RestScene } from './RestScene'
+import { RestIcon } from './RestIcon'
 import { useTask } from './useTask'
 
 // Resting, alone or together. One button opens a menu; asking the others puts a card in front of them, and a bar on the
@@ -55,7 +55,7 @@ export function Card({ title, wide, onClose, onSubmit, children }: { title: stri
 function Kinds({ options: o, kind, set }: { options: Record<string, unknown>; kind: RestKind; set: (k: RestKind) => void }) {
   return <div className="rest-kinds">{kindsOf(o).map((k) => (
     <button type="button" key={k} className={`rest-kind ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => set(k)}>
-      <RestScene kind={k} /><b>{REST[k]}</b><small>{hoursText(restLength(k, o))}</small>
+      <RestIcon kind={k} /><b>{REST[k]}</b><small>{hoursText(restLength(k, o))}</small>
     </button>
   ))}</div>
 }

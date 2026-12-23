@@ -2381,28 +2381,14 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 
 /* what rest to take, and who for */
 .rest-kinds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
-.rest-kind { display: flex; flex-direction: column; align-items: center; padding: 0 0 .6rem; overflow: hidden; border-radius: 10px; line-height: 1.3; transition: border-color .15s, box-shadow .15s; }
-.rest-kind b { margin-top: .5rem; }
+.rest-kind { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: 1.1rem .4rem .9rem; border-radius: 10px; line-height: 1.3; transition: border-color .15s, box-shadow .15s; }
+.rest-kind b { font-size: 1.08rem; }
 .rest-kind small { color: var(--muted); }
-.rest-kind.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel2)); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent), 0 4px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
-.rest-scene { display: block; width: 100%; aspect-ratio: 16 / 10; filter: saturate(.45) brightness(.7); transition: filter .25s; }
-.rest-kind:hover .rest-scene { filter: saturate(.8) brightness(.9); }
-.rest-kind.on .rest-scene { filter: none; }
-.rs-sky1 { stop-color: color-mix(in srgb, var(--accent) 30%, #000); } .rs-sky2 { stop-color: color-mix(in srgb, var(--accent) 70%, #000); }
-.rs-dawn { stop-color: color-mix(in srgb, var(--accent2) 80%, var(--accent)); }
-.rs-far { fill: color-mix(in srgb, var(--accent) 38%, #000); } .rs-near { fill: color-mix(in srgb, var(--accent) 16%, #000); }
-.rs-mid { fill: color-mix(in srgb, var(--accent) 26%, #000); }
-.rs-light { fill: color-mix(in srgb, var(--accent2) 45%, #fff); } .rs-warm { fill: var(--accent2); }
-.rs-glow1 { stop-color: var(--accent2); stop-opacity: .75; } .rs-glow2 { stop-color: var(--accent2); stop-opacity: 0; }
-.rs-smoke { fill: none; stroke: #fff; stroke-opacity: .25; stroke-width: 1.6; stroke-linecap: round; }
-@media (prefers-reduced-motion: no-preference) {
-  .rest-kind.on .rs-flame { animation: rs-flicker 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
-  .rest-kind.on .rs-star { animation: rs-twinkle 2.4s ease-in-out infinite alternate; } .rest-kind.on .rs-star:nth-child(even) { animation-delay: -1.3s; }
-  .rest-kind.on .rs-sun { animation: rs-rise 1.2s ease-out; }
-}
-@keyframes rs-flicker { from { transform: scale(1, .92); } 45% { transform: scale(.93, 1.06); } to { transform: scale(1.04, .98); } }
-@keyframes rs-twinkle { from { opacity: 1; } to { opacity: .35; } }
-@keyframes rs-rise { from { transform: translateY(14px); } }
+.rest-icon { width: 3.4rem; height: 3.4rem; margin-bottom: .5rem; color: var(--muted); transition: color .15s; }
+.rest-kind:hover .rest-icon { color: var(--soft); }
+.rest-kind.on { background: linear-gradient(color-mix(in srgb, var(--accent) 38%, var(--panel2)), color-mix(in srgb, var(--accent) 12%, var(--panel2))); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent), 0 4px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.rest-kind.on .rest-icon { color: var(--accent2); }
+.rest-kind.on small { color: var(--soft); }
 .rest-for { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .rest-for > button { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .6rem; padding: .5rem .6rem; border-radius: 10px; font-weight: 600; }
 .rest-for > button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel2)); color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
