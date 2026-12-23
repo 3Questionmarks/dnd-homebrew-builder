@@ -146,7 +146,7 @@ describe('while split', () => {
 })
 
 it('campaigns from before carry on where they were, with every character backed up', async () => {
-  const at = '20261223190000', { migrate } = await import('./support/db'), old = await makeDb(at)
+  const at = '20261223220546', { migrate } = await import('./support/db'), old = await makeDb(at)
   await old.query(`select private.set_signup_code('long-enough')`)
   const d = await signUp(old, 'olddm', 'long-enough'), p = await signUp(old, 'oldpl', 'long-enough'), id = crypto.randomUUID()
   const c = await rpc(old, d, 'create_campaign', { p_name: 'Old' })
