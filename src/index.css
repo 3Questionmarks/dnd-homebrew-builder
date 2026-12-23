@@ -2418,3 +2418,34 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .rest-back { display: flex; flex-direction: column; gap: .5rem; border-top: 1px solid var(--line); padding-top: .6rem; }
 .rest-back p { margin: 0; }
 .rest-row > .small-qty { flex: none; white-space: nowrap; }
+
+/* turn-based mode together */
+.fight-bar { display: flex; flex-direction: column; gap: .5rem; padding: .6rem .9rem; }
+.fight-bar.my-turn { border-color: var(--accent); }
+.fight-order { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.fight-chip { display: inline-flex; gap: .4rem; align-items: baseline; font-size: .86rem; padding: .15rem .7rem; border: 1px solid var(--line); border-radius: 999px; }
+.fight-chip small { color: var(--muted); }
+.fight-chip.foe { border-style: dashed; }
+.fight-chip.acting { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.fight-chip.acting small { color: inherit; }
+.fight-chip.holding { border-color: var(--accent2); }
+.fight-chip.done, .fight-chip.hidden-one { opacity: .55; }
+.fight-scroll { overflow-x: auto; }
+.fight-table { border-collapse: collapse; width: 100%; margin-bottom: .8rem; }
+.fight-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 500; }
+.fight-table td, .fight-table th { padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.fight-table tr.acting { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.fight-table tr.hidden-one { opacity: .7; }
+.fight-table tr.drop td { border-bottom-color: var(--accent2); }
+.fight-table button { font-size: .8rem; padding: .15rem .55rem; }
+.fight-move { white-space: nowrap; }
+.fight-move button { padding: .1rem .35rem; }
+.fight-grip { cursor: grab; padding: 0 .4rem; color: var(--muted); }
+.fight-acts { text-align: right; }
+.fight-acts button { margin-left: .3rem; }
+.num-box { width: 4.6rem; }
+.fight-add { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .8rem 0; }
+.fight-add label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: .2rem; }
+.fight-add input { width: 7rem; }
+.fight-add .fight-name input { width: 13rem; }
+.econ-turn-wrap .rest-acts { flex-direction: column; align-items: stretch; }
