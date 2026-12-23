@@ -10,7 +10,7 @@ import { SettingsTab } from '../src/ui/SettingsTab'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const plain = buildRegistry()
-const settings = { hpMode: 'manual', options: { coinWeight: true, encumbrance: 'none' } } as unknown as CharacterSettings
+const settings = { hpMode: 'manual', options: { coinWeight: false, encumbrance: 'none' } } as unknown as CharacterSettings
 const char: Character = { ...newCharacter(plain.rules.abilities.map((a) => a.id)), ownRules: true, settings }
 
 /** The rules page, and what's in its unsaved changes. */
@@ -30,7 +30,7 @@ function open(reg: Registry, more: object = {}) {
 it("resets one card's rules and leaves the others alone", () => {
   const page = open(plain)
   expect(page.button('advancement').disabled).toBe(true)
-  expect(page.press('carrying')).toMatchObject({ hpMode: 'manual', options: { coinWeight: false, encumbrance: 'standard' } })
+  expect(page.press('carrying')).toMatchObject({ hpMode: 'manual', options: { coinWeight: true, encumbrance: 'standard' } })
   expect(page.button('carrying').disabled).toBe(true)
   expect(page.press('hit point type').hpMode).toBe('fixed')
 })
@@ -39,7 +39,7 @@ it('does not touch rules the campaign has locked, but lets the DM reset them', (
   const reg = { ...plain, campaign: { name: 'Curse', values: settings, required: ['option.encumbrance', 'hp'] } }
   const player = open(reg)
   expect(player.button('hit point type').disabled).toBe(true)
-  expect(player.press('carrying').options).toMatchObject({ coinWeight: false, encumbrance: 'none' })
+  expect(player.press('carrying').options).toMatchObject({ coinWeight: true, encumbrance: 'none' })
   const dm = open(plain, { standalone: true, required: ['option.encumbrance', 'hp'], setRequired: () => {} })
   expect(dm.press('carrying').options.encumbrance).toBe('standard')
   expect(dm.press('hit point type').hpMode).toBe('fixed')

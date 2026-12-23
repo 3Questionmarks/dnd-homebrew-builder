@@ -53,7 +53,7 @@ export function endOfDay(c: Character, o: Opts): Character {
  * `now` is the time in seconds since the start of day 1.
  */
 export function restCheck(c: Character, now: number, o: Opts): Character {
-  const rule = (o.noRestExhaustion as string) ?? 'xanathar'
+  const rule = (o.noRestExhaustion as string) ?? 'off'
   if (rule === 'off') return c
   const from = c.lastRestEnd ?? 8 * 3600
   let next = c
@@ -92,7 +92,7 @@ export const eatFood = (c: Character, amount: number): Character => (amount > 0 
 /** The two day counters as Conditions-box tags: days since a Long Rest, and since a day with enough food, with what the next check does. */
 export function dayTags(c: Character, o: Opts): { id: string; name: string; tip: string }[] {
   const out: { id: string; name: string; tip: string }[] = []
-  const rule = (o.noRestExhaustion as string) ?? 'xanathar'
+  const rule = (o.noRestExhaustion as string) ?? 'off'
   const r = c.daysNoRest ?? 0
   if (rule !== 'off' && r > 0) {
     const n = r + 1

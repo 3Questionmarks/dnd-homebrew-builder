@@ -75,7 +75,7 @@ describe('catching up with party time', () => {
     expect(c.effectRounds?.hasted).toBe(10); expect(c.clock).toEqual({ day: 5, sec: 0 }); expect(c.pendingSaves).toBeUndefined()
   })
   it('applies the food and rest rules for days missed', () => {
-    const c = go(char(), clock(pass(3 * DAY)), 0, reg({ foodRule: true }))
+    const c = go(char(), clock(pass(3 * DAY)), 0, reg({ foodRule: true, noRestExhaustion: 'xanathar' }))
     expect(c.daysNoFood).toBe(3); expect(c.pendingSaves!.length).toBeGreaterThan(3)
   })
   it('stops where a later cast has to go on first', () => {
