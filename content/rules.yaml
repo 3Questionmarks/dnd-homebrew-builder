@@ -248,6 +248,24 @@ options:
     type: number
     default: 10
     showIf: { foodRule: true }
+  - id: shortRestFood
+    group: food
+    name: Short Rests take food
+    description: "A Short Rest needs a little food too. Without enough, it gives nothing."
+    default: false
+    showIf: { foodRule: true }
+  - id: shortRestFoodCost
+    group: food
+    name: "Food needed per Short Rest (per person)"
+    type: number
+    default: 2
+    showIf: { foodRule: true, shortRestFood: true }
+  - id: shortRestFoodCounts
+    group: food
+    name: Short Rest food counts toward the day's
+    description: "What you eat on a Short Rest is part of the day's food, so the next Long Rest needs that much less."
+    default: true
+    showIf: { foodRule: true, shortRestFood: true }
   - id: noFoodExhaustion
     group: food
     name: Going without food

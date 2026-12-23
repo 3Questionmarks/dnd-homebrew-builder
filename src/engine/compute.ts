@@ -5,6 +5,7 @@ import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
+import { restLength } from './timed'
 import type {
   AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Registry,
 } from './types'
@@ -527,6 +528,8 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     if (name.startsWith('option.')) return optionVar(name, settings, reg)
     if (name === 'xp') return settings.xp
+    if (name === 'foodNeed') return finalize(name, typeof settings.options.foodPerRest === 'number' ? settings.options.foodPerRest : 10)
+    if (name === 'restHours.short' || name === 'restHours.long' || name === 'restHours.full') return finalize(name, restLength(name.slice(10) as 'short', settings.options))
     if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0
     if (name.startsWith('subclass.')) return char.subclassId && name === `subclass.${char.subclassId}` ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0

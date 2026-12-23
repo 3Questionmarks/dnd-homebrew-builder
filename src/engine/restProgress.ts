@@ -23,6 +23,8 @@ export interface RestItem {
 
 export interface RestProgress {
   kind: 'long' | 'full'
+  /** the party rest it's part of, whose hours move with the party, and how long it takes without interruptions */
+  party?: string; base?: number
   /** hours rested so far */
   hours: number
   /** hours the rest takes (8 or 48, plus an hour per interruption with the Rules option) */
@@ -102,12 +104,15 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
   if (!rp || rp.paused) return c
   const from = rp.hours, to = Math.min(rp.total, from + h)
   let next: Character = c
-  for (let hr = from + 1; hr <= to; hr++) {
+  for (let was = from; to - was > 1e-6;) {
+    // an hour at a time; a rest that isn't whole hours ends with part of one
+    const hr = Math.min(to, was + 1), hours = hr - was, half: boolean = rp.kind === 'full' && hr >= (rp.foodAt ?? 24)
+    was = hr
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
-    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: 600 }).char, 600), 3600, opts)
-    if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
-    if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLater) {
+    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(hours * 600) }).char, Math.round(hours * 600)), hours * 3600, opts)
+    if (half && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
+    if (half && rp.foodLater) {
       const eat = rp.foodLater
       next = eatFood(next, rp.foodLaterValue ?? 0)
       next = { ...next, inventory: next.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0) }
