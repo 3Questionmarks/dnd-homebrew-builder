@@ -5,6 +5,7 @@ import { dateText, monthLength, SECONDS_PER_DAY, timeText } from '../engine/cale
 import { endNotices } from '../engine/timed'
 import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
+import { Icon } from './Icon'
 import { AccessCtx } from './access'
 import { RichEditor } from './RichEditor'
 import { QuestLine } from './QuestLine'
@@ -254,7 +255,7 @@ export function QuestOverlay({ char, update, onOpen, party }: {
     <div className="q-overlay">
       <button className="q-badge" onClick={() => (pinned.length ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
         title={pinned.length ? (hidePins ? 'Show your pinned quests' : 'Hide your pinned quests') : 'Open the Quests tab (pin a quest there to see it here)'}>
-        📜 Quests <b>{active.length + partyActive.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
+        <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
       {!hidePins && pinned.map(({ q, of, shared }) => {
         const nx = nextObjective(q)
         return (

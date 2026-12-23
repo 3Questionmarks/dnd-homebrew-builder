@@ -1,5 +1,6 @@
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
+import { Icon } from './Icon'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
 import { PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
@@ -361,7 +362,7 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
     <div className="s2-box s2-speed" role="button" tabIndex={0} onClick={onClick}
       title={[`Walk ${comp.units.distance(comp.stat('speed'))}`, ...others.map((x) => `${SPEED_NAMES[x.k]} ${comp.units.distance(x.v)}`)].join('\n')}
       style={{ '--sp': comp.speedColors.walk } as React.CSSProperties}>
-      <span className="s2-label">Walking</span>
+      <span className="s2-label"><Icon name="speed" /> Walking</span>
       <span className="s2-big">{comp.units.distance(comp.stat('speed'))}</span>
       {others.length === 0 ? <span className="s2-label">Speed</span> : (
         <span className={`sp-chips ${others.length > 1 ? 'two' : ''}`}>
@@ -543,7 +544,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
                 {char.hp.temp || '--'}{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length > 1 && <small>{tempSourcesOf(char.hp).filter((x) => x.amount > 0).length} sources</small>}
               </span>}</div>
       </div>
-      <span className="s2-label s2-hp-label">Hit points</span>
+      <span className="s2-label s2-hp-label"><Icon name="hp" /> Hit points</span>
     </div>
   )
 }
@@ -695,7 +696,7 @@ function Actions(props: TabProps & Doing) {
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
-      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}>⚔ Attack</button>
+      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
       {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
@@ -812,7 +813,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
     const tip = g?.description ? `${n} · ${kn}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : n
     const info = <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
     if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
-      <span key={n} className="act-chip split"><button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}>⚔ {n}</button>{info}</span>
+      <span key={n} className="act-chip split"><button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}><Icon name="attack" /> {n}</button>{info}</span>
     )
     const id = g?.applies, on = !!id && isOn(id), why = !on && ((id && blocked.get(id)) || cant(k)), did = !id && tookIt(char, n)
     const what = why ? `Can't: ${why}` : on ? `Click to end ${effName(id)}` : id ? `Click to take it: you're ${effName(id)} until you click again`
