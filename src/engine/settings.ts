@@ -5,6 +5,7 @@ import { takeRules } from './campaignRules'
 import { bookPrefix, buildRegistry, isOff } from './loader'
 import { fromBooks, isHomebrewKey, usedBy } from './sources'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
+import { DEFAULT_GIFTS } from './giftPrefs'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
 
@@ -42,6 +43,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     uiColors: s.uiColors ?? {},
     sheetBackground: { fit: 'cover', fixed: true, dim: 40, panelOpacity: 100, ...s.sheetBackground },
     sheetLayout: s.sheetLayout,
+    gifts: { ...DEFAULT_GIFTS, ...s.gifts },
     currencyLook: s.currencyLook ?? {},
     currencyDefs: s.currencyDefs ?? [],
     historyColors: s.historyColors ?? {},

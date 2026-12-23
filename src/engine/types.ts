@@ -721,6 +721,8 @@ export interface CharacterSettings {
   sheetBackground: SheetBackground
   /** Where the sheet's sections go, once they've been moved; missing = the usual layout */
   sheetLayout?: SheetLayout
+  /** What to take from other players without asking (Settings) */
+  gifts: import('./giftPrefs').GiftPrefs
   /** How each coin is named, shortened and coloured (Settings) */
   currencyLook: Record<string, CurrencyLook>
   /** The coins and what each is worth (Rules); empty = the usual five */

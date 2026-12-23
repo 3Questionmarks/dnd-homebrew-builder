@@ -1,3 +1,4 @@
+import { GiftSettings } from './Gifts'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { DateInputs, type GameDate } from './DateInputs'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
@@ -163,6 +164,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           ]} />
         </section>
       </>],
+      ['Playing with others', <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />],
       ['Character colours', <>
         {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
         {ui('Hit point colours', 'hp', "Used for your own hit points and the party's.")}

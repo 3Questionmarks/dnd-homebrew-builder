@@ -12,9 +12,8 @@ import { settingsOf } from '../engine/settings'
 import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
-import { chargesOf, hasVersions, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
+import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
-const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
 export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
   (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
@@ -49,8 +48,6 @@ function allVersions(reg: Registry): ItemDef[] {
 }
 
 type Inv = TabProps['char']['inventory']
-/** Whether identical ones go in one stack. */
-export const stacks = (it?: ItemDef) => !it || !EQUIPPABLE.has(it.type)
 /** Weight of one piece (ammunition weight is per bundle). */
 export const pieceWeight = (it?: ItemDef) => (it?.weight ?? 0) / (it?.bundle || 1)
 
@@ -469,7 +466,6 @@ const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artif
 /** A real list price, else the DMG guideline value for magic items. */
 const priceCp = (it?: ItemDef) => costCp(it?.cost)
 
-const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Generic forms', 'Other gear']
 const FLAGS: [string, string, string][] = [
   ['proficient', 'Proficient', 'Hide weapons, armor and tools you are not proficient with'],
   ['nonmagical', 'Non-magical', 'Hide magic items'],
@@ -478,19 +474,6 @@ const FLAGS: [string, string, string][] = [
 ]
 const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic') || !!it.bonus
 
-/** D&D Beyond-style item category. An item's `type` wins; otherwise the name decides ("Potion of…", "Ring of…"). */
-export function catOf(it: ItemDef) {
-  const t = it.type.toLowerCase(), n = it.name.toLowerCase()
-  if (it.tags?.includes('generic')) return 'Generic forms'
-  if (t === 'armor' || t === 'shield') return 'Armor'
-  if (t === 'weapon') return 'Weapon'
-  for (const c of ['potion', 'ring', 'rod', 'scroll', 'staff', 'wand']) {
-    if (t === c || n.startsWith(`${c} `)) return c[0].toUpperCase() + c.slice(1)
-  }
-  if (t === 'wondrous') return 'Wondrous'
-  if (t === 'food' || (it.food ?? 0) > 0) return 'Food & drink'
-  return 'Other gear'
-}
 
 /** An item's name with a hover card: stats, cost and full description. */
 export const rarityClass = (r?: string) => (r ? `rar rar-${r.toLowerCase().replace(/\s+/g, '-')}` : '')

@@ -14,17 +14,17 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
-import { CarriedForParty, GiveToParty, PutInPartyGold } from './PartyStash'
-import { addToInventory, CartView, catOf, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
+import { GiveCoins, MoveItem, OfferedTag } from './MoveItem'
+import { CarriedForParty, PutInPartyGold } from './PartyStash'
+import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
-import { isConfigurable, needsBase } from '../engine/items'
+import { catOf, isConfigurable, isContainer, needsBase } from '../engine/items'
 
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
 
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
-export const isContainer = (it?: ItemDef) => !!it && (!!it.tags?.includes('container') || it.capacity !== undefined)
 
 /** Short type line under an item's name: "Light Armor", "Martial Weapon", "Wondrous item"… */
 function typeLine(it: ItemDef) {
@@ -174,7 +174,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
-                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{it?.switchedOff && <OffTag />}
+                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
                   {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
@@ -188,7 +188,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 <td className="muted small"><DmgText text={[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`].filter(Boolean).join(', ')} />{e.notes ? `${it?.damage || it?.ac ? ', ' : ''}${e.notes}` : ''}</td>
               </tr>
             ))}
-            {list.length === 0 && <tr><td /><td colSpan={5} className="muted small">{cont ? 'Empty. Open an item and choose "Stored in" to put it here.' : 'Nothing here.'}</td></tr>}
+            {list.length === 0 && <tr><td /><td colSpan={5} className="muted small">{cont ? 'Empty. Click an item, then choose this under "Move or give".' : 'Nothing here.'}</td></tr>}
           </tbody>
           )
         })}
@@ -430,13 +430,6 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   )
 }
 
-/** An entry with everything inside it, at any depth. */
-function withInside(inv: Inv[], e: Inv, seen = new Set<string>()): Inv[] {
-  if (seen.has(e.uid)) return []
-  seen.add(e.uid)
-  return [e, ...inv.filter((x) => x.in === e.uid).flatMap((x) => withInside(inv, x, seen))]
-}
-
 /** What your coins, and any you carry for the party, weigh (0 when the Rules don't count coin weight). */
 export function coinWeight(char: TabProps['char'], comp: TabProps['comp'], reg: TabProps['reg']) {
   if (!settingsOf(char, reg).options.coinWeight) return 0
@@ -473,6 +466,7 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
       </table>
       <p className="coin-total">Total worth <b><Cp cp={worth * 100} /></b></p>
       <p className="coin-total small muted">{settingsOf(char, reg).options.coinWeight ? <>Your coins{Object.keys(reg.party?.coins ?? {}).length ? ' and the party\'s that you carry' : ''} weigh <b>{comp.units.weight(coinWeight(char, comp, reg))}</b></> : 'Coins weigh nothing (Build → Rules)'}</p>
+      <GiveCoins coins={char.currency} reg={reg} />
       <PutInPartyGold coins={char.currency} reg={reg} />
     </>
   )
@@ -513,10 +507,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
       {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
-      <StoredIn char={char} reg={reg} e={e} patch={patch} />
+      <MoveItem key={u} {...{ char, reg, update, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
-      <GiveToParty key={u} e={e} items={withInside(char.inventory, e)} reg={reg} onDone={onClose} />
 
       <details className="feat-custom" open={!!e.edits}>
       <summary>Customize {e.edits ? <span className="muted small">· {Object.keys(e.edits).length} changed</span> : null}</summary>
@@ -581,22 +574,6 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       {e.edits && <button className="mt" onClick={() => patch(u, (x) => { x.edits = undefined })}>Undo all changes</button>}
       </details>
     </>
-  )
-}
-
-/** Which container an item is in. Putting it in one unequips it; a container can't go inside itself or its own contents. */
-function StoredIn({ char, reg, e, patch }: Pick<TabProps, 'char' | 'reg'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
-  const inside = (c: Inv): boolean => { const seen = new Set<string>(); for (let x: Inv | undefined = c; x && !seen.has(x.uid); x = char.inventory.find((y) => y.uid === x!.in)) { if (x.uid === e.uid) return true; seen.add(x.uid) } return false }
-  const me = itemOf(reg, e)
-  const options = char.inventory.filter((c) => c.uid !== e.uid && isContainer(itemOf(reg, c)) && !inside(c) && (fitsIn(itemOf(reg, c), me) || c.uid === e.in))
-  if (!options.length) return null
-  return (
-    <label className="stored-in">Stored in
-      <select value={e.in ?? ''} onChange={(ev) => patch(e.uid, (x) => { x.in = ev.target.value || undefined; if (x.in) x.equipped = false })}>
-        <option value="">On you (not in a container)</option>
-        {options.map((c) => { const it = itemOf(reg, c); return <option key={c.uid} value={c.uid}>{it?.name}{it?.capacity !== undefined ? ` (holds ${it.capacity} lb)` : it?.holds ? ` (holds ${it.holds.count !== undefined ? `${it.holds.count} ` : ''}${it.holds.label})` : ''}{c.equipped ? '' : ' · not equipped'}</option> })}
-      </select>
-    </label>
   )
 }
 

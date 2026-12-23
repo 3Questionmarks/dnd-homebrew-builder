@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Campaign, PartyEvent } from '../online/campaigns'
+import { GiftPrompts } from './Gifts'
 import { dismissToast, NEWS, newsOf, setPrefs, useParty } from '../online/party'
 
 /** The colour of a kind of news (Settings → Party history colours). */
@@ -54,9 +55,9 @@ export function PopupChoice() {
 /** News from the party, bottom left, on every page. */
 export function PartyToasts() {
   const { toasts } = useParty()
-  if (!toasts.length) return null
   return createPortal(
     <div className="party-toasts" aria-live="polite">
+      <GiftPrompts />
       {toasts.map((e) => <button key={e.id} style={{ '--hc': color(newsOf(e.kind)) } as React.CSSProperties} onClick={() => dismissToast(e.id)}><b>{subject(e)}</b> {e.text}{e.data?.result !== undefined && <b> {e.data.result}</b>}</button>)}
     </div>, document.body)
 }

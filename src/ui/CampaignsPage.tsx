@@ -18,6 +18,7 @@ import { go } from '../route'
 import { newCharacter } from '../state'
 import { NoAccounts } from './HostPage'
 import { Link } from './Link'
+import { GiftsFrom } from './Gifts'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { PartyQuests } from './PartyQuests'
@@ -164,7 +165,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
             onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
             <span>Share my rolls <small className="muted">What you roll on this page goes in the party's history. Off, your rolls stay yours.</small></span></div>}
         </section>
-        {c.members.filter((m) => m.mine).map((m) => <Privacy key={m.character} m={m} />)}
+        {c.members.filter((m) => m.mine).map((m) => <div key={m.character}><Privacy m={m} /><GiftsFrom campaign={c} m={m} /></div>)}
       </>}
       {part === 'inventory' && <PartyInventory campaign={c} />}
       {part === 'time' && <PartyTimePage campaign={c} />}
