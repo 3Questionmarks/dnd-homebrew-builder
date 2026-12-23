@@ -695,7 +695,7 @@ export interface CharacterSettings {
   speedColors: Record<string, string>
   /** Armor Class colour by where it comes from: natural (no armour), armour, other (set by hand) */
   armorColors: Record<string, string>
-  /** Sheet colours: bg, panel, panel2, line, text, muted, accent, accent2 (empty = the default theme) */
+  /** Theme colours: bg, panel, panel2, line, text, muted, accent, accent2 (empty = the default theme) */
   themeColors: Record<string, string>
   /** A picture behind the whole app */
   sheetBackground: SheetBackground
