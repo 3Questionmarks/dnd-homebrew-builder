@@ -14,14 +14,15 @@ import type { AbilityDef, Character, CharacterSettings, Registry } from '../engi
 import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
-import { addCoins, coinsAt, stashOf } from '../online/stash'
+import { addCoins, coinsAt, may, stashOf, whoMay } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { homebrewSeen, useSeen } from '../online/view'
 import { go } from '../route'
 import { newCharacter } from '../state'
 import { NoAccounts } from './HostPage'
+import { CampaignSettings } from './CampaignSettings'
 import { Cp } from './Coin'
 import { Link } from './Link'
 import { GiftsFrom } from './Gifts'
@@ -39,7 +40,7 @@ import { usePicture } from './usePicture'
 import { useTask } from './useTask'
 import { ViewBanner, ViewSwitch } from './ViewAs'
 
-const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'rules', 'homebrew', 'history', 'manage'] as const
+const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
 type Part = (typeof PARTS)[number]
 export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
 
@@ -109,6 +110,9 @@ function Create({ onDone }: { onDone: (id: string) => void }) {
       const id = await createCampaign(name.trim())
       // it starts from the DM's own standard rules, all of them required
       await saveCampaign(id, name.trim(), { values: pick(getStandard(), 'rules'), required: allRules(registryFor('')) })
+      // party time starts on, at the first morning of the DM's own calendar. It can be changed or switched off under Settings
+      const { year, month, day } = settingsOf(newCharacter([]), registryFor('')).startDate
+      await savePartyTime(id, true, 8 * 3600, { year, month, day })
       onDone(id)
     }) }}>
       <label>Campaign name<input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -151,7 +155,7 @@ function Join({ chars, onDone }: { chars: Character[]; onDone: (id: string) => v
 // ---------- one campaign ----------
 
 function One({ campaign: c, chars, homebrew, roller, part: asked, character }: CampaignsProps & { campaign: Campaign }) {
-  const part: Part = PARTS.find((p) => p === asked) ?? 'party'
+  const part: Part = PARTS.find((p) => p === asked && (p !== 'settings' || c.is_dm)) ?? 'party'
   const setPart = (p: Part) => go('campaigns', c.id, p), setOpen = (id: string | null) => go('campaigns', c.id, 'party', id ?? undefined)
   const openOwn = (id: string) => go('characters', id, 'sheet')
   const { prefs } = useParty(), links = useOnline().links?.chars ?? {}
@@ -162,7 +166,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   useEffect(() => { if (part === 'history' && !looking) return () => markSeen(c.id) }, [part, c.id, last, looking])
   if (character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>
@@ -183,6 +187,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
       {part === 'time' && <PartyTimePage campaign={c} />}
       {part === 'quests' && <PartyQuests campaign={c} />}
       {part === 'roles' && <PartyRoles campaign={c} />}
+      {part === 'settings' && c.is_dm && <CampaignSettings campaign={c} />}
       {part === 'rules' && (c.is_dm ? <Rules campaign={c} /> : <RulesRead campaign={c} />)}
       {part === 'homebrew' && <Homebrew campaign={c} files={homebrew} />}
       {part === 'history' && <section className="card"><h2>History</h2><PartyHistory campaign={c} /><PopupChoice /></section>}
@@ -348,11 +353,11 @@ function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile
         <p className="muted small">Everyone in the campaign has these, on their characters in it.</p>
         {used.length === 0 && <p className="muted">None yet.</p>}
         {used.map((h) => <InUse key={h.id} h={h} dm={c.is_dm} campaign={c.id} />)}</section>
-      <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
+      {!may(c, 'homebrew') ? <p className="muted">Your roles don't let you send in homebrew. {whoMay(c, 'homebrew')} can.</p> : <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
         <p className="muted small">{c.is_dm ? 'Each thing from your Homebrew page. What you add is in use straight away.' : `Each thing from your Homebrew page. ${c.dm} approves it before anyone can use it here. Then the whole party gets it.`}</p>
         {looking ? <p className="muted">{c.view!.name}'s own homebrew is only on their computer and account, so it can't be shown here.</p> : mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
         {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c} />)}
-      </section>
+      </section>}
     </>
   )
 }

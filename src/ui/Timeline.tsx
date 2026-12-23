@@ -109,7 +109,7 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
             <button onClick={() => update((c) => eatNow(c, food))} title="Food from somewhere other than your supplies (eat an item from your inventory with its Eat button)">Eat</button></span>
         </div>}
         {party ? <>
-          {may(party, 'time') && <details><summary className="small">Put the clock right</summary><SetPartyClock key={party.time!.step} campaign={party} /></details>}
+          {may(party, 'time_set') && <details><summary className="small">Put the clock right</summary><SetPartyClock key={party.time!.step} campaign={party} /></details>}
           <p className="muted small">This is {party.name}'s clock, the same for everyone. Your New turn counts down your effects without moving it.</p>
         </> : <>
         <label className="tl-set"><span className="muted small">Set the time</span>

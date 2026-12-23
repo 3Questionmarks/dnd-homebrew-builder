@@ -4,7 +4,7 @@ import { containersFor, store, withInside } from '../engine/moveItems'
 import type { InventoryEntry, Registry } from '../engine/types'
 import type { PartyGift } from '../online/campaigns'
 import { giveItem, offerGift, withdrawGift } from '../online/party'
-import type { Place } from '../online/stash'
+import { may, type Place } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
 import { uid } from '../state'
 import { useAccess } from './access'
@@ -26,6 +26,7 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
   const [to, setTo] = useState<Place>({ carrier: reg.party?.character })
   const items = withInside(char.inventory, e), whole = items.length > 1, boxes = containersFor(char.inventory, e, reg)
   const qty = whole ? e.qty : Math.min(want ?? e.qty, e.qty), part = qty < e.qty ? qty : null
+  const toParty = !!p && (items.every((x) => x.custom) || may(p.c, 'items_add')) && (!items.some((x) => x.custom) || may(p.c, 'custom_add'))
   if (!p && !boxes.length) return null
   const put = (box: string | undefined) => { update((c) => ({ ...c, inventory: store(c.inventory, e.uid, qty, box, reg, uid()) })); setWant(undefined) }
   const send = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) setWant(undefined) })
@@ -38,7 +39,7 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
         {boxes.map((b) => { const it = itemOf(reg, b), here = e.in === b.uid, holds = it?.capacity !== undefined ? `Holds ${it.capacity} lb` : it?.holds ? `Holds ${it.holds.count ?? ''} ${it.holds.label}` : ''
           return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>In {it?.name}</button> })}
       </div></div>}
-      {p && <div className="move-line"><span>Party</span><div className="move-to">
+      {p && toParty && <div className="move-line"><span>Party</span><div className="move-to">
         <button className="role-chip" disabled={t.busy} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>
         <PlaceSelect campaign={p.c} value={to} onChange={setTo} /></div></div>}
       {p && p.others.length > 0 && <div className="move-line"><span>Give to</span><div className="move-to">
@@ -70,11 +71,11 @@ export function GiveCoins({ coins, reg }: { coins: Record<string, number>; reg: 
   if (!p?.others.length) return null
   const any = Object.keys(give).length > 0
   return (
-    <details className="feat-custom give-party" open={p.offered.some((g) => g.coins && !g.carry) || undefined}><summary>Give to another player</summary>
+    <details className="feat-custom give-party" open={p.offered.some((g) => g.coins && !g.carry && !g.party) || undefined}><summary>Give to another player</summary>
       <div className="party-act"><CoinInputs value={give} onChange={setGive} max={coins} />
         <div className="move-line"><span>Give to</span><div className="move-to">{p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy || !any} title={`Played by ${m.player}`}
           onClick={() => void t.run(() => offerGift(p.me, m.character, { coins: give }, { name: 'Coins', stack: false })).then((ok) => { if (ok) setGive({}) })}>{m.name}</button>)}</div></div>
-        <Offers list={p.offered.filter((g) => g.coins && !g.carry)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />
+        <Offers list={p.offered.filter((g) => g.coins && !g.carry && !g.party)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />
         {t.error && <p className="err small" role="alert">{t.error}</p>}</div>
     </details>
   )

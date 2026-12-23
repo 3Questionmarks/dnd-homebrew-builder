@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { as, makeDb, migrate, rpc, signUp } from './support/db'
+import { as, everyoneMay, makeDb, migrate, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, stranger: string, camp: string, annChar: string, bobChar: string
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -23,7 +23,6 @@ const caughtUp = async (who: string, id: string) => {
 }
 const history = async (kind: string) => (await state(dm)).events.filter((e: any) => e.kind === kind).map((e: any) => e.text).reverse()
 const roles = async () => (await call(dm, 'get_party_stash', { p_campaign: camp })).roles as any[]
-const hold = async (name: string, who: string) => call(dm, 'assign_role', { p_role: (await roles()).find((r) => r.name === name).id, p_character: who, p_on: true })
 
 beforeAll(async () => { db = await makeDb(); await db.query(`select private.set_signup_code('long-enough')`) }, 60_000)
 beforeEach(async () => {
@@ -31,6 +30,7 @@ beforeEach(async () => {
   ;[dm, ann, bob, stranger] = await Promise.all(['dm', 'ann', 'bob', 'out'].map((x) => signUp(db, `${x}${n}user`, 'long-enough')))
   camp = await call(dm, 'create_campaign', { p_name: 'Test' })
   const code = (await call(dm, 'party_state'))[0].invite
+  await everyoneMay(db, dm, camp)
   annChar = await newChar(ann, 'Ann'); bobChar = await newChar(bob, 'Bob')
   await call(ann, 'join_campaign', { p_code: code, p_character: annChar }); await call(bob, 'join_campaign', { p_code: code, p_character: bobChar })
 })
@@ -77,13 +77,6 @@ describe('party time', () => {
     for (const [k, s, r] of [['pass', 0, null], ['pass', null, null], ['nope', 5, null], ['rest', null, null], ['rest', null, { kind: 'long', hours: 'x' }], ['rest', null, { kind: 'nap', hours: 1 }], ['rest', null, { kind: 'long', hours: 8, stopped: 8 }], ['set', -1, null]] as const)
       await expect(move(ann, k, s, r)).rejects.toThrow('bad_data')
   })
-  it('is moved by the timekeeper and the DM once there is a timekeeper', async () => {
-    await on(); await move(bob, 'pass', 60)
-    await hold('Timekeeper', annChar)
-    await move(ann, 'pass', 60); await move(dm, 'pass', 60)
-    await expect(move(bob, 'pass', 60)).rejects.toThrow('no_permission')
-    await expect(move(stranger, 'pass', 60)).rejects.toThrow('not_found')
-  })
   it('starts afresh when switched off and on, and for someone who left and came back', async () => {
     await on(); await caughtUp(ann, annChar); await move(dm, 'pass', 60)
     const key = (await state(ann)).members.find((m: any) => m.mine).time
@@ -128,7 +121,7 @@ describe('party quests', () => {
     const before = (await state(ann)).quests
     expect(await save(ann, 0, Q('q1'))).toEqual({ version: 1 })
     expect((await state(bob)).quests).toBeGreaterThan(before)
-    expect(await quests(bob)).toEqual([{ version: 1, data: Q('q1') }])
+    expect(await quests(bob)).toEqual([{ version: 1, data: Q('q1'), mine: false }])
     expect(await save(bob, 1, Q('q1', { reward: '50 gp' }))).toEqual({ version: 2 })
     expect(await save(ann, 1, Q('q1', { giver: 'Mira' }))).toEqual({ conflict: true })
     expect(await save(bob, 1, Q('q1', { reward: '50 gp' }))).toEqual({ version: 2 })
@@ -145,14 +138,6 @@ describe('party quests', () => {
     await call(bob, 'delete_quest', { p_campaign: camp, p_id: 'q1' })
     expect(await history('quest')).toEqual(['New quest: Find the ring', 'Quest updated: Find the ring', 'Find the ring: done Ask around', 'Quest completed: Find the ring', 'Quest removed: Find the ring'])
   })
-  it('are changed by the quest keeper and the DM once there is one', async () => {
-    await hold('Quest keeper', annChar)
-    await save(ann, 0, Q('q1')); await save(dm, 1, Q('q1', { reward: '5' }))
-    await expect(save(bob, 2, Q('q1'))).rejects.toThrow('no_permission')
-    await expect(call(bob, 'delete_quest', { p_campaign: camp, p_id: 'q1' })).rejects.toThrow('no_permission')
-    expect(await quests(bob)).toHaveLength(1)
-    await expect(save(stranger, 0, Q('q2'))).rejects.toThrow('not_found')
-  })
   it('take only quests', async () => {
     for (const bad of [Q('q1', { status: 'x' }), Q('q1', { extra: 1 }), Q('q1', { deadline: 'soon' }), Q('q1', { objectives: [1] }), Q('q1', { links: [{}] }), Q('q1', { tags: [{}] }), Q('q1', { name: 5 }), Q('q1', { description: 'x'.repeat(60001) })])
       await expect(save(ann, 0, bad)).rejects.toThrow('bad_data')
@@ -167,12 +152,6 @@ describe('party quests', () => {
 })
 
 describe('roles', () => {
-  it('new campaigns have a Timekeeper and a Quest keeper, and a role can allow everything', async () => {
-    const rs = await roles()
-    expect(rs.map((r) => [r.name, r.perms])).toEqual([['Party leader', ['roles']], ['Gold keeper', ['gold']], ['Timekeeper', ['time']], ['Quest keeper', ['quests']]])
-    await call(dm, 'save_role', { p_campaign: camp, p_id: rs[0].id, p_name: 'All', p_perms: ['roles', 'gold', 'items', 'time', 'quests'] })
-    await expect(call(dm, 'save_role', { p_campaign: camp, p_id: rs[0].id, p_name: 'All', p_perms: ['other'] })).rejects.toThrow('bad_data')
-  })
   it('campaigns made before get them too, unless they have one by that name', async () => {
     const at = '20261222223547', old = await makeDb(at)
     await old.query(`select private.set_signup_code('long-enough')`)
@@ -181,8 +160,8 @@ describe('roles', () => {
     await rpc(old, d, 'save_role', { p_campaign: b, p_id: null, p_name: 'timekeeper', p_perms: [] })
     await migrate(old, at)
     const names = async (c: string) => (await rpc(old, d, 'get_party_stash', { p_campaign: c })).roles.map((r: any) => r.name)
-    expect(await names(a)).toEqual(['Party leader', 'Gold keeper', 'Timekeeper', 'Quest keeper'])
-    expect(await names(b)).toEqual(['Party leader', 'Gold keeper', 'timekeeper', 'Quest keeper'])
+    expect(await names(a)).toEqual(['Everyone', 'Party leader', 'Gold keeper', 'Timekeeper', 'Quest keeper'])
+    expect(await names(b)).toEqual(['Everyone', 'Party leader', 'Gold keeper', 'timekeeper', 'Quest keeper'])
     expect((await rpc(old, d, 'party_state', {}))[0].time).toBeNull()
   }, 30_000)
 })

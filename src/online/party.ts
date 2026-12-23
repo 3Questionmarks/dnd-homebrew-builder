@@ -354,7 +354,8 @@ export const deleteBase = (campaign: string, id: string) => act<void>('delete_ba
 export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
 export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })
-export const setDmOnly = (campaign: string, perms: Perm[]) => act<void>('set_dm_only', { p_campaign: campaign, p_perms: perms })
+/** Everyone and the starting roles allow again what they do in a new campaign. */
+export const resetRoles = (campaign: string) => act<void>('reset_roles', { p_campaign: campaign })
 
 // ---------- party time and quests ----------
 

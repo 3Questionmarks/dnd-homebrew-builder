@@ -7,7 +7,7 @@ import { settingsOf, viewFor } from '../engine/settings'
 import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { campaignRegistry, type Campaign, type Member } from '../online/campaigns'
 import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, withdrawGift, type GoldTo } from '../online/party'
-import { addCoins, asksFirst, coinsAt, inReach, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
+import { addCoins, asksFirst, coinsAt, inReach, isMine, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
 import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
@@ -38,6 +38,12 @@ export function SidePanel({ title, onClose, children }: { title: ReactNode; onCl
     </div>, document.body)
 }
 
+/** Says when someone else has to agree first. */
+function AskNote({ campaign: c, to }: { campaign: Campaign; to: Place }) {
+  if (!asksFirst(c, to)) return null
+  return <small className="muted asks-first">{c.view?.own ? `A player would have to ask ${placeName(c, to)} first. You're the DM, so it goes straight away.` : `${placeName(c, to)} is asked first.`}</small>
+}
+
 export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
   const s = stashOf(c), show = (p: Place) => !not || !samePlace(p, not)
   return <>
@@ -46,7 +52,7 @@ export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: C
       {s.bases.filter((b) => show({ base: b.id })).map((b) => <option key={b.id} value={`b:${b.id}`} disabled={!inReach(c, { base: b.id })}>At {b.name}{b.reachable ? '' : ' (out of reach)'}</option>)}
       {show({}) && <option value="">With nobody</option>}
     </select>
-    {asksFirst(c, value) && <small className="muted asks-first">{c.view?.own ? `A player would have to ask ${placeName(c, value)} first. You're the DM, so it goes straight away.` : `${placeName(c, value)} is asked first.`}</small>}
+    <AskNote campaign={c} to={value} />
   </>
 }
 /** Where something new goes to begin with: with the player's own character, or else nobody. */
@@ -88,7 +94,7 @@ export function PartyItemPanel({ campaign: c, item, reg, onClose }: { campaign: 
 }
 function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: PartyItem; reg: Registry; onClose: () => void }) {
   const e = item.items[0], it = itemOf(reg, e), whole = item.items.length > 1
-  const here: Place = { carrier: item.carrier, base: item.base }, able = may(c, 'items'), reach = inReach(c, here)
+  const here: Place = { carrier: item.carrier, base: item.base }, takes = may(c, 'items_take') || isMine(c, item.carrier), moves = may(c, 'items_move') || isMine(c, item.carrier), removes = may(c, 'items_remove'), reach = inReach(c, here)
   const takers = c.is_dm ? c.members : c.members.filter((m) => m.mine)
   const [want, setQty] = useState(e.qty), [who, setWho] = useState((takers.find((m) => m.mine) ?? takers[0])?.character ?? '')
   const places = [...c.members.map((m): Place => ({ carrier: m.character })), ...stashOf(c).bases.filter((b) => inReach(c, { base: b.id })).map((b): Place => ({ base: b.id })), {}].filter((p) => !samePlace(p, here))
@@ -101,14 +107,14 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
   return (
     <SidePanel title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{what.name}</span>} onClose={onClose}>
       <p className="muted small">{item.carrier ? `Carried by ${placeName(c, here)}` : item.base ? `At ${placeName(c, here)}` : 'With nobody'} · added by {item.by}</p>
-      {!able ? <p>Your roles don't let you move party items.</p> : !reach ? <p>{placeName(c, here)} is out of reach right now, so this can't be moved.</p> : (
+      {!takes && !moves && !removes ? <p>Your roles don't let you take or move party items.</p> : !reach ? <p>{placeName(c, here)} is out of reach right now, so this can't be moved.</p> : (
         <div className="party-act">
           {!whole && e.qty > 1 && <div className="row"><span>How many</span><Qty value={qty} max={e.qty} onChange={setQty} /></div>}
-          {takers.length > 0 && <div className="row"><button className="good" disabled={t.busy} onClick={() => go(() => takeItem(item.id, who, n, what))}>{c.is_dm ? 'Give to' : 'Take'}</button>
+          {takes && takers.length > 0 && <div className="row"><button className="good" disabled={t.busy} onClick={() => go(() => takeItem(item.id, who, n, what))}>{c.is_dm ? 'Give to' : 'Take'}</button>
             {takers.length > 1 ? <select aria-label="Which character" value={who} onChange={(x) => setWho(x.target.value)}>{takers.map((m) => <option key={m.character} value={m.character}>{m.name}</option>)}</select>
               : <span className="muted small">{c.is_dm ? takers[0].name : `into ${takers[0].name}'s own inventory`}</span>}</div>}
-          <div className="row"><button disabled={t.busy} onClick={() => go(() => moveItem(item.id, n, to, what))}>Move</button><PlaceSelect campaign={c} value={to} onChange={setTo} not={here} /></div>
-          <div className="row"><button className="danger" disabled={t.busy} onClick={() => void remove()}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>
+          {moves && <div className="row"><button disabled={t.busy} onClick={() => go(() => moveItem(item.id, n, to, what))}>Move</button><PlaceSelect campaign={c} value={to} onChange={setTo} not={here} /></div>}
+          {removes && <div className="row"><button className="danger" disabled={t.busy} onClick={() => void remove()}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>}
         </div>
       )}
       {t.error && <p className="err" role="alert">{t.error}</p>}
@@ -124,7 +130,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
 export function PutInPartyGold({ coins, reg }: { coins: Coins; reg: Registry }) {
   const { campaigns } = useOwnCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
   const [put, setPut] = useState<Coins>({}), [to, setTo] = useState<Place>({ carrier: reg.party?.character }), t = useTask()
-  if (!c || someoneElses || !reg.party) return null
+  if (!c || someoneElses || !reg.party || !may(c, 'gold_add')) return null
   const character = reg.party.character
   return (
     <details className="feat-custom give-party"><summary>Put in the party gold</summary>
@@ -167,9 +173,9 @@ function Rows({ items, reg, comp, open }: { items: PartyItem[]; reg: Registry; c
 /** What the player has asked others to carry for the party, until they answer. `item`: only this one. */
 function Asked({ campaign: c, item }: { campaign: Campaign; item?: string }) {
   const t = useTask(), mine = c.members.filter((m) => m.mine).map((m) => m.character)
-  const list = (c.gifts ?? []).filter((g) => g.carry && mine.includes(g.from) && !mine.includes(g.to) && (!item || g.items?.[0].uid === item))
+  const list = (c.gifts ?? []).filter((g) => (g.carry || g.party) && mine.includes(g.from) && !mine.includes(g.to) && (!item || g.items?.[0].uid === item))
   return <>
-    {list.map((g) => <p key={g.id} className="small offer">You've asked {placeName(c, { carrier: g.to })} to carry {g.coins ? <CoinList coins={g.coins} /> : <b>{g.items![0].qty > 1 && `${g.items![0].qty} × `}{g.name}</b>}. It stays where it is until they accept. <button disabled={t.busy} onClick={() => void t.run(() => withdrawGift(g.id))}>Take back</button></p>)}
+    {list.map((g) => <p key={g.id} className="small offer">You've {g.party ? 'offered' : 'asked'} {placeName(c, { carrier: g.to })} {!g.party && 'to carry '}{g.coins ? <CoinList coins={g.coins} /> : <b>{g.items![0].qty > 1 && `${g.items![0].qty} × `}{g.name}</b>}{g.party && ' of the party gold'}. It stays where it is until they accept. <button disabled={t.busy} onClick={() => void t.run(() => withdrawGift(g.id))}>Take back</button></p>)}
     {t.error && <p className="err small" role="alert">{t.error}</p>}
   </>
 }
@@ -192,7 +198,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
     <>
       <section className="card">
         <div className="row wrap party-top"><h2>Party inventory</h2><span className="spacer" />
-          <button className="on" onClick={() => setPanel('add')}>Add items</button><button onClick={() => setPanel('gold')}>Gold…</button></div>
+          {(may(c, 'items_add') || may(c, 'custom_add')) && <button className="on" onClick={() => setPanel('add')}>Add items</button>}<button onClick={() => setPanel('gold')}>Gold…</button></div>
         <p className="party-gold"><strong>Party gold</strong> <CoinList coins={total} /> <span className="muted small">worth <Cp cp={walletCp(total)} /></span></p>
         <Asked campaign={c} />
         {s.items.length > 8 && <input type="search" placeholder="Search the party's items" value={q} onChange={(e) => setQ(e.target.value)} />}
@@ -210,7 +216,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
           )
         })}
       </section>
-      {(c.is_dm || s.bases.length > 0) && <Bases campaign={c} />}
+      {(may(c, 'storage') || s.bases.length > 0) && <Bases campaign={c} />}
       {open && <PartyItemPanel campaign={c} item={s.items.find((i) => i.id === open)} reg={reg} onClose={() => setOpen(undefined)} />}
       {panel === 'add' && <AddPanel campaign={c} reg={reg} comp={comp} onClose={() => setPanel(null)} />}
       {panel === 'gold' && <GoldPanel campaign={c} onClose={() => setPanel(null)} />}
@@ -230,27 +236,30 @@ function AddPanel({ campaign: c, reg, comp, onClose }: { campaign: Campaign; reg
       <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>
       {added.length > 0 && <p className="good small" role="status">Added {added.join(', ')}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
-      <div className="temp-add"><input placeholder="Or add a custom item by name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') custom() }} /><button disabled={!name.trim() || t.busy} onClick={custom}>Add</button></div>
-      <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose…</button>
-        : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); add(list, pv.name) }}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />
+      {may(c, 'custom_add') && <div className="temp-add"><input placeholder="Or add a custom item by name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') custom() }} /><button disabled={!name.trim() || t.busy} onClick={custom}>Add</button></div>}
+      {may(c, 'items_add') && <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose…</button>
+        : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); add(list, pv.name) }}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
     </SidePanel>
   )
 }
 
-type GoldMode = 'put' | 'found' | 'take' | 'share' | 'move' | 'spend'
+type GoldMode = 'found' | 'take' | 'share' | 'move' | 'spend'
 function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () => void }) {
-  const s = stashOf(c), able = may(c, 'gold'), mine = c.members.filter((m) => m.mine)
+  const s = stashOf(c), mine = c.members.filter((m) => m.mine)
   const has = (p: Place) => Object.values(coinsAt(s, p)).some(Boolean)
   const holders = [...c.members.map((m): Place => ({ carrier: m.character })), ...s.bases.map((b): Place => ({ base: b.id })), {}].filter((p) => has(p) && inReach(c, p))
-  const [mode, setMode] = useState<GoldMode>('found'), [coins, setCoins] = useState<Coins>({}), [to, setTo] = useState<Place>(() => startPlace(c)), [fromKey, setFrom] = useState<string>()
+  const [picked, setMode] = useState<GoldMode>(), [coins, setCoins] = useState<Coins>({}), [to, setTo] = useState<Place>(() => startPlace(c)), [fromKey, setFrom] = useState<string>()
   const [who, setWho] = useState<string>(mine[0]?.character ?? c.members[0]?.character ?? ''), [not, setNot] = useState<string[]>([]), [done, setDone] = useState(''), t = useTask()
-  const from = holders.find((p) => placeKey(p) === fromKey) ?? holders[0], out = mode !== 'put' && mode !== 'found'
+  // what the player carries can always be taken back or put down
+  const fromFor = (m: GoldMode) => (may(c, m === 'take' ? 'gold_take' : 'gold_manage') ? holders : m === 'take' || m === 'move' ? holders.filter((p) => isMine(c, p.carrier)) : [])
+  const MODES = ([['found', 'Add found gold'], ['share', 'Share out'], ['take', c.is_dm ? 'Give' : 'Take'], ['move', 'Move'], ['spend', 'Spend']] as [GoldMode, string][]).filter(([m]) => (m === 'found' ? may(c, 'gold_add') : fromFor(m).length > 0))
+  const mode = MODES.find(([m]) => m === picked)?.[0] ?? MODES[0]?.[0] ?? 'found', able = may(c, 'gold_take') || may(c, 'gold_manage')
+  const sources = fromFor(mode), from = sources.find((p) => placeKey(p) === fromKey) ?? sources[0], out = mode !== 'found'
   const sharing = c.members.filter((m) => !not.includes(m.character)), { each, left } = splitCoins(coins, Math.max(1, sharing.length))
-  const MODES: [GoldMode, string][] = [['found', 'Add found gold'], ...(able && holders.length ? [['share', 'Share out'], ['take', c.is_dm ? 'Give' : 'Take'], ['move', 'Move'], ['spend', 'Spend']] as [GoldMode, string][] : [])]
   const max = out && from ? coinsAt(s, from) : undefined, any = Object.keys(coins).length > 0
   const over = !!max && Object.entries(coins).some(([k, v]) => v > (max[k] ?? 0))
   const target = to && from && mode === 'move' && samePlace(to, from) ? undefined : to
-  const ready = any && !over && (mode !== 'share' || (sharing.length > 0 && Object.keys(each).length > 0)) && (mode !== 'move' || !!target)
+  const ready = any && !over && (mode !== 'share' || (sharing.length > (may(c, 'gold_take') ? 0 : 1) && Object.keys(each).length > 0)) && (mode !== 'move' || !!target)
   const go = () => void t.run(async () => {
     const list: GoldTo[] = mode === 'share' ? sharing.map((m) => ({ character: m.character, coins: each })) : mode === 'take' ? [{ character: who, coins }] : mode === 'spend' ? [{ spent: true, coins }] : [{ ...to, coins }]
     await moveGold(c.id, out ? from : { new: true }, list)
@@ -260,41 +269,42 @@ function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () =
   return (
     <SidePanel title="Party gold" onClose={onClose}>
       <div className="seg gold-modes">{MODES.map(([id, name]) => <button key={id} className={mode === id ? 'on' : ''} onClick={() => pick(id)}>{name}</button>)}</div>
-      {!able && <p className="muted small">Your roles don't let you take party gold, but anyone can add to it.</p>}
-      <p className="muted small">To put in your own coins, open the coins on your sheet's Inventory.</p>
-      {out && from && <label className="stored-in">From<select value={placeKey(from)} onChange={(e) => { setFrom(e.target.value); setCoins({}) }}>{holders.map((p) => <option key={placeKey(p)} value={placeKey(p)}>{p.carrier ? `Carried by ${placeName(c, p)}` : placeName(c, p)}</option>)}</select></label>}
-      {(!out || from) && <CoinInputs value={coins} onChange={(x) => { setCoins(x); setDone('') }} max={max} />}
+      {!able && <p className="muted small">Your roles don't let you take party gold{may(c, 'gold_add') ? ', but you can add to it' : ''}.</p>}
+      {may(c, 'gold_add') && <p className="muted small">To put in your own coins, open the coins on your sheet's Inventory.</p>}
+      {out && from && <label className="stored-in">From<select value={placeKey(from)} onChange={(e) => { setFrom(e.target.value); setCoins({}) }}>{sources.map((p) => <option key={placeKey(p)} value={placeKey(p)}>{p.carrier ? `Carried by ${placeName(c, p)}` : placeName(c, p)}</option>)}</select></label>}
+      {MODES.length > 0 && (!out || from) && <CoinInputs value={coins} onChange={(x) => { setCoins(x); setDone('') }} max={max} />}
       {max && <button className="linkish small" onClick={() => setCoins(Object.fromEntries(Object.entries(max).filter(([, v]) => v > 0)))}>All of it</button>}
       {(mode === 'found' || mode === 'move') && <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>}
       {mode === 'move' && !target && <p className="muted small">It's already there. Pick somewhere else.</p>}
-      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{c.members.map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select></label>}
+      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{(may(c, 'gold_take') ? c.members : mine).map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select><AskNote campaign={c} to={{ carrier: who }} /></label>}
       {mode === 'share' && <div className="share-out"><h4>Between</h4>
         {c.members.map((m) => <label key={m.character} className="row"><input type="checkbox" checked={!not.includes(m.character)} onChange={(e) => setNot(e.target.checked ? not.filter((x) => x !== m.character) : [...not, m.character])} /> {m.name}</label>)}
-        {any && <p>Each gets <CoinList coins={each} />{Object.keys(left).length > 0 && <span className="muted small block"><CoinList coins={left} /> can't be split evenly, so it stays with the party.</span>}</p>}</div>}
-      <p><button className="good" disabled={!ready || t.busy} onClick={go}>{MODES.find(([id]) => id === mode)?.[1]}</button> {done && <span className="good small" role="status">{done}</span>}</p>
+        {any && <p>Each gets <CoinList coins={each} />{Object.keys(left).length > 0 && <span className="muted small block"><CoinList coins={left} /> can't be split evenly, so it stays with the party.</span>}</p>}
+        {sharing.some((m) => asksFirst(c, { carrier: m.character })) && <p className="muted small">{c.view?.own ? "A player's share for someone else would wait until they accept. You're the DM, so it goes straight away." : 'Other players are asked first. Their share stays with the party until they accept.'}</p>}</div>}
+      {MODES.length > 0 && <p><button className="good" disabled={!ready || t.busy} onClick={go}>{MODES.find(([id]) => id === mode)?.[1]}</button> {done && <span className="good small" role="status">{done}</span>}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </SidePanel>
   )
 }
 
 function Bases({ campaign: c }: { campaign: Campaign }) {
-  const s = stashOf(c), [name, setName] = useState(''), [renaming, setRenaming] = useState<{ id: string; name: string }>(), t = useTask()
+  const s = stashOf(c), able = may(c, 'storage'), [name, setName] = useState(''), [renaming, setRenaming] = useState<{ id: string; name: string }>(), t = useTask()
   const remove = async (id: string, called: string) => {
     if (await ask({ title: `Remove ${called}?`, yes: 'Remove base', danger: true, body: <p>What's there stays in the party inventory, with nobody.</p> })) void t.run(() => deleteBase(c.id, id))
   }
   return (
     <section className="card"><h2>Bases</h2>
-      <p className="muted small">Things kept at a base weigh on nobody. {c.is_dm ? "Mark one out of reach while the party is away, and only you can move what's there." : `${c.dm} can mark one out of reach while the party is away.`}</p>
+      <p className="muted small">Things kept at a base weigh on nobody. Mark one out of reach while the party is away, and only {c.is_dm ? 'you' : c.dm} can move what's there.</p>
       {s.bases.length === 0 && <p className="muted">No bases yet.</p>}
       {s.bases.map((b) => (
         <div key={b.id} className="setting-row">{renaming?.id === b.id ? <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, b.id, renaming.name.trim(), b.reachable)).then((ok) => { if (ok) setRenaming(undefined) }) }}>
-          <input autoFocus aria-label="Base name" maxLength={60} value={renaming.name} onChange={(e) => setRenaming({ id: b.id, name: e.target.value })} /><button disabled={t.busy || !renaming.name.trim()}>Save</button><button type="button" onClick={() => setRenaming(undefined)}>Cancel</button></form> : <strong>{b.name}</strong>}{c.is_dm ? renaming?.id !== b.id && <span className="row wrap base-acts">
+          <input autoFocus aria-label="Base name" maxLength={60} value={renaming.name} onChange={(e) => setRenaming({ id: b.id, name: e.target.value })} /><button disabled={t.busy || !renaming.name.trim()}>Save</button><button type="button" onClick={() => setRenaming(undefined)}>Cancel</button></form> : <strong>{b.name}</strong>}{able ? renaming?.id !== b.id && <span className="row wrap base-acts">
           <button disabled={t.busy} aria-pressed={b.reachable} className={b.reachable ? 'on' : ''} onClick={() => void t.run(() => saveBase(c.id, b.id, b.name, !b.reachable))}>{b.reachable ? 'Within reach' : 'Out of reach'}</button>
           <button disabled={t.busy} onClick={() => setRenaming({ id: b.id, name: b.name })}>Rename</button>
           <button className="danger" disabled={t.busy} onClick={() => void remove(b.id, b.name)}>Remove</button></span>
           : <span className="muted">{b.reachable ? 'Within reach' : 'Out of reach'}</span>}</div>
       ))}
-      {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, null, name.trim(), true)).then((ok) => { if (ok) setName('') }) }}>
+      {able && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, null, name.trim(), true)).then((ok) => { if (ok) setName('') }) }}>
         <input className="grow" aria-label="New base" placeholder="A base, such as Bell's Keep" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /><button disabled={t.busy || !name.trim()}>Add a base</button></form>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </section>

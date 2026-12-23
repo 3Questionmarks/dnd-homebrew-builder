@@ -13,7 +13,7 @@ const camp = {
   members: [m('vex', 'ann', false), m('bix', 'bob', false, { coins: null }), m('own', 'dm', true)],
   events: [e(4, 'bob', 'bix', true), e(3, 'dm', 'vex', true), e(2, 'ann', 'vex', true), e(1, 'bob', 'bix', false)],
   casts: [{ id: 'x', mine: true, from: null }, { id: 'y', mine: true, from: 'own' }], gifts: [],
-  things: { ...NO_STASH, roles: [{ id: 'r', name: 'Gold keeper', perms: ['gold'], holders: ['vex'] }] },
+  things: { ...NO_STASH, roles: [{ id: 'r', name: 'Gold keeper', perms: ['gold_take'], holders: ['vex'] }] },
   full: { version: 1, rules: { values: {}, required: [] }, homebrew: [{ id: '1', author: 'ann', approved: null, text: 'a' }, { id: '2', author: 'bob', approved: null, text: 'b' }, { id: '3', author: 'bob', approved: 'ok', text: 'changed' }] },
 } as unknown as Campaign
 const view = (player: string, sees: View['sees'] = {}): View => ({ player, sees })
@@ -23,7 +23,7 @@ describe('a campaign seen as a player', () => {
     const ann = seenBy(camp, view('ann')), bob = seenBy(camp, view('bob'))
     expect(ann).toMatchObject({ is_dm: false, invite: null, waiting: null, view: { name: 'ann', own: false } })
     expect(ann.members.filter((x) => x.mine).map((x) => x.character)).toEqual(['vex'])
-    expect([may(ann, 'gold'), may(bob, 'gold'), may(ann, 'roles')]).toEqual([true, false, false])
+    expect([may(ann, 'gold_take'), may(bob, 'gold_take'), may(ann, 'roles')]).toEqual([true, false, false])
     expect(ann.gifts).toBeUndefined()
   })
   it('leaves out other people\'s private history and unapproved homebrew', () => {

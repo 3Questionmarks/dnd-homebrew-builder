@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { makeDb, rpc, signUp } from './support/db'
+import { everyoneMay, makeDb, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, camp: string, annChar: string, bobChar: string
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -26,6 +26,7 @@ beforeEach(async () => {
   const k = ++n
   ;[dm, ann, bob] = await Promise.all(['dm', 'ann', 'bob'].map((x) => signUp(db, `${x}${k}p`, 'long-enough')))
   camp = await call(dm, 'create_campaign', { p_name: 'Party' })
+  await everyoneMay(db, dm, camp)
   const code = (await call(dm, 'party_state'))[0].invite
   annChar = await newChar(ann, 'Vex', { portrait: { img: 'imgportrait1', orig: 'imgoriginal1' } }, { imgportrait1: 'abc.png', imgother1: 'other.png' }); bobChar = await newChar(bob, 'Bix')
   await call(ann, 'join_campaign', { p_code: code, p_character: annChar }); await call(bob, 'join_campaign', { p_code: code, p_character: bobChar })

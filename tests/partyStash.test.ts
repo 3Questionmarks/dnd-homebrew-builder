@@ -16,10 +16,13 @@ const camp = (things: Partial<Stash>, extra: Partial<Campaign> = {}) => ({
 }) as unknown as Campaign
 
 it('the pages allow what the database does', () => {
-  expect([may(camp({}), 'gold'), may(camp({}), 'roles'), may(camp({}, { is_dm: true }), 'roles')]).toEqual([true, false, true])
-  expect(may(camp({ roles: [role(['gold'], 'b')] }), 'gold')).toBe(false)
-  expect(may(camp({ roles: [role(['gold'], 'b'), role(['gold', 'roles'], 'a')] }), 'gold')).toBe(true)
-  expect(whoMay(camp({ roles: [role(['gold'], 'a')], dm_only: ['gold'] }).things!, 'gold')).toBe('dm')
+  const all = { ...role(['gold_add']), everyone: true }, gold = (...holders: string[]) => role(['gold_take'], ...holders), dm = { is_dm: true, dm: 'Morgan' }
+  expect([may(camp({}), 'gold_add'), may(camp({}, dm), 'roles')]).toEqual([false, true]) // nothing is allowed until the roles arrive
+  expect([may(camp({ roles: [all] }), 'gold_add'), may(camp({ roles: [all] }), 'gold_take')]).toEqual([true, false])
+  expect([may(camp({ roles: [all, gold('b')] }), 'gold_take'), may(camp({ roles: [all, gold('b', 'a')] }), 'gold_take')]).toEqual([false, true])
+  const who = (extra: Partial<Campaign>, ...holders: string[]) => (['gold_add', 'gold_take'] as const).map((p) => whoMay(camp({ roles: [all, gold(...holders)] }, extra), p))
+  expect(who({ dm: 'Morgan' }, 'b')).toEqual(['everyone', 'Bix and Morgan'])
+  expect(who(dm)).toEqual(['everyone', 'you'])
 })
 
 it('says who is asked before they carry something', () => {

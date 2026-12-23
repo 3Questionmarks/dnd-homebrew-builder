@@ -2034,6 +2034,15 @@ button.reset:disabled { opacity: .4; }
 .role-line { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .45rem; }
 .role-line > .muted:first-child { width: 4rem; }
 .role-chip { border-radius: 999px; padding: .2rem .8rem; font-size: .84rem; }
+.role-table { overflow-x: auto; }
+.role-table table { border-collapse: collapse; width: 100%; }
+.role-table th, .role-table td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); text-align: center; }
+.role-table thead th { font-size: .82rem; vertical-align: bottom; }
+.role-table tbody th { text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--text); }
+.role-table th:first-child { text-align: left; font-weight: 400; min-width: 16rem; }
+.role-table .role-group th { padding-top: .9rem; font-weight: 700; color: var(--accent2); }
+.role-table .role-moot > * { opacity: .4; }
+.role-now { color: var(--text); }
 .pc-roles { color: var(--accent2); font-size: .8rem; }
 
 /* casting on others in the campaign */
@@ -2062,6 +2071,9 @@ button.reset:disabled { opacity: .4; }
 .q-looking input, .q-looking .q-edit .q-filter .q-tag-btn, .q-looking .q-obj button, .q-looking .q-led select { pointer-events: none; }
 .q-looking .q-newtag, .q-looking .q-obj .linkish, .q-looking .q-objs > button, .q-looking .q-led select, .q-looking .q-req, .q-looking .q-link [aria-label="Remove link"] { display: none; }
 .q-looking .q-edit .q-tag-btn:not(.on) { display: none; }
+.q-shared { display: contents; }
+.q-ticks .q-obj .act-box, .q-ticks .q-ended input { pointer-events: auto; }
+.q-fixed .q-obj .act-box, .q-fixed .q-ended input { pointer-events: none; }
 
 /* the bar on top of every page */
 .topnav { background: var(--panel); border-bottom: 2px solid var(--accent); }
