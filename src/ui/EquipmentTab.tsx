@@ -7,6 +7,7 @@ import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
@@ -120,6 +121,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     if (weight > comp.stat('heavilyEncumberedAt')) load = 'Heavily encumbered: −20 ft speed, disadvantage on Str/Dex/Con rolls'
     else if (weight > comp.stat('encumberedAt')) load = 'Encumbered: −10 ft speed'
   }
+  const graded = enc === 'graded' ? loadAt(comp) : null
 
   const sources = [
     { key: 'class', label: 'Class', entry: char.classId ? reg.classes[char.classId] : undefined },
@@ -250,6 +252,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {enc !== 'none' && <small className="muted">{comp.units.weightValue(weight)} / {comp.units.weight(enc === 'variant' ? comp.stat('heavilyEncumberedAt') : capacity)}{coinLb > 0 ? ` (coins ${comp.units.weight(coinLb)})` : ''}</small>}
         </h2>
         {load && <p className="err">{comp.units.text(load)}</p>}
+        {graded && <p className={graded.rank > 1 ? 'err' : 'muted'}>{graded.name}</p>}
         {char.inventory.length === 0 && <p className="muted">Empty. Add items from the list below.</p>}
         <table className="inv inv-table">
           {char.inventory.length > 0 && <thead><tr><th /><th>Item</th><th className="num">Weight</th><th>Quantity</th><th /></tr></thead>}

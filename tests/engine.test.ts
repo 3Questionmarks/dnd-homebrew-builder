@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
 import { compute, endCondition } from '../src/engine/compute'
 import { evaluate } from '../src/engine/formula'
+import { loadAt } from '../src/engine/load'
 import { newCharacter } from '../src/state'
 
 const reg = buildRegistry()
@@ -588,13 +589,28 @@ describe('containers', () => {
 })
 
 describe('graded encumbrance', () => {
-  const load = (n: number) => {
+  const load = (n: number, encumbrance = 'graded') => {
     const c = base()
     c.baseScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
     c.inventory = [{ uid: 'r', custom: { id: 'rock', name: 'Rock', type: 'gear', weight: n }, qty: 1 }]
-    c.settings = { ...(c.settings ?? {}), options: { ...(c.settings?.options ?? {}), encumbrance: 'graded' } } as typeof c.settings
+    c.settings = { ...(c.settings ?? {}), options: { ...(c.settings?.options ?? {}), encumbrance } } as typeof c.settings
     return compute(c, reg)
   }
+  it('names the level now and with more or less weight (capacity 150 lb)', () => {
+    const names = [15, 16, 49.5, 50, 99, 100, 150, 151, 300, 301].map((n) => loadAt(load(n))?.name)
+    expect(names).toEqual(['Light load', 'Normal load', 'Normal load', 'Heavy load', 'Heavy load', 'Encumbered', 'Encumbered', 'Overburdened', 'Overburdened', 'Too heavy to move'])
+    expect(loadAt(load(40), 20)).toMatchObject({ id: 'heavy', rank: 2 })
+    expect(loadAt(load(40), -30)).toMatchObject({ id: 'light', rank: 0 })
+    expect(loadAt(load(40, 'none'), 1000)).toBeNull()
+    expect(['standard', 'variant'].map((m) => loadAt(load(120, m))?.name)).toEqual(['Unencumbered', 'Heavily encumbered'])
+    expect(loadAt(load(120, 'standard'), 40)?.name).toBe('Over capacity')
+  })
+  it('calls the effect by the name of the level', () => {
+    for (const n of [10, 60, 120, 200, 320]) {
+      const comp = load(n), on = comp.activeEffects.map((id) => reg.rules.effects?.find((e) => e.id === id)?.name)
+      expect(on).toContain(loadAt(comp)!.name)
+    }
+  })
   it('steps speed with the load (capacity 150 lb, speed 30)', () => {
     expect(load(10).stat('speed')).toBe(35)   // ≤10%: +10% → +3 → +5
     expect(load(40).stat('speed')).toBe(30)   // normal

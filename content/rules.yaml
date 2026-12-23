@@ -311,11 +311,12 @@ options:
       - { id: none, name: "Off", description: "Don't track weight at all." }
       - { id: standard, name: Standard (2024), description: "Carrying capacity is Strength × 15 lb (by size). Over it, your Speed is at most 5 ft; past Strength × 30 lb you can't move." }
       - { id: variant, name: Variant (2014 optional rule), description: "As Standard, and also: over Strength × 5 lb you're Encumbered (−10 ft Speed); over Strength × 10 lb you're Heavily Encumbered (−20 ft Speed and Disadvantage on Strength, Dexterity and Constitution checks, saves and attack rolls)." }
-      - { id: graded, name: Graded (homebrew), description: "Penalties grow with your load, as a share of your carrying capacity, and scale with your own Speed (rounded to the nearest 5 ft). Carrying very little speeds you up. Every step is set below." }
+      - { id: graded, name: Graded (homebrew), description: "Penalties grow with your load, as a share of your carrying capacity, and scale with your own Speed (rounded to the nearest 5 ft). The levels are Light load, Normal load, Heavy load, Encumbered and Overburdened. A light load speeds you up. Every step is set below." }
+  # ids are older than the level names: encMid* is Heavy load, encHeavy* is Encumbered (kept so saved settings still work)
   - id: encLightAt
     group: carrying
     name: "Light load: up to (% of capacity)"
-    description: "At or under this share of your carrying capacity you travel light."
+    description: "At or under this share of your carrying capacity you have a light load. Above it, up to Heavy load, is a normal load with no Speed change."
     type: number
     default: 10
     showIf: { encumbrance: graded }
@@ -327,32 +328,32 @@ options:
     showIf: { encumbrance: graded }
   - id: encMidAt
     group: carrying
-    name: "Encumbered: over (% of capacity)"
+    name: "Heavy load: over (% of capacity)"
     type: number
     default: 33
     showIf: { encumbrance: graded }
   - id: encMidSpeed
     group: carrying
-    name: "Encumbered: Speed change (%)"
+    name: "Heavy load: Speed change (%)"
     type: number
     default: -25
     showIf: { encumbrance: graded }
   - id: encHeavyAt
     group: carrying
-    name: "Heavily encumbered: over (% of capacity)"
+    name: "Encumbered: over (% of capacity)"
     description: "Also gives Disadvantage on Strength, Dexterity and Constitution checks."
     type: number
     default: 66
     showIf: { encumbrance: graded }
   - id: encHeavySpeed
     group: carrying
-    name: "Heavily encumbered: Speed change (%)"
+    name: "Encumbered: Speed change (%)"
     type: number
     default: -50
     showIf: { encumbrance: graded }
   - id: encOverSpeed
     group: carrying
-    name: "Over capacity (over 100%): Speed change (%)"
+    name: "Overburdened (over 100% of capacity): Speed change (%)"
     description: "Also gives Disadvantage on Strength, Dexterity and Constitution checks, saves and attack rolls. Past twice your capacity you can't move."
     type: number
     default: -75
@@ -474,28 +475,28 @@ effects:
     effects: [{ add: { speed: -20 }, disadvantage: [check.str, check.dex, check.con, save.str, save.dex, save.con, attack] }]
   - id: lightLoad
     showWhen: "option.encumbrance.graded"
-    name: Travelling light
+    name: Light load
     auto: "option.encumbrance.graded && carried <= rule.gradedLightAt"
     autoWhy: "graded encumbrance: carrying very little"
     description: "Graded encumbrance (homebrew): you carry very little, so your Speed goes up (set in Build → Rules)."
     effects: [{ scale: { speed: option.encLightSpeed, speed.climb: option.encLightSpeed, speed.swim: option.encLightSpeed, speed.fly: option.encLightSpeed, speed.burrow: option.encLightSpeed } }]
   - id: loadEncumbered
     showWhen: "option.encumbrance.graded"
-    name: Encumbered
+    name: Heavy load
     auto: "option.encumbrance.graded && carried > rule.gradedMidAt && carried <= rule.gradedHeavyAt"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops (set in Build → Rules)."
     effects: [{ scale: { speed: option.encMidSpeed, speed.climb: option.encMidSpeed, speed.swim: option.encMidSpeed, speed.fly: option.encMidSpeed, speed.burrow: option.encMidSpeed } }]
   - id: loadHeavy
     showWhen: "option.encumbrance.graded"
-    name: Heavily encumbered
+    name: Encumbered
     auto: "option.encumbrance.graded && carried > rule.gradedHeavyAt && carried <= rule.carryingCapacity"
     autoWhy: "graded encumbrance"
     description: "Graded encumbrance (homebrew): your Speed drops further, and you have Disadvantage on Strength, Dexterity and Constitution checks."
     effects: [{ scale: { speed: option.encHeavySpeed, speed.climb: option.encHeavySpeed, speed.swim: option.encHeavySpeed, speed.fly: option.encHeavySpeed, speed.burrow: option.encHeavySpeed }, disadvantage: [check.str, check.dex, check.con] }]
   - id: loadOver
     showWhen: "option.encumbrance.graded"
-    name: Overloaded
+    name: Overburdened
     auto: "option.encumbrance.graded && carried > rule.carryingCapacity && carried <= rule.dragLimit"
     autoWhy: "graded encumbrance: over your carrying capacity"
     description: "Graded encumbrance (homebrew): over your carrying capacity. Your Speed drops sharply, and you have Disadvantage on Strength, Dexterity and Constitution checks, saving throws and attack rolls."
