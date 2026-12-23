@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
+import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
@@ -49,18 +50,20 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
   const o = st.options as Record<string, number>
   comp.stat('speed') // make sure the scaled walking speed has been worked out
   // only encumbrance's own change to walking speed, not Haste or Dash on top
-  const ENC_NAME: Record<string, string> = { encOverSpeed: 'Overloaded', encHeavySpeed: 'Heavily encumbered', encMidSpeed: 'Encumbered', encLightSpeed: 'Travelling light' }
-  const pctOf = (k: string) => { const d = (comp.adjusted.speed ?? []).filter((a) => a.source.split(': ').at(-1) === ENC_NAME[k]).reduce((n, a) => n + a.delta, 0); return d ? `${d > 0 ? '+' : '−'}${comp.units.distance(Math.abs(d))} Speed` : 'no Speed change' }
-  const load = enc === 'none' ? '' : fx.has('immobileLoad') ? "Too heavy to move: Speed 0" : fx.has('overCapacity') ? `Over capacity: Speed at most ${comp.units.distance(5)}`
-    : fx.has('loadOver') ? `Overloaded: ${pctOf('encOverSpeed')}, Disadvantage on Str/Dex/Con checks, saves and attacks`
-    : fx.has('loadHeavy') ? `Heavily encumbered: ${pctOf('encHeavySpeed')}, Disadvantage on Str/Dex/Con checks`
-    : fx.has('loadEncumbered') ? `Encumbered: ${pctOf('encMidSpeed')}` : fx.has('lightLoad') ? `Travelling light: ${pctOf('encLightSpeed')}`
-    : fx.has('heavilyEncumbered') ? `Heavily encumbered: −${comp.units.distance(20)} Speed, Disadvantage on Str/Dex/Con rolls` : fx.has('encumbered') ? `Encumbered: −${comp.units.distance(10)} Speed` : 'Unencumbered'
+  const speedBy = (id: string) => { const src = `Effect: ${reg.rules.effects?.find((e) => e.id === id)?.name}`, d = (comp.adjusted.speed ?? []).filter((a) => a.source === src).reduce((n, a) => n + a.delta, 0); return d ? `${d > 0 ? '+' : '−'}${comp.units.distance(Math.abs(d))} Speed` : 'no Speed change' }
+  const level = loadAt(comp)
+  // what the load does, unless its effect was switched off on the sheet
+  const loadDoes = fx.has('immobileLoad') ? 'Speed 0' : fx.has('overCapacity') ? `Speed at most ${comp.units.distance(5)}`
+    : fx.has('loadOver') ? `${speedBy('loadOver')}, Disadvantage on Str/Dex/Con checks, saves and attacks`
+    : fx.has('loadHeavy') ? `${speedBy('loadHeavy')}, Disadvantage on Str/Dex/Con checks`
+    : fx.has('loadEncumbered') ? speedBy('loadEncumbered') : fx.has('lightLoad') ? speedBy('lightLoad')
+    : fx.has('heavilyEncumbered') ? `−${comp.units.distance(20)} Speed, Disadvantage on Str/Dex/Con rolls` : fx.has('encumbered') ? `−${comp.units.distance(10)} Speed` : ''
+  const load = level ? `${level.name}${loadDoes ? `: ${loadDoes}` : ''}` : ''
   const w = (lb: number) => comp.units.weight(Math.round(lb * 10) / 10)
   const scaleMax = Math.max(drag, weight) || 1
   const marks: [number, string][] = enc === 'none' ? [] : [
     ...(enc === 'variant' ? [[encAt, 'Encumbered'], [heavyAt, 'Heavily encumbered']] as [number, string][] : []),
-    ...(enc === 'graded' ? [[comp.stat('gradedLightAt'), 'Light up to'], [comp.stat('gradedMidAt'), 'Encumbered'], [comp.stat('gradedHeavyAt'), 'Heavily encumbered']] as [number, string][] : []),
+    ...(enc === 'graded' ? [[comp.stat('gradedLightAt'), 'Light load up to'], [comp.stat('gradedMidAt'), 'Heavy load over'], [comp.stat('gradedHeavyAt'), 'Encumbered over']] as [number, string][] : []),
     [cap, 'Carrying capacity'], [drag, 'Drag / lift / push'],
   ]
 
@@ -77,7 +80,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     '',
     ...(enc === 'variant' ? [tipLine('Encumbered over', encAt, 5, 1 / 3), tipLine('Heavily encumbered over', heavyAt, 10, 2 / 3)] : []),
     tipLine('Carrying capacity', cap, 15, 1),
-    ...(enc === 'graded' ? [`Light up to ${w(comp.stat('gradedLightAt'))} (${o.encLightAt}% of capacity), encumbered over ${w(comp.stat('gradedMidAt'))} (${o.encMidAt}%), heavily encumbered over ${w(comp.stat('gradedHeavyAt'))} (${o.encHeavyAt}%)`] : []),
+    ...(enc === 'graded' ? [`Light load up to ${w(comp.stat('gradedLightAt'))} (${o.encLightAt}% of capacity), normal load up to ${w(comp.stat('gradedMidAt'))} (${o.encMidAt}%), heavy load up to ${w(comp.stat('gradedHeavyAt'))} (${o.encHeavyAt}%), encumbered up to ${w(cap)} (100%), overburdened over that`] : []),
     tipLine('Drag / lift / push', drag, 30, 2),
     '',
     `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
@@ -120,7 +123,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
       <div className="sinv-top">
         <div className={`sinv-weight ${props.onCarry && enc !== 'none' ? 'clickable' : ''}`} title={enc === 'none' ? undefined : encTip} onClick={enc === 'none' ? undefined : () => props.onCarry?.('carryingCapacity')}>
           <strong>Weight carried: {w(weight)}</strong>
-          {load && <div className={`small sinv-load ${load === 'Unencumbered' ? 'muted' : load.startsWith('Travelling') ? 'good' : 'bad'}`}>{load}</div>}
+          {load && <div className={`small sinv-load ${level?.id === 'normal' ? 'muted' : level?.id === 'light' ? 'good' : 'bad'}`}>{load}</div>}
           {enc !== 'none' && (
             <>
               <div className="load-bar">

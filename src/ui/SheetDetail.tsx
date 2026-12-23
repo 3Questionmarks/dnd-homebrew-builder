@@ -30,7 +30,7 @@ type Row = [string, number, string?]
 
 /** D&D Beyond-style side panel: how a number is worked out, what it's for, and a roll button. */
 export type CarryId = 'carryingCapacity' | 'dragLimit' | 'encumberedAt' | 'heavilyEncumberedAt' | 'gradedLightAt' | 'gradedMidAt' | 'gradedHeavyAt'
-const CARRY_NAMES: Record<string, string> = { carryingCapacity: 'Carrying capacity', dragLimit: 'Drag / lift / push', encumberedAt: 'Encumbered over', heavilyEncumberedAt: 'Heavily encumbered over', gradedLightAt: 'Light up to', gradedMidAt: 'Encumbered over', gradedHeavyAt: 'Heavily encumbered over' }
+const CARRY_NAMES: Record<string, string> = { carryingCapacity: 'Carrying capacity', dragLimit: 'Drag / lift / push', encumberedAt: 'Encumbered over', heavilyEncumberedAt: 'Heavily encumbered over', gradedLightAt: 'Light load up to', gradedMidAt: 'Heavy load over', gradedHeavyAt: 'Encumbered over' }
 
 /** How the carrying limits are worked out: Strength, size, the Rules bonuses. */
 export function carryCalc(char: Character, comp: Computed, reg: Registry) {
