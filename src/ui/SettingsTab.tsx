@@ -80,14 +80,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
         ...(mode === 'cosmetic' ? [
-          ['standard', 'General look', 'Matches your other characters.'],
+          ['standard', 'General look', "Uses the look from the website's main Settings."],
           ['own', 'Custom look', `Give ${char.name || 'this character'} a style of their own.`],
         ] : [
-          ['standard', 'General rules', 'Uses the same rules as your other characters.'],
+          ['standard', 'General rules', "Uses the rules from the website's main Settings."],
           ['own', 'Custom rules', `Give ${char.name || 'this character'} their own rules.`],
         ]) as ['standard' | 'own', string, string][],
       ]} />
-      {!own && <p className="muted small">To change the general {mode === 'cosmetic' ? 'look' : 'rules'}, go to <Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Settings</Link>.</p>}
+      {!own && <p className="muted small"><Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Open the main Settings →</Link></p>}
     </section>
   ))
   const pb = st.pointBuy
