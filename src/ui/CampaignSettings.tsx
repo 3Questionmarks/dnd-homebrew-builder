@@ -23,9 +23,26 @@ export function CampaignSettings({ campaign: c }: { campaign: Campaign }) {
       {time ? <div className="setting-row"><div><strong>The adventure's first day</strong></div>
         <DateInputs cal={cal} date={time.start} set={(d) => void t.run(() => savePartyTime(c.id, true, time.clock, d))} /></div> : <StartTime campaign={c} />}
       {c.settings && <RestWait campaign={c} />}
+      {c.fights && <Combat campaign={c} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </section>
   )
+}
+
+function Combat({ campaign: c }: { campaign: Campaign }) {
+  const t = useTask(), s = c.settings ?? {}
+  const pick = <T extends string | boolean>(name: string, now: T, options: [T, string][], set: (v: T) => NonNullable<Campaign['settings']>) => (
+    <div className="setting-row"><strong>{name}</strong><select aria-label={name} disabled={t.busy} value={String(now)} onChange={(e) => { const o = options.find(([v]) => String(v) === e.target.value); if (o) void t.run(() => saveCampaignSettings(c.id, set(o[0]))) }}>
+      {options.map(([v, text]) => <option key={String(v)} value={String(v)}>{text}</option>)}</select></div>)
+  const who: [boolean, string][] = [[true, 'The players themselves'], [false, 'Only the DM']]
+  return <>
+    <h3>Combat</h3>
+    {pick<'dm' | 'auto'>('Next round', s.fightRound ?? 'dm', [['dm', 'When the DM presses it'], ['auto', "By itself, once everyone's turn has ended"]], (fightRound) => ({ fightRound }))}
+    {pick<'each' | 'same' | 'between'>("Players' turns", s.fightTurns ?? 'each', [['each', 'One at a time'], ['same', 'Together with the same initiative'], ['between', 'Together when no enemy is between them']], (fightTurns) => ({ fightTurns }))}
+    {pick<boolean>('Who passes the turn on in fights players start', s.fightPlayers ?? true, who, (fightPlayers) => ({ fightPlayers }))}
+    {pick<boolean>('Who passes the turn on in fights the DM starts', s.fightDm ?? false, who, (fightDm) => ({ fightDm }))}
+    {t.error && <p className="err small" role="alert">{t.error}</p>}
+  </>
 }
 
 function RestWait({ campaign: c }: { campaign: Campaign }) {
