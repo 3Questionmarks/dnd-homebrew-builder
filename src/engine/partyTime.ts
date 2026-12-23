@@ -2,6 +2,7 @@ import { SECONDS_PER_DAY } from './calendar'
 import { nowOf, passTime, putClock } from './clock'
 import { settingsOf } from './settings'
 import { skipTime } from './skipTime'
+import { restLength } from './timed'
 import type { Character, Registry } from './types'
 
 // A campaign has one clock, which moves in numbered steps. Each sheet saves the last step it has been through, next to
@@ -17,7 +18,13 @@ export interface PartyStep {
   /** what the clock said after it */
   clock: number
   rest: PartyRest | null
+  /** time that went by to catch up with others whose clock was further on, which can be spent resting */
+  gap?: boolean
+  /** the characters it was for, by online id. Missing or null = everyone */
+  who?: string[] | null
 }
+/** Some of the party, off on their own with their own clock. */
+export interface PartyGroup { id: string; name: string; clock: number; /** they've asked to rejoin the main party */ asking: boolean }
 export interface PartyClock {
   id: string
   /** the last step taken */
@@ -27,6 +34,16 @@ export interface PartyClock {
   start: { year: number; month: number; day: number }
   /** the steps this player's characters may not have been through */
   steps: PartyStep[]
+  /** missing while the database doesn't have groups yet */
+  groups?: PartyGroup[]
+  /** players asked to go along with a group (`to`: the character), and by whom */
+  asks?: { id: string; group: string; to: string; by: string }[]
+}
+/** The party's time as one character (by its online id) goes through it: its group's clock, and only the steps that were for it. */
+export function clockFor(t: PartyClock, character: string | undefined, group: string | null | undefined): PartyClock {
+  const g = group ? t.groups?.find((x) => x.id === group) : undefined
+  if (!g && t.steps.every((s) => !s.who)) return t
+  return { ...t, clock: g?.clock ?? t.clock, steps: t.steps.filter((s) => !s.who || (!!character && s.who.includes(character))) }
 }
 
 export const clockAt = (seconds: number) => ({ day: Math.floor(seconds / SECONDS_PER_DAY), sec: seconds % SECONDS_PER_DAY })
@@ -53,17 +70,41 @@ export function stepDone(c: Character, s: PartyStep): Character {
 /** The character has come to a rest its player has to answer: what's counted in turns from here on comes after it. */
 const waitAt = (c: Character, s: PartyStep): Character => (c.partyTime!.rest === s.n ? c : { ...c, partyTime: { in: c.partyTime!.in, step: c.partyTime!.step, rest: s.n } })
 
-/** Whether the player chooses what a rest does for them. One broken off gives nothing, unless rests give back hour by hour. */
-const asks = (c: Character, s: PartyStep, reg: Registry) =>
+/** The rests that fit in time that went by to catch up with the others. */
+export function restsIn(c: Character, s: PartyStep, reg: Registry): PartyRest[] {
+  const o = settingsOf(c, reg).options
+  return s.gap ? (['short', 'long', ...(o.fullRests === true ? ['full'] : [])] as PartyRest['kind'][]).map((kind) => ({ kind, hours: restLength(kind, o) })).filter((r) => r.hours * 3600 <= s.seconds) : []
+}
+
+/** Whether the player chooses what a step does for them. A rest that was broken off gives nothing, unless rests give back hour by hour. */
+const asks = (c: Character, s: PartyStep, reg: Registry) => restsIn(c, s, reg).length > 0 ||
   !!s.rest && (s.rest.stopped === undefined || (s.rest.kind !== 'short' && settingsOf(c, reg).options.restHourly === true))
 
 const nextStep = (c: Character, t: PartyClock | null | undefined) => (c.partyTime?.in.startsWith(`${t?.id}:`) ? t?.steps.find((s) => s.n > c.partyTime!.step) : undefined)
 
-/** The party rest a character has come to, which its player has to answer before time goes on for it. */
-export const restToAnswer = (c: Character, t: PartyClock | null | undefined, reg: Registry) => { const s = nextStep(c, t); return s && asks(c, s, reg) ? s : undefined }
+/** Whether party time is further on than the character. */
+export const isLate = (c: Character, t: PartyClock | null | undefined) => !!nextStep(c, t)
+/** Whether the character has been through everything up to this step. */
+export const isPast = (c: Character, t: PartyClock, n: number) => c.partyTime!.step >= n || !t.steps.some((s) => s.n > c.partyTime!.step && s.n <= n)
 
-/** The hours of a party rest go by for someone who didn't rest. */
-export const sitOut = (c: Character, s: PartyStep, reg: Registry) => stepDone(passTime(c, s.seconds, reg), s)
+/**
+ * What a character has come to that its player has to answer before time goes on for it: a party rest, or time to catch
+ * up on that's long enough to rest in (it has no `rest` until the player picks one).
+ */
+export function restToAnswer(c: Character, t: PartyClock | null | undefined, reg: Registry): PartyStep | undefined {
+  const s = nextStep(c, t), p = c.partyTime?.spend
+  if (!s || !asks(c, s, reg)) return
+  return p?.n === s.n ? { ...s, gap: false, seconds: p.hours * 3600, rest: { kind: p.kind, hours: p.hours } } : s
+}
+
+/** Spend the end of the time that went by on a rest. What comes before it goes by now, and the player then answers the rest. */
+export const spendOn = (c: Character, s: PartyStep, r: PartyRest, reg: Registry): Character => {
+  const next = skipTime(c, s.seconds - r.hours * 3600, reg)
+  return { ...next, partyTime: { ...next.partyTime!, rest: s.n, spend: { n: s.n, ...r } } }
+}
+
+/** The time goes by for someone who didn't rest. */
+export const sitOut = (c: Character, s: PartyStep, reg: Registry) => stepDone(s.gap ? skipTime(c, s.seconds, reg) : passTime(c, s.seconds, reg), s)
 
 /**
  * Take a character through the steps it hasn't been through, up to `until`, or a rest its player has to answer.

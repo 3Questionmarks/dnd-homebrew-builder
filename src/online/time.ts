@@ -1,9 +1,9 @@
-import { catchUp, restToAnswer, type PartyClock } from '../engine/partyTime'
+import { catchUp, isLate, restToAnswer, type PartyClock } from '../engine/partyTime'
 import { settingsOf, viewFor } from '../engine/settings'
 import { endNotices } from '../engine/timed'
 import type { Character } from '../engine/types'
 import { getStored } from '../state'
-import { campaigns, registryFor, type Campaign } from './campaigns'
+import { campaigns, registryFor, timeOf, type Campaign } from './campaigns'
 import { change, charsHere } from './casts'
 import { withLock } from './lock'
 
@@ -13,11 +13,12 @@ const following = () => {
   const { campaigns: cs, byChar, ids } = campaigns()
   return charsHere().flatMap((char) => {
     const c = cs.find((x) => x.id === byChar[char.id]), m = c?.members.find((x) => x.character === ids[char.id])
-    return c?.time && m?.time ? [{ char, c, t: c.time, m, key: m.time }] : []
+    const t = c && timeOf(c, m?.character)
+    return c && t && m?.time ? [{ char, c, t, m, key: m.time }] : []
   })
 }
 /** Whether any of them has time to catch up on, other than a rest its player has to answer first. */
-export const isBehind = () => following().some(({ char, t, key }) => char.partyTime?.in !== key || (char.partyTime.step < t.step && !restToAnswer(char, t, registryFor(char.id))))
+export const isBehind = () => following().some(({ char, t, key }) => char.partyTime?.in !== key || (isLate(char, t) && !restToAnswer(char, t, registryFor(char.id))))
 
 /** What happens to a character that isn't on screen isn't said on the one that is. */
 function unsaid<T>(fn: () => T): T {

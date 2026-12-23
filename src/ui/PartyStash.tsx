@@ -7,7 +7,7 @@ import { settingsOf, viewFor } from '../engine/settings'
 import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { campaignRegistry, type Campaign, type Member } from '../online/campaigns'
 import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, withdrawGift, type GoldTo } from '../online/party'
-import { addCoins, asksFirst, coinsAt, inReach, isMine, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
+import { addCoins, asksFirst, coinsAt, elsewhere, inReach, isMine, isOurs, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
 import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
@@ -40,6 +40,15 @@ export function SidePanel({ title, onClose, children }: { title: ReactNode; onCl
 
 /** Says when someone else has to agree first. */
 function AskNote({ campaign: c, to }: { campaign: Campaign; to: Place }) {
+  const away = elsewhere(c, to.carrier)
+  return <>{away && <small className="warn-text asks-first">{placeName(c, to)} isn't with you: they're with {away}.</small>}<Asks campaign={c} to={to} /></>
+}
+/** Before something goes to a character who has split off, or from one: whether to do it anyway. */
+export async function evenAway(c: Campaign, character: string) {
+  const away = elsewhere(c, character), name = c.members.find((m) => m.character === character)?.name
+  return !away || await ask({ title: `Give it to ${name} anyway?`, yes: 'Give it', body: <p>{name} isn't with you right now: they're with {away}.</p> })
+}
+function Asks({ campaign: c, to }: { campaign: Campaign; to: Place }) {
   if (!asksFirst(c, to)) return null
   return <small className="muted asks-first">{c.view?.own ? `A player would have to ask ${placeName(c, to)} first. You're the DM, so it goes straight away.` : `${placeName(c, to)} is asked first.`}</small>
 }
@@ -94,7 +103,7 @@ export function PartyItemPanel({ campaign: c, item, reg, onClose }: { campaign: 
 }
 function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: PartyItem; reg: Registry; onClose: () => void }) {
   const e = item.items[0], it = itemOf(reg, e), whole = item.items.length > 1
-  const here: Place = { carrier: item.carrier, base: item.base }, takes = may(c, 'items_take') || isMine(c, item.carrier), moves = may(c, 'items_move') || isMine(c, item.carrier), removes = may(c, 'items_remove'), reach = inReach(c, here)
+  const here: Place = { carrier: item.carrier, base: item.base }, ours = isOurs(c, item.carrier), own = ours || isMine(c, item.carrier), takes = own || may(c, 'items_take'), moves = own || may(c, 'items_move'), removes = ours || may(c, 'items_remove'), away = elsewhere(c, item.carrier), reach = inReach(c, here)
   const takers = c.is_dm ? c.members : c.members.filter((m) => m.mine)
   const [want, setQty] = useState(e.qty), [who, setWho] = useState((takers.find((m) => m.mine) ?? takers[0])?.character ?? '')
   const places = [...c.members.map((m): Place => ({ carrier: m.character })), ...stashOf(c).bases.filter((b) => inReach(c, { base: b.id })).map((b): Place => ({ base: b.id })), {}].filter((p) => !samePlace(p, here))
@@ -107,6 +116,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
   return (
     <SidePanel title={<span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{what.name}</span>} onClose={onClose}>
       <p className="muted small">{item.carrier ? `Carried by ${placeName(c, here)}` : item.base ? `At ${placeName(c, here)}` : 'With nobody'} · added by {item.by}</p>
+      {away && <p className="warn-text small">{placeName(c, here)} isn't with you: they're with {away}.</p>}
       {!takes && !moves && !removes ? <p>Your roles don't let you take or move party items.</p> : !reach ? <p>{placeName(c, here)} is out of reach right now, so this can't be moved.</p> : (
         <div className="party-act">
           {!whole && e.qty > 1 && <div className="row"><span>How many</span><Qty value={qty} max={e.qty} onChange={setQty} /></div>}
@@ -251,15 +261,16 @@ function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () =
   const [picked, setMode] = useState<GoldMode>(), [coins, setCoins] = useState<Coins>({}), [to, setTo] = useState<Place>(() => startPlace(c)), [fromKey, setFrom] = useState<string>()
   const [who, setWho] = useState<string>(mine[0]?.character ?? c.members[0]?.character ?? ''), [not, setNot] = useState<string[]>([]), [done, setDone] = useState(''), t = useTask()
   // what the player carries can always be taken back or put down
-  const fromFor = (m: GoldMode) => (may(c, m === 'take' ? 'gold_take' : 'gold_manage') ? holders : m === 'take' || m === 'move' ? holders.filter((p) => isMine(c, p.carrier)) : [])
+  const fromFor = (m: GoldMode) => (may(c, m === 'take' ? 'gold_take' : 'gold_manage') ? holders : holders.filter((p) => isOurs(c, p.carrier) || ((m === 'take' || m === 'move') && isMine(c, p.carrier))))
   const MODES = ([['found', 'Add found gold'], ['share', 'Share out'], ['take', c.is_dm ? 'Give' : 'Take'], ['move', 'Move'], ['spend', 'Spend']] as [GoldMode, string][]).filter(([m]) => (m === 'found' ? may(c, 'gold_add') : fromFor(m).length > 0))
-  const mode = MODES.find(([m]) => m === picked)?.[0] ?? MODES[0]?.[0] ?? 'found', able = may(c, 'gold_take') || may(c, 'gold_manage')
+  const mode = MODES.find(([m]) => m === picked)?.[0] ?? MODES[0]?.[0] ?? 'found', able = MODES.length > (may(c, 'gold_add') ? 1 : 0) || may(c, 'gold_take') || may(c, 'gold_manage')
   const sources = fromFor(mode), from = sources.find((p) => placeKey(p) === fromKey) ?? sources[0], out = mode !== 'found'
   const sharing = c.members.filter((m) => !not.includes(m.character)), { each, left } = splitCoins(coins, Math.max(1, sharing.length))
+  const anyone = may(c, 'gold_take') || (out && isOurs(c, from?.carrier))
   const max = out && from ? coinsAt(s, from) : undefined, any = Object.keys(coins).length > 0
   const over = !!max && Object.entries(coins).some(([k, v]) => v > (max[k] ?? 0))
   const target = to && from && mode === 'move' && samePlace(to, from) ? undefined : to
-  const ready = any && !over && (mode !== 'share' || (sharing.length > (may(c, 'gold_take') ? 0 : 1) && Object.keys(each).length > 0)) && (mode !== 'move' || !!target)
+  const ready = any && !over && (mode !== 'share' || (sharing.length > (anyone ? 0 : 1) && Object.keys(each).length > 0)) && (mode !== 'move' || !!target)
   const go = () => void t.run(async () => {
     const list: GoldTo[] = mode === 'share' ? sharing.map((m) => ({ character: m.character, coins: each })) : mode === 'take' ? [{ character: who, coins }] : mode === 'spend' ? [{ spent: true, coins }] : [{ ...to, coins }]
     await moveGold(c.id, out ? from : { new: true }, list)
@@ -276,7 +287,7 @@ function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () =
       {max && <button className="linkish small" onClick={() => setCoins(Object.fromEntries(Object.entries(max).filter(([, v]) => v > 0)))}>All of it</button>}
       {(mode === 'found' || mode === 'move') && <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>}
       {mode === 'move' && !target && <p className="muted small">It's already there. Pick somewhere else.</p>}
-      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{(may(c, 'gold_take') ? c.members : mine).map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select><AskNote campaign={c} to={{ carrier: who }} /></label>}
+      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{(anyone ? c.members : mine).map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select><AskNote campaign={c} to={{ carrier: who }} /></label>}
       {mode === 'share' && <div className="share-out"><h4>Between</h4>
         {c.members.map((m) => <label key={m.character} className="row"><input type="checkbox" checked={!not.includes(m.character)} onChange={(e) => setNot(e.target.checked ? not.filter((x) => x !== m.character) : [...not, m.character])} /> {m.name}</label>)}
         {any && <p>Each gets <CoinList coins={each} />{Object.keys(left).length > 0 && <span className="muted small block"><CoinList coins={left} /> can't be split evenly, so it stays with the party.</span>}</p>}

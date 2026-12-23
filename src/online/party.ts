@@ -44,7 +44,7 @@ export const NEWS: { id: string; name: string; kinds: string[] }[] = [
   { id: 'hp', name: 'Damage & healing', kinds: ['damage', 'heal', 'temp', 'death'] },
   { id: 'cond', name: 'Conditions & effects', kinds: ['add', 'remove', 'cast'] },
   { id: 'items', name: 'Items & gold', kinds: ['item', 'gold', 'base'] },
-  { id: 'time', name: 'Party time & rests', kinds: ['time'] },
+  { id: 'time', name: 'Party time & rests', kinds: ['time', 'group'] },
   { id: 'quest', name: 'Party quests', kinds: ['quest'] },
   { id: 'dm', name: 'DM changes', kinds: ['dm', 'rules'] },
   { id: 'party', name: 'Joining, roles & homebrew', kinds: ['join', 'leave', 'role', 'homebrew'] },
@@ -75,6 +75,10 @@ const WORDS: [RegExp, string][] = [
   [/too_many\b/, 'You can have up to 20 of these.'],
   [/cant_concentrate/, "You can't concentrate right now, so it wasn't cast."],
   [/casts_full/, 'Too many casts are waiting for people to open their sheets. End some first.'],
+  [/not_with_party/, "You've split off, so the main party's clock isn't yours to move."],
+  [/main_empty/, 'Someone has to stay in the main party.'],
+  [/later_clock/, "Their clock is further on than the one they'd join. Let time pass there first, or bring the whole group back and set the time."],
+  [/group_gone/, 'That group is back with the party.'],
   [/time_moved/, 'Party time moved just before you pressed that. Check the clock, and press again if it still needs to move.'],
   [/time_off/, "Party time isn't on."],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
@@ -365,13 +369,23 @@ export const savePartyTime = (campaign: string, on: boolean, clock: number, star
 
 /** The move being tried, so pressing again after a lost connection doesn't move time twice. */
 let trying: { what: string; id: string } | null = null
-/** Let `seconds` pass, `set` the clock to them, or take a rest. */
-export async function moveTime(campaign: string, kind: 'pass' | 'set' | 'rest', seconds: number, rest: PartyRest | null = null) {
-  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, from, kind, seconds, rest])
+/** Let `seconds` pass, `set` the clock to them, or take a rest, for a group or the main party (null). */
+export async function moveTime(campaign: string, group: string | null, kind: 'pass' | 'set' | 'rest', seconds: number, rest: PartyRest | null = null) {
+  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, group, from, kind, seconds, rest])
   if (trying?.what !== what) trying = { what, id: crypto.randomUUID() }
-  await act<void>('move_party_time', { p_campaign: campaign, p_id: trying.id, p_from: from, p_kind: kind, p_seconds: Math.round(seconds), p_rest: rest })
+  await act<void>('move_party_time', { p_campaign: campaign, p_id: trying.id, p_from: from, p_kind: kind, p_seconds: Math.round(seconds), p_rest: rest, ...(group ? { p_group: group } : {}) })
   trying = null
 }
+/** Start a group. Players bring their own characters and `ask` the others; the DM picks anyone. All by online id. */
+export const splitOff = (campaign: string, characters: string[], name: string, ask: string[]) => act<string>('split_off', { p_campaign: campaign, p_characters: characters, p_name: name, p_ask: ask })
+/** Ask others to go along with a group. The DM moves them there straight away, or to the main party (null). */
+export const askAlong = (campaign: string, group: string | null, characters: string[]) => act<void>('ask_along', { p_campaign: campaign, p_group: group, p_characters: characters })
+export const answerAlong = (ask: string, yes: boolean) => act<void>('answer_along', { p_ask: ask, p_yes: yes })
+/** Ask to rejoin the main party, or stop asking. With both clocks the same, the group is back at once. */
+export const askRejoin = (campaign: string, group: string, on: boolean) => act<void>('ask_rejoin', { p_campaign: campaign, p_group: group, p_on: on })
+/** Bring a group back and set the clock for everyone. `count`: the time in between goes by for whoever that puts forward. `from`: the step the clocks shown were from. */
+export const rejoinParty = (campaign: string, group: string, from: number, clock: number, count: boolean) =>
+  act<void>('rejoin_party', { p_campaign: campaign, p_group: group, p_from: from, p_clock: Math.round(clock), p_count: count })
 /** After a player answers a party rest: the time after it goes on. */
 export const carryOn = async () => { await catchUpAll(); await refresh() }
 

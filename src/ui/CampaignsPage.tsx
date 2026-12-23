@@ -38,6 +38,7 @@ import { ask } from './Ask'
 import { askLeave } from './askLeave'
 import { usePicture } from './usePicture'
 import { useTask } from './useTask'
+import { GroupPrompts } from './PartyGroups'
 import { ViewBanner, ViewSwitch } from './ViewAs'
 
 const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
@@ -171,6 +172,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   return (
     <>
       <nav className="seg camp-parts">{parts.map(([id, name, n]) => <button key={id} className={part === id ? 'on' : ''} onClick={() => setPart(id)}>{name}{n > 0 && <span className="badge">{n}</span>}</button>)}</nav>
+      <GroupPrompts campaign={c} />
       {part === 'party' && <>
         <section className="card">
           <h2>{c.name} <small className="muted">run by {c.is_dm ? 'you' : c.dm}</small></h2>
@@ -222,11 +224,11 @@ function PartyCards({ campaign: c, open }: { campaign: Campaign; open: (m: Membe
       {hidden.length > 0 && <small className="muted">Not counting {hidden.map((m) => m.name).join(', ')}, whose coins are hidden from you.</small>}
     </div>}
     <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} abilities={reg.rules.abilities} units={comp.units}
-      roles={s.roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} forParty={walletCp(coinsAt(s, { carrier: m.character }))} open={() => open(m)} />)}</div>
+      roles={s.roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} group={c.time?.groups?.find((g) => g.id === m.group)?.name} forParty={walletCp(coinsAt(s, { carrier: m.character }))} open={() => open(m)} />)}</div>
   </>
 }
 
-function PartyCard({ m, roles, abilities, units, forParty, open }: { m: Member; roles: string[]; abilities: AbilityDef[]; units: Units; /** party gold they carry, in copper */ forParty: number; open: () => void }) {
+function PartyCard({ m, roles, abilities, units, group, forParty, open }: { m: Member; roles: string[]; /** who it has split off with */ group?: string; abilities: AbilityDef[]; units: Units; /** party gold they carry, in copper */ forParty: number; open: () => void }) {
   const k = m.card, pct = k && k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) : 0, pic = useMemberPicture(m)
   const cls = !k ? '' : k.hp <= 0 ? 'pc-down' : pct <= 0.25 ? 'pc-low' : pct <= 0.5 ? 'pc-mid' : 'pc-ok'
   return (
@@ -237,6 +239,7 @@ function PartyCard({ m, roles, abilities, units, forParty, open }: { m: Member; 
           <span className="pc-name"><strong>{m.name}</strong><small className="muted">{m.mine ? 'you' : m.player}</small></span>
           {k && <small className="muted">{k.what || 'No class yet'}, level {k.level}</small>}
           {roles.length > 0 && <span className="pc-roles">{roles.join(' · ')}</span>}
+          {group && <span className="pc-group">Split off: {group}</span>}
         </span>
       </span>
       {k ? <>

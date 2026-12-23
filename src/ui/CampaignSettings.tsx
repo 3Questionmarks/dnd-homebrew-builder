@@ -11,7 +11,7 @@ import { useTask } from './useTask'
 export function CampaignSettings({ campaign: c }: { campaign: Campaign }) {
   const time = c.time, cal = campaignRules(c).st.calendar, t = useTask()
   const switchOff = async () => {
-    if (await ask({ title: 'Switch party time off?', yes: 'Switch it off', danger: true, body: <p>Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through.</p> })) void t.run(() => savePartyTime(c.id, false, 0, null))
+    if (await ask({ title: 'Switch party time off?', yes: 'Switch it off', danger: true, body: <p>Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through, and groups that have split off are back together.</p> })) void t.run(() => savePartyTime(c.id, false, 0, null))
   }
   const now = time && clockAt(time.clock), first = time && absDay(cal, time.start.year, time.start.month, time.start.day)
   return (

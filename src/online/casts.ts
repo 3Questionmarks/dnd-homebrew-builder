@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { applyCast, asksFirst, dropCasts, tidyCasts, undoCast, type Cast, type CastUndo, type CastWhat } from '../engine/casts'
 import { settingsOf } from '../engine/settings'
+import { isPast } from '../engine/partyTime'
 import { tempModeOf } from '../engine/temphp'
 import type { Character } from '../engine/types'
 import { getStored, setStored } from '../state'
-import { campaigns, maxHpOf, registryFor, type PartyCast } from './campaigns'
+import { campaigns, maxHpOf, registryFor, timeOf, type PartyCast } from './campaigns'
 import { withLock } from './lock'
 
 // Puts what others cast on the player's characters here, once each. The database lets one browser apply each cast;
@@ -33,7 +34,7 @@ const rulesFor = (c: Character) => { const reg = registryFor(c.id); return { reg
 export const localOf = (online: string) => Object.entries(campaigns().ids).find(([, id]) => id === online)?.[0]
 
 /** With party time, a cast waits until the sheet has caught up to when it was made. */
-export const reached = (c: Character, x: PartyCast) => { const t = campaigns().campaigns.find((k) => k.id === campaigns().byChar[c.id])?.time; return !t || (!!c.partyTime?.in.startsWith(`${t.id}:`) && (x.step ?? 0) <= c.partyTime.step) }
+export const reached = (c: Character, x: PartyCast) => { const k = campaigns().campaigns.find((k) => k.id === campaigns().byChar[c.id]), t = k && timeOf(k, x.to); return !t || (!!c.partyTime?.in.startsWith(`${t.id}:`) && isPast(c, t, x.step ?? 0)) }
 
 /** Casts the player has to say yes to first. */
 export const toAnswer = (casts: PartyCast[] | undefined) => (casts ?? []).flatMap((x) => {

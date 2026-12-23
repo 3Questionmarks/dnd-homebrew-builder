@@ -5,7 +5,7 @@ import { buildRegistry } from '../engine/loader'
 import type { CastWhat } from '../engine/casts'
 import type { GiftFrom } from '../engine/giftPrefs'
 import type { Gift } from '../engine/gifts'
-import type { PartyClock } from '../engine/partyTime'
+import { clockFor, type PartyClock } from '../engine/partyTime'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
@@ -24,6 +24,8 @@ export interface Member { character: string; player: string; mine: boolean; name
   gift_from?: Record<string, GiftFrom> | null
   /** party time: what the player's own characters keep to say they follow it, and the step a saved sheet has been through */
   time?: string | null; step?: number | null
+  /** the group it has split off with, or null in the main party, and whether party time is further on than its saved sheet */
+  group?: string | null; behind?: boolean
   /** null = hidden from this player, and missing while the database doesn't send them yet */
   coins?: Record<string, number> | null
   portrait?: { img: string; file: string } | null }
@@ -96,6 +98,9 @@ export function setCampaigns(p: Partial<CampaignState>) {
 }
 export const useCampaigns = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { state = read(); tell() } })
+
+/** Party time as one of its characters (by online id) goes through it. */
+export const timeOf = (c: Campaign, character: string | undefined): PartyClock | null | undefined => c.time && clockFor(c.time, character, c.members.find((m) => m.character === character)?.group)
 
 export const campaignOf = (localId: string | undefined, s = state) => (localId ? s.campaigns.find((c) => c.id === s.byChar[localId]) : undefined)
 
