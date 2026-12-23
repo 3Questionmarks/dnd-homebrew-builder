@@ -63,9 +63,11 @@ describe('splitting off', () => {
   })
   it('asks the others, who go along through the time since', async () => {
     const g = await split(ann, [A], 'Scouts', [B, C])
-    expect((await state(bob)).time.asks).toMatchObject([{ group: g, to: B }, { group: g, to: C }])
+    // asked in the same instant, so they can be listed either way round
+    const asked = async (to: string) => (await state(bob)).time.asks.find((a: any) => a.to === to)
+    expect((await state(bob)).time.asks).toHaveLength(2); expect([(await asked(B)).group, (await asked(C)).group]).toEqual([g, g])
     await move(ann, 'pass', 7200, g)
-    const [b, c] = (await state(bob)).time.asks
+    const b = await asked(B), c = await asked(C)
     await expect(call(cat, 'answer_along', { p_ask: b.id, p_yes: true })).rejects.toThrow('not_found')
     await call(bob, 'answer_along', { p_ask: b.id, p_yes: true })
     expect((await where())[B]).toBe(g); expect(await steps(bob)).toEqual([['pass', 7200, 43200, true]])
