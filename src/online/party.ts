@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
+import type { GiftFrom } from '../engine/giftPrefs'
 import type { PartyRest } from '../engine/partyTime'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
@@ -9,6 +10,7 @@ import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
 import { FORMAT } from './config'
+import { takeGifts } from './gifts'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
 import type { Who } from './sections'
@@ -66,6 +68,8 @@ const WORDS: [RegExp, string][] = [
   [/no_permission/, "Your roles in this campaign don't allow that."],
   [/out_of_reach/, 'That base is out of reach right now.'],
   [/not_enough/, "There isn't that much there any more."],
+  [/already_offered/, "You've already offered that to someone. Take that offer back first."],
+  [/gifts_full/, 'You have 50 offers waiting for an answer. Take some back first.'],
   [/party_full/, 'The party inventory is full (500 things). Take something out first.'],
   [/too_many\b/, 'You can have up to 20 of these.'],
   [/cant_concentrate/, "You can't concentrate right now, so it wasn't cast."],
@@ -154,6 +158,7 @@ async function once() {
   // another of the player's devices may have caught the character up already
   if (isBehind()) await syncNow()
   do await takeCasts(call); while (await catchUpAll())
+  await takeGifts(call)
   await sendQuests(call)
   await publishCards()
   await sendHistory()
@@ -292,6 +297,27 @@ type Coins = Record<string, number>
 export type GoldFrom = Place | { new: true } | { character: string }
 export type GoldTo = { coins: Coins } & (Place | { character: string } | { spent: true })
 export const moveGold = (campaign: string, from: GoldFrom, to: GoldTo[]) => withSheet(() => act<void>('party_gold', { p_campaign: campaign, p_from: from, p_to: to, p_format: FORMAT }))
+
+/** The offer being sent, so pressing again after a lost reply doesn't offer it twice. */
+let offering: { what: string; id: string } | null = null
+/** Offer something to another character in the campaign. Both by online id. It stays here until they accept. */
+export async function offerGift(character: string, to: string, what: { uid: string; qty: number | null } | { coins: Coins }, t: Thing) {
+  const key = JSON.stringify([character, to, what])
+  if (offering?.what !== key) offering = { what: key, id: crypto.randomUUID() }
+  await syncNow()
+  await act<void>('send_gift', { p_id: offering.id, p_character: character, p_to: to, p_uid: 'uid' in what ? what.uid : null, p_qty: 'uid' in what ? what.qty : null,
+    p_coins: 'coins' in what ? what.coins : null, p_name: t.name, p_stack: t.stack, p_format: FORMAT })
+  offering = null
+}
+/** False if there was nothing to take: the giver withdrew it, or no longer has it as it was offered. */
+export async function acceptGift(id: string) {
+  let said = ''
+  await withSheet(async () => { said = await act<string>('answer_gift', { p_gift: id, p_answer: 'accept', p_format: FORMAT }) })
+  return said === 'done'
+}
+export const declineGift = (id: string) => act<string>('answer_gift', { p_gift: id, p_answer: 'decline', p_format: FORMAT })
+export const withdrawGift = (id: string) => act<string>('answer_gift', { p_gift: id, p_answer: 'withdraw', p_format: FORMAT })
+export const setGiftFrom = (character: string, from: Record<string, GiftFrom>) => act<void>('set_gift_from', { p_character: character, p_from: from })
 
 export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable })
 export const deleteBase = (campaign: string, id: string) => act<void>('delete_base', { p_campaign: campaign, p_id: id })

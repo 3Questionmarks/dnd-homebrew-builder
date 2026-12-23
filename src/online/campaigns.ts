@@ -3,6 +3,8 @@ import { compute } from '../engine/compute'
 import type { CampaignRules } from '../engine/campaignRules'
 import { buildRegistry } from '../engine/loader'
 import type { CastWhat } from '../engine/casts'
+import type { GiftFrom } from '../engine/giftPrefs'
+import type { Gift } from '../engine/gifts'
 import type { PartyClock } from '../engine/partyTime'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, Quest, Registry } from '../engine/types'
@@ -15,6 +17,8 @@ import { coinsAt, type Stash } from './stash'
 
 export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string }
 export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
+  /** for the player's own characters: how gifts are taken from each other player (by `folder`), when not as usual */
+  gift_from?: Record<string, GiftFrom> | null
   /** party time: what the player's own characters keep to say they follow it, and the step a saved sheet has been through */
   time?: string | null; step?: number | null }
 export interface PartyEvent {
@@ -35,6 +39,8 @@ export interface PartyCast {
   concentration: boolean; status: 'waiting' | 'applied'; /** cast by this player */ mine: boolean
   /** party time's step when it was cast */ step?: number
 }
+/** Something offered by one character to another, still in the giver's inventory until it's accepted. */
+export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string }
 /** A party quest as it's saved. Its own tags' colours come with it. */
 export interface SharedQuest { version: number; data: Quest & { tagColors?: Record<string, string> } }
 export interface Campaign {
@@ -46,6 +52,8 @@ export interface Campaign {
   stash?: number
   things?: Stash
   casts?: PartyCast[]
+  /** offered to or by the player's characters. Missing while the database hasn't got gifts yet */
+  gifts?: PartyGift[]
   /** for each of the player's characters, casts still on it that are over */
   over?: Record<string, string[]>
   /** the party's clock, when it's on */

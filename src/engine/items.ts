@@ -113,3 +113,26 @@ export function fitsIn(container: ItemDef | undefined, item: ItemDef | undefined
   const ids = [item.id, item.baseId, item.familyId, item.variantId].filter(Boolean) as string[]
   return h.kinds.some((k) => (k.endsWith('*') ? ids.some((i) => i.startsWith(k.slice(0, -1))) : ids.includes(k)))
 }
+
+/** What can be worn or wielded, and so is kept as single things rather than in stacks. */
+export const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'ring', 'rod', 'staff', 'wand', 'magic armor', 'magic weapon'])
+/** Whether identical ones go in one stack. */
+export const stacks = (it?: ItemDef) => !it || !EQUIPPABLE.has(it.type)
+
+export const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Generic forms', 'Other gear']
+/** D&D Beyond-style item category. An item's `type` wins; otherwise the name decides ("Potion of…", "Ring of…"). */
+export function catOf(it: ItemDef) {
+  const t = it.type.toLowerCase(), n = it.name.toLowerCase()
+  if (it.tags?.includes('generic')) return 'Generic forms'
+  if (t === 'armor' || t === 'shield') return 'Armor'
+  if (t === 'weapon') return 'Weapon'
+  for (const c of ['potion', 'ring', 'rod', 'scroll', 'staff', 'wand']) {
+    if (t === c || n.startsWith(`${c} `)) return c[0].toUpperCase() + c.slice(1)
+  }
+  if (t === 'wondrous') return 'Wondrous'
+  if (t === 'food' || (it.food ?? 0) > 0) return 'Food & drink'
+  return 'Other gear'
+}
+
+/** Whether an item can hold others. */
+export const isContainer = (it?: ItemDef) => !!it && (!!it.tags?.includes('container') || it.capacity !== undefined)

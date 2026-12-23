@@ -2,21 +2,22 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CURRENCIES, setCurrencies, walletCp } from '../engine/coins'
 import { compute, itemOf, weightOf, type Computed } from '../engine/compute'
+import { stacks } from '../engine/items'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { campaignRegistry, useCampaigns, type Campaign, type Member } from '../online/campaigns'
-import { addPartyItems, deleteBase, giveItem, moveGold, moveItem, removeItem, saveBase, takeItem, type GoldTo } from '../online/party'
+import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, type GoldTo } from '../online/party'
 import { addCoins, coinsAt, inReach, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
 import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
 import { Cp } from './Coin'
-import { addToInventory, ItemCatalog, ItemDetails, rarityClass, stacks } from './EquipmentTab'
+import { addToInventory, ItemCatalog, ItemDetails, rarityClass } from './EquipmentTab'
 import { ask } from './Ask'
 import { useTask } from './useTask'
 
 type Coins = Record<string, number>
-const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name ?? e.itemId ?? 'Item'
-const thing = (reg: Registry, items: InventoryEntry[]) => ({ name: nameOf(reg, items[0]), stack: items.length === 1 && stacks(itemOf(reg, items[0])) })
+export const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name ?? e.itemId ?? 'Item'
+export const thing = (reg: Registry, items: InventoryEntry[]) => ({ name: nameOf(reg, items[0]), stack: items.length === 1 && stacks(itemOf(reg, items[0])) })
 /** The campaign's content and rules, and a stand-in character to work units out with. */
 function useCampaignView(c: Campaign) {
   return useMemo(() => {
@@ -36,7 +37,7 @@ export function SidePanel({ title, onClose, children }: { title: ReactNode; onCl
     </div>, document.body)
 }
 
-function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
+export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
   const s = stashOf(c), show = (p: Place) => !not || !samePlace(p, not)
   return (
     <select value={placeKey(value)} onChange={(e) => onChange(placeFrom(e.target.value))}>
@@ -49,7 +50,7 @@ function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign
 /** Where something new goes to begin with: with the player's own character, or else nobody. */
 const startPlace = (c: Campaign): Place => { const m = c.members.find((x) => x.mine); return m ? { carrier: m.character } : {} }
 
-function Qty({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }) {
+export function Qty({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }) {
   return (
     <span className="qty">
       <button type="button" disabled={value <= 1} onClick={() => onChange(value - 1)}>−</button>
@@ -60,7 +61,7 @@ function Qty({ value, max, onChange }: { value: number; max: number; onChange: (
   )
 }
 
-function CoinInputs({ value, onChange, max }: { value: Coins; onChange: (c: Coins) => void; max?: Coins }) {
+export function CoinInputs({ value, onChange, max }: { value: Coins; onChange: (c: Coins) => void; max?: Coins }) {
   return (
     <div className="coin-inputs">{CURRENCIES.map((k) => (
       <label key={k.id} title={k.name}><span><i className="coin-dot" style={{ background: k.color }} /> {k.short}</span>
@@ -113,26 +114,6 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
       {whole && <><h4>Inside</h4><ul className="join-notes">{item.items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && <ItemDetails item={it} />}
     </SidePanel>
-  )
-}
-
-/** On your own sheet: hand this item over to the party. Shows nothing for a character that isn't in a campaign. */
-export function GiveToParty({ e, items, reg, onDone }: { e: InventoryEntry; /** it and what's inside it */ items: InventoryEntry[]; reg: Registry; onDone: () => void }) {
-  const { campaigns } = useCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
-  const [open, setOpen] = useState(false), [want, setQty] = useState(e.qty), [to, setTo] = useState<Place>({ carrier: reg.party?.character }), t = useTask()
-  if (!c || someoneElses || !reg.party) return null
-  const character = reg.party.character, whole = items.length > 1, qty = Math.min(want, e.qty)
-  return (
-    <details className="feat-custom give-party" open={open} onToggle={(x) => setOpen(x.currentTarget.open)}>
-      <summary>Give to the party</summary>
-      <div className="party-act">
-        <p className="muted small">It leaves your inventory, and the party can see and take it.{whole ? ' What\'s inside goes with it.' : ''}</p>
-        {!whole && e.qty > 1 && <div className="row"><span>How many</span><Qty value={qty} max={e.qty} onChange={setQty} /></div>}
-        <div className="row"><button className="good" disabled={t.busy} onClick={() => void t.run(() => giveItem(character, e.uid, whole || qty >= e.qty ? null : qty, to, thing(reg, items))).then((ok) => { if (ok) onDone() })}>{t.busy ? 'Giving…' : 'Give'}</button>
-          <PlaceSelect campaign={c} value={to} onChange={setTo} /></div>
-        {t.error && <p className="err" role="alert">{t.error}</p>}
-      </div>
-    </details>
   )
 }
 
@@ -201,7 +182,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
           <button className="on" onClick={() => setPanel('add')}>Add items</button><button onClick={() => setPanel('gold')}>Gold…</button></div>
         <p className="party-gold"><strong>Party gold</strong> <CoinList coins={total} /> <span className="muted small">worth <Cp cp={walletCp(total)} /></span></p>
         {s.items.length > 8 && <input type="search" placeholder="Search the party's items" value={q} onChange={(e) => setQ(e.target.value)} />}
-        {!s.items.length && <p className="muted">Nothing here yet. Add items here, or open one on your sheet's Inventory and choose "Give to the party".</p>}
+        {!s.items.length && <p className="muted">Nothing here yet. Add items here, or click one on your sheet's Inventory and choose Party inventory.</p>}
         {places.map((p) => {
           const items = s.items.filter((i) => samePlace(i, p.place)), coins = coinsAt(s, p.place), gold = Object.values(coins).some(Boolean)
           if (!items.length && !gold && !p.base) return null
