@@ -4,7 +4,7 @@ import type { Character, Quest, Registry } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { sayError } from '../online/party'
 import { changeQuests, questError, questsFor, questsUnsent, useQuestDrafts } from '../online/quests'
-import { may, whoMay } from '../online/stash'
+import { may, whoMay, type Perm } from '../online/stash'
 import { uid } from '../state'
 import { campaignRules } from './PartyTime'
 import { BASE_TAGS, QuestsTab, type QuestRights } from './Quests'
@@ -12,7 +12,7 @@ import { BASE_TAGS, QuestsTab, type QuestRights } from './Quests'
 type Up = (f: (c: Character) => Character) => void
 
 /** The party's quests on a stand-in character, so the quest pages work on them as they do on a player's own. */
-export function usePartyQuests(c: Campaign | undefined): { char: Character; reg: Registry; update: Up; rights: QuestRights; any: boolean; time: boolean } | undefined {
+export function usePartyQuests(c: Campaign | undefined): { char: Character; reg: Registry; update: Up; rights: QuestRights; any: boolean; /** the DM is viewing as another player */ looking: boolean; time: boolean } | undefined {
   const tick = useQuestDrafts()
   const at = useMemo(() => {
     if (!c) return
@@ -20,17 +20,18 @@ export function usePartyQuests(c: Campaign | undefined): { char: Character; reg:
     return { reg, char: { ...char, ...questsFor(c), clock: clockAt(c.time?.clock ?? 0) } }
   }, [c, tick]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !at) return
-  const add = may(c, 'quests_add'), edit = may(c, 'quests_edit'), complete = may(c, 'quests_complete'), any = add || edit || complete
+  const looking = !!c.view && !c.view.own, can = (p: Perm) => may(c, p) && !looking
+  const add = can('quests_add'), edit = can('quests_edit'), complete = can('quests_complete'), any = add || edit || complete
   // one that isn't online yet is the player's own
   const mine = (id: string) => c.board?.quests.find((q) => q.data.id === id)?.mine ?? true
-  return { ...at, rights: { add, edit: (id) => edit || (add && mine(id)), complete }, any, time: !!c.time, update: (fn) => { const now = { ...at.char, ...questsFor(c) }; changeQuests(c, now, fn(structuredClone(now)), any) } }
+  return { ...at, rights: { add, edit: (id) => edit || (add && mine(id)), complete }, any, looking, time: !!c.time, update: (fn) => { if (looking) return; const now = { ...at.char, ...questsFor(c) }; changeQuests(c, now, fn(structuredClone(now)), any) } }
 }
 
 export function PartyQuestList({ campaign: c, openId, setOpenId }: { campaign: Campaign; openId?: string; setOpenId: (id?: string) => void }) {
   const p = usePartyQuests(c)!, err = questError(c.id)
   return (
     <>
-      <p className="muted small">Everyone in {c.name} sees these. {p.any ? 'What you change is shared as you go.' : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`} {questsUnsent(c.id) && <span role="status">Saving…</span>}</p>
+      <p className="muted small">Everyone in {c.name} sees these. {p.any ? 'What you change is shared as you go.' : p.looking ? `They're added by ${whoMay(c, 'quests_add')}. You're only looking.` : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`} {questsUnsent(c.id) && <span role="status">Saving…</span>}</p>
       {err && <p className="err small" role="alert">{sayError(new Error(err))}</p>}
       <QuestsTab char={p.char} update={p.update} reg={p.reg} openId={openId} setOpenId={setOpenId} shared={{ ...p.rights, time: p.time }} />
     </>

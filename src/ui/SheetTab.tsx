@@ -10,7 +10,8 @@ import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
 import { Section, useAccess } from './access'
-import { campaignOf, useCampaigns } from '../online/campaigns'
+import { campaignOf } from '../online/campaigns'
+import { useOwnCampaigns } from '../online/view'
 import { Journal } from './Journal'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
 import { createPortal } from 'react-dom'
@@ -66,7 +67,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const openQuest = (id?: string, party?: boolean) => { setTab('notes'); setNotesSub('quests'); if (id) { setWhose(party ? 'party' : 'mine'); (party ? setPartyQuestId : setQuestId)(id) } requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
   // someone else's sheet: their own page applies what follows from a change, and keeps the history
-  const others = !!useAccess(), campaign = campaignOf(char.id, useCampaigns())
+  const others = !!useAccess(), campaign = campaignOf(char.id, useOwnCampaigns())
   const partyQuests = usePartyQuests(others ? undefined : campaign), inParty = whose === 'party' && !!partyQuests
   const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)

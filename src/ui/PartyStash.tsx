@@ -5,9 +5,10 @@ import { compute, itemOf, weightOf, type Computed } from '../engine/compute'
 import { stacks } from '../engine/items'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
-import { campaignRegistry, useCampaigns, type Campaign, type Member } from '../online/campaigns'
+import { campaignRegistry, type Campaign, type Member } from '../online/campaigns'
 import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, withdrawGift, type GoldTo } from '../online/party'
 import { addCoins, asksFirst, coinsAt, inReach, isMine, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
+import { useOwnCampaigns } from '../online/view'
 import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
 import { Cp } from './Coin'
@@ -37,6 +38,12 @@ export function SidePanel({ title, onClose, children }: { title: ReactNode; onCl
     </div>, document.body)
 }
 
+/** Says when someone else has to agree first. */
+function AskNote({ campaign: c, to }: { campaign: Campaign; to: Place }) {
+  if (!asksFirst(c, to)) return null
+  return <small className="muted asks-first">{c.view?.own ? `A player would have to ask ${placeName(c, to)} first. You're the DM, so it goes straight away.` : `${placeName(c, to)} is asked first.`}</small>
+}
+
 export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
   const s = stashOf(c), show = (p: Place) => !not || !samePlace(p, not)
   return <>
@@ -45,7 +52,7 @@ export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: C
       {s.bases.filter((b) => show({ base: b.id })).map((b) => <option key={b.id} value={`b:${b.id}`} disabled={!inReach(c, { base: b.id })}>At {b.name}{b.reachable ? '' : ' (out of reach)'}</option>)}
       {show({}) && <option value="">With nobody</option>}
     </select>
-    {asksFirst(c, value) && <small className="muted asks-first">{placeName(c, value)} is asked first.</small>}
+    <AskNote campaign={c} to={value} />
   </>
 }
 /** Where something new goes to begin with: with the player's own character, or else nobody. */
@@ -121,7 +128,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
 
 /** On your own sheet: put some of your coins in the party's. */
 export function PutInPartyGold({ coins, reg }: { coins: Coins; reg: Registry }) {
-  const { campaigns } = useCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
+  const { campaigns } = useOwnCampaigns(), someoneElses = useAccess(), c = campaigns.find((x) => x.id === reg.party?.campaign)
   const [put, setPut] = useState<Coins>({}), [to, setTo] = useState<Place>({ carrier: reg.party?.character }), t = useTask()
   if (!c || someoneElses || !reg.party || !may(c, 'gold_add')) return null
   const character = reg.party.character
@@ -136,7 +143,7 @@ export function PutInPartyGold({ coins, reg }: { coins: Coins; reg: Registry }) 
 
 /** On a sheet: what the character carries for the party. */
 export function CarriedForParty({ reg, comp }: { reg: Registry; comp: Computed }) {
-  const { campaigns } = useCampaigns(), c = campaigns.find((x) => x.id === reg.party?.campaign), [open, setOpen] = useState<string>()
+  const { campaigns } = useOwnCampaigns(), c = campaigns.find((x) => x.id === reg.party?.campaign), [open, setOpen] = useState<string>()
   if (!c || !reg.party) return null
   const { character } = reg.party, items = stashOf(c).items.filter((i) => i.carrier === character), coins = coinsAt(stashOf(c), { carrier: character }), gold = Object.values(coins).some(Boolean)
   if (!items.length && !gold) return null
@@ -269,11 +276,11 @@ function GoldPanel({ campaign: c, onClose }: { campaign: Campaign; onClose: () =
       {max && <button className="linkish small" onClick={() => setCoins(Object.fromEntries(Object.entries(max).filter(([, v]) => v > 0)))}>All of it</button>}
       {(mode === 'found' || mode === 'move') && <label className="stored-in">Goes to<PlaceSelect campaign={c} value={to} onChange={setTo} /></label>}
       {mode === 'move' && !target && <p className="muted small">It's already there. Pick somewhere else.</p>}
-      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{(may(c, 'gold_take') ? c.members : mine).map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select>{asksFirst(c, { carrier: who }) && <small className="muted asks-first">{placeName(c, { carrier: who })} is asked first.</small>}</label>}
+      {mode === 'take' && <label className="stored-in">Into the purse of<select value={who} onChange={(e) => setWho(e.target.value)}>{(may(c, 'gold_take') ? c.members : mine).map((m: Member) => <option key={m.character} value={m.character}>{m.name}</option>)}</select><AskNote campaign={c} to={{ carrier: who }} /></label>}
       {mode === 'share' && <div className="share-out"><h4>Between</h4>
         {c.members.map((m) => <label key={m.character} className="row"><input type="checkbox" checked={!not.includes(m.character)} onChange={(e) => setNot(e.target.checked ? not.filter((x) => x !== m.character) : [...not, m.character])} /> {m.name}</label>)}
         {any && <p>Each gets <CoinList coins={each} />{Object.keys(left).length > 0 && <span className="muted small block"><CoinList coins={left} /> can't be split evenly, so it stays with the party.</span>}</p>}
-        {sharing.some((m) => asksFirst(c, { carrier: m.character })) && <p className="muted small">Other players are asked first. Their share stays with the party until they accept.</p>}</div>}
+        {sharing.some((m) => asksFirst(c, { carrier: m.character })) && <p className="muted small">{c.view?.own ? "A player's share for someone else would wait until they accept. You're the DM, so it goes straight away." : 'Other players are asked first. Their share stays with the party until they accept.'}</p>}</div>}
       {MODES.length > 0 && <p><button className="good" disabled={!ready || t.busy} onClick={go}>{MODES.find(([id]) => id === mode)?.[1]}</button> {done && <span className="good small" role="status">{done}</span>}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </SidePanel>

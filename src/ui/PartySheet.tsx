@@ -13,6 +13,7 @@ import { FORMAT } from '../online/config'
 import { merge, same } from '../online/merge'
 import { editPartySheet, getPartyPicture, getPartySheet, publishDmCard, sayError, type PartySheet as Sheet } from '../online/party'
 import { changes, fieldName, SECTIONS, sectionOf } from '../online/sections'
+import { sheetSeen } from '../online/view'
 import { newCharacter } from '../state'
 import { AccessCtx } from './access'
 import { BuildTab } from './BuildTab'
@@ -35,7 +36,7 @@ function useSheet(character: string, version: number, campaign: Campaign) {
   const show = useCallback(() => { const a = at.current; if (a) { setChar({ ...a.mine, id }); setSheet(a.sheet) } }, [id])
 
   const load = useCallback(async () => {
-    const s = await getPartySheet(character)
+    const got = await getPartySheet(character), s = got && sheetSeen(got, character, campaign)
     if (!s) { at.current = null; setChar(null); setStatus('gone'); return }
     // hidden parts are missing, so the sheet gets an empty one of each to work with. Their display choices aren't used.
     const abilities = campaignRegistry(campaign).rules.abilities.map((a) => a.id)
@@ -107,10 +108,10 @@ export function PartySheet({ campaign, character, roller, onClose }: { campaign:
   const s = useSheet(character, member?.version ?? 0, campaign)
   if (!member || s.status === 'gone') return <section className="card"><p>This character isn't in the campaign any more.</p><button onClick={onClose}>Back to the party</button></section>
   if (!s.char || !s.reg || !s.sheet) return <section className="card"><p className={s.error ? 'err' : 'muted'}>{s.error || `Opening ${member.name}…`}</p><button onClick={onClose}>Back to the party</button></section>
-  return <Open {...s} char={s.char} reg={s.reg} sheet={s.sheet} roller={roller} onClose={onClose} />
+  return <Open {...s} viewer={campaign.view?.name} char={s.char} reg={s.reg} sheet={s.sheet} roller={roller} onClose={onClose} />
 }
 
-function Open({ char, reg, sheet, status, error, update, roller, onClose }: { char: Character; reg: Registry; sheet: Sheet; status: string; error: string; update: (fn: (c: Character) => Character) => void; roller: Roller; onClose: () => void }) {
+function Open({ char, reg, sheet, status, error, update, roller, onClose, viewer }: { /** the player the DM is viewing as */ viewer?: string; char: Character; reg: Registry; sheet: Sheet; status: string; error: string; update: (fn: (c: Character) => Character) => void; roller: Roller; onClose: () => void }) {
   const [tab, setTab] = useState<'sheet' | 'build'>('sheet')
   const st = settingsOf(char, reg)
   const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => paintSheet(compute(char, view), settingsOf(char, view)), [char, view])
@@ -126,12 +127,12 @@ function Open({ char, reg, sheet, status, error, update, roller, onClose }: { ch
         <div className="row wrap">
           <button onClick={onClose}>← Back to the party</button>
           <span><strong>{char.name}</strong> <span className="muted">played by {sheet.player}</span></span>
-          <span className="muted small" role="status">{dm ? (status === 'saving' ? 'Saving…' : "Changes you make are saved to the player's sheet, and they're told.") : "You're only looking: nothing you press changes this sheet."}</span>
+          <span className="muted small" role="status">{dm ? (status === 'saving' ? 'Saving…' : "Changes you make are saved to the player's sheet, and they're told.") : viewer === sheet.player ? `This is ${viewer}'s own sheet, which they can change. You're only looking.` : "You're only looking: nothing you press changes this sheet."}</span>
           <span className="spacer" />
           {dm && <div className="seg"><button className={tab === 'sheet' ? 'on' : ''} onClick={() => setTab('sheet')}>Sheet</button><button className={tab === 'build' ? 'on' : ''} onClick={() => setTab('build')}>Build</button></div>}
         </div>
         {error && <p className="err" role="alert">{error}</p>}
-        {hidden.length > 0 && <p className="muted small">Kept private from you: {hidden.join(', ')}.</p>}
+        {hidden.length > 0 && <p className="muted small">Kept private from {viewer && viewer !== sheet.player ? viewer : 'you'}: {hidden.join(', ')}.</p>}
         {dm && <details><summary>{hand.length ? `${hand.length} thing${hand.length === 1 ? '' : 's'} set by hand` : 'Nothing set by hand'}</summary>{hand.length > 0 && <ul className="hand-set">{hand.map((h, i) => <li key={i}>{h}</li>)}</ul>}</details>}
       </section>
       <div className={dm ? undefined : 'only-looking'} onBeforeInputCapture={dm ? undefined : (e) => { if ((e.target as HTMLElement).isContentEditable) e.preventDefault() }}>
