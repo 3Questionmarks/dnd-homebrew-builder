@@ -41,6 +41,8 @@ features:
   - name: Trance
     description: "You don't need to sleep, and magic can't put you to sleep. You can finish a [r]Long Rest[/r] in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
     page: 311
+    effects:
+      - set: { restHours.long: 4 }
 page: 310
 names:
   first: [Aerion, Aethis, Belanor, Caelthir, Corvaen, Daeriel, Elarion, Faelar, Gaelith, Ithrien, Kaelis, Lorienn, Maelor, Nythir, Orisar, Raelith, Saeven, Taerion, Vaelin, Ylaren,

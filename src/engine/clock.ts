@@ -1,7 +1,7 @@
 import { effectDef } from './effects'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
-import { settingsOf } from './settings'
+import { dayOpts } from './needs'
 import { SECONDS_PER_DAY } from './calendar'
 import { endOfDay, restCheck } from './daily'
 
@@ -49,7 +49,7 @@ export function advanceClock(c: Character, seconds: number, opts?: Record<string
  */
 export function passTime(c: Character, seconds: number, reg: Registry, counted = 0): Character {
   const rounds = Math.floor(Math.max(0, seconds - counted) / 6)
-  let next = advanceClock(c, seconds, settingsOf(c, reg).options)
+  let next = advanceClock(c, seconds, dayOpts(c, reg))
   if (rounds > 0) {
     next = tickTimed(next, { rounds }).char
     const er = { ...(next.effectRounds ?? {}) }, ended: string[] = []

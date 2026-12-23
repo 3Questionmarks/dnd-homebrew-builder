@@ -18,6 +18,8 @@ export function statName(stat: string, reg: Registry): string {
     case 'prof': return 'Proficiency bonus'
     case 'speed': return 'Speed'
     case 'initiative': return 'Initiative'
+    case 'foodNeed': return 'Food needed a day'
+    case 'restHours': return `${pretty(rest)} Rest length in hours`
     case 'critRange': return 'Critical hit range'
     case 'attack': return rest ? `${pretty(rest)} attack rolls` : 'Attack rolls'
     case 'damage': return rest ? `${pretty(rest)} damage` : 'Damage'

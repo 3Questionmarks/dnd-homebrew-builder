@@ -3081,6 +3081,8 @@
       rarity: rare
       value: 4000
       description: You don't need to eat or drink while this clear spindle orbits your head.
+      effects:
+        - set: { foodNeed: 0 }
 - name: Iron Bands of Bilarro
   id: iron_bands_of_bilarro
   type: wondrous

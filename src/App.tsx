@@ -39,6 +39,7 @@ import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
 import { GroupPrompts, SheetGroup } from './ui/PartyGroups'
 import { PartyRestPrompt } from './ui/PartyTime'
+import { RestAsked, RestBars, RestDone } from './ui/Rest'
 import { PartyToasts } from './ui/PartyHistory'
 import { ViewBanner } from './ui/ViewAs'
 import { ifUnlocked } from './online/lock'
@@ -195,6 +196,7 @@ export default function App() {
       <AskPopup />
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
       <PartyToasts />
+      <RestAsked openSheet={(id) => go('characters', id, 'sheet')} />
       {char && (
         <header className="charbar">
           <Link to={['characters']} className="crumb">‹ My characters</Link>
@@ -223,6 +225,8 @@ export default function App() {
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
       {campaign && playing && <GroupPrompts campaign={campaign} />}
       {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
+      {campaign && playing && <RestBars key={`rests-${char.id}`} campaign={campaign} sheet={{ char, comp, roller, update, reg: view }} />}
+      {campaign && playing && <RestDone char={char} />}
       <main className={char ? undefined : 'page'}>
         {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {page === 'home' ? (

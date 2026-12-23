@@ -1,9 +1,12 @@
+import { useSyncExternalStore } from 'react'
 import { catchUp, isLate, restToAnswer, type PartyClock } from '../engine/partyTime'
+import type { RestKind } from '../engine/needs'
+import { restResult } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
 import { endNotices } from '../engine/timed'
 import type { Character } from '../engine/types'
 import { getStored } from '../state'
-import { campaigns, registryFor, timeOf, type Campaign } from './campaigns'
+import { campaigns, registryFor, restsOf, type Campaign } from './campaigns'
 import { change, charsHere } from './casts'
 import { withLock } from './lock'
 
@@ -13,7 +16,7 @@ const following = () => {
   const { campaigns: cs, byChar, ids } = campaigns()
   return charsHere().flatMap((char) => {
     const c = cs.find((x) => x.id === byChar[char.id]), m = c?.members.find((x) => x.character === ids[char.id])
-    const t = c && timeOf(c, m?.character)
+    const t = c && restsOf(c, m?.character)
     return c && t && m?.time ? [{ char, c, t, m, key: m.time }] : []
   })
 }
@@ -31,20 +34,45 @@ function unsaid<T>(fn: () => T): T {
   }
 }
 
+// ---------- what a rest gave back ----------
+
+/** By character id in this browser. Only in this tab: it's to read once, and the sheet has it all. */
+export interface RestNews { kind: RestKind; stopped: boolean; lines: string[] }
+let news: Record<string, RestNews> = {}
+/** what each character was like when an hour-by-hour rest began */
+const began = new Map<string, Character>()
+const subs = new Set<() => void>()
+const setNews = (n: Record<string, RestNews>) => { news = n; subs.forEach((f) => f()) }
+export const useRestNews = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => news)
+export const dismissNews = (char: string) => { const n = { ...news }; delete n[char]; setNews(n) }
+/** The steps a character has just been through may have started or ended a rest it took with the others. */
+function noteRests(was: Character, now: Character, t: PartyClock, reg: ReturnType<typeof registryFor>) {
+  for (const s of t.steps.filter((s) => s.rest && s.n > (was.partyTime?.step ?? s.n) && s.n <= now.partyTime!.step)) {
+    const p = s.rest!.part, key = `${was.id} ${p?.id}`
+    if (s.answer?.as === 'yes' && p) began.set(key, was)
+    const before = p ? began.get(key) : s.answer?.as === 'yes' ? was : undefined
+    if (!before || (p && !p.stopped && p.to < s.rest!.hours)) continue
+    began.delete(key)
+    setNews({ ...news, [was.id]: { kind: s.rest!.kind, stopped: !!p?.stopped, lines: restResult(before, now, reg) } })
+  }
+}
+
 /** Something cast later in party time than the sheet has reached goes on in its turn, so time stops there first. */
 const holdAt = (c: Campaign, online: string, char: Character, t: PartyClock) =>
   Math.min(Infinity, ...(c.casts ?? []).filter((x) => x.status === 'waiting' && x.to === online && x.step !== undefined && x.step > (char.partyTime?.step ?? t.step)).map((x) => x.step!))
 
 /** Catch everyone up as far as they can go now. True if anyone moved. */
 export const catchUpAll = () => withLock(async () => {
-  let moved = false
+  let moved = false, after: [Character, Character] | undefined
   for (const { char, c, t, m, key } of following()) {
     const reg = registryFor(char.id), go = () => change(char.id, (x) => {
       const n = catchUp(x, key, t, m.step ?? null, viewFor(reg, settingsOf(x, reg)), holdAt(c, m.character, x, t))
-      if (n !== x) moved = true
+      if (n !== x) { moved = true; if (n.partyTime?.in === x.partyTime?.in) after = [x, n] }
       return n
     })
     if (getStored<string | null>('active', null) === char.id) go(); else unsaid(go)
+    if (after) noteRests(...after, t, reg)
+    after = undefined
   }
   return moved
 }, 'dndb-casts')

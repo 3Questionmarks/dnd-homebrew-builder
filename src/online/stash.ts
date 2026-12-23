@@ -6,7 +6,7 @@ import type { Campaign } from './campaigns'
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
   | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
-/** Roles can hold a few more, for things that aren't built yet: custom_edit, food, downtime_start, turns_start, fights_run and rewards. List each here when it does something. */
+/** Roles can hold a few more, for things that aren't built yet: custom_edit, downtime_start, turns_start, fights_run and rewards. List each here when it does something. */
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
@@ -17,6 +17,7 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
     { id: 'custom_add', name: 'Add custom items', what: 'Add made-up items to the party inventory' },
     { id: 'items_take', name: 'Take', what: 'Take party items into their own inventory' },
     { id: 'items_move', name: 'Move', what: "Change who carries an item or where it's kept" },
+    { id: 'food', name: 'Eat party food', what: "Eat the party's food on a rest" },
     { id: 'items_remove', name: 'Remove', what: 'Mark items as used up, sold or lost' },
     { id: 'storage', name: 'Manage bases', what: 'Add, rename and remove bases, and say which are within reach' }] },
   { name: 'Time', perms: [
