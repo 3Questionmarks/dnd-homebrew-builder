@@ -1889,11 +1889,28 @@ button.reset:disabled { opacity: .4; }
 .pw-row { display: flex; gap: .4rem; }
 .pw-row .pw { flex: 1; min-width: 0; color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 15px; }
 .pw-note { border-left: 3px solid var(--accent2); padding-left: .6rem; }
-.acct-chars { display: flex; flex-direction: column; margin-bottom: .6rem; }
-.acct-char { border-top: 1px solid var(--line); padding: .5rem 0; }
-.acct-char .row { margin-top: 0; min-height: 2.1rem; }
-.acct-char p { margin: .3rem 0 0; }
-.acct-versions { padding: .3rem 0 0 3.3rem; }
+.account.saves { max-width: 860px; }
+.saves h3 { margin-bottom: .2rem; }
+.saves h3 + p { margin-top: 0; }
+.saves-label { display: none; }
+.saves-list { margin: .8rem 0; }
+.saves-row { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem 8.5rem 8.5rem; gap: .5rem 1rem; align-items: center; min-height: 2.4rem; }
+.saves-head { min-height: 0; padding-bottom: .4rem; font-size: .8rem; color: var(--muted); }
+.saves-item, .saves-total { border-top: 1px solid var(--line); padding: .55rem 0; }
+.saves-item p { margin: .3rem 0 0; }
+.saves-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.saves-name small { color: var(--muted); }
+.saves-toggle { display: flex; align-items: center; gap: .6rem; text-align: left; }
+.saves-space { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
+.saves-bar { height: .35rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.saves-bar i { display: block; height: 100%; background: var(--accent); }
+.acct-versions { padding: .3rem 0 0 1rem; }
+@media (max-width: 760px) {
+  .saves-head, .saves-none { display: none; }
+  .saves-label { display: inline; }
+  .saves-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .saves-total > span { display: none; }
+}
 .acct-part { margin-top: 1rem; }
 .acct-backdrop { justify-content: center; align-items: center; padding: 1rem; z-index: 980; }
 .acct-dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; width: min(34rem, 100%); max-height: 100%; overflow-y: auto; }

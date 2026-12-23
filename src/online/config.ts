@@ -12,3 +12,5 @@ export const FORMAT = 1
 
 /** Pictures each online character can hold, as set in the database (private.may_add_picture). */
 export const PICTURE_LIMIT = 20 * 1024 * 1024
+/** Pictures in the general settings and homebrew, which belong to no character. Set in the same place. */
+export const ACCOUNT_PICTURE_LIMIT = 5 * 1024 * 1024

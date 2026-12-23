@@ -229,7 +229,7 @@ export default function App() {
         ) : page === 'settings' ? (
           <StandardPage reg={ownReg} sample={last && { char: last, reg: regFor(last) }} part={parts[0] === 'rules' ? 'rules' : 'cosmetic'} setPart={(p) => go('settings', p === 'rules' ? p : undefined)} />
         ) : page === 'profile' ? (
-          <AccountPage chars={chars} />
+          <AccountPage chars={chars} regFor={regFor} />
         ) : page === 'rules' ? (
           <RulesPage reg={ownReg} homebrew={homebrew} section={parts[0]} entry={parts[1]} />
         ) : page === 'campaigns' ? (

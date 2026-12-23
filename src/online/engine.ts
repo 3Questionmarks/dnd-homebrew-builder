@@ -80,6 +80,8 @@ export class Engine {
   private again = false
   /** characters whose pictures didn't all fit online */
   readonly full = new Set<string>()
+  /** the general settings and homebrew have pictures that didn't fit online */
+  accountFull = false
   readonly cloud: Cloud
   readonly host: Host
   constructor(cloud: Cloud, host: Host) { this.cloud = cloud; this.host = host }
@@ -163,8 +165,11 @@ export class Engine {
   }
   async usage(local: string): Promise<number> {
     const l = this.link(local)
-    return l ? (await this.cloud.files(this.dir(l.id))).reduce((a, f) => a + f.size, 0) : 0
+    return l ? this.folderSize(l.id) : 0
   }
+  /** Pictures that belong to no character, such as the general background. */
+  accountUsage(): Promise<number> { return this.folderSize('account') }
+  private async folderSize(folder: string) { return (await this.cloud.files(this.dir(folder))).reduce((a, f) => a + f.size, 0) }
 
   // ---------- sending ----------
 
@@ -216,7 +221,9 @@ export class Engine {
       }
       out[id] = file
     }
-    if (local) { if (full) this.full.add(local); else this.full.delete(local) }
+    if (!local) this.accountFull = full
+    else if (full) this.full.add(local)
+    else this.full.delete(local)
     return out
   }
 
