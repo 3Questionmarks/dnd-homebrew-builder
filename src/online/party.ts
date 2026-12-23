@@ -17,6 +17,7 @@ import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash } from './stash'
 import { catchUpAll, isBehind } from './time'
+import { setView, viewOf, type View } from './view'
 
 // Keeps the player's campaigns up to date: fetches what changed, sends their characters' cards and history, and pops up
 // what others did. Saving the characters themselves is session.ts's job.
@@ -80,6 +81,7 @@ const WORDS: [RegExp, string][] = [
   [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
   [/not_found/, "That's no longer there, or isn't yours to change."],
+  [/only_looking/, "You're only looking at this as a player. Go back to DM mode to change it."],
   [/offline/, "You're offline. Try again when you're connected."],
 ]
 export const sayError = (e: unknown) => { const m = (e as Error).message; return WORDS.find(([re]) => re.test(m))?.[1] ?? m }
@@ -91,6 +93,7 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 }
 /** Something the player asked for: errors are shown to them, and the result is fetched straight away. */
 async function act<T>(fn: string, args: Record<string, unknown>, changes?: string): Promise<T> {
+  if (looking) throw new Error(sayError(new Error('only_looking')))
   try { const r = await call<T>(fn, args); if (changes) refetch.add(changes); await refresh(); return r } catch (e) {
     void refresh() // it may have been refused because something changed meanwhile
     throw new Error(sayError(e))
@@ -155,6 +158,7 @@ async function once() {
   // someone changed the player's character: fetch it now rather than at the next save
   if (news.some((e) => ['dm', 'item', 'gold'].includes(e.kind) && e.about_me)) void syncNow()
   listenTo(next.map((c) => c.id))
+  await refreshViews(next)
   // another of the player's devices may have caught the character up already
   if (isBehind()) await syncNow()
   do await takeCasts(call); while (await catchUpAll())
@@ -214,6 +218,31 @@ async function sendHistory() {
 /** The campaign whose page the DM has open: their rolls there can be shared. */
 let dmAt: string | null = null
 export const setDmAt = (id: string | null) => { dmAt = id }
+
+/** Whether the page on screen is a campaign the DM is viewing as another player: nothing is changed from there. */
+let looking = false
+export const setLooking = (on: boolean) => { looking = on }
+
+const visibility = (campaign: string) => call<View['sees']>('party_visibility', { p_campaign: campaign })
+/** DM only: see the campaign as one of its players (by a member's `folder`), or as the DM again with null. */
+export async function viewAs(campaign: string, player: string | null) {
+  if (!player) { setView(campaign, null); return }
+  try { setView(campaign, { player, sees: await visibility(campaign) }) } catch (e) {
+    throw new Error(/could not find the function|PGRST202/i.test((e as Error).message) ? "The site's database hasn't had the update this needs yet." : sayError(e))
+  }
+}
+/** Players can change what others see while the DM is viewing as one of them. */
+async function refreshViews(list: Campaign[]) {
+  for (const c of list) {
+    const v = viewOf(c.id)
+    if (!v) continue
+    if (!c.is_dm || !c.members.some((m) => m.folder === v.player)) { setView(c.id, null); continue }
+    try {
+      const sees = await visibility(c.id)
+      if (viewOf(c.id) === v && JSON.stringify(sees) !== JSON.stringify(v.sees)) setView(c.id, { ...v, sees })
+    } catch { /* it's asked for again next time */ }
+  }
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined, due = 0
 function soon(ms: number) {

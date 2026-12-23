@@ -11,6 +11,7 @@ import type { Character, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
+import type { Viewing } from './view'
 
 // What this browser knows about the player's campaigns. It's kept between visits, so a character has its campaign's
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
@@ -67,6 +68,8 @@ export interface Campaign {
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }
+  /** only while the DM is viewing it as a player (online/view.ts); never saved */
+  view?: Viewing
   /** the last history entry the player has looked at */
   seen: number
 }

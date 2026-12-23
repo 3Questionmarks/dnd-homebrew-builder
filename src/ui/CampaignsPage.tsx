@@ -14,10 +14,11 @@ import type { AbilityDef, Character, CharacterSettings, Registry } from '../engi
 import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { addCoins, coinsAt, stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
+import { homebrewSeen, useSeen } from '../online/view'
 import { go } from '../route'
 import { newCharacter } from '../state'
 import { NoAccounts } from './HostPage'
@@ -36,6 +37,7 @@ import { ask } from './Ask'
 import { askLeave } from './askLeave'
 import { usePicture } from './usePicture'
 import { useTask } from './useTask'
+import { ViewBanner, ViewSwitch } from './ViewAs'
 
 const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'rules', 'homebrew', 'history', 'manage'] as const
 type Part = (typeof PARTS)[number]
@@ -44,6 +46,7 @@ export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; rol
 export function CampaignsPage(props: CampaignsProps) {
   const online = useOnline(), { campaigns } = useCampaigns(), party = useParty()
   const [adding, setAdding] = useState<'create' | 'join' | null>(null)
+  const real = campaigns.find((c) => c.id === props.at), cur = useSeen(real)
   if (!HAS_ACCOUNTS) return <NoAccounts title="My campaigns" />
   if (online.phase !== 'in') return (
     <section className="card account"><h2>My campaigns</h2>
@@ -54,12 +57,13 @@ export function CampaignsPage(props: CampaignsProps) {
   if (party.missing) return <section className="card account"><h2>My campaigns</h2><p>Campaigns aren't switched on yet. Whoever runs the site has to set them up.</p></section>
   const error = party.error && <p className="err" role="alert">Couldn't check for changes: {party.error}</p>
   if (props.at) {
-    const cur = campaigns.find((c) => c.id === props.at)
     return (
       <div className="campaigns">
         <div className="row crumb"><Link to={['campaigns']}>‹ My campaigns</Link>{cur && <strong>{cur.name}</strong>}</div>
+        {real?.is_dm && <ViewSwitch campaign={real} />}
+        {cur && <ViewBanner campaign={cur} />}
         {error}
-        {cur ? <One key={cur.id} {...props} campaign={cur} /> : <section className="card"><p>This campaign isn't in your list. It may have been deleted, or you're no longer in it.</p></section>}
+        {cur ? <One key={`${cur.id} ${cur.view?.player ?? ''}`} {...props} campaign={cur} /> : <section className="card"><p>This campaign isn't in your list. It may have been deleted, or you're no longer in it.</p></section>}
       </div>
     )
   }
@@ -152,8 +156,10 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   const openOwn = (id: string) => go('characters', id, 'sheet')
   const { prefs } = useParty(), links = useOnline().links?.chars ?? {}
   useEffect(() => { if (!c.is_dm) return; setDmAt(c.id); return () => setDmAt(null) }, [c.id, c.is_dm])
+  const looking = !!c.view && !c.view.own
+  useEffect(() => { setLooking(looking); return () => setLooking(false) }, [looking])
   const last = c.events[0]?.id
-  useEffect(() => { if (part === 'history') return () => markSeen(c.id) }, [part, c.id, last])
+  useEffect(() => { if (part === 'history' && !looking) return () => markSeen(c.id) }, [part, c.id, last, looking])
   if (character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
   const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
@@ -331,7 +337,7 @@ const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', spe
 const COLL: Record<string, keyof Registry> = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', glossary: 'glossary' }
 
 function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile[] }) {
-  const list = c.full?.homebrew ?? [], mine = useMemo(() => homebrewEntries(files), [files])
+  const list = homebrewSeen(c), looking = !!c.view && !c.view.own, mine = useMemo(() => looking ? [] : homebrewEntries(files), [files, looking])
   const waiting = c.is_dm ? list.filter((h) => h.status === 'waiting') : [], used = list.filter((h) => h.approved)
   return (
     <>
@@ -344,7 +350,7 @@ function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile
         {used.map((h) => <InUse key={h.id} h={h} dm={c.is_dm} campaign={c.id} />)}</section>
       <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
         <p className="muted small">{c.is_dm ? 'Each thing from your Homebrew page. What you add is in use straight away.' : `Each thing from your Homebrew page. ${c.dm} approves it before anyone can use it here. Then the whole party gets it.`}</p>
-        {mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
+        {looking ? <p className="muted">{c.view!.name}'s own homebrew is only on their computer and account, so it can't be shown here.</p> : mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
         {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c} />)}
       </section>
     </>

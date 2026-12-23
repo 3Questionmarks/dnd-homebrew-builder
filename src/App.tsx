@@ -22,7 +22,8 @@ import { RichCtx } from './ui/RichText'
 import { setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
-import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
+import { campaignOf, campaignRegistry, sheetRegistry } from './online/campaigns'
+import { useOwnCampaigns } from './online/view'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
 import { CharacterFace, CharactersPage } from './ui/CharactersPage'
@@ -38,6 +39,7 @@ import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
 import { PartyRestPrompt } from './ui/PartyTime'
 import { PartyToasts } from './ui/PartyHistory'
+import { ViewBanner } from './ui/ViewAs'
 import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
@@ -89,7 +91,7 @@ export default function App() {
   const opened = char?.id
   useEffect(() => { if (opened) setActiveId(opened) }, [opened, setActiveId])
   // in a campaign, a character uses the campaign's homebrew and required rules instead of this browser's homebrew
-  const party = useCampaigns(), campaign = campaignOf(char?.id, party)
+  const party = useOwnCampaigns(), campaign = campaignOf(char?.id, party)
   const reg = campaign?.full ? sheetRegistry(campaign, party.ids[char!.id]) : ownReg
   const regFor = (c: Character) => { const its = campaignOf(c.id, party); return its?.full ? campaignRegistry(its) : ownReg }
   // standard settings: re-render when they change; created from the current character the first time
@@ -215,6 +217,7 @@ export default function App() {
 
       <ItemNamesCtx.Provider value={itemNames}>
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: !look.liveValues }}>
+      {campaign && playing && <ViewBanner campaign={campaign} />}
       {campaign && playing && <PartyBar campaign={campaign} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')} />}
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
       {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
