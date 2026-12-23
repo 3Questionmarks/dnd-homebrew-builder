@@ -136,7 +136,7 @@ options:
   - id: restHoursShort
     group: resting
     name: Short Rest length (hours)
-    description: The book says 1 hour.
+    description: 2024 default is 1 hour.
     type: number
     default: 1
   - id: shortRestLimit
@@ -153,7 +153,7 @@ options:
   - id: restHoursLong
     group: resting
     name: Long Rest length (hours)
-    description: The book says 8 hours. Counts as at least 1 day for durations.
+    description: 2024 default is 1 hour.
     type: number
     default: 8
   - id: hitDiceRecovery
