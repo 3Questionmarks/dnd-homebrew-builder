@@ -62,6 +62,8 @@ export function HomePage({ chars, last, regFor, create }: { chars: Character[]; 
           : <p>You're welcome to use it, or to host your own copy and change anything you like. It's free, and you don't need to know how to code.</p>}
         <Link to={['host']}>Read more: how to host your own, with a prompt for an AI assistant to help →</Link>
       </section>
+
+      <p className="muted small">Rest icons by Lorc and Delapouite, from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>, recoloured.</p>
     </div>
   )
 }

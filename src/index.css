@@ -2379,6 +2379,27 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .party-toasts .gift-taken { border-left-color: var(--c-party-items); }
 @media (max-width: 700px) { .gift-kinds { flex-direction: column; align-items: stretch; } .gift-kinds .filter-chips { flex: none; justify-content: flex-start; } }
 
+/* what rest to take, and who for */
+.rest-kinds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
+.rest-kind { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: 1.1rem .4rem .9rem; border-radius: 10px; line-height: 1.3; transition: border-color .15s, box-shadow .15s; }
+.rest-kind b { font-size: 1.08rem; }
+.rest-kind small { color: var(--muted); }
+.rest-icon { width: 3.4rem; height: 3.4rem; margin-bottom: .5rem; color: var(--muted); transition: color .15s; }
+.rest-kind:hover .rest-icon { color: var(--soft); }
+.rest-kind.on { background: linear-gradient(color-mix(in srgb, var(--accent) 38%, var(--panel2)), color-mix(in srgb, var(--accent) 12%, var(--panel2))); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent), 0 4px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.rest-kind.on .rest-icon { color: var(--accent2); }
+.rest-kind.on small { color: var(--soft); }
+.rest-for { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.rest-for > button { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .6rem; padding: .5rem .6rem; border-radius: 10px; font-weight: 600; }
+.rest-for > button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel2)); color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+.rest-for .camp-faces { min-height: 0; gap: 0; }
+.rest-for .camp-faces span { width: 1.9rem; height: 1.9rem; border-radius: 50%; border-color: var(--accent2); font-size: .68rem; }
+.rest-for .camp-faces span + span { margin-left: -.3rem; }
+.rest-fed { display: flex; align-items: center; gap: .6rem; align-self: flex-start; padding: .2rem 0; background: none; border: 0; }
+.rest-go { margin-top: .3rem; }
+.rest-go button { padding: .55rem 1.1rem; border-radius: 8px; }
+.rest-go .on { flex: 1; font-weight: 700; }
+
 /* resting together */
 .rest-bar { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: .6rem .9rem; }
 .rest-bar-top, .rest-who, .rest-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
