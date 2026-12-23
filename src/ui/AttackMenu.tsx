@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed, ComputedAttack } from '../engine/compute'
-import { critExpr, critRoll, critRuleOf, diceOf, rerollDie, roll, signed, type RollResult } from '../engine/dice'
+import { addDamage, critExpr, critRoll, critRuleOf, diceOf, mergeSplit, rerollDie, roll, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
@@ -38,7 +38,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const [note, setNote] = useState('')
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding()
-  const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
@@ -95,7 +95,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
     const extras = before.filter((r) => chosen.has(r.name) && !why(r, a))
     const base = dmgSet.trim() || (two && a.altDamage ? a.altDamage : a.damage)
-    const expr = [base, ...(dmgAdd.trim() ? [dmgAdd.trim()] : []), ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => `${r.add} ${mainType(a)}`)].join(' + ')
+    const expr = addDamage([base, dmgAdd, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => r.add!)], mainType(a))
     const label = `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}`
     const dmg = hit.natural === 1 && !forceCrit ? null : damageRoll(expr, label, isCrit)
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
@@ -105,14 +105,18 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const after = (r: Rider) => {
     if (!res || !r.add) return
     const toAttack = r.to === 'attack'
-    const out = toAttack ? roll(r.add, `${res.a.name} attack: ${r.name}`) : damageRoll(`${r.add} ${mainType(res.a)}`, `${res.a.name}: ${r.name}`, res.crit)
+    const out = toAttack ? roll(r.add, `${res.a.name} attack: ${r.name}`) : damageRoll(addDamage([r.add], mainType(res.a)), `${res.a.name}: ${r.name}`, res.crit)
     roller.push(out)
     spend([r])
-    setRes({ ...res, added: [...res.added, { name: r.name, total: out.total, to: toAttack ? 'attack' : 'damage' }] })
+    setRes({ ...res, added: [...res.added, { name: r.name, total: out.total, to: toAttack ? 'attack' : 'damage', split: out.split }] })
   }
 
   const hitTotal = res ? res.hit.total + res.added.filter((x) => x.to === 'attack').reduce((n, x) => n + x.total, 0) : 0
   const dmgTotal = res ? res.dmg.total + res.added.filter((x) => x.to === 'damage').reduce((n, x) => n + x.total, 0) : 0
+  const plain = (total: number) => [{ type: 'other', total }]
+  const dmgSplit = res ? mergeSplit([...(res.dmg.split ?? plain(res.dmg.total)), ...res.added.filter((x) => x.to === 'damage').flatMap((x) => x.split ?? plain(x.total))]) : []
+  // one type: name it (a type of the user's own isn't in the formula, so it comes from the attack)
+  const oneType = dmgSplit.length === 1 ? (dmgSplit[0].type === 'other' && res ? mainType(res.a) : dmgSplit[0].type) : ''
   const miss = res?.hit.natural === 1 && !res.crit
   // Bardic Inspiration: add the die to the attack roll after seeing it (once, then it's used up)
   const die = char.inspirationDie ?? 6
@@ -221,8 +225,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             </div>
             <div className="atk-num rtip">
               <span className="s2-label">Damage</span>{miss ? <b>—</b> : res.added.some((x) => x.to === 'damage') ? <b>{dmgTotal}</b> : <RollTotal expr={res.dmg.expr} total={dmgTotal} />}
-              {!miss && (res.dmg.split ?? []).length < 2 && mainType(res.a) && <small className={`dmg-${mainType(res.a)}`}>{mainType(res.a)}</small>}
-              {!miss && <small className="atk-split"><SplitTotals split={[...(res.dmg.split ?? []), ...res.added.filter((x) => x.to === 'damage').map((x) => ({ type: mainType(res.a), total: x.total }))]} /></small>}
+              {!miss && oneType && <small className={`dmg-${oneType}`}>{oneType}</small>}
+              {!miss && <small className="atk-split"><SplitTotals split={dmgSplit} /></small>}
               {!miss && <span className="tip"><strong><ItemText text={res.dmg.label} /></strong>
                 {lines(res.dmg.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {res.added.filter((x) => x.to === 'damage').map((x) => <span key={x.name} className="tip-body">{x.name}: {x.total}</span>)}

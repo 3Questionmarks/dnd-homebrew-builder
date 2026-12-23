@@ -20,10 +20,8 @@ export function DiceDetail({ text }: { text: string }) {
     else if (m[2].startsWith('{')) { const f = m[2].slice(1, -1).split(',').map(Number); lo = Math.min(...f); hi = Math.max(...f) }
     else hi = parseInt(m[2], 10)
     const parts = m[3].split(/(\d+)/)
-    // the dice take the colour of the damage type they roll for (the next type word before more dice)
-    const after = text.slice(m.index! + m[0].length)
-    const nextDice = after.search(/\d*d(\d+|%|\{)/i)
-    const typ = (nextDice < 0 ? after : after.slice(0, nextDice)).match(TYPE_RE)?.[1]?.toLowerCase()
+    // the dice take the colour of the damage type they roll for (the next type word on the line)
+    const typ = text.slice(m.index! + m[0].length).split('\n')[0].match(TYPE_RE)?.[1]?.toLowerCase()
     out.push(
       <span key={m.index} className={typ ? `dmg-${typ}` : undefined}>
         {m[1]}[
