@@ -14,7 +14,7 @@ export function same(a: unknown, b: unknown): boolean {
 }
 
 /** Things that only make sense whole: half of one side's and half of the other's would be neither. */
-const WHOLE = new Set(['portrait', 'sheetBackground', 'clock', 'restProgress', 'levelWealth', 'calendar', 'startDate', 'concentratingOn', 'partyTime'])
+const WHOLE = new Set(['portrait', 'sheetBackground', 'sheetLayout', 'clock', 'restProgress', 'levelWealth', 'calendar', 'startDate', 'concentratingOn', 'partyTime'])
 /** Plain lists where order doesn't matter: each side's additions and removals can both be kept. */
 const SETS = new Set(['conditions', 'activeEffects', 'effectsOff', 'promptsOff', 'twoHanded', 'disabledBooks', 'sourcesOff', 'homebrewOff'])
 

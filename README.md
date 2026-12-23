@@ -40,6 +40,8 @@ A file can hold one entry or a YAML list of entries. See [content/README.md](con
 
 Each character has a **Settings** tab: milestone or XP, average or rolled HP, ability score method, optional rules (declared under `options` in `content/rules.yaml`, so you can add your own) and which books and homebrew can be used: all of it, a category, or one thing at a time (set `book:` on any entry).
 
+**Settings → Sheet layout** moves, resizes and hides the sheet's sections. The sections and their limits are in `src/engine/sheetLayout.ts`; a new section needs an entry there and in `sections` in `src/ui/SheetTab.tsx`.
+
 The tabs at the top are **My Characters**, **My Campaigns**, **Rules**, **Homebrew**, **Settings** and your profile (`src/ui/TopNav.tsx`). Which page is open is kept in the address after `#/` (`src/route.ts`). Outside a character, the look comes from the general settings.
 
 The **Homebrew** page lets you paste YAML in the browser to try things without touching the repo, and shows any errors in your content files. The **Rules** page lists everything loaded: homebrew in full, and anything from a book with a `url` in `rules.yaml` as a link to it.

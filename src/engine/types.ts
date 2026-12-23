@@ -1,3 +1,4 @@
+import type { SheetLayout } from './sheetLayout'
 import type { Dur } from './timed'
 import type { CurrencyDef, CurrencyLook } from './coins'
 // Content formats. Every content file (YAML or JSON) is one of these shapes.
@@ -718,6 +719,8 @@ export interface CharacterSettings {
   uiColors: Record<string, string>
   /** A picture behind the whole app */
   sheetBackground: SheetBackground
+  /** Where the sheet's sections go, once they've been moved; missing = the usual layout */
+  sheetLayout?: SheetLayout
   /** How each coin is named, shortened and coloured (Settings) */
   currencyLook: Record<string, CurrencyLook>
   /** The coins and what each is worth (Rules); empty = the usual five */
