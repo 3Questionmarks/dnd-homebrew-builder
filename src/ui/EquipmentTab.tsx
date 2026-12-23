@@ -609,7 +609,6 @@ export function Charges({ it, e, patch }: {
           <button onClick={() => setUsed(used - 1)}>+</button>
         </span>
       )}
-      {max !== undefined && <span className="muted small charges-count">{max - used} / {max} left</span>}
       {ch.dice && e.chargesMax !== undefined && <button className="linkish small" onClick={() => patch((x) => { x.chargesMax = undefined; x.chargesUsed = 0 })}>re-roll max</button>}
       {/* always rendered (hidden when full) so spending a charge never changes the row's size */}
       <span className="charges-restore" style={{ visibility: used > 0 ? 'visible' : 'hidden' }}>
