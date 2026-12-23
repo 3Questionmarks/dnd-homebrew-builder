@@ -2,21 +2,26 @@ import { offSummary } from './Sources'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
 import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
+import { setCurrencies, walletCp } from '../engine/coins'
 import { compute } from '../engine/compute'
+import { signed } from '../engine/dice'
 import { homebrewEntries } from '../engine/homebrew'
+import { lendImage } from '../engine/images'
 import { buildRegistry, type LocalFile } from '../engine/loader'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick } from '../engine/standard'
-import type { Character, CharacterSettings, Registry } from '../engine/types'
+import type { AbilityDef, Character, CharacterSettings, Registry } from '../engine/types'
+import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, getPartyPicture, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, setDmAt, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
-import { stashOf } from '../online/stash'
+import { addCoins, coinsAt, stashOf } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { go } from '../route'
 import { newCharacter } from '../state'
 import { NoAccounts } from './HostPage'
+import { Cp } from './Coin'
 import { Link } from './Link'
 import { GiftsFrom } from './Gifts'
 import { PartyCasts } from './PartyCasts'
@@ -24,11 +29,12 @@ import { PartyHistory, PopupChoice } from './PartyHistory'
 import { PartyQuests } from './PartyQuests'
 import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
-import { PartyInventory } from './PartyStash'
+import { CoinList, PartyInventory, useCampaignView } from './PartyStash'
 import { PartyTimePage } from './PartyTime'
 import { SettingsTab } from './SettingsTab'
 import { ask } from './Ask'
 import { askLeave } from './askLeave'
+import { usePicture } from './usePicture'
 import { useTask } from './useTask'
 
 const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'rules', 'homebrew', 'history', 'manage'] as const
@@ -78,7 +84,7 @@ function CampaignCard({ c }: { c: Campaign }) {
   const news = unread(c).length, waiting = c.waiting ?? 0, players = new Set(c.members.map((m) => m.player)).size, mine = c.members.filter((m) => m.mine)
   return (
     <article className="card camp-card">
-      <div className="camp-faces">{c.members.slice(0, 7).map((m) => <span key={m.character} title={`${m.name} (${m.mine ? 'you' : m.player})`}>{initials(m.name)}</span>)}{c.members.length > 7 && <span>+{c.members.length - 7}</span>}</div>
+      <div className="camp-faces">{c.members.slice(0, 7).map((m) => <Face key={m.character} m={m} />)}{c.members.length > 7 && <span>+{c.members.length - 7}</span>}</div>
       <h2><Link to={['campaigns', c.id]}>{c.name}</Link></h2>
       <p><b>{c.members.length}</b> character{c.members.length === 1 ? '' : 's'}{players > 0 && <> · <b>{players}</b> player{players === 1 ? '' : 's'}</>}</p>
       <p className="muted">{c.is_dm ? "You're the DM" : `Run by ${c.dm}`}{mine.length > 0 && <> · playing {mine.map((m) => m.name).join(', ')}</>}</p>
@@ -159,7 +165,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
         <section className="card">
           <h2>{c.name} <small className="muted">run by {c.is_dm ? 'you' : c.dm}</small></h2>
           {c.is_dm && <InviteCode campaign={c} />}
-          {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} roles={stashOf(c).roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} open={() => openMember(m)} />)}</div>}
+          {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <PartyCards campaign={c} open={openMember} />}
           {c.is_dm && c.full && <PartyCasts campaign={c} reg={campaignRegistry(c)} roller={roller} />}
           {c.is_dm && <div className="row"><button className={`switch ${prefs.shareRolls.includes(c.id) ? 'on' : ''}`} aria-pressed={prefs.shareRolls.includes(c.id)} aria-label="Share my rolls"
             onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
@@ -179,19 +185,61 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   )
 }
 
-export function PartyCard({ m, roles = [], open }: { m: Member; roles?: string[]; open?: () => void }) {
-  const k = m.card, pct = k && k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) : 0
+/** Another player's portrait, fetched the first time it's needed. */
+function useMemberPicture(m: Member) {
+  const img = m.portrait?.img, file = m.portrait?.file, path = `${m.folder}/${m.character}/${file}`
+  useEffect(() => { if (img && file) void lendImage(img, file, () => getPartyPicture(path)).catch(() => {}) }, [img, file, path])
+  return usePicture(img)
+}
+
+function Face({ m }: { m: Member }) {
+  const pic = useMemberPicture(m)
+  return <span className={pic ? 'has-pic' : undefined} title={`${m.name} (${m.mine ? 'you' : m.player})`}>{pic ? <img src={pic} alt="" /> : initials(m.name)}</span>
+}
+
+/** Everyone in the party at a glance, under the gold they have between them. */
+function PartyCards({ campaign: c, open }: { campaign: Campaign; open: (m: Member) => void }) {
+  const { comp, reg, st } = useCampaignView(c), s = stashOf(c)
+  setCurrencies(st.currencyDefs, st.currencyLook) // the coin table is shared with the player's own sheet
+  const party = walletCp(addCoins(s.purses.map((p) => p.coins))), own = walletCp(addCoins(c.members.map((m) => m.coins ?? {})))
+  const hidden = c.members.filter((m) => m.coins === null), known = c.members.every((m) => m.coins !== undefined)
+  return <>
+    {known && <div className="party-total">
+      <span><small>Total gold</small><b><Cp cp={party + own} /></b></span>
+      <span><small>Party gold</small><Cp cp={party} /></span>
+      <span><small>Characters' own</small><Cp cp={own} /></span>
+      {hidden.length > 0 && <small className="muted">Not counting {hidden.map((m) => m.name).join(', ')}, whose coins are hidden from you.</small>}
+    </div>}
+    <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} abilities={reg.rules.abilities} units={comp.units}
+      roles={s.roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} forParty={walletCp(coinsAt(s, { carrier: m.character }))} open={() => open(m)} />)}</div>
+  </>
+}
+
+function PartyCard({ m, roles, abilities, units, forParty, open }: { m: Member; roles: string[]; abilities: AbilityDef[]; units: Units; /** party gold they carry, in copper */ forParty: number; open: () => void }) {
+  const k = m.card, pct = k && k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) : 0, pic = useMemberPicture(m)
   const cls = !k ? '' : k.hp <= 0 ? 'pc-down' : pct <= 0.25 ? 'pc-low' : pct <= 0.5 ? 'pc-mid' : 'pc-ok'
   return (
     <button className={`party-card ${cls}`} onClick={open} title={m.mine ? 'Open your sheet' : `Open ${m.name}'s sheet`}>
-      <span className="pc-name"><strong>{m.name}</strong><small className="muted">{m.mine ? 'you' : m.player}</small></span>
-      {roles.length > 0 && <span className="pc-roles">{roles.join(' · ')}</span>}
+      <span className="pc-head">
+        <span className="cc-pic">{pic ? <img src={pic} alt="" /> : initials(m.name) || '?'}</span>
+        <span className="pc-who">
+          <span className="pc-name"><strong>{m.name}</strong><small className="muted">{m.mine ? 'you' : m.player}</small></span>
+          {k && <small className="muted">{k.what || 'No class yet'}, level {k.level}</small>}
+          {roles.length > 0 && <span className="pc-roles">{roles.join(' · ')}</span>}
+        </span>
+      </span>
       {k ? <>
-        <small className="muted">{k.what || 'No class yet'}, level {k.level}</small>
-        <span className="pc-hp"><b>{k.dying ?? `${k.hp} / ${k.max}`}</b>{k.temp > 0 && <span className="pc-temp">+{k.temp} temp</span>}<span className="spacer" /><span>AC <b>{k.ac}</b></span></span>
+        <span className="pc-hp"><b>{k.dying ?? `${k.hp} / ${k.max}`}</b>{k.temp > 0 && <span className="pc-temp">+{k.temp} temp</span>}</span>
         <span className="pc-bar"><span style={{ width: `${pct * 100}%` }} /></span>
+        <span className="pc-stats">
+          <span><small>AC</small><b>{k.ac}</b></span>
+          {k.speed !== undefined && <span><small>Speed</small><b>{units.distance(k.speed)}</b></span>}
+          {k.passive !== undefined && <span title="Passive Perception"><small>Passive Perc.</small><b>{k.passive}</b></span>}
+        </span>
+        {k.scores && <span className="pc-scores">{k.scores.map((s) => { const a = abilities.find((x) => x.id === s.id); return a && <span key={s.id} title={`${a.name} ${s.score}`} style={{ '--ab': a.color } as React.CSSProperties}><small>{a.abbr}</small><b>{signed(s.mod)}</b><small>{s.score}</small></span> })}</span>}
         {(k.conditions.length > 0 || k.effects.length > 0) && <span className="pc-tags">{k.conditions.map((x) => <span key={`c${x}`} className="def-chip cond-chip">{x}</span>)}{k.effects.map((x) => <span key={`e${x}`} className="def-chip eff-chip">{x}</span>)}</span>}
       </> : <small className="muted">Waiting for their app to send its numbers.</small>}
+      {m.coins !== undefined && <span className="pc-gold">{m.coins ? <CoinList coins={m.coins} /> : <span className="muted">Coins hidden</span>}{forParty > 0 && <small className="muted">and <Cp cp={forParty} /> for the party</small>}</span>}
     </button>
   )
 }

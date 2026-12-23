@@ -69,11 +69,11 @@ export function GiveCoins({ coins, reg }: { coins: Record<string, number>; reg: 
   if (!p?.others.length) return null
   const any = Object.keys(give).length > 0
   return (
-    <details className="feat-custom give-party" open={p.offered.some((g) => g.coins) || undefined}><summary>Give to another player</summary>
+    <details className="feat-custom give-party" open={p.offered.some((g) => g.coins && !g.carry) || undefined}><summary>Give to another player</summary>
       <div className="party-act"><CoinInputs value={give} onChange={setGive} max={coins} />
         <div className="move-line"><span>Give to</span><div className="move-to">{p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy || !any} title={`Played by ${m.player}`}
           onClick={() => void t.run(() => offerGift(p.me, m.character, { coins: give }, { name: 'Coins', stack: false })).then((ok) => { if (ok) setGive({}) })}>{m.name}</button>)}</div></div>
-        <Offers list={p.offered.filter((g) => g.coins)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />
+        <Offers list={p.offered.filter((g) => g.coins && !g.carry)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />
         {t.error && <p className="err small" role="alert">{t.error}</p>}</div>
     </details>
   )

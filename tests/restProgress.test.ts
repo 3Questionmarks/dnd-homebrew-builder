@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allotted, restHours, resumeRest, stopRest, type RestProgress } from '../src/engine/restProgress'
+import { advanceClock } from '../src/engine/clock'
 import type { Character } from '../src/engine/types'
 
 const noDrop = (c: Character) => c
@@ -32,6 +33,13 @@ describe('hour-by-hour rests', () => {
     const c = resumeRest({ ...base({}), restProgress: { ...base({}).restProgress!, paused: true } } as Character, true)
     expect(c.restProgress!.total).toBe(9)
     expect(c.restProgress!.paused).toBe(false)
+  })
+  it('one that is stopped puts back the days without a rest, so they are not charged again', () => {
+    let c = { ...base({ prevRestEnd: 8 * 3600, prevDaysNoRest: 2 }), clock: { day: 2, sec: 9 * 3600 }, lastRestEnd: 2 * 86400 + 17 * 3600, daysNoRest: undefined } as Character
+    c = stopRest(restHours(c, 3, noDrop, { noRestExhaustion: 'flat' }), true, noDrop)
+    expect(c).toMatchObject({ lastRestEnd: 8 * 3600, daysNoRest: 2 })
+    const later = advanceClock(c, 3600, { noRestExhaustion: 'flat' })
+    expect(later.exhaustion).toBeUndefined(); expect(advanceClock(later, 86400, { noRestExhaustion: 'flat' }).exhaustion).toBe(1)
   })
   it('a Full Rest stopped after 8 hours counts as a Long Rest', () => {
     let c = base({ kind: 'full', total: 48, asLong: { hpGain: 20, hdBack: 1, resources: ['Second Wind'] } })

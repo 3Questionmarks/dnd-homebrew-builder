@@ -37,6 +37,8 @@ export interface RestProgress {
   foodLaterValue?: number
   /** when the Long Rest before this one ended (put back if this one is stopped without counting) */
   prevRestEnd?: number
+  /** days without a Long Rest when it started, put back in the same way */
+  prevDaysNoRest?: number
   /** the end-of-rest steps chosen when it started */
   finish: {
     exhaustion: number
@@ -103,8 +105,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
   for (let hr = from + 1; hr <= to; hr++) {
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
-    // an hour passes for timed modifiers; a day every 24 hours
-    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: 600, days: hr % 24 === 0 ? 1 : 0 }).char, 600), 3600, opts)
+    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: 600 }).char, 600), 3600, opts)
     if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
     if (rp.kind === 'full' && hr === (rp.foodAt ?? 24) && rp.foodLater) {
       const eat = rp.foodLater
@@ -117,7 +118,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
   return rp.hours >= rp.total ? finishRest(next, dropMods) : next
 }
 
-/** The end-of-rest steps: Exhaustion, the rest counters, a Long Rest's day, effects and modifiers you chose to end. */
+/** The end-of-rest steps: Exhaustion, the rest counters, effects and modifiers you chose to end. */
 export function finishRest(c: Character, dropMods: (c: Character, keys: Set<string>) => Character, as: 'long' | 'full' = c.restProgress?.kind ?? 'long'): Character {
   const rp = c.restProgress
   if (!rp) return c
@@ -129,8 +130,6 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
     for (const id of f.endEffects) delete er[id]
     next = { ...next, activeEffects: (next.activeEffects ?? []).filter((x) => !f.endEffects.includes(x)), effectRounds: er }
   }
-  // a Long Rest's day (a Full Rest's two days pass at hours 24 and 48)
-  if (as === 'long' && rp.hours < 24) next = tickTimed(next, { days: 1 }).char
   const exh = as === 'long' && rp.kind === 'full' ? f.exhAsLong ?? Math.ceil(f.exhaustion / 2) : f.exhaustion
   if (exh > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - exh) || undefined }
   if (as === 'full') next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: undefined }
@@ -158,7 +157,7 @@ export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Characte
     for (const name of rp.asLong.resources) delete next.resourcesUsed[name]
     return finishRest(next, dropMods, 'long')
   }
-  return { ...c, restProgress: undefined, lastRestEnd: rp.prevRestEnd }
+  return { ...c, restProgress: undefined, lastRestEnd: rp.prevRestEnd, daysNoRest: rp.prevDaysNoRest }
 }
 
 /** Resume after an interruption: with the Rules option, the rest takes an hour longer. */

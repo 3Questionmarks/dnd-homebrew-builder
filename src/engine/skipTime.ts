@@ -5,7 +5,7 @@ import { exhRestLevels } from './exhaustion'
 import { autoPickFood, foodsOf } from './foods'
 import { nightRecovery } from './nightRest'
 import { settingsOf } from './settings'
-import { endNotices, tickTimed } from './timed'
+import { endNotices } from './timed'
 import type { Character, Registry } from './types'
 
 /**
@@ -28,11 +28,10 @@ export function skipTime(c0: Character, s: number, reg: Registry, counted = 0): 
       if (got < want && !shortDay) shortDay = d
       c = eatFood({ ...c, inventory: c.inventory.map((e) => (pick[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, pick[e.uid]) } : e)).filter((e) => e.qty > 0) }, got)
     }
-    // a night's rest: counts as rested, and takes a day off durations in days (as a Long Rest does)
     const fed = o.foodRule !== true || (c.foodBank ?? 0) >= need
     const share = o.foodRule !== true ? 1 : Math.min(1, (c.foodBank ?? 0) / need)
     // the night's rest: a Long Rest's recovery (a share of it when short on food), and the day counts as rested
-    if (dt.rest) c = tickTimed(markRest(nightRecovery(c, reg, share), nowOf(c) + SECONDS_PER_DAY), { days: 1 }).char
+    if (dt.rest) c = markRest(nightRecovery(c, reg, share), nowOf(c) + SECONDS_PER_DAY)
     c = passTime(c, SECONDS_PER_DAY, reg, d === 1 ? counted : 0)
     // and, with the day's food, it lowers Exhaustion as a Long Rest does
     if (dt.rest && fed && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhRestLevels(o, 'long')) || undefined }

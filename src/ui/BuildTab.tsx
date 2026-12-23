@@ -734,7 +734,7 @@ export function DurPick({ dur, onChange }: { dur?: Dur; onChange: (d?: Dur) => v
   const [unit, setUnit] = useState<DurUnit>(dur?.unit ?? 'day')
   if (!open) return (
     <span className="dur-pick">
-      <button className={`linkish small dur-btn ${dur ? 'dur-on' : ''}`} onClick={() => setOpen(true)} title={dur ? `Lasts ${dur.n} ${dur.unit}${dur.n === 1 ? '' : 's'}: removed by itself when it runs out (new turns count rounds, rests count hours and days)` : 'Give it a duration: it goes by itself when the time is up'}>
+      <button className={`linkish small dur-btn ${dur ? 'dur-on' : ''}`} onClick={() => setOpen(true)} title={dur ? `Lasts ${dur.n} ${dur.unit}${dur.n === 1 ? '' : 's'}: removed by itself when it runs out (it follows the clock: turns, rests and time passing all count)` : 'Give it a duration: it goes by itself when the time is up'}>
         ⏱ {dur ? durLeft(dur) : 'Until removed'}</button>
       {dur && <button className="link danger small" title="No time limit" onClick={() => onChange(undefined)}>✕</button>}
     </span>

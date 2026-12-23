@@ -181,7 +181,8 @@ async function publishCards() {
     const rules = std && !char.ownRules ? pick(std, 'rules') : null
     let card
     try { card = cardOf(char, registryFor(local)) } catch { continue } // a sheet that can't be worked out has no card
-    const text = JSON.stringify([card, rules])
+    // the others are told to look again when the card is sent, so also when only what's beside it has changed
+    const text = JSON.stringify([card, rules, char.currency, char.portrait])
     if (published.get(l.id) === text) continue
     await call('publish_card', { p_character: l.id, p_version: l.version, p_card: card, p_rules: rules })
     published.set(l.id, text)
