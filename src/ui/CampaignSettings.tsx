@@ -17,11 +17,10 @@ export function CampaignSettings({ campaign: c }: { campaign: Campaign }) {
   const now = time && clockAt(time.clock), first = time && absDay(cal, time.start.year, time.start.month, time.start.day)
   return (
     <section className="card"><h2>Campaign settings</h2>
-      <p className="muted small">How this campaign runs. Only you can change these. How the game's mechanics work is under Rules.</p>
       <div className="setting-row"><div><strong>Party time</strong>
-        <div className="muted small">{time ? `One clock for the whole party. It's now ${timeText(now!.sec)}, ${dateText(cal, fromAbs(cal, first! + now!.day))}.` : 'Off, so each character keeps its own clock.'}</div></div>
+        <div className="muted small">{time ? `It's now ${timeText(now!.sec)}, ${dateText(cal, fromAbs(cal, first! + now!.day))}.` : 'Off, so each character keeps its own clock.'}</div></div>
         {time && <button className="danger" disabled={t.busy} onClick={() => void switchOff()}>Switch off</button>}</div>
-      {time ? <div className="setting-row"><div><strong>The adventure's first day</strong><div className="muted small">Changing it changes every date, but not how many days have gone by.</div></div>
+      {time ? <div className="setting-row"><div><strong>The adventure's first day</strong></div>
         <DateInputs cal={cal} date={time.start} set={(d) => void t.run(() => savePartyTime(c.id, true, time.clock, d))} /></div> : <StartTime campaign={c} />}
       {c.settings && <RestWait campaign={c} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -33,7 +32,7 @@ function RestWait({ campaign: c }: { campaign: Campaign }) {
   const t = useTask(), now = c.settings?.restWait ?? 60, [v, setV] = useState(String(now)), n = Math.floor(+v), ok = n >= 5 && n <= 3600
   return (
     <form className="setting-row" onSubmit={(e) => { e.preventDefault(); if (ok) void t.run(() => saveCampaignSettings(c.id, { restWait: n })) }}><div><strong>Time to answer a rest request</strong>
-      <div className="muted small">In seconds, from 5 to 3600. Anyone who hasn't answered by then counts as away, and chooses what they recover when they're back.</div>
+      <div className="muted small">In seconds, from 5 to 3600.</div>
       {t.error && <p className="err small" role="alert">{t.error}</p>}</div>
       <div className="row tight"><input type="number" aria-label="Seconds" min={5} max={3600} value={v} onChange={(e) => setV(e.target.value)} />{n !== now && <button className="on" disabled={t.busy || !ok}>Save</button>}</div></form>
   )

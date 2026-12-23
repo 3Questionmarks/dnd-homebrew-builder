@@ -45,7 +45,6 @@ export function PopupChoice() {
   return (
     <div className="popup-choice">
       <strong>Pop up when others do something</strong>
-      <p className="muted small">Only while the app is open. What you miss is marked in the history when you come back.</p>
       <div className="hw-filters">{NEWS.map((n) => { const on = !prefs.quiet.includes(n.id); return (
         <button key={n.id} className={`hw-filter ${on ? 'on' : ''}`} aria-pressed={on} style={{ '--hc': color(n.id) } as React.CSSProperties} onClick={() => setPrefs({ quiet: on ? [...prefs.quiet, n.id] : prefs.quiet.filter((x) => x !== n.id) })}>{n.name}</button>) })}</div>
     </div>

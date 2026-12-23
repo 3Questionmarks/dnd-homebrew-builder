@@ -67,7 +67,7 @@ export function PartyClockButtons({ campaign: c, group, character }: { campaign:
         </select>
         <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
       </div></>}
-      {rests && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>{group ? 'Rest together…' : 'Party rest…'}</button>}
+      {rests && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>{group ? 'Rest together' : 'Party rest'}</button>}
       {(character || mayTime(c, group, 'downtime_start')) && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'See the top of the page' : undefined} onClick={() => setResting('downtime')}>Downtime</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {resting && <RestMenu campaign={c} group={group} downtime={resting === 'downtime'} character={resting === 'downtime' ? character : undefined} onClose={() => setResting(undefined)} />}
@@ -107,8 +107,7 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
     <section className="card"><h2>Party time</h2>
       <p>One clock for the whole party. When it moves, everyone's effects count down and the food and rest rules apply, and anyone who's away catches up when they next open their sheet.</p>
       <p className="muted">It isn't on, so each character keeps its own clock. {c.is_dm ? <>You can start it under <Link to={['campaigns', c.id, 'settings']}>Settings</Link>.</> : `${c.dm} can start it.`}</p>
-      {c.rests && c.members.length > 0 && mayTime(c, null, 'rest_start') && <><p>You can still rest together: everyone is asked, and each character's own clock moves.</p>
-        <button disabled={!!restIn(c, null)} title={restIn(c, null) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>Party rest…</button></>}
+      {c.rests && c.members.length > 0 && mayTime(c, null, 'rest_start') && <button disabled={!!restIn(c, null)} title={restIn(c, null) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>Party rest</button>}
       {c.rests && c.members.length > 0 && mayTime(c, null, 'downtime_start') && <> <button disabled={!!restIn(c, null)} onClick={() => setResting('downtime')}>Party downtime</button></>}
       {resting && <RestMenu campaign={c} group={null} downtime={resting === 'downtime'} onClose={() => setResting(undefined)} />}
     </section>
@@ -123,9 +122,9 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
       {groups.length > 0 && <div className="seg group-tabs" role="group" aria-label="Whose clock">{[{ id: null, name: 'Main party' }, ...groups].map((g) => <button key={g.id ?? ''} className={group === g.id ? 'on' : ''} aria-pressed={group === g.id} onClick={() => setPicked(g.id)}>{g.name}</button>)}</div>}
       <p className="pt-now"><b>{timeText(now.sec)}</b> <span>{dateText(cal, fromAbs(cal, first + now.day))}</span> <span className="muted">Day {now.day + 1}</span></p>
       <PartyClockButtons key={group} campaign={c} group={group} />
-      {behind.length > 0 && <p className="muted small">Not caught up yet: {behind.map((m) => m.name).join(', ')}. That happens when they open their sheet, and answer any rest.</p>}
+      {behind.length > 0 && <p className="muted small">Not caught up yet: {behind.map((m) => m.name).join(', ')}</p>}
       {mayTime(c, group, 'time_set') && <details><summary>Put the clock right</summary><SetPartyClock key={`${group} ${clockIn(c, group)}`} campaign={c} group={group} /></details>}
-      <p className="muted small">In combat, each player's New turn counts down their own effects and leaves this clock alone. Once the fight is over, let the time it took pass here: what was counted in turns isn't counted again.</p>
+      <p className="muted small">New turns in combat don't move this clock. Let the time pass here after the fight; nothing is counted twice.</p>
     </section>
     <PartyGroups campaign={c} />
     </>
@@ -147,7 +146,7 @@ export function StartTime({ campaign: c }: { campaign: Campaign }) {
       <DateInputs cal={cal} date={date} set={setDate} />
       <div className="row wrap"><label className="row tight">Time <input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
         <label className="row tight">Day of the adventure <input type="number" min={1} max={100000} value={day} onChange={(e) => setDay(Math.min(100000, Math.max(1, Math.floor(+e.target.value || 1))))} /></label></div>
-      <p className="muted small">Every character in the campaign moves to this date and this calendar (set under Rules). No time passes for them, and deadlines on their own quests stay as far away as they were.</p>
+      <p className="muted small">Every character moves to this date. No time passes for them.</p>
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       <p><button className="on" disabled={t.busy || sec === null}>{t.busy ? 'Starting…' : 'Start party time'}</button></p>
     </form>

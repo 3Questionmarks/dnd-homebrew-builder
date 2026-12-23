@@ -88,7 +88,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
         {editing === null ? (
           <div className="row tight">
           <button onClick={startNew}>+ New homebrew file</button>
-          <label className="button-like">Import file…
+          <label className="button-like">Import file
             <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
               const picked = [...(e.target.files ?? [])]
               const loaded = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))

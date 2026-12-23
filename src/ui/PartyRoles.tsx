@@ -14,7 +14,7 @@ export function PartyRoles({ campaign: c }: { campaign: Campaign }) {
   return (
     <>
       <section className="card"><h2>Who has which role</h2>
-        <p className="muted small">A character can have several roles, and a role can be shared. {c.is_dm ? 'These are a starting point: rename or remove them, or add your own.' : `${c.dm} decides what each role allows.`}</p>
+        {!c.is_dm && <p className="muted small">{c.dm} decides what each role allows.</p>}
         {roles.length === 0 && <p className="muted">No roles besides Everyone.</p>}
         {roles.map((r) => <OneRole key={r.id} campaign={c} role={r} />)}
         {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveRole(c.id, null, name.trim(), [])).then((ok) => { if (ok) setName('') }) }}>
@@ -35,7 +35,7 @@ function Allows({ campaign: c }: { campaign: Campaign }) {
   }
   return (
     <section className="card"><h2>What each role allows</h2>
-      <p className="muted small">Every character always has <b>Everyone</b>, so what it allows, all players can do. The other roles add to it. {c.is_dm ? 'You' : c.dm} can always do everything, and whoever carries something for the party can always take it back.</p>
+      <p className="muted small">{c.is_dm ? 'You' : c.dm} can always do everything, and whoever carries something for the party can always take it back.</p>
       <div className="role-table"><table>
         <thead><tr><th scope="col">Permission</th>{roles.map((r) => <th key={r.id} scope="col">{r.name}</th>)}</tr></thead>
         {PERM_GROUPS.map((g) => (
@@ -55,7 +55,7 @@ function Allows({ campaign: c }: { campaign: Campaign }) {
         ))}
       </table></div>
       {t.error && <p className="err" role="alert">{t.error}</p>}
-      {c.is_dm && <p><button disabled={t.busy} onClick={() => void reset()}>Go back to the starting roles…</button></p>}
+      {c.is_dm && <p><button disabled={t.busy} onClick={() => void reset()}>Go back to the starting roles</button></p>}
     </section>
   )
 }

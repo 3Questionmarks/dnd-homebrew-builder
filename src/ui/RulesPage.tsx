@@ -143,7 +143,7 @@ function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Regi
       <section className="card">
         <h2>Homebrew that comes with the app</h2>
         <h3>Rules</h3>
-        <p className="muted small">Each is optional. Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
+        <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
         {topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}
         {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
           <details key={g} className="rules-group" open={list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
@@ -233,7 +233,7 @@ function Changed({ e, was, reg }: { e: HomebrewEntry; was: Entry; reg: Registry 
   const url = bookUrl(was, reg), plain = Object.entries(fields).filter(([k, v]) => !['description', 'lore', 'features'].includes(k) && typeof v !== 'object')
   return (
     <>
-      {url && <p className="muted small">Everything not listed here is as in the book: <a href={url} target="_blank" rel="noreferrer">{was.name} on D&D Beyond ↗</a></p>}
+      {url && <p className="muted small">Everything not listed here is as in D&D 2024: <a href={url} target="_blank" rel="noreferrer">{was.name} on D&D Beyond ↗</a></p>}
       <Facts list={plain.map(([k, v]) => [k.replace(/([A-Z])/g, ' $1').replace(/^./, (x) => x.toUpperCase()), String(v)])} />
       {typeof fields.description === 'string' && <RichDoc text={fields.description} />}
       {typeof fields.lore === 'string' && <><h4>Lore</h4><RichDoc text={fields.lore} /></>}
@@ -271,11 +271,11 @@ function Option({ o, more, homebrewOnly }: { o: RuleOption; more: RuleOption[]; 
 
 function Options({ reg }: { reg: Registry }) {
   const list = topOptions(reg), st = standardSettings(reg)
-  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? 'As in the book' : String(v) }
+  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? 'As in D&D 2024' : String(v) }
   return (
     <section className="card">
       <h2>Optional & house rules</h2>
-      <p className="muted">Rules you can switch or adjust, and what they're set to now. Change them under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
+      <p className="muted">Change them under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
       {[...new Set(list.map(([g]) => g))].map((g) => <div key={g}><h3>{g}</h3>{list.filter(([x]) => x === g).map(([, o, more]) => (
         <Fold key={slug(o.id)} id={o.id} open={false} name={o.name} what={say(o)}><Option o={o} more={more} /></Fold>
       ))}</div>)}

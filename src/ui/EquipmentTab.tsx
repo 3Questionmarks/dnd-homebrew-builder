@@ -301,13 +301,13 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
 
       <section className="card">
         <h2>Buy equipment <small className="muted">you have {formatCp(purse)}</small></h2>
-        {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. <strong>Add to cart</strong> collects what you want to buy, and the cart above pays for it all at once; <strong>Add</strong> gives an item for free.</p>}
+        {goldOption.length > 0 && <p className="buy-banner">You took the gold from {goldOption.join(' and ')}. <strong>Add</strong> gives an item for free.</p>}
         <ItemCatalog reg={reg} comp={comp} actions={
                 (it, pv, { blocked, choose }) => (
                   <span className="buy-actions">
                     {pv.cost && <span className="price"><Cost cost={pv.cost} /></span>}
                     {<button className="good" title={pv.cost ? `Put in the cart (${pv.cost})` : 'Put in the cart (you set the price)'} onClick={() => (blocked ? choose() : addToCart(pv))}>Add to cart{inCart(pv) ? ` (${inCart(pv)!.qty})` : ''}</button>}
-                    {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose…</button>
+                    {blocked ? <button onClick={choose} title={`Pick the ${baseWord(reg, it).toLowerCase()} first`}>Choose</button>
                       : <button onClick={() => add(pv)} title={pv.bundle ? `Adds ${pv.bundle} ${pv.name} (sold in bundles of ${pv.bundle})` : isConfigurable(it) ? `Add ${pv.name}` : undefined}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}
                   </span>
                 )
@@ -316,7 +316,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
 
       <section className="card">
         <h2>Custom item</h2>
-        <p className="muted small">One-off item saved on this character. For reusable items, add a file under content/items/ or use the Homebrew tab.</p>
+        <p className="muted small">Saved on this character only.</p>
         <div className="grid3">
           <label>Name<input value={custom.name ?? ''} onChange={(e) => setCustom({ ...custom, name: e.target.value })} /></label>
           <label>Type

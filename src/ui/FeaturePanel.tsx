@@ -38,7 +38,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
           return (
             <div className="setting-row">
-              <div><strong>Offer it when it triggers</strong><div className="muted small">The sheet asks if you want to use {fn} when you drop to 0 Hit Points.</div></div>
+              <div><strong>Offer it when it triggers</strong></div>
               <button className={`switch ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => update((c) => ({ ...c, promptsOff: on ? [...(c.promptsOff ?? []), fn] : (c.promptsOff ?? []).filter((x) => x !== fn) }))}><span /></button>
             </div>
           )

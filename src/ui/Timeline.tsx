@@ -113,7 +113,7 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
         </> : <>
         <label className="tl-set"><span className="muted small">Set the time</span>
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
-        <p className="muted small">Setting the time only puts the clock right: no time passes, for effects or since your last rest. Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
+        <p className="muted small">Setting the time only corrects the clock: no time passes.</p>
           {campaign && <p className="muted small">Party time isn't on in {campaign.name}, so this clock is yours alone.</p>}
         </>}
       </div>}
@@ -123,7 +123,6 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
         <div className="sd-backdrop" onClick={() => setCalOpen(false)}>
           <div className="paint cal-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Calendar">
             <div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>Calendar</h3><button className="linkish" onClick={() => setCalOpen(false)} aria-label="Close">✕</button></div>
-            <p className="muted small">Today is outlined; dots are quest deadlines (hover a day for them).</p>
             <CalendarView char={char} reg={reg} marks={questMarks(char)} />
           </div>
         </div>, document.body)}

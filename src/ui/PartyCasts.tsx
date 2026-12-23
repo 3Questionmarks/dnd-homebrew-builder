@@ -52,7 +52,7 @@ export function PartyCasts({ campaign: c, reg, caster, roller }: { campaign: Cam
           {g[0].concentration && <span className="muted small">while you concentrate</span>}
           {g.length > 1 && <button className="linkish small" disabled={t.busy} onClick={() => void t.run(() => endCast(g[0].group))}>End it for everyone</button>}</div>
       ))}
-      {dm && c.members.length > 0 && <button className="cast-open" onClick={() => setOpen(true)}>Give effects or healing…</button>}
+      {dm && c.members.length > 0 && <button className="cast-open" onClick={() => setOpen(true)}>Give effects or healing</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {open && <GiveDialog {...{ campaign: c, reg, roller }} onClose={() => setOpen(false)} />}
     </div>
@@ -105,7 +105,6 @@ function GiveDialog({ campaign: c, reg, roller, onClose }: { campaign: Campaign;
         {def?.cast?.die && <label className="cast-line"><span>Die</span><select value={die} onChange={(e) => setDie(+e.target.value)}>{DICE.map((d) => <option key={d} value={d}>d{d}</option>)}</select></label>}
         {def && !def.untilTurn && <label className="cast-line"><span>Lasts</span><input type="number" min={1} value={rounds ?? ''} placeholder="no limit" onChange={(e) => setRounds(e.target.value === '' ? null : Math.max(1, Math.floor(+e.target.value)))} /><span className="muted small">rounds{rounds && rounds >= 10 ? ` (${roundsText(rounds, 3)})` : ''}</span></label>}
         <label className="cast-line"><span>Called</span><input maxLength={80} value={name} placeholder={standard || 'The spell, trap or feature'} onChange={(e) => setName(e.target.value)} /></label>
-        <p className="muted small">It goes straight on their sheets, or when they next open the app. They're told it came from you, and can undo it.</p>
         {t.error && <p className="err small" role="alert">{t.error}</p>}
         <div className="row"><button className="on" disabled={!ready || t.busy}>{t.busy ? 'Giving…' : 'Give'}</button><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
