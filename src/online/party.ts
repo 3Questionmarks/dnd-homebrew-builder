@@ -17,7 +17,7 @@ import { onQuestsChanged, rebase, sendQuests } from './quests'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash } from './stash'
-import { catchUpAll, isBehind } from './time'
+import { catchUpAll, isBehind, takeStarted } from './time'
 import { setView, viewOf, type View } from './view'
 
 // Keeps the player's campaigns up to date: fetches what changed, sends their characters' cards and history, and pops up
@@ -83,6 +83,11 @@ const WORDS: [RegExp, string][] = [
   [/time_moved/, 'Party time moved just before you pressed that. Check the clock, and press again if it still needs to move.'],
   [/time_off/, "Party time isn't on."],
   [/\bresting\b/, 'A rest is already being taken there. Finish it or call it off first.'],
+  [/\bfighting\b/, 'Turn-based mode is on there. End it first.'],
+  [/fight_over/, "Turn-based mode is over, or they're no longer in it."],
+  [/fight_full/, 'The tracker is full (80).'],
+  [/too_late/, "It's too late to undo that. The DM still can."],
+  [/kept_in/, 'The DM put you in, and lets you out.'],
   [/food_gone/, "Someone else took some of the party's food you picked. Pick again."],
   [/rest_going/, 'The rest has already started.'],
   [/rest_over/, 'That rest is over, or was called off.'],
@@ -175,6 +180,8 @@ async function once() {
   await goOnRests(next)
   if (isBehind()) await syncNow()
   do await takeCasts(call); while (await catchUpAll())
+  // not waited for: they look for news themselves, which comes after this
+  for (const char of takeStarted()) void turnStarted(char, registryFor(char))
   await takeGifts(call)
   await sendQuests(call)
   await publishCards()
@@ -461,6 +468,23 @@ export async function undoCastOn(cast: string) {
   // if this doesn't get through, the database finds out when the sheet is saved without it
   try { await call('answer_cast', { p_cast: cast, p_answer: 'undo', p_device: null }) } catch { /* as above */ }
 }
+
+// ---------- turn-based mode together ----------
+
+/** A character (by its online id) goes into turn-based mode, with those who are in it already. */
+export const joinFight = (character: string) => act<void>('join_fight', { p_character: character, p_id: crypto.randomUUID() })
+export const leaveFight = (entry: string) => act<void>('leave_fight', { p_entry: entry })
+/** Put characters in, and start it if it isn't on. */
+export const startFight = (campaign: string, group: string | null, characters: string[]) => act<void>('start_fight', { p_campaign: campaign, p_group: group, p_id: crypto.randomUUID(), p_characters: characters })
+export const endFight = (fight: string) => act<void>('end_fight', { p_fight: fight })
+export const addCreatures = (fight: string, list: { name: string; init: number | null; hp: number | null; ac: number | null; hidden: boolean }[]) => act<void>('add_creatures', { p_fight: fight, p_creatures: list })
+export const editEntry = (entry: string, set: Partial<{ name: string; init: number | null; hp: number | null; max: number | null; ac: number | null; hidden: boolean; used: boolean }>) => act<void>('edit_entry', { p_entry: entry, p_set: set })
+/** `order`: everyone from first to last, after `entry` was moved. */
+export const orderFight = (fight: string, entry: string, order: string[]) => act<void>('order_fight', { p_fight: fight, p_entry: entry, p_order: order })
+export const beginOrder = (fight: string) => act<void>('begin_order', { p_fight: fight })
+export const takeTurn = (entry: string, what: 'end' | 'hold' | 'in' | 'undo') => act<void>('take_turn', { p_entry: entry, p_do: what })
+export const nextTurn = (f: { id: string; moves: number }) => act<void>('next_turn', { p_fight: f.id, p_moves: f.moves })
+export const undoTurn = (f: { id: string; moves: number }) => act<void>('undo_turn', { p_fight: f.id, p_moves: f.moves })
 
 // ---------- someone else's sheet ----------
 

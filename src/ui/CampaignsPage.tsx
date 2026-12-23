@@ -1,3 +1,4 @@
+import { FightBars, FightPage } from './Fight'
 import { offSummary } from './Sources'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
@@ -41,7 +42,7 @@ import { GroupPrompts } from './PartyGroups'
 import { RestBars } from './Rest'
 import { ViewBanner, ViewSwitch } from './ViewAs'
 
-const PARTS = ['party', 'inventory', 'time', 'quests', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
+const PARTS = ['party', 'inventory', 'time', 'combat', 'quests', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
 type Part = (typeof PARTS)[number]
 export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
 
@@ -166,11 +167,12 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   useEffect(() => { if (part === 'history' && !looking) return () => markSeen(c.id) }, [part, c.id, last, looking])
   if (character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ['quests', 'Quests', 0], ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ...(c.fights ? [['combat', 'Combat', 0] as [Part, string, number]] : []), ['quests', 'Quests', 0], ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>
       <nav className="seg camp-parts">{parts.map(([id, name, n]) => <button key={id} className={part === id ? 'on' : ''} onClick={() => setPart(id)}>{name}{n > 0 && <span className="badge">{n}</span>}</button>)}</nav>
+      <FightBars campaign={c} roller={roller} />
       <GroupPrompts campaign={c} />
       <RestBars campaign={c} openSheet={(character) => { const local = Object.keys(links).find((k) => links[k].id === character); if (local) openOwn(local) }} />
       {part === 'party' && <>
@@ -187,6 +189,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
       </>}
       {part === 'inventory' && <PartyInventory campaign={c} />}
       {part === 'time' && <PartyTimePage campaign={c} />}
+      {part === 'combat' && <FightPage campaign={c} roller={roller} />}
       {part === 'quests' && <PartyQuests campaign={c} />}
       {part === 'roles' && <PartyRoles campaign={c} />}
       {part === 'settings' && c.is_dm && <CampaignSettings campaign={c} />}

@@ -666,7 +666,7 @@ export interface Character {
   effectFrom?: { uid: string; on: string; by: string }[]
   /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
   concentratingOn?: { id: string; name: string }
-  /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since */
+  /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since (below 0: that went by in a fight, and count at its own turn) */
   partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number
     /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full' | 'downtime'; hours: number } }
   /** Death saving throws while at 0 HP. */
@@ -706,6 +706,9 @@ export interface Character {
   /** sheet overrides for attacks from features, by attack name */
   /** In turn-based mode (combat): actions, Bonus Actions, Reactions and movement are counted. Off: they're free. */
   turnBased?: boolean
+  /** The fight it's in with the others: the last round its turn started in, the round it has counted down to, and what's needed to put that start back (engine/turns.ts). */
+  fight?: { id: string; round: number; counted: number; before?: { round: number; counted: number; rounds: number; used: Record<string, number>; ended: { id: string; left?: number }[]
+    statAdjust?: Character['statAdjust']; abilityAdjust?: Character['abilityAdjust'] } }
   /** Hit Point Dice spent (recovered on a Long Rest). */
   hitDiceUsed?: number
   /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */

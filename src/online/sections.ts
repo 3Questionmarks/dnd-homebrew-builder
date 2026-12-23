@@ -35,7 +35,7 @@ export function sectionOf(path: string): string | null {
 const FIELDS: Record<string, string> = {
   hp: 'hit points', conditions: 'conditions', activeEffects: 'effects', effectRounds: 'effects', effectsOff: 'effects', effectFrom: 'effects', concentratingOn: 'effects', exhaustion: 'Exhaustion', inventory: 'inventory', currency: 'coins', level: 'level', choices: 'choices',
   baseScores: 'ability scores', abilityAdjust: 'ability scores', statAdjust: 'modifiers', resourcesUsed: 'limited uses', deathSaves: 'death saves', inspiration: 'Heroic Inspiration', possessions: 'possessions', name: 'name',
-  classId: 'class', subclassId: 'subclass', speciesId: 'species', backgroundId: 'background', customFeatures: 'custom features', profOverride: 'proficiencies', defenses: 'defenses', portrait: 'portrait', hitDiceUsed: 'Hit Dice', clock: 'time', partyTime: 'time', lastRestEnd: 'time',
+  classId: 'class', subclassId: 'subclass', speciesId: 'species', backgroundId: 'background', customFeatures: 'custom features', profOverride: 'proficiencies', defenses: 'defenses', portrait: 'portrait', hitDiceUsed: 'Hit Dice', clock: 'time', partyTime: 'time', fight: 'turn-based mode', turnBased: 'turn-based mode', turnUsed: 'actions used', lastRestEnd: 'time',
 }
 export const fieldName = (path: string) => {
   if (path.startsWith('settings.')) return path === 'settings.xp' ? 'XP' : /^settings\.hp/.test(path) ? 'hit points' : 'settings'

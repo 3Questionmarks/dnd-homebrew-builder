@@ -30,7 +30,9 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { bonusText, d20Test, K, RollTags } from './rolls'
-import { blockedKind, Economy, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from './Economy'
+import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
+import { Economy } from './Economy'
+import { rollInitiative, useFight, useTurnMode } from './Fight'
 import { reachable, UseOn, usesOf } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
@@ -74,6 +76,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const [detail, setDetail] = useState<Detail | null>(null)
   // someone else's sheet: their own page applies what follows from a change, and keeps the history
   const others = !!useAccess(), campaign = campaignOf(char.id, useOwnCampaigns())
+  const fight = useFight(char.id), turnMode = useTurnMode(char, update)
   const partyQuests = usePartyQuests(others ? undefined : campaign), inParty = whose === 'party' && !!partyQuests
   const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)
@@ -262,12 +265,14 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     ),
     initiative: (
       <div className="s2-box s2-init" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
-        <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
+        <span className="s2-label">Initiative</span>{fight.e && fight.e.init === null
+          ? <button className="s2-big s2-rollnum" data-d20 onClick={(e) => { e.stopPropagation(); void rollInitiative(fight.campaign!, fight.e!, roller).catch(() => {}) }}>{signed(stat('initiative'))}</button>
+          : rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
         <RollTags comp={comp} keys={K.initiative} except={K.check('')} />
         <span className="s2-init-prof">{profDot('initiative')}</span>
         <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
-          title={char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.'}
-          onClick={(e) => { e.stopPropagation(); update((c) => (c.turnBased ? { ...c, turnBased: undefined, turnUsed: {} } : { ...c, turnUsed: {}, turnBased: true })) }}>
+          disabled={turnMode.busy || turnMode.locked || (!fight.e && !!char.fight)} title={turnMode.error || (turnMode.locked ? 'The DM put you in turn-based mode, and lets you out.' : '') || (char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.')}
+          onClick={(e) => { e.stopPropagation(); turnMode.toggle() }}>
           {char.turnBased ? 'Turn-based: on' : 'Turn-based: off'}</button>
       </div>
     ),
