@@ -7,6 +7,7 @@ features:
     name: Fast Hands
     description: "As a [a]Bonus Action[/a], you can do one of the following.\n\n**Sleight of Hand.** Make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves' Tools or to pick a pocket.\n\n**Use an Object.** Take the [a]Utilize[/a] action, or take the [a]Magic[/a] action to use a magic item that requires that action."
     action: bonus
+    takes: [Utilize, Magic]
     page: 230
   - level: 3
     name: Second-Story Work

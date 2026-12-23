@@ -2,6 +2,7 @@
 // first. A sheet remembers which casts its effects came from, so the right one ends. online/casts.ts moves them about.
 import { endCondition } from './compute'
 import { damageTemp, gainTemp, type TempMode } from './temphp'
+import { baseEffect } from './effects'
 import { endNotices } from './timed'
 import type { Character, EffectDef, Registry } from './types'
 
@@ -33,12 +34,13 @@ const bare = (id: string) => id.replace(/^condition:/, '')
 const isOn = (c: Character, on: string) => (on.startsWith('c:') ? (c.conditions ?? []).some((x) => bare(x) === on.slice(2)) : (c.activeEffects ?? []).includes(on.slice(2)))
 const keyOf = (w: CastWhat) => (w.effect ? `e:${w.effect}` : w.condition ? `c:${bare(w.condition)}` : null)
 
-/** The effects that can be cast on allies. */
+/** The effects that are meant for others. */
 export const castable = (reg: Registry): EffectDef[] => (reg.rules.effects ?? []).filter((e) => e.cast)
-/** Whether the ally should be asked before it's applied: anything that isn't plainly a help. */
-export function asksFirst(w: CastWhat, c: Character, reg: Registry): boolean {
-  if (w.condition) return true
-  if (w.effect && !castable(reg).some((e) => e.id === w.effect && !e.cast!.harmful)) return true
+/** Whether the player is asked before it's applied: anything from another player that isn't plainly a help. What the DM
+ * gives goes straight on, as the DM can change the sheet anyway; the player can still undo it. */
+export function asksFirst(w: CastWhat, c: Character, reg: Registry, fromDm = false): boolean {
+  if (w.condition && !fromDm) return true
+  if (w.effect && !fromDm && !castable(reg).some((e) => e.id === baseEffect(w.effect!) && !e.cast!.harmful)) return true
   return !!w.heal && c.hp.current === 0 && (c.deathSaves?.fail ?? 0) >= 3 // the dead aren't healed by most things
 }
 

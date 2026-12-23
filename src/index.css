@@ -1304,6 +1304,8 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-chip.split .act-info { padding: .22rem .5rem; border-left: 1px solid var(--line); color: var(--muted); font-style: italic; font-family: Georgia, serif; }
 .act-chip.split.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .act-chip.split.on .act-info { color: #fff; border-left-color: #fff5; }
+.act-chip.split.did { border-color: var(--accent); }
+.act-entry > .act-chips { margin-top: .45rem; }
 .act-use { font-size: .75rem; padding: .12rem .6rem; border-radius: 999px; margin-left: auto; }
 .act-use.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .act-blocked { color: var(--bad); font-size: .78rem; margin-left: auto; }
@@ -2053,6 +2055,8 @@ button.reset:disabled { opacity: .4; }
 .cast-open { font-size: .82rem; padding: .25rem .8rem; }
 .cast-card { width: min(34rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100vh - 2rem); overflow: auto; box-sizing: border-box; }
 .cast-card p { margin: 0; }
+.eff-pick { display: flex; align-items: center; gap: .4rem; font-size: .84rem; }
+.eff-pick select { max-width: 13rem; }
 .cast-kinds { display: flex; flex-wrap: wrap; gap: .4rem; }
 .cast-line { display: flex; flex-direction: row; align-items: center; gap: .6rem; }
 .cast-line > span:first-child { flex: 0 0 7.5rem; }

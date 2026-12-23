@@ -120,6 +120,27 @@ export interface Choice {
   grant?: 'proficiency' | 'expertise'
 }
 
+/** Something an action or feature does to other creatures in the campaign, on their own sheets. */
+export interface TargetUse {
+  /** what this way of using it is called, when there's more than one ("Assist an ability check") */
+  label?: string
+  /** an effect they get (rules.yaml effects id), or a condition */
+  effect?: string
+  condition?: string
+  /** Hit Points or Temporary Hit Points they get: a number or dice, with {formulas} */
+  heal?: string | number
+  temp?: string | number
+  /** how many it reaches (default 1), and whether you can be one of them */
+  targets?: Formula
+  self?: boolean
+  /** you concentrate on it, and it ends for them when you stop */
+  concentration?: boolean
+  /** how long the effect lasts, in rounds (default: as the effect says) */
+  rounds?: Formula
+  /** sides of the die the effect gives (Bardic Inspiration) */
+  die?: Formula
+}
+
 export interface Feature {
   id?: string
   name: string
@@ -133,6 +154,10 @@ export interface Feature {
   action?: 'action' | 'bonus' | 'reaction' | 'other'
   /** an effect that using it switches on (spending one of its uses), e.g. Rage → raging */
   applies?: string
+  /** what using it does to other creatures: using it asks who */
+  target?: TargetUse | TargetUse[]
+  /** actions it lets you take with this kind of action, by name: [Dash, Disengage, Hide] for Cunning Action */
+  takes?: string[]
   /** Temporary Hit Points gained when it's used this way */
   tempHp?: Formula
   /** a Use button that rolls this (and heals by it with heal: true), spending a use of `resource` (another feature's, e.g. Tactical Mind → Second Wind) or the feature's own */
@@ -403,10 +428,16 @@ export interface EffectDef {
   duration?: number
   /** conditions you have while this is on (Hidden gives Invisible) */
   conditions?: string[]
+  /** it's about one skill or tool, chosen when it goes on. {pick} in its texts and keys is that skill's key, and {pickName} its name */
+  pick?: 'skill'
+  /** ends once you make a D20 Test with one of these keys (see Effect.advantage), e.g. ["{pick}"] */
+  endsOnRoll?: string[]
+  /** given by someone else, it also ends when their next turn starts (Help) */
+  untilCasterTurn?: boolean
   /** things you do that end it: 'attack' = making an attack roll (Hidden). An Effect with `keeps` can stop this. */
   endsOn?: string[]
-  /** can be cast on others in the campaign, under this name. `targets` is how many it usually reaches, `die` asks for the
-   * die it gives, and a `harmful` one waits for the other player to accept it. */
+  /** can be given to others in the campaign, and is called this when it is. `die` asks for the die it gives, and a
+   * `harmful` one from another player waits until it's accepted. */
   cast?: { name: string; concentration?: boolean; targets?: number; die?: boolean; harmful?: boolean }
   /** where it's described: a D&D Beyond path (relative to the PHB) and PDF page */
   link?: string
@@ -448,6 +479,8 @@ export interface GlossaryEntry {
   description: string
   /** an effect (rules.yaml effects id) that taking this action switches on, e.g. Dash → dashing */
   applies?: string
+  /** what taking it does to other creatures: taking it asks who (Help) */
+  target?: TargetUse | TargetUse[]
   /** taking it rolls this check: { skill: stealth, ability: dex, dc: 15 } (Hide) */
   check?: { skill: string; ability: string; dc?: number }
   book?: string

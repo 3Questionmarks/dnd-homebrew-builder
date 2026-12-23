@@ -1,3 +1,4 @@
+import { effectDef } from './effects'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { settingsOf } from './settings'
@@ -57,7 +58,7 @@ export function passTime(c: Character, seconds: number, reg: Registry, counted =
       if (n - rounds <= 0) { ended.push(id); delete er[id] } else er[id] = n - rounds
     }
     // effects that last until your next turn end once a round has gone by
-    const turnly = new Set((reg.rules.effects ?? []).filter((d) => d.untilTurn).map((d) => d.id))
+    const turnly = new Set((next.activeEffects ?? []).filter((e) => effectDef(reg, e)?.untilTurn))
     const tEnd = (next.activeEffects ?? []).filter((e) => turnly.has(e))
     noteEnded(ended, 'ended: its duration ran out')
     noteEnded(tEnd, 'ended: a round went by')

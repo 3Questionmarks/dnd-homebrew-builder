@@ -10,7 +10,7 @@ import { dayTags } from '../engine/daily'
 import { endNotices } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
 import { Section, useAccess } from './access'
-import { campaignOf } from '../online/campaigns'
+import { campaignOf, type Campaign } from '../online/campaigns'
 import { useOwnCampaigns } from '../online/view'
 import { Journal } from './Journal'
 import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
@@ -28,7 +28,10 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { bonusText, d20Test, K, RollTags } from './rolls'
-import { blockedKind, Economy, spendSlot, takeAttack } from './Economy'
+import { blockedKind, Economy, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from './Economy'
+import { reachable, UseOn, usesOf } from './UseOn'
+import { effectDef, effectName } from '../engine/effects'
+import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
 import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -58,6 +61,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const test = (mod: number, label: string, keys: string[], extraAdv?: string[]) => {
     const t = d20Test(comp, roller.mode, mod, keys, extraAdv)
     roller.roll(t.expr, label + t.suffix)
+    history.onRoll(keys, `your ${label} roll`)
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
@@ -290,7 +294,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        {tab === 'actions' && <Actions {...props} onAct={history.onEvent} />}
+        {tab === 'actions' && <Actions {...props} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} />}
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
@@ -625,7 +629,7 @@ export const roundsText = (n: number, units = 2) => {
 const castBy = (char: Character, on: string) => { const by = (char.effectFrom ?? []).filter((f) => f.on === on && f.by).map((f) => f.by); return by.length ? by : undefined }
 
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
-  const effs = (reg.rules.effects ?? []).filter((d) => comp.activeEffects.includes(d.id)).sort((a, b) => a.name.localeCompare(b.name))
+  const effs = comp.activeEffects.flatMap((id) => effectDef(reg, id) ?? []).sort((a, b) => a.name.localeCompare(b.name))
   const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
   const removeCond = (id: string) => update((c) => id === 'exhaustion'
@@ -648,7 +652,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
         {effs.map((d) => {
           const manual = (char.activeEffects ?? []).includes(d.id)
           const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`)
-          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `Cast by ${from.join(', ')}` : manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
+          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
           return manual
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{on && `: ${on}`}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
@@ -658,7 +662,8 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   )
 }
 
-function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what: string) => void }) {
+interface Doing { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
+function Actions(props: TabProps & Doing) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
@@ -739,9 +744,9 @@ function Actions(props: TabProps & { roller: Roller; onAct: (event: string, what
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Bonus Actions" list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Reactions" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
       <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} {...props} />
 
       {loose.length > 0 && (
@@ -775,101 +780,123 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, std, list, open, char, update, reg, comp, roller, onAttack }: TabProps & { roller: Roller; onAttack?: () => void
-  
-  title: string; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
+function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign }: TabProps & Doing & {
+  onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
+  type Res = TabProps['comp']['resources'][number]
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
-  const effName = (id: string) => reg.rules.effects?.find((d) => d.id === id)?.name ?? id
+  const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; done: (on?: string) => void } | null>(null)
+  const effName = (id: string) => effectName(reg, id)
   const isOn = (id: string) => comp.activeEffects.includes(id)
   const blocked = blockedEffects(comp, reg)
+  const cant = (k?: Kind) => { const why = k && blockedKind(comp, k); return why ? `no ${KIND_NAME[k].toLowerCase()}s (${why})` : '' }
   // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it
-  const use = (id: string, r?: TabProps['comp']['resources'][number], tempHp?: string | number, name = '', kind?: string) => update((c) => {
+  const toggle = (id: string, r?: Res, tempHp?: string | number, name = '', k?: Kind) => update((c) => {
     const on = c.activeEffects ?? []
     if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
     // taking it spends the action, Bonus Action or Reaction it needs
-    const spent = kind === 'action' || kind === 'bonus' || kind === 'reaction' ? spendSlot(c, comp, kind) : c
-    const next = { ...spent, activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
+    const next = { ...(k ? spendSlot(c, comp, k) : c), activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), typeof tempHp === 'number' ? tempHp : comp.evalF(tempHp), name)
     return next
   })
-  const left = (r?: TabProps['comp']['resources'][number]) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
+  /** Take something that changes nothing on this sheet but what it spends. `on`: who it was used on, which the party's history already says. */
+  const take = (name: string, k: Kind | undefined, on?: string, r?: Res) => {
+    const free = !k || slotLeft(char, comp, k), kn = k && KIND_NAME[k]
+    if (free || r) update((c) => { const n = k ? takeAction(c, comp, k, name) : c; return r ? { ...n, resourcesUsed: { ...n.resourcesUsed, [r.name]: (n.resourcesUsed[r.name] ?? 0) + 1 } } : n })
+    if (!free) say(`${name}${on ? ` on ${on}` : ''}: you had no ${kn}s left this turn`, true)
+    else say(`${name}${on ? ` on ${on}` : ''}${k && char.turnBased ? `: ${kn} used` : ' used'}`, !!on)
+  }
+  /** Ask who it's used on, if it does something to others and there's anyone to choose. */
+  const ask = (name: string, target: TargetUse | TargetUse[] | undefined, k: Kind | undefined, done: (on?: string) => void) => {
+    const uses = usesOf(target)
+    if (reachable(campaign, reg, uses)) setAsking({ name, uses, kind: k, done })
+    else done()
+  }
+  const left = (r?: Res) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
+  /** One of the actions everyone has: its name takes it, and the i opens its rules. */
+  const chip = (n: string, k: Kind) => {
+    const g = Object.values(reg.glossary).find((x) => x.name === n), kn = KIND_NAME[k]
+    const tip = g?.description ? `${n} · ${kn}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : n
+    const info = <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
+    if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
+      <span key={n} className="act-chip split"><button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}>⚔ {n}</button>{info}</span>
+    )
+    const id = g?.applies, on = !!id && isOn(id), why = !on && ((id && blocked.get(id)) || cant(k)), did = !id && tookIt(char, n)
+    const what = why ? `Can't: ${why}` : on ? `Click to end ${effName(id)}` : id ? `Click to take it: you're ${effName(id)} until you click again`
+      : `${did ? 'Taken this turn. ' : ''}Click to ${did ? 'take it again' : 'take it'}${char.turnBased ? `: it uses your ${kn}` : ''}${reachable(campaign, reg, usesOf(g?.target)) ? ', and you choose who it helps, or nobody' : ''}`
+    const go = () => {
+      if (!id) { ask(n, g?.target, k, (who) => take(n, k, who)); return }
+      if (!on && g.check) {
+        // roll the check now; with the setting on, a failed check doesn't give the effect (the action is still spent)
+        const keys = K.skill(g.check.skill, g.check.ability), t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), keys)
+        const res = rollDice(t.expr, '')
+        const pass = !g.check.dc || res.total >= g.check.dc
+        res.label = `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc}${pass ? ', success' : ', failed'})` : ''}${t.suffix}`
+        roller.push(res)
+        onRoll(keys, `your ${n} roll`)
+        if (!pass && settingsOf(char, reg).options.checkGates !== false) { update((c) => spendSlot(c, comp, k)); return }
+      }
+      toggle(id, undefined, undefined, '', k)
+    }
+    return (
+      <span key={n} className={`act-chip split ${on ? 'on' : ''} ${did ? 'did' : ''} ${why ? 'blocked' : ''}`}>
+        <button title={`${tip}\n\n${what}`} aria-pressed={id ? on : undefined} disabled={!!why} onClick={go}>{on || did ? '✓ ' : ''}{n}</button>{info}
+      </span>
+    )
+  }
   if (!known.length && !list.length) return null
   return (
     <section className="act-group">
       <h3 className="s2-sec">{title}</h3>
-      {known.length > 0 && (
+      {known.length > 0 && kind && (
         <div className="act-std">
           <strong>{title === 'Reactions' ? 'Reactions everyone has' : 'Actions in combat'}</strong>
-          <div className="act-chips">
-            {known.map((n) => {
-              const g = Object.values(reg.glossary).find((x) => x.name === n)
-              const tip = g?.description ? `${n} · ${g.category === "action" ? "Action" : "Reaction"}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : undefined
-              if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
-                <span key={n} className="act-chip split">
-                  <button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}>⚔ {n}</button>
-                  <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
-                </span>
-              )
-              if (!g?.applies) return <button key={n} className="act-chip" title={tip} onClick={() => open({ kind: 'feature', name: n })}>{n}</button>
-              const on = isOn(g.applies), why = !on && (blocked.get(g.applies) || (blockedKind(comp, title === 'Reactions' ? 'reaction' : 'action') && `no ${title === 'Reactions' ? 'Reactions' : 'actions'} (${blockedKind(comp, title === 'Reactions' ? 'reaction' : 'action')})`))
-              return (
-                <span key={n} className={`act-chip split ${on ? 'on' : ''} ${why ? 'blocked' : ''}`}>
-                  <button title={`${tip}\n\n${why ? `Can't: ${why}` : on ? `Click to end ${effName(g.applies)}` : `Click to take it: you're ${effName(g.applies)} until you click again`}`} aria-pressed={on} disabled={!!why} onClick={() => {
-                    if (!on && g.check) {
-                      // roll the check now; with the setting on, a failed check doesn't give the effect (the action is still spent)
-                      const t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), K.skill(g.check.skill, g.check.ability))
-                      const res = rollDice(t.expr, '')
-                      const pass = !g.check.dc || res.total >= g.check.dc
-                      res.label = `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc}${pass ? ', success' : ', failed'})` : ''}${t.suffix}`
-                      roller.push(res)
-                      if (!pass && settingsOf(char, reg).options.checkGates !== false) { update((c) => spendSlot(c, comp, title === 'Reactions' ? 'reaction' : 'action')); return }
-                    }
-                    use(g.applies!, undefined, undefined, '', title === 'Reactions' ? 'reaction' : 'action')
-                  }}>{on ? '✓ ' : ''}{n}</button>
-                  <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
-                </span>
-              )
-            })}
-          </div>
+          <div className="act-chips">{known.map((n) => chip(n, kind))}</div>
         </div>
       )}
-      {list.map(({ feature: f, resource: r }) => (
-        <article key={f.key} className="act-entry">
-          <header>
-            <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: f.feature.name, feature: f, resource: r })}>{f.feature.name}</button>
-            {f.feature.applies && (() => {
-              const id = f.feature.applies, on = isOn(id), none = !on && left(r) <= 0, why = !on && (blocked.get(id) || (blockedKind(comp, f.feature.action ?? '') && `no ${f.feature.action === 'bonus' ? 'Bonus Actions' : f.feature.action === 'reaction' ? 'Reactions' : 'actions'} (${blockedKind(comp, f.feature.action ?? '')})`))
-              return <>{why && <small className="act-blocked">Can't: {why}</small>}<button className={`act-use ${on ? 'on' : ''}`} aria-pressed={on} disabled={none || !!why}
-                title={on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? 'No uses left' : `Use it: ${effName(id)} comes on${r ? ', one use spent' : ''}${f.feature.tempHp ? ', and you gain its Temporary Hit Points' : ''}`}
-                onClick={() => use(id, r, f.feature.tempHp, f.feature.name, f.feature.action)}>{on ? `✓ ${effName(id)}` : 'Use'}</button></>
-            })()}
-            {!f.feature.applies && f.feature.use && (() => {
-              const u = f.feature.use, res = u.resource ? comp.resources.find((x) => x.name === u.resource) : r
-              const none = !!res && left(res) <= 0, bk = blockedKind(comp, f.feature.action ?? '')
-              return <button className="act-use" disabled={none || !!bk} title={bk ? `Can't: ${bk}` : none ? `No ${res!.name} uses left` : `Roll ${u.roll ?? ''}${u.heal ? ' and regain that many Hit Points' : ''}${res ? `, spending one use of ${res.name}` : ''}`}
-                onClick={() => {
-                  const out = u.roll ? rollDice(comp.interp(u.roll), u.label ?? f.feature.name) : null
-                  if (out) roller.push(out)
-                  update((c) => {
-                    let n = f.feature.action === 'action' || f.feature.action === 'bonus' || f.feature.action === 'reaction' ? spendSlot(c, comp, f.feature.action) : c
-                    if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
-                    if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
-                    // features that come on when you use this one (Tactical Shift with Second Wind)
-                    const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === f.feature.name && x.feature.applies).map((x) => x.feature.applies!)
-                    if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }
-                    return n
-                  })
-                }}>Use</button>
-            })()}
-            {f.feature.use?.resource && (() => { const res = comp.resources.find((x) => x.name === f.feature.use!.resource); return res ? <small className="muted">uses your {res.name} ({left(res)} left)</small> : null })()}
-            <small className="muted"><SourceSuffix book={f.parent?.book} page={f.feature.page} extra={f.source} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} /></small>
-          </header>
-          {f.feature.description && <div className="act-text"><RichDoc text={f.feature.description} /></div>}
-          {r && <div className="act-uses"><Pips r={r} char={char} update={update} /><small className="muted">/ {r.reset}</small></div>}
-        </article>
-      ))}
+      {list.map(({ feature: f, resource: own }) => {
+        const ft = f.feature, id = ft.applies, on = !!id && isOn(id), u = ft.use
+        const res = u?.resource ? comp.resources.find((x) => x.name === u.resource) : own
+        const none = !on && left(res) <= 0, why = !on && ((id && blocked.get(id)) || cant(kind))
+        const others = reachable(campaign, reg, usesOf(ft.target))
+        // what takes an action, does something or has uses gets a button; what only adds to something else doesn't
+        const usable = !ft.takes && (id || u || ft.target || kind)
+        const done = (who?: string) => {
+          if (id) { toggle(id, res, ft.tempHp, ft.name, kind); return }
+          if (!u) { take(ft.name, kind, who, res); return }
+          const out = u.roll ? rollDice(comp.interp(u.roll), u.label ?? ft.name) : null
+          if (out) roller.push(out)
+          update((c) => {
+            let n = kind ? spendSlot(c, comp, kind) : c
+            if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
+            if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
+            // features that come on when you use this one (Tactical Shift with Second Wind)
+            const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name && x.feature.applies).map((x) => x.feature.applies!)
+            if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }
+            return n
+          })
+        }
+        const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
+        const tip = on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
+          : `Use it${id ? `: ${effName(id)} comes on` : u?.roll ? `: roll ${u.roll}${u.heal ? ' and regain that many Hit Points' : ''}` : ''}${ft.tempHp ? ', and you gain its Temporary Hit Points' : ''}${others ? ', and choose who it works on' : ''}${spent ? `\nUses ${spent}` : ''}`
+        return (
+          <article key={f.key} className="act-entry">
+            <header>
+              <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: ft.name, feature: f, resource: own })}>{ft.name}</button>
+              {usable && <>{why && <small className="act-blocked">Can't: {why}</small>}
+                <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={id ? on : undefined} disabled={none || !!why} title={tip}
+                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on…' : 'Use'}</button></>}
+              {u?.resource && res && <small className="muted">uses your {res.name} ({left(res)} left)</small>}
+              <small className="muted"><SourceSuffix book={f.parent?.book} page={ft.page} extra={f.source} link={featureLink(f.parent?.link, ft, !!f.parent?.levelled)} /></small>
+            </header>
+            {ft.takes && kind && <div className="act-chips">{ft.takes.map((n) => chip(n, kind))}</div>}
+            {ft.description && <div className="act-text"><RichDoc text={ft.description} /></div>}
+            {own && <div className="act-uses"><Pips r={own} char={char} update={update} /><small className="muted">/ {own.reset}</small></div>}
+          </article>
+        )
+      })}
+      {asking && campaign && <UseOn {...{ campaign, reg, char, comp, roller }} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={asking.done} onClose={() => setAsking(null)} />}
     </section>
   )
 }

@@ -69,6 +69,7 @@ features:
     name: Cunning Action
     description: "Your quick thinking and agility allow you to move and act quickly. On your turn, you can take one of the following actions as a [a]Bonus Action[/a]: [a]Dash[/a], [a]Disengage[/a], or [a]Hide[/a]."
     action: bonus
+    takes: [Dash, Disengage, Hide]
     page: 220
   - level: 4
     name: Ability Score Improvement
