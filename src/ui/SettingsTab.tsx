@@ -20,6 +20,7 @@ import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
+import { LayoutCard, type LayoutSample } from './LayoutEditor'
 import { Link } from './Link'
 import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
@@ -27,7 +28,7 @@ import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
 // mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired }: TabProps & {
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired, sample }: TabProps & {
   mode: 'cosmetic' | 'rules'
   /** editing the standard settings themselves (the Settings page), not a character's */
   standalone?: boolean
@@ -36,6 +37,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   intro?: React.ReactNode
   required?: string[]
   setRequired?: (ids: string[]) => void
+  /** whose sheet the layout editor shows (this character's when missing) */
+  sample?: LayoutSample
   draft: CharacterSettings | null
   setDraft: (d: CharacterSettings | null) => void
 }) {
@@ -111,8 +114,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <section className="card"><h2>Background picture</h2><BackgroundPicker value={saved.sheetBackground} onChange={(sheetBackground) => setCosmetic({ sheetBackground })} /></section>
       </>],
       ['Sheet and rolling', <>
+        <LayoutCard value={saved.sheetLayout} onChange={(sheetLayout) => setCosmetic({ sheetLayout })} sample={sample ?? { char, reg }} settings={saved} />
         <section className="card">
-          <h2>Sheet layout</h2>
+          <h2>What the sheet shows</h2>
           <div className="setting-row">
             <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
             <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
