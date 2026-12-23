@@ -5,6 +5,7 @@ import { compute } from '../engine/compute'
 import { handSet } from '../engine/handSet'
 import { lendImage } from '../engine/images'
 import { settingsOf, viewFor } from '../engine/settings'
+import { lookOnTheme, paintSheet } from './uiColours'
 import { getStandard, pick } from '../engine/standard'
 import type { Character, Registry } from '../engine/types'
 import { campaignRegistry, cardOf, sheetRegistry, type Campaign } from '../online/campaigns'
@@ -112,8 +113,8 @@ export function PartySheet({ campaign, character, roller, onClose }: { campaign:
 function Open({ char, reg, sheet, status, error, update, roller, onClose }: { char: Character; reg: Registry; sheet: Sheet; status: string; error: string; update: (fn: (c: Character) => Character) => void; roller: Roller; onClose: () => void }) {
   const [tab, setTab] = useState<'sheet' | 'build'>('sheet')
   const st = settingsOf(char, reg)
-  const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => compute(char, view), [char, view])
-  setCurrencies(st.currencyDefs, st.currencyLook) // the coin table is shared with the player's own sheet
+  const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => paintSheet(compute(char, view), settingsOf(char, view)), [char, view])
+  setCurrencies(st.currencyDefs, lookOnTheme(st).currencyLook) // the coin table is shared with the player's own sheet
   const names = useItemNames(view, char), dm = sheet.can_edit
   const hand = dm ? handSet(char, view) : []
   const hidden = SECTIONS.filter((s) => sheet.hidden.includes(s.id)).map((s) => s.name)

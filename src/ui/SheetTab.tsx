@@ -1,3 +1,4 @@
+import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
 import { PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
 import { Portrait } from './Portrait'
@@ -155,7 +156,7 @@ export function SheetTab(props: TabProps & { roller: Roller }) {
       <Reminders comp={comp} />
       {!others && <>
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
-      <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={st.historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
+      <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
