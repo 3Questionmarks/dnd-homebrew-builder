@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import type { Computed } from '../engine/compute'
-import { clockAt, restsIn, restToAnswer, sitOut, spendOn, type PartyRest, type PartyStep } from '../engine/partyTime'
+import { clockAt, restsIn, restToAnswer, sitOut, spendOn, type PartyStep } from '../engine/partyTime'
 import { settingsOf } from '../engine/settings'
-import { restLength } from '../engine/timed'
 import type { Character, Registry } from '../engine/types'
-import { campaignRegistry, timeOf, useCampaigns, type Campaign } from '../online/campaigns'
+import { campaignRegistry, restsOf, useCampaigns, type Campaign } from '../online/campaigns'
 import { carryOn, moveTime, savePartyTime } from '../online/party'
 import { mayTime, whoMay } from '../online/stash'
 import { newCharacter } from '../state'
 import { DateInputs, type GameDate } from './DateInputs'
+import { restIn, RestMenu } from './Rest'
 import { RestPanel, type RestKind } from './RestPanel'
 import { ask } from './Ask'
 import { Link } from './Link'
@@ -19,8 +18,8 @@ import { PartyGroups } from './PartyGroups'
 import { useTask } from './useTask'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
-const REST: Record<RestKind, string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest' }
-const hoursText = (h: number) => `${h} hour${h === 1 ? '' : 's'}`
+export const REST: Record<RestKind, string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest' }
+export const hoursText = (h: number) => `${h} hour${h === 1 ? '' : 's'}`
 export const withTime = (v: string) => { const [h, m] = v.split(':').map(Number); return Number.isFinite(h) ? (h * 60 + (m || 0)) * 60 : null }
 
 /** Somebody with no choices of their own, for reading the campaign's rules and calendar. */
@@ -64,29 +63,11 @@ export function PartyClockButtons({ campaign: c, group }: { campaign: Campaign; 
         </select>
         <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
       </div></>}
-      {rests && <button className="tl-rest" disabled={t.busy} onClick={() => setResting(true)}>{group ? 'Rest together…' : 'Party rest…'}</button>}
+      {rests && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting(true)}>{group ? 'Rest together…' : 'Party rest…'}</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
-      {resting && <RestDialog campaign={c} group={group} onClose={() => setResting(false)} />}
+      {resting && <RestMenu campaign={c} group={group} onClose={() => setResting(false)} />}
     </>
   )
-}
-
-function RestDialog({ campaign: c, group, onClose }: { campaign: Campaign; group: string | null; onClose: () => void }) {
-  const opts = campaignRules(c).st.options, t = useTask()
-  const [kind, setKind] = useState<RestKind>('long'), [broken, setBroken] = useState(false), [after, setAfter] = useState(1)
-  const hours = restLength(kind, opts), stopped = Math.min(after, hours - 1)
-  const start = () => t.run(() => moveTime(c.id, group, 'rest', 0, { kind, hours, ...(broken && hours > 1 ? { stopped } : {}) } satisfies PartyRest)).then((ok) => { if (ok) onClose() })
-  return createPortal(
-    <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <form className="trig-card cast-card" role="dialog" aria-label={group ? 'Rest together' : 'Party rest'} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void start() }}>
-        <h3>{groupOf(c, group)?.name ?? 'Party'} rest</h3>
-        <div className="cast-kinds">{(['short', 'long', ...(opts.fullRests === true ? ['full'] : [])] as RestKind[]).map((k) => <button type="button" key={k} className={`role-chip ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => { setKind(k); setBroken(false) }}>{REST[k]}</button>)}</div>
-        <p>{group ? 'Your group\'s clock' : 'Party time'} moves on {hoursText(broken && hours > 1 ? stopped : hours)}. {broken ? 'A rest that was broken off gives nothing back, unless a player\'s rules give it back hour by hour.' : 'Each player is then asked how they spend it, such as which Hit Dice to use. Anyone who isn\'t here is asked when they next open their sheet.'}</p>
-        {hours > 1 && <label className="cast-line"><span>Broken off</span><input type="checkbox" checked={broken} onChange={(e) => setBroken(e.target.checked)} />{broken && <><span className="muted small">after</span><input type="number" aria-label="Hours rested" min={1} max={hours - 1} value={stopped} onChange={(e) => setAfter(Math.max(1, Math.floor(+e.target.value || 1)))} /><span className="muted small">hours</span></>}</label>}
-        {t.error && <p className="err small" role="alert">{t.error}</p>}
-        <div className="row"><button className="on" disabled={t.busy}>{t.busy ? 'One moment…' : `Take the ${REST[kind]}`}</button><button type="button" onClick={onClose}>Cancel</button></div>
-      </form>
-    </div>, document.body)
 }
 
 /** A date and time to type in, starting at `clock`. `value` is null while it isn't one the campaign can be at. */
@@ -166,11 +147,11 @@ export function StartTime({ campaign: c }: { campaign: Campaign }) {
 
 /** A party rest the character has come to: the player chooses what it does for them, then time goes on. */
 export function PartyRestPrompt({ campaign: c, char, comp, reg, roller, update }: { campaign: Campaign; char: Character; comp: Computed; reg: Registry; roller: Roller; update: (fn: (c: Character) => Character) => void }) {
-  const [open, setOpen] = useState(false), me = useCampaigns().ids[char.id], time = timeOf(c, me), step = restToAnswer(char, time, reg)
+  const [open, setOpen] = useState(false), me = useCampaigns().ids[char.id], time = restsOf(c, me), step = restToAnswer(char, time, reg)
   if (!step) return null
   const later = time!.steps.some((s) => s.n > step.n), r = step.rest
   const answer = (fn: (x: Character, s: PartyStep) => Character) => update((x) => { const s = restToAnswer(x, time, reg); return s?.n === step.n ? fn(x, s) : x })
-  const letPass = () => { answer((x, s) => sitOut(x, s, reg)); setTimeout(() => void carryOn(), 0) }
+  const letPass = () => { answer((x, s) => sitOut(x, s, reg, time?.own)); setTimeout(() => void carryOn(), 0) }
   if (!r) return (
     <div className="party-casts">
       <div className="cast-row cast-ask" role="alert"><span><b>{spanText(step.seconds)}</b> went by for you to catch up with the others. Did you rest in that time?{later && <span className="muted"> More time has passed since. It catches up once you've answered.</span>}</span>

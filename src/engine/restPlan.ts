@@ -1,6 +1,8 @@
 import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
+import { effectDef } from './effects'
 import { exhRestLevels } from './exhaustion'
+import { compute, itemOf } from './compute'
 import { dayOpts, type RestKind } from './needs'
 import { restHours, stopRest, type RestItem, type RestProgress } from './restProgress'
 import { setSources } from './temphp'
@@ -64,8 +66,8 @@ function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean
 }
 
 /** The whole rest at once. Its hours go by, unless `still`. */
-export function takeRest(c: Character, p: RestPlan, reg: Registry, still = false): Character {
-  const o = dayOpts(c, reg), long = p.kind !== 'short'
+export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = false): Character {
+  const o = dayOpts(c0, reg), c = unfinished(c0, o), long = p.kind !== 'short'
   const res = { ...c.resourcesUsed }
   for (const r of p.res) { const left = (res[r.name] ?? 0) - r.n; if (left > 0) res[r.name] = left; else delete res[r.name] }
   let next = dropMods({ ...c, resourcesUsed: res }, new Set(p.mods))
@@ -93,8 +95,8 @@ export function takeRest(c: Character, p: RestPlan, reg: Registry, still = false
 }
 
 /** Start an hour-by-hour rest: the plan is written down, and handed out as the hours pass. `party`: the party rest it belongs to. */
-export function startRest(c: Character, p: RestPlan, reg: Registry, party?: string): Character {
-  const o = dayOpts(c, reg), items: RestItem[] = []
+export function startRest(c0: Character, p: RestPlan, reg: Registry, party?: string): Character {
+  const o = dayOpts(c0, reg), c = unfinished(c0, o), items: RestItem[] = []
   // Hit Points: 1 point for each quarter of your maximum, coming back a few at a time
   if (p.hp > 0) items.push({ k: 'hp', label: 'Hit Points', units: p.hp, cost: 4 / Math.max(1, p.maxHp), given: 0 })
   if (p.back > 0) items.push({ k: 'hd', label: 'Hit Point Dice', units: p.back, cost: 1, given: 0 })
@@ -114,6 +116,9 @@ export function startRest(c: Character, p: RestPlan, reg: Registry, party?: stri
   }
   return { ...next, restProgress: rp }
 }
+
+/** A rest that was still under way stops when another one starts. */
+const unfinished = (c: Character, o: Record<string, unknown>) => stopRest(c, longRestLeft(c, o), dropMods)
 
 /** Whether a Full Rest that's stopped can still count as a Long Rest. */
 export const longRestLeft = (c: Character, o: Record<string, unknown>) => o.fullRests !== true || (c.longRestsTaken ?? 0) < (typeof o.longRestsPerFull === 'number' ? o.longRestsPerFull : 5)
@@ -139,4 +144,20 @@ export function restStretch(c: Character, seconds: number, part: RestPart | unde
   }
   const left = end - nowOf(next)
   return left > 0 ? passTime(next, left, reg) : next
+}
+
+/** What changed on a sheet over a rest, in words. */
+export function restResult(was: Character, now: Character, reg: Registry): string[] {
+  const out: string[] = [], hp = (c: Character) => c.hp.current ?? compute(c, reg).stat('hp'), a = hp(was), b = hp(now)
+  if (a !== b) out.push(`Hit Points: ${a} → ${b}`)
+  const left = (c: Character) => c.level - (c.hitDiceUsed ?? 0)
+  if (left(was) !== left(now)) out.push(`Hit Point Dice left: ${left(was)} → ${left(now)}`)
+  if ((was.exhaustion ?? 0) !== (now.exhaustion ?? 0)) out.push(`Exhaustion: ${was.exhaustion ?? 0} → ${now.exhaustion ?? 0}`)
+  for (const [k, n] of Object.entries(was.resourcesUsed)) { const back = n - (now.resourcesUsed[k] ?? 0); if (back > 0) out.push(`${k}: ${back} use${back === 1 ? '' : 's'} back`) }
+  if (was.hp.temp > now.hp.temp) out.push(`Temporary Hit Points: ${was.hp.temp} → ${now.hp.temp}`)
+  const ended = (was.activeEffects ?? []).filter((e) => !(now.activeEffects ?? []).includes(e)).map((e) => effectDef(reg, e)?.name ?? e)
+  if (ended.length) out.push(`Ended: ${ended.join(', ')}`)
+  const ate = was.inventory.flatMap((e) => { const n = e.qty - (now.inventory.find((x) => x.uid === e.uid)?.qty ?? 0), it = itemOf(reg, e); return n > 0 && it?.food ? [`${n} × ${it.name}`] : [] })
+  if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
+  return out
 }

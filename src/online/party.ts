@@ -3,13 +3,13 @@ import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
 import { effectDef } from '../engine/effects'
 import type { GiftFrom } from '../engine/giftPrefs'
-import type { PartyRest } from '../engine/partyTime'
+import type { RestKind } from '../engine/needs'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
 import type { Character, InventoryEntry, Registry } from '../engine/types'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
-import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent } from './campaigns'
+import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type SentPlan } from './campaigns'
 import { FORMAT } from './config'
 import { takeGifts } from './gifts'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
@@ -82,6 +82,11 @@ const WORDS: [RegExp, string][] = [
   [/group_gone/, 'That group is back with the party.'],
   [/time_moved/, 'Party time moved just before you pressed that. Check the clock, and press again if it still needs to move.'],
   [/time_off/, "Party time isn't on."],
+  [/\bresting\b/, 'A rest is already being taken there. Finish it or call it off first.'],
+  [/food_gone/, "Someone else took some of the party's food you picked. Pick again."],
+  [/rest_going/, 'The rest has already started.'],
+  [/rest_over/, 'That rest is over, or was called off.'],
+  [/nobody_rests/, 'Nobody has accepted the rest yet.'],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
   [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
@@ -146,7 +151,9 @@ async function once() {
     if (old) news.push(...r.events.filter((e) => !e.mine))
     const events = [...r.events, ...(old?.events ?? [])].slice(0, 300)
     // someone who has just joined starts from now
-    next.push({ ...r, full, things, board, events, seen: old?.seen ?? events[0]?.id ?? 0 })
+    // the time left to answer a rest is by this computer's clock from when it was first seen
+    const rests = r.rests?.map(({ left, ...x }): PartyRestNow => ({ ...x, left: 0, until: old?.rests?.find((o) => o.id === x.id)?.until ?? Date.now() + left * 1000 }))
+    next.push({ ...r, ...(rests ? { rests } : {}), full, things, board, events, seen: old?.seen ?? events[0]?.id ?? 0 })
   }
   if (onlineState().user?.id !== user) return
   const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}, ids: Record<string, string> = {}
@@ -165,6 +172,7 @@ async function once() {
   listenTo(next.map((c) => c.id))
   await refreshViews(next)
   // another of the player's devices may have caught the character up already
+  await goOnRests(next)
   if (isBehind()) await syncNow()
   do await takeCasts(call); while (await catchUpAll())
   await takeGifts(call)
@@ -178,6 +186,17 @@ async function listenTo(ids: string[]) {
   const c = await connection()
   for (const [id, stop] of listening) if (!c || !ids.includes(id)) { stop(); listening.delete(id); live.delete(id) }
   if (c) for (const id of ids) if (!listening.has(id)) listening.set(id, c.listen(id, () => soon(250), (on) => { if (on) live.add(id); else live.delete(id) }))
+}
+
+/** Once everyone who rests is ready, and the time to answer is up for anyone who hasn't, a rest is taken without anyone pressing. */
+async function goOnRests(list: Campaign[]) {
+  for (const c of list) for (const r of c.rests ?? []) {
+    const mine = r.mine || c.is_dm || r.answers.some((a) => c.members.some((m) => m.mine && m.character === a.character))
+    if (!mine || r.hourly || r.done || !r.answers.some((a) => a.state === 'yes') || r.answers.some((a) => a.state === 'yes' && !a.ready)) continue
+    const wait = r.answers.some((a) => a.state === 'asked') ? r.until! - Date.now() : 0
+    if (wait > 0) { soon(wait + 700); continue }
+    try { await call('go_on_rest', { p_rest: r.id, p_from: 0, p_hours: null, p_auto: true }); again = true } catch { /* it's tried again at the next look */ }
+  }
 }
 
 const published = new Map<string, string>()
@@ -370,11 +389,11 @@ export const savePartyTime = (campaign: string, on: boolean, clock: number, star
 
 /** The move being tried, so pressing again after a lost connection doesn't move time twice. */
 let trying: { what: string; id: string } | null = null
-/** Let `seconds` pass, `set` the clock to them, or take a rest, for a group or the main party (null). */
-export async function moveTime(campaign: string, group: string | null, kind: 'pass' | 'set' | 'rest', seconds: number, rest: PartyRest | null = null) {
-  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, group, from, kind, seconds, rest])
+/** Let `seconds` pass, or `set` the clock to them, for a group or the main party (null). */
+export async function moveTime(campaign: string, group: string | null, kind: 'pass' | 'set', seconds: number) {
+  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, group, from, kind, seconds])
   if (trying?.what !== what) trying = { what, id: crypto.randomUUID() }
-  await act<void>('move_party_time', { p_campaign: campaign, p_id: trying.id, p_from: from, p_kind: kind, p_seconds: Math.round(seconds), p_rest: rest, ...(group ? { p_group: group } : {}) })
+  await act<void>('move_party_time', { p_campaign: campaign, p_id: trying.id, p_from: from, p_kind: kind, p_seconds: Math.round(seconds), p_rest: null, ...(group ? { p_group: group } : {}) })
   trying = null
 }
 /** Start a group. Players bring their own characters and `ask` the others; the DM picks anyone. All by online id. */
@@ -387,6 +406,26 @@ export const askRejoin = (campaign: string, group: string, on: boolean) => act<v
 /** Bring a group back and set the clock for everyone. `count`: the time in between goes by for whoever that puts forward. `from`: the step the clocks shown were from. */
 export const rejoinParty = (campaign: string, group: string, from: number, clock: number, count: boolean) =>
   act<void>('rejoin_party', { p_campaign: campaign, p_group: group, p_from: from, p_clock: Math.round(clock), p_count: count })
+export interface RestAsk { kind: RestKind; hours: number; /** an hour or more at a time */ hourly: boolean; /** food is provided */ fed: boolean
+  /** split groups to bring back for it, the time it is then, and whether the time between goes by */ groups?: string[]; clock?: number; count?: boolean }
+/** Ask a group, or the main party (null), to rest. */
+export async function startRest(campaign: string, group: string | null, r: RestAsk) {
+  const from = campaigns().campaigns.find((c) => c.id === campaign)?.time?.step ?? 0, what = JSON.stringify([campaign, group, from, r])
+  if (trying?.what !== what) trying = { what, id: crypto.randomUUID() }
+  const back = r.groups?.length ? { p_groups: r.groups, p_from: from, p_clock: Math.round(r.clock ?? 0), p_count: r.count ?? true } : {}
+  await act<void>('start_rest', { p_campaign: campaign, p_id: trying.id, p_group: group, p_kind: r.kind, p_hours: r.hours, p_hourly: r.hourly, p_fed: r.fed, ...back })
+  trying = null
+}
+export const answerRest = (rest: string, character: string, yes: boolean) => act<void>('answer_rest', { p_rest: rest, p_character: character, p_yes: yes })
+/** Ready, with what they picked and the party food they eat; or with null, not ready after all. */
+export const readyRest = (rest: string, character: string, plan: SentPlan | null, food: { item: string; uid: string; n: number }[] = []) =>
+  act<void>('ready_rest', { p_rest: rest, p_character: character, p_ready: !!plan, p_plan: plan, p_food: food.length ? food : null })
+/** Take the rest, or `hours` more of it when it goes hour by hour (null = to its end). `from`: how far it was. */
+export const goOnRest = (rest: string, from: number, hours: number | null) => act<void>('go_on_rest', { p_rest: rest, p_from: from, p_hours: hours })
+export const extendRest = (rest: string, extra: number) => act<void>('extend_rest', { p_rest: rest, p_extra: extra })
+/** Call it off, or once hours have gone by, break it off there. */
+export const stopRest = (rest: string) => act<void>('stop_rest', { p_rest: rest })
+export const saveCampaignSettings = (campaign: string, settings: NonNullable<Campaign['settings']>) => act<void>('save_campaign_settings', { p_campaign: campaign, p_settings: settings })
 /** After a player answers a party rest: the time after it goes on. */
 export const carryOn = async () => { await catchUpAll(); await refresh() }
 

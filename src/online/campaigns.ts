@@ -6,7 +6,9 @@ import { buildRegistry } from '../engine/loader'
 import type { CastWhat } from '../engine/casts'
 import type { GiftFrom } from '../engine/giftPrefs'
 import type { Gift } from '../engine/gifts'
+import type { RestKind } from '../engine/needs'
 import { clockFor, type PartyClock } from '../engine/partyTime'
+import type { RestPlan } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
@@ -51,6 +53,18 @@ export interface PartyCast {
 /** Something offered by one character to another, still in the giver's inventory until it's accepted. */
 export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string
   /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean; /** it's party gold, for them to keep */ party?: boolean }
+/** A rest being taken together: asked for, and then hour by hour until it's done. */
+export interface PartyRestNow {
+  id: string; /** null = the main party */ group: string | null; kind: RestKind; hours: number
+  /** it goes an hour or more at a time */ hourly: boolean; /** food is provided */ fed: boolean
+  /** hours so far, and hours added by interruptions */ done: number; extra: number
+  /** who started it, and whether that's this player */ by: string; mine: boolean
+  /** split groups asked to come back for it */ groups: string[]
+  /** seconds left to answer when it was fetched, and when that is by this computer's clock */ left: number; until?: number
+  answers: { character: string; state: 'asked' | 'yes' | 'no'; ready: boolean; /** only for the player's own characters */ plan?: SentPlan | null }[]
+}
+/** What a player picked, and what the panel needs to show it again. */
+export interface SentPlan extends RestPlan { form?: unknown }
 /** A party quest as it's saved. Its own tags' colours come with it. */
 export interface SharedQuest { version: number; /** this player added it */ mine?: boolean; data: Quest & { tagColors?: Record<string, string> } }
 export interface Campaign {
@@ -68,6 +82,12 @@ export interface Campaign {
   over?: Record<string, string[]>
   /** the party's clock, when it's on */
   time?: PartyClock | null
+  /** with party time off: the rests taken together that the player's characters haven't been through yet */
+  own?: PartyClock | null
+  /** rests being taken together now. Missing while the database hasn't got them yet */
+  rests?: PartyRestNow[]
+  /** how the campaign runs */
+  settings?: { /** seconds to answer a rest request */ restWait?: number }
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }
@@ -102,6 +122,9 @@ if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { i
 
 /** Party time as one of its characters (by online id) goes through it. */
 export const timeOf = (c: Campaign, character: string | undefined): PartyClock | null | undefined => c.time && clockFor(c.time, character, c.members.find((m) => m.character === character)?.group)
+
+/** The same, or with party time off, just the rests taken together. */
+export const restsOf = (c: Campaign, character: string | undefined): PartyClock | null | undefined => (c.time ? timeOf(c, character) : c.own && clockFor({ ...c.own, own: true }, character, null))
 
 export const campaignOf = (localId: string | undefined, s = state) => (localId ? s.campaigns.find((c) => c.id === s.byChar[localId]) : undefined)
 

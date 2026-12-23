@@ -13,7 +13,8 @@ import { Section, useAccess } from './access'
 import { campaignOf, type Campaign } from '../online/campaigns'
 import { useOwnCampaigns } from '../online/view'
 import { Journal } from './Journal'
-import { HitDicePanel, RestPanel, type RestKind } from './RestPanel'
+import { RestButton } from './Rest'
+import { HitDicePanel } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
@@ -81,7 +82,6 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const rollBtn = (mod: number, label: string, cls: string, keys: string[]) =>
     <button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
 
-  const [resting, setResting] = useState<RestKind | null>(null)
   const [hdOpen, setHdOpen] = useState(false)
 
   // tools: every tool you're proficient with, plus tools you carry without proficiency
@@ -142,15 +142,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
         <div className="row">
           <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
             Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>
-          {(() => {
-            const rp = char.restProgress
-            const busy = rp ? `Finish or stop the ${rp.kind === 'full' ? 'Full' : 'Long'} Rest first` : undefined
-            const btn = (k: 'short' | 'long' | 'full', name: string) => rp?.kind === k
-              ? <button key={k} className="resting-btn" onClick={() => setResting(k)}>{name}: {rp.hours}/{rp.total} h{rp.paused ? ' (interrupted)' : ''}</button>
-              : <button key={k} disabled={!!rp} title={busy} onClick={() => setResting(k)}>{name}</button>
-            return <>{btn('short', 'Short rest')}{btn('long', 'Long rest')}{st.options.fullRests === true && btn('full', 'Full rest')}</>
-          })()}
-          {resting && <RestPanel kind={resting} {...{ char, update, comp, reg, roller }} onClose={() => setResting(null)} />}
+          <RestButton campaign={others ? undefined : campaign} {...{ char, update, comp, reg, roller }} />
           {hdOpen && <HitDicePanel {...{ char, update, comp, reg, roller }} onClose={() => setHdOpen(false)} />}
         </div>
       </header>

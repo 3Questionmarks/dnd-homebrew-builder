@@ -215,7 +215,7 @@ begin
   if v_r.group_id is not null then select * into v_g from private.party_groups g where g.id = v_r.group_id; end if;
   v_secs := round((p_to - v_r.done) * 3600);
   perform private.add_step(v_r.campaign_id, v_r.group_id, gen_random_uuid(), 'rest', v_secs, coalesce(v_g.clock, v_c.clock) + v_secs,
-    jsonb_build_object('kind', v_r.kind, 'hours', v_total) || case when v_r.hourly then jsonb_build_object('part', jsonb_build_object('id', p_rest, 'from', v_r.done, 'to', p_to, 'extra', v_r.extra, 'stopped', p_stopped)) else '{}' end, false);
+    jsonb_build_object('kind', v_r.kind, 'hours', v_total, 'fed', v_r.fed) || case when v_r.hourly then jsonb_build_object('part', jsonb_build_object('id', p_rest, 'from', v_r.done, 'to', p_to, 'extra', v_r.extra, 'stopped', p_stopped)) else '{}' end, false);
   update private.party_steps s set answers = v_answers where s.campaign_id = v_r.campaign_id and s.n = (select c.step from private.campaigns c where c.id = v_r.campaign_id);
   if v_end then
     delete from private.party_rests r where r.id = p_rest;

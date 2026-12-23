@@ -2379,3 +2379,13 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .party-toasts .gift-ask button.on { background: var(--accent); border-color: var(--accent); }
 .party-toasts .gift-taken { border-left-color: var(--c-party-items); }
 @media (max-width: 700px) { .gift-kinds { flex-direction: column; align-items: stretch; } .gift-kinds .filter-chips { flex: none; justify-content: flex-start; } }
+
+/* resting together */
+.rest-bar { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: .6rem .9rem; }
+.rest-bar-top, .rest-who, .rest-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.rest-member { border: 1px solid var(--line); border-radius: 999px; padding: .1rem .7rem; }
+.rest-member small { color: var(--muted); }
+.rest-member.ready, .rest-member.resting { border-color: var(--good); }
+.rest-left { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent2); }
+.rest-back { display: flex; flex-direction: column; gap: .5rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.rest-back p { margin: 0; }
