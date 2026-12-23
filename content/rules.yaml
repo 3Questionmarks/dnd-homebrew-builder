@@ -29,16 +29,278 @@ xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100
 # formula as option.<id> (1/0 for on/off; for selects option.<id>.<value> is 1 when chosen).
 # Hide options or features behind a setting with `requires: option.<id>`.
 options:
-  - id: feats
-    group: making
-    name: Feats at Ability Score Improvement
-    description: Let characters take a feat instead of an Ability Score Improvement.
-    default: true
   - id: originFeats
     group: making
     name: Origin feats
     description: Backgrounds and some species grant an Origin feat at level 1.
     default: true
+  - id: feats
+    group: making
+    name: Feats at Ability Score Improvement
+    description: Let characters take a feat instead of an Ability Score Improvement.
+    default: true
+  - id: advStacking
+    group: rolls
+    name: Advantage and Disadvantage stack
+    description: "Count the sources of each instead of letting any one cancel the other (PHB p. 21 says they cancel). More sources of Advantage than Disadvantage: you roll with Advantage; more Disadvantage: Disadvantage; the same number: they cancel. E.g. Hidden and an ally beside the target, but Poisoned, still gives Advantage."
+    default: false
+  - id: checkGates
+    group: rolls
+    name: An action's effect needs its check to succeed
+    description: "Taking Hide rolls the DC 15 Dexterity (Stealth) check; you only become Hidden if you meet the DC (PHB p. 633). Off: the effect comes on whatever you roll."
+    default: true
+  - id: critRule
+    group: combat
+    name: Critical hit damage
+    type: select
+    default: normal
+    values:
+      - { id: normal, name: Normal, description: "Roll the attack's damage dice twice (PHB). A Greatsword crit is 4d6 + modifier." }
+      - { id: crunchy, name: Crunchy, description: "Roll the dice once and add a fixed amount for the crit dice (their maximum or average, below). A Greatsword crit is 2d6 + 12 + modifier." }
+  - id: critFloorOn
+    group: combat
+    name: Floor the extra crit dice
+    description: "The extra crit dice deal at least the floor below. A Greatsword crit is 2d6 + (2d6, at least 7) + modifier."
+    default: false
+    showIf: { critRule: normal }
+  - id: critFloor
+    group: combat
+    name: Crit floor per die
+    description: "Minimum each extra crit die counts as. Blank uses the die's average (d6 = 3.5, so 2d6 = 7)."
+    type: number
+    placeholder: average
+    showIf: { critRule: normal, critFloorOn: true }
+  - id: critCrunchy
+    group: combat
+    name: Crunchy crit adds
+    type: select
+    default: max
+    showIf: { critRule: crunchy }
+    values:
+      - { id: max, name: Maximum, description: "Add the dice's maximum: a Greatsword crit is 2d6 + 12 + modifier." }
+      - { id: average, name: Average, description: "Add the dice's average, rounded down: a Greatsword crit is 2d6 + 7 + modifier." }
+  - id: tempHp
+    group: combat
+    name: Temporary hit points
+    type: select
+    default: standard
+    values:
+      - { id: standard, name: Standard, description: "One pool. Gaining temporary hit points while you have some keeps whichever is higher (PHB)." }
+      - { id: sources, name: Separate sources, description: "Homebrew. Each source is tracked separately and different sources stack. The same source again keeps the higher amount." }
+  - id: tempSelfStack
+    group: combat
+    name: Self-stacking temp HP sources
+    description: "A source can be given a maximum: gaining from it again adds on top, up to that maximum."
+    default: false
+    showIf: { tempHp: sources }
+  - id: speedMultiply
+    group: combat
+    name: Speed multipliers
+    description: "How effects that multiply your Speed (Haste, Dash, encumbrance tiers) combine."
+    type: select
+    default: total
+    values:
+      - { id: total, name: Multiply the total, description: "Each multiplies your Speed after the others, as the rules have it (Dash gives extra movement equal to your Speed after modifiers): 30 ft with Haste and Dash is 120 ft." }
+      - { id: base, name: Multiply the base, description: "Each adds its share of your Speed before multipliers: 30 ft with Haste and Dash is 30 + 30 + 30 = 90 ft." }
+  - id: concentrationBreaks
+    group: concentration
+    name: Damage can break Concentration
+    description: "Taking damage while Concentrating calls for a Constitution save (PHB p. 623). Off: damage never breaks Concentration."
+    default: true
+  - id: concentrationDamage
+    group: concentration
+    name: Damage that counts for Concentration
+    type: select
+    default: hp
+    showIf: { concentrationBreaks: true }
+    values:
+      - { id: hp, name: Damage past Temp HP, description: "Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
+      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage." }
+  - id: concentrationDC
+    group: concentration
+    name: Concentration save DC
+    description: "Formula; `damage` is the damage that counts. Blank uses the rules: 10 or half the damage (rounded down), whichever is higher, up to 30."
+    type: formula
+    placeholder: "min(30, max(10, floor(damage / 2)))"
+    showIf: { concentrationBreaks: true }
+  - id: concentrationPrompt
+    group: concentration
+    name: Concentration save prompt
+    description: "What the sheet does with the save when you take damage."
+    type: select
+    default: prepare
+    showIf: { concentrationBreaks: true }
+    values:
+      - { id: prepare, name: Put it in the roll panel, description: "The save waits in the roll panel, ready to roll." }
+      - { id: roll, name: Roll it straight away }
+      - { id: off, name: "Off", description: "No prompt; roll it yourself." }
+  - id: restHoursShort
+    group: resting
+    name: Short Rest length (hours)
+    description: How long a Short Rest takes. The clock and durations follow it. The book says 1 hour.
+    type: number
+    default: 1
+  - id: shortRestLimit
+    group: resting
+    name: Limited Short Rests
+    description: "Only so many Short Rests between Long Rests (as in Baldur's Gate 3)."
+    default: false
+  - id: shortRestsPerLong
+    group: resting
+    name: "Short Rests per Long Rest"
+    type: number
+    default: 2
+    showIf: { shortRestLimit: true }
+  - id: restHoursLong
+    group: resting
+    name: Long Rest length (hours)
+    description: How long a Long Rest takes. It counts as at least 1 day for durations, or its length in days when longer. The book says 8 hours.
+    type: number
+    default: 8
+  - id: hitDiceRecovery
+    group: resting
+    name: Hit Point Dice on a Long Rest
+    description: "How many spent Hit Point Dice a Long Rest gives back."
+    type: select
+    default: all
+    values:
+      - { id: all, name: All of them, description: "You regain all spent Hit Point Dice (PHB 2024 p. 637)." }
+      - { id: half, name: Half your level, description: "You regain spent Hit Point Dice up to half your level, minimum 1 (the 2014 rule)." }
+  - id: longRestWait
+    group: resting
+    name: Wait between Long Rests
+    description: "As the book has it: you can't start another Long Rest until some time has passed since your last one ended (16 hours in the book). Off: rest whenever you like. Short Rests, Full Rests and resting each night while skipping days aren't affected."
+    default: false
+  - id: longRestWaitHours
+    group: resting
+    name: "Wait between Long Rests: hours"
+    type: number
+    default: 16
+    showIf: { longRestWait: true }
+  - id: restHourly
+    group: resting
+    name: Hour-by-hour Long and Full Rests
+    description: "Homebrew: Long and Full Rests go hour by hour. What the rest gives back is spread over its hours, in an order you choose (Hit Points first to start). You can be interrupted, keep what you've recovered, and resume or stop. A Full Rest stopped after 8 hours counts as a Long Rest if you have one left."
+    default: false
+  - id: restInterruptHour
+    group: resting
+    name: "Hour-by-hour rests: +1 hour per interruption"
+    description: "As the book has it for a Long Rest: each time you resume an interrupted rest, it takes an extra hour."
+    default: true
+    showIf: { restHourly: true }
+  - id: fullRests
+    group: resting
+    name: Full Rests
+    description: "Homebrew: a Full Rest is about 2 days spent resting (small interruptions allowed). It fully restores Hit Points and Hit Point Dice; a Long Rest then only restores part of them, and you can only take so many Long Rests before you need a Full Rest."
+    default: false
+  - id: restHoursFull
+    group: resting
+    name: Full Rest length (hours)
+    description: How long a Full Rest takes. A Full Rest stopped after the Long Rest length counts as a Long Rest.
+    type: number
+    default: 48
+    showIf: { fullRests: true }
+  - id: longRestsPerFull
+    group: resting
+    name: "Long Rests per Full Rest"
+    type: number
+    default: 5
+    showIf: { fullRests: true }
+  - id: longRestHpPct
+    group: resting
+    name: "Long Rest: Hit Points regained (% of maximum)"
+    type: number
+    default: 50
+    showIf: { fullRests: true }
+  - id: longRestHdPct
+    group: resting
+    name: "Long Rest: Hit Point Dice regained (% of your level)"
+    type: number
+    default: 50
+    showIf: { fullRests: true }
+  - id: longRestSpendHd
+    group: resting
+    name: "Long Rest: spend Hit Point Dice to heal"
+    description: "During a Long Rest you can spend Hit Point Dice, including the ones the rest gives back, to heal the Hit Points it doesn't restore."
+    default: true
+    showIf: { fullRests: true }
+  - id: fullRestHpPct
+    group: resting
+    name: "Full Rest: Hit Points regained (% of maximum)"
+    type: number
+    default: 100
+    showIf: { fullRests: true }
+  - id: fullRestHdPct
+    group: resting
+    name: "Full Rest: Hit Point Dice regained (% of your level)"
+    type: number
+    default: 100
+    showIf: { fullRests: true }
+  - id: foodRule
+    group: food
+    name: Food for resting
+    description: "A Long Rest needs food from your supplies (as in Baldur's Gate 3); without enough you don't get its benefits. Items have a food value (Rations: 10). A Full Rest needs twice as much. Lodging that feeds you (an inn) can be ticked on the rest."
+    default: false
+  - id: foodPerRest
+    group: food
+    name: "Food needed per Long Rest (per person)"
+    type: number
+    default: 10
+    showIf: { foodRule: true }
+  - id: noFoodExhaustion
+    group: food
+    name: Going without food
+    description: "With Food for resting on: what happens at the end of each day you haven't eaten a day's food. Food eaten at a rest feeds the days it covers (a Full Rest's food covers two days); food provided by an inn counts as eaten."
+    type: select
+    default: phb
+    showIf: { foodRule: true }
+    values:
+      - { id: off, name: "Off", description: "No penalty." }
+      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food, or nothing: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 more level at the end of the fifth day and each day after, on top of that day's save. (The save on days with no food at all goes a little beyond the book's wording.)" }
+      - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
+      - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
+      - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
+  - id: exhaustionRule
+    group: exhaustion
+    name: Exhaustion
+    description: "How Exhaustion levels work."
+    type: select
+    default: r2024
+    values:
+      - { id: r2024, name: "2024 rules", description: "Each level: −2 to every D20 Test and −5 ft Speed. You die at level 6. A Long Rest removes 1 level." }
+      - { id: r2014, name: "2014 rules", description: "Level 1: Disadvantage on ability checks. 2: Speed halved. 3: Disadvantage on attack rolls and saving throws. 4: Hit Point maximum halved. 5: Speed 0. 6: death. Each level keeps the ones before it. A Long Rest (with food and drink) removes 1 level." }
+      - { id: homebrew, name: "Homebrew (11 levels)", description: "Each level: −1 to every D20 Test. Speed drops by 20% at each even level (0 at level 10); the Hit Point maximum drops by 10% at each odd level (−50% at level 9). You die at level 11. A Long Rest removes 1 level." }
+      - { id: custom, name: "Custom", description: "Build your own: add levels and pick what each one adds (everything from earlier levels still applies). Start from any of the other rules." }
+  - id: exhShortRest
+    group: exhaustion
+    name: "Exhaustion levels a Short Rest removes"
+    type: number
+    default: 0
+  - id: exhLongRest
+    group: exhaustion
+    name: "Exhaustion levels a Long Rest removes"
+    description: Also used for each skipped night with "Rest each night" on the timeline.
+    type: number
+    default: null
+  - id: exhFullRest
+    group: exhaustion
+    name: "Exhaustion levels a Full Rest removes"
+    description: Blank for twice a Long Rest's.
+    type: number
+    default: null
+    showIf: { fullRests: true }
+  - id: noRestExhaustion
+    group: exhaustion
+    name: Going without a Long Rest
+    description: "What happens at the end of each day (on the timeline) that you haven't had a Long Rest. A Full Rest or a partial rest counts as resting. The 2024 Player's Handbook has no rule for this."
+    type: select
+    default: xanathar
+    values:
+      - { id: off, name: "Off", description: "No penalty." }
+      - { id: xanathar, name: "Xanathar's Guide", description: "After each day without finishing a Long Rest, a DC 10 Constitution save or 1 Exhaustion level. The DC goes up by 5 for each day in a row." }
+      - { id: tiered, name: "Xanathar's, worse the more you fail (homebrew)", description: "One save a day against every DC so far in a row (10, then 15, then 20…): 1 Exhaustion level for each one you miss. Day 2: a 12 gives 1, a 16 none. Day 3: a 12 gives 2, a 16 gives 1." }
+      - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a Long Rest." }
+      - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a Long Rest, 2 after the second day in a row, 3 after the third, and so on." }
   - id: encumbrance
     group: carrying
     name: Encumbrance
@@ -94,169 +356,6 @@ options:
     type: number
     default: -75
     showIf: { encumbrance: graded }
-  - id: coinWeight
-    group: carrying
-    name: Coins have weight
-    description: Every 50 coins weigh 1 lb.
-    default: false
-  - id: shortRestLimit
-    group: resting
-    name: Limited Short Rests
-    description: "Only so many Short Rests between Long Rests (as in Baldur's Gate 3)."
-    default: false
-  - id: shortRestsPerLong
-    group: resting
-    name: "Short Rests per Long Rest"
-    type: number
-    default: 2
-    showIf: { shortRestLimit: true }
-  - id: fullRests
-    group: resting
-    name: Full Rests
-    description: "Homebrew: a Full Rest is about 2 days spent resting (small interruptions allowed). It fully restores Hit Points and Hit Point Dice; a Long Rest then only restores part of them, and you can only take so many Long Rests before you need a Full Rest."
-    default: false
-  - id: restHoursShort
-    group: resting
-    name: Short Rest length (hours)
-    description: How long a Short Rest takes. The clock and durations follow it. The book says 1 hour.
-    type: number
-    default: 1
-  - id: restHoursLong
-    group: resting
-    name: Long Rest length (hours)
-    description: How long a Long Rest takes. It counts as at least 1 day for durations, or its length in days when longer. The book says 8 hours.
-    type: number
-    default: 8
-  - id: restHoursFull
-    group: resting
-    name: Full Rest length (hours)
-    description: How long a Full Rest takes. A Full Rest stopped after the Long Rest length counts as a Long Rest.
-    type: number
-    default: 48
-    showIf: { fullRests: true }
-  - id: restHourly
-    group: resting
-    name: Hour-by-hour Long and Full Rests
-    description: "Homebrew: Long and Full Rests go hour by hour. What the rest gives back is spread over its hours, in an order you choose (Hit Points first to start). You can be interrupted, keep what you've recovered, and resume or stop. A Full Rest stopped after 8 hours counts as a Long Rest if you have one left."
-    default: false
-  - id: longRestWait
-    group: resting
-    name: Wait between Long Rests
-    description: "As the book has it: you can't start another Long Rest until some time has passed since your last one ended (16 hours in the book). Off: rest whenever you like. Short Rests, Full Rests and resting each night while skipping days aren't affected."
-    default: false
-  - id: longRestWaitHours
-    group: resting
-    name: "Wait between Long Rests: hours"
-    type: number
-    default: 16
-    showIf: { longRestWait: true }
-  - id: restInterruptHour
-    group: resting
-    name: "Hour-by-hour rests: +1 hour per interruption"
-    description: "As the book has it for a Long Rest: each time you resume an interrupted rest, it takes an extra hour."
-    default: true
-    showIf: { restHourly: true }
-  - id: longRestsPerFull
-    group: resting
-    name: "Long Rests per Full Rest"
-    type: number
-    default: 5
-    showIf: { fullRests: true }
-  - id: longRestHpPct
-    group: resting
-    name: "Long Rest: Hit Points regained (% of maximum)"
-    type: number
-    default: 50
-    showIf: { fullRests: true }
-  - id: longRestHdPct
-    group: resting
-    name: "Long Rest: Hit Point Dice regained (% of your level)"
-    type: number
-    default: 50
-    showIf: { fullRests: true }
-  - id: fullRestHpPct
-    group: resting
-    name: "Full Rest: Hit Points regained (% of maximum)"
-    type: number
-    default: 100
-    showIf: { fullRests: true }
-  - id: fullRestHdPct
-    group: resting
-    name: "Full Rest: Hit Point Dice regained (% of your level)"
-    type: number
-    default: 100
-    showIf: { fullRests: true }
-  - id: longRestSpendHd
-    group: resting
-    name: "Long Rest: spend Hit Point Dice to heal"
-    description: "During a Long Rest you can spend Hit Point Dice, including the ones the rest gives back, to heal the Hit Points it doesn't restore."
-    default: true
-    showIf: { fullRests: true }
-  - id: foodRule
-    group: food
-    name: Food for resting
-    description: "A Long Rest needs food from your supplies (as in Baldur's Gate 3); without enough you don't get its benefits. Items have a food value (Rations: 10). A Full Rest needs twice as much. Lodging that feeds you (an inn) can be ticked on the rest."
-    default: false
-  - id: foodPerRest
-    group: food
-    name: "Food needed per Long Rest (per person)"
-    type: number
-    default: 10
-    showIf: { foodRule: true }
-  - id: exhaustionRule
-    group: exhaustion
-    name: Exhaustion
-    description: "How Exhaustion levels work."
-    type: select
-    default: r2024
-    values:
-      - { id: r2024, name: "2024 rules", description: "Each level: −2 to every D20 Test and −5 ft Speed. You die at level 6. A Long Rest removes 1 level." }
-      - { id: r2014, name: "2014 rules", description: "Level 1: Disadvantage on ability checks. 2: Speed halved. 3: Disadvantage on attack rolls and saving throws. 4: Hit Point maximum halved. 5: Speed 0. 6: death. Each level keeps the ones before it. A Long Rest (with food and drink) removes 1 level." }
-      - { id: homebrew, name: "Homebrew (11 levels)", description: "Each level: −1 to every D20 Test. Speed drops by 20% at each even level (0 at level 10); the Hit Point maximum drops by 10% at each odd level (−50% at level 9). You die at level 11. A Long Rest removes 1 level." }
-      - { id: custom, name: "Custom", description: "Build your own: add levels and pick what each one adds (everything from earlier levels still applies). Start from any of the other rules." }
-  - id: exhShortRest
-    group: exhaustion
-    name: "Exhaustion levels a Short Rest removes"
-    type: number
-    default: 0
-  - id: exhLongRest
-    group: exhaustion
-    name: "Exhaustion levels a Long Rest removes"
-    description: Also used for each skipped night with "Rest each night" on the timeline.
-    type: number
-    default: null
-  - id: exhFullRest
-    group: exhaustion
-    name: "Exhaustion levels a Full Rest removes"
-    description: Blank for twice a Long Rest's.
-    type: number
-    default: null
-    showIf: { fullRests: true }
-  - id: noRestExhaustion
-    group: exhaustion
-    name: Going without a Long Rest
-    description: "What happens at the end of each day (on the timeline) that you haven't had a Long Rest. A Full Rest or a partial rest counts as resting. The 2024 Player's Handbook has no rule for this."
-    type: select
-    default: xanathar
-    values:
-      - { id: off, name: "Off", description: "No penalty." }
-      - { id: xanathar, name: "Xanathar's Guide", description: "After each day without finishing a Long Rest, a DC 10 Constitution save or 1 Exhaustion level. The DC goes up by 5 for each day in a row." }
-      - { id: tiered, name: "Xanathar's, worse the more you fail (homebrew)", description: "One save a day against every DC so far in a row (10, then 15, then 20…): 1 Exhaustion level for each one you miss. Day 2: a 12 gives 1, a 16 none. Day 3: a 12 gives 2, a 16 gives 1." }
-      - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a Long Rest." }
-      - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a Long Rest, 2 after the second day in a row, 3 after the third, and so on." }
-  - id: noFoodExhaustion
-    group: food
-    name: Going without food
-    description: "With Food for resting on: what happens at the end of each day you haven't eaten a day's food. Food eaten at a rest feeds the days it covers (a Full Rest's food covers two days); food provided by an inn counts as eaten."
-    type: select
-    default: phb
-    showIf: { foodRule: true }
-    values:
-      - { id: off, name: "Off", description: "No penalty." }
-      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food, or nothing: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 more level at the end of the fifth day and each day after, on top of that day's save. (The save on days with no food at all goes a little beyond the book's wording.)" }
-      - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
-      - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
-      - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
   - id: carryBonusPct
     group: carrying
     name: "Carrying capacity bonus (%)"
@@ -269,6 +368,11 @@ options:
     description: "A flat amount added to carrying capacity. The drag/lift/push limit gets twice this, and the Variant encumbrance thresholds a third and two thirds of it, so they keep their usual proportions."
     type: number
     default: 0
+  - id: coinWeight
+    group: carrying
+    name: Coins have weight
+    description: Every 50 coins weigh 1 lb.
+    default: false
   - id: sellPct
     group: selling
     name: "Selling: price as % of an item's value"
@@ -308,110 +412,6 @@ options:
     type: number
     default: 100
     showIf: { sellAdjust: true }
-  - id: hitDiceRecovery
-    group: resting
-    name: Hit Point Dice on a Long Rest
-    description: "How many spent Hit Point Dice a Long Rest gives back."
-    type: select
-    default: all
-    values:
-      - { id: all, name: All of them, description: "You regain all spent Hit Point Dice (PHB 2024 p. 637)." }
-      - { id: half, name: Half your level, description: "You regain spent Hit Point Dice up to half your level, minimum 1 (the 2014 rule)." }
-  - id: speedMultiply
-    group: combat
-    name: Speed multipliers
-    description: "How effects that multiply your Speed (Haste, Dash, encumbrance tiers) combine."
-    type: select
-    default: total
-    values:
-      - { id: total, name: Multiply the total, description: "Each multiplies your Speed after the others, as the rules have it (Dash gives extra movement equal to your Speed after modifiers): 30 ft with Haste and Dash is 120 ft." }
-      - { id: base, name: Multiply the base, description: "Each adds its share of your Speed before multipliers: 30 ft with Haste and Dash is 30 + 30 + 30 = 90 ft." }
-  - id: advStacking
-    group: rolls
-    name: Advantage and Disadvantage stack
-    description: "Count the sources of each instead of letting any one cancel the other (PHB p. 21 says they cancel). More sources of Advantage than Disadvantage: you roll with Advantage; more Disadvantage: Disadvantage; the same number: they cancel. E.g. Hidden and an ally beside the target, but Poisoned, still gives Advantage."
-    default: false
-  - id: checkGates
-    group: rolls
-    name: An action's effect needs its check to succeed
-    description: "Taking Hide rolls the DC 15 Dexterity (Stealth) check; you only become Hidden if you meet the DC (PHB p. 633). Off: the effect comes on whatever you roll."
-    default: true
-  - id: concentrationBreaks
-    group: concentration
-    name: Damage can break Concentration
-    description: "Taking damage while Concentrating calls for a Constitution save (PHB p. 623). Off: damage never breaks Concentration."
-    default: true
-  - id: concentrationPrompt
-    group: concentration
-    name: Concentration save prompt
-    description: "What the sheet does with the save when you take damage."
-    type: select
-    default: prepare
-    showIf: { concentrationBreaks: true }
-    values:
-      - { id: prepare, name: Put it in the roll panel, description: "The save waits in the roll panel, ready to roll." }
-      - { id: roll, name: Roll it straight away }
-      - { id: off, name: "Off", description: "No prompt; roll it yourself." }
-  - id: concentrationDamage
-    group: concentration
-    name: Damage that counts for Concentration
-    type: select
-    default: hp
-    showIf: { concentrationBreaks: true }
-    values:
-      - { id: hp, name: Damage past Temp HP, description: "Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
-      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage." }
-  - id: concentrationDC
-    group: concentration
-    name: Concentration save DC
-    description: "Formula; `damage` is the damage that counts. Blank uses the rules: 10 or half the damage (rounded down), whichever is higher, up to 30."
-    type: formula
-    placeholder: "min(30, max(10, floor(damage / 2)))"
-    showIf: { concentrationBreaks: true }
-  - id: critRule
-    group: combat
-    name: Critical hit damage
-    type: select
-    default: normal
-    values:
-      - { id: normal, name: Normal, description: "Roll the attack's damage dice twice (PHB). A Greatsword crit is 4d6 + modifier." }
-      - { id: crunchy, name: Crunchy, description: "Roll the dice once and add a fixed amount for the crit dice (their maximum or average, below). A Greatsword crit is 2d6 + 12 + modifier." }
-  - id: critFloorOn
-    group: combat
-    name: Floor the extra crit dice
-    description: "The extra crit dice deal at least the floor below. A Greatsword crit is 2d6 + (2d6, at least 7) + modifier."
-    default: false
-    showIf: { critRule: normal }
-  - id: critFloor
-    group: combat
-    name: Crit floor per die
-    description: "Minimum each extra crit die counts as. Blank uses the die's average (d6 = 3.5, so 2d6 = 7)."
-    type: number
-    placeholder: average
-    showIf: { critRule: normal, critFloorOn: true }
-  - id: critCrunchy
-    group: combat
-    name: Crunchy crit adds
-    type: select
-    default: max
-    showIf: { critRule: crunchy }
-    values:
-      - { id: max, name: Maximum, description: "Add the dice's maximum: a Greatsword crit is 2d6 + 12 + modifier." }
-      - { id: average, name: Average, description: "Add the dice's average, rounded down: a Greatsword crit is 2d6 + 7 + modifier." }
-  - id: tempHp
-    group: combat
-    name: Temporary hit points
-    type: select
-    default: standard
-    values:
-      - { id: standard, name: Standard, description: "One pool. Gaining temporary hit points while you have some keeps whichever is higher (PHB)." }
-      - { id: sources, name: Separate sources, description: "Homebrew. Each source is tracked separately and different sources stack. The same source again keeps the higher amount." }
-  - id: tempSelfStack
-    group: combat
-    name: Self-stacking temp HP sources
-    description: "A source can be given a maximum: gaining from it again adds on top, up to that maximum."
-    default: false
-    showIf: { tempHp: sources }
 
 
 # What conditions do mechanically. implies: conditions that come with it (and go when it ends),

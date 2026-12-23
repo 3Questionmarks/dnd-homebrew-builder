@@ -19,6 +19,8 @@ const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }>
 }
 /** The id of the rule an option belongs to: which Exhaustion rule is used decides its levels, so they go together. */
 export const optionRule = (id: string) => (id === 'exhaustionRule' ? 'exhaustion' : `option.${id}`)
+/** The settings a rule is made of (none for a rule that's only an option). */
+export const ruleKeys = (id: string) => PARTS[id]?.keys ?? []
 export const ruleName = (id: string, reg: Registry) => PARTS[id]?.name ?? reg.rules.options?.find((o) => optionRule(o.id) === id)?.name ?? id.replace(/^option\./, '')
 
 /** Options shown only under another one (its details) go wherever that one goes. */
@@ -34,11 +36,13 @@ export const ruleOfOption = (id: string, reg: Registry) => optionRule(parentOf(i
 
 /** How the rules page is laid out: headings, each with whole-setting rules (PARTS) and cards of options (by their `group`). */
 export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string, title: string][] }[] = [
-  { name: 'Making a character', parts: ['advancement', 'hp', 'scores', 'skills'], cards: [['making', 'Feats']] },
-  { name: 'Rolls and combat', parts: ['dice'], cards: [['rolls', 'Rolls and checks'], ['combat', 'Combat'], ['concentration', 'Concentration']] },
+  { name: 'Sources', parts: ['books'], cards: [] },
+  { name: 'Making a character', parts: ['scores', 'hp', 'advancement'], cards: [['making', 'Feats']] },
+  { name: 'Dice and checks', parts: ['dice', 'skills'], cards: [['rolls', 'Rolls and checks']] },
+  { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration']] },
   { name: 'Resting, food and Exhaustion', parts: [], cards: [['resting', 'Resting'], ['food', 'Food'], ['exhaustion', 'Exhaustion']] },
-  { name: 'Carrying and money', parts: ['currency'], cards: [['carrying', 'Carrying'], ['selling', 'Selling']] },
-  { name: 'World and books', parts: ['calendar', 'books'], cards: [['other', 'Other rules']] },
+  { name: 'Money and carrying', parts: ['currency'], cards: [['selling', 'Selling'], ['carrying', 'Carrying']] },
+  { name: 'World', parts: ['calendar'], cards: [['other', 'Other rules']] },
 ]
 const GROUPS = new Set(RULE_GROUPS.flatMap((g) => g.cards.map(([id]) => id)))
 export const groupOf = (o: RuleOption) => (o.group && GROUPS.has(o.group) ? o.group : 'other')

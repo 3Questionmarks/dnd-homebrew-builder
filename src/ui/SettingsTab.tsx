@@ -4,7 +4,7 @@ import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../e
 import type { SheetBackground } from '../engine/types'
 import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast, onTheme } from './theme'
 import { UI_COLOURS, uiDefault } from './uiColours'
-import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
+import { deathLevel, EXH_MOD_NAMES, levelsFor, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
 import { CALENDARS, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
@@ -16,13 +16,13 @@ import type React from 'react'
 import { Fragment, useEffect, useState } from 'react'
 import { ALL_DICE, DEFAULT_QUICK_DICE, allBooks, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
-import { optionRule, RULE_GROUPS, ruleName, rulesIn } from '../engine/campaignRules'
+import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { Link } from './Link'
 import { DistChart } from './DistChart'
-import type { CharacterSettings, Registry, RuleOption } from '../engine/types'
+import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -180,10 +180,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     return (
       <div className="settings">
         {scope}
-        <nav className="set-jump" aria-label="Sections">
-          <span className="muted small">Jump to</span>
-          {groups.map(([name], i) => <button key={name} className="small" onClick={() => document.getElementById(`set-${i}`)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>)}
-        </nav>
+        <JumpTo names={groups.map(([name]) => name)} />
         <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
           {groups.map(([name, cards], i) => (
             <div key={name} id={`set-${i}`} className="rule-group" role="group" aria-label={name}>
@@ -196,14 +193,32 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     )
   }
 
+  // resets go into the draft like any other change, so nothing happens until it's saved
+  const defaults = settingsOf({ settings: {}, ownRules: true, ownDisplay: true } as unknown as Character, { ...reg, campaign: undefined })
+  const lockedRule = (rule: string) => !gate.set && gate.required.includes(rule)
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  /** The heading of a rule made of whole settings, with its reset. */
+  const head = (title: string, rule: string, also: (keyof CharacterSettings)[] = []) => {
+    const keys = [...ruleKeys(rule), ...also]
+    return <ResetHead title={title} changed={!lockedRule(rule) && keys.some((k) => !same(st[k], defaults[k]))}
+      onReset={() => setS(Object.fromEntries(keys.map((k) => [k, defaults[k]])))} />
+  }
   const shown = (o: RuleOption) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))
   /** A card of options, each rule with its details under it. */
   const card = (group: string, title: string) => {
     const rules = rulesIn(group, reg).map(([rule, all]) => [rule, all.filter(shown)] as const).filter(([, list]) => list.length)
     if (!rules.length) return null
+    // everything the card can change, apart from rules the campaign has locked
+    const open = rulesIn(group, reg).filter(([rule]) => !lockedRule(rule)), ids = open.flatMap(([, all]) => all.map((o) => o.id))
+    const levels = open.some(([rule]) => rule === 'exhaustion')
+    const changed = ids.some((id) => !same(st.options[id], defaults.options[id])) || (levels && Object.values(st.exhaustionEdits ?? {}).some((l) => l?.length))
+    const reset = () => setS({
+      options: { ...st.options, ...Object.fromEntries(ids.map((id) => [id, defaults.options[id]])) },
+      ...(levels && Object.fromEntries(ruleKeys('exhaustion').map((k) => [k, defaults[k]]))),
+    })
     return (
       <section key={group} className="card">
-        <h2>{title}</h2>
+        <ResetHead title={title} changed={changed} onReset={reset} />
         {group === 'other' && <p className="muted small">Rules added by homebrew that don't say which group they're in.</p>}
         {rules.map(([rule, list]) => {
           const main = list.find((o) => optionRule(o.id) === rule)?.id
@@ -248,7 +263,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const exhaustion = () => {
     const rule = (['r2014', 'homebrew', 'custom'].includes(String(st.options.exhaustionRule)) ? st.options.exhaustionRule : 'r2024') as ExhRule
     const edited = !!st.exhaustionEdits?.[rule]?.length
-    return <ExhaustionLevels opts={st.options} rule={rule} edited={edited} levels={st.exhaustionLevels ?? []}
+    return <ExhaustionLevels opts={st.options} rule={rule} edited={edited} levels={levelsFor(rule, st.options, st.exhaustionEdits, st.exhaustionLevels, st.exhaustionTable)}
       set={(l) => setS({ exhaustionEdits: { ...st.exhaustionEdits, [rule]: l } })}
       reset={() => { const e = { ...st.exhaustionEdits }; delete e[rule]; setS({ exhaustionEdits: e }) }} />
   }
@@ -257,7 +272,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     advancement: (
       <RuleGate id="advancement" gate={gate}>
       <section className="card">
-        <h2>Advancement</h2>
+        {head('Advancement', 'advancement')}
         <Choice value={st.advancement} onChange={(v) => setS({
           advancement: v,
           xp: v === 'xp' && st.xp === 0 ? (reg.rules.xpTable?.[char.level - 1] ?? 0) : st.xp,
@@ -271,7 +286,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     hp: (
       <RuleGate id="hp" gate={gate}>
       <section className="card">
-        <h2>Hit point type</h2>
+        {head('Hit point type', 'hp')}
         <Choice value={st.hpMode} onChange={(v) => setS({ hpMode: v })} options={[
           ['fixed', 'Fixed', 'The same hit points every level after 1st.'],
           ['rolled', 'Rolled', 'Roll your hit die each level after 1st.'],
@@ -326,7 +341,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     scores: (
       <RuleGate id="scores" gate={gate}>
       <section className="card">
-        <h2>Ability score method</h2>
+        {head('Ability score method', 'scores')}
         <Choice value={st.abilityMethod} onChange={(v) => setS({ abilityMethod: v })} options={[
           ['manual', 'Manual', 'Type in any scores.'],
           ['rolled', 'Rolled', 'Roll dice for each score.'],
@@ -344,7 +359,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                 </span>
               ))}
               <button onClick={() => setS({ standardArray: [...st.standardArray, 10] })}>+ Add value</button>
-              <button onClick={() => setS({ standardArray: [15, 14, 13, 12, 10, 8] })}>Reset</button>
+              <button className="reset" disabled={same(st.standardArray, defaults.standardArray)} onClick={() => setS({ standardArray: defaults.standardArray })}>↺ Reset the array</button>
             </div>
           </div>
         )}
@@ -406,7 +421,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                 </div>
               )}
               <DistChart dist={abilityDist(rc)} label="Each ability score" />
-              <button onClick={() => setR({ count: 4, die: 6, dropLowest: 1, dropHighest: 0, rerollBelow: 0, rerollMax: 0, arrays: 1, rollsPerArray: 6, limitTotals: true, totalOf: 'best', validMin: 70, validMax: 85 })}>Reset to 4d6 drop lowest</button>
+              <button className="reset" disabled={same(rc, defaults.abilityRoll)} onClick={() => setR(defaults.abilityRoll)}>↺ Reset to 4d6 drop lowest</button>
             </div>
           )
         })()}
@@ -433,7 +448,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
               ))}
             </div>
             <p className="muted small">Each box is the cost of one step, e.g. going from 14 to 15 costs 2. Standard: 1 point each up to 13, 2 for 14 and 15.</p>
-            <button onClick={() => setS({ pointBuy: { budget: 27, start: 8, max: 15, steps: {} } })}>Reset to standard</button>
+            <button className="reset" disabled={same(pb, defaults.pointBuy)} onClick={() => setS({ pointBuy: defaults.pointBuy })}>↺ Reset the point buy</button>
           </div>
         )}
       </section>
@@ -442,7 +457,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     skills: (
       <RuleGate id="skills" gate={gate}>
       <section className="card">
-        <h2>Skill abilities</h2>
+        {head('Skill abilities', 'skills')}
         <p className="muted small">Which abilities each skill can use. With more than one, the highest is used, unless you pick one on the sheet.</p>
         <table className="skill-abs">
           <tbody>
@@ -480,7 +495,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     dice: (
       <RuleGate id="dice" gate={gate}>
       <section className="card">
-        <h2>Randomness</h2>
+        {head('Randomness', 'dice')}
         
         <Choice value={st.rng.method} onChange={(method) => setS({ rng: { ...st.rng, method } })} options={[
           ['fair', 'Fair (recommended)', "The browser's cryptographic random numbers. Every face of every die is exactly equally likely."],
@@ -501,7 +516,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     currency: (
       <RuleGate id="currency" gate={gate}>
       <section className="card">
-        <h2>Currencies</h2>
+        {head('Currencies', 'currency', ['currencyLook'])}
         <p className="muted small">The coins in your world: what each is called, its shorthand and colour, and what it's worth in copper pieces. "Change" coins are the ones prices are written in and change is paid in (gold, silver and copper as usual).</p>
         <table className="cur-defs">
           <thead><tr><th /><th>Id</th><th>Name</th><th>Short</th><th>Colour</th><th>Worth (cp)</th><th>Change</th><th /></tr></thead>
@@ -529,14 +544,12 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         </table>
         <span className="row mt">
           <button onClick={() => { const list = st.currencyDefs.length ? st.currencyDefs : DEFAULT_CURRENCIES; let id = 'new'; for (let n = 2; list.some((x) => x.id === id); n++) id = `new${n}`; setS({ currencyDefs: [...list, { id, cp: 100, change: false }] }) }}>+ Add a coin</button>
-          {st.currencyDefs.length > 0 && <button onClick={() => setS({ currencyDefs: [] })}>Back to the usual five</button>}
-          {Object.keys(st.currencyLook).length > 0 && <button onClick={() => setS({ currencyLook: {} })}>Reset names and colours</button>}
         </span>
       </section>
       </RuleGate>
     ),
     calendar: (
-      <RuleGate id="calendar" gate={gate}><CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} /></RuleGate>
+      <RuleGate id="calendar" gate={gate}><CalendarCard cal={st.calendar} set={(calendar) => setS({ calendar })} head={head('Calendar', 'calendar')} /></RuleGate>
     ),
     books: (
       <RuleGate id="books" gate={gate}>
@@ -560,6 +573,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     ),
   }
 
+  const groups = RULE_GROUPS.filter((g) => g.parts.length || g.cards.some(([id]) => rulesIn(id, reg).length))
   return (
     <div className="settings">
       {!standalone && <section className="card">
@@ -573,9 +587,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </section>}
       {!standalone && !reg.campaign?.time && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
       {scope}
+      <JumpTo names={groups.map((g) => g.name)} />
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
-        {RULE_GROUPS.map((g) => (
-          <div key={g.name} className="rule-group" role="group" aria-label={g.name}>
+        {groups.map((g, i) => (
+          <div key={g.name} id={`set-${i}`} className="rule-group" role="group" aria-label={g.name}>
             <h2 className="rule-group-name">{g.name}</h2>
             {g.parts.map((id) => <Fragment key={id}>{parts[id]}</Fragment>)}
             {g.cards.map(([id, title]) => card(id, title))}
@@ -658,7 +673,7 @@ function QuickDiceOrder({ value, onChange }: { value: string[]; onChange: (v: st
           ))}
         </ol>
         {hidden.length > 0 && <div className="row tight mt"><span className="muted small">Hidden:</span>{hidden.map((d) => <button key={d} type="button" className="small" onClick={() => onChange([...value, d])}>+ {name(d)}</button>)}</div>}
-        {!isDefault && <button className="mt" onClick={() => onChange([...DEFAULT_QUICK_DICE])}>Reset to default order</button>}
+        {!isDefault && <button className="reset mt" onClick={() => onChange([...DEFAULT_QUICK_DICE])}>↺ Reset the order</button>}
       </div>
     </div>
   )
@@ -680,7 +695,7 @@ function ExhaustionLevels({ opts, rule, edited, levels, set, reset }: { opts: Re
   return (
     <div className="exh-card">
       <h3>Exhaustion levels <small className="muted">{({ r2024: '2024 rules', r2014: '2014 rules', homebrew: 'Homebrew', custom: 'Custom' } as const)[rule]}{edited && rule !== 'custom' ? ' · edited' : ''}</small>
-        {edited && rule !== 'custom' && <button className="linkish small" onClick={reset}>Back to the rule as written</button>}</h3>
+        {edited && rule !== 'custom' && <button className="reset" onClick={reset}>↺ Back to the rule as written</button>}</h3>
       <p className="muted small">Each level lists what it adds. Everything from earlier levels still applies, and numbers add up. {death <= levels.length ? `Level ${death} is death.` : `With no Death level, level ${death} is death.`}</p>
       {rule === 'custom' && <div className="seg">
         {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => set(presetLevels(id, opts))}>Start from {l}</button>)}
@@ -713,12 +728,12 @@ function ExhaustionLevels({ opts, rule, edited, levels, set, reset }: { opts: Re
   )
 }
 
-function CalendarCard({ cal, set }: { cal: Calendar; set: (c: Calendar) => void }) {
+function CalendarCard({ cal, set, head }: { cal: Calendar; set: (c: Calendar) => void; head: React.ReactNode }) {
   const ch = (patch: Partial<Calendar>) => set({ ...cal, ...patch })
   const total = cal.months.reduce((n, m) => n + m.days, 0)
   return (
     <section className="card cal-card">
-      <h2>Calendar</h2>
+      {head}
       <p className="muted small">The calendar of your world, used by the timeline. Pick one to start from, then change anything.</p>
       <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : CALENDARS[id])}>{name}</button>)}</div>
       <h4>Months <small className="muted">{cal.months.length} months, {total} days{cal.leap !== 'none' ? ` (${total + 1} in a leap year)` : ''}</small></h4>
@@ -771,12 +786,22 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: GameDate; set:
   )
 }
 
-/** A colour card's heading, with a quiet reset for just that card. It's greyed out while there's nothing to reset. */
+/** Buttons that scroll to each section (set-0, set-1…) of a settings page. */
+function JumpTo({ names }: { names: string[] }) {
+  return (
+    <nav className="set-jump" aria-label="Sections">
+      <span className="muted small">Jump to</span>
+      {names.map((name, i) => <button key={name} type="button" className="small" onClick={() => document.getElementById(`set-${i}`)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>)}
+    </nav>
+  )
+}
+
+/** A card's heading, with a quiet reset for just that card. It's greyed out while there's nothing to reset. */
 function ResetHead({ title, changed, onReset }: { title: string; changed: boolean; onReset: () => void }) {
   return (
     <div className="reset-head">
       <h2>{title}</h2>
-      <button type="button" className="reset" disabled={!changed} aria-label={`Reset ${title.toLowerCase()}`} title={changed ? 'Put these back to the default colours' : 'These are the default colours'} onClick={onReset}>↺ Reset</button>
+      <button type="button" className="reset" disabled={!changed} aria-label={`Reset ${title.toLowerCase()}`} title={changed ? 'Put these back to the defaults' : 'These are the defaults'} onClick={onReset}>↺ Reset</button>
     </div>
   )
 }
