@@ -210,12 +210,35 @@ features:
     description: "You can enter your Rage {rages|the number of times shown in the Rages column|# times}."
 ```
 
+Something that works on other creatures has a `target`. In a campaign, its Use button then asks who, and it goes
+on their sheets; without one (or with nobody chosen) it's just used. A glossary action can have one too (Help).
+
+```yaml
+  - name: Healing Hands
+    action: action
+    target: { heal: "{prof}d4", self: true }        # or temp: "{level}"
+  - name: Inspiring Words
+    action: bonus
+    target:                                          # several: the player picks one
+      - { label: Embolden, effect: blessed, targets: 3, concentration: true }
+      - { label: Unnerve, condition: frightened }    # conditions wait until the other player accepts
+```
+
+Also `rounds` (how long, if not the effect's own duration) and `die` (for Bardic Inspiration). `takes: [Dash, Hide]`
+on a feature lists actions it lets you take with its own kind of action, as Cunning Action does.
+
 `{formula|book words|template}` in any description: with "Fill in your numbers in rule text"
 on, the sheet shows the template with `#` replaced by the value; hovering shows the book words
 and the calculation. With it off, the book words are shown. `{formula}` alone shows just the value.
 
 Effects (rules.yaml `effects:`) can also have:
 - `conditions: [invisible]` — conditions you have while it's on (Hidden → Invisible)
+- `pick: skill` — it's about one skill or tool, chosen when it goes on. Write `{pick}` for it in keys
+  (`advantage: ["{pick}"]`) and `{pickName}` in texts.
+- `endsOnRoll: ["{pick}"]` — ends once you roll a D20 Test with one of these keys (same keys as `advantage`).
+- `untilCasterTurn: true` — when someone else gave it, it also ends when their next turn starts (Help).
+- `cast: { name: Bless, concentration: true, harmful: true }` — meant for others, under this name. A
+  `harmful` one from another player waits until they accept it.
 - `ends: [concentrating]` — effects it switches off
 - `endsOn: [attack]` — ends when you make an attack roll (Hidden). A feature or item effect with
   `keeps: [hidden]` stops that, for things that let you attack and stay hidden.

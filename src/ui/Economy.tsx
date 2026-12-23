@@ -5,9 +5,11 @@ import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 import { settingsOf } from '../engine/settings'
 import { tickTimed } from '../engine/timed'
+import { effectDef, effectName } from '../engine/effects'
+import { turnStarted } from '../online/party'
 
-type Kind = 'action' | 'bonus' | 'reaction'
-const KIND_NAME: Record<Kind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
+export type Kind = 'action' | 'bonus' | 'reaction'
+export const KIND_NAME: Record<Kind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
 
 /** Why you can't take this kind right now (Incapacitated…), or '' */
 export const blockedKind = (comp: Computed, kind: string) => (comp.economyBlocked[kind as Kind] ?? []).join(', ')
@@ -19,6 +21,15 @@ export function spendSlot(c: Character, comp: Computed, kind: Kind): Character {
   const slot = comp.economy.find((s) => s.kind === kind && !used[s.id])
   return slot ? { ...c, turnUsed: { ...used, [slot.id]: 1 } } : c
 }
+
+/** Whether there's one of these left to spend. Out of turn-based mode there always is. */
+export const slotLeft = (c: Character, comp: Computed, kind: Kind) => !blockedKind(comp, kind) && (!c.turnBased || comp.economy.some((s) => s.kind === kind && !c.turnUsed?.[s.id]))
+/** Take an action by name (Search, a feature): spends its slot, and remembers it was taken this turn. */
+export function takeAction(c: Character, comp: Computed, kind: Kind, name: string): Character {
+  const next = spendSlot(c, comp, kind)
+  return next === c ? c : { ...next, turnUsed: { ...next.turnUsed, [`did:${name}`]: 1 } }
+}
+export const tookIt = (c: Character, name: string) => !!c.turnUsed?.[`did:${name}`]
 
 /**
  * Make one attack: the first attack of an Attack action spends an action (and gives you the rest of
@@ -54,7 +65,7 @@ export function takeAttack(c: Character, comp: Computed, kind: Kind | 'free' = '
 
 /** Start a new turn: everything is available again, effects that last a turn end, and durations count down. */
 export function newTurn(c: Character, reg: Registry): Character {
-  const turnly = new Set((reg.rules.effects ?? []).filter((d) => d.untilTurn).map((d) => d.id))
+  const turnly = new Set((c.activeEffects ?? []).filter((e) => effectDef(reg, e)?.untilTurn))
   const rounds = { ...(c.effectRounds ?? {}) }, ended = new Set<string>()
   for (const [id, n] of Object.entries(rounds)) {
     if (!(c.activeEffects ?? []).includes(id)) { delete rounds[id]; continue }
@@ -75,13 +86,13 @@ export function newTurn(c: Character, reg: Registry): Character {
 export function Economy({ char, comp, reg, update }: { char: Character; comp: Computed; reg: Registry; update: (fn: (c: Character) => Character) => void }) {
   const used = char.turnUsed ?? {}
   const toggle = (id: string) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), [id]: (c.turnUsed ?? {})[id] ? 0 : 1 } }))
-  const turnly = (reg.rules.effects ?? []).filter((d) => d.untilTurn && comp.activeEffects.includes(d.id)).map((d) => d.name)
+  const turnly = comp.activeEffects.map((id) => effectDef(reg, id)).filter((d) => d?.untilTurn).map((d) => d!.name)
   const resets = [
     ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
     ...((used.moved ?? 0) > 0 ? ['Movement back'] : []),
     ...turnly.map((n) => `${n} ends`),
     ...Object.entries(char.effectRounds ?? {}).filter(([id, n]) => n > 0 && comp.activeEffects.includes(id)).map(([id, n]) => {
-      const nm = (reg.rules.effects ?? []).find((d) => d.id === id)?.name ?? id
+      const nm = effectName(reg, id)
       return n <= 1 ? `${nm} ends (duration over)` : `${nm}: ${n - 1} rounds left`
     }),
   ]
@@ -91,6 +102,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
     setShown(resets.length ? resets : ['Nothing to reset'])
     window.setTimeout(() => setShown(null), 3500)
     update((c) => newTurn(c, reg))
+    void turnStarted(char.id, reg)
   }
   const tbm = !!char.turnBased
   // several speeds: pick which you're using; distance already moved this turn comes off any of them

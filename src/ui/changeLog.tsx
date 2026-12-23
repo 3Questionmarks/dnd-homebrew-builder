@@ -1,5 +1,6 @@
 import { nowOf } from '../engine/clock'
 import { tidyCasts } from '../engine/casts'
+import { effectDef, endedByRoll } from '../engine/effects'
 import { endNotices } from '../engine/timed'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
@@ -50,7 +51,7 @@ export const dropLog = (id: string) => localStorage.removeItem(KEY(id))
 
 /** Effects that something active rules out (`ends`), with what blocks each: { concentrating: "Incapacitated" } */
 export function blockedEffects(comp: Computed, reg: Registry) {
-  const effDef = (id: string) => (reg.rules.effects ?? []).find((d) => d.id === id)
+  const effDef = (id: string) => effectDef(reg, id)
   const out = new Map<string, string>()
   for (const c of comp.conditions) for (const e of reg.rules.conditionRules?.[c.id]?.ends ?? []) out.set(e, reg.glossary[`condition:${c.id}`]?.name ?? c.id)
   for (const id of comp.activeEffects) for (const e of effDef(id)?.ends ?? []) out.set(e, effDef(id)!.name)
@@ -93,7 +94,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   useEffect(() => {
     if (off) return
     const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
-    const effDef = (id: string) => (reg.rules.effects ?? []).find((d) => d.id === id)
+    const effDef = (id: string) => effectDef(reg, id)
     const nameOf = (k: string) => (k.startsWith('c:') ? condName(k.slice(2)) : effDef(k.slice(2))?.name ?? k.slice(2))
 
     // 1. `ends` rules: switch off effects that something active rules out
@@ -164,7 +165,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     for (const k of added) {
       const from = char.effectFrom?.findLast((f) => f.on === k && f.by), auto = !now.manual.includes(k) || !!from
       let why = ''
-      if (from) why = ` (cast by ${from.by})`
+      if (from) why = ` (from ${from.by})`
       else if (auto && k.startsWith('c:')) why = ` (from ${comp.conditions.find((c) => `c:${c.id}` === k)?.from.join(', ')})`
       else if (auto) why = ` (${effDef(k.slice(2))?.autoWhy ?? 'automatically'})`
       entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}` })
@@ -207,13 +208,25 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   const clear = () => { const s = { ...load(char.id), log: [] }; save(char.id, s); setStored(s) }
   /** Something you did (e.g. 'attack'): end the effects that it ends, unless something keeps them. */
   const onEvent = (event: string, what: string) => {
-    const defs = reg.rules.effects ?? []
-    const ending = (char.activeEffects ?? []).filter((id) => defs.find((d) => d.id === id)?.endsOn?.includes(event) && !comp.keptBy(id).length)
+    end((char.activeEffects ?? []).filter((id) => effectDef(reg, id)?.endsOn?.includes(event) && !comp.keptBy(id).length), what)
+  }
+  /** You made a D20 Test with these keys: end what it uses up (Help on that skill). */
+  const onRoll = (keys: string[], what: string) => end(endedByRoll(reg, char.activeEffects ?? [], keys), what)
+  const end = (ending: string[], what: string) => {
     if (!ending.length) return
     for (const e of ending) endedBy.current.set(`e:${e}`, what)
     update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !ending.includes(x)) }))
   }
-  return { log: stored.log ?? [], toasts, clear, onEvent, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
+  /** Something you did that changes nothing else, such as taking the Search action. `quiet`: only say it, it didn't happen. */
+  const say = (text: string, quiet = false) => {
+    const entry: LogEntry = { time: Date.now(), game: nowOf(char), kind: 'add', auto: false, text }, item = { ...entry, id: ++toastId.current }
+    setToasts((ts) => [item, ...ts].slice(0, 4))
+    window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== item.id)), 5000)
+    if (quiet || off) return
+    const cur = load(char.id), next = { ...cur, log: [entry, ...(cur.log ?? [])] }
+    save(char.id, next); announce(char.id, [entry]); setStored(next)
+  }
+  return { log: stored.log ?? [], toasts, clear, onEvent, onRoll, say, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
 }
 
 const ICON: Record<LogEntry['kind'], string> = { add: '+', remove: '−', damage: '−', heal: '+', temp: '◆', death: '☠', roll: '⚄' }
