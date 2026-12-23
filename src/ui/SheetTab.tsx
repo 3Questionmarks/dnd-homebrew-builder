@@ -263,7 +263,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       </section>
     ),
     initiative: (
-      <div className="s2-box" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
+      <div className="s2-box s2-init" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
         <span className="s2-label">Initiative</span>{rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative)}
         <RollTags comp={comp} keys={K.initiative} except={K.check('')} />
         <span className="s2-init-prof">{profDot('initiative')}</span>

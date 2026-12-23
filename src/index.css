@@ -2188,6 +2188,25 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .nc-top .portrait-pic { width: 84px; height: 84px; }
 @media (max-width: 520px) { .nc-name { flex-wrap: wrap; } .nc-name label { flex-basis: 100%; } }
 
+/* ---------- the sheet's boxes: what's in each sits in the middle, in the usual layout and the player's own ---------- */
+.s2-top > .s2-box:not(.s2-hp), .s2-combat > .s2-box:not(.s2-defenses, .s2-conditions) { padding: .4rem .3rem; justify-content: center; gap: .15rem; }
+.s2-head > .row { margin: 0; }
+.s2-combat > .s2-ac { border-radius: 10px 10px 2.6rem 2.6rem; }
+.s2-insp-icon { margin: 0 0 .15rem; }
+.s2-combat > .s2-init { padding-inline: .1rem; }
+.s2-init .s2-tbm { position: static; transform: none; margin-top: .2rem; max-width: 100%; padding: .1rem .22rem; font-size: .54rem; line-height: 1.2; }
+.s2-init .s2-init-prof { top: .25rem; right: .25rem; }
+/* hit points: the buttons beside the numbers, with the name under the numbers */
+.s2-top > .s2-hp { display: grid; grid-template: "ctl vals" auto "ctl name" auto / minmax(4.7rem, 6.4rem) auto; place-content: center; align-items: center; gap: .35rem .9rem; padding: .45rem .5rem; }
+.s2-hp .s2-hp-ctl { grid-area: ctl; width: 100%; }
+.s2-hp .s2-hp-vals, .s2-hp .ds-body { grid-area: vals; }
+.s2-hp .ds-body { flex-flow: row wrap; justify-content: center; gap: .3rem .8rem; }
+.s2-hp .s2-hp-vals { align-items: flex-start; padding: 0; gap: .6rem; }
+.s2-hp .s2-hp-vals > div { gap: .15rem; }
+.s2-hp .s2-slash { padding: .95rem 0 0; line-height: 1.3; }
+.s2-hp .s2-temp { height: 2.3rem; min-height: 0; }
+.s2-hp > .s2-hp-label { grid-area: name; position: static; }
+
 /* ---------- a sheet laid out by the player (SheetBoard), and the editor for it ---------- */
 .sheet-board { position: relative; }
 .sb-item { position: absolute; }
@@ -2195,25 +2214,8 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .sb-box, .sb-box > .sb-in { display: flex; flex-direction: column; }
 .sb-box > .sb-in { flex: 1; margin: 0; padding: 0; gap: 0; }
 .sb-box > .sb-in > * { flex: 1 0 auto; }
-/* every box in a row is as tall as the ability scores, with what's in it in the middle */
+/* every box in a row is as tall as the ability scores */
 .sb-item > .sb-in > .s2-box:not(.s2-defenses, .s2-conditions), .sb-head > .sb-in > .s2-head { height: auto; min-height: 104px; }
-.sb-item > .sb-in > .s2-box:not(.s2-defenses, .s2-conditions, .s2-hp) { padding: .4rem .3rem; justify-content: center; gap: .15rem; }
-.sb-head .s2-head > .row { margin: 0; }
-.sb-ac .s2-ac { border-radius: 10px 10px 2.6rem 2.6rem; }
-.sb-inspiration .s2-insp-icon { margin: 0 0 .15rem; }
-.sb-initiative .s2-tbm { position: static; transform: none; margin-top: .2rem; padding: .1rem .22rem; font-size: .54rem; line-height: 1.2; }
-.sb-initiative > .sb-in > .s2-box:first-child { padding-inline: .1rem; }
-.sb-initiative .s2-init-prof { top: .25rem; right: .25rem; }
-/* hit points: the buttons beside the numbers, with the name under the numbers */
-.sb-item > .s2-top > .s2-hp { display: grid; grid-template: "ctl vals" auto "ctl name" auto / minmax(4.7rem, 6.4rem) auto; place-content: center; align-items: center; gap: .35rem .9rem; padding: .45rem .5rem; }
-.sb-hp .s2-hp-ctl { grid-area: ctl; width: 100%; }
-.sb-hp .s2-hp-vals, .sb-hp .ds-body { grid-area: vals; }
-.sb-hp .ds-body { flex-flow: row wrap; justify-content: center; gap: .3rem .8rem; }
-.sb-hp .s2-hp-vals { align-items: flex-start; padding: 0; gap: .6rem; }
-.sb-hp .s2-hp-vals > div { gap: .15rem; }
-.sb-hp .s2-slash { padding: .95rem 0 0; line-height: 1.3; }
-.sb-hp .s2-temp { height: 2.3rem; min-height: 0; }
-.sb-item > .s2-top > .s2-hp > .s2-hp-label { grid-area: name; position: static; }
 .sb-slim > .s2-top > .s2-hp { grid-template: "vals" auto "name" auto "ctl" auto / auto; }
 .sb-slim .s2-hp-ctl { width: 6.4rem; justify-self: center; }
 .sb-item.sb-abilities > .s2-top { display: grid; gap: 16px 7px; }
