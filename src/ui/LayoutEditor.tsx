@@ -38,7 +38,7 @@ export function LayoutCard({ value, onChange, sample, settings }: { value: Sheet
 }
 
 function LayoutPicture({ layout }: { layout: Arrangement }) {
-  const height = (id: string) => roughHeight(layout.items.find((i) => i.id === id)!)
+  const height = (id: string) => roughHeight(layout.items.find((i) => i.id === id)!, layout)
   const { top, total } = pack(layout, height), col = 1260 / COLS
   return (
     <svg className="lay-pic" preserveAspectRatio="xMinYMin" viewBox={`-4 -4 1256 ${Math.max(200, total) + 8}`} aria-hidden="true">
@@ -72,7 +72,7 @@ function LayoutEditor({ value, onChange, sample, settings, onClose }: { value: S
       <header>
         <div>
           <h2>Sheet layout</h2>
-          <p className="muted small">Drag a section to move it. Drag its edges to resize it. Sections slide up to fill the space above them.</p>
+          <p className="muted small">Drag a section to move it, or its edges to resize it. Click one for more choices. Sections slide up to fill the space above them.</p>
         </div>
         <div className="row wrap">
           <button aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates {templates ? '▴' : '▾'}</button>
