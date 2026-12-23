@@ -2044,6 +2044,10 @@ button.reset:disabled { opacity: .4; }
 .role-table .role-moot > * { opacity: .4; }
 .role-now { color: var(--text); }
 .pc-roles { color: var(--accent2); font-size: .8rem; }
+.pc-group { font-size: .8rem; color: var(--muted); }
+.group-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.group-acts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.group-tabs { margin-bottom: .6rem; }
 
 /* casting on others in the campaign */
 .party-casts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .8rem; }

@@ -10,7 +10,7 @@ import { uid } from '../state'
 import { useAccess } from './access'
 import type { TabProps } from './common'
 import { GiftText } from './Gifts'
-import { CoinInputs, PlaceSelect, Qty, thing } from './PartyStash'
+import { CoinInputs, evenAway, PlaceSelect, Qty, thing } from './PartyStash'
 import { useTask } from './useTask'
 
 /** The campaign of the sheet on screen, when it's the player's own. */
@@ -43,7 +43,7 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
         <button className="role-chip" disabled={t.busy} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>
         <PlaceSelect campaign={p.c} value={to} onChange={setTo} /></div></div>}
       {p && p.others.length > 0 && <div className="move-line"><span>Give to</span><div className="move-to">
-        {p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy} title={m.mine ? 'Another of your characters' : `Played by ${m.player}`} onClick={() => send(() => offerGift(p.me, m.character, { uid: e.uid, qty: part }, thing(reg, items)))}>{m.name}</button>)}</div></div>}
+        {p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy} title={m.mine ? 'Another of your characters' : `Played by ${m.player}`} onClick={() => void evenAway(p.c, m.character).then((ok) => { if (ok) send(() => offerGift(p.me, m.character, { uid: e.uid, qty: part }, thing(reg, items))) })}>{m.name}</button>)}</div></div>}
       {p && <Offers list={p.offered.filter((g) => g.items?.[0].uid === e.uid)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </section>
@@ -74,7 +74,7 @@ export function GiveCoins({ coins, reg }: { coins: Record<string, number>; reg: 
     <details className="feat-custom give-party" open={p.offered.some((g) => g.coins && !g.carry && !g.party) || undefined}><summary>Give to another player</summary>
       <div className="party-act"><CoinInputs value={give} onChange={setGive} max={coins} />
         <div className="move-line"><span>Give to</span><div className="move-to">{p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy || !any} title={`Played by ${m.player}`}
-          onClick={() => void t.run(() => offerGift(p.me, m.character, { coins: give }, { name: 'Coins', stack: false })).then((ok) => { if (ok) setGive({}) })}>{m.name}</button>)}</div></div>
+          onClick={() => void evenAway(p.c, m.character).then((yes) => { if (yes) void t.run(() => offerGift(p.me, m.character, { coins: give }, { name: 'Coins', stack: false })).then((ok) => { if (ok) setGive({}) }) })}>{m.name}</button>)}</div></div>
         <Offers list={p.offered.filter((g) => g.coins && !g.carry && !g.party)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />
         {t.error && <p className="err small" role="alert">{t.error}</p>}</div>
     </details>

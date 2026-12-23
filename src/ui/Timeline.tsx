@@ -5,9 +5,11 @@ import { eatNow } from '../engine/daily'
 import { skipTime } from '../engine/skipTime'
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Registry } from '../engine/types'
-import type { Campaign } from '../online/campaigns'
-import { may } from '../online/stash'
-import { PartyClockButtons, SetPartyClock } from './PartyTime'
+import { timeOf, useCampaigns, type Campaign } from '../online/campaigns'
+import { mayTime } from '../online/stash'
+import { isLate } from '../engine/partyTime'
+import { Link } from './Link'
+import { groupOf, PartyClockButtons, SetPartyClock } from './PartyTime'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { clockOf, nowOf, putClock } from '../engine/clock'
@@ -48,8 +50,9 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
   const awake = Math.max(0, nowOf(char) - (char.lastRestEnd ?? 8 * 3600))
   const awakeText = (() => { const d = Math.floor(awake / 86400), h = Math.floor((awake % 86400) / 3600), m = Math.floor((awake % 3600) / 60); return [d && `${d} d`, h && `${h} h`, `${m} min`].filter(Boolean).join(' ') })()
   const pass = (s: number) => update((c) => skipTime(c, s, reg))
-  // in a campaign with party time, this is the party's clock
-  const party = campaign?.time ? campaign : undefined, waiting = party && char.partyTime && char.partyTime.step < party.time!.step
+  // in a campaign with party time, this is the party's clock, or that of the group it has split off with
+  const me = useCampaigns().ids[char.id], party = campaign?.time ? campaign : undefined, group = party?.members.find((m) => m.character === me)?.group ?? null
+  const away = party && groupOf(party, group), waiting = party && char.partyTime && isLate(char, timeOf(party, me))
   const setDt = (p: Partial<NonNullable<Character['downtime']>>) => update((c) => ({ ...c, downtime: { ...c.downtime, ...p } }))
   const frac = k.sec / SECONDS_PER_DAY
   const h = Math.floor(k.sec / 3600)
@@ -80,8 +83,10 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
         <div className="small">Awake <b>{awakeText}</b> <span className="muted">since your last Long Rest</span></div>
         <button className="tl-calbtn" onClick={() => setCalOpen(true)}>📅 Calendar</button>
         {party ? <>
-          {waiting && <p className="small warn-text">Party time is further on than you. Answer the rest at the top of the page to catch up.</p>}
-          <PartyClockButtons campaign={party} />
+          {waiting && <p className="small warn-text">Party time is further on than you. Answer the question at the top of the page to catch up.</p>}
+          {away && <p className="small">You've split off: <b>{away.name}</b>.</p>}
+          <PartyClockButtons campaign={party} group={group} />
+          <Link to={['campaigns', party.id, 'time']}>{away ? 'Rejoin the main party' : 'Split off from the party'}</Link>
         </> : <>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>
         <div className="tl-custom">
@@ -109,8 +114,8 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
             <button onClick={() => update((c) => eatNow(c, food))} title="Food from somewhere other than your supplies (eat an item from your inventory with its Eat button)">Eat</button></span>
         </div>}
         {party ? <>
-          {may(party, 'time_set') && <details><summary className="small">Put the clock right</summary><SetPartyClock key={party.time!.step} campaign={party} /></details>}
-          <p className="muted small">This is {party.name}'s clock, the same for everyone. Your New turn counts down your effects without moving it.</p>
+          {mayTime(party, group, 'time_set') && <details><summary className="small">Put the clock right</summary><SetPartyClock key={away?.clock ?? party.time!.clock} campaign={party} group={group} /></details>}
+          <p className="muted small">This is {away ? `${away.name}'s clock, the same for everyone who split off with you` : `${party.name}'s clock, the same for everyone${party.time!.groups?.length ? ' in the main party' : ''}`}. Your New turn counts down your effects without moving it.</p>
         </> : <>
         <label className="tl-set"><span className="muted small">Set the time</span>
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>

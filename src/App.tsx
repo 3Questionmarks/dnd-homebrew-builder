@@ -37,6 +37,7 @@ import { SITE_NAME } from './site'
 import { go, useRoute, type Page } from './route'
 import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
+import { GroupPrompts } from './ui/PartyGroups'
 import { PartyRestPrompt } from './ui/PartyTime'
 import { PartyToasts } from './ui/PartyHistory'
 import { ViewBanner } from './ui/ViewAs'
@@ -220,6 +221,7 @@ export default function App() {
       {campaign && playing && <ViewBanner campaign={campaign} />}
       {campaign && playing && <PartyBar campaign={campaign} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')} />}
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
+      {campaign && playing && <GroupPrompts campaign={campaign} />}
       {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
       <main className={char ? undefined : 'page'}>
         {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}

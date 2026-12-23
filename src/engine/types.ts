@@ -610,7 +610,8 @@ export interface Character {
   /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
   concentratingOn?: { id: string; name: string }
   /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since */
-  partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number }
+  partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number
+    /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full'; hours: number } }
   /** Death saving throws while at 0 HP. */
   deathSaves?: { success: number; fail: number }
   inspiration?: boolean

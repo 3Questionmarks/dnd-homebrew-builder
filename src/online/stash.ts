@@ -6,7 +6,7 @@ import type { Campaign } from './campaigns'
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
   | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
-/** Roles can hold a few more, for things that aren't built yet: custom_edit, food, downtime_start, split, turns_start, fights_run and rewards. List each here when it does something. */
+/** Roles can hold a few more, for things that aren't built yet: custom_edit, food, downtime_start, turns_start, fights_run and rewards. List each here when it does something. */
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
@@ -22,7 +22,8 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
   { name: 'Time', perms: [
     { id: 'time_pass', name: 'Pass', what: 'Move party time forward' },
     { id: 'time_set', name: 'Set', what: 'Put the party clock right' },
-    { id: 'rest_start', name: 'Start rests', what: 'Start a party rest' }] },
+    { id: 'rest_start', name: 'Start rests', what: 'Start a party rest' },
+    { id: 'split', name: 'Split off', what: 'Leave the main party for a while, alone or with others who agree' }] },
   { name: 'Quests', perms: [
     { id: 'quests_add', name: 'Add', what: 'Add party quests, and change the ones they added' },
     { id: 'quests_complete', name: 'Complete', what: 'Tick off objectives, and complete, fail or reopen party quests' },
@@ -45,7 +46,23 @@ export const stashOf = (c: Campaign) => c.things ?? NO_STASH
 
 /** Whether this player may do something: the DM always, and otherwise by what Everyone and their characters' roles allow. */
 export const may = (c: Campaign, perm: Perm): boolean =>
-  c.is_dm || stashOf(c).roles.some((r) => r.perms.includes(perm) && (r.everyone || r.holders.some((h) => isMine(c, h))))
+  c.is_dm || stashOf(c).roles.some((r) => r.perms.includes(perm) && (r.everyone || r.holders.some((h) => isMine(c, h)))) || (c.members.some((m) => m.mine && !m.group) && holdersAway(c, perm))
+/** Whether everyone who holds a role for this has split off. The whole main party may do it meanwhile, except handing out roles. */
+const holdersAway = (c: Campaign, perm: Perm) => {
+  const held = perm === 'roles' ? [] : c.members.filter((m) => stashOf(c).roles.some((r) => r.perms.includes(perm) && r.holders.includes(m.character)))
+  return held.length > 0 && held.every((m) => m.group)
+}
+/** Whether this player may move a group's clock or start its rests. Roles only matter in the main party (null). */
+export const mayTime = (c: Campaign, group: string | null, perm: 'time_pass' | 'time_set' | 'rest_start') =>
+  c.is_dm || (c.members.some((m) => m.mine && (m.group ?? null) === group) && (!!group || may(c, perm)))
+/** Whether what this character carries for the party is this player's to use: it's theirs, or split off with theirs. */
+export const isOurs = (c: Campaign, character?: string | null) => { const g = c.members.find((m) => m.character === character)?.group; return !!g && c.members.some((m) => m.mine && m.group === g) }
+/** The group a character is in, when none of the player's characters are with it. The DM is with nobody. */
+export function elsewhere(c: Campaign, character?: string | null): string | undefined {
+  const m = c.members.find((x) => x.character === character), mine = c.members.filter((x) => x.mine)
+  if (!m || !mine.length || mine.some((x) => (x.group ?? null) === (m.group ?? null))) return
+  return c.time?.groups?.find((g) => g.id === m.group)?.name ?? 'the main party'
+}
 /** Whose character it is. What one carries for the party can always be taken back or put down, whatever the roles say. */
 export const isMine = (c: Campaign, character?: string | null) => !!character && c.members.some((m) => m.mine && m.character === character)
 /** Who may do something, in words. */
@@ -53,6 +70,7 @@ export function whoMay(c: Campaign, perm: Perm): string {
   const rs = stashOf(c).roles.filter((r) => r.perms.includes(perm)), dm = c.is_dm ? 'you' : c.dm
   if (rs.some((r) => r.everyone)) return 'everyone'
   const names = c.members.filter((m) => rs.some((r) => r.holders.includes(m.character))).map((m) => m.name)
+  if (holdersAway(c, perm)) return `the main party, while ${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} split off`
   return names.length ? `${names.join(', ')} and ${dm}` : dm
 }
 
