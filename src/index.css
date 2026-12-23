@@ -2103,6 +2103,8 @@ button.reset:disabled { opacity: .4; }
 .topnav .nav-menu a { padding: .45rem .95rem; }
 .topnav .nav-menu a:hover { background: var(--panel2); }
 .topnav .nav-profile { gap: .5rem; }
+.topnav .flip { align-self: center; padding: .4rem .9rem; border: 1px solid var(--accent); border-radius: 6px; font-weight: 600; white-space: nowrap; }
+.topnav .flip:hover { background: var(--accent); color: #fff; }
 .face { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .who { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 
