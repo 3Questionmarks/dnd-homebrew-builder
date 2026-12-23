@@ -148,15 +148,13 @@ function SignedIn({ chars, regFor, online }: { chars: Character[]; regFor: (c: C
       <section className="card account saves">
         <h2>Profile & online saves</h2>
         <p>Signed in as <strong>{online.user!.name}</strong>. <span className={bad ? 'err' : 'muted'}>{some ? `${saved.length} of ${chars.length} characters ${saved.length === 1 ? 'is' : 'are'} saved online.` : status(online)}</span> {(bad || online.sync === 'offline') && <button className="linkish" onClick={() => (online.sync === 'update' ? location.reload() : void syncNow())}>{online.sync === 'update' ? 'Refresh' : 'Try again'}</button>}</p>
-        <h3>Which characters are saved online</h3>
-        <p className="muted small">Use the switch beside each character. On: it's saved online and appears on every computer you sign in on. Off: it stays on this computer only.</p>
         <div className="saves-list">
           <div className="saves-row saves-head" aria-hidden="true"><span>Character</span><span>Save online</span><span>Pictures online</span><span /></div>
           {chars.length === 0 && <p className="muted">No characters yet.</p>}
           {chars.map((c) => <CharacterRow key={c.id} char={c} reg={regFor(c)} online={online} use={use?.chars[c.id]} />)}
           <div className="saves-item">
             <div className="saves-row">
-              <span className="saves-name"><strong>General settings and homebrew</strong><small>Includes the general background</small></span>
+              <span className="saves-name"><strong>General settings and homebrew</strong></span>
               <span className="muted">Always on</span>
               <Space use={use?.account} limit={ACCOUNT_PICTURE_LIMIT} />
             </div>
