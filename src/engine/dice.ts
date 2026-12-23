@@ -37,6 +37,24 @@ export function splitTyped(expr: string): { expr: string; type?: string }[] | nu
 export const untyped = (expr: string) => expr.replace(TYPE_RE, ' ').replace(/\s+/g, ' ').trim()
 const joinTyped = (parts: { expr: string; type?: string }[]) => parts.map((p) => `${p.expr}${p.type ? ` ${p.type}` : ''}`).join(' + ')
 
+/**
+ * Damage formulas added into one, each keeping its own type: what a formula leaves untyped is `main` damage, so
+ * "1d8+4" and "1d6 fire" on a slashing weapon make "1d8+4 slashing + 1d6 fire". With no known main type the untyped
+ * parts go last, where no type word follows to claim them.
+ */
+export function addDamage(formulas: string[], main?: string): string {
+  const type = main && DAMAGE_TYPES.includes(main.toLowerCase()) ? main.toLowerCase() : undefined
+  const parts = formulas.filter((f) => f.trim()).flatMap((f) => splitTyped(f) ?? [{ expr: f.trim() }]).map((p) => ({ ...p, type: p.type ?? type }))
+  return joinTyped([...parts.filter((p) => p.type), ...parts.filter((p) => !p.type)])
+}
+
+/** Damage totals with those of the same type added together. */
+export function mergeSplit(split: { type: string; total: number }[]): { type: string; total: number }[] {
+  const out: { type: string; total: number }[] = []
+  for (const s of split) { const same = out.find((x) => x.type === s.type); if (same) same.total += s.total; else out.push({ ...s }) }
+  return out
+}
+
 let nextId = 1
 const rnd = die
 
@@ -192,8 +210,7 @@ export function rollStrict(expr: string, label = ''): RollResult {
   if (typed) {
     if (typed.some((p) => !p.expr)) throw new Error('A damage type needs dice before it')
     const rs = typed.map((p) => rollStrict(p.expr))
-    const split: { type: string; total: number }[] = []
-    rs.forEach((r, i) => { const t = typed[i].type ?? 'other'; const s = split.find((x) => x.type === t); if (s) s.total += r.total; else split.push({ type: t, total: r.total }) })
+    const split = mergeSplit(rs.map((r, i) => ({ type: typed[i].type ?? 'other', total: r.total })))
     return { id: nextId++, label, expr: expr.trim(), total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
   }
   const before = karmaHelps()
@@ -243,8 +260,7 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
   const typed = splitTyped(expr)
   if (typed) {
     const rs = typed.map((p) => critRoll(p.expr, '', rule, floorPerDie))
-    const split: { type: string; total: number }[] = []
-    rs.forEach((r, i) => { const t = typed[i].type ?? 'other'; const s = split.find((x) => x.type === t); if (s) s.total += r.total; else split.push({ type: t, total: r.total }) })
+    const split = mergeSplit(rs.map((r, i) => ({ type: typed[i].type ?? 'other', total: r.total })))
     return { id: nextId++, label, expr: `${expr.trim()} (crit)`, total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
   }
   if (rule === 'normal') return roll(critDice(expr), label)
@@ -328,10 +344,10 @@ export function diceOf(r: RollResult): { sides: number; value: number; type?: st
   const out: { sides: number; value: number; type?: string }[] = []
   const re = /(\d*)d(\d+)\[([^\]]*)\]/g
   const groups = [...r.detail.matchAll(re)]
-  groups.forEach((m, gi) => {
+  groups.forEach((m) => {
     if (m[3].includes('→')) return
-    const end = m.index! + m[0].length, next = groups[gi + 1]?.index ?? r.detail.length
-    const type = DAMAGE_TYPES.find((t) => new RegExp(`\\b${t}\\b`).test(r.detail.slice(end, next)))
+    // a type covers every die before it, back to the previous type
+    const type = r.detail.slice(m.index! + m[0].length).match(new RegExp(TYPE_RE.source, 'i'))?.[1].toLowerCase()
     for (const v of m[3].split(',')) { const n = parseInt(v, 10); if (!isNaN(n)) out.push({ sides: +m[2], value: n, type }) }
   })
   return out
@@ -351,6 +367,6 @@ export function rerollDie(r: RollResult, n: number): RollResult | null {
     return `${g}[${parts.join(', ')}]`
   })
   const diff = nv - d.value
-  const split = r.split?.map((s) => (s.type === (d.type ?? r.split![0].type) ? { ...s, total: s.total + diff } : s))
+  const split = r.split?.map((s) => (s.type === (d.type ?? 'other') ? { ...s, total: s.total + diff } : s))
   return { ...r, id: Date.now() + n, time: Date.now(), total: r.total + diff, detail: `${detail} · rerolled a d${d.sides}: ${d.value} → ${nv}`, split, natural: undefined, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
 }
