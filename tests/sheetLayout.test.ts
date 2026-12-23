@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLS, DEFAULT_LAYOUT, ROW_GAP, SHEET_SECTIONS, TEMPLATES, cleanLayout, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, switchTo, templateOf, type SheetLayout } from '../src/engine/sheetLayout'
+import { COLS, DEFAULT_LAYOUT, ROW_GAP, SHEET_SECTIONS, TEMPLATES, around, cleanLayout, fullOf, givenHeight, heightFrom, matchWidth, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, switchTo, templateOf, type SheetLayout } from '../src/engine/sheetLayout'
 import { pick } from '../src/engine/standard'
 import { merge } from '../src/online/merge'
 
@@ -78,6 +78,33 @@ describe('sheet layout', () => {
     expect(switchTo(changed, a.layout).mine).toEqual([{ items: changed.items, hidden: ['ac'] }, own])
     // and going back to it keeps the changed one
     expect(switchTo(changed, own)).toEqual({ ...own, mine: [{ items: changed.items, hidden: ['ac'] }] })
+  })
+  const set = (l: SheetLayout, id: string, p: object): SheetLayout => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })
+  it('knows what each section does when it is full', () => {
+    const of = (id: string, p: object = {}) => fullOf({ ...at(DEFAULT_LAYOUT, id), ...p })
+    expect([of('tabs'), of('tabs', { h: 400 }), of('tabs', { h: 400, full: 'grow' })]).toEqual(['grow', 'scroll', 'grow'])
+    expect([of('conditions'), of('conditions', { full: 'grow' }), of('hp', { h: 300, full: 'scroll' })]).toEqual(['scroll', 'grow', 'grow'])
+    expect(at(cleanLayout(set(DEFAULT_LAYOUT, 'tabs', { h: 400, full: 'grow' })), 'tabs')).toEqual({ id: 'tabs', x: 11, w: 13, h: 400, full: 'grow' })
+  })
+  it('keeps one section as tall as another, however tall that is', () => {
+    const l = cleanLayout(set(DEFAULT_LAYOUT, 'tabs', { h: 500, hAs: 'skills' })), tabs = at(l, 'tabs')
+    expect(givenHeight(l, tabs, () => 777)).toBe(777)
+    // on its own height while the other one is hidden
+    expect(givenHeight(setHidden(l, 'skills', true), tabs, () => 777)).toBe(500)
+    // and never in a circle
+    const loop = set(set(l, 'skills', { hAs: 'saves' }), 'saves', { hAs: 'tabs' })
+    expect(['tabs', 'skills', 'saves'].map((id) => heightFrom(loop, at(loop, id)))).toEqual([undefined, undefined, undefined])
+    expect(at(cleanLayout(set(DEFAULT_LAYOUT, 'tabs', { hAs: 'gone' })), 'tabs').hAs).toBeUndefined()
+  })
+  it('matches a width to a section above or beside', () => {
+    expect(matchWidth(DEFAULT_LAYOUT, 'tabs', 'head')).toMatchObject({ x: 0, w: 24 })
+    expect(matchWidth(DEFAULT_LAYOUT, 'conditions', 'defenses')).toMatchObject({ x: 19, w: 4 })
+    // the other one is to the right, so the right edge stays
+    expect(matchWidth(DEFAULT_LAYOUT, 'skills', 'defenses')).toMatchObject({ x: 6, w: 5 })
+  })
+  it('finds what is next to a section', () => {
+    const side = Object.fromEntries(around(DEFAULT_LAYOUT, 'skills', h).map((o) => [o.id, o.side]))
+    expect(side).toMatchObject({ abilities: 'above', saves: 'left', senses: 'left', tabs: 'right', initiative: 'right', head: 'other', hp: 'other' })
   })
   it('keeps rows of ability scores even', () => {
     expect([600, 500, 300, 200, 100].map((w) => evenCols(6, w, 78, 7))).toEqual([6, 3, 3, 2, 1])

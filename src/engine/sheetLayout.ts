@@ -11,13 +11,15 @@ export const ROW_H = 104
 /** Narrower screens stack the sections instead of using the layout. */
 export const LAYOUT_MIN = 1100
 
-export interface SectionPlace { id: string; /** first column, from 0 */ x: number; /** columns wide */ w: number; /** height in pixels; as tall as its content when missing */ h?: number }
+export interface SectionPlace { id: string; /** first column, from 0 */ x: number; /** columns wide */ w: number; /** height in pixels; as tall as its content when missing */ h?: number
+  /** as tall as this other section, whatever height that turns out to be; `h` is used while that one is hidden */ hAs?: string
+  /** when there's more in it than fits: get taller, or stay that height and scroll. Missing = its kind's usual one (fullOf) */ full?: 'grow' | 'scroll' }
 export interface Arrangement { items: SectionPlace[]; hidden: string[] }
 export interface SheetLayout extends Arrangement { /** the player's own layouts from before they picked a template, newest first, to go back to */ mine?: Arrangement[] }
 
 /**
- * How a section takes a height: `box` is never shorter than its content, `list` always has a height and scrolls,
- * `card` is as tall as its content until it's given a height, then scrolls.
+ * How a section takes a height: `box` is never shorter than its content, `list` always has a height and usually scrolls,
+ * `card` is as tall as its content until it's given a height, then usually scrolls.
  */
 export type SectionKind = 'box' | 'list' | 'card'
 export interface SheetSection { id: string; name: string; kind: SectionKind; x: number; w: number; minW: number; minH: number; /** roughly how tall it is, for the little picture in Settings */ about: number }
@@ -95,7 +97,7 @@ const third = (n: number) => Math.round(n * 3) / 3
 /** A place kept inside the sheet and no smaller than its section can be. */
 export function fit(p: SectionPlace): SectionPlace {
   const s = sectionInfo(p.id), w = clamp(third(p.w), s.minW, COLS), x = clamp(third(p.x), 0, COLS - w)
-  return { id: p.id, x, w, ...(p.h === undefined ? {} : { h: clamp(Math.round(p.h), s.minH, MAX_H) }) }
+  return { id: p.id, x, w, ...(p.h === undefined ? {} : { h: clamp(Math.round(p.h), s.minH, MAX_H) }), ...(p.hAs ? { hAs: p.hAs } : {}), ...(p.full && s.kind !== 'box' ? { full: p.full } : {}) }
 }
 
 /** A saved layout made safe to use: sections it doesn't know about yet go at the end, and ones that no longer exist are dropped. */
@@ -106,7 +108,8 @@ export function cleanLayout(saved: SheetLayout | undefined | null): SheetLayout 
   for (const p of saved.items) {
     if (!p || !byId.has(p.id) || items.some((i) => i.id === p.id)) continue
     const s = sectionInfo(p.id)
-    items.push(fit({ id: p.id, x: num(p.x) ? p.x : s.x, w: num(p.w) ? p.w : s.w, h: num(p.h) ? p.h : undefined }))
+    items.push(fit({ id: p.id, x: num(p.x) ? p.x : s.x, w: num(p.w) ? p.w : s.w, h: num(p.h) ? p.h : undefined,
+      hAs: p.hAs !== p.id && byId.has(p.hAs!) ? p.hAs : undefined, full: p.full === 'grow' || p.full === 'scroll' ? p.full : undefined }))
   }
   for (const p of DEFAULT_LAYOUT.items) if (!items.some((i) => i.id === p.id)) items.push(p)
   const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden.filter((id) => byId.has(id)))] : []
@@ -157,9 +160,49 @@ export function evenCols(n: number, width: number, min: number, gap: number): nu
   return most > 3 ? most : 1
 }
 
+/** What a section does when there's more in it than fits. Boxes always fit their content. */
+export const fullOf = (p: SectionPlace): 'grow' | 'scroll' =>
+  sectionInfo(p.id).kind === 'box' ? 'grow' : p.full ?? (sectionInfo(p.id).kind === 'list' || p.h !== undefined || p.hAs ? 'scroll' : 'grow')
+
+/** The section this one takes its height from: a visible one, and never one that takes its height from this. */
+export function heightFrom(l: Arrangement, p: SectionPlace): string | undefined {
+  if (!p.hAs || l.hidden.includes(p.hAs)) return undefined
+  const seen = new Set([p.id])
+  for (let id: string | undefined = p.hAs; id; id = l.items.find((i) => i.id === id)?.hAs) { if (seen.has(id)) return undefined; seen.add(id) }
+  return p.hAs
+}
+/** The height a section has been given, if it has one. */
+export const givenHeight = (l: Arrangement, p: SectionPlace, height: (id: string) => number): number | undefined => {
+  const from = heightFrom(l, p)
+  return from ? height(from) : p.h ?? (sectionInfo(p.id).kind === 'list' ? LIST_H : undefined)
+}
+
+export type Side = 'above' | 'below' | 'left' | 'right' | 'other'
+/** Every other visible section, by where it is from this one; the ones right next to it have a side. */
+export function around(l: Arrangement, id: string, height: (id: string) => number): { id: string; side: Side }[] {
+  const { top } = pack(l, height), me = l.items.find((i) => i.id === id)!, y = top[id], end = y + height(id)
+  const list = l.items.filter((o) => o.id !== id && !l.hidden.includes(o.id)).map((o) => {
+    const t = top[o.id], b = t + height(o.id), beside = t < end && y < b
+    const side: Side = overlaps(o, me) ? (t < y ? 'above' : 'below') : !beside ? 'other' : o.x < me.x ? 'left' : 'right'
+    const far = { above: y - b, below: t - end, left: me.x - o.x - o.w, right: o.x - me.x - me.w, other: 0 }[side]
+    return { id: o.id, side, far }
+  })
+  const near = (side: Side) => Math.min(...list.filter((o) => o.side === side).map((o) => o.far))
+  return list.map((o) => ({ id: o.id, side: o.side !== 'other' && o.far > near(o.side) + (o.side === 'above' || o.side === 'below' ? 40 : .5) ? 'other' : o.side }))
+}
+
+/** Make a section as wide as another. One that shares its columns lines up with it; otherwise it keeps the edge nearer the other one. */
+export function matchWidth(l: Arrangement, id: string, to: string): SectionPlace {
+  const p = l.items.find((i) => i.id === id)!, o = l.items.find((i) => i.id === to)!
+  if (overlaps(p, o)) return fit({ ...p, x: o.x, w: o.w })
+  return fit({ ...p, w: o.w, x: o.x > p.x ? p.x + p.w - Math.max(o.w, sectionInfo(id).minW) : p.x })
+}
+
 /** Roughly how tall a section is when drawn small, without its content to measure. */
-export function roughHeight(p: SectionPlace): number {
+export function roughHeight(p: SectionPlace, l: Arrangement): number {
+  const from = heightFrom(l, p)
+  if (from) return roughHeight(l.items.find((i) => i.id === from)!, l)
   const s = sectionInfo(p.id)
   if (p.id === 'abilities') return Math.ceil(6 / evenCols(6, p.w * 52 - GAP, ABILITY_W, 7)) * (ROW_H + ROW_GAP) - ROW_GAP
-  return s.kind === 'box' ? Math.max(p.h ?? 0, s.about) : p.h ?? s.about
+  return fullOf(p) === 'grow' ? Math.max(p.h ?? 0, s.about) : p.h ?? s.about
 }

@@ -2260,6 +2260,10 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .sb-card.sb-set > .sb-in, .sb-card.sb-set > .sb-in > .card { height: 100%; }
 .sb-card.sb-set > .sb-in > .card { overflow: auto; }
 .sb-set .econ.pinned { top: -1rem; }
+/* one that grows is at least the height it was given */
+.sb-card.sb-min, .sb-card.sb-min > .sb-in, .sb-list.sb-min, .sb-list.sb-min > .sb-in, .sb-list.sb-min .s2-pop { display: flex; flex-direction: column; }
+.sb-min > .sb-in, .sb-min > .sb-in > .card, .sb-list.sb-min .s2-pop, .sb-list.sb-min .s2-pop > .s2-box { flex: 1 0 auto; height: auto; }
+.sb-list.sb-min .s2-def-list { flex: none; overflow: visible; }
 .sb-skills td:nth-child(3) { white-space: normal; }
 .sb-skills td, .sb-skills th { padding-inline: .2rem; }
 .sb-profs p { overflow-wrap: anywhere; }
@@ -2283,10 +2287,18 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .lay-template span { display: flex; flex-direction: column; gap: .15rem; }
 .lay-template small { color: var(--muted); line-height: 1.35; }
 .lay-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
-.lay-page { max-width: 1280px; margin: 0 auto; padding: 1rem 1rem 8rem; }
+.lay-page { max-width: 1280px; min-height: 100%; margin: 0 auto; padding: 1rem 1rem 0; display: flex; flex-direction: column; }
+.lay-page > .sheet-board { flex: none; margin-bottom: 1.5rem; }
+.sb-choices { position: sticky; bottom: .6rem; z-index: 70; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; min-height: 3.4rem; padding: .6rem .9rem; background: var(--panel); border: 1px solid var(--accent2); border-radius: 10px; box-shadow: 0 8px 28px #000a; }
+.sb-choice { display: flex; flex-direction: row; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); }
+.sb-choices select { max-width: 13rem; }
+.sb-choices > button { margin-left: auto; }
+.sb-how { position: absolute; left: 0; bottom: 0; max-width: calc(100% - 1rem); padding: .1rem .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; font-weight: 600; color: var(--accent2); background: var(--bg); border: 1px solid color-mix(in srgb, var(--accent2) 50%, var(--line)); border-radius: 0 8px 0 10px; }
+.picked > .sb-edit { outline: 2px solid var(--accent2); }
 .arranging .sb-item { transition: top .15s, left .15s; }
 .arranging .sb-item.held { transition: none; z-index: 60; opacity: .88; }
-.arranging .sb-tabs:not(.sb-set) > .sb-in { max-height: 640px; overflow: hidden; }
+.arranging .sb-tabs:not(.sb-set) > .sb-in { max-height: max(640px, var(--h, 0px)); overflow: hidden; }
+.arranging .sb-tabs:not(.sb-set) > .sb-in::after { content: "Carries on down as far as it needs to"; position: absolute; inset: auto 1px 1px; padding: 5rem 0 1.8rem; text-align: center; font-size: .85rem; color: var(--muted); border-radius: 0 0 10px 10px; background: linear-gradient(transparent, var(--panel) 60%); }
 .arranging .econ.pinned { position: static; }
 .dragging { user-select: none; }
 .sb-ghost { position: absolute; border: 2px dashed var(--accent2); border-radius: 10px; background: color-mix(in srgb, var(--accent2) 12%, transparent); }
