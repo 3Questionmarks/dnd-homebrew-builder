@@ -523,7 +523,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
                 <span className="dot" /> {s.name} <b>{s.amount}{mode === 'stacking' && s.max ? `/${s.max}` : ''}</b>
               </button>
             ))}
-            <button className="linkish" onClick={() => { setPick(false); onDetails(n() || undefined); setAmount('') }}>New source…</button>
+            <button className="linkish" onClick={() => { setPick(false); onDetails(n() || undefined); setAmount('') }}>New source</button>
           </div>
         )}
         <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
@@ -878,7 +878,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
               <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: ft.name, feature: f, resource: own })}>{ft.name}</button>
               {usable && <>{why && <small className="act-blocked">Can't: {why}</small>}
                 <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={id ? on : undefined} disabled={none || !!why} title={tip}
-                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on…' : 'Use'}</button></>}
+                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on' : 'Use'}</button></>}
               {u?.resource && res && <small className="muted">uses your {res.name} ({left(res)} left)</small>}
               <small className="muted"><SourceSuffix book={f.parent?.book} page={ft.page} extra={f.source} link={featureLink(f.parent?.link, ft, !!f.parent?.levelled)} /></small>
             </header>

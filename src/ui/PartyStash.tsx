@@ -124,7 +124,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
             {takers.length > 1 ? <select aria-label="Which character" value={who} onChange={(x) => setWho(x.target.value)}>{takers.map((m) => <option key={m.character} value={m.character}>{m.name}</option>)}</select>
               : <span className="muted small">{c.is_dm ? takers[0].name : `into ${takers[0].name}'s own inventory`}</span>}</div>}
           {moves && <div className="row"><button disabled={t.busy} onClick={() => go(() => moveItem(item.id, n, to, what))}>Move</button><PlaceSelect campaign={c} value={to} onChange={setTo} not={here} /></div>}
-          {removes && <div className="row"><button className="danger" disabled={t.busy} onClick={() => void remove()}>Remove</button><span className="muted small">Used up, sold or lost.</span></div>}
+          {removes && <div className="row"><button className="danger" disabled={t.busy} onClick={() => void remove()}>Remove</button></div>}
         </div>
       )}
       {t.error && <p className="err" role="alert">{t.error}</p>}
@@ -208,11 +208,11 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
     <>
       <section className="card">
         <div className="row wrap party-top"><h2>Party inventory</h2><span className="spacer" />
-          {(may(c, 'items_add') || may(c, 'custom_add')) && <button className="on" onClick={() => setPanel('add')}>Add items</button>}<button onClick={() => setPanel('gold')}>Gold…</button></div>
+          {(may(c, 'items_add') || may(c, 'custom_add')) && <button className="on" onClick={() => setPanel('add')}>Add items</button>}<button onClick={() => setPanel('gold')}>Gold</button></div>
         <p className="party-gold"><strong>Party gold</strong> <CoinList coins={total} /> <span className="muted small">worth <Cp cp={walletCp(total)} /></span></p>
         <Asked campaign={c} />
         {s.items.length > 8 && <input type="search" placeholder="Search the party's items" value={q} onChange={(e) => setQ(e.target.value)} />}
-        {!s.items.length && <p className="muted">Nothing here yet. Add items here, or click one on your sheet's Inventory and choose Party inventory.</p>}
+        {!s.items.length && <p className="muted">Nothing here yet.</p>}
         {places.map((p) => {
           const items = s.items.filter((i) => samePlace(i, p.place)), coins = coinsAt(s, p.place), gold = Object.values(coins).some(Boolean)
           if (!items.length && !gold && !p.base) return null
@@ -247,7 +247,7 @@ function AddPanel({ campaign: c, reg, comp, onClose }: { campaign: Campaign; reg
       {added.length > 0 && <p className="good small" role="status">Added {added.join(', ')}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
       {may(c, 'custom_add') && <div className="temp-add"><input placeholder="Or add a custom item by name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') custom() }} /><button disabled={!name.trim() || t.busy} onClick={custom}>Add</button></div>}
-      {may(c, 'items_add') && <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose…</button>
+      {may(c, 'items_add') && <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose</button>
         : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); add(list, pv.name) }}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
     </SidePanel>
   )
@@ -305,7 +305,7 @@ function Bases({ campaign: c }: { campaign: Campaign }) {
   }
   return (
     <section className="card"><h2>Bases</h2>
-      <p className="muted small">Things kept at a base weigh on nobody. Mark one out of reach while the party is away, and only {c.is_dm ? 'you' : c.dm} can move what's there.</p>
+      <p className="muted small">Only {c.is_dm ? 'you' : c.dm} can move things at a base that's out of reach.</p>
       {s.bases.length === 0 && <p className="muted">No bases yet.</p>}
       {s.bases.map((b) => (
         <div key={b.id} className="setting-row">{renaming?.id === b.id ? <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveBase(c.id, b.id, renaming.name.trim(), b.reachable)).then((ok) => { if (ok) setRenaming(undefined) }) }}>

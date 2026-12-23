@@ -183,7 +183,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <label>Damage +<input value={dmgAdd} onChange={(e) => setDmgAdd(e.target.value)} placeholder="e.g. 1d6 fire" /></label>
             <label>or replace with<input value={dmgSet} onChange={(e) => setDmgSet(e.target.value)} placeholder={two && a.altDamage ? a.altDamage : a.damage} className={dmgSet ? 'ovr-num' : ''} /></label>
           </div>
-          <small className="muted">For this attack only (cleared when you close the menu). To change the weapon for good, use its panel in the Attacks table.</small>
+          <small className="muted">For this attack only.</small>
         </details>
 
         {before.length > 0 && (
@@ -200,7 +200,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
                 </label>
               )
             })}
-            <small className="muted">Ticked extras are rolled with the damage. You can also add them after you see the roll.</small>
           </section>
         )}
 
@@ -274,7 +273,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             </div>
             {((res.hitHist ?? []).length > 0 || (res.dmgHist ?? []).length > 0) && (
               <div className="atk-hist">
-                <strong>Earlier rolls</strong> <small className="muted">(click one to use it instead, e.g. roll twice and keep the higher)</small>
+                <strong>Earlier rolls</strong> <small className="muted">(click one to use it instead)</small>
                 {(res.hitHist ?? []).length > 0 && (
                   <div className="atk-hist-row"><span className="muted small">To hit:</span>
                     {res.hitHist!.map((h, i) => (

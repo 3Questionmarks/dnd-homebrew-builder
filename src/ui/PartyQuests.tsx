@@ -31,7 +31,7 @@ export function PartyQuestList({ campaign: c, openId, setOpenId }: { campaign: C
   const p = usePartyQuests(c)!, err = questError(c.id)
   return (
     <>
-      <p className="muted small">Everyone in {c.name} sees these. {p.any ? 'What you change is shared as you go.' : p.looking ? `They're added by ${whoMay(c, 'quests_add')}. You're only looking.` : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`} {questsUnsent(c.id) && <span role="status">Saving…</span>}</p>
+      <p className="muted small">{p.any ? null : p.looking ? `They're added by ${whoMay(c, 'quests_add')}. You're only looking.` : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`} {questsUnsent(c.id) && <span role="status">Saving…</span>}</p>
       {err && <p className="err small" role="alert">{sayError(new Error(err))}</p>}
       <QuestsTab char={p.char} update={p.update} reg={p.reg} openId={openId} setOpenId={setOpenId} shared={{ ...p.rights, time: p.time }} />
     </>

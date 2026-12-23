@@ -79,7 +79,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
       <h2>{mode === 'cosmetic' ? 'General display settings' : 'General rules'}</h2>
-      <p className="muted small">Used by every character that doesn't have its own. New characters start on these.{mode === 'cosmetic' && ' They also set the look of every page outside a character.'}</p>
+      <p className="muted small">Used by every character that doesn't have its own.</p>
     </section>
   ) : (
     <section className="card scope-card">
@@ -123,23 +123,23 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <section className="card">
           <h2>What the sheet shows</h2>
           <div className="setting-row">
-            <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
+            <div><strong>List multi-ability skills separately</strong><div className="muted small">E.g. Athletics (STR) and Athletics (DEX), instead of one using the highest.</div></div>
             <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
           </div>
           <div className="setting-row">
-            <div><strong>Fill in your numbers in rule text</strong><div className="muted small">Feature text uses the book's wording. With this on, phrases like "the number of times shown in the Rages column" show your actual number (e.g. 3 times), underlined; hover one to see the book's words and how it was worked out. Off: the text reads exactly as the book does.</div></div>
+            <div><strong>Fill in your numbers in rule text</strong><div className="muted small">E.g. "3 times" instead of "the number of times shown in the Rages column". Hover one for the original wording.</div></div>
             <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
           </div>
           <div className="setting-row">
-            <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
+            <div><strong>Offer features when they trigger</strong><div className="muted small">E.g. Relentless Endurance when you drop to 0 HP.</div></div>
             <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
           </div>
           <div className="setting-row">
-            <div><strong>Durations show at most</strong><div className="muted small">Time left on effects, largest unit first: 1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
+            <div><strong>Durations show at most</strong><div className="muted small">1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
             <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={saved.durationUnits === n ? 'on' : ''} onClick={() => setCosmetic({ durationUnits: n })}>{n} unit{n > 1 ? 's' : ''}</button>)}</div>
           </div>
           <div className="setting-row">
-            <div><strong>Action tracker</strong><div className="muted small">The bar of actions, bonus actions, reactions and movement at the top of the Actions tab. Pinned keeps it on screen as you scroll; it can also be folded down with its ▴ button.</div></div>
+            <div><strong>Action tracker</strong><div className="muted small">The bar of actions, reactions and movement. Pinned keeps it on screen as you scroll.</div></div>
             <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
           </div>
         </section>
@@ -147,10 +147,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <h2>Rolling</h2>
           <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
             ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
-            ['prepare', 'Set it up in the roll panel', 'Clicking a roll puts its formula in the roll panel (bottom right), where you can change it, add Advantage, rerolls and so on, then press Roll.'],
+            ['prepare', 'Set it up in the roll panel', 'Clicking puts its formula in the roll panel, to change before you roll.'],
           ]} />
           <div className="setting-row">
-            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">When an attack roll is a critical hit (a natural 20, or lower if something widens your crit range), that attack's crit switch turns on, so its next damage roll is a crit.</div></div>
+            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">The attack's next damage roll is then a crit.</div></div>
             <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
           </div>
           <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
@@ -158,7 +158,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <section className="card">
           <h2>Measurement system</h2>
           <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
-            ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
+            ['imperial', 'Imperial', 'Feet, pounds and gallons, as in D&D 2024. 30 ft speed.'],
             ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
             ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
           ]} />
@@ -167,7 +167,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       ['Playing with others', <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />],
       ['Character colours', <>
         {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
-        {ui('Hit point colours', 'hp', "Used for your own hit points and the party's.")}
+        {ui('Hit point colours', 'hp')}
         {colours('Armor Class colours', 'armorColors', ARMOR_KINDS.map(([id, name]) => ({ id, name, color: onTheme(ARMOR_COLORS[id], theme) })), 'The AC on the sheet takes the colour of where it comes from.')}
         {colours('Speed colours', 'speedColors', Object.keys(SPEED_COLORS).map((id) => ({ id, name: SPEED_NAMES[id], color: onTheme(SPEED_COLORS[id], theme) })))}
         {ui('Condition and defence colours', 'conditions')}
@@ -183,7 +183,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </>],
       ['History and message colours', <>
         {colours('History colours', 'historyColors', [...HISTORY_KINDS, { id: 'effectName', name: 'Effect names in rolls', color: '#c69cff', hint: 'Effect names (Blessed, Hasted…) wherever they appear in roll names' }].map((k) => ({ ...k, color: onTheme(k.color, theme) })))}
-        {ui('Party history colours', 'party', "What each kind of news looks like in a campaign's history.")}
+        {ui('Party history colours', 'party')}
         {ui('Message colours', 'signs')}
       </>],
     ]
@@ -324,7 +324,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                 onClick={() => setS({ hpRoll: { ...st.hpRoll, avgFloor: !st.hpRoll.avgFloor } })}><span /></button>
             </div>
             <div className="setting-row">
-              <div><strong>Re-roll low results</strong><div className="muted small">Re-roll any result of this number or lower. 0 turns it off.</div></div>
+              <div><strong>Re-roll low results</strong><div className="muted small">This number or lower. 0 turns it off.</div></div>
               <input type="number" min={0} value={st.hpRoll.rerollBelow} onChange={(e) => setS({ hpRoll: { ...st.hpRoll, rerollBelow: num(e.target.value) } })} />
             </div>
             {st.hpRoll.rerollBelow > 0 && (
@@ -344,7 +344,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <DistChart dist={hpDist(st, hpDie)} label={`Hit points per level (d${hpDie}, before Con)`} />
           </div>
         )}
-        <p className="muted small mt">Level 1 always uses the maximum of your hit die. Rolls and bonuses are entered on the Build tab under Class.</p>
+        <p className="muted small mt">Level 1 always uses the maximum of your hit die.</p>
       </section>
       </RuleGate>
     ),
@@ -385,34 +385,34 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                 <input type="number" min={2} value={rc.die} onChange={(e) => setR({ die: num(e.target.value, 2) })} />
               </div>
               <div className="setting-row">
-                <div><strong>Drop lowest</strong><div className="muted small">How many of the lowest dice to remove.</div></div>
+                <div><strong>Drop lowest</strong></div>
                 <input type="number" min={0} value={rc.dropLowest} onChange={(e) => setR({ dropLowest: Math.min(rc.count - 1, num(e.target.value)) })} />
               </div>
               <div className="setting-row">
-                <div><strong>Drop highest</strong><div className="muted small">How many of the highest dice to remove.</div></div>
+                <div><strong>Drop highest</strong></div>
                 <input type="number" min={0} value={rc.dropHighest} onChange={(e) => setR({ dropHighest: Math.min(Math.max(0, rc.count - 1 - rc.dropLowest), num(e.target.value)) })} />
               </div>
               <div className="setting-row">
-                <div><strong>Re-roll low dice</strong><div className="muted small">Re-roll any die showing this number or lower. 0 turns it off.</div></div>
+                <div><strong>Re-roll low dice</strong><div className="muted small">This number or lower. 0 turns it off.</div></div>
                 <input type="number" min={0} value={rc.rerollBelow} onChange={(e) => setR({ rerollBelow: num(e.target.value) })} />
               </div>
               {rc.rerollBelow > 0 && (
                 <div className="setting-row">
-                  <div><strong>Maximum re-rolls</strong><div className="muted small">How many times each die can be re-rolled. 0 means keep going until it's higher.</div></div>
+                  <div><strong>Maximum re-rolls</strong><div className="muted small">Per die. 0 means keep going until it's higher.</div></div>
                   <input type="number" min={0} value={rc.rerollMax} onChange={(e) => setR({ rerollMax: num(e.target.value) })} />
                 </div>
               )}
               <div className="setting-row">
-                <div><strong>Arrays</strong><div className="muted small">How many valid arrays you can roll. You pick one of them and assign its values.</div></div>
+                <div><strong>Arrays</strong><div className="muted small">How many you can roll and pick from.</div></div>
                 <input type="number" min={1} max={10} value={rc.arrays} onChange={(e) => setR({ arrays: Math.min(10, num(e.target.value, 1)) })} />
               </div>
               <div className="setting-row">
-                <div><strong>Scores per array</strong><div className="muted small">How many scores each array rolls (at least {reg.rules.abilities.length}). Extras are left over when you assign.</div></div>
+                <div><strong>Scores per array</strong><div className="muted small">At least {reg.rules.abilities.length}. Extras are left over.</div></div>
                 <input type="number" min={reg.rules.abilities.length} max={12} value={rc.rollsPerArray}
                   onChange={(e) => setR({ rollsPerArray: Math.min(12, Math.max(reg.rules.abilities.length, num(e.target.value, 6))) })} />
               </div>
               <div className="setting-row">
-                <div><strong>Valid total</strong><div className="muted small">An array whose scores add up to less than the minimum or more than the maximum is invalid and must be rolled again.</div></div>
+                <div><strong>Valid total</strong><div className="muted small">Arrays outside this are rolled again.</div></div>
                 <div className="row tight">
                   <label className="inline"><input type="checkbox" checked={rc.limitTotals} onChange={(e) => setR({ limitTotals: e.target.checked })} /> Limit</label>
                   <input type="number" value={rc.validMin} disabled={!rc.limitTotals} onChange={(e) => setR({ validMin: num(e.target.value) })} />
@@ -457,7 +457,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                 </label>
               ))}
             </div>
-            <p className="muted small">Each box is the cost of one step, e.g. going from 14 to 15 costs 2. Standard: 1 point each up to 13, 2 for 14 and 15.</p>
+            <p className="muted small">Each box is the cost of one step, e.g. from 14 to 15.</p>
             <button className="reset" disabled={same(pb, defaults.pointBuy)} onClick={() => setS({ pointBuy: defaults.pointBuy })}>↺ Reset the point buy</button>
           </div>
         )}
@@ -468,7 +468,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       <RuleGate id="skills" gate={gate}>
       <section className="card">
         {head('Skill abilities', 'skills')}
-        <p className="muted small">Which abilities each skill can use. With more than one, the highest is used, unless you pick one on the sheet.</p>
+        <p className="muted small">With more than one, the highest is used, unless you pick one on the sheet.</p>
         <table className="skill-abs">
           <tbody>
             {reg.rules.skills.map((sk) => {
@@ -527,7 +527,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       <RuleGate id="currency" gate={gate}>
       <section className="card">
         {head('Currencies', 'currency', ['currencyLook'])}
-        <p className="muted small">The coins in your world: what each is called, its shorthand and colour, and what it's worth in copper pieces. "Change" coins are the ones prices are written in and change is paid in (gold, silver and copper as usual).</p>
+        <p className="muted small">"Change" coins are the ones prices are written in and change is paid in.</p>
         <table className="cur-defs">
           <thead><tr><th /><th>Id</th><th>Name</th><th>Short</th><th>Colour</th><th>Worth (cp)</th><th>Change</th><th /></tr></thead>
           <tbody>
@@ -580,7 +580,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       {inMenu ? <HomebrewMenu head={head('Homebrew in use', 'homebrew')} reg={fullReg} off={st.homebrewOff} setOff={(homebrewOff) => setS({ homebrewOff })} char={standalone ? undefined : char} back={() => setSub(false)} /> : <>
       {!standalone && <section className="card">
         <h2>Starting level</h2>
-        <p className="muted small">The level this character begins at. Saving a new value sets the character to that level.</p>
+        <p className="muted small">Saving a new value sets the character to that level.</p>
         <div className="row tight">
           <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
           <span className="level-num">{st.startingLevel}</span>
@@ -664,7 +664,6 @@ function QuickDiceOrder({ value, onChange }: { value: string[]; onChange: (v: st
     <div className="setting-row qd-order">
       <div>
         <strong>Quick dice</strong>
-        <div className="muted small">The dice down the right edge of the screen, first to last is top to bottom. Use the arrows to reorder and × to hide one.</div>
         <ol className="qd-order-list">
           {value.map((d, i) => (
             <li key={d}>
@@ -699,7 +698,7 @@ function ExhaustionLevels({ opts, rule, edited, levels, set, reset }: { opts: Re
     <div className="exh-card">
       <h3>Exhaustion levels <small className="muted">{({ r2024: '2024 rules', r2014: '2014 rules', homebrew: 'Homebrew', custom: 'Custom' } as const)[rule]}{edited && rule !== 'custom' ? ' · edited' : ''}</small>
         {edited && rule !== 'custom' && <button className="reset" onClick={reset}>↺ Back to the rule as written</button>}</h3>
-      <p className="muted small">Each level lists what it adds. Everything from earlier levels still applies, and numbers add up. {death <= levels.length ? `Level ${death} is death.` : `With no Death level, level ${death} is death.`}</p>
+      <p className="muted small">Levels add up. {death <= levels.length ? `Level ${death} is death.` : `With no Death level, level ${death} is death.`}</p>
       {rule === 'custom' && <div className="seg">
         {([['r2024', '2024'], ['r2014', '2014'], ['homebrew', 'Homebrew']] as const).map(([id, l]) => <button key={id} onClick={() => set(presetLevels(id, opts))}>Start from {l}</button>)}
       </div>}
@@ -737,7 +736,6 @@ function CalendarCard({ cal, set, head }: { cal: Calendar; set: (c: Calendar) =>
   return (
     <section className="card cal-card">
       {head}
-      <p className="muted small">The calendar of your world, used by the timeline. Pick one to start from, then change anything.</p>
       <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : CALENDARS[id])}>{name}</button>)}</div>
       <h4>Months <small className="muted">{cal.months.length} months, {total} days{cal.leap !== 'none' ? ` (${total + 1} in a leap year)` : ''}</small></h4>
       <table className="cal-months"><tbody>
@@ -838,7 +836,7 @@ function ThemeColours({ value, onChange }: { value: Record<string, string>; onCh
   return (
     <section className="card">
       <ResetHead title="Theme colours" changed={THEME_KEYS.some(([k]) => cur[k].toLowerCase() !== DEFAULT_THEME[k])} onReset={() => onChange({})} />
-      <p className="muted small">The colours of the whole app. Pick a theme, then change any colour in it. Colours with a meaning, such as rarity or damage types, have their own sections below and stay as they are when you change theme.</p>
+      <p className="muted small">Rarity, damage type and similar colours are set below, and stay as they are when you change theme.</p>
       {THEMES.map(([group, themes]) => (
         <div key={group} role="group" aria-label={`${group} themes`}>
           <div className="theme-group">{group}</div>

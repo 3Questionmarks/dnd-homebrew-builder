@@ -32,7 +32,7 @@ export function SourcesCard({ head, reg, off: saved, setOff, char }: CardProps &
   return (
     <section className="card sources">
       {head}
-      <p className="muted small">Choose what can be used from each book. Characters keep anything they already have, marked as switched off.</p>
+      <p className="muted small">Characters keep anything they already have, marked as switched off.</p>
       {sources.map((s) => <SourceTree key={s.id} s={s} off={off} setOff={setOff} uses={uses} />)}
     </section>
   )
@@ -61,7 +61,7 @@ export function HomebrewMenu({ head, reg, off, setOff, char, back }: CardProps &
       <button type="button" className="src-back" autoFocus onClick={back}>‹ Back to all rules</button>
       <section className="card sources">
         {head}
-        <p className="muted small">Switch on or off a whole category, or one thing at a time. Characters keep anything they already have, marked as switched off. New homebrew starts on, unless its category or all homebrew is off.</p>
+        <p className="muted small">Characters keep anything they already have, marked as switched off.</p>
         {added.entries.length ? <SourceTree s={added} off={off} setOff={setOff} uses={uses} start />
           : <p>{reg.campaign ? 'No homebrew has been approved for this campaign yet.' : <>You haven't added any homebrew yet. Make or import some on the <Link to={['homebrew']}>Homebrew page</Link>.</>}</p>}
         {own.map((s) => <SourceTree key={s.id} s={s} off={off} setOff={setOff} uses={uses} />)}

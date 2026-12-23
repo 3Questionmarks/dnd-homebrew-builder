@@ -26,7 +26,6 @@ export function LayoutCard({ value, onChange, sample, settings }: { value: Sheet
       <div className="lay-card">
         <LayoutPicture layout={cleanLayout(value)} />
         <div>
-          <p className="muted small">Move each section of the sheet where you want it, make it wider, narrower, taller or shorter, or hide it. You can start from a template. On small screens the sections are stacked instead.</p>
           {hidden.length > 0 && <p className="small">Hidden: {hidden.map((id) => sectionInfo(id).name).join(', ')}.</p>}
           <button className="on" disabled={!wide} onClick={() => setOpen(true)}>Edit layout</button>
           {!wide && <p className="muted small">Open this in a wider window to edit the layout.</p>}
@@ -72,7 +71,7 @@ function LayoutEditor({ value, onChange, sample, settings, onClose }: { value: S
       <header>
         <div>
           <h2>Sheet layout</h2>
-          <p className="muted small">Drag a section to move it, or its edges to resize it. Click one for more choices. Sections slide up to fill the space above them.</p>
+          <p className="muted small">Drag a section to move it, or its edges to resize it. Click one for more choices.</p>
         </div>
         <div className="row wrap">
           <button aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates {templates ? '▴' : '▾'}</button>
