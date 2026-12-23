@@ -212,7 +212,7 @@ export class Engine {
       if (known[id] !== file) {
         const path = `${this.dir(folder)}/${file}`
         let ok = await this.cloud.upload(path, url)
-        if (!ok && !tidied) { // make room: older versions lose their pictures before new ones are refused
+        if (!ok && !tidied) { // make room: automatic backups lose their pictures before new ones are refused
           tidied = true
           await this.tidy(folder, { ...known, ...out }, false)
           ok = await this.cloud.upload(path, url)
@@ -227,13 +227,18 @@ export class Engine {
     return out
   }
 
-  /** Remove online files nothing uses. Recent ones are left: another computer may be about to use them. */
-  private async tidy(folder: string, used: Pictures, keepVersions: boolean) {
+  /**
+   * Remove online files nothing uses. Recent ones are left: another computer may be about to use them.
+   * Backups the player made always keep their pictures; the automatic ones only with `keepAutomatic`.
+   */
+  private async tidy(folder: string, used: Pictures, keepAutomatic: boolean) {
     const keep = new Set(Object.values(used))
-    if (keepVersions && folder !== 'account') {
-      for (const v of await this.cloud.rpc<{ pictures: Pictures }[]>('list_versions', { p_id: folder })) for (const f of Object.values(v.pictures ?? {})) keep.add(f)
+    if (folder !== 'account') {
+      for (const v of await this.cloud.rpc<{ reason: string; pictures: Pictures }[]>('list_versions', { p_id: folder })) {
+        if (keepAutomatic || v.reason === 'manual') for (const f of Object.values(v.pictures ?? {})) keep.add(f)
+      }
     }
-    const old = (await this.cloud.files(this.dir(folder))).filter((f) => !keep.has(f.name) && Date.now() - f.created > (keepVersions ? HOUR : HOUR / 6))
+    const old = (await this.cloud.files(this.dir(folder))).filter((f) => !keep.has(f.name) && Date.now() - f.created > (keepAutomatic ? HOUR : HOUR / 6))
     if (old.length) await this.cloud.remove(old.map((f) => `${this.dir(folder)}/${f.name}`))
   }
 
@@ -270,7 +275,7 @@ export class Engine {
       side = byDm ? 'online' : await this.host.ask(cur.name, conflicts)
       const now = this.char(local)
       if (!now || !this.link(local)) return
-      // the side not chosen is kept as an older version
+      // the side not chosen is kept as a backup
       const lost = side === 'here' ? { data: row.data, pictures: row.pictures } : { data: strip(now), pictures: await this.sendPictures(id, strip(now), base?.pictures ?? {}, local) }
       await this.cloud.rpc('keep_version', { p_id: id, p_data: lost.data, p_pictures: lost.pictures, p_format: FORMAT })
       if (side === 'online') await this.fetchPictures(id, row.pictures, base?.pictures ?? {}, true)
@@ -294,9 +299,26 @@ export class Engine {
     this.setLink(local, { id, version: row.version })
   }
 
-  // ---------- older versions ----------
+  // ---------- backups ----------
 
-  /** Go back to an older version; the current one is kept as a version too. */
+  /** Back up the character as it is now. False if it already has as many as it can. */
+  async backUp(local: string): Promise<boolean> {
+    await this.run() // so the online copy, which is what's backed up, has the latest changes
+    const l = this.link(local)
+    if (!l) throw new Error("This character isn't saved online any more.")
+    return !(await this.cloud.rpc<{ full: boolean }>('make_backup', { p_id: l.id })).full
+  }
+
+  /** Delete a backup the player made, and the pictures only it used. */
+  async deleteBackup(local: string, versionId: number) {
+    const l = this.link(local)
+    if (!l) return
+    await this.cloud.rpc('delete_backup', { p_id: l.id, p_version_id: versionId })
+    const base = await this.host.base(l.id)
+    if (base) await this.tidy(l.id, base.pictures, true)
+  }
+
+  /** Go back to a backup; the current character is kept as an automatic one. */
   async restore(local: string, versionId: number) {
     const l = this.link(local)
     if (!l) return

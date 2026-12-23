@@ -232,12 +232,19 @@ export async function pictureUse(): Promise<PictureUse | undefined> {
   return { account, chars: Object.fromEntries(ids.map((id, i) => [id, sizes[i]])) }
 }
 
-export interface Version { id: number; reason: 'earlier' | 'conflict' | 'restore' | 'dm'; saved_at: string; name: string | null; level: number | null }
+export interface Version { id: number; reason: 'earlier' | 'conflict' | 'restore' | 'dm' | 'manual'; saved_at: string; name: string | null; level: number | null }
 export async function versions(id: string): Promise<Version[]> {
   const l = state.links?.chars[id]
   return l && engine ? engine.cloud.rpc<Version[]>('list_versions', { p_id: l.id }) : []
 }
 export const restoreVersion = async (id: string, version: number) => need(await during((e) => e.restore(id, version)))
+/** Back up a character now. False if it already has as many as it can. */
+export async function backUp(id: string): Promise<boolean> {
+  let made = false
+  need(await during(async (e) => { made = await e.backUp(id) }))
+  return made
+}
+export const deleteBackup = async (id: string, version: number) => need(await during((e) => e.deleteBackup(id, version)))
 
 /** Sign out. With `remove`, characters saved online are taken off this computer first (once they're safely online). */
 export async function signOut(remove: boolean) {

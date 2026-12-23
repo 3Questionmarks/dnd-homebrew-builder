@@ -151,7 +151,7 @@ export default function App() {
   const copy = (c: Character) => setChars((cs) => [...cs, { ...structuredClone(c), id: uid(), name: `${c.name} (copy)` }])
   const remove = async (c: Character) => {
     const online = linked(c.id)
-    const also = online === 'yes' ? ' Its online copy and older versions are deleted too. Other computers it was open on keep their copy.'
+    const also = online === 'yes' ? ' Its online copy and backups are deleted too. Other computers it was open on keep their copy.'
       : online === 'elsewhere' ? " It's also saved online in an account you're not signed in to, and that copy stays." : ''
     const its = online === 'yes' && campaignOf(c.id, party)
     if (!await ask({ title: `Delete ${c.name || 'this character'}?`, yes: 'Delete character', danger: true, typeName: c.name,
