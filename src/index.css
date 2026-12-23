@@ -1675,8 +1675,6 @@ tr.row-off td { opacity: .45; }
 .atk-default { background: none; border: 0; padding: 0 .3rem 0 0; color: var(--muted); font-size: 1rem; cursor: pointer; vertical-align: -1px; }
 .atk-default:hover { color: var(--accent2); }
 button.atk-default.on, button.atk-default.on:hover { color: var(--accent2); background: none; border: 0; }
-.tl-downtime { display: flex; flex-direction: column; gap: .25rem; border-top: 1px solid var(--line); padding-top: .35rem; }
-.tl-downtime .seg button { font-size: .72rem; padding: .15rem .35rem; }
 .sinv-coins > span { flex: 0 0 calc((100% - 1.4rem) / 3); justify-content: flex-end; }
 
 .journal { margin-top: 1rem; }
@@ -2074,7 +2072,8 @@ button.reset:disabled { opacity: .4; }
 .party-time .tl-steps { max-width: 24rem; }
 .party-time .tl-custom { max-width: 24rem; margin-top: .4rem; }
 .party-time details { margin-top: .6rem; }
-.tl-rest { width: 100%; margin-top: .4rem; }
+.rest-bar p { margin: 0; }
+.tl-rest { display: block; width: 100%; margin-top: .4rem; }
 .party-time .tl-rest { max-width: 24rem; }
 .set-clock { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; }
 .q-looking input, .q-looking .q-edit .q-filter .q-tag-btn, .q-looking .q-obj button, .q-looking .q-led select { pointer-events: none; }
@@ -2387,6 +2386,14 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .rest-member small { color: var(--muted); }
 .rest-member.ready, .rest-member.resting { border-color: var(--good); }
 .rest-left { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent2); }
+.dt-wide { width: min(46rem, calc(100vw - 2rem)); }
+.dt-length { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.dt-length > input, .dt-skip input { width: 5rem; }
+.dt-day { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.dt-skip { display: inline-flex; gap: .3rem; }
+.dt-list { display: flex; flex-direction: column; gap: .5rem; max-height: 40vh; overflow: auto; }
+.dt-list p { white-space: pre-wrap; }
+.rest-member.taking-part { border-color: var(--good); }
 .rest-back { display: flex; flex-direction: column; gap: .5rem; border-top: 1px solid var(--line); padding-top: .6rem; }
 .rest-back p { margin: 0; }
 .rest-row > .small-qty { flex: none; white-space: nowrap; }

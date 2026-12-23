@@ -2,14 +2,16 @@ import { useState } from 'react'
 import type { Roller } from '../App'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import type { Computed } from '../engine/compute'
-import { clockAt, restsIn, restToAnswer, sitOut, spendOn, type PartyStep } from '../engine/partyTime'
+import { NO_PLAN } from '../engine/downtime'
+import { clockAt, downtimeWith, restsIn, restToAnswer, sitOut, spendOn, type PartyStep } from '../engine/partyTime'
 import { settingsOf } from '../engine/settings'
-import type { Character, Registry } from '../engine/types'
+import type { Character, DowntimePlan, Registry } from '../engine/types'
 import { campaignRegistry, restsOf, useCampaigns, type Campaign } from '../online/campaigns'
-import { carryOn, moveTime, savePartyTime } from '../online/party'
+import { carryOn, moveTime, readyRest, savePartyTime } from '../online/party'
 import { mayTime, whoMay } from '../online/stash'
 import { newCharacter } from '../state'
 import { DateInputs, type GameDate } from './DateInputs'
+import { daysText, DowntimeChoices } from './Downtime'
 import { restIn, RestMenu } from './Rest'
 import { RestPanel, type RestKind } from './RestPanel'
 import { ask } from './Ask'
@@ -17,8 +19,10 @@ import { Link } from './Link'
 import { PartyGroups } from './PartyGroups'
 import { useTask } from './useTask'
 
-const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
-export const REST: Record<RestKind, string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest' }
+const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600]]
+/** The most of a unit that time can pass by at once: anything from a day up is downtime. */
+export const mostOf = (unit: number) => Math.ceil(SECONDS_PER_DAY / unit) - 1
+export const REST: Record<RestKind | 'downtime', string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest', downtime: 'Downtime' }
 export const hoursText = (h: number) => `${h} hour${h === 1 ? '' : 's'}`
 export const withTime = (v: string) => { const [h, m] = v.split(':').map(Number); return Number.isFinite(h) ? (h * 60 + (m || 0)) * 60 : null }
 
@@ -44,28 +48,29 @@ export const groupOf = (c: Campaign, group: string | null) => c.time?.groups?.fi
 const clockIn = (c: Campaign, group: string | null) => groupOf(c, group)?.clock ?? c.time!.clock
 
 /** Let time pass, or start a rest, for a group or the main party (null). */
-export function PartyClockButtons({ campaign: c, group }: { campaign: Campaign; group: string | null }) {
-  const t = useTask(), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState(false)
+export function PartyClockButtons({ campaign: c, group, character }: { campaign: Campaign; group: string | null; /** on a sheet, whose it is: they can also go off on their own */ character?: string }) {
+  const t = useTask(), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState<'rest' | 'downtime'>()
   const passes = mayTime(c, group, 'time_pass'), rests = mayTime(c, group, 'rest_start'), who = groupOf(c, group)?.name ?? 'the whole party'
   const pass = async (s: number, what: string) => {
     if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for ${who}?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
     void t.run(() => moveTime(c.id, group, 'pass', s))
   }
-  const unit = { 6: 'round', 60: 'minute', 3600: 'hour', [SECONDS_PER_DAY]: 'day' }[custom.unit]
+  const unit = { 6: 'round', 60: 'minute', 3600: 'hour' }[custom.unit]
   return (
     <>
       {!passes && <p className="muted small">{group ? `Only ${who} can move their own clock, and ${c.dm}.` : `Party time is moved by ${timekeepers(c)}.`}</p>}
       {passes && <><div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => void pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
       <div className="tl-custom">
-        <input type="number" aria-label="How many" min={1} max={3650} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(3650, Math.max(1, Math.floor(+e.target.value || 1))) })} />
-        <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ ...custom, unit: +e.target.value })}>
-          <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option><option value={SECONDS_PER_DAY}>days</option>
+        <input type="number" aria-label="How many" min={1} max={mostOf(custom.unit)} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(mostOf(custom.unit), Math.max(1, Math.floor(+e.target.value || 1))) })} />
+        <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ unit: +e.target.value, n: Math.min(mostOf(+e.target.value), custom.n) })}>
+          <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option>
         </select>
         <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
       </div></>}
-      {rests && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting(true)}>{group ? 'Rest together…' : 'Party rest…'}</button>}
+      {rests && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>{group ? 'Rest together' : 'Party rest'}</button>}
+      {(character || mayTime(c, group, 'downtime_start')) && c.rests && <button className="tl-rest" disabled={t.busy || !!restIn(c, group)} title={restIn(c, group) ? 'See the top of the page' : undefined} onClick={() => setResting('downtime')}>Downtime</button>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
-      {resting && <RestMenu campaign={c} group={group} onClose={() => setResting(false)} />}
+      {resting && <RestMenu campaign={c} group={group} downtime={resting === 'downtime'} character={resting === 'downtime' ? character : undefined} onClose={() => setResting(undefined)} />}
     </>
   )
 }
@@ -97,13 +102,14 @@ export function SetPartyClock({ campaign: c, group }: { campaign: Campaign; grou
 /** The campaign page's Time part. */
 export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
   const t = c.time, { st } = campaignRules(c), cal = st.calendar, mine = c.members.filter((m) => m.mine)
-  const [picked, setPicked] = useState<string | null>(), groups = t?.groups ?? [], [resting, setResting] = useState(false)
+  const [picked, setPicked] = useState<string | null>(), groups = t?.groups ?? [], [resting, setResting] = useState<'rest' | 'downtime'>()
   if (!t) return (
     <section className="card"><h2>Party time</h2>
       <p>One clock for the whole party. When it moves, everyone's effects count down and the food and rest rules apply, and anyone who's away catches up when they next open their sheet.</p>
       <p className="muted">It isn't on, so each character keeps its own clock. {c.is_dm ? <>You can start it under <Link to={['campaigns', c.id, 'settings']}>Settings</Link>.</> : `${c.dm} can start it.`}</p>
-      {c.rests && c.members.length > 0 && mayTime(c, null, 'rest_start') && <button disabled={!!restIn(c, null)} title={restIn(c, null) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting(true)}>Party rest</button>}
-      {resting && <RestMenu campaign={c} group={null} onClose={() => setResting(false)} />}
+      {c.rests && c.members.length > 0 && mayTime(c, null, 'rest_start') && <button disabled={!!restIn(c, null)} title={restIn(c, null) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting('rest')}>Party rest</button>}
+      {c.rests && c.members.length > 0 && mayTime(c, null, 'downtime_start') && <> <button disabled={!!restIn(c, null)} onClick={() => setResting('downtime')}>Party downtime</button></>}
+      {resting && <RestMenu campaign={c} group={null} downtime={resting === 'downtime'} onClose={() => setResting(undefined)} />}
     </section>
   )
   const first = absDay(cal, t.start.year, t.start.month, t.start.day)
@@ -157,10 +163,23 @@ export function PartyRestPrompt({ campaign: c, char, comp, reg, roller, update }
   if (!r) return (
     <div className="party-casts">
       <div className="cast-row cast-ask" role="alert"><span><b>{spanText(step.seconds)}</b> went by for you to catch up with the others. Did you rest in that time?{later && <span className="muted"> More time has passed since. It catches up once you've answered.</span>}</span>
-        {restsIn(char, step, reg).map((x) => <button key={x.kind} className="on" onClick={() => { answer((ch, s) => (s.rest ? ch : spendOn(ch, s, x, reg))); setOpen(true) }}>{REST[x.kind]} ({hoursText(x.hours)})</button>)}
+        {restsIn(char, step, reg).map((x) => <button key={x.kind} className="on" onClick={() => { answer((ch, s) => (s.rest ? ch : spendOn(ch, s, x, reg))); setOpen(true) }}>{REST[x.kind]} ({x.kind === 'downtime' ? daysText(x.hours / 24) : hoursText(x.hours)})</button>)}
         <button onClick={letPass}>No, let it pass</button></div>
     </div>
   )
+  if (r.kind === 'downtime') {
+    // what's picked here is for the days that went by, and for the rest of it when the others are still at it
+    const now = c.rests?.find((x) => x.id === r.part?.id), total = r.hours / 24, choose = (plan: DowntimePlan) => { answer((x, s) => downtimeWith(x, s, plan, reg, time?.own)); setTimeout(() => void carryOn(), 0) }
+    return (
+      <div className="party-casts">
+        <div className="cast-row cast-ask" role="alert"><span>{r.part ? <>The others {now ? 'are spending' : 'spent'} <b>{daysText(total)}</b> in downtime, and some of it has gone by. How do you spend it?</> : <>How do you spend the <b>{daysText(total)}</b>?</>}</span>
+          <button className="on" onClick={() => setOpen(true)}>Choose rest and food</button>
+          <button onClick={() => choose(NO_PLAN)} title="Without resting or eating">Just let the days pass</button></div>
+        {open && <DowntimeChoices key={step.n} char={char} reg={reg} total={total} done={0} fed={r.fed} onClose={() => setOpen(false)}
+          ready={async (plan) => { if (now && me) await readyRest(now.id, me, plan); choose(plan) }} />}
+      </div>
+    )
+  }
   return (
     <div className="party-casts">
       <div className="cast-row cast-ask" role="alert"><span>{char.partyTime?.spend?.n === step.n ? 'You' : groupOf(c, c.members.find((m) => m.character === me)?.group ?? null)?.name ?? 'The party'} took a <b>{REST[r.kind]}</b> ({hoursText(r.stopped ?? r.hours)}{r.stopped !== undefined ? ', then it was broken off' : ''}). How do you spend it?{later && <span className="muted"> More time has passed since. It catches up once you've answered.</span>}</span>

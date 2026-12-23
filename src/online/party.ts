@@ -6,7 +6,7 @@ import type { GiftFrom } from '../engine/giftPrefs'
 import type { RestKind } from '../engine/needs'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
-import type { Character, InventoryEntry, Registry } from '../engine/types'
+import type { Character, DowntimePlan, InventoryEntry, Registry } from '../engine/types'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type SentPlan } from './campaigns'
@@ -406,7 +406,7 @@ export const askRejoin = (campaign: string, group: string, on: boolean) => act<v
 /** Bring a group back and set the clock for everyone. `count`: the time in between goes by for whoever that puts forward. `from`: the step the clocks shown were from. */
 export const rejoinParty = (campaign: string, group: string, from: number, clock: number, count: boolean) =>
   act<void>('rejoin_party', { p_campaign: campaign, p_group: group, p_from: from, p_clock: Math.round(clock), p_count: count })
-export interface RestAsk { kind: RestKind; hours: number; /** an hour or more at a time */ hourly: boolean; /** food is provided */ fed: boolean
+export interface RestAsk { kind: RestKind | 'downtime'; hours: number; /** an hour or more at a time */ hourly: boolean; /** food is provided */ fed: boolean
   /** split groups to bring back for it, the time it is then, and whether the time between goes by */ groups?: string[]; clock?: number; count?: boolean }
 /** Ask a group, or the main party (null), to rest. */
 export async function startRest(campaign: string, group: string | null, r: RestAsk) {
@@ -418,7 +418,7 @@ export async function startRest(campaign: string, group: string | null, r: RestA
 }
 export const answerRest = (rest: string, character: string, yes: boolean) => act<void>('answer_rest', { p_rest: rest, p_character: character, p_yes: yes })
 /** Ready, with what they picked and the party food they eat; or with null, not ready after all. */
-export const readyRest = (rest: string, character: string, plan: SentPlan | null, food: { item: string; uid: string; n: number }[] = []) =>
+export const readyRest = (rest: string, character: string, plan: SentPlan | DowntimePlan | null, food: { item: string; uid: string; n: number }[] = []) =>
   act<void>('ready_rest', { p_rest: rest, p_character: character, p_ready: !!plan, p_plan: plan, p_food: food.length ? food : null })
 /** Take the rest, or `hours` more of it when it goes hour by hour (null = to its end). `from`: how far it was. */
 export const goOnRest = (rest: string, from: number, hours: number | null) => act<void>('go_on_rest', { p_rest: rest, p_from: from, p_hours: hours })

@@ -10,7 +10,7 @@ import type { RestKind } from '../engine/needs'
 import { clockFor, type PartyClock } from '../engine/partyTime'
 import type { RestPlan } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
-import type { Character, Quest, Registry } from '../engine/types'
+import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
@@ -55,13 +55,14 @@ export interface PartyGift extends Gift { id: string; /** online ids */ from: st
   /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean; /** it's party gold, for them to keep */ party?: boolean }
 /** A rest being taken together: asked for, and then hour by hour until it's done. */
 export interface PartyRestNow {
-  id: string; /** null = the main party */ group: string | null; kind: RestKind; hours: number
+  id: string; /** null = the main party */ group: string | null; kind: RestKind | 'downtime'; hours: number
   /** it goes an hour or more at a time */ hourly: boolean; /** food is provided */ fed: boolean
   /** hours so far, and hours added by interruptions */ done: number; extra: number
   /** who started it, and whether that's this player */ by: string; mine: boolean
   /** split groups asked to come back for it */ groups: string[]
   /** seconds left to answer when it was fetched, and when that is by this computer's clock */ left: number; until?: number
-  answers: { character: string; state: 'asked' | 'yes' | 'no'; ready: boolean; /** only for the player's own characters */ plan?: SentPlan | null }[]
+  answers: { character: string; state: 'asked' | 'yes' | 'no'; ready: boolean; /** only for the player's own characters */ plan?: SentPlan | DowntimePlan | null
+    /** in downtime: the day their food or money runs out, if it does before the end */ lasts?: number | null }[]
 }
 /** What a player picked, and what the panel needs to show it again. */
 export interface SentPlan extends RestPlan { form?: unknown }

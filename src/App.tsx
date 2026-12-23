@@ -39,6 +39,7 @@ import { Mismatches, PartyBar } from './ui/PartyBar'
 import { PartyCasts } from './ui/PartyCasts'
 import { GroupPrompts, SheetGroup } from './ui/PartyGroups'
 import { PartyRestPrompt } from './ui/PartyTime'
+import { DowntimeBars } from './ui/Downtime'
 import { RestAsked, RestBars, RestDone } from './ui/Rest'
 import { PartyToasts } from './ui/PartyHistory'
 import { ViewBanner } from './ui/ViewAs'
@@ -227,6 +228,7 @@ export default function App() {
       {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}
       {campaign && playing && <RestBars key={`rests-${char.id}`} campaign={campaign} sheet={{ char, comp, roller, update, reg: view }} />}
       {campaign && playing && <RestDone char={char} />}
+      {playing && <DowntimeBars key={`days-${char.id}`} char={char} update={update} reg={view} campaign={campaign} />}
       <main className={char ? undefined : 'page'}>
         {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {page === 'home' ? (

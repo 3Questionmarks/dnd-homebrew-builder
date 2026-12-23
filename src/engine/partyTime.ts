@@ -1,19 +1,20 @@
 import { SECONDS_PER_DAY } from './calendar'
 import { nowOf, passTime, putClock } from './clock'
-import { ownRestHours } from './needs'
+import { endDays, liveDays, logOf, NO_PLAN, planDays } from './downtime'
+import { ownRestHours, type RestKind } from './needs'
 import { restStretch, type RestPart, type RestPlan } from './restPlan'
 import { settingsOf } from './settings'
 import { skipTime } from './skipTime'
-import type { Character, Registry } from './types'
+import type { Character, DowntimePlan, Registry } from './types'
 
 // A campaign has one clock, which moves in numbered steps. Each sheet saves the last step it has been through, next to
 // everything that time changes, so it can catch up whenever it's next opened, on any computer, and never twice. A rest
 // is a step the player answers, so catching up stops there until they have. online/time.ts runs this.
 
 /** `part`: the stretch of an hour-by-hour rest that went by. `stopped`: broken off after so many hours, in rests from before those */
-export interface PartyRest { kind: 'short' | 'long' | 'full'; hours: number; /** food was provided */ fed?: boolean; part?: RestPart; stopped?: number }
+export interface PartyRest { kind: 'short' | 'long' | 'full' | 'downtime'; hours: number; /** food was provided */ fed?: boolean; part?: RestPart; stopped?: number }
 /** What a character's player answered when the rest was asked for. */
-export type RestAnswer = { as: 'yes'; plan: RestPlan } | { as: 'no' }
+export type RestAnswer = { as: 'yes'; plan: RestPlan | DowntimePlan } | { as: 'no' }
 export interface PartyStep {
   n: number
   /** set = the clock was put right, and no time went by */
@@ -65,6 +66,7 @@ export function joinTime(c: Character, key: string, t: PartyClock): Character {
   return {
     ...c, clock: clockAt(t.clock), partyTime: { in: key, step: t.step }, lastRestEnd: (c.lastRestEnd ?? 8 * 3600) + by,
     ...(c.quests ? { quests: c.quests.map((q) => ({ ...q, ...(q.deadline !== undefined ? { deadline: at(q.deadline) } : {}), ...(q.endedAt !== undefined ? { endedAt: at(q.endedAt) } : {}) })) } : {}),
+    ...(c.downtimes ? { downtimes: c.downtimes.map((l) => ({ ...l, from: l.from + by })) } : {}),
     ...(c.restProgress ? { restProgress: { ...c.restProgress, prevRestEnd: at(c.restProgress.prevRestEnd) } } : {}),
   }
 }
@@ -84,11 +86,14 @@ const waitAt = (c: Character, s: PartyStep): Character => (c.partyTime!.rest ===
 /** The rests that fit in time that went by to catch up with the others. */
 export function restsIn(c: Character, s: PartyStep, reg: Registry): PartyRest[] {
   const o = settingsOf(c, reg).options
-  return s.gap ? (['short', 'long', ...(o.fullRests === true ? ['full'] : [])] as PartyRest['kind'][]).map((kind) => ({ kind, hours: ownRestHours(c, reg, kind) })).filter((r) => r.hours * 3600 <= s.seconds) : []
+  if (!s.gap) return []
+  const days = Math.floor(s.seconds / SECONDS_PER_DAY)
+  return [...(['short', 'long', ...(o.fullRests === true ? ['full'] : [])] as RestKind[]).map((kind): PartyRest => ({ kind, hours: ownRestHours(c, reg, kind) })).filter((r) => r.hours * 3600 <= s.seconds),
+    ...(days ? [{ kind: 'downtime' as const, hours: days * 24 }] : [])]
 }
 
 /** Whether the player chooses what a step does for them. A rest that was broken off gives nothing, unless rests give back hour by hour. */
-const asks = (c: Character, s: PartyStep, reg: Registry) => restsIn(c, s, reg).length > 0 ||
+const asks = (c: Character, s: PartyStep, reg: Registry) => s.rest?.kind === 'downtime' ? !s.answer && !logOf(c, s.rest.part?.id)?.plan : restsIn(c, s, reg).length > 0 ||
   !!s.rest && !s.answer && !s.rest.part?.from && (s.rest.stopped === undefined || (s.rest.kind !== 'short' && settingsOf(c, reg).options.restHourly === true))
 
 const nextStep = (c: Character, t: PartyClock | null | undefined) => (c.partyTime?.in.startsWith(`${t?.id}:`) ? t?.steps.find((s) => s.n > c.partyTime!.step) : undefined)
@@ -110,16 +115,25 @@ export function restToAnswer(c: Character, t: PartyClock | null | undefined, reg
 
 /** Spend the end of the time that went by on a rest. What comes before it goes by now, and the player then answers the rest. */
 export const spendOn = (c: Character, s: PartyStep, r: PartyRest, reg: Registry): Character => {
-  const next = skipTime(c, s.seconds - r.hours * 3600, reg)
+  const next = passTime(c, s.seconds - r.hours * 3600, reg)
   return { ...next, partyTime: { ...next.partyTime!, rest: s.n, spend: { n: s.n, ...r } } }
 }
 
 /** The time goes by for someone who didn't rest. */
-export const sitOut = (c: Character, s: PartyStep, reg: Registry, own = false) => stepDone(s.gap ? skipTime(c, s.seconds, reg) : passTime(c, s.seconds, reg), s, own)
+export const sitOut = (c: Character, s: PartyStep, reg: Registry, own = false) => stepDone(passTime(c, s.seconds, reg), s, own)
 
 export const partOf = (r: PartyRest): RestPart | undefined => r.part ?? (r.stopped !== undefined ? { id: 'stopped', from: 0, to: r.stopped, extra: 0, stopped: true } : undefined)
 /** The character rests with the others, as the player picked. */
 export const restWith = (c: Character, s: PartyStep, plan: RestPlan, reg: Registry, own = false) => stepDone(restStretch(c, s.seconds, partOf(s.rest!), plan, reg), s, own)
+
+/** Days of downtime go by for a character, as its player picked. They're written down in its log, by the party downtime they belong to. */
+export function downtimeWith(c: Character, s: PartyStep, plan: DowntimePlan, reg: Registry, own = false): Character {
+  const p = partOf(s.rest!) ?? { id: `gap-${s.n}`, from: 0, to: s.rest!.hours, extra: 0, stopped: false }, from = p.from / 24, days = Math.round(p.to / 24 - from)
+  const next = planDays(c, p.id, s.rest!.hours / 24, plan, reg, true), at = nowOf(next) - p.from * 3600
+  const gone: Character = { ...next, downtimes: next.downtimes!.map((l) => (l.id === p.id ? { ...l, from: at, done: Math.round(p.to / 24) } : l)) }
+  const lived = liveDays(gone, days, plan, reg, from)
+  return stepDone(p.stopped || p.to >= s.rest!.hours ? endDays(lived, p.id) : lived, s, own)
+}
 
 /**
  * Take a character through the steps it hasn't been through, up to `until`, or a rest its player has to answer.
@@ -135,9 +149,13 @@ export function catchUp(c: Character, key: string, t: PartyClock, saved: number 
     if (!s || s.n > until) return next
     if (asks(next, s, reg)) return waitAt(next, s)
     if (s.kind === 'set') { next = { ...putClock(next, s.clock), clock: clockAt(s.clock), partyTime: { ...next.partyTime!, step: s.n } }; continue }
+    if (s.rest?.kind === 'downtime') {
+      next = downtimeWith(next, s, s.answer ? (s.answer.as === 'yes' ? (s.answer.plan as DowntimePlan) : NO_PLAN) : logOf(next, s.rest.part?.id)!.plan!, reg, t.own)
+      continue
+    }
     if (s.kind === 'rest') {
       const part = partOf(s.rest!)
-      next = s.answer?.as === 'yes' ? restWith(next, s, s.answer.plan, reg, t.own) : part?.from ? stepDone(restStretch(next, s.seconds, part, undefined, reg), s, t.own) : sitOut(next, s, reg, t.own)
+      next = s.answer?.as === 'yes' ? restWith(next, s, s.answer.plan as RestPlan, reg, t.own) : part?.from ? stepDone(restStretch(next, s.seconds, part, undefined, reg), s, t.own) : sitOut(next, s, reg, t.own)
       continue
     }
     const counted = Math.min(next.partyTime!.ahead ?? 0, s.seconds), left = (next.partyTime!.ahead ?? 0) - counted
