@@ -28,6 +28,7 @@ xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100
 # Per-character settings shown on the Settings page. Add your own and read them in any
 # formula as option.<id> (1/0 for on/off; for selects option.<id>.<value> is 1 when chosen).
 # Hide options or features behind a setting with `requires: option.<id>`.
+# Defaults are the 2024 rules as written; house rules and optional rules start switched off.
 options:
   - id: originFeats
     group: making
@@ -111,11 +112,11 @@ options:
     group: concentration
     name: Damage that counts for Concentration
     type: select
-    default: hp
+    default: all
     showIf: { concentrationBreaks: true }
     values:
-      - { id: hp, name: Damage past Temp HP, description: "Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
-      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage." }
+      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage, as the book has it (PHB p. 623)." }
+      - { id: hp, name: Damage past Temp HP, description: "House rule. Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
   - id: concentrationDC
     group: concentration
     name: Concentration save DC
@@ -170,7 +171,7 @@ options:
     group: resting
     name: Wait between Long Rests
     description: "As the book has it: you can't start another Long Rest until some time has passed since your last one ended (16 hours in the book). Off: rest whenever you like. Short Rests, Full Rests and resting each night while skipping days aren't affected."
-    default: false
+    default: true
   - id: longRestWaitHours
     group: resting
     name: "Wait between Long Rests: hours"
@@ -294,7 +295,7 @@ options:
     name: Going without a Long Rest
     description: "What happens at the end of each day (on the timeline) that you haven't had a Long Rest. A Full Rest or a partial rest counts as resting. The 2024 Player's Handbook has no rule for this."
     type: select
-    default: xanathar
+    default: "off"
     values:
       - { id: off, name: "Off", description: "No penalty." }
       - { id: xanathar, name: "Xanathar's Guide", description: "After each day without finishing a Long Rest, a DC 10 Constitution save or 1 Exhaustion level. The DC goes up by 5 for each day in a row." }
@@ -371,8 +372,8 @@ options:
   - id: coinWeight
     group: carrying
     name: Coins have weight
-    description: Every 50 coins weigh 1 lb.
-    default: false
+    description: Every 50 coins weigh 1 lb, as the book has it.
+    default: true
   - id: sellPct
     group: selling
     name: "Selling: price as % of an item's value"
@@ -383,7 +384,7 @@ options:
     group: selling
     name: "Selling: vendor attitude and Persuasion adjust the price"
     description: "Baldur's Gate 3 style. The price divisor (2 at 50%) goes down by the per-point amounts below for each point of your Persuasion bonus (passive Persuasion − 10) and each point of the vendor's attitude (−100 hostile to +100 adoring, set on the Sell panel). A negative attitude or bonus raises it. The price can't go above the cap."
-    default: true
+    default: false
   - id: sellPerPersuasion
     group: selling
     name: "Selling: divisor change per point of Persuasion"
