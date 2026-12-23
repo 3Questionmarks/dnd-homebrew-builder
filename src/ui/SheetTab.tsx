@@ -241,7 +241,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
                   <td>{profDot(`skill.${s.id}`)}</td>
                   <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
                     {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
-                  <td>{s.name}{s.custom && <small className="muted"> · custom</small>}<RollTags comp={comp} keys={K.skill(s.id, ab)} except={K.check('')} /></td>
+                  <td><div className="s2-skill-name"><span>{s.name}{s.custom && <small className="muted"> · custom</small>}</span><RollTags comp={comp} keys={K.skill(s.id, ab)} except={K.check('')} /></div></td>
                   <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab))}</td>
                 </tr>
               )
@@ -253,7 +253,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
                 style={{ '--ab': t.ability ? comp.colors[t.ability] : undefined } as React.CSSProperties}>
                 <td>{profDot(t.key)}</td>
                 <td className={`s2-ab ${t.abilityOverridden ? 'ovr' : ''}`} title={t.abilityOverridden ? `Ability overridden on the sheet (normally ${t.defaultAbility ? abbr(t.defaultAbility) : 'none'})` : undefined}>{t.ability ? abbr(t.ability) : '—'}{t.abilityOverridden && '*'}</td>
-                <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}<RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></td>
+                <td className={comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden ? 'sheet' : ''}><div className="s2-skill-name"><span>{t.name}{(comp.profSources(t.key).join() === 'Added on the sheet' || t.profOverridden) && '*'}</span><RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></div></td>
                 <td className={`num ${t.setOverride ? 'ovr-num' : ''}`}>{toolRoll(t)}</td>
               </tr>
             ))}
