@@ -1749,6 +1749,10 @@ button.atk-default.on, button.atk-default.on:hover { color: var(--accent2); back
 /* white choice cards and switches need an edge on a light theme */
 [data-light] .opt-card:not(.on), [data-light] .opt-chip:not(.on) { border-color: var(--line); }
 [data-light] .switch:not(.on) { background: var(--line); } [data-light] .switch:not(.on) span { background: #fff; }
+.reset-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+button.reset { flex: none; padding: .1rem .45rem; font-size: .78rem; color: var(--muted); background: none; border-color: transparent; }
+button.reset:hover:not(:disabled), button.reset:focus-visible { color: var(--text); border-color: var(--line); }
+button.reset:disabled { opacity: .4; }
 .set-jump { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .4rem; }
 .settings .rule-group { scroll-margin-top: calc(var(--nav, 0px) + .5rem); }
 

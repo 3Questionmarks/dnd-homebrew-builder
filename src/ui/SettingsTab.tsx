@@ -771,12 +771,22 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: GameDate; set:
   )
 }
 
+/** A colour card's heading, with a quiet reset for just that card. It's greyed out while there's nothing to reset. */
+function ResetHead({ title, changed, onReset }: { title: string; changed: boolean; onReset: () => void }) {
+  return (
+    <div className="reset-head">
+      <h2>{title}</h2>
+      <button type="button" className="reset" disabled={!changed} aria-label={`Reset ${title.toLowerCase()}`} title={changed ? 'Put these back to the default colours' : 'These are the default colours'} onClick={onReset}>↺ Reset</button>
+    </div>
+  )
+}
+
 interface ColourItem { id: string; name: string; color: string; hint?: string }
 /** Colours that can each be changed, or all put back. `value` holds only the changed ones. */
 function ColourCard({ title, note, list, value, onChange }: { title: string; note?: string; list: ColourItem[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return (
     <section className="card">
-      <h2>{title}</h2>
+      <ResetHead title={title} changed={list.some((c) => value[c.id])} onReset={() => onChange(Object.fromEntries(Object.entries(value).filter(([k]) => !list.some((c) => c.id === k))))} />
       {note && <p className="muted small">{note}</p>}
       <div className="color-grid">
         {list.map((c) => {
@@ -789,7 +799,6 @@ function ColourCard({ title, note, list, value, onChange }: { title: string; not
           )
         })}
       </div>
-      {list.some((c) => value[c.id]) && <button className="mt" onClick={() => onChange(Object.fromEntries(Object.entries(value).filter(([k]) => !list.some((c) => c.id === k))))}>Reset to default colours</button>}
     </section>
   )
 }
@@ -800,7 +809,7 @@ function ThemeColours({ value, onChange }: { value: Record<string, string>; onCh
   const bad = pairs.filter(([a, b]) => contrast(cur[a], cur[b]) < (a === 'muted' ? 3 : 4.5))
   return (
     <section className="card">
-      <h2>Theme colours</h2>
+      <ResetHead title="Theme colours" changed={THEME_KEYS.some(([k]) => cur[k].toLowerCase() !== DEFAULT_THEME[k])} onReset={() => onChange({})} />
       <p className="muted small">The colours of the whole app. Pick a theme, then change any colour in it. Colours with a meaning, such as rarity or damage types, have their own sections below and stay as they are when you change theme.</p>
       {THEMES.map(([group, themes]) => (
         <div key={group} role="group" aria-label={`${group} themes`}>
@@ -825,7 +834,6 @@ function ThemeColours({ value, onChange }: { value: Record<string, string>; onCh
         ))}
       </div>
       {bad.length > 0 && <p className="theme-warn small mt">Hard to read: {bad.map(([a, b, n]) => `${n} (contrast ${contrast(cur[a], cur[b]).toFixed(1)}:1)`).join(', ')}. Aim for 4.5:1 or more.</p>}
-      {Object.keys(value).length > 0 && <button className="mt" onClick={() => onChange({})}>Reset to the default colours</button>}
     </section>
   )
 }
