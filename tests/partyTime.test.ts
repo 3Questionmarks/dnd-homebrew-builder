@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
 import { nowOf, putClock } from '../src/engine/clock'
-import { catchUp, restToAnswer, sitOut, stepDone, type PartyClock, type PartyStep } from '../src/engine/partyTime'
+import { catchUp, clockFor, isLate, restsIn, restToAnswer, sitOut, spendOn, stepDone, type PartyClock, type PartyStep } from '../src/engine/partyTime'
 import { patchSettings, settingsOf, withoutCampaign } from '../src/engine/settings'
 import type { Character, Registry } from '../src/engine/types'
 import { merge } from '../src/online/merge'
@@ -22,6 +22,35 @@ const pass = (seconds: number) => ({ kind: 'pass' as const, seconds })
 const rest = (kind: 'short' | 'long', hours: number, stopped?: number) => ({ kind: 'rest' as const, seconds: (stopped ?? hours) * 3600, rest: { kind, hours, ...(stopped ? { stopped } : {}) } })
 const go = (c: Character, t: PartyClock, saved: number | null = 0, r = R, until?: number) => catchUp(c, KEY, t, saved, r, until)
 const haste = (n: number) => ({ activeEffects: ['hasted'], effectRounds: { hasted: n } })
+
+describe('split groups', () => {
+  const gap = (hours: number, ...after: Parameters<typeof clock>) => { const t = clock(pass(hours * 3600), ...after); t.steps[0].gap = true; return t }
+  it('goes through only its own steps, on its group\'s clock', () => {
+    const t = clock(pass(60), pass(600)); t.steps[1].who = ['x']; t.groups = [{ id: 'g', name: 'G', clock: t.clock, asking: false }]
+    const main = { ...t, clock: t.steps[0].clock }
+    const x = go(char(haste(200)), clockFor(main, 'x', 'g')), y = go(char(haste(200)), clockFor(main, 'y', null))
+    expect([x.effectRounds?.hasted, nowOf(x)]).toEqual([90, t.clock]); expect([y.effectRounds?.hasted, nowOf(y)]).toEqual([190, main.clock])
+    expect(isLate(y, clockFor(main, 'y', null))).toBe(false)
+    expect(clockFor(clock(pass(60)), 'x', null).steps).toHaveLength(1)
+  })
+  it('time to catch up on waits only when it is long enough to rest in', () => {
+    const t = gap(0.5), c = go(char(haste(1000)), t)
+    expect(nowOf(c)).toBe(t.clock); expect(c.effectRounds?.hasted).toBe(700)
+    const long = gap(10, pass(60)), w = go(char(haste(9000)), long), s = restToAnswer(w, long, R)!
+    expect(w.partyTime).toEqual({ in: KEY, step: 0, rest: 1 }); expect(s.rest).toBeNull()
+    expect(restsIn(w, s, R).map((r) => r.kind)).toEqual(['short', 'long']); expect(restsIn(w, { ...s, seconds: 7200 }, R).map((r) => r.kind)).toEqual(['short'])
+    const out = go(sitOut(w, s, R), long)
+    expect(out.effectRounds?.hasted).toBe(9000 - 6000 - 10); expect(nowOf(out)).toBe(long.clock); expect(out.lastRestEnd).toBe(char().lastRestEnd)
+  })
+  it('a rest in that time comes at its end, and is then answered like any other', () => {
+    const t = gap(10, pass(60)), w = go(char(haste(9000)), t), s = restToAnswer(w, t, R)!, r = restsIn(w, s, R).find((x) => x.kind === 'long')!
+    const c = spendOn(w, s, r, R), rest = restToAnswer(c, t, R)!
+    expect(c.effectRounds?.hasted).toBe(9000 - (10 - r.hours) * 600); expect(rest).toMatchObject({ n: 1, seconds: r.hours * 3600, rest: { kind: 'long' } })
+    expect(go(c, t)).toBe(c)
+    const done = go(sitOut(c, rest, R), t)
+    expect(done.effectRounds?.hasted).toBe(9000 - 6000 - 10); expect(nowOf(done)).toBe(t.clock); expect(done.partyTime).toEqual({ in: KEY, step: 2 })
+  })
+})
 
 describe('catching up with party time', () => {
   it('counts each step once, however often it runs', () => {

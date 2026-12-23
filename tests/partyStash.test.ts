@@ -4,7 +4,7 @@ import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import type { Campaign } from '../src/online/campaigns'
 import { cardOf, sheetRegistry } from '../src/online/campaigns'
-import { asksFirst, may, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
+import { asksFirst, elsewhere, isOurs, may, mayTime, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
 import { newCharacter } from '../src/state'
 import { Computer } from './support/computer'
 import { makeDb, rpc, signUp } from './support/db'
@@ -23,6 +23,19 @@ it('the pages allow what the database does', () => {
   const who = (extra: Partial<Campaign>, ...holders: string[]) => (['gold_add', 'gold_take'] as const).map((p) => whoMay(camp({ roles: [all, gold(...holders)] }, extra), p))
   expect(who({ dm: 'Morgan' }, 'b')).toEqual(['everyone', 'Bix and Morgan'])
   expect(who(dm)).toEqual(['everyone', 'you'])
+})
+
+it('roles stop mattering in a split group, and pass to the main party while their holders are away', () => {
+  const at = (a: string | null, b: string | null, perms = ['gold_take', 'roles', 'time_pass']) => camp({ roles: [role(perms, 'b')] }, {
+    dm: 'Morgan', members: [{ character: 'a', mine: true, name: 'Vex', group: a }, { character: 'b', mine: false, name: 'Bix', group: b }],
+    time: { groups: [{ id: 'g', name: 'Scouts', clock: 0, asking: false }] } } as unknown as Partial<Campaign>)
+  const does = (c: Campaign) => [may(c, 'gold_take'), may(c, 'roles'), mayTime(c, null, 'time_pass'), mayTime(c, 'g', 'time_pass'), isOurs(c, 'b')]
+  expect(does(at(null, null))).toEqual([false, false, false, false, false])
+  expect(does(at(null, 'g'))).toEqual([true, false, true, false, false])
+  expect(does(at('g', null))).toEqual([false, false, false, true, false])
+  expect(does(at('g', 'g'))).toEqual([false, false, false, true, true])
+  expect(whoMay(at(null, 'g'), 'gold_take')).toBe('the main party, while Bix is split off')
+  expect([at(null, 'g'), at('g', null), at('g', 'g')].map((c) => elsewhere(c, 'b'))).toEqual(['Scouts', 'the main party', undefined])
 })
 
 it('says who is asked before they carry something', () => {
