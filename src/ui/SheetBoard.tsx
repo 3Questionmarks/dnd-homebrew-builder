@@ -59,9 +59,9 @@ export function SheetBoard({ sections, abilities, layout, onChange }: { /** how 
       const limits = sectionInfo(s.id)
       const at = d.edge === 'move' ? { left: s.x * c + dx, top: d.top + dy } : undefined
       const next: SectionPlace = { ...s }
-      if (d.edge === 'move') next.x = s.x + cols
-      if (d.edge === 'right' || d.edge === 'corner') next.w = Math.min(COLS - s.x, s.w + cols)
-      if (d.edge === 'left') { next.x = Math.max(0, Math.min(s.x + s.w - limits.minW, s.x + cols)); next.w = s.x + s.w - next.x }
+      if (d.edge === 'move') next.x = Math.round(s.x + cols)
+      if (d.edge === 'right' || d.edge === 'corner') next.w = Math.min(COLS, Math.round(s.x + s.w + cols)) - s.x
+      if (d.edge === 'left') { next.x = Math.max(0, Math.min(s.x + s.w - limits.minW, Math.round(s.x + cols))); next.w = s.x + s.w - next.x }
       if (d.edge === 'bottom' || (d.edge === 'corner' && Math.abs(dy) >= HEIGHT_STEP)) next.h = Math.max(limits.minH, Math.round((d.tall + dy) / HEIGHT_STEP) * HEIGHT_STEP)
       setDraft(place(d.from, next, at ? at.top : d.top, h))
       if (at) setDrag((o) => o && { ...o, at })
@@ -100,7 +100,7 @@ export function SheetBoard({ sections, abilities, layout, onChange }: { /** how 
     const across = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, down = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
     const put = (n: SectionPlace) => onChange?.(place(layout, n, top[p.id], height))
     if (e.shiftKey) put(across ? { ...p, w: Math.min(COLS - p.x, p.w + across) } : { ...p, h: (p.h ?? height(p.id)) + down * HEIGHT_STEP * 2 })
-    else if (across) put({ ...p, x: p.x + across })
+    else if (across) put({ ...p, x: across < 0 ? Math.ceil(p.x) - 1 : Math.floor(p.x) + 1 })
     else onChange?.(step(layout, p.id, down as -1 | 1))
   }
 

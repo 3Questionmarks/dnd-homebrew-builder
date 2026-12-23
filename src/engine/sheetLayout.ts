@@ -69,8 +69,8 @@ export const TEMPLATES: Template[] = [
     ['abilities', 0, 6], ['tabs', 6, 18], ['ac', 0, 2], ['initiative', 2, 2], ['speed', 4, 2],
     ['saves', 0, 6], ['skills', 0, 6], ['prof', 0, 6], ['senses', 0, 6], ['profs', 0, 6]]) },
   { id: 'paper', name: 'Paper sheet', about: 'Ability scores down the left edge, like the printed character sheet.', layout: made([
-    ['head', 0, 24], ['abilities', 0, 2], ['prof', 2, 2], ['inspiration', 5, 2], ['ac', 8, 2], ['initiative', 11, 2], ['speed', 14, 2], ['hp', 17, 7],
-    ['saves', 2, 6], ['conditions', 8, 9, 72], ['defenses', 17, 7, 72], ['skills', 2, 6], ['tabs', 8, 16], ['senses', 2, 6], ['profs', 2, 6]]) },
+    ['head', 0, 24], ['abilities', 0, 2], ['prof', 2, 3], ['inspiration', 5, 3], ['ac', 8, 8 / 3], ['initiative', 32 / 3, 8 / 3], ['speed', 40 / 3, 8 / 3], ['hp', 16, 8],
+    ['saves', 2, 6], ['conditions', 8, 8, 72], ['defenses', 16, 8, 72], ['skills', 2, 6], ['tabs', 8, 16], ['senses', 2, 6], ['profs', 2, 6]]) },
   { id: 'screen', name: 'One screen', about: 'Short sections that scroll on their own, so nearly everything stays in view.', layout: made([
     ['head', 0, 12], ['hp', 12, 6], ['ac', 18, 2], ['initiative', 20, 2], ['speed', 22, 2],
     ['abilities', 0, 12], ['prof', 12, 2], ['inspiration', 14, 2], ['conditions', 16, 4], ['defenses', 20, 4],
@@ -90,9 +90,11 @@ export function switchTo(now: SheetLayout, next: Arrangement): SheetLayout {
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 const MAX_H = 4000
+/** Dragging moves by whole columns; templates can use thirds, to fit three boxes evenly over something wider. */
+const third = (n: number) => Math.round(n * 3) / 3
 /** A place kept inside the sheet and no smaller than its section can be. */
 export function fit(p: SectionPlace): SectionPlace {
-  const s = sectionInfo(p.id), w = clamp(Math.round(p.w), s.minW, COLS), x = clamp(Math.round(p.x), 0, COLS - w)
+  const s = sectionInfo(p.id), w = clamp(third(p.w), s.minW, COLS), x = clamp(third(p.x), 0, COLS - w)
   return { id: p.id, x, w, ...(p.h === undefined ? {} : { h: clamp(Math.round(p.h), s.minH, MAX_H) }) }
 }
 
@@ -113,7 +115,7 @@ export function cleanLayout(saved: SheetLayout | undefined | null): SheetLayout 
   return { items, hidden, ...(mine.length ? { mine } : {}) }
 }
 
-export const overlaps = (a: SectionPlace, b: SectionPlace) => a.x < b.x + b.w && b.x < a.x + a.w
+export const overlaps = (a: SectionPlace, b: SectionPlace) => a.x + .01 < b.x + b.w && b.x + .01 < a.x + a.w
 
 /** How far down each section is, given how tall they are. Hidden sections keep a place but take no room. */
 export function pack(layout: SheetLayout, height: (id: string) => number): { top: Record<string, number>; total: number } {
