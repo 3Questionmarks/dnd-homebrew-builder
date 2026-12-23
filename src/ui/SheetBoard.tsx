@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type React from 'react'
-import { COLS, GAP, LAYOUT_MIN, LIST_H, evenCols, pack, place, sectionInfo, setHidden, step, type SectionPlace, type SheetLayout } from '../engine/sheetLayout'
+import { ABILITY_W, COLS, GAP, LAYOUT_MIN, LIST_H, evenCols, pack, place, sectionInfo, setHidden, step, type SectionPlace, type SheetLayout } from '../engine/sheetLayout'
 
 const query = () => window.matchMedia(`(min-width: ${LAYOUT_MIN}px)`)
 /** Is the window wide enough for a layout of its own? Narrower ones stack the sections. */
@@ -120,7 +120,7 @@ export function SheetBoard({ sections, abilities, layout, onChange }: { /** how 
             className={`sb-item sb-${p.id} sb-${s.kind} ${p.h !== undefined ? 'sb-set' : ''} ${held ? 'held' : ''}`}
             style={{ left: p.x * col, top: top[p.id], width: w, ...tall, ...(held && drag.at) }}>
             <div className={`sb-in ${COMBAT.has(p.id) ? 's2-combat' : s.kind === 'box' && p.id !== 'head' ? 's2-top' : ''}`} inert={!!onChange || undefined}
-              style={p.id === 'abilities' ? { gridTemplateColumns: `repeat(${evenCols(abilities, w, 86, 7)}, minmax(0, 1fr))` } : undefined}>{sections[p.id]}</div>
+              style={p.id === 'abilities' ? { gridTemplateColumns: `repeat(${evenCols(abilities, w, ABILITY_W, 7)}, minmax(0, 1fr))` } : undefined}>{sections[p.id]}</div>
             {onChange && (
               <div className="sb-edit" tabIndex={0} role="group" aria-label={`${s.name}. Arrow keys move it, Shift and arrow keys resize it.`} onPointerDown={grab(p, 'move')} onKeyDown={keys(p)}>
                 <span className="sb-bar">

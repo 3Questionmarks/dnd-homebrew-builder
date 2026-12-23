@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLS, DEFAULT_LAYOUT, GAP, SHEET_SECTIONS, cleanLayout, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, type SheetLayout } from '../src/engine/sheetLayout'
+import { COLS, DEFAULT_LAYOUT, GAP, SHEET_SECTIONS, TEMPLATES, cleanLayout, evenCols, overlaps, pack, place, sectionInfo, setHidden, step, switchTo, templateOf, type SheetLayout } from '../src/engine/sheetLayout'
 import { pick } from '../src/engine/standard'
 import { merge } from '../src/online/merge'
 
@@ -60,6 +60,24 @@ describe('sheet layout', () => {
     expect(pick({ sheetLayout: DEFAULT_LAYOUT }, 'display')).toEqual({ sheetLayout: DEFAULT_LAYOUT })
     const a = step(DEFAULT_LAYOUT, 'senses', -1), b = setHidden(DEFAULT_LAYOUT, 'ac', true)
     expect(merge({ sheetLayout: DEFAULT_LAYOUT }, { sheetLayout: a }, { sheetLayout: b }).value.sheetLayout).toEqual(a)
+  })
+  it.each(TEMPLATES)('the $name template has every section, in places it allows', ({ layout }) => {
+    expect(layout.items.map((i) => i.id).sort()).toEqual(SHEET_SECTIONS.map((s) => s.id).sort())
+    expect(cleanLayout(layout)).toEqual(layout)
+    expect(clash(layout)).toEqual([])
+  })
+  it('keeps your own layout when you pick a template', () => {
+    const [, a, b] = TEMPLATES, own = step(DEFAULT_LAYOUT, 'senses', -1)
+    expect(switchTo(DEFAULT_LAYOUT, a.layout).mine).toBeUndefined()
+    const once = switchTo(own, a.layout), twice = cleanLayout(switchTo(once, b.layout))
+    expect(templateOf(twice)).toBe(b)
+    expect(twice.mine).toEqual([own])
+    // moving something afterwards doesn't lose it either
+    const changed = setHidden(twice, 'ac', true)
+    expect(changed.mine).toEqual([own])
+    expect(switchTo(changed, a.layout).mine).toEqual([{ items: changed.items, hidden: ['ac'] }, own])
+    // and going back to it keeps the changed one
+    expect(switchTo(changed, own)).toEqual({ ...own, mine: [{ items: changed.items, hidden: ['ac'] }] })
   })
   it('keeps rows of ability scores even', () => {
     expect([600, 500, 300, 200, 100].map((w) => evenCols(6, w, 78, 7))).toEqual([6, 3, 3, 2, 1])

@@ -8,7 +8,8 @@ export const GAP = 12
 export const LAYOUT_MIN = 1100
 
 export interface SectionPlace { id: string; /** first column, from 0 */ x: number; /** columns wide */ w: number; /** height in pixels; as tall as its content when missing */ h?: number }
-export interface SheetLayout { items: SectionPlace[]; hidden: string[] }
+export interface Arrangement { items: SectionPlace[]; hidden: string[] }
+export interface SheetLayout extends Arrangement { /** the player's own layouts from before they picked a template, newest first, to go back to */ mine?: Arrangement[] }
 
 /**
  * How a section takes a height: `box` is never shorter than its content, `list` always has a height and scrolls,
@@ -35,12 +36,53 @@ export const SHEET_SECTIONS: SheetSection[] = [
   { id: 'senses', name: 'Senses', kind: 'card', x: 0, w: 5, minW: 4, minH: 80, about: 200 },
   { id: 'profs', name: 'Proficiencies and training', kind: 'card', x: 0, w: 5, minW: 4, minH: 80, about: 300 },
 ]
+/** An ability score's narrowest, in pixels. */
+export const ABILITY_W = 86
 /** The height a `list` section has until it's given another. */
 export const LIST_H = 96
 const byId = new Map(SHEET_SECTIONS.map((s) => [s.id, s]))
 export const sectionInfo = (id: string) => byId.get(id)!
 
 export const DEFAULT_LAYOUT: SheetLayout = { items: SHEET_SECTIONS.map(({ id, x, w }) => ({ id, x, w })), hidden: [] }
+
+type Row = [id: string, x: number, w: number, h?: number]
+const made = (rows: Row[]): Arrangement => ({ items: rows.map(([id, x, w, h]) => ({ id, x, w, ...(h ? { h } : {}) })), hidden: [] })
+
+export interface Template { id: string; name: string; about: string; layout: Arrangement }
+/** Ready-made layouts to start from. Each has every section. */
+export const TEMPLATES: Template[] = [
+  { id: 'usual', name: 'Usual', about: 'How the sheet starts.', layout: DEFAULT_LAYOUT },
+  { id: 'combat', name: 'Combat', about: 'Hit points, Armor Class and conditions at the top, with your attacks on the left.', layout: made([
+    ['head', 0, 12, 115], ['hp', 12, 6], ['ac', 18, 2, 115], ['initiative', 20, 2, 115], ['speed', 22, 2],
+    ['abilities', 0, 12], ['conditions', 12, 5, 115], ['defenses', 17, 3, 115], ['prof', 20, 2], ['inspiration', 22, 2],
+    ['tabs', 0, 13], ['skills', 13, 6], ['saves', 19, 5], ['senses', 19, 5], ['profs', 19, 5]]) },
+  { id: 'story', name: 'Exploration', about: 'Skills, senses and proficiencies up front, with combat numbers down the right.', layout: made([
+    ['head', 0, 24], ['abilities', 0, 12], ['inspiration', 12, 2], ['prof', 14, 2], ['speed', 16, 2], ['hp', 18, 6],
+    ['skills', 0, 7], ['senses', 7, 6, 260], ['profs', 13, 6, 260], ['saves', 19, 5], ['ac', 19, 2], ['initiative', 21, 3],
+    ['tabs', 7, 12], ['conditions', 19, 5], ['defenses', 19, 5]]) },
+  { id: 'sidebar', name: 'Sidebar', about: 'Every number in a column on the left, and a wide space for your actions and inventory.', layout: made([
+    ['head', 0, 24], ['hp', 0, 6], ['conditions', 6, 9, 115], ['defenses', 15, 7, 115], ['inspiration', 22, 2],
+    ['abilities', 0, 6], ['tabs', 6, 18], ['ac', 0, 2, 115], ['initiative', 2, 2, 115], ['speed', 4, 2],
+    ['saves', 0, 6], ['skills', 0, 6], ['prof', 0, 6], ['senses', 0, 6], ['profs', 0, 6]]) },
+  { id: 'paper', name: 'Paper sheet', about: 'Ability scores down the left edge, like the printed character sheet.', layout: made([
+    ['head', 0, 24], ['abilities', 0, 2], ['prof', 2, 3], ['inspiration', 5, 3], ['ac', 8, 2, 115], ['initiative', 10, 2, 115], ['speed', 12, 2], ['hp', 14, 10],
+    ['saves', 2, 6], ['conditions', 8, 8], ['defenses', 16, 8], ['skills', 2, 6], ['tabs', 8, 16], ['senses', 2, 6], ['profs', 2, 6]]) },
+  { id: 'screen', name: 'One screen', about: 'Short sections that scroll on their own, so nearly everything stays in view.', layout: made([
+    ['head', 0, 12, 115], ['hp', 12, 6], ['ac', 18, 2, 115], ['initiative', 20, 2, 115], ['speed', 22, 2],
+    ['abilities', 0, 12], ['prof', 12, 2], ['inspiration', 14, 2], ['conditions', 16, 4, 115], ['defenses', 20, 4, 115],
+    ['saves', 0, 5, 160], ['skills', 5, 6, 480], ['tabs', 11, 13, 480], ['senses', 0, 5, 150], ['profs', 0, 5, 146]]) },
+]
+const sameItems = (a: Arrangement, b: Arrangement) => JSON.stringify([a.items, [...a.hidden].sort()]) === JSON.stringify([b.items, [...b.hidden].sort()])
+/** The template a layout is, if it hasn't been changed since. */
+export const templateOf = (l: Arrangement) => TEMPLATES.find((t) => sameItems(t.layout, l))
+/** How many of the player's own layouts are kept. */
+const KEEP = 3
+/** Use a template, or one of the player's own layouts again. A layout of their own is kept, to go back to. */
+export function switchTo(now: SheetLayout, next: Arrangement): SheetLayout {
+  const own = [...(templateOf(now) ? [] : [{ items: now.items, hidden: now.hidden }]), ...(now.mine ?? [])]
+  const mine = own.filter((l, i) => !sameItems(l, next) && own.findIndex((o) => sameItems(o, l)) === i).slice(0, KEEP)
+  return { items: next.items, hidden: next.hidden, ...(mine.length ? { mine } : {}) }
+}
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 const MAX_H = 4000
@@ -61,7 +103,10 @@ export function cleanLayout(saved: SheetLayout | undefined | null): SheetLayout 
     items.push(fit({ id: p.id, x: num(p.x) ? p.x : s.x, w: num(p.w) ? p.w : s.w, h: num(p.h) ? p.h : undefined }))
   }
   for (const p of DEFAULT_LAYOUT.items) if (!items.some((i) => i.id === p.id)) items.push(p)
-  return { items, hidden: Array.isArray(saved.hidden) ? [...new Set(saved.hidden.filter((id) => byId.has(id)))] : [] }
+  const hidden = Array.isArray(saved.hidden) ? [...new Set(saved.hidden.filter((id) => byId.has(id)))] : []
+  const mine = (Array.isArray(saved.mine) ? saved.mine : []).filter((l) => Array.isArray(l?.items)).slice(0, KEEP)
+    .map((l) => { const c = cleanLayout({ items: l.items, hidden: l.hidden }); return { items: c.items, hidden: c.hidden } })
+  return { items, hidden, ...(mine.length ? { mine } : {}) }
 }
 
 export const overlaps = (a: SectionPlace, b: SectionPlace) => a.x < b.x + b.w && b.x < a.x + a.w
@@ -104,4 +149,11 @@ export function evenCols(n: number, width: number, min: number, gap: number): nu
   const most = clamp(Math.floor((width + gap) / (min + gap)), 1, Math.max(1, n))
   for (let k = most; k > 1; k--) if (n % k === 0) return k
   return most > 3 ? most : 1
+}
+
+/** Roughly how tall a section is when drawn small, without its content to measure. */
+export function roughHeight(p: SectionPlace): number {
+  const s = sectionInfo(p.id)
+  if (p.id === 'abilities') return Math.ceil(6 / evenCols(6, p.w * 52 - GAP, ABILITY_W, 7)) * 122 - 7
+  return s.kind === 'box' ? Math.max(p.h ?? 0, s.about) : p.h ?? s.about
 }
