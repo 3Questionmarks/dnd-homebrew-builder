@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
-import { nowOf } from '../src/engine/clock'
+import { nowOf, putClock } from '../src/engine/clock'
 import { catchUp, restToAnswer, sitOut, stepDone, type PartyClock, type PartyStep } from '../src/engine/partyTime'
 import { patchSettings, settingsOf, withoutCampaign } from '../src/engine/settings'
 import type { Character, Registry } from '../src/engine/types'
@@ -52,7 +52,7 @@ describe('catching up with party time', () => {
     expect(c.partyTime?.step).toBe(1); expect(c.effectRounds?.hasted).toBe(4990)
     const s = restToAnswer(c, t, R)!
     expect(s.n).toBe(2)
-    expect(go(c, t)).toBe(c)
+    expect(go(c, t)).toBe(c); expect(c.partyTime).toEqual({ in: KEY, step: 1, rest: 2 })
     const out = sitOut(c, s, R)
     expect(out.effectRounds?.hasted).toBe(190); expect(out.hp.current).toBe(10); expect(out.lastRestEnd).toBe(char().lastRestEnd)
     expect(restToAnswer(out, t, R)).toBeUndefined()
@@ -62,6 +62,15 @@ describe('catching up with party time', () => {
   it('a rest is new time after the turns before it', () => {
     const t = clock(rest('short', 1)), c = newTurn(char(haste(700)), R)
     expect(sitOut(c, restToAnswer(c, t, R)!, R)).toMatchObject({ effectRounds: { hasted: 99 }, partyTime: { in: KEY, step: 1 } })
+  })
+  it('turns taken before a rest is answered are not counted again after it', () => {
+    const t = clock(rest('short', 1), pass(60))
+    let c = go(newTurn(char(haste(700)), R), t)
+    for (let i = 0; i < 4; i++) c = newTurn(c, R)
+    expect(c.partyTime).toEqual({ in: KEY, step: 0, rest: 1, ahead: 24 }); expect(c.effectRounds?.hasted).toBe(695)
+    // the hour is 600 rounds, and 4 of the minute's 10 have been counted
+    const out = go(sitOut(c, restToAnswer(c, t, R)!, R), t)
+    expect(out.effectRounds?.hasted).toBe(89); expect(out.partyTime).toEqual({ in: KEY, step: 2 })
   })
   it('a rest that was broken off just passes, unless rests give back by the hour', () => {
     const t = clock(rest('long', 8, 3)), c = go(char({ ...haste(2000), hp: { current: 1, temp: 0 } }), t)
@@ -73,6 +82,9 @@ describe('catching up with party time', () => {
   it('putting the clock right lets no time pass', () => {
     const c = go(char(haste(10)), clock({ kind: 'set', seconds: 5 * DAY }))
     expect(c.effectRounds?.hasted).toBe(10); expect(c.clock).toEqual({ day: 5, sec: 0 }); expect(c.pendingSaves).toBeUndefined()
+    // the time since the last rest stays as it was, both ways
+    for (const at of [5 * DAY, DAY]) { const x = go(char({ daysNoRest: 1 }), clock({ kind: 'set', seconds: at })); expect(nowOf(x) - x.lastRestEnd!).toBe(6000); expect(x.daysNoRest).toBe(1) }
+    expect(putClock({ ...char(), lastRestEnd: undefined, clock: undefined }, 22 * 3600).lastRestEnd).toBeUndefined()
   })
   it('applies the food and rest rules for days missed', () => {
     const c = go(char(), clock(pass(3 * DAY)), 0, reg({ foodRule: true, noRestExhaustion: 'xanathar' }))

@@ -3,8 +3,8 @@ import type { PGlite } from '@electric-sql/pglite'
 import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import type { Campaign } from '../src/online/campaigns'
-import { sheetRegistry } from '../src/online/campaigns'
-import { may, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
+import { cardOf, sheetRegistry } from '../src/online/campaigns'
+import { asksFirst, may, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
 import { newCharacter } from '../src/state'
 import { Computer } from './support/computer'
 import { makeDb, rpc, signUp } from './support/db'
@@ -20,6 +20,17 @@ it('the pages allow what the database does', () => {
   expect(may(camp({ roles: [role(['gold'], 'b')] }), 'gold')).toBe(false)
   expect(may(camp({ roles: [role(['gold'], 'b'), role(['gold', 'roles'], 'a')] }), 'gold')).toBe(true)
   expect(whoMay(camp({ roles: [role(['gold'], 'a')], dm_only: ['gold'] }).things!, 'gold')).toBe('dm')
+})
+
+it('says who is asked before they carry something', () => {
+  const members = (coins?: object) => ({ members: [{ character: 'a', mine: true, coins }, { character: 'b', mine: false, coins }] }) as unknown as Partial<Campaign>
+  const asks = (carrier: string | undefined, extra = {}) => asksFirst(camp({}, { ...members({}), ...extra }), { carrier })
+  expect([asks('b'), asks('a'), asks(undefined), asks('b', { is_dm: true }), asks('b', members())]).toEqual([true, false, false, false, false])
+})
+
+it('the card has the scores and what comes from them', () => {
+  const card = cardOf({ ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), id: 'x', baseScores: { str: 8, dex: 17, con: 10, int: 10, wis: 14, cha: 10 } }, buildRegistry())
+  expect(card).toMatchObject({ speed: 30, passive: 12 }); expect(card.scores!.slice(0, 2)).toEqual([{ id: 'str', score: 8, mod: -1 }, { id: 'dex', score: 17, mod: 3 }])
 })
 
 it('shares coins evenly and keeps what is left', () => {

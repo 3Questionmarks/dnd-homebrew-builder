@@ -11,6 +11,22 @@ export const clockOf = (c: Character) => c.clock ?? { day: 0, sec: 8 * 3600 }
 export const nowOf = (c: Character) => { const k = clockOf(c); return k.day * SECONDS_PER_DAY + k.sec }
 
 /**
+ * Put the clock right. No time goes by, so what's counted from the last rest (the wait for the next one, days without
+ * one) stays as far along as it was.
+ */
+export function putClock(c: Character, now: number): Character {
+  const by = now - nowOf(c), clock = { day: Math.floor(now / SECONDS_PER_DAY), sec: now - Math.floor(now / SECONDS_PER_DAY) * SECONDS_PER_DAY }
+  if (!by) return c
+  // someone who has never rested has no wait to keep, and until a day is up nothing else is counted either
+  const start = 8 * 3600, last = c.lastRestEnd ?? (now - start >= SECONDS_PER_DAY || c.daysNoRest ? start : undefined)
+  const rp = c.restProgress
+  return {
+    ...c, clock, ...(last !== undefined ? { lastRestEnd: last + by } : {}),
+    ...(rp?.prevRestEnd !== undefined ? { restProgress: { ...rp, prevRestEnd: rp.prevRestEnd + by } } : {}),
+  }
+}
+
+/**
  * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
  * each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
  */

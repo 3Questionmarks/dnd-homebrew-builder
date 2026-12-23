@@ -44,6 +44,8 @@ export function placeName(c: Campaign, p: Place): string {
   if (p.base) return stashOf(c).bases.find((b) => b.id === p.base)?.name ?? 'A base'
   return 'With nobody'
 }
+/** Whether someone else would have to agree to carry it (the database decides, in private.asks_first). One without the party screen's update doesn't ask, nor send coins. */
+export const asksFirst = (c: Campaign, p: Place) => !c.is_dm && !!p.carrier && c.members.some((m) => m.coins !== undefined) && !c.members.some((m) => m.mine && m.character === p.carrier)
 export const inReach = (c: Campaign, p: Place) => c.is_dm || !p.base || !!stashOf(c).bases.find((b) => b.id === p.base)?.reachable
 
 export const addCoins = (list: Record<string, number>[]) => list.reduce<Record<string, number>>((sum, x) => { for (const [k, v] of Object.entries(x)) sum[k] = (sum[k] ?? 0) + v; return sum }, {})

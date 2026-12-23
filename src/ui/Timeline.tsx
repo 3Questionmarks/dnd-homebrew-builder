@@ -10,7 +10,7 @@ import { may } from '../online/stash'
 import { PartyClockButtons, SetPartyClock } from './PartyTime'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
-import { clockOf, nowOf } from '../engine/clock'
+import { clockOf, nowOf, putClock } from '../engine/clock'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600], ['1 day', SECONDS_PER_DAY]]
 
@@ -58,7 +58,7 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
     const m = v.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
     if (!m) return
     const sec = Math.min(23, +m[1]) * 3600 + Math.min(59, +m[2]) * 60 + Math.min(59, +(m[3] ?? 0))
-    update((c) => ({ ...c, clock: { day: clockOf(c).day, sec } }))
+    update((c) => putClock(c, clockOf(c).day * SECONDS_PER_DAY + sec))
   }
   return (
     <div className={`timeline ${open ? 'open' : ''}`} ref={ref}>
@@ -114,7 +114,7 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
         </> : <>
         <label className="tl-set"><span className="muted small">Set the time</span>
           <input type="time" step={1} value={`${timeText(k.sec)}:${String(k.sec % 60).padStart(2, '0')}`} onChange={(e) => setTime(e.target.value)} /></label>
-        <p className="muted small">Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
+        <p className="muted small">Setting the time only puts the clock right: no time passes, for effects or since your last rest. Time passing counts down effects and modifiers with a duration. Rests and New turn move the clock too. Calendar and start date: Build → Rules.</p>
           {campaign && <p className="muted small">Party time isn't on in {campaign.name}, so this clock is yours alone.</p>}
         </>}
       </div>}

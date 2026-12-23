@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { durOf, REST_TICK, tickTimed } from '../src/engine/timed'
+import { durLeft, durOf, tickTimed } from '../src/engine/timed'
 import type { Character } from '../src/engine/types'
 
 describe('timed modifiers', () => {
@@ -13,11 +13,17 @@ describe('timed modifiers', () => {
     const r = tickTimed(t, { rounds: 1 })
     expect(r.char.statAdjust!.override!.speed).toBeNull()
     expect(r.gone).toContain('the set value on speed')
-    t = tickTimed(r.char, REST_TICK.short).char
+    t = tickTimed(r.char, { rounds: 600 }).char
     expect(t.statAdjust!.others!.ac.map((m) => m.note)).toEqual(['forever'])
-    t = tickTimed(t, REST_TICK.long).char
-    expect(t.abilityAdjust!.others!.str[0].dur!.left).toBe(2)
-    t = tickTimed(t, REST_TICK.full).char
-    expect(t.abilityAdjust!.others!.str).toEqual([])
+  })
+  it('days follow the clock, however the time is cut up', () => {
+    let c = { abilityAdjust: { others: { str: [{ amount: 2, note: 'Elixir', dur: durOf(3, 'day') }] } } } as unknown as Character
+    const left = () => c.abilityAdjust!.others!.str[0]?.dur
+    expect(durLeft(left()!)).toBe('3 days left')
+    c = tickTimed(c, { rounds: 4800 }).char; expect(durLeft(left()!)).toBe('2 days 16 hr left')
+    for (let i = 0; i < 38400 - 600; i += 7) c = tickTimed(c, { rounds: Math.min(7, 38400 - 600 - i) }).char
+    expect(durLeft(left()!)).toBe('1 hr left')
+    c = tickTimed(c, { rounds: 599 }).char; expect(left()).toBeDefined()
+    c = tickTimed(c, { rounds: 1 }).char; expect(left()).toBeUndefined()
   })
 })

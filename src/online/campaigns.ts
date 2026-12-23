@@ -15,12 +15,17 @@ import { coinsAt, type Stash } from './stash'
 // What this browser knows about the player's campaigns. It's kept between visits, so a character has its campaign's
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
 
-export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string }
+export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string
+  /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
+  speed?: number; passive?: number; scores?: { id: string; score: number; mod: number }[] }
 export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
   /** for the player's own characters: how gifts are taken from each other player (by `folder`), when not as usual */
   gift_from?: Record<string, GiftFrom> | null
   /** party time: what the player's own characters keep to say they follow it, and the step a saved sheet has been through */
-  time?: string | null; step?: number | null }
+  time?: string | null; step?: number | null
+  /** null = hidden from this player, and missing while the database doesn't send them yet */
+  coins?: Record<string, number> | null
+  portrait?: { img: string; file: string } | null }
 export interface PartyEvent {
   id: number; character: string | null; who: string; mine: boolean; about_me: boolean; name: string | null; kind: string; text: string
   data: { result?: number; detail?: string } | null; private: boolean; at: string
@@ -40,7 +45,8 @@ export interface PartyCast {
   /** party time's step when it was cast */ step?: number
 }
 /** Something offered by one character to another, still in the giver's inventory until it's accepted. */
-export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string }
+export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string
+  /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean }
 /** A party quest as it's saved. Its own tags' colours come with it. */
 export interface SharedQuest { version: number; data: Quest & { tagColors?: Record<string, string> } }
 export interface Campaign {
@@ -139,6 +145,7 @@ export function cardOf(char: Character, full: Registry): Card {
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
+    speed: comp.stat('speed'), passive: comp.stat('passive.perception'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
     what: [char.speciesId && reg.species[char.speciesId]?.name, char.classId && reg.classes[char.classId]?.name].filter(Boolean).join(' '),
     conditions: comp.conditions.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`).slice(0, 30),
     effects: comp.activeEffects.map((id) => reg.rules.effects?.find((e) => e.id === id)?.name ?? id).slice(0, 30),

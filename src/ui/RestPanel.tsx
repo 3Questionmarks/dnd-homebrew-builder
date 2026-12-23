@@ -1,5 +1,5 @@
 import { exhRestLevels } from '../engine/exhaustion'
-import { advanceClock, clockOf, nowOf, passTime } from '../engine/clock'
+import { advanceClock, clockOf, nowOf, passTime, putClock } from '../engine/clock'
 import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { eatFood, markRest } from '../engine/daily'
 import { useRef, useState } from 'react'
@@ -15,7 +15,7 @@ import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { setSources } from '../engine/temphp'
 import { stepDone, type PartyStep } from '../engine/partyTime'
-import { restLength, restTick, tickEffectRounds, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
+import { restLength, tickEffectRounds, tickTimed, durLeft, noteEnded, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem, type RestProgress } from '../engine/restProgress'
 
 export type RestKind = 'short' | 'long' | 'full'
@@ -221,8 +221,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party }: Re
   const begin = (c: Character): Character => {
     if (sameMinute || party || still) return c
     if (lead > 0) return passTime(c, lead, reg)
-    const k = clockOf(c)
-    return { ...c, clock: { day: k.day, sec: startSec } }
+    return putClock(c, clockOf(c).day * SECONDS_PER_DAY + startSec)
   }
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
@@ -372,7 +371,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party }: Re
       const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
       const rp: RestProgress = {
         kind: kind as 'long' | 'full', hours: 0, total: len, longAt: kind === 'full' ? restLength('long', opts) : undefined, foodAt: kind === 'full' ? Math.max(1, Math.floor(len / 2)) : undefined, items, interruptions: 0, maxHp, foodLater,
-        prevRestEnd: c.lastRestEnd,
+        prevRestEnd: c.lastRestEnd, prevDaysNoRest: c.daysNoRest,
         foodLaterValue: kind === 'full' && foodOn ? (fed ? need / 2 : foods.reduce((n, f) => n + f.food * (foodLater?.[f.uid] ?? 0), 0)) : undefined,
         finish: {
           exhaustion: pick('exh'), exhAsLong: Math.min(pick('exh'), exhRestLevels(opts, 'long')), partial: isPartial,
@@ -408,14 +407,14 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party }: Re
         for (const id of end) delete er[id]
         next = { ...next, activeEffects: (c.activeEffects ?? []).filter((x) => !end.includes(x)), effectRounds: er }
       }
-      // the rest's time passes for hand-set modifiers with a duration (1 hour, 8 hours / 1 day, 2 days)
+      // the rest's time passes for hand-set modifiers with a duration (1, 8 or 48 hours by default)
       const hrs = len
       if (long) {
         // the days this rest covers count as rested, and the food eaten feeds them
         next = markRest(next, nowOf(next) + (still ? 0 : hrs * 3600))
         if (foodOn) next = { ...eatFood(next, fed ? Math.max(0, need - pre) : picked), foodSinceRest: undefined }
       }
-      if (!still) next = advanceClock(tickEffectRounds(tickTimed(next, restTick(kind, hrs)).char, hrs * 600), hrs * 3600, opts)
+      if (!still) next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(hrs * 600) }).char, hrs * 600), hrs * 3600, opts)
       next = { ...next, hp: { ...next.hp, current: after >= maxHp ? null : after }, hitDiceUsed: Math.max(0, Math.min(hdMax, spentBase + rolls.length)) || undefined }
       if (long && after > 0) next = { ...next, deathSaves: undefined }
       if (pick('exh') > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - pick('exh')) || undefined }
@@ -438,9 +437,9 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party }: Re
   }
 
   const t = TEXT[kind]
-  // the wait since the last Long (or Full) Rest ended, measured to when this one would start
+  // the wait since the last Long (or Full) Rest ended, measured to when this one would start. Putting the clock right doesn't change it
   const waitH = opts.longRestWait === true ? num('longRestWaitHours', 16) : 0
-  const startsAt = nowOf(char) + lead - (earlier && earlierIs === 'today' ? clockSec - startSec : 0)
+  const startsAt = nowOf(char) + lead
   const waitLeft = waitH && char.lastRestEnd !== undefined ? char.lastRestEnd + waitH * 3600 - startsAt : 0
   const blocked = [
     kind === 'long' && waitLeft > 0 && `It's too soon for another Long Rest: ${waitH} hours must pass after one ends. ${Math.floor(waitLeft / 3600)} h ${Math.ceil((waitLeft % 3600) / 60)} min to go.`,

@@ -6,8 +6,8 @@ import { stacks } from '../engine/items'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { campaignRegistry, useCampaigns, type Campaign, type Member } from '../online/campaigns'
-import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, type GoldTo } from '../online/party'
-import { addCoins, coinsAt, inReach, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
+import { addPartyItems, deleteBase, moveGold, moveItem, removeItem, saveBase, takeItem, withdrawGift, type GoldTo } from '../online/party'
+import { addCoins, asksFirst, coinsAt, inReach, may, placeFrom, placeKey, placeName, samePlace, splitCoins, stashOf, type Base, type PartyItem, type Place } from '../online/stash'
 import { newCharacter, uid } from '../state'
 import { useAccess } from './access'
 import { Cp } from './Coin'
@@ -19,7 +19,7 @@ type Coins = Record<string, number>
 export const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name ?? e.itemId ?? 'Item'
 export const thing = (reg: Registry, items: InventoryEntry[]) => ({ name: nameOf(reg, items[0]), stack: items.length === 1 && stacks(itemOf(reg, items[0])) })
 /** The campaign's content and rules, and a stand-in character to work units out with. */
-function useCampaignView(c: Campaign) {
+export function useCampaignView(c: Campaign) {
   return useMemo(() => {
     const full = campaignRegistry(c), char = { ...newCharacter(full.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }
     const st = settingsOf(char, full), reg = viewFor(full, st)
@@ -39,13 +39,14 @@ export function SidePanel({ title, onClose, children }: { title: ReactNode; onCl
 
 export function PlaceSelect({ campaign: c, value, onChange, not }: { campaign: Campaign; value: Place; onChange: (p: Place) => void; /** where it is already */ not?: Place }) {
   const s = stashOf(c), show = (p: Place) => !not || !samePlace(p, not)
-  return (
+  return <>
     <select value={placeKey(value)} onChange={(e) => onChange(placeFrom(e.target.value))}>
       {c.members.filter((m) => show({ carrier: m.character })).map((m) => <option key={m.character} value={`c:${m.character}`}>Carried by {m.name}</option>)}
       {s.bases.filter((b) => show({ base: b.id })).map((b) => <option key={b.id} value={`b:${b.id}`} disabled={!inReach(c, { base: b.id })}>At {b.name}{b.reachable ? '' : ' (out of reach)'}</option>)}
       {show({}) && <option value="">With nobody</option>}
     </select>
-  )
+    {asksFirst(c, value) && <small className="muted asks-first">{placeName(c, value)} is asked first.</small>}
+  </>
 }
 /** Where something new goes to begin with: with the player's own character, or else nobody. */
 const startPlace = (c: Campaign): Place => { const m = c.members.find((x) => x.mine); return m ? { carrier: m.character } : {} }
@@ -110,6 +111,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
         </div>
       )}
       {t.error && <p className="err" role="alert">{t.error}</p>}
+      <Asked campaign={c} item={e.uid} />
       {e.notes && <p>{e.notes}</p>}
       {whole && <><h4>Inside</h4><ul className="join-notes">{item.items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && <ItemDetails item={it} />}
@@ -161,6 +163,16 @@ function Rows({ items, reg, comp, open }: { items: PartyItem[]; reg: Registry; c
   )
 }
 
+/** What the player has asked others to carry for the party, until they answer. `item`: only this one. */
+function Asked({ campaign: c, item }: { campaign: Campaign; item?: string }) {
+  const t = useTask(), mine = c.members.filter((m) => m.mine).map((m) => m.character)
+  const list = (c.gifts ?? []).filter((g) => g.carry && mine.includes(g.from) && !mine.includes(g.to) && (!item || g.items?.[0].uid === item))
+  return <>
+    {list.map((g) => <p key={g.id} className="small offer">You've asked {placeName(c, { carrier: g.to })} to carry {g.coins ? <CoinList coins={g.coins} /> : <b>{g.items![0].qty > 1 && `${g.items![0].qty} × `}{g.name}</b>}. It stays where it is until they accept. <button disabled={t.busy} onClick={() => void t.run(() => withdrawGift(g.id))}>Take back</button></p>)}
+    {t.error && <p className="err small" role="alert">{t.error}</p>}
+  </>
+}
+
 // ---------- the campaign page ----------
 
 export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
@@ -181,6 +193,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
         <div className="row wrap party-top"><h2>Party inventory</h2><span className="spacer" />
           <button className="on" onClick={() => setPanel('add')}>Add items</button><button onClick={() => setPanel('gold')}>Gold…</button></div>
         <p className="party-gold"><strong>Party gold</strong> <CoinList coins={total} /> <span className="muted small">worth <Cp cp={walletCp(total)} /></span></p>
+        <Asked campaign={c} />
         {s.items.length > 8 && <input type="search" placeholder="Search the party's items" value={q} onChange={(e) => setQ(e.target.value)} />}
         {!s.items.length && <p className="muted">Nothing here yet. Add items here, or click one on your sheet's Inventory and choose Party inventory.</p>}
         {places.map((p) => {

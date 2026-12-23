@@ -22,7 +22,7 @@ export function GiftPrompts() {
   const { campaigns } = useCampaigns(), taken = useTaken(), waiting = toAnswer(campaigns)
   return <>
     {waiting.map((w) => <Prompt key={w.gift.id} w={w} />)}
-    {taken.map(({ gift, by, to }) => <button key={gift.id} className="gift-taken" onClick={() => dismissTaken(gift.id)}><b>{by}</b> gave {to} <GiftText gift={gift} name={gift.name} /></button>)}
+    {taken.map(({ gift, by, to }) => <button key={gift.id} className="gift-taken" onClick={() => dismissTaken(gift.id)}><b>{by}</b> gave {to} <GiftText gift={gift} name={gift.name} />{gift.carry && ' to carry for the party'}</button>)}
   </>
 }
 
@@ -30,9 +30,9 @@ function Prompt({ w: { gift: g, by, to, why, reg } }: { w: ReturnType<typeof toA
   const t = useTask(), [look, setLook] = useState(false)
   return (
     <div className="gift-ask" role="alert">
-      <p><b>{by}</b> wants to give {to} <GiftText gift={g} name={g.name} /></p>
+      {g.carry ? <p><b>{by}</b> asks {to} to carry <GiftText gift={g} name={g.name} /> for the party</p> : <p><b>{by}</b> wants to give {to} <GiftText gift={g} name={g.name} /></p>}
       {why.map((x) => <p key={x} className="muted small">{x}</p>)}
-      <div className="row"><button className="on" disabled={t.busy} onClick={() => void t.run(async () => { if (!await acceptGift(g.id)) void tell(`${g.name} wasn't moved`, <p>{by} took the offer back, or no longer has it as it was offered.</p>) })}>Accept</button>
+      <div className="row"><button className="on" disabled={t.busy} onClick={() => void t.run(async () => { if (!await acceptGift(g.id)) void tell(`${g.name} wasn't moved`, <p>{by} took the offer back, or {g.carry ? 'someone has used or moved it' : 'no longer has it as it was offered'}.</p>) })}>Accept</button>
         <button disabled={t.busy} onClick={() => void t.run(() => declineGift(g.id))}>Decline</button>
         {g.items && <button disabled={t.busy} onClick={() => setLook(true)}>Look at it</button>}</div>
       {t.error && <p className="err small" role="alert">{t.error}</p>}

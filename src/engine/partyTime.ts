@@ -1,5 +1,5 @@
 import { SECONDS_PER_DAY } from './calendar'
-import { nowOf, passTime } from './clock'
+import { nowOf, passTime, putClock } from './clock'
 import { settingsOf } from './settings'
 import { skipTime } from './skipTime'
 import type { Character, Registry } from './types'
@@ -41,8 +41,17 @@ export function joinTime(c: Character, key: string, t: PartyClock): Character {
   }
 }
 
-/** This step is behind the character now. A rest is new time, so turns counted before it no longer matter. */
-export const stepDone = (c: Character, s: PartyStep): Character => ({ ...c, clock: clockAt(s.clock), partyTime: { in: c.partyTime!.in, step: s.n } })
+/**
+ * This step is behind the character now. A rest is new time, so turns counted before it no longer matter; those taken
+ * while it waited for an answer come after it, and still do.
+ */
+export function stepDone(c: Character, s: PartyStep): Character {
+  const { in: key, ahead, rest } = c.partyTime!
+  return { ...c, clock: clockAt(s.clock), partyTime: { in: key, step: s.n, ...(rest === s.n && ahead ? { ahead } : {}) } }
+}
+
+/** The character has come to a rest its player has to answer: what's counted in turns from here on comes after it. */
+const waitAt = (c: Character, s: PartyStep): Character => (c.partyTime!.rest === s.n ? c : { ...c, partyTime: { in: c.partyTime!.in, step: c.partyTime!.step, rest: s.n } })
 
 /** Whether the player chooses what a rest does for them. One broken off gives nothing, unless rests give back hour by hour. */
 const asks = (c: Character, s: PartyStep, reg: Registry) =>
@@ -67,8 +76,9 @@ export function catchUp(c: Character, key: string, t: PartyClock, saved: number 
   let next = c
   for (;;) {
     const s = nextStep(next, t)
-    if (!s || s.n > until || asks(next, s, reg)) return next
-    if (s.kind === 'set') { next = { ...next, clock: clockAt(s.clock), partyTime: { ...next.partyTime!, step: s.n } }; continue }
+    if (!s || s.n > until) return next
+    if (asks(next, s, reg)) return waitAt(next, s)
+    if (s.kind === 'set') { next = { ...putClock(next, s.clock), clock: clockAt(s.clock), partyTime: { ...next.partyTime!, step: s.n } }; continue }
     if (s.kind === 'rest') { next = sitOut(next, s, reg); continue }
     const counted = Math.min(next.partyTime!.ahead ?? 0, s.seconds), left = (next.partyTime!.ahead ?? 0) - counted
     next = stepDone(skipTime(next, s.seconds, reg, counted), s)
