@@ -4,10 +4,11 @@ import { settingsOf, viewFor } from '../engine/settings'
 import { useStandard } from '../engine/standard'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
 import { newCharacter } from '../state'
+import type { LayoutSample } from './LayoutEditor'
 import { SettingsTab } from './SettingsTab'
 
 /** The standard display settings and rules, edited on their own (the Settings page). */
-export function StandardPage({ reg, part, setPart }: { reg: Registry; part: 'cosmetic' | 'rules'; setPart: (p: 'cosmetic' | 'rules') => void }) {
+export function StandardPage({ reg, part, setPart, sample }: { /** a character to show in the layout editor */ sample?: LayoutSample; reg: Registry; part: 'cosmetic' | 'rules'; setPart: (p: 'cosmetic' | 'rules') => void }) {
   // a stand-in character that uses the standard for everything, so the normal settings pages can edit it
   const [char, setChar] = useState<Character>(() => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), name: 'Standard', ownDisplay: false, ownRules: false }))
   const [draft, setDraft] = useState<CharacterSettings | null>(null)
@@ -21,7 +22,7 @@ export function StandardPage({ reg, part, setPart }: { reg: Registry; part: 'cos
         <button className={part === 'cosmetic' ? 'on' : ''} onClick={() => setPart('cosmetic')}>Display</button>
         <button className={part === 'rules' ? 'on' : ''} onClick={() => setPart('rules')}>General rules</button>
       </div></div>
-      <SettingsTab key={part} mode={part} standalone char={char} update={update} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={setDraft} />
+      <SettingsTab key={part} mode={part} standalone sample={sample} char={char} update={update} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={setDraft} />
     </div>
   )
 }
