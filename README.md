@@ -94,3 +94,7 @@ Each option in `content/rules.yaml` has a `group`, which picks its card on the r
 - **Party quests** are a list of their own in the database, apart from each character's. Two people changing the same quest are merged field by field (`src/online/quests.ts`). Pins stay in each player's browser.
 - **The DM's edits** are sent field by field, keep the version from before, and win over the player's own except for hit points and coins, where changes from both add up.
 - **Live updates:** the database sends an empty "changed" message and each page fetches what it may see. Without live updates, pages check every 15 seconds.
+
+## Credits
+
+The icons on the sheet and in the rest prompt (`src/ui/Icon.tsx`) are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured: campfire, crossed swords, scroll unfurled and leather boot by [Lorc](https://lorcblog.blogspot.com), camping tent, bed and dice six faces five by [Delapouite](https://delapouite.com), hearts by Skoll. Keep the credit here and at the foot of the homepage if you host your own copy.

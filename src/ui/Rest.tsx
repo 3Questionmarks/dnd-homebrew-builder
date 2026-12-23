@@ -15,6 +15,8 @@ import { ask } from './Ask'
 import { DayButtons, DaysPicker, daysOk, daysText, DowntimeChoices, DowntimeNotes } from './Downtime'
 import { RestPanel, type PartyFood, type RestKind } from './RestPanel'
 import { campaignRules, clockText, groupOf, hoursText, REST, useClockInput } from './PartyTime'
+import { Face } from './Face'
+import { Icon } from './Icon'
 import { useTask } from './useTask'
 
 // Resting, alone or together. One button opens a menu; asking the others puts a card in front of them, and a bar on the
@@ -37,7 +39,7 @@ export function RestButton({ campaign: c, ...sheet }: Sheet & { campaign?: Campa
   const group = c?.members.find((m) => m.character === me)?.group ?? null, party = c?.rests && me ? c : undefined, now = party && restIn(party, group)
   return <>
     {rp ? <button className="resting-btn" onClick={() => setSolo(rp.kind)}>{REST[rp.kind]}: {rp.hours}/{rp.total} h{rp.paused ? ' (interrupted)' : ''}</button>
-      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}>Rest</button>}
+      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}><Icon name="short" /> Rest</button>}
     {menu && (party ? <RestMenu campaign={party} group={group} character={me} alone={(k) => { setMenu(false); if (k !== 'downtime') setSolo(k) }} onClose={() => setMenu(false)} />
       : <KindMenu options={settingsOf(char, reg).options} pick={(k) => { setMenu(false); setSolo(k) }} onClose={() => setMenu(false)} />)}
     {solo && <RestPanel kind={solo} {...sheet} led={led && (led.mine ? 'You or the DM' : `${led.by} or the DM`)} onClose={() => setSolo(undefined)} />}
@@ -51,7 +53,17 @@ export function Card({ title, wide, onClose, onSubmit, children }: { title: stri
     </div>, document.body)
 }
 function Kinds({ options: o, kind, set }: { options: Record<string, unknown>; kind: RestKind; set: (k: RestKind) => void }) {
-  return <div className="cast-kinds">{kindsOf(o).map((k) => <button type="button" key={k} className={`role-chip ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => set(k)}>{REST[k]} <small>({hoursText(restLength(k, o))})</small></button>)}</div>
+  return <div className="rest-kinds">{kindsOf(o).map((k) => (
+    <button type="button" key={k} className={`rest-kind ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => set(k)}>
+      <Icon name={k} className="rest-icon" /><b>{REST[k]}</b><small>{hoursText(restLength(k, o))}</small>
+    </button>
+  ))}</div>
+}
+
+const FACES = 4
+function Faces({ members }: { members: Campaign['members'] }) {
+  const shown = members.length > FACES ? members.slice(0, FACES - 1) : members
+  return <span className="camp-faces" aria-hidden="true">{shown.map((m) => <Face key={m.character} m={m} />)}{members.length > shown.length && <span>+{members.length - shown.length}</span>}</span>
 }
 
 /** Outside a campaign there's only what kind of rest it is. */
@@ -60,7 +72,7 @@ function KindMenu({ options, pick, onClose }: { options: Record<string, unknown>
   return (
     <Card title="Rest" onClose={onClose} onSubmit={() => pick(kind)}>
       <Kinds options={options} kind={kind} set={setKind} />
-      <div className="row"><button className="on" autoFocus>Next</button><button type="button" onClick={onClose}>Cancel</button></div>
+      <div className="row rest-go"><button className="on" autoFocus>Next</button><button type="button" onClick={onClose}>Cancel</button></div>
     </Card>
   )
 }
@@ -91,13 +103,14 @@ export function RestMenu({ campaign: c, group, character, alone, onClose, downti
   return (
     <Card title={downtime ? (me || !name ? 'Downtime' : `Downtime for ${name}`) : me ? 'Rest' : `${name ?? 'Party'} rest`} onClose={onClose} onSubmit={() => void go()}>
       {downtime ? <DaysPicker when={whenIn(c, group)} days={days} setDays={setDays} /> : <Kinds options={o} kind={rest} set={setKind} />}
-      {me && !single && <div className="seg"><button type="button" className={mine ? '' : 'on'} aria-pressed={!mine} disabled={!together} title={together ? undefined : `Your roles don't let you start party ${downtime ? 'downtime' : 'rests'}`} onClick={() => setMine(false)}>{name ?? 'Whole party'}</button>
-        <button type="button" className={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(true)}>Just me</button></div>}
-      {food && !(mine && !c.time) && <label className="cast-line"><input type="checkbox" checked={fed} onChange={(e) => setFed(e.target.checked)} /> Food is provided</label>}
+      {me && !single && <div className="rest-for">
+        <button type="button" className={mine ? '' : 'on'} aria-pressed={!mine} disabled={!together} title={together ? undefined : `Your roles don't let you start party ${downtime ? 'downtime' : 'rests'}`} onClick={() => setMine(false)}><Faces members={here} />{name ?? 'Whole party'}</button>
+        <button type="button" className={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(true)}><Faces members={[me]} />Just me</button></div>}
+      {food && !(mine && !c.time) && <button type="button" className="rest-fed" aria-pressed={fed} onClick={() => setFed(!fed)}><span className={`act-box ${fed ? 'on' : ''}`} />Food is provided</button>}
       {stuck && <p className="warn-text small">Your roles don't let you split off from the party.</p>}
       {others.length > 0 && <Regroup campaign={c} groups={others.map((g) => g.id)} left={left} setLeft={setLeft} set={setAt} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
-      <div className="row"><button className="on" disabled={t.busy || stuck || (downtime && !daysOk(days)) || (back.length > 0 && at.clock === null)}>{t.busy ? 'One moment…' : mine && !c.time ? 'Next' : splits ? `Split off and ${downtime ? 'start' : 'rest'}` : single ? 'Start' : 'Ask everyone'}</button><button type="button" onClick={onClose}>Cancel</button></div>
+      <div className="row rest-go"><button className="on" disabled={t.busy || stuck || (downtime && !daysOk(days)) || (back.length > 0 && at.clock === null)}>{t.busy ? 'One moment…' : mine && !c.time ? 'Next' : splits ? `Split off and ${downtime ? 'start' : 'rest'}` : single ? 'Start' : 'Ask everyone'}</button><button type="button" onClick={onClose}>Cancel</button></div>
     </Card>
   )
 }
