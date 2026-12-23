@@ -90,7 +90,7 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
                     const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2
                     // a loop link can point backwards: loop round above the boxes
                     if (x2 <= x1) { const yt = Math.min(a.y, b.y) - GY / 2 + 6; const dd = `M${x1},${y1} C${x1 + 40},${y1} ${x1 + 40},${yt} ${x1},${yt} L${x2},${yt} C${x2 - 40},${yt} ${x2 - 40},${y2} ${x2 - 2},${y2}`
-                      return <g key={i}><path d={dd} fill="none" stroke="#e0524c" strokeWidth={2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
+                      return <g key={i}><path d={dd} fill="none" stroke="var(--bad)" strokeWidth={2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
                         {edit && <path d={dd} fill="none" stroke="transparent" strokeWidth={14} className="qline-hit" onClick={(ev) => { ev.stopPropagation(); const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setPicked({ owner: e.owner, to: e.to, x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }) }} />}</g> }
                     const mx = (x1 + x2) / 2
                     // a link that skips columns runs along the gap under the boxes, so it never passes behind one
@@ -100,7 +100,7 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
                       : `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 2},${y2}`
                     const sel = picked?.owner === e.owner && picked.to === e.to
                     return <g key={i}>
-                      <path d={d} fill="none" stroke={sel ? 'var(--accent2)' : e.loop ? '#e0524c' : 'var(--muted)'} strokeWidth={sel ? 3 : 2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
+                      <path d={d} fill="none" stroke={sel ? 'var(--accent2)' : e.loop ? 'var(--bad)' : 'var(--muted)'} strokeWidth={sel ? 3 : 2} strokeDasharray={e.part ? '6 5' : undefined} markerEnd="url(#qarrow)" />
                       {edit && <path d={d} fill="none" stroke="transparent" strokeWidth={14} className="qline-hit" onClick={(ev) => { ev.stopPropagation(); const r = (ev.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setPicked({ owner: e.owner, to: e.to, x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }) }} />}
                     </g>
                   })}

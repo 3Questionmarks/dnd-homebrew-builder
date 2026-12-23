@@ -1,4 +1,5 @@
 import { applyBackground, applyTheme } from './ui/theme'
+import { applyUiColours, lookOnTheme, paintSheet } from './ui/uiColours'
 import { applyDamageColors } from './ui/DmgText'
 import { useEffect, useMemo, useState } from 'react'
 import { buildRegistry } from './engine/loader'
@@ -99,17 +100,18 @@ export default function App() {
 
   // content from books switched off in this character's settings is hidden everywhere
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg, standard])
-  const comp = useMemo(() => (char ? compute(char, view) : null), [char, view, standard])
+  const comp = useMemo(() => (char ? paintSheet(compute(char, view), settingsOf(char, view)) : null), [char, view, standard])
   const itemNames = useItemNames(view, char)
   // on a campaign's pages, rolls and money follow the rules that campaign requires
   const pageCampaign = page === 'campaigns' ? party.campaigns.find((c) => c.id === parts[0]) : undefined
-  const look = char ? settingsOf(char, reg) : standardSettings(pageCampaign?.full ? campaignRegistry(pageCampaign) : ownReg)
+  const look = lookOnTheme(char ? settingsOf(char, reg) : standardSettings(pageCampaign?.full ? campaignRegistry(pageCampaign) : ownReg))
   setRng(look.rng)
   setCurrencies(look.currencyDefs, look.currencyLook)
   applyDamageColors(look.damageColors)
   applyTheme(look.themeColors)
+  applyUiColours(look.uiColors, look.themeColors)
   applyBackground(look.sheetBackground, look.themeColors)
-  document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName || '#c69cff')
+  document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName)
   const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], SITE_NAME].filter(Boolean).join(' · ')
   useEffect(() => { document.title = title }, [title])
 

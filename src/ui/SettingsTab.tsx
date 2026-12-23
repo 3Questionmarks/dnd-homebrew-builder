@@ -2,7 +2,8 @@ import { Crop, cropImage, type CropBox } from './Crop'
 import { DateInputs, type GameDate } from './DateInputs'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import type { SheetBackground } from '../engine/types'
-import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast } from './theme'
+import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast, onTheme } from './theme'
+import { UI_COLOURS, uiDefault } from './uiColours'
 import { deathLevel, EXH_MOD_NAMES, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
 import { CALENDARS, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
@@ -96,147 +97,104 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const [previewDie, setPreviewDie] = useState<number | null>(null)
   const hpDie = previewDie ?? cls?.hitDie ?? 10
 
-  if (mode === 'cosmetic') return (
-    <div className="settings">
-      {scope}
-      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
-      <section className="card">
-        <h2>Measurement system</h2>
-        <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
-          ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
-          ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
-          ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
-        ]} />
-      </section>
-
-      <section className="card">
-        <h2>Ability colours</h2>
-        <div className="color-grid">
-          {reg.rules.abilities.map((a) => {
-            const color = saved.abilityColors[a.id] ?? a.color ?? '#9aa0ab'
-            return (
-              <label key={a.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setCosmetic({ abilityColors: { ...saved.abilityColors, [a.id]: e.target.value } })} />
-                <span>{a.name}</span>
-              </label>
-            )
-          })}
+  if (mode === 'cosmetic') {
+    const theme = saved.themeColors
+    type Colours = 'abilityColors' | 'speedColors' | 'armorColors' | 'historyColors' | 'damageColors' | 'uiColors'
+    /** A card of colours kept in one of the settings. */
+    const colours = (title: string, key: Colours, list: ColourItem[], note?: string) =>
+      <ColourCard title={title} note={note} list={list} value={saved[key]} onChange={(v) => setCosmetic({ [key]: v })} />
+    const ui = (title: string, id: keyof typeof UI_COLOURS, note?: string) =>
+      colours(title, 'uiColors', UI_COLOURS[id].map((c) => ({ ...c, color: uiDefault(c, theme) })), note)
+    const groups: [name: string, cards: React.ReactNode][] = [
+      ['Theme', <>
+        <ThemeColours value={theme} onChange={(themeColors) => setCosmetic({ themeColors })} />
+        <section className="card"><h2>Background picture</h2><BackgroundPicker value={saved.sheetBackground} onChange={(sheetBackground) => setCosmetic({ sheetBackground })} /></section>
+      </>],
+      ['Sheet and rolling', <>
+        <section className="card">
+          <h2>Sheet layout</h2>
+          <div className="setting-row">
+            <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
+            <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
+          </div>
+          <div className="setting-row">
+            <div><strong>Fill in your numbers in rule text</strong><div className="muted small">Feature text uses the book's wording. With this on, phrases like "the number of times shown in the Rages column" show your actual number (e.g. 3 times), underlined; hover one to see the book's words and how it was worked out. Off: the text reads exactly as the book does.</div></div>
+            <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
+          </div>
+          <div className="setting-row">
+            <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
+            <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
+          </div>
+          <div className="setting-row">
+            <div><strong>Durations show at most</strong><div className="muted small">Time left on effects, largest unit first: 1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
+            <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={saved.durationUnits === n ? 'on' : ''} onClick={() => setCosmetic({ durationUnits: n })}>{n} unit{n > 1 ? 's' : ''}</button>)}</div>
+          </div>
+          <div className="setting-row">
+            <div><strong>Action tracker</strong><div className="muted small">The bar of actions, bonus actions, reactions and movement at the top of the Actions tab. Pinned keeps it on screen as you scroll; it can also be folded down with its ▴ button.</div></div>
+            <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
+          </div>
+        </section>
+        <section className="card">
+          <h2>Rolling</h2>
+          <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
+            ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
+            ['prepare', 'Set it up in the roll panel', 'Clicking a roll puts its formula in the roll panel (bottom right), where you can change it, add Advantage, rerolls and so on, then press Roll.'],
+          ]} />
+          <div className="setting-row">
+            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">When an attack roll is a critical hit (a natural 20, or lower if something widens your crit range), that attack's crit switch turns on, so its next damage roll is a crit.</div></div>
+            <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
+          </div>
+          <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
+        </section>
+        <section className="card">
+          <h2>Measurement system</h2>
+          <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
+            ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
+            ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
+            ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
+          ]} />
+        </section>
+      </>],
+      ['Character colours', <>
+        {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
+        {ui('Hit point colours', 'hp', "Used for your own hit points and the party's.")}
+        {colours('Armor Class colours', 'armorColors', ARMOR_KINDS.map(([id, name]) => ({ id, name, color: onTheme(ARMOR_COLORS[id], theme) })), 'The AC on the sheet takes the colour of where it comes from.')}
+        {colours('Speed colours', 'speedColors', Object.keys(SPEED_COLORS).map((id) => ({ id, name: SPEED_NAMES[id], color: onTheme(SPEED_COLORS[id], theme) })))}
+        {ui('Condition and defence colours', 'conditions')}
+      </>],
+      ['Combat and roll colours', <>
+        {ui('Action tracker colours', 'actions')}
+        {ui('Roll colours', 'rolls')}
+        {colours('Damage type colours', 'damageColors', DAMAGE_TYPES.map((t) => ({ id: t, name: t[0].toUpperCase() + t.slice(1), color: onTheme(DAMAGE_COLORS[t], theme) })))}
+      </>],
+      ['Item colours', <>
+        {ui('Rarity colours', 'rarity', 'An item given its own colour keeps it.')}
+        {ui('Carrying and food colours', 'carrying')}
+      </>],
+      ['History and message colours', <>
+        {colours('History colours', 'historyColors', [...HISTORY_KINDS, { id: 'effectName', name: 'Effect names in rolls', color: '#c69cff', hint: 'Effect names (Blessed, Hasted…) wherever they appear in roll names' }].map((k) => ({ ...k, color: onTheme(k.color, theme) })))}
+        {ui('Party history colours', 'party', "What each kind of news looks like in a campaign's history.")}
+        {ui('Message colours', 'signs')}
+      </>],
+    ]
+    return (
+      <div className="settings">
+        {scope}
+        <nav className="set-jump" aria-label="Sections">
+          <span className="muted small">Jump to</span>
+          {groups.map(([name], i) => <button key={name} className="small" onClick={() => document.getElementById(`set-${i}`)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>)}
+        </nav>
+        <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
+          {groups.map(([name, cards], i) => (
+            <div key={name} id={`set-${i}`} className="rule-group" role="group" aria-label={name}>
+              <h2 className="rule-group-name">{name}</h2>
+              {cards}
+            </div>
+          ))}
         </div>
-        {Object.keys(saved.abilityColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ abilityColors: {} })}>Reset to default colours</button>}
-      </section>
-
-      <section className="card">
-        <h2>Speed colours</h2>
-        <div className="color-grid">
-          {Object.keys(SPEED_COLORS).map((k) => {
-            const color = saved.speedColors[k] ?? SPEED_COLORS[k]
-            return (
-              <label key={k} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setCosmetic({ speedColors: { ...saved.speedColors, [k]: e.target.value } })} />
-                <span>{SPEED_NAMES[k]}</span>
-              </label>
-            )
-          })}
-        </div>
-        {Object.keys(saved.speedColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ speedColors: {} })}>Reset to default colours</button>}
-      </section>
-
-      <ThemeColours value={saved.themeColors} onChange={(themeColors) => setCosmetic({ themeColors })}
-        bg={saved.sheetBackground} onBg={(sheetBackground) => setCosmetic({ sheetBackground })} />
-
-      <section className="card">
-        <h2>Armor Class colours</h2>
-        <p className="muted small">The AC on the sheet takes the colour of where it comes from.</p>
-        <div className="color-grid">
-          {ARMOR_KINDS.map(([k, name]) => {
-            const color = saved.armorColors[k] ?? ARMOR_COLORS[k]
-            return (
-              <label key={k} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setCosmetic({ armorColors: { ...saved.armorColors, [k]: e.target.value } })} />
-                <span>{name}</span>
-              </label>
-            )
-          })}
-        </div>
-        {Object.keys(saved.armorColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ armorColors: {} })}>Reset to default colours</button>}
-      </section>
-
-      <section className="card">
-        <h2>History colours</h2>
-        <div className="color-grid">
-          {HISTORY_KINDS.map((k) => {
-            const color = saved.historyColors[k.id] ?? k.color
-            return (
-              <label key={k.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setCosmetic({ historyColors: { ...saved.historyColors, [k.id]: e.target.value } })} />
-                <span>{k.name}</span>
-              </label>
-            )
-          })}
-          <label className="color-pick" style={{ '--ab': saved.historyColors.effectName ?? '#c69cff' } as React.CSSProperties} title="Effect names (Blessed, Hasted…) wherever they appear in roll names">
-            <input type="color" value={saved.historyColors.effectName ?? '#c69cff'} onChange={(e) => setCosmetic({ historyColors: { ...saved.historyColors, effectName: e.target.value } })} />
-            <span>Effect names in rolls</span>
-          </label>
-        </div>
-        {Object.keys(saved.historyColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ historyColors: {} })}>Reset to default colours</button>}
-      </section>
-
-      <section className="card">
-        <h2>Damage type colours</h2>
-        <div className="color-grid">
-          {DAMAGE_TYPES.map((t) => {
-            const color = saved.damageColors[t] ?? DAMAGE_COLORS[t]
-            return (
-              <label key={t} className="color-pick" style={{ '--ab': color } as React.CSSProperties}>
-                <input type="color" value={color} onChange={(e) => setCosmetic({ damageColors: { ...saved.damageColors, [t]: e.target.value } })} />
-                <span>{t[0].toUpperCase() + t.slice(1)}</span>
-              </label>
-            )
-          })}
-        </div>
-        {Object.keys(saved.damageColors).length > 0 && <button className="mt" onClick={() => setCosmetic({ damageColors: {} })}>Reset to default colours</button>}
-      </section>
-
-      <section className="card">
-        <h2>Rolling</h2>
-        <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
-          ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
-          ['prepare', 'Set it up in the roll panel', 'Clicking a roll puts its formula in the roll panel (bottom right), where you can change it, add Advantage, rerolls and so on, then press Roll.'],
-        ]} />
-        <div className="setting-row">
-          <div><strong>Switch on crit after a critical hit</strong><div className="muted small">When an attack roll is a critical hit (a natural 20, or lower if something widens your crit range), that attack's crit switch turns on, so its next damage roll is a crit.</div></div>
-          <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
-        </div>
-        <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
-      </section>
-
-      <section className="card">
-        <h2>Sheet layout</h2>
-        <div className="setting-row">
-          <div><strong>List multi-ability skills separately</strong><div className="muted small">Skills that can use more than one ability (set under Build → Rules → Skill abilities) show once per ability, e.g. Athletics (STR) and Athletics (DEX), instead of once using the highest.</div></div>
-          <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
-        </div>
-        <div className="setting-row">
-          <div><strong>Fill in your numbers in rule text</strong><div className="muted small">Feature text uses the book's wording. With this on, phrases like "the number of times shown in the Rages column" show your actual number (e.g. 3 times), underlined; hover one to see the book's words and how it was worked out. Off: the text reads exactly as the book does.</div></div>
-          <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
-        </div>
-        <div className="setting-row">
-          <div><strong>Offer features when they trigger</strong><div className="muted small">When something happens that a feature reacts to (e.g. dropping to 0 HP with Relentless Endurance), the sheet asks if you want to use it. Each feature can also be switched off on its own, from its panel or from the prompt.</div></div>
-          <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
-        </div>
-        <div className="setting-row">
-          <div><strong>Durations show at most</strong><div className="muted small">Time left on effects, largest unit first: 1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>
-          <div className="seg">{[1, 2, 3].map((n) => <button key={n} className={saved.durationUnits === n ? 'on' : ''} onClick={() => setCosmetic({ durationUnits: n })}>{n} unit{n > 1 ? 's' : ''}</button>)}</div>
-        </div>
-        <div className="setting-row">
-          <div><strong>Action tracker</strong><div className="muted small">The bar of actions, bonus actions, reactions and movement at the top of the Actions tab. Pinned keeps it on screen as you scroll; it can also be folded down with its ▴ button.</div></div>
-          <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
-        </div>
-      </section>
-
       </div>
-    </div>
-  )
+    )
+  }
 
   const shown = (o: RuleOption) => !o.showIf || Object.entries(o.showIf).every(([k, v]) => (Array.isArray(v) ? v.includes(st.options[k] as never) : st.options[k] === v))
   /** A card of options, each rule with its details under it. */
@@ -813,23 +771,60 @@ function StartDateCard({ cal, date, set }: { cal: Calendar; date: GameDate; set:
   )
 }
 
-function ThemeColours({ value, onChange, bg, onBg }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; bg: SheetBackground; onBg: (b: SheetBackground) => void }) {
+/** A colour card's heading, with a quiet reset for just that card. It's greyed out while there's nothing to reset. */
+function ResetHead({ title, changed, onReset }: { title: string; changed: boolean; onReset: () => void }) {
+  return (
+    <div className="reset-head">
+      <h2>{title}</h2>
+      <button type="button" className="reset" disabled={!changed} aria-label={`Reset ${title.toLowerCase()}`} title={changed ? 'Put these back to the default colours' : 'These are the default colours'} onClick={onReset}>↺ Reset</button>
+    </div>
+  )
+}
+
+interface ColourItem { id: string; name: string; color: string; hint?: string }
+/** Colours that can each be changed, or all put back. `value` holds only the changed ones. */
+function ColourCard({ title, note, list, value, onChange }: { title: string; note?: string; list: ColourItem[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+  return (
+    <section className="card">
+      <ResetHead title={title} changed={list.some((c) => value[c.id])} onReset={() => onChange(Object.fromEntries(Object.entries(value).filter(([k]) => !list.some((c) => c.id === k))))} />
+      {note && <p className="muted small">{note}</p>}
+      <div className="color-grid">
+        {list.map((c) => {
+          const color = value[c.id] ?? c.color
+          return (
+            <label key={c.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties} title={c.hint}>
+              <input type="color" value={color} onChange={(e) => onChange({ ...value, [c.id]: e.target.value })} />
+              <span>{c.name}</span>
+            </label>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function ThemeColours({ value, onChange }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   const cur = { ...DEFAULT_THEME, ...value }
   const pairs: [string, string, string][] = [['text', 'bg', 'Text on the background'], ['text', 'panel', 'Text on panels'], ['text', 'panel2', 'Text on buttons'], ['muted', 'panel', 'Faint text on panels']]
   const bad = pairs.filter(([a, b]) => contrast(cur[a], cur[b]) < (a === 'muted' ? 3 : 4.5))
   return (
     <section className="card">
-      <h2>Theme colours</h2>
-      <p className="muted small">The colours of the whole app. Colours with a meaning (rarity, coins, damage types, abilities) keep their own settings.</p>
-      <div className="row wrap">
-        {THEMES.map(([name, t]) => {
-          const on = THEME_KEYS.every(([k]) => cur[k].toLowerCase() === t[k].toLowerCase())
-          return <button key={name} className={`theme-btn ${on ? 'on' : ''}`} onClick={() => onChange(name === 'Default' ? {} : { ...t })}
-            style={{ background: t.panel, color: t.text, borderColor: on ? t.accent : t.line }}>
-            <span className="theme-dot" style={{ background: t.accent }} /><span className="theme-dot" style={{ background: t.accent2 }} />{name}
-          </button>
-        })}
-      </div>
+      <ResetHead title="Theme colours" changed={THEME_KEYS.some(([k]) => cur[k].toLowerCase() !== DEFAULT_THEME[k])} onReset={() => onChange({})} />
+      <p className="muted small">The colours of the whole app. Pick a theme, then change any colour in it. Colours with a meaning, such as rarity or damage types, have their own sections below and stay as they are when you change theme.</p>
+      {THEMES.map(([group, themes]) => (
+        <div key={group} role="group" aria-label={`${group} themes`}>
+          <div className="theme-group">{group}</div>
+          <div className="row wrap tight">
+            {themes.map(([name, t]) => {
+              const on = THEME_KEYS.every(([k]) => cur[k].toLowerCase() === t[k].toLowerCase())
+              return <button key={name} className={`theme-btn ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onChange(name === 'Default' ? {} : { ...t })}
+                style={{ background: t.panel, color: t.text, borderColor: on ? t.accent : t.line }}>
+                <span className="theme-dot" style={{ background: t.accent }} /><span className="theme-dot" style={{ background: t.accent2 }} />{name}
+              </button>
+            })}
+          </div>
+        </div>
+      ))}
       <div className="color-grid mt">
         {THEME_KEYS.map(([k, name]) => (
           <label key={k} className="color-pick theme-pick" style={{ '--ab': cur[k] } as React.CSSProperties}>
@@ -839,8 +834,6 @@ function ThemeColours({ value, onChange, bg, onBg }: { value: Record<string, str
         ))}
       </div>
       {bad.length > 0 && <p className="theme-warn small mt">Hard to read: {bad.map(([a, b, n]) => `${n} (contrast ${contrast(cur[a], cur[b]).toFixed(1)}:1)`).join(', ')}. Aim for 4.5:1 or more.</p>}
-      {Object.keys(value).length > 0 && <button className="mt" onClick={() => onChange({})}>Reset to the default colours</button>}
-      <BackgroundPicker value={bg} onChange={onBg} />
     </section>
   )
 }
@@ -876,9 +869,8 @@ function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onCh
     </label>
   )
   return (
-    <div className="bg-pick mt">
-      <strong>Background picture</strong>
-      <div className="row wrap mt" style={{ alignItems: 'center' }}>
+    <div className="bg-pick">
+      <div className="row wrap" style={{ alignItems: 'center' }}>
         <div className="bg-thumb">{thumb ? <img src={thumb} alt="" /> : <span className="muted small">None</span>}</div>
         <label className="button">{b.img ? 'Choose another' : 'Choose a picture'}<input type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} /></label>
         {b.img && <><button onClick={openCrop}>✂ Crop</button><button className="danger" onClick={() => set({ img: undefined, orig: undefined, crop: undefined })}>Remove</button></>}

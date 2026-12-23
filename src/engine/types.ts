@@ -697,6 +697,8 @@ export interface CharacterSettings {
   armorColors: Record<string, string>
   /** Theme colours: bg, panel, panel2, line, text, muted, accent, accent2 (empty = the default theme) */
   themeColors: Record<string, string>
+  /** Other colour overrides by id: hit points, rolls, rarity and so on (UI_COLOURS in src/ui/uiColours.ts) */
+  uiColors: Record<string, string>
   /** A picture behind the whole app */
   sheetBackground: SheetBackground
   /** How each coin is named, shortened and coloured (Settings) */
