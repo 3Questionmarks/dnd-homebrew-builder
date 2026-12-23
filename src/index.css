@@ -2379,6 +2379,12 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .party-toasts .gift-taken { border-left-color: var(--c-party-items); }
 @media (max-width: 700px) { .gift-kinds { flex-direction: column; align-items: stretch; } .gift-kinds .filter-chips { flex: none; justify-content: flex-start; } }
 
+/* small icons beside a word */
+.icon { width: 1.15em; height: 1.15em; margin-right: .1em; vertical-align: -.2em; }
+.s2-label .icon { width: 1.45em; height: 1.45em; vertical-align: -.35em; }
+.qd-toggle .icon { margin: 0; }
+@media (max-width: 700px) { .s2-label .icon { display: none; } }
+
 /* what rest to take, and who for */
 .rest-kinds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
 .rest-kind { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: 1.1rem .4rem .9rem; border-radius: 10px; line-height: 1.3; transition: border-color .15s, box-shadow .15s; }

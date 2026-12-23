@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 import { ItemText } from './ItemText'
+import { Icon } from './Icon'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import { DistChart } from './DistChart'
 import { exprDist } from '../engine/diceDist'
@@ -93,7 +94,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         </div>
       )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
-        <strong>🎲 Rolls</strong>
+        <strong><Icon name="dice" /> Rolls</strong>
         {last && !open && <span><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} /></span>}
         <span className="spacer" />
         <span>{open ? '▾' : '▴'}</span>
@@ -168,7 +169,7 @@ export function QuickDice({ roller, dice }: { roller: Roller; dice: string[] }) 
   const name = (d: string) => `d${d === '%' ? '100' : d}`
   return (
     <nav className={`quick-dice ${open ? 'open' : ''}`} aria-label="Quick dice">
-      <button type="button" className="qd-toggle" onClick={toggle} aria-expanded={open}>{open ? '›' : '🎲'}</button>
+      <button type="button" className="qd-toggle" onClick={toggle} aria-expanded={open}>{open ? '›' : <Icon name="dice" />}</button>
       {open && dice.map((d) => (
         <div key={d} className="qd-die">
           <button type="button" className="qd-adv" aria-label={`${name(d)} with Advantage`} onClick={() => roller.rollNow(advDie(d, 'advantage'), `${name(d)} with Advantage`)}>▲</button>

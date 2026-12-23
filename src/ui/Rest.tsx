@@ -16,7 +16,7 @@ import { DayButtons, DaysPicker, daysOk, daysText, DowntimeChoices, DowntimeNote
 import { RestPanel, type PartyFood, type RestKind } from './RestPanel'
 import { campaignRules, clockText, groupOf, hoursText, REST, useClockInput } from './PartyTime'
 import { Face } from './Face'
-import { RestIcon } from './RestIcon'
+import { Icon } from './Icon'
 import { useTask } from './useTask'
 
 // Resting, alone or together. One button opens a menu; asking the others puts a card in front of them, and a bar on the
@@ -39,7 +39,7 @@ export function RestButton({ campaign: c, ...sheet }: Sheet & { campaign?: Campa
   const group = c?.members.find((m) => m.character === me)?.group ?? null, party = c?.rests && me ? c : undefined, now = party && restIn(party, group)
   return <>
     {rp ? <button className="resting-btn" onClick={() => setSolo(rp.kind)}>{REST[rp.kind]}: {rp.hours}/{rp.total} h{rp.paused ? ' (interrupted)' : ''}</button>
-      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}>Rest</button>}
+      : <button disabled={!!now} title={now ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setMenu(true)}><Icon name="short" /> Rest</button>}
     {menu && (party ? <RestMenu campaign={party} group={group} character={me} alone={(k) => { setMenu(false); if (k !== 'downtime') setSolo(k) }} onClose={() => setMenu(false)} />
       : <KindMenu options={settingsOf(char, reg).options} pick={(k) => { setMenu(false); setSolo(k) }} onClose={() => setMenu(false)} />)}
     {solo && <RestPanel kind={solo} {...sheet} led={led && (led.mine ? 'You or the DM' : `${led.by} or the DM`)} onClose={() => setSolo(undefined)} />}
@@ -55,7 +55,7 @@ export function Card({ title, wide, onClose, onSubmit, children }: { title: stri
 function Kinds({ options: o, kind, set }: { options: Record<string, unknown>; kind: RestKind; set: (k: RestKind) => void }) {
   return <div className="rest-kinds">{kindsOf(o).map((k) => (
     <button type="button" key={k} className={`rest-kind ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => set(k)}>
-      <RestIcon kind={k} /><b>{REST[k]}</b><small>{hoursText(restLength(k, o))}</small>
+      <Icon name={k} className="rest-icon" /><b>{REST[k]}</b><small>{hoursText(restLength(k, o))}</small>
     </button>
   ))}</div>
 }
