@@ -1,40 +1,40 @@
 # Generic item forms: plain, non-magical shapes that magic items are made in (a ring, an amulet, a cloak…).
 # A magic item with `generic: <id>` takes anything it doesn't set itself from its form, e.g. its weight.
 # They are also real items: add "Ring (generic)" and customize it to make your own magic ring.
-# Weights marked "book" come from the PHB 2024 equipment the form matches; the rest are sensible guesses
+# Weights with a "book:" note come from that PHB 2024 equipment; the rest are sensible guesses
 # (the books give no weight for them). Edit freely.
 - defaults:
     book: Homebrew
     type: gear
     tags: [generic]
-- { id: generic_ring, name: Ring (generic), weight: 0, description: "A plain ring. Rings weigh next to nothing." }
-- { id: generic_amulet, name: Amulet (generic), weight: 1, description: "An amulet, necklace, periapt, medallion, scarab or talisman worn around the neck. Weight as a Holy Symbol (Amulet) (book)." }
+- { id: generic_ring, name: Ring (generic), weight: 0, description: "A plain ring." }
+- { id: generic_amulet, name: Amulet (generic), weight: 1, description: "An amulet, necklace, periapt, medallion, scarab or talisman worn around the neck." } # book: Holy Symbol (Amulet)
 - { id: generic_brooch, name: Brooch (generic), weight: 0, description: "A brooch, pin or small charm." }
 - { id: generic_cloak, name: Cloak (generic), weight: 1, description: "A cloak, cape or mantle." }
-- { id: generic_robe, name: Robe (generic), weight: 4, description: "A robe. Weight as a Robe (book)." }
-- { id: generic_clothes, name: Clothes (generic), weight: 4, description: "A set of clothes. Weight as Traveler's Clothes (book)." }
+- { id: generic_robe, name: Robe (generic), weight: 4, description: "A robe." } # book: Robe
+- { id: generic_clothes, name: Clothes (generic), weight: 4, description: "A set of clothes." } # book: Traveler's Clothes
 - { id: generic_boots, name: Boots (generic), weight: 1, description: "A pair of boots or slippers." }
 - { id: generic_gloves, name: Gloves (generic), weight: 1, description: "Gloves, gauntlets or bracers." }
 - { id: generic_belt, name: Belt (generic), weight: 1, description: "A belt or girdle." }
 - { id: generic_headwear, name: Headwear (generic), weight: 1, description: "A hat, cap, circlet, crown or headband." }
 - { id: generic_helm, name: Helm (generic), weight: 3, description: "A helmet." }
 - { id: generic_eyewear, name: Eyewear (generic), weight: 0, description: "Goggles, lenses or an eye." }
-- { id: generic_wand, name: Wand (generic), weight: 1, description: "A wand. Weight as an Arcane Focus (Wand) (book)." }
-- { id: generic_rod, name: Rod (generic), weight: 2, description: "A rod. Weight as an Arcane Focus (Rod) (book)." }
-- { id: generic_staff, name: Staff (generic), weight: 4, description: "A staff. Weight as an Arcane Focus (Staff) (book)." }
-- { id: generic_orb, name: Orb (generic), weight: 3, description: "An orb or crystal ball. Weight as an Arcane Focus (Orb) (book)." }
+- { id: generic_wand, name: Wand (generic), weight: 1, description: "A wand." } # book: Arcane Focus (Wand)
+- { id: generic_rod, name: Rod (generic), weight: 2, description: "A rod." } # book: Arcane Focus (Rod)
+- { id: generic_staff, name: Staff (generic), weight: 4, description: "A staff." } # book: Arcane Focus (Staff)
+- { id: generic_orb, name: Orb (generic), weight: 3, description: "An orb or crystal ball." } # book: Arcane Focus (Orb)
 - { id: generic_gem, name: Gem (generic), weight: 0, description: "A gem, stone, bead, coin or other small trinket." }
-- { id: generic_potion, name: Potion (generic), weight: 0.5, description: "A potion, oil or elixir in a vial. Weight as a Potion of Healing (book)." }
-- { id: generic_vial, name: Vial (generic), weight: 0, description: "A small vial, packet or pot of dust, ointment or pigment. Weight as a Vial (book)." }
-- { id: generic_bottle, name: Bottle (generic), weight: 2, description: "A bottle, flask or jug. Weight as a Glass Bottle (book)." }
-- { id: generic_scroll, name: Scroll (generic), weight: 0, description: "A scroll. Weight as a Spell Scroll (book)." }
-- { id: generic_book, name: Book (generic), weight: 5, description: "A book, tome, manual or spellbook. Weight as a Book (book)." }
-- { id: generic_horn, name: Horn (generic), weight: 2, description: "A horn. Weight as a Horn (book)." }
+- { id: generic_potion, name: Potion (generic), weight: 0.5, description: "A potion, oil or elixir in a vial." } # book: Potion of Healing
+- { id: generic_vial, name: Vial (generic), weight: 0, description: "A small vial, packet or pot of dust, ointment or pigment." } # book: Vial
+- { id: generic_bottle, name: Bottle (generic), weight: 2, description: "A bottle, flask or jug." } # book: Glass Bottle
+- { id: generic_scroll, name: Scroll (generic), weight: 0, description: "A scroll." } # book: Spell Scroll
+- { id: generic_book, name: Book (generic), weight: 5, description: "A book, tome, manual or spellbook." } # book: Book
+- { id: generic_horn, name: Horn (generic), weight: 2, description: "A horn." } # book: Horn
 - { id: generic_instrument, name: Instrument (generic), weight: 3, description: "A musical instrument or pipes." }
-- { id: generic_rope, name: Rope (generic), weight: 5, description: "A length of rope. Weight as Rope (book)." }
-- { id: generic_bag, name: Bag (generic), weight: 1, description: "A bag or pouch. Weight as a Pouch (book)." }
+- { id: generic_rope, name: Rope (generic), weight: 5, description: "A length of rope." } # book: Rope
+- { id: generic_bag, name: Bag (generic), weight: 1, description: "A bag or pouch." } # book: Pouch
 - { id: generic_figurine, name: Figurine (generic), weight: 0, description: "A small figurine, doll or token." }
-- { id: generic_cards, name: Deck of Cards (generic), weight: 0, description: "A deck of cards or a board. Weight as a Playing Card Set (book)." }
-- { id: generic_candle, name: Candle (generic), weight: 0, description: "A candle. Weight as a Candle (book)." }
-- { id: generic_lantern, name: Lantern (generic), weight: 2, description: "A lantern. Weight as a Hooded Lantern (book)." }
+- { id: generic_cards, name: Deck of Cards (generic), weight: 0, description: "A deck of cards or a board." } # book: Playing Card Set
+- { id: generic_candle, name: Candle (generic), weight: 0, description: "A candle." } # book: Candle
+- { id: generic_lantern, name: Lantern (generic), weight: 2, description: "A lantern." } # book: Hooded Lantern
 - { id: generic_bowl, name: Vessel (generic), weight: 3, description: "A bowl, brazier, censer, cauldron or tankard." }
