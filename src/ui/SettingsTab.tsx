@@ -127,7 +127,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <button className={`switch ${saved.splitSkills ? 'on' : ''}`} aria-pressed={saved.splitSkills} onClick={() => setCosmetic({ splitSkills: !saved.splitSkills })}><span /></button>
           </div>
           <div className="setting-row">
-            <div><strong>Fill in your numbers in rule text</strong><div className="muted small">E.g. "3 times" instead of "the number of times shown in the Rages column". Hover one for the book's words.</div></div>
+            <div><strong>Fill in your numbers in rule text</strong><div className="muted small">E.g. "3 times" instead of "the number of times shown in the Rages column". Hover one for the original wording.</div></div>
             <button className={`switch ${saved.liveValues ? 'on' : ''}`} aria-pressed={saved.liveValues} onClick={() => setCosmetic({ liveValues: !saved.liveValues })}><span /></button>
           </div>
           <div className="setting-row">
@@ -158,7 +158,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <section className="card">
           <h2>Measurement system</h2>
           <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
-            ['imperial', 'Imperial', 'Feet, pounds and gallons, as written in the books. 30 ft speed.'],
+            ['imperial', 'Imperial', 'Feet, pounds and gallons, as in D&D 2024. 30 ft speed.'],
             ['squares', 'Standardized', 'Generic units: 1 square = 5 ft (movement and ranges, 30 ft = 6 squares) · 1 ht = 1 ft (heights) · 1 tu = 1 mile (travel) · 1 wt = 1 lb (weight) · 1 vol = 1 gallon (volume).'],
             ['metric', 'Rough metric', 'Like Baldur’s Gate 3: 5 ft = 1.5 m, 1 lb = 0.5 kg, 1 gallon = 4 L. 30 ft speed = 9 m.'],
           ]} />

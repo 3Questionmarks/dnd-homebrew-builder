@@ -4,7 +4,9 @@ import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import { foodNeed, ownRestHours, shortRestFood } from '../src/engine/needs'
 import { catchUp, clockFor, restToAnswer, restWith, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
-import { restResult, takeRest, type RestPlan } from '../src/engine/restPlan'
+import { dropMods, restResult, startRest, takeRest, type RestPlan } from '../src/engine/restPlan'
+import { restHours } from '../src/engine/restProgress'
+import { durLeft, durOf } from '../src/engine/timed'
 import type { Character, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
 
@@ -79,5 +81,16 @@ describe('a rest taken together', () => {
   it("moves each character's own clock with party time off", () => {
     const c = go(char({ clock: { day: 9, sec: 0 } }), clock([{ to: 8 }], yes(), 8, true))
     expect([nowOf(c), c.partyTime?.step, c.hitDiceUsed]).toEqual([9 * 86400 + 8 * H, 1, undefined])
+  })
+})
+
+describe('effects lasting days', () => {
+  it('a Long Rest takes its 8 hours off, not a day, in a campaign or outside one, at once or hour by hour', () => {
+    const c = char({ abilityAdjust: { others: { str: [{ amount: 2, note: 'Elixir', dur: durOf(3, 'day') }] } } as never })
+    const left = (x: Character) => durLeft(x.abilityAdjust!.others!.str[0].dur!)
+    for (const r of [base, R]) {
+      expect(left(takeRest(c, plan(), r))).toBe('2 days 16 hr left')
+      expect(left(restHours(startRest(c, plan(), r), 8, dropMods))).toBe('2 days 16 hr left')
+    }
   })
 })

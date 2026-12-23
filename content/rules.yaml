@@ -114,7 +114,7 @@ options:
     default: all
     showIf: { concentrationBreaks: true }
     values:
-      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage, as the book has it (PHB p. 623)." }
+      - { id: all, name: All damage, description: "Damage soaked by Temporary Hit Points counts too, so the DC uses the full damage, as in D&D 2024 (PHB p. 623)." }
       - { id: hp, name: Damage past Temp HP, description: "House rule. Damage fully soaked by Temporary Hit Points needs no save; only what gets through sets the DC (5 Temp HP and 27 damage: DC 11)." }
   - id: concentrationDC
     group: concentration
@@ -136,7 +136,7 @@ options:
   - id: restHoursShort
     group: resting
     name: Short Rest length (hours)
-    description: The book says 1 hour.
+    description: 1 hour in D&D 2024.
     type: number
     default: 1
   - id: shortRestLimit
@@ -153,7 +153,7 @@ options:
   - id: restHoursLong
     group: resting
     name: Long Rest length (hours)
-    description: The book says 8 hours. Counts as at least 1 day for durations.
+    description: 8 hours in D&D 2024.
     type: number
     default: 8
   - id: hitDiceRecovery
@@ -167,7 +167,7 @@ options:
   - id: longRestWait
     group: resting
     name: Wait between Long Rests
-    description: "16 hours in the book. Short Rests, Full Rests and resting each night while skipping days aren't affected."
+    description: "16 hours in D&D 2024. Short Rests, Full Rests and resting each night while skipping days aren't affected."
     default: true
   - id: longRestWaitHours
     group: resting
@@ -183,7 +183,7 @@ options:
   - id: restInterruptHour
     group: resting
     name: "Hour-by-hour rests: +1 hour per interruption"
-    description: "As the book has it for a Long Rest: each time you resume an interrupted rest, it takes an extra hour."
+    description: "As for a Long Rest in D&D 2024: each time you resume an interrupted rest, it takes an extra hour."
     default: true
     showIf: { restHourly: true }
   - id: fullRests
@@ -271,7 +271,7 @@ options:
     showIf: { foodRule: true }
     values:
       - { id: off, name: "Off" }
-      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food, or nothing: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 more level at the end of the fifth day and each day after, on top of that day's save. (The save on days with no food at all goes a little beyond the book's wording.)" }
+      - { id: phb, name: "Malnutrition (2024)", description: "Eating less than half a day's food, or nothing: a DC 10 Constitution save or 1 Exhaustion level. Eating nothing for 5 days: 1 more level at the end of the fifth day and each day after, on top of that day's save. (The save on days with no food at all goes a little beyond the D&D 2024 rule.)" }
       - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
@@ -386,7 +386,7 @@ options:
   - id: coinWeight
     group: carrying
     name: Coins have weight
-    description: Every 50 coins weigh 1 lb, as the book has it.
+    description: Every 50 coins weigh 1 lb, as in D&D 2024.
     default: true
   - id: sellPct
     group: selling

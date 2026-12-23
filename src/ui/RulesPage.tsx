@@ -233,7 +233,7 @@ function Changed({ e, was, reg }: { e: HomebrewEntry; was: Entry; reg: Registry 
   const url = bookUrl(was, reg), plain = Object.entries(fields).filter(([k, v]) => !['description', 'lore', 'features'].includes(k) && typeof v !== 'object')
   return (
     <>
-      {url && <p className="muted small">Everything not listed here is as in the book: <a href={url} target="_blank" rel="noreferrer">{was.name} on D&D Beyond ↗</a></p>}
+      {url && <p className="muted small">Everything not listed here is as in D&D 2024: <a href={url} target="_blank" rel="noreferrer">{was.name} on D&D Beyond ↗</a></p>}
       <Facts list={plain.map(([k, v]) => [k.replace(/([A-Z])/g, ' $1').replace(/^./, (x) => x.toUpperCase()), String(v)])} />
       {typeof fields.description === 'string' && <RichDoc text={fields.description} />}
       {typeof fields.lore === 'string' && <><h4>Lore</h4><RichDoc text={fields.lore} /></>}
@@ -271,7 +271,7 @@ function Option({ o, more, homebrewOnly }: { o: RuleOption; more: RuleOption[]; 
 
 function Options({ reg }: { reg: Registry }) {
   const list = topOptions(reg), st = standardSettings(reg)
-  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? 'As in the book' : String(v) }
+  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? 'As in D&D 2024' : String(v) }
   return (
     <section className="card">
       <h2>Optional & house rules</h2>

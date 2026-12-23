@@ -318,7 +318,7 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
   const st = settingsOf({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }, reg)
   const say = (id: string) => {
     const o = reg.rules.options?.find((x) => `option.${x.id}` === id), v = o && st.options[o.id]
-    if (o) return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(v ?? 'As in the book')
+    if (o) return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(v ?? 'As in D&D 2024')
     const names: Record<string, string> = {
       advancement: st.advancement === 'xp' ? 'Experience points' : 'Milestone', hp: { fixed: 'Fixed', rolled: 'Rolled', manual: 'Manual' }[st.hpMode],
       scores: { manual: 'Manual', rolled: 'Rolled', standard: `Standard array (${st.standardArray.join(', ')})`, pointbuy: `Point buy (${st.pointBuy.budget} points)` }[st.abilityMethod],
