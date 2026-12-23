@@ -136,3 +136,11 @@ export function catOf(it: ItemDef) {
 
 /** Whether an item can hold others. */
 export const isContainer = (it?: ItemDef) => !!it && (!!it.tags?.includes('container') || it.capacity !== undefined)
+
+/** Short type line under an item's name: "Light Armor", "Martial Weapon", "Wondrous item"… */
+export function typeLine(it: ItemDef) {
+  if (it.type === 'weapon' || it.type === 'magic weapon') return [it.category && `${it.category[0].toUpperCase()}${it.category.slice(1)}`, it.ranged ? 'Ranged' : 'Melee', 'Weapon'].filter(Boolean).join(' ')
+  if (it.type === 'armor' || it.type === 'magic armor') return `${it.armorType ? `${it.armorType[0].toUpperCase()}${it.armorType.slice(1)} ` : ''}Armor`
+  if (it.type === 'shield') return 'Shield'
+  return catOf(it) === 'Other gear' ? (it.type === 'gear' ? 'Adventuring gear' : it.type[0].toUpperCase() + it.type.slice(1)) : catOf(it)
+}

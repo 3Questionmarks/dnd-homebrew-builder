@@ -6,20 +6,21 @@ import type { Campaign } from './campaigns'
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
   | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
-/** Roles can hold a few more, for things that aren't built yet: custom_edit and rewards. List each here when it does something. */
+/** Roles can hold one more, for something that isn't built yet: rewards. List it here when it does something. */
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
     { id: 'gold_take', name: 'Take', what: 'Move party gold to themselves, or to another player who accepts it' },
-    { id: 'gold_manage', name: 'Manage', what: 'Share out and spend party gold, and move it between carriers and bases' }] },
+    { id: 'gold_manage', name: 'Manage', what: 'Share out and spend party gold, and move it between carriers and storage' }] },
   { name: 'Items', perms: [
     { id: 'items_add', name: 'Add', what: 'Add items to the party inventory' },
     { id: 'custom_add', name: 'Add custom items', what: 'Add made-up items to the party inventory' },
+    { id: 'custom_edit', name: 'Edit custom items', what: 'Change made-up items already in the party inventory' },
     { id: 'items_take', name: 'Take', what: 'Take party items into their own inventory' },
     { id: 'items_move', name: 'Move', what: "Change who carries an item or where it's kept" },
     { id: 'food', name: 'Eat party food', what: "Eat the party's food in rests and downtime" },
     { id: 'items_remove', name: 'Remove', what: 'Mark items as used up, sold or lost' },
-    { id: 'storage', name: 'Manage bases', what: 'Add, rename and remove bases, and say which are within reach' }] },
+    { id: 'storage', name: 'Manage storage', what: 'Add, change and remove storage, and say what is within reach' }] },
   { name: 'Time', perms: [
     { id: 'time_pass', name: 'Pass', what: 'Move party time forward' },
     { id: 'time_set', name: 'Set', what: 'Put the party clock right' },
@@ -38,13 +39,22 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
     { id: 'homebrew', name: 'Send in homebrew', what: 'Send homebrew to the DM for approval' },
     { id: 'roles', name: 'Hand out roles', what: 'Give and take away the other roles' }] },
 ]
-/** Carried by a character, kept at a base, or neither: with nobody. */
+/** Carried by a character, kept in storage (`base`), or neither: with nobody. */
 export interface Place { carrier?: string | null; base?: string | null }
 export interface PartyItem extends Place { id: string; /** the thing itself, then what's inside it */ items: InventoryEntry[]; by: string }
 export interface Purse extends Place { coins: Record<string, number> }
-export interface Base { id: string; name: string; reachable: boolean }
+export type StorageKind = 'place' | 'vehicle' | 'mount' | 'magic' | 'container' | 'other'
+export interface StorageData {
+  kind: StorageKind; /** the player's own name for the kind, with `other` */ label?: string
+  /** in lb. Over it is refused with `block`, and otherwise only warned about */ limit?: number; block?: boolean
+  /** there: only while it's marked within reach. with: goes where the main party goes */ reach: 'there' | 'with' | 'anywhere'
+  text?: string
+}
+export interface Base { id: string; name: string; reachable: boolean; /** missing until the database has storage */ data?: StorageData }
+/** What the DM has prepared to give out. Players only get the lists that are shown. */
+export interface LootList { id: string; name: string; /** each thing, then what's inside it */ items: InventoryEntry[][]; coins: Record<string, number>; shown: boolean }
 export interface Role { id: string; name: string; perms: Perm[]; holders: string[]; /** the one every character always has */ everyone?: boolean }
-export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[] }
+export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[]; /** missing until the database has loot */ loot?: LootList[] }
 
 export const NO_STASH: Stash = { version: 0, items: [], purses: [], bases: [], roles: [] }
 export const stashOf = (c: Campaign) => c.things ?? NO_STASH
@@ -80,13 +90,35 @@ export function whoMay(c: Campaign, perm: Perm): string {
 }
 
 export const samePlace = (a: Place, b: Place) => (a.carrier ?? null) === (b.carrier ?? null) && (a.base ?? null) === (b.base ?? null)
+/** The kinds of storage, with how each starts. `at`: how something is there. */
+export const STORAGE: Record<StorageKind, { name: string; at: string; eg: string; reach: StorageData['reach']; limit?: number }> = {
+  place: { name: 'Place', at: 'At', eg: "Bell's Keep", reach: 'there' },
+  vehicle: { name: 'Vehicle', at: 'In', eg: 'Cart', reach: 'with' },
+  mount: { name: 'Mount or pack animal', at: 'On', eg: 'Mule', reach: 'with' },
+  magic: { name: 'Magic space', at: 'In', eg: 'Private dimension', reach: 'anywhere' },
+  container: { name: 'Container', at: 'In', eg: 'Buried chest', reach: 'there' },
+  other: { name: 'Other', at: 'In', eg: 'Name', reach: 'there' },
+}
+export const storageData = (b: Base): StorageData => b.data ?? { kind: 'place', reach: 'there' }
+export const kindName = (b: Base) => { const d = storageData(b); return (d.kind === 'other' && d.label) || STORAGE[d.kind].name }
 /** Places as a select's values. */
 export const placeKey = (p: Place) => (p.carrier ? `c:${p.carrier}` : p.base ? `b:${p.base}` : '')
 export const placeFrom = (k: string): Place => (k.startsWith('c:') ? { carrier: k.slice(2) } : k.startsWith('b:') ? { base: k.slice(2) } : {})
 export function placeName(c: Campaign, p: Place): string {
   if (p.carrier) return c.members.find((m) => m.character === p.carrier)?.name ?? 'Someone'
-  if (p.base) return stashOf(c).bases.find((b) => b.id === p.base)?.name ?? 'A base'
+  if (p.base) return stashOf(c).bases.find((b) => b.id === p.base)?.name ?? 'Storage'
   return 'With nobody'
+}
+/** "Carried by Vex", "At Bell's Keep", "In Cart". */
+export function whereText(c: Campaign, p: Place): string {
+  const b = p.base && stashOf(c).bases.find((x) => x.id === p.base)
+  return p.carrier ? `Carried by ${placeName(c, p)}` : b ? `${STORAGE[storageData(b).kind].at} ${b.name}` : placeName(c, p)
+}
+/** Who a place is with, when none of the player's characters are: whoever carries it, or the main party for what travels with it. */
+export function awayWith(c: Campaign, p: Place): string | undefined {
+  if (p.carrier) return elsewhere(c, p.carrier)
+  const b = p.base && stashOf(c).bases.find((x) => x.id === p.base), mine = c.members.filter((m) => m.mine)
+  return b && storageData(b).reach === 'with' && mine.length && mine.every((m) => m.group) ? 'the main party' : undefined
 }
 /** Whether someone else would have to agree to carry it (the database decides, in private.asks_first). One without the party screen's update doesn't ask, nor send coins. */
 export const asksFirst = (c: Campaign, p: Place) => !c.is_dm && !!p.carrier && c.members.some((m) => m.coins !== undefined) && !isMine(c, p.carrier)

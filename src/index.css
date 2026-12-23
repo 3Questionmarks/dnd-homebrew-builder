@@ -2428,3 +2428,13 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .fight-add input { width: 7rem; }
 .fight-add .fight-name input { width: 13rem; }
 .econ-turn-wrap .rest-acts { flex-direction: column; align-items: stretch; }
+
+/* party storage, loot and custom items */
+.thing-table th:first-child, .thing-table td:first-child { width: auto; }
+.thing-table .sinv-group:hover { background: none; }
+.place-head { padding: .3rem 0; } .place-head .row { margin-top: 0; } .place-head .coin-list { margin-top: .3rem; }
+.place-text { margin: .3rem 0 0; white-space: pre-line; }
+.sinv-search select { width: auto; max-width: 14rem; }
+.sinv-edit textarea { font: inherit; }
+.custom-tools { margin-top: 1rem; } .custom-item { margin-top: .6rem; }
+.custom-row { padding: .6rem 0; border-bottom: 1px solid var(--line2); }

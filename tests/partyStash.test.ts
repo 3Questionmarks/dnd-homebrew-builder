@@ -4,8 +4,10 @@ import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import type { Campaign } from '../src/online/campaigns'
 import { cardOf, sheetRegistry } from '../src/online/campaigns'
-import { asksFirst, elsewhere, isOurs, may, mayTime, NO_STASH, splitCoins, whoMay, type Stash } from '../src/online/stash'
+import { seenBy } from '../src/online/view'
+import { asksFirst, awayWith, elsewhere, isOurs, may, mayTime, NO_STASH, splitCoins, whereText, whoMay, type Stash } from '../src/online/stash'
 import { newCharacter } from '../src/state'
+import { mustFit, roomAt } from '../src/ui/PartyStash'
 import { Computer } from './support/computer'
 import { makeDb, rpc, signUp } from './support/db'
 
@@ -84,5 +86,30 @@ describe("the player's own computer", () => {
     expect(pc.list[0].currency.gp).toBe(12)
     expect(pc.list[0].inventory.map((e) => e.uid)).toEqual(['sword', 'new'])
     expect(pc.asked).toEqual([])
+  })
+})
+
+describe('storage and loot', () => {
+  const m = (character: string, mine = false, group: string | null = null) => ({ character, mine, group, name: character, folder: character, player: character })
+  const cart = { id: 'cart', name: 'Cart', reachable: true, data: { kind: 'vehicle', reach: 'with', limit: 20, block: true } } as const, keep = { id: 'keep', name: 'Keep', reachable: true }
+  const things = { bases: [cart, keep], items: [{ id: 'i', items: [{ uid: 'r', itemId: 'rations', qty: 5 }], base: 'cart', by: 'x' }] }
+  const c = (extra: object = {}, more: Partial<Stash> = {}) => camp({ ...things, ...more } as Partial<Stash>, { members: [m('Ann', true), m('Bob')], ...extra } as unknown as Partial<Campaign>)
+  const rations = (qty: number) => ({ items: [{ uid: 'n', itemId: 'rations', qty }] })
+  it('says where something is, and when storage that travels is with the others', () => {
+    expect([{ base: 'cart' }, { base: 'keep' }, { carrier: 'Bob' }, {}].map((p) => whereText(c(), p))).toEqual(['In Cart', 'At Keep', 'Carried by Bob', 'With nobody'])
+    expect(awayWith(c(), { base: 'cart' })).toBeUndefined()
+    const split = c({ members: [m('Ann', true, 'g'), m('Bob')] })
+    expect([awayWith(split, { base: 'cart' }), awayWith(split, { base: 'keep' })]).toEqual(['the main party', undefined])
+  })
+  it('keeps to a weight limit, or only warns', () => {
+    expect(roomAt(c(), { base: 'cart' }, rations(5))).toMatchObject({ lb: 10, limit: 20, after: 20, over: false, full: false })
+    expect(() => mustFit(c(), { base: 'cart' }, rations(6))).toThrow('too heavy for Cart')
+    const warns = c({}, { bases: [{ ...cart, data: { ...cart.data, block: false } }] })
+    expect(roomAt(warns, { base: 'cart' }, rations(6))).toMatchObject({ over: true, full: false })
+    expect(roomAt(c(), { base: 'keep' }, rations(900))).toMatchObject({ over: false, full: false })
+  })
+  it('hidden loot is out of sight when the DM views as a player', () => {
+    const l = (id: string, shown: boolean) => ({ id, name: id, items: [], coins: {}, shown })
+    expect(seenBy(c({ is_dm: true, events: [] }, { loot: [l('a', true), l('b', false)] }), { player: 'Ann', sees: {} }).things?.loot?.map((x) => x.id)).toEqual(['a'])
   })
 })
