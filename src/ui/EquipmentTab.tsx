@@ -516,7 +516,8 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   const stats: [string, ReactNode][] = []
   // magic items show no price (the DMG only gives guideline values); real list prices do show
   if (item.cost) stats.push(['Cost', <><Cost cost={item.cost} />{item.bundle ? ` per ${item.bundle}` : ''}</>])
-  if (item.weight) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
+  // 0 shows too: only an item with no weight set leaves it out
+  if (item.weight !== undefined) stats.push(['Weight', `${u ? u.weight(item.weight) : `${item.weight} lb`}${item.bundle ? ` per ${item.bundle}` : ''}`])
   if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
   if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
@@ -528,7 +529,7 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.food) stats.push(['Food value', `${item.food}${item.bundle ? ` per ${item.bundle}` : ' each'}`])
   const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  const tags = [...(item.food ? ['food'] : []), ...(item.tags ?? [])]
+  const tags = [...new Set([...(item.food ? ['food'] : []), ...(item.tags ?? [])])]
   return (
     <div className="item-details" onClick={(e) => e.stopPropagation()}>
       {children}
