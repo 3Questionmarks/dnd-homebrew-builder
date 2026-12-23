@@ -97,11 +97,14 @@ export function SetPartyClock({ campaign: c, group }: { campaign: Campaign; grou
 /** The campaign page's Time part. */
 export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
   const t = c.time, { st } = campaignRules(c), cal = st.calendar, mine = c.members.filter((m) => m.mine)
-  const [picked, setPicked] = useState<string | null>(), groups = t?.groups ?? []
+  const [picked, setPicked] = useState<string | null>(), groups = t?.groups ?? [], [resting, setResting] = useState(false)
   if (!t) return (
     <section className="card"><h2>Party time</h2>
       <p>One clock for the whole party. When it moves, everyone's effects count down and the food and rest rules apply, and anyone who's away catches up when they next open their sheet.</p>
       <p className="muted">It isn't on, so each character keeps its own clock. {c.is_dm ? <>You can start it under <Link to={['campaigns', c.id, 'settings']}>Settings</Link>.</> : `${c.dm} can start it.`}</p>
+      {c.rests && c.members.length > 0 && mayTime(c, null, 'rest_start') && <><p>You can still rest together: everyone is asked, and each character's own clock moves.</p>
+        <button disabled={!!restIn(c, null)} title={restIn(c, null) ? 'A rest is being taken: see the top of the page' : undefined} onClick={() => setResting(true)}>Party rest…</button></>}
+      {resting && <RestMenu campaign={c} group={null} onClose={() => setResting(false)} />}
     </section>
   )
   const first = absDay(cal, t.start.year, t.start.month, t.start.day)

@@ -146,7 +146,7 @@ export function RestAsked({ openSheet }: { openSheet: (local: string) => void })
 function AskCard({ c, r, m, drop, open }: { c: Campaign; r: PartyRestNow; m: Campaign['members'][number]; drop: () => void; open: () => void }) {
   const t = useTask(), left = useLeft(r.until), several = c.members.filter((x) => x.mine).length > 1
   useEffect(() => { if (!left) drop() })
-  const say = (yes: boolean) => void t.run(() => answerRest(r.id, m.character, yes)).then((ok) => { if (!ok) return; if (yes) { setUp.add(m.character); open() } drop() })
+  const say = (yes: boolean) => { if (yes) setUp.add(m.character); void t.run(() => answerRest(r.id, m.character, yes)).then((ok) => { if (!ok) { setUp.delete(m.character); return } if (yes) open(); drop() }) }
   const from = r.groups.includes(m.group ?? '') && groupOf(c, m.group ?? null)
   return (
     <Card title={`${REST[r.kind]}${several ? ` for ${m.name}` : ''}?`} onClose={drop} onSubmit={() => say(true)}>

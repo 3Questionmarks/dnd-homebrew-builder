@@ -2389,3 +2389,4 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .rest-left { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent2); }
 .rest-back { display: flex; flex-direction: column; gap: .5rem; border-top: 1px solid var(--line); padding-top: .6rem; }
 .rest-back p { margin: 0; }
+.rest-row > .small-qty { flex: none; white-space: nowrap; }
