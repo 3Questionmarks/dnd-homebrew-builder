@@ -232,7 +232,7 @@ export default function App() {
       <ItemNamesCtx.Provider value={itemNames}>
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: !look.liveValues }}>
       {campaign && playing && <ViewBanner campaign={campaign} />}
-      {campaign && playing && <PartyBar campaign={campaign} character={party.ids[char.id]} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')}><SheetGroup key={char.id} campaign={campaign} character={party.ids[char.id]} /></PartyBar>}
+      {campaign && playing && <PartyBar campaign={campaign} reg={view} settings={look} character={party.ids[char.id]} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')}><SheetGroup key={char.id} campaign={campaign} character={party.ids[char.id]} /></PartyBar>}
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
       {campaign && playing && <OwnPartyQuests key={`quests-${char.id}`} campaign={campaign} char={char} update={update} />}
       {campaign && playing && <SheetFight key={`fight-${char.id}`} campaign={campaign} char={char} character={party.ids[char.id]} roller={roller} />}

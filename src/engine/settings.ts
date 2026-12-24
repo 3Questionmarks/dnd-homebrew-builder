@@ -57,6 +57,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     liveValues: s.liveValues ?? true,
     featurePrompts: s.featurePrompts ?? true,
     durationUnits: s.durationUnits ?? 2,
+    conditionLook: s.conditionLook ?? 'word',
     actionBar: s.actionBar ?? 'pinned',
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
