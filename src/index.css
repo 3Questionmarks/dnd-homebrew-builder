@@ -1646,8 +1646,8 @@ tr.row-off td { opacity: .45; }
 .s2-attack-hit { padding-right: .6rem; }
 .roll-box { position: relative; display: inline-block; }
 .roll-box .roll-tags { position: absolute; bottom: -.48rem; right: -.5rem; margin: 0; gap: .15rem; line-height: 1; white-space: nowrap; z-index: 1; }
-/* attacks: on the top corner, like "crit" on the damage box */
-.s2-attack-hit .roll-tags { bottom: auto; top: -.5rem; }
+/* attacks: centred above */
+.s2-attack-hit .roll-tags { bottom: calc(100% - .05rem); right: auto; left: 50%; transform: translateX(-50%); }
 /* ability scores and saves: centred below */
 .s2-ability .roll-tags, .s2-save .roll-tags { bottom: auto; top: calc(100% + .35rem); right: auto; left: 50%; transform: translateX(-50%); }
 .s2-save .roll-tags { top: calc(100% - .05rem); }
