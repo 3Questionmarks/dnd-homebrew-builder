@@ -225,6 +225,10 @@ function PanelHead({ title, onClose }: { title: React.ReactNode; onClose: () => 
   return <header><h3>{title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
 }
 
+// characters with bartering switched off on the Shop and Sell screens, kept in this browser like the screen last open
+const BARTER_OFF = 'dnd.barterOff'
+const barterOff = (): string[] => { try { const l = JSON.parse(localStorage.getItem(BARTER_OFF) ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
+
 /** The item catalog, for adding straight to the inventory from the sheet. */
 function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: () => void }) {
   const [added, setAdded] = useState<Record<string, number>>({})
@@ -236,8 +240,11 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
   type Mode = 'free' | 'shop' | 'sell'
   const [mode, setMode] = useState<Mode>(() => { const m = localStorage.getItem('dnd.addMode'); return m === 'shop' || m === 'sell' ? m : 'free' })
   const pick = (m: Mode) => { setMode(m); localStorage.setItem('dnd.addMode', m) }
-  // for this visit only: closing the panel puts it back to the rule
-  const [fixed, setFixed] = useState(false)
+  const [fixed, setFixed] = useState(() => barterOff().includes(char.id))
+  const setBarter = (on: boolean) => {
+    setFixed(!on)
+    localStorage.setItem(BARTER_OFF, JSON.stringify([...barterOff().filter((id) => id !== char.id), ...(on ? [] : [char.id])]))
+  }
   const barter = barterOf(char, reg, comp.stat('passive.persuasion'), fixed)
   const shop = useCart({ char, update, reg, pct: barter.buyPct })
   return (
@@ -250,7 +257,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
         <button className={mode === 'sell' ? 'on' : ''} onClick={() => pick('sell')}>Sell</button>
       </div>
       {mode !== 'free' && barter.allowed && <span className="barter-on">Bartering
-        <button className={`switch ${barter.on ? 'on' : ''}`} aria-pressed={barter.on} aria-label="Bartering" title="Only until you close this panel" onClick={() => setFixed(barter.on)}><span /></button></span>}
+        <button className={`switch ${barter.on ? 'on' : ''}`} aria-pressed={barter.on} aria-label="Bartering" onClick={() => setBarter(!barter.on)}><span /></button></span>}
       </div>
       {mode === 'sell' && <SellView {...{ char, reg, comp, update, barter }} />}
       {mode === 'shop' && barter.on && <VendorRate b={barter} buying update={update} />}
