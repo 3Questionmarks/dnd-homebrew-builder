@@ -1204,6 +1204,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 @media (max-width: 700px) { .attune { grid-template-columns: 1fr; } }
 
 .add-mode { margin: .2rem 0 .6rem; }
+.add-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.barter-on { display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); margin: .2rem 0 .6rem; }
 .sinv-panel .cart { padding: .6rem; margin: .4rem 0 .8rem; }
 .sinv-panel .cart-foot { flex-direction: column; align-items: stretch; gap: .6rem; }
 .sinv-group-act { margin-left: .6rem; }

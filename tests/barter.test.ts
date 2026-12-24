@@ -13,6 +13,11 @@ describe('bartering', () => {
   it('leaves prices alone when switched off, whatever the attitude', () => {
     expect(at(18, 100, { sellAdjust: false })).toMatchObject({ on: false, buyPct: 100, sellPct: 50 })
   })
+  it('can be left out of one sale without changing the rule', () => {
+    const c = { ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, vendorAttitude: 100, settings: { options: { sellAdjust: true } as never } }
+    expect(barterOf(c, reg, 15, true)).toMatchObject({ allowed: true, on: false, buyPct: 100, sellPct: 50 })
+    expect(barterOf(c, reg, 15)).toMatchObject({ allowed: true, on: true, buyPct: 75, sellPct: 100 })
+  })
   it('charges the listed price at a neutral vendor', () => {
     expect(at(10)).toMatchObject({ buyPct: 100, sellPct: 50 })
   })
