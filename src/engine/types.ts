@@ -638,7 +638,7 @@ export interface Character {
   /** rounds left on effects with a duration */
   effectRounds?: Record<string, number>
   currency: Record<string, number>
-  /** the vendor's attitude on the Sell panel, −100 to 100 */
+  /** the vendor's attitude when buying and selling, −100 to 100 */
   vendorAttitude?: number
   notes: string
   /** Sheet: ability a skill uses (one of its abilities, or any ability as an override). */

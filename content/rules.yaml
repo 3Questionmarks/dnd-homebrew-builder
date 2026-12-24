@@ -396,26 +396,26 @@ options:
     default: 50
   - id: sellAdjust
     group: selling
-    name: "Selling: vendor attitude and Persuasion adjust the price"
-    description: "Baldur's Gate 3 style. The price divisor (2 at 50%) goes down by the per-point amounts below for each point of your Persuasion bonus (passive Persuasion − 10) and each point of the vendor's attitude (−100 hostile to +100 adoring, set on the Sell panel). A negative attitude or bonus raises it. The price can't go above the cap."
+    name: "Bartering: vendor attitude and Persuasion adjust prices"
+    description: "Baldur's Gate 3 style, for both buying and selling. The price divisor (2 when vendors pay 50%) goes down by the per-point amounts below for each point of your Persuasion bonus (passive Persuasion − 10) and of the vendor's attitude (−100 hostile to +100 adoring). A negative attitude or bonus raises it. Vendors pay value ÷ divisor, and what they charge changes in the same proportion: a divisor of 1.6 instead of 2 makes things cost 80% of the listed price."
     default: false
   - id: sellPerPersuasion
     group: selling
-    name: "Selling: divisor change per point of Persuasion"
+    name: "Bartering: divisor change per point of Persuasion"
     description: "Baldur's Gate 3 uses 0.1."
     type: number
     default: 0.1
     showIf: { sellAdjust: true }
   - id: sellPersuasionCap
     group: selling
-    name: "Selling: most Persuasion can count (± points)"
+    name: "Bartering: most Persuasion can count (± points)"
     description: "Your Persuasion bonus only counts up to this many points either way, so a very persuasive (or very awkward) character can't swing prices too far. 5 points × 0.1 = up to 0.5 off the divisor, as much as the best attitude. Leave empty for no cap."
     type: number
     default: 5
     showIf: { sellAdjust: true }
   - id: sellPerAttitude
     group: selling
-    name: "Selling: divisor change per point of attitude"
+    name: "Bartering: divisor change per point of attitude"
     description: "Baldur's Gate 3 uses 0.005 (attitude 100 = 0.5)."
     type: number
     default: 0.005
@@ -426,6 +426,13 @@ options:
     description: "The best price a vendor will ever pay. Baldur's Gate 3 caps it at 100%."
     type: number
     default: 100
+    showIf: { sellAdjust: true }
+  - id: buyMinPct
+    group: selling
+    name: "Buying: lowest price as % of value"
+    description: "The least a vendor will ever charge. If this is lower than the most they pay, a well-liked character can buy things and sell them back at a profit."
+    type: number
+    default: 75
     showIf: { sellAdjust: true }
 
 
