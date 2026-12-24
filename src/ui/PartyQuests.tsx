@@ -44,9 +44,9 @@ export function PartyQuestList({ campaign: c, openId, setOpenId, personal }: { c
   const list = p.char.quests?.filter((q) => !!q.for === !!personal), first = c.members[0]?.character
   return (
     <>
-      <p className="muted small">{p.any ? null : p.looking ? `They're added by ${whoMay(c, 'quests_add')}. You're only looking.` : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`} {questsUnsent(c.id) && <span role="status">Saving…</span>}</p>
+      {!p.any && <p className="muted small">{p.looking ? `They're added by ${whoMay(c, 'quests_add')}. You're only looking.` : `They're added by ${whoMay(c, 'quests_add')}. You can pin them for yourself.`}</p>}
       {err && <p className="err small" role="alert">{sayError(new Error(err))}</p>}
-      <QuestsTab char={{ ...p.char, quests: list }} kind={personal ? 'personal' : questsShared(c) ? 'party' : undefined} update={p.update} reg={p.reg} openId={openId} setOpenId={setOpenId} shared={{ ...p.rights, time: p.time, hides: c.is_dm && now && !personal,
+      <QuestsTab char={{ ...p.char, quests: list }} kind={personal ? 'personal' : questsShared(c) ? 'party' : undefined} update={p.update} reg={p.reg} openId={openId} setOpenId={setOpenId} shared={{ ...p.rights, time: p.time, saving: questsUnsent(c.id), hides: c.is_dm && now && !personal,
         // a new personal one stays hidden until the DM has said who it's for
         ...(personal && { add: p.rights.add && !!first, start: { for: first, hidden: true } }),
         only: (q) => [q.for && nameOf(q.for), q.hidden && 'Hidden'].filter(Boolean).join(' · ') || undefined,

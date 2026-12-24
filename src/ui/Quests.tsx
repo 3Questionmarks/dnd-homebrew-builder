@@ -84,7 +84,7 @@ export interface QuestRights { add: boolean; edit: (id: string) => boolean; comp
 export function QuestsTab({ char, update, reg, openId, setOpenId, shared, kind }: {
   char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void
   /** the party's quests, on a stand-in character: with what the player may do, and `time` = party time is on, so they can have deadlines */
-  shared?: QuestRights & { time: boolean; /** the DM can start one hidden */ hides?: boolean; /** what a new one starts with */ start?: Partial<Quest>
+  shared?: QuestRights & { time: boolean; /** the DM can start one hidden */ hides?: boolean; /** changes are on their way online */ saving?: boolean; /** what a new one starts with */ start?: Partial<Quest>
     /** in a player's own list, which are only theirs and not kept with the campaign */ own?: (id: string) => boolean
     /** who can see it, when that isn't everyone */ only?: (q: Quest) => string | undefined; /** more to say about the open one */ about?: (q: Quest) => React.ReactNode; /** what it pays */ rewards?: (q: Quest) => React.ReactNode }
   /** the party's quests are only main or side, and a player's own only personal. Unset: any of them */
@@ -138,6 +138,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, kind }
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
           <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
+          {shared?.saving !== undefined && <span className={`muted small q-saving ${shared.saving ? '' : 'off'}`} role="status">{shared.saving && 'Saving…'}</span>}
           {shared?.hides && <button onClick={() => add(true)}>+ Hidden quest</button>}
           {adds && <button className="primary" onClick={() => add()}>+ Quest</button>}
         </div>
