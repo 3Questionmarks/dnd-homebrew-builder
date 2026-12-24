@@ -2371,6 +2371,9 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .move-to { display: flex; flex-wrap: wrap; gap: .4rem; flex: 1; min-width: 0; align-items: center; }
 .move-to select { width: auto; flex: 1; min-width: 8rem; }
 .move-to .role-chip.on:disabled { opacity: 1; }
+.on-offer { display: block; color: var(--accent2); font-size: .75rem; white-space: nowrap; }
+.sinv-coins > span:has(.on-offer) { flex-wrap: wrap; align-self: flex-start; row-gap: 0; }
+.sinv-coins .on-offer { flex: 0 0 100%; text-align: right; }
 .offer button { font-size: .8rem; padding: .1rem .6rem; }
 .gift-kinds .filter-chips { flex: 0 1 26rem; justify-content: flex-end; margin: 0; }
 .gift-ask { width: min(340px, calc(100vw - 2rem)); box-sizing: border-box; padding: .7rem .85rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; box-shadow: 0 8px 22px #000b; }

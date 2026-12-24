@@ -3,6 +3,7 @@ import { itemOf } from '../engine/compute'
 import { containersFor, store, withInside } from '../engine/moveItems'
 import type { InventoryEntry, Registry } from '../engine/types'
 import type { PartyGift } from '../online/campaigns'
+import { outOnOffer } from '../online/gifts'
 import { giveItem, offerGift, withdrawGift } from '../online/party'
 import { may, type Place } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
@@ -60,10 +61,17 @@ function Offers({ list, nameOf }: { list: PartyGift[]; nameOf: (character: strin
   </>
 }
 
+/** Under a quantity or a coin count, while some of it is offered to someone. */
+export function Offered({ item, coin, reg }: { /** its uid */ item?: string; coin?: string; reg: Registry }) {
+  const p = useParty(reg), all = p && outOnOffer(p.c.gifts, p.me), o = item ? all?.items[item] : coin ? all?.coins[coin] : undefined
+  if (!p || !o) return null
+  return <small className="on-offer" title={`Offered to ${o.to.map((id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone').join(', ')}`}>{o.qty.toLocaleString()} offered</small>
+}
+
 /** Beside an item's name in the inventory, while it's offered to someone. */
 export function OfferedTag({ uid: u, reg }: { uid: string; reg: Registry }) {
-  const p = useParty(reg), to = p?.offered.filter((g) => g.items?.[0].uid === u) ?? []
-  return to.length ? <small className="tag">offered to {[...new Set(to.map((g) => p!.c.members.find((m) => m.character === g.to)?.name))].join(', ')}</small> : null
+  const p = useParty(reg), o = p && outOnOffer(p.c.gifts, p.me).items[u]
+  return o ? <small className="tag">offered to {o.to.map((id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone').join(', ')}</small> : null
 }
 
 /** On your own sheet: give some of your coins to another player. */

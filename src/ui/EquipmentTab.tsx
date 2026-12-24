@@ -12,6 +12,7 @@ import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
+import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
@@ -282,6 +283,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     <input type="number" min={1} className="qty-in" value={e.qty}
                       onChange={(ev) => { const v = Math.max(1, Math.floor(+ev.target.value || 1)); patch(e.uid, (x) => { x.qty = v }) }} />
                     <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button>
+                    <Offered item={e.uid} reg={reg} />
                   </td>
                   <td className="row-actions">
                     <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
@@ -370,6 +372,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
           {[...CURRENCIES].reverse().map(({ id: k, name, short, color }) => (
             <label key={k} className="coin"><span style={{ color }}>{name} <small>({short})</small></span>
               <input type="number" min={0} value={char.currency[k] ?? 0} onChange={(e) => update((c) => ({ ...c, currency: { ...c.currency, [k]: Math.max(0, +e.target.value) } }))} />
+              <Offered coin={k} reg={reg} />
             </label>
           ))}
         </div>

@@ -3,6 +3,7 @@ import { DEFAULT_GIFTS, type GiftPrefs } from '../src/engine/giftPrefs'
 import { judgeGift } from '../src/engine/gifts'
 import { buildRegistry } from '../src/engine/loader'
 import { containersFor, store, withInside } from '../src/engine/moveItems'
+import { outOnOffer } from '../src/online/gifts'
 import { merge } from '../src/online/merge'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -78,4 +79,14 @@ describe('moving between containers', () => {
     expect(containersFor(inv, inv[0], reg)).toEqual([])
     expect(withInside(inv, inv[0]).map((e) => e.uid)).toEqual(['bag', 'sack'])
   })
+})
+
+it('adds up what a character has offered, leaving out what belongs to the party', () => {
+  const g = (o: object) => ({ id: 'x', from: 'me', to: 'a', name: '', items: null, coins: null, ...o })
+  const out = outOnOffer([
+    g({ items: [{ ...potion, qty: 2 }, { ...sword, in: 'p' }] }), g({ to: 'b', items: [potion] }), g({ coins: { gp: 5, sp: 0 } }), g({ coins: { gp: 3 } }),
+    g({ from: 'b', to: 'me', items: [heavy] }), g({ carry: true, items: [heavy] }), g({ party: true, coins: { gp: 90 } }), g({ from: null, to: 'me', coins: { gp: 90 } }),
+  ], 'me')
+  expect(out).toEqual({ items: { p: { qty: 3, to: ['a', 'b'] }, s: { qty: 1, to: ['a'] } }, coins: { gp: { qty: 8, to: ['a'] } } })
+  expect(outOnOffer(undefined, 'me')).toEqual({ items: {}, coins: {} })
 })
