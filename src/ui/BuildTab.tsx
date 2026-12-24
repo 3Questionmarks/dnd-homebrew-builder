@@ -765,7 +765,7 @@ export function ModRows({ mods, onChange, label, step = 1, fmt = signed }: { mod
       </tr>
     ))}
 
-    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: step, note: '' }])}>+ Add {label.toLowerCase().replace(/s$/, '')}</button></td></tr>
+    <tr className="add-row"><td colSpan={2}><button className="link" onClick={() => onChange([...mods, { amount: step, note: '' }])}>+ Add {label.toLowerCase().replace(/ \(.*\)$/, '').replace(/s$/, '')}</button></td></tr>
   </>
 }
 

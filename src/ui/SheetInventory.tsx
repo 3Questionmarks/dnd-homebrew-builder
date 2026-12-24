@@ -71,7 +71,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
   const encTip = [
     `Rule: ${cc.ruleName}`,
     `Size: ${cc.sizeName} (×${cc.mult})`,
-    ...(cc.bPct || cc.bLb ? [`Rules bonus: ${[cc.bPct && `${cc.bPct > 0 ? '+' : ''}${cc.bPct}%`, cc.bLb && `${cc.bLb > 0 ? '+' : ''}${cc.bLb} lb`].filter(Boolean).join(', ')}`] : []),
+    ...(cc.bonus ? [`Rules bonus: ${cc.bonus}`] : []),
     '',
     ...(enc === 'variant' ? [tipLine('Encumbered over', encAt, 5, 1 / 3), tipLine('Heavily encumbered over', heavyAt, 10, 2 / 3)] : []),
     tipLine('Carrying capacity', cap, 15, 1),
@@ -79,7 +79,6 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     tipLine('Drag / lift / push', drag, 30, 2),
     '',
     `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
-    'Click to change these for this character',
   ].join('\n')
 
   const { patch, toggleEquip } = invOps(props)
@@ -486,7 +485,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
       {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
-      <MoveItem key={u} {...{ char, reg, update, e }} onGone={onClose} />
+      <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <ItemDetails item={it} />}
 
