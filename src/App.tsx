@@ -24,8 +24,10 @@ import { RichCtx } from './ui/RichText'
 import { setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
-import { campaignOf, campaignRegistry, sheetRegistry } from './online/campaigns'
-import { useOwnCampaigns } from './online/view'
+import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
+import { setRollAs } from './online/party'
+import { rollerOn } from './online/rollTo'
+import { useOwnCampaigns, useSeen } from './online/view'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
 import { CharacterFace, CharactersPage } from './ui/CharactersPage'
@@ -111,6 +113,10 @@ export default function App() {
   const itemNames = useItemNames(view, char)
   // on a campaign's pages, rolls and money follow the rules that campaign requires
   const pageCampaign = page === 'campaigns' ? party.campaigns.find((c) => c.id === parts[0]) : undefined
+  // who the rolls made here are sent as
+  const seenCampaign = useSeen(useCampaigns().campaigns.find((c) => c.id === pageCampaign?.id)), rollCampaign = char ? campaign : seenCampaign
+  const rollAs = rollerOn(rollCampaign, char && party.ids[char.id], last && party.ids[last.id]), rollFrom = rollAs?.campaign, rollBy = rollAs?.character ?? null
+  useEffect(() => { setRollAs(rollFrom ? { campaign: rollFrom, character: rollBy } : null); return () => setRollAs(null) }, [rollFrom, rollBy])
   const look = lookOnTheme(char ? settingsOf(char, reg) : standardSettings(pageCampaign?.full ? campaignRegistry(pageCampaign) : ownReg))
   setRng(look.rng)
   setCurrencies(look.currencyDefs, look.currencyLook)
@@ -274,7 +280,7 @@ export default function App() {
 
       {(char || pageCampaign) && <>
         <QuickDice roller={roller} dice={look.quickDice} />
-        <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} />
+        <DiceLog rolls={rolls} pending={pending} roller={roller} critRange={comp?.stat('critRange') ?? 20} sendTo={rollAs && rollCampaign && { campaign: rollCampaign, as: rollAs }} />
       </>}
       </RichCtx.Provider>
       </ItemNamesCtx.Provider>

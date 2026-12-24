@@ -35,7 +35,8 @@ export interface Member { character: string; player: string; mine: boolean; name
   portrait?: { img: string; file: string } | null }
 export interface PartyEvent {
   id: number; character: string | null; who: string; mine: boolean; about_me: boolean; name: string | null; kind: string; text: string
-  data: { result?: number; detail?: string } | null; private: boolean; at: string
+  data: { result?: number; detail?: string; /** what the d20 shows */ natural?: number } | null; private: boolean; at: string
+  /** a private roll: the other players who see it too, by their id */ shown_to?: string[] | null
 }
 export interface CampaignHomebrew {
   id: string; key: string; kind: string; name: string; author: string; mine: boolean; status: 'waiting' | 'approved' | 'declined'; note: string
@@ -74,6 +75,8 @@ export interface Campaign {
   members: Member[]; events: PartyEvent[]
   /** the rules and homebrew, and the version they're from */
   full?: { version: number; rules: CampaignRules; homebrew: CampaignHomebrew[] }
+  /** the database can keep a roll to some of the party. Missing until it has had that update */
+  roll_to?: boolean
   /** goes up when the party's things or roles change, and what they are */
   stash?: number
   things?: Stash

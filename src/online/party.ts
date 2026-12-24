@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
+import type { RollResult } from '../engine/dice'
 import { effectDef } from '../engine/effects'
 import type { GiftFrom } from '../engine/giftPrefs'
 import type { RestKind } from '../engine/needs'
@@ -15,6 +16,7 @@ import { takeGifts } from './gifts'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
 import { fetchNotes, onNotesChanged, sendNotes } from './notes'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
+import { audience, rollToOf, type RollAs, type RollTo } from './rollTo'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash, StorageData } from './stash'
@@ -27,9 +29,14 @@ import { setView, viewOf, type View } from './view'
 // ---------- this browser's choices ----------
 
 const PREFS = 'dndb.party.prefs'
-export interface PartyPrefs { /** kinds of news that don't pop up */ quiet: string[]; /** campaigns the DM shares their rolls with */ shareRolls: string[] }
-let prefs: PartyPrefs = { quiet: ['roll'], shareRolls: [] }
-try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') } } catch { /* the defaults */ }
+export interface PartyPrefs { /** kinds of news that don't pop up */ quiet: string[]; /** who rolls are sent to (rollTo.ts) */ rollTo: Record<string, RollTo> }
+let prefs: PartyPrefs = { quiet: [], rollTo: {} }
+try {
+  const { shareRolls, ...had } = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<PartyPrefs> & { shareRolls?: string[] }
+  prefs = { ...prefs, ...had }
+  // saved before rolls popped up: they were quiet without anyone choosing it, and the DM shared with everyone or nobody
+  if (!had.rollTo) prefs = { quiet: prefs.quiet.filter((k) => k !== 'roll'), rollTo: Object.fromEntries((shareRolls ?? []).map((id) => [id, 'all'])) }
+} catch { /* the defaults */ }
 
 // ---------- what the pages watch ----------
 
@@ -231,13 +238,13 @@ async function publishCards() {
 
 // ---------- the party's history ----------
 
-interface Queued { campaign: string; /** null = the DM's own */ character: string | null; entry: Pick<LogEntry, 'kind' | 'text' | 'time' | 'result' | 'detail'> }
+interface Queued { campaign: string; /** null = the DM's own */ character: string | null; entry: Pick<LogEntry, 'kind' | 'text' | 'time' | 'result' | 'detail'> & { natural?: number; /** only these players, and the DM */ to?: string[] } }
 const QUEUE = 'dndb.party.queue'
 const queue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]') } catch { return [] } }
 const setQueue = (q: Queued[]) => { if (q.length) localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QUEUE) }
 const brief = ({ kind, text, time, result, detail }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail })
 
-function record(items: Queued[]) { if (items.length) { setQueue([...queue(), ...items]); soon(1200) } }
+function record(items: Queued[], wait = 1200) { if (items.length) { setQueue([...queue(), ...items]); soon(wait) } }
 
 async function sendHistory() {
   for (;;) {
@@ -251,9 +258,9 @@ async function sendHistory() {
   }
 }
 
-/** The campaign whose page the DM has open: their rolls there can be shared. */
-let dmAt: string | null = null
-export const setDmAt = (id: string | null) => { dmAt = id }
+/** Who rolls made on the page that's open are sent as. */
+let rollAs: RollAs | null = null
+export const setRollAs = (as: RollAs | null) => { rollAs = as }
 
 /** Whether the page on screen is a campaign the DM is viewing as another player: nothing is changed from there. */
 let looking = false
@@ -304,12 +311,14 @@ export function startParty() {
   window.addEventListener('dnd-history-entry', (e) => {
     const { id, entries } = (e as CustomEvent<{ id: string; entries: LogEntry[] }>).detail
     const { byChar } = campaigns(), l = onlineState().links?.chars[id]
-    if (byChar[id] && l) record(entries.map((x) => ({ campaign: byChar[id], character: l.id, entry: brief(x) })).reverse())
+    // rolls go on their own, below, to whoever they're for
+    if (byChar[id] && l) record(entries.filter((x) => x.kind !== 'roll').map((x) => ({ campaign: byChar[id], character: l.id, entry: brief(x) })).reverse())
   })
   window.addEventListener('dnd-roll', (e) => {
-    if (!dmAt || !prefs.shareRolls.includes(dmAt)) return
-    const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string }>).detail
-    record([{ campaign: dmAt, character: null, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}` } }])
+    const as = rollAs, c = as && campaigns().campaigns.find((x) => x.id === as.campaign), to = c && audience(c, rollToOf(prefs.rollTo, as!))
+    if (!as || !to) return
+    const r = (e as CustomEvent<RollResult>).detail
+    record([{ ...as, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}`, natural: r.natural, ...to } }], 200)
   })
   window.addEventListener('focus', () => soon(0))
   window.addEventListener('online', () => soon(500))

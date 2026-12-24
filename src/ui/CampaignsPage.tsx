@@ -14,7 +14,7 @@ import type { AbilityDef, Character, CharacterSettings, Registry } from '../engi
 import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setDmAt, setLooking, setPrefs, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setLooking, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { addCoins, coinsAt, may, stashOf, whoMay } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
@@ -167,8 +167,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   const part: Part = PARTS.find((p) => p === asked && (p !== 'settings' || c.is_dm) && (p !== 'notes' || (c.is_dm && typeof c.notes === 'number'))) ?? 'party'
   const setPart = (p: Part) => go('campaigns', c.id, p), setOpen = (id: string | null) => go('campaigns', c.id, 'party', id ?? undefined)
   const openOwn = (id: string) => go('characters', id, 'sheet')
-  const { prefs } = useParty(), links = useOnline().links?.chars ?? {}
-  useEffect(() => { if (!c.is_dm) return; setDmAt(c.id); return () => setDmAt(null) }, [c.id, c.is_dm])
+  const links = useOnline().links?.chars ?? {}
   const looking = !!c.view && !c.view.own
   useEffect(() => { setLooking(looking); return () => setLooking(false) }, [looking])
   const last = c.events[0]?.id
@@ -189,9 +188,6 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
           {c.is_dm && <InviteCode campaign={c} />}
           {c.members.length === 0 ? <p className="muted">Nobody has joined yet. Send your players the invite code.</p> : <PartyCards campaign={c} open={openMember} />}
           {c.is_dm && c.full && <PartyCasts campaign={c} reg={campaignRegistry(c)} roller={roller} />}
-          {c.is_dm && <div className="row"><button className={`switch ${prefs.shareRolls.includes(c.id) ? 'on' : ''}`} aria-pressed={prefs.shareRolls.includes(c.id)} aria-label="Share my rolls"
-            onClick={() => setPrefs({ shareRolls: prefs.shareRolls.includes(c.id) ? prefs.shareRolls.filter((x) => x !== c.id) : [...prefs.shareRolls, c.id] })}><span /></button>
-            <span>Share my rolls</span></div>}
         </section>
         {c.members.filter((m) => m.mine).map((m) => <div key={m.character}><Privacy m={m} /><GiftsFrom campaign={c} m={m} /></div>)}
       </>}
