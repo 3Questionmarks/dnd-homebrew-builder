@@ -633,7 +633,6 @@ button.equip { min-width: 6.2rem; text-align: center; }
 .pip.on { background: var(--accent); }
 .charges-regain { flex-basis: 100%; }
 .charges .qty-in { width: 3.5rem; }
-.charges-count { display: inline-block; min-width: 5.5em; font-variant-numeric: tabular-nums; }
 .charges-restore { display: inline-flex; align-items: center; gap: .3rem; } .charges-restore .qty-in { width: 3.2rem; }
 
 /* ---------- character sheet (D&D Beyond-style layout) ---------- */
@@ -1471,7 +1470,6 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .rest-row { flex-direction: row; justify-content: flex-start; text-align: left; }
 .rest-row > span { cursor: pointer; }
 .hd-box.pending { background: color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent); border-style: dashed; }
-.rest-limit { color: var(--accent); }
 .rest-food .small { margin: .25rem 0; }
 .rest-budget { padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 6px; }
 .rest-budget.over { border-color: var(--bad); }

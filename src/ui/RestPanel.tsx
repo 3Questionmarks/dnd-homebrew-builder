@@ -96,10 +96,9 @@ function HitDiceBlock({ hd, con, max, spent, pending, rolls, autoHeal, setAutoHe
   hd: number; con: number; max: number; spent: number; pending: number; rolls: { id: number; total: number; detail: string }[]
   autoHeal: boolean; setAutoHeal: (v: boolean) => void; onRoll: () => void; canRoll: boolean; note?: React.ReactNode; onBox?: (i: number) => void
 }) {
-  const left = max - spent - pending
   return (
     <div className="rest-hd">
-      <h4>Hit Point Dice <small className="muted">d{hd}{con ? `${con > 0 ? '+' : ''}${con}` : ''} each · {Math.max(0, left)} of {max} left</small></h4>
+      <h4>Hit Point Dice <small className="muted">d{hd}{con ? `${con > 0 ? '+' : ''}${con}` : ''} each</small></h4>
       <div className="hd-boxes">{Array.from({ length: max }, (_, i) => {
         const cls = `hd-box ${i < spent ? 'used' : i < spent + pending ? 'pending' : ''}`
         return onBox ? <button key={i} className={cls} title={i < spent ? 'Spent: click to recover it' : 'Click to mark it spent'} onClick={() => onBox(i)} /> : <span key={i} className={cls} />
@@ -119,9 +118,9 @@ export function RestUses({ char, update, reg }: { char: Character; update: (fn: 
   const o = settingsOf(char, reg).options
   const n = (k: string, d: number) => (typeof o[k] === 'number' ? (o[k] as number) : d)
   const rows = [
-    o.shortRestLimit === true && { k: 'shortRestsTaken' as const, name: 'Short Rests', per: 'before a Long Rest', max: n('shortRestsPerLong', 2) },
-    o.fullRests === true && { k: 'longRestsTaken' as const, name: 'Long Rests', per: 'before a Full Rest', max: n('longRestsPerFull', 5) },
-  ].filter(Boolean) as { k: 'shortRestsTaken' | 'longRestsTaken'; name: string; per: string; max: number }[]
+    o.shortRestLimit === true && { k: 'shortRestsTaken' as const, name: 'Short Rests', reset: 'reset on a Long Rest', max: n('shortRestsPerLong', 2) },
+    o.fullRests === true && { k: 'longRestsTaken' as const, name: 'Long Rests', reset: 'reset on a Full Rest', max: n('longRestsPerFull', 5) },
+  ].filter(Boolean) as { k: 'shortRestsTaken' | 'longRestsTaken'; name: string; reset: string; max: number }[]
   if (!rows.length) return null
   return (
     <div className="rest-uses">
@@ -130,7 +129,7 @@ export function RestUses({ char, update, reg }: { char: Character; update: (fn: 
         const set = (v: number) => update((c) => ({ ...c, [x.k]: Math.max(0, Math.min(x.max, v)) || undefined }))
         return (
           <div key={x.k} className="rest-use-row">
-            <span className="small"><b>{x.name}</b> <span className="muted">{x.max - used} of {x.max} left {x.per}</span></span>
+            <span className="small"><b>{x.name}</b> <span className="muted">· {x.reset}</span></span>
             <div className="hd-boxes">{Array.from({ length: x.max }, (_, i) => (
               <button key={i} className={`hd-box ${i < used ? 'used' : ''}`} title={i < used ? 'Used: click to get it back' : 'Click to mark it used'} onClick={() => set(i < used ? i : i + 1)} />
             ))}</div>
@@ -421,8 +420,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     ? temps.map((t) => row(`temp:${t.name}`, <>Lose Temporary Hit Points from <span style={t.color ? { color: t.color } : undefined}>{t.name}</span></>, `${t.amount}`))
     : char.hp.temp > 0 ? [row('temp', 'Lose Temporary Hit Points', `${char.hp.temp}`)] : []
   const nothing = !benefits.length && !allEff.length && !tempRows.length && !mods.length
-  const limitNote = kind === 'short' && shortLeft !== Infinity ? `${Math.max(0, shortLeft)} of ${num('shortRestsPerLong', 2)} Short Rests left before a Long Rest`
-    : kind === 'long' && longLeft !== Infinity ? `${Math.max(0, longLeft)} of ${num('longRestsPerFull', 5)} Long Rests left before a Full Rest` : ''
+  const limited = (kind === 'short' && shortLeft !== Infinity) || (kind === 'long' && longLeft !== Infinity)
   const setEatN = (uid: string, n: number) => { const e = { ...eat, [uid]: n }; setEat(e); refill(e, fed) }
   const pct = Math.min(100, Math.round((eaten / need) * 100))
 
@@ -431,11 +429,10 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t.title}>
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
-        {limitNote && <>
-          <p className="small rest-limit">{limitNote}</p>
+        {limited && <>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
-            <span onClick={() => setCounts(!counts)}>This rest uses one up</span></div>
+            <span onClick={() => setCounts(!counts)}>Use a {t.title}</span></div>
         </>}
 
         {foodOn && (
