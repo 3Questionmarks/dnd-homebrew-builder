@@ -3,7 +3,7 @@ import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
-import { offerToShare, PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
+import { ownQuests, PartyQuestList, usePartyQuests } from './PartyQuests'
 import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
@@ -13,6 +13,7 @@ import { gameTimeText, Timeline } from './Timeline'
 import { Section, useAccess } from './access'
 import { campaignOf, type Campaign } from '../online/campaigns'
 import { useOwnCampaigns } from '../online/view'
+import { questsShared } from '../online/quests'
 import { Journal } from './Journal'
 import { RestButton } from './Rest'
 import { HitDicePanel } from './RestPanel'
@@ -75,9 +76,10 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const openQuest = (id?: string, party?: boolean) => { setTab('notes'); setNotesSub('quests'); if (id) { setWhose(party ? 'party' : 'mine'); (party ? setPartyQuestId : setQuestId)(id) } requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
   // someone else's sheet: their own page applies what follows from a change, and keeps the history
-  const others = !!useAccess(), campaign = campaignOf(char.id, useOwnCampaigns())
+  const others = !!useAccess(), campaigns = useOwnCampaigns(), campaign = campaignOf(char.id, campaigns), online = campaigns.ids[char.id]
   const fight = useFight(char.id), turnMode = useTurnMode(char, update)
-  const partyQuests = usePartyQuests(others ? undefined : campaign), inParty = whose === 'party' && !!partyQuests
+  const partyQuests = usePartyQuests(others ? undefined : campaign), partys = partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for) } }, inParty = whose === 'party' && !!partyQuests
+  const mine = ownQuests(partyQuests, campaign, online, char, update, questId)
   const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)
   // clicking a number rolls it; clicking anywhere else on the box opens its details
@@ -298,16 +300,14 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
         {tab === 'notes' && <>
-          <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(char) + activeOf(partyQuests?.char)})`]] as const).map(([k, n]) =>
+          <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(mine.char) + activeOf(partys?.char)})`]] as const).map(([k, n]) =>
             <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
           {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
             : <>
-              {partyQuests && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(char)})`], ['party', `Party quests (${activeOf(partyQuests.char)})`]] as const).map(([k, n]) =>
+              {partys && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(mine.char)})`], ['party', `Party quests (${activeOf(partys.char)})`]] as const).map(([k, n]) =>
                 <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}
               {inParty && campaign ? <PartyQuestList campaign={campaign} openId={partyQuestId} setOpenId={setPartyQuestId} />
-                : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId}
-                  tagged={campaign && partyQuests ? (q, tag) => void offerToShare(campaign, char, update, q, tag, (id) => openQuest(id, true)) : undefined}
-                  extra={campaign && partyQuests ? (q) => <ShareQuest campaign={campaign} char={char} quest={q} open={(id) => openQuest(id, true)} /> : undefined} /></Section>}
+                : <Section id="quests"><QuestsTab {...mine} reg={reg} openId={questId} setOpenId={setQuestId} kind={campaign && questsShared(campaign) ? 'personal' : undefined} /></Section>}
             </>}
         </>}
       </section>
@@ -334,7 +334,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
-      <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests} />
+      <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>

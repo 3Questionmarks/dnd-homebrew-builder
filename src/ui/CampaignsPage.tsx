@@ -29,7 +29,8 @@ import { GiftsFrom } from './Gifts'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { DmNotes } from './DmNotes'
-import { PartyQuests } from './PartyQuests'
+import { isPartys, withoutPartys } from '../engine/questKinds'
+import { askToRemove, backUpFirst, PartyQuests } from './PartyQuests'
 import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
 import { PartyInventory } from './PartyInventory'
@@ -46,7 +47,7 @@ import { ViewBanner, ViewSwitch } from './ViewAs'
 
 const PARTS = ['party', 'inventory', 'time', 'combat', 'quests', 'notes', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
 type Part = (typeof PARTS)[number]
-export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
+export interface CampaignsProps { chars: Character[]; change: (id: string, fn: (c: Character) => Character) => void; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
 
 export function CampaignsPage(props: CampaignsProps) {
   const online = useOnline(), { campaigns } = useCampaigns(), party = useParty()
@@ -81,7 +82,7 @@ export function CampaignsPage(props: CampaignsProps) {
         <button className={adding === 'create' ? 'on' : ''} onClick={() => setAdding(adding === 'create' ? null : 'create')}>Start one as DM</button>
       </div>
       {error}
-      {adding && <section className="card"><h2>{adding === 'create' ? 'Start a campaign' : 'Join a campaign'}</h2>{adding === 'create' ? <Create onDone={done} /> : <Join chars={props.chars} onDone={done} />}</section>}
+      {adding && <section className="card"><h2>{adding === 'create' ? 'Start a campaign' : 'Join a campaign'}</h2>{adding === 'create' ? <Create onDone={done} /> : <Join chars={props.chars} change={props.change} onDone={done} />}</section>}
       {!campaigns.length && !adding && <section className="card empty"><p>You're not in a campaign yet.</p><p className="muted">To join one, ask its DM for the invite code.</p></section>}
       <div className="camp-cards">{campaigns.map((c) => <CampaignCard key={c.id} c={c} />)}</div>
     </div>
@@ -125,15 +126,20 @@ function Create({ onDone }: { onDone: (id: string) => void }) {
   )
 }
 
-function Join({ chars, onDone }: { chars: Character[]; onDone: (id: string) => void }) {
-  const [code, setCode] = useState(''), [found, setFound] = useState<{ name: string; dm: string }>(), [who, setWho] = useState('')
+function Join({ chars, change, onDone }: { chars: Character[]; change: CampaignsProps['change']; onDone: (id: string) => void }) {
+  const [code, setCode] = useState(''), [found, setFound] = useState<Awaited<ReturnType<typeof findCampaign>>>(), [who, setWho] = useState('')
   const t = useTask(), { byChar } = useCampaigns()
   const free = chars.filter((c) => !byChar[c.id])
   const join = async () => {
+    const char = chars.find((c) => c.id === who)!, partys = found?.party_quests === false ? [] : (char.quests ?? []).filter(isPartys)
+    if (partys.length && !await askToRemove(char.name, partys, 'Remove them and join')) return
     if (!onlineState().links?.chars[who]) await saveOnline(who)
     const l = onlineState().links?.chars[who]
     if (!l?.version) throw new Error("That character couldn't be saved online, which campaigns need. Try again in a moment.")
-    onDone(await joinCampaign(code, l.id))
+    if (partys.length) await backUpFirst(who, char.name)
+    const id = await joinCampaign(code, l.id)
+    if (partys.length) change(who, withoutPartys)
+    onDone(id)
   }
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(async () => { if (found) await join(); else setFound(await findCampaign(code)) }) }}>
