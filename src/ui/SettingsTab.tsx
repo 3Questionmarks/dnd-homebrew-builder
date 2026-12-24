@@ -255,8 +255,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
             onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
         ) : o.type === 'number' && o.unit === 'lb' ? (
-          <label className="row tight" style={{ flexWrap: 'nowrap' }}><input type="number" step="any" className="opt-num" aria-label={o.name} placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? units.weightNum(st.options[o.id] as number) : ''}
-            onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : units.toLb(+e.target.value) } })} /> {units.weightUnit}</label>
+          <span className="row tight" style={{ flexWrap: 'nowrap' }}><input type="number" step="any" className="opt-num" aria-label={o.name} placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? units.weightNum(st.options[o.id] as number) : ''}
+            onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : units.toLb(+e.target.value) } })} /> {units.weightUnit}</span>
         ) : o.type === 'number' ? (
           <input type="number" step="any" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
             onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />
