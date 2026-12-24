@@ -1,47 +1,15 @@
-import { useState } from 'react'
-import { itemOf } from '../engine/compute'
 import { COINS, type GiftFrom, type GiftPrefs } from '../engine/giftPrefs'
 import type { Gift } from '../engine/gifts'
 import { ITEM_CATS } from '../engine/items'
-import { useCampaigns, type Campaign, type Member } from '../online/campaigns'
-import { dismissTaken, toAnswer, useTaken } from '../online/gifts'
-import { acceptGift, declineGift, setGiftFrom } from '../online/party'
-import { tell } from './Ask'
-import { ItemDetails } from './EquipmentTab'
-import { CoinList, nameOf, SidePanel } from './PartyStash'
+import type { Campaign, Member } from '../online/campaigns'
+import { setGiftFrom } from '../online/party'
+import { CoinList } from './PartyStash'
 import { useTask } from './useTask'
 
 export function GiftText({ gift: g, name }: { gift: Gift; name: string }) {
   if (g.coins) return <CoinList coins={g.coins} />
   const n = g.items![0].qty, inside = g.items!.length - 1
   return <><b>{n > 1 && `${n} × `}{name}</b>{inside > 0 && ` with ${inside} thing${inside > 1 ? 's' : ''} inside`}</>
-}
-
-/** What other players want to give you, on every page, and what your settings have just taken. */
-export function GiftPrompts() {
-  const { campaigns } = useCampaigns(), taken = useTaken(), waiting = toAnswer(campaigns)
-  return <>
-    {waiting.map((w) => <Prompt key={w.gift.id} w={w} />)}
-    {taken.map(({ gift, by, to }) => <button key={gift.id} className="gift-taken" onClick={() => dismissTaken(gift.id)}>{gift.quest ? <>{to} got</> : <><b>{by}</b> gave {to}</>} <GiftText gift={gift} name={gift.name} />{gift.quest ? <> from <b>{gift.quest}</b></> : gift.carry ? ' to carry for the party' : gift.party && ' from the party gold'}</button>)}
-  </>
-}
-
-function Prompt({ w: { gift: g, by, to, why, reg } }: { w: ReturnType<typeof toAnswer>[number] }) {
-  const t = useTask(), [look, setLook] = useState(false)
-  return (
-    <div className="gift-ask" role="alert">
-      {g.carry ? <p><b>{by}</b> asks {to} to carry <GiftText gift={g} name={g.name} /> for the party</p> : g.quest ? <p>{to}'s share of the rewards from <b>{g.quest}</b>: <GiftText gift={g} name={g.name} /></p> : <p><b>{by}</b> wants to give {to} <GiftText gift={g} name={g.name} />{g.party && ' from the party gold'}</p>}
-      {why.map((x) => <p key={x} className="muted small">{x}</p>)}
-      <div className="row"><button className="on" disabled={t.busy} onClick={() => void t.run(async () => { if (!await acceptGift(g.id)) void tell(`${g.name} wasn't moved`, <p>{by} took the offer back, or {g.party ? "the party doesn't have that much any more" : g.carry ? 'someone has used or moved it' : 'no longer has it as it was offered'}.</p>) })}>Accept</button>
-        <button disabled={t.busy} onClick={() => void t.run(() => declineGift(g.id))}>Decline</button>
-        {g.items && <button disabled={t.busy} onClick={() => setLook(true)}>Look at it</button>}</div>
-      {t.error && <p className="err small" role="alert">{t.error}</p>}
-      {look && g.items && <SidePanel title={g.name} onClose={() => setLook(false)}>
-        {!g.quest && <p className="muted small">Offered by {by}.</p>}
-        {g.items.map((e, i) => { const it = itemOf(reg, e); return <div key={e.uid}>{i > 0 && <h4>Inside: {nameOf(reg, e)}{e.qty > 1 && ` × ${e.qty}`}</h4>}{e.notes && <p>{e.notes}</p>}{it && <ItemDetails item={it} />}</div> })}
-      </SidePanel>}
-    </div>
-  )
 }
 
 const ASK: ['askCustom' | 'askChanged' | 'askLoad', string, string][] = [

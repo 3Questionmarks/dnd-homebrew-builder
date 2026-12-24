@@ -99,4 +99,4 @@ Each option in `content/rules.yaml` has a `group`, which picks its card on the r
 
 ## Credits
 
-The icons on the sheet and in the rest prompt (`src/ui/Icon.tsx`) are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured: campfire, crossed swords, scroll unfurled and leather boot by [Lorc](https://lorcblog.blogspot.com), camping tent, bed and dice six faces five by [Delapouite](https://delapouite.com), hearts by Skoll. Keep the credit here and at the foot of the homepage if you host your own copy.
+The icons on the sheet, in the rest prompt and in notices (`src/ui/Icon.tsx`) are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured: campfire, crossed swords, scroll unfurled, leather boot, swap bag, aura, hourglass and crown by [Lorc](https://lorcblog.blogspot.com), camping tent, bed, dice six faces five, present and three friends by [Delapouite](https://delapouite.com), hearts by Skoll. Keep the credit here and at the foot of the homepage if you host your own copy.

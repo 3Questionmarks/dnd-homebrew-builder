@@ -1,9 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
+import { CURRENCIES } from '../engine/coins'
 import { judgeGift } from '../engine/gifts'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character } from '../engine/types'
-import { getStored } from '../state'
-import { campaigns, registryFor, type Campaign, type PartyGift } from './campaigns'
+import { notify } from '../notices'
+import { getStored, useStored } from '../state'
+import { campaigns, registryFor, useCampaigns, type Campaign, type PartyGift } from './campaigns'
 import { FORMAT } from './config'
 import { syncNow } from './session'
 
@@ -11,15 +13,11 @@ import { syncNow } from './session'
 // only once, so it doesn't matter which of the player's browsers gets there first.
 
 type Call = <T>(fn: string, args?: Record<string, unknown>) => Promise<T>
-export interface TakenGift { gift: PartyGift; by: string; to: string }
 
-/** Just taken without asking, to say so. */
-let taken: TakenGift[] = []
 /** Couldn't be taken without asking, such as with no room: the player is asked instead. */
-const refused = new Set<string>()
-const subs = new Set<() => void>(), set = (t: TakenGift[]) => { taken = t; subs.forEach((f) => f()) }
-export const useTaken = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => taken)
-export const dismissTaken = (id: string) => set(taken.filter((t) => t.gift.id !== id))
+let refused: ReadonlySet<string> = new Set()
+const subs = new Set<() => void>()
+const useRefused = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => refused)
 
 const nameIn = (c: Campaign, character: string) => c.members.find((m) => m.character === character)?.name ?? 'Someone'
 
@@ -37,6 +35,16 @@ const toMe = (c: Campaign) => (c.gifts ?? []).filter((g) => c.members.some((m) =
 /** Gifts the player has to answer. */
 export const toAnswer = (cs: Campaign[]) => cs.flatMap((c) => toMe(c).flatMap((g) => { const j = judge(c, g); return j && !j.accept ? [{ gift: g, ...j }] : [] }))
 
+export type Waiting = ReturnType<typeof toAnswer>[number]
+/** The same, kept up to date. Working it out means working out the characters, so only when something has changed. */
+export function useToAnswer() {
+  const { campaigns: cs } = useCampaigns(), no = useRefused(), [chars] = useStored<Character[]>('chars', [])
+  return useMemo(() => toAnswer(cs), [cs, no, chars]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Coins in words, such as "15 GP, 2 SP". */
+const coinText = (coins: Record<string, number>) => Object.entries(coins).filter(([, n]) => n > 0).map(([k, n]) => `${n.toLocaleString()} ${CURRENCIES.find((c) => c.id === k)?.short ?? k}`).join(', ')
+
 export async function takeGifts(call: Call) {
   for (const { id } of campaigns().campaigns) {
     for (const g of toMe(campaigns().campaigns.find((c) => c.id === id)!)) {
@@ -45,12 +53,12 @@ export async function takeGifts(call: Call) {
       try {
         const said = await call<string>('answer_gift', { p_gift: g.id, p_answer: 'accept', p_format: FORMAT })
         if (said === 'done') {
-          set([{ gift: g, by: j.by, to: j.to }, ...taken].slice(0, 5))
-          setTimeout(() => dismissTaken(g.id), 12_000)
+          const what = g.coins ? coinText(g.coins) : `${g.items![0].qty > 1 ? `${g.items![0].qty} × ` : ''}${g.name}`
+          notify([{ tray: 'party', kind: 'gift', id: `taken-${g.id}`, who: j.by, text: `${g.quest ? `gave ${j.to} a share` : `gave ${j.to}`}: ${what}${g.carry ? ', to carry for the party' : g.party ? ', from the party gold' : ''}` }], 12_000)
         }
       } catch (e) {
         if (/offline|signed_out/.test((e as Error).message)) throw e
-        refused.add(g.id); set([...taken])
+        refused = new Set([...refused, g.id]); subs.forEach((f) => f())
         continue
       }
       await syncNow() // the next one is judged with this one carried
