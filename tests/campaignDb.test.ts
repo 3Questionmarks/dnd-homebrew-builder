@@ -45,6 +45,9 @@ describe('joining', () => {
     await call(dm, 'new_invite', { p_id: camp })
     expect(await call(stranger, 'find_campaign', { p_code: old })).toBeNull()
     expect((await call(stranger, 'find_campaign', { p_code: await invite() })).name).toBe('Curse')
+    expect((await call(stranger, 'find_campaign', { p_code: await invite() })).party_quests).toBe(true)
+    await call(dm, 'save_campaign_settings', { p_campaign: camp, p_settings: { questShare: 'own' } })
+    expect((await call(stranger, 'find_campaign', { p_code: await invite() })).party_quests).toBe(false)
     expect((await state(ann)).invite).toBeNull()
   })
   it('players can leave, the DM can remove, others cannot', async () => {

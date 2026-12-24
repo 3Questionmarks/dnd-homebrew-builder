@@ -23,8 +23,8 @@ export function CampaignSettings({ campaign: c }: { campaign: Campaign }) {
       {time ? <div className="setting-row"><div><strong>The adventure's first day</strong></div>
         <DateInputs cal={cal} date={time.start} set={(d) => void t.run(() => savePartyTime(c.id, true, time.clock, d))} /></div> : <StartTime campaign={c} />}
       {c.settings && <RestWait campaign={c} />}
-      {typeof c.notes === 'number' && <div className="setting-row"><strong>New main and side quests</strong><select aria-label="New main and side quests" disabled={t.busy} value={c.settings?.questShare ?? 'party'} onChange={(e) => void t.run(() => saveCampaignSettings(c.id, { questShare: e.target.value as 'party' | 'own' }))}>
-        <option value="party">Shared with the party</option><option value="own">Kept by whoever wrote them</option></select></div>}
+      {typeof c.notes === 'number' && <div className="setting-row"><strong>Main and side quests</strong><select aria-label="Main and side quests" disabled={t.busy} value={c.settings?.questShare ?? 'party'} onChange={(e) => void t.run(() => saveCampaignSettings(c.id, { questShare: e.target.value as 'party' | 'own' }))}>
+        <option value="party">Party quests only</option><option value="own">Players can have their own</option></select></div>}
       {c.fights && <Combat campaign={c} />}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </section>
