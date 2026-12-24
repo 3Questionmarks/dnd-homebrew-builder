@@ -39,6 +39,7 @@ import { reachable, UseOn, usesOf } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
+import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
 import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ChoiceBlock } from './BuildTab'
@@ -183,7 +184,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       </button>
     ),
     hp: (
-      <HitPoints {...props} roller={roller} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
+      <HitPoints {...props} roller={roller} history={history} onDetails={(amount) => setDetail({ kind: 'stat', id: 'hp', amount })} />
     ),
     saves: (
       <section className="card">
@@ -433,12 +434,13 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   )
 }
 
-function HitPoints(props: TabProps & { onDetails: (amount?: number) => void; roller: Roller }) {
+type HpProps = TabProps & { onDetails: (amount?: number) => void; roller: Roller; history: Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end'> }
+function HitPoints(props: HpProps) {
   if ((props.char.hp.current ?? 1) === 0) return <DeathSaves {...props} />
   return <HitPointsBox {...props} />
 }
 
-function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps & { onDetails: (amount?: number) => void; roller: Roller }) {
+function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: HpProps) {
   const mode = tempModeOf(settingsOf(char, reg).options)
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
@@ -464,12 +466,16 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
     }
     finish(d, r)
   }
+  // the Concentration save this damage calls for; there's nothing to save once it has ended some other way
+  const [check, setCheck] = useState<Check | null>(null), concentrating = comp.activeEffects.includes('concentrating')
+  useEffect(() => { if (!concentrating) setCheck(null) }, [concentrating])
+  const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
   const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
     const after = saved ? saved.setHp : Math.max(0, cur - r.left)
     update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves,
       resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
     setPending(null)
-    // Concentrating: set up the Constitution save (dropping to 0 HP ends Concentration anyway)
+    // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)
     const opts = settingsOf(char, reg).options
     const prompt = String(opts.concentrationPrompt ?? 'prepare')
     const counted = opts.concentrationDamage === 'hp' ? r.left : d
@@ -477,9 +483,9 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
       const def = String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))')
       const dcOf = (f: string) => { try { const v = comp.evalF(f.replace(/\bdamage\b/g, `(${counted})`)); return Number.isFinite(v) ? Math.floor(v) : null } catch { return null } }
       const dc = (typeof opts.concentrationDC === 'string' && opts.concentrationDC.trim() ? dcOf(opts.concentrationDC) : null) ?? dcOf(def) ?? 10
-      const t = d20Test(comp, roller.mode, comp.stat('save.con'), K.concentration)
-      const label = `Concentration save (DC ${dc})${t.suffix}`
-      if (prompt === 'roll') roller.rollNow(t.expr, label); else roller.prepare(t.expr, label)
+      const rolled = prompt === 'roll' ? rollConcentration(comp, roller.mode, dc) : undefined
+      if (rolled) { roller.push(rolled); saveRolled() }
+      setCheck({ dc, damage: counted, rolled })
     }
   }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
@@ -506,6 +512,8 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
   return (
     <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} 
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
+      {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
+        onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
       {pending && createPortal(
         <div className="trig-back" onClick={stop}>
           <div className="trig-card" role="dialog" aria-label="Feature prompt">
@@ -537,7 +545,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller }: TabProps &
         )}
         <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
         <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount"
-          onKeyDown={(e) => e.key === 'Enter' && damage()} />
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); damage() } }} />
         <button className="danger" onClick={damage}>Damage</button>
       </div>
       <div className="s2-hp-vals">

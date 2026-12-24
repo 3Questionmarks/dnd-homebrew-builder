@@ -339,6 +339,24 @@ export function describeExpr(expr: string): string {
   return s.replace(/\bd%/g, 'd100').replace(/(^|[^\d])1d(\d)/g, '$1d$2')
 }
 
+/**
+ * Reroll a D20 Test's d20 and keep the new result. With Advantage or Disadvantage that's one die of the two: the
+ * lower, which is never the worse choice.
+ */
+export function rerollD20(r: RollResult): RollResult | null {
+  const label = r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)`
+  const pair = r.detail.match(/\[(highest|lowest) 1 of 2d20\[(\d+), (\d+)\] → (\d+)\]/)
+  if (!pair) {
+    const i = diceOf(r).findIndex((d) => d.sides === 20), out = i < 0 ? null : rerollDie(r, i)
+    return out && { ...out, label, natural: out.total - r.total + diceOf(r)[i].value }
+  }
+  const a = +pair[2], b = +pair[3], low = Math.min(a, b), high = Math.max(a, b), nv = rollStrict('1d20').total
+  const kept = pair[1] === 'highest' ? Math.max(high, nv) : Math.min(high, nv)
+  const dice = a <= b ? [nv, b] : [a, nv]
+  return { ...r, id: nextId++, time: Date.now(), label, natural: kept, total: r.total + kept - +pair[4],
+    detail: `${r.detail.replace(pair[0], () => `[${pair[1]} 1 of 2d20[${dice.join(', ')}] → ${kept}]`)} · rerolled a d20: ${low} → ${nv}` }
+}
+
 /** The single dice in a roll's detail (not kept/dropped groups like 2d20kh1), in order: for rerolling one die. */
 export function diceOf(r: RollResult): { sides: number; value: number; type?: string }[] {
   const out: { sides: number; value: number; type?: string }[] = []

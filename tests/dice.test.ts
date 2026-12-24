@@ -87,3 +87,19 @@ describe('typed damage', () => {
     expect(critExpr('2d6 + 3 slashing + 1d6 fire', 'crunchy')).toBe('2d6 + 3 + 12 slashing + 1d6 + 6 fire')
   })
 })
+
+import { rerollD20 } from '../src/engine/dice'
+describe('rerolling the d20', () => {
+  const of = (detail: string, total: number) => ({ id: 1, label: 'Save', expr: '', time: 0, detail, total })
+  it('keeps the new result of a single d20', () => {
+    for (let i = 0; i < 50; i++) { const r = rerollD20(of('1d20[9] + 4 + 1d4[2]', 15))!; expect(r.total).toBe(r.natural! + 6); expect(r.natural).toBeGreaterThan(0) }
+  })
+  it('rerolls the lower of two, and keeps the higher or lower as before', () => {
+    for (let i = 0; i < 50; i++) {
+      const a = rerollD20(of('[highest 1 of 2d20[3, 12] → 12] + 4', 16))!, d = rerollD20(of('[lowest 1 of 2d20[12, 3] → 3] - 1', 2))!
+      expect(a.total).toBeGreaterThanOrEqual(16); expect(a.total).toBe(a.natural! + 4)
+      expect(d.natural).toBeLessThanOrEqual(12); expect(d.total).toBe(d.natural! - 1)
+    }
+  })
+  it('can be rerolled again', () => expect(rerollD20(rerollD20(of('[highest 1 of 2d20[3, 12] → 12]', 12))!)!.label).toBe('Save (reroll)'))
+})

@@ -207,6 +207,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   }
   /** You made a D20 Test with these keys: end what it uses up (Help on that skill). */
   const onRoll = (keys: string[], what: string) => end(endedByRoll(reg, char.activeEffects ?? [], keys), what)
+  /** Switch effects off, saying what ended them. */
   const end = (ending: string[], what: string) => {
     if (!ending.length) return
     for (const e of ending) endedBy.current.set(`e:${e}`, what)
@@ -220,7 +221,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const cur = load(char.id), next = { ...cur, log: [entry, ...(cur.log ?? [])] }
     save(char.id, next); announce(char.id, [entry]); setStored(next)
   }
-  return { log: stored.log ?? [], clear, onEvent, onRoll, say }
+  return { log: stored.log ?? [], clear, onEvent, onRoll, end, say }
 }
 
 const ICON: Record<LogEntry['kind'], string> = { add: '+', remove: '−', damage: '−', heal: '+', temp: '◆', death: '☠', roll: '⚄' }
