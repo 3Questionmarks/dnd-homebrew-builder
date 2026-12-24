@@ -2552,3 +2552,12 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .roll-news { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; align-items: baseline; }
 .roll-news small { grid-column: 1 / -1; overflow-wrap: anywhere; white-space: pre-line; }
 .nat20 > .notice-result { color: var(--c-nat20); } .nat1 > .notice-result { color: var(--c-nat1); }
+/* the Concentration check */
+.conc-card { width: min(28rem, 94vw); outline: none; }
+.conc-card form:not(.conc-add) { display: flex; flex-direction: column; gap: .6rem; }
+.conc-dc { display: flex; align-items: baseline; gap: .6rem; } .conc-dc b { font-size: 1.5rem; }
+.conc-mods { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-weight: 700; } .conc-mods .roll-tags { position: static; }
+.conc-res.pass { border-color: var(--good); } .conc-res.pass > * { color: var(--c-good-text); }
+.conc-res.fail { border-color: var(--bad); } .conc-res.fail > .s2-label, .conc-res.fail > b { color: var(--bad); }
+.conc-add { display: flex; gap: .35rem; } .conc-add input { flex: 1; min-width: 0; }
+.conc-card input.bad { border-color: var(--bad); }

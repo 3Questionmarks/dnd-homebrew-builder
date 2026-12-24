@@ -130,7 +130,7 @@ options:
     default: prepare
     showIf: { concentrationBreaks: true }
     values:
-      - { id: prepare, name: Put it in the roll panel }
+      - { id: prepare, name: Ask before rolling }
       - { id: roll, name: Roll it straight away }
       - { id: off, name: "Off" }
   - id: restHoursShort
