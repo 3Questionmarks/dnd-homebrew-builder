@@ -2540,3 +2540,5 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .gift-send { position: sticky; bottom: -2rem; margin-top: .6rem; padding: .7rem 0; background: var(--panel); border-top: 1px solid var(--line); } .gift-send button { width: 100%; }
 .gift-pick .qty { padding-right: .4rem; } .gift-pick .qty .muted { margin-left: .3rem; }
 .gift-foot { margin-top: 1rem; }
+/* out of the way of a side panel's buttons */
+@media (min-width: 1000px) { body:has(.sd-backdrop) .notices.sheet { right: auto; left: 1rem; } }
