@@ -1651,6 +1651,10 @@ tr.row-off td { opacity: .45; }
 /* ability scores and saves: centred below */
 .s2-ability .roll-tags, .s2-save .roll-tags { bottom: auto; top: calc(100% + .35rem); right: auto; left: 50%; transform: translateX(-50%); }
 .s2-save .roll-tags { top: calc(100% - .05rem); }
+/* skills and tools: left of the bonus, with room kept for the tag so a name that doesn't fit beside it goes on the next line */
+.s2-skills td .roll-tags { bottom: auto; top: 50%; right: calc(100% + .35rem); transform: translateY(-50%); }
+.s2-skills tr:not(:has(.roll-tags)) td:nth-child(3) { overflow-wrap: break-word; }
+.s2-skills tr:has(.roll-tags) td:nth-child(3)::before { content: ''; float: right; width: 1.9rem; height: 1.2rem; }
 .roll-box .adv-tag { box-sizing: border-box; min-width: 1.6rem; padding: 0 .06rem; letter-spacing: 0; text-align: center; }
 .roll-box .adv-tag.bonus:not(.mod) { padding: 0 .15rem; }
 /* Defenses / Conditions: smaller chips so more fit before scrolling */
