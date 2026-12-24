@@ -7,9 +7,9 @@ import { usedBetween } from '../engine/turns'
 import type { Character } from '../engine/types'
 import { campaignOf, registryFor, type Campaign } from '../online/campaigns'
 import { change, charsHere, localOf } from '../online/casts'
-import { entryName, entryOf, fightAt, fightIn, type Fight, type FightEntry } from '../online/fights'
+import { entryName, entryOf, fightAt, fightIn, isFoe, type Fight, type FightEntry } from '../online/fights'
 import { addCreatures, beginOrder, editEntry, endFight, joinFight, leaveFight, nextTurn, orderFight, startFight, takeTurn, undoTurn } from '../online/party'
-import { may } from '../online/stash'
+import { may, stashOf, storageData } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
 import { ask } from './Ask'
 import { slotLeft, spendSlot } from '../engine/actions'
@@ -51,7 +51,7 @@ export async function rollInitiative(c: Campaign, e: FightEntry, roller: Roller)
 
 /** Step into the order again. In an enemy's turn that takes a Reaction. */
 async function stepIn(c: Campaign, f: Fight, e: FightEntry) {
-  const enemies = fightAt(f).at === 'acting' ? fightAt(f).who.filter((x) => !x.character) : [], char = charOf(e)
+  const enemies = fightAt(f).at === 'acting' ? fightAt(f).who.filter(isFoe) : [], char = charOf(e)
   if (enemies.length && e.character) {
     const left = !char || slotLeft(char, compOf(char), 'reaction')
     if (!await ask({ title: 'Use your Reaction?', yes: 'Step in', body: <p>It's {list(enemies.map((x) => entryName(c, x)))}'s turn, so stepping in now takes a Reaction.{!left && ' Yours is already used.'}</p> })) return
@@ -101,7 +101,7 @@ export function FightBar({ campaign: c, fight: f, roller, sheet }: { campaign: C
     <section className={`card fight-bar ${who.some((e) => at === 'acting' && isMine(c, e)) ? 'my-turn' : ''}`} aria-label="Turn-based mode">
       {sheet && <Reports key={sheet.id} char={sheet} entry={f.entries.find((e) => localOf(e.character ?? '') === sheet.id)} />}
       <div className="fight-order"><strong>Round {f.round}</strong>{group && <small className="muted">{group.name}</small>}
-        {f.entries.map((e) => <span key={e.id} className={`fight-chip ${look(f, e)} ${e.character ? '' : 'foe'}`} aria-current={e.state === 'acting' || undefined}>{e.init !== null && <small>{e.init}</small>}{entryName(c, e)}{e.state === 'holding' && <small>holding</small>}{e.hidden && <small>hidden</small>}</span>)}
+        {f.entries.map((e) => <span key={e.id} className={`fight-chip ${look(f, e)} ${isFoe(e) ? 'foe' : ''}`} aria-current={e.state === 'acting' || undefined}>{e.init !== null && <small>{e.init}</small>}{entryName(c, e)}{e.state === 'holding' && <small>holding</small>}{e.hidden && <small>hidden</small>}</span>)}
       </div>
       <div className="rest-acts">
         {mine.map((e) => <TurnButtons key={e.id} campaign={c} fight={f} entry={e} roller={roller} name={mine.length > 1 ? entryName(c, e) : undefined} />)}
@@ -180,6 +180,7 @@ function StartFight({ campaign: c, group }: { campaign: Campaign; group: string 
 function Tracker({ campaign: c, fight: f, roller }: { campaign: Campaign; fight: Fight; roller: Roller }) {
   const t = useTask(), [drag, setDrag] = useState<string>(), [over, setOver] = useState<string>(), ids = f.entries.map((e) => e.id)
   const out = c.members.filter((m) => (m.group ?? null) === f.group && !f.entries.some((e) => e.character === m.character))
+  const own = stashOf(c).bases.filter((b) => storageData(b).sheet?.type === 'creature' && !c.fights?.some((x) => x.entries.some((e) => e.base === b.id)))
   const put = (id: string, at: number) => { const order = ids.filter((x) => x !== id); order.splice(at, 0, id); if (order.join() !== ids.join()) void t.run(() => orderFight(f.id, id, order)) }
   const end = async () => { if (await ask({ title: 'End combat?', yes: 'End combat', danger: true, body: <p>Everyone leaves turn-based mode, and the tracker is cleared.</p> })) void t.run(() => endFight(f.id)) }
   const edit = (e: FightEntry, set: Parameters<typeof editEntry>[1]) => void t.run(() => editEntry(e.id, set))
@@ -201,12 +202,13 @@ function Tracker({ campaign: c, fight: f, roller }: { campaign: Campaign; fight:
                 {e.state === 'acting' && f.ordered && <><button disabled={t.busy} onClick={() => void t.run(() => takeTurn(e.id, 'end'))}>End turn</button><button disabled={t.busy} onClick={() => void t.run(() => takeTurn(e.id, 'hold'))}>Hold</button></>}
                 {e.state === 'holding' && <><button disabled={t.busy} onClick={() => void t.run(() => takeTurn(e.id, 'in'))}>Step in</button><button disabled={t.busy} onClick={() => void t.run(() => takeTurn(e.id, 'end'))}>Let it go</button></>}
                 {!e.character && e.state === 'acting' && f.ordered && <button className={e.used ? 'on' : ''} aria-pressed={!!e.used} disabled={t.busy} title="Once it has, the player before can't undo their turn" onClick={() => edit(e, { used: !e.used })}>Has acted</button>}
-                {!e.character && c.is_dm && <button className={e.hidden ? 'on' : ''} aria-pressed={!!e.hidden} disabled={t.busy} onClick={() => edit(e, { hidden: !e.hidden })}>{e.hidden ? 'Show' : 'Hide'}</button>}
+                {isFoe(e) && c.is_dm && <button className={e.hidden ? 'on' : ''} aria-pressed={!!e.hidden} disabled={t.busy} onClick={() => edit(e, { hidden: !e.hidden })}>{e.hidden ? 'Show' : 'Hide'}</button>}
                 <button className="danger" disabled={t.busy} onClick={() => void t.run(() => leaveFight(e.id))}>{e.character ? 'Let out' : 'Remove'}</button></td>
             </tr>
           )
         })}</tbody></table></div>}
-      {out.length > 0 && <div className="rest-acts">{out.map((m) => <button key={m.character} disabled={t.busy} onClick={() => void t.run(() => startFight(c.id, f.group, [m.character]))}>Put {m.name} in</button>)}</div>}
+      {(out.length > 0 || own.length > 0) && <div className="rest-acts">{out.map((m) => <button key={m.character} disabled={t.busy} onClick={() => void t.run(() => startFight(c.id, f.group, [m.character]))}>Put {m.name} in</button>)}
+        {own.map((b) => <button key={b.id} disabled={t.busy} onClick={() => void t.run(() => addCreatures(f.id, [{ base: b.id, init: roll('1d20').total + Math.floor(((storageData(b).sheet!.abilities?.dex ?? 10) - 10) / 2) }]))}>Put {b.name} in</button>)}</div>}
       <AddCreatures fight={f} dm={c.is_dm} />
       <p><button className="danger" disabled={t.busy} onClick={() => void end()}>End combat</button></p>
     </>}

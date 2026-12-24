@@ -31,7 +31,7 @@ export function judge(c: Campaign, g: PartyGift) {
   const full = registryFor(char.id), reg = viewFor(full, settingsOf(char, full))
   // from another character of the player's own, there's nobody to be asked about
   const own = !!giver?.mine, { accept, why } = own ? { accept: true, why: [] } : judgeGift(g, char, reg, giver && me?.gift_from?.[giver.folder])
-  return { accept: accept && !refused.has(g.id), why, reg, char, by: nameIn(c, g.from), to: nameIn(c, g.to) }
+  return { accept: accept && !refused.has(g.id), why, reg, char, by: g.quest ?? (g.from ? nameIn(c, g.from) : 'The party'), to: nameIn(c, g.to) }
 }
 const toMe = (c: Campaign) => (c.gifts ?? []).filter((g) => c.members.some((m) => m.mine && m.character === g.to))
 /** Gifts the player has to answer. */

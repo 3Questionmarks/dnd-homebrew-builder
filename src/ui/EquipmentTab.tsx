@@ -462,7 +462,7 @@ function HigherLevel({ row, level, lw, onRoll, onUndo, picks, options, onPick, o
   )
 }
 
-const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
+export const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 /** A real list price, else the DMG guideline value for magic items. */
 const priceCp = (it?: ItemDef) => costCp(it?.cost)
 
@@ -638,13 +638,15 @@ function rollDice(expr: string) {
 }
 
 /** The searchable, filterable item list (Build → Equipment and the Sheet's Add items). `actions` renders each row's buttons. */
+/** What to look for to begin with. */
+export interface ItemStart { text?: string; type?: string; rarity?: string }
 /** The item list's search and filters (type, flags, rarity, source), over any list of items: the catalog or your own inventory. */
-export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: ItemDef[], placeholder = 'Weapon, Longsword, Potion of Healing, finesse…') {
-  const [q, setQ] = useState('')
-  const [cats, setCats] = useState<Set<string>>(new Set())
+export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: ItemDef[], placeholder = 'Weapon, Longsword, Potion of Healing, finesse…', start: ItemStart = {}) {
+  const [q, setQ] = useState(start.text ?? '')
+  const [cats, setCats] = useState<Set<string>>(new Set(start.type ? [start.type] : []))
   const [flags, setFlags] = useState<Set<string>>(new Set())
   const [books, setBooks] = useState<Set<string>>(new Set())
-  const [rarities, setRarities] = useState<Set<string>>(new Set())
+  const [rarities, setRarities] = useState<Set<string>>(new Set(start.rarity ? [start.rarity] : []))
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
     const n = new Set(set)
     if (n.has(v)) n.delete(v)
@@ -720,7 +722,8 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
   return { ui, pass }
 }
 
-export function ItemCatalog({ reg, comp, actions }: {
+export function ItemCatalog({ reg, comp, actions, start }: {
+  start?: ItemStart
   reg: Registry; comp: TabProps['comp']
   actions: (it: ItemDef, pv: ItemDef, ctx: { blocked: boolean; choose: () => void }) => ReactNode
 }) {
@@ -731,7 +734,7 @@ export function ItemCatalog({ reg, comp, actions }: {
   const [drafts, setDrafts] = useState<Record<string, ItemConfig>>({})
   const preview = (it: ItemDef) => (isConfigurable(it) ? resolveItem(reg, it.id, drafts[it.id]) ?? it : it)
   const [limit, setLimit] = useState(150)
-  const f = useItemFilters(reg, comp, allItems)
+  const f = useItemFilters(reg, comp, allItems, undefined, start)
   const results = allItems.filter(f.pass).sort((a, b) => a.name.localeCompare(b.name))
 
   return (

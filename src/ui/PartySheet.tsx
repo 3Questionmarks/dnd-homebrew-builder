@@ -11,6 +11,7 @@ import type { Character, Registry } from '../engine/types'
 import { campaignRegistry, cardOf, sheetRegistry, type Campaign } from '../online/campaigns'
 import { FORMAT } from '../online/config'
 import { merge, same } from '../online/merge'
+import { NotesAbout } from './DmNotes'
 import { editPartySheet, getPartyPicture, getPartySheet, publishDmCard, sayError, type PartySheet as Sheet } from '../online/party'
 import { changes, fieldName, SECTIONS, sectionOf } from '../online/sections'
 import { sheetSeen } from '../online/view'
@@ -108,10 +109,10 @@ export function PartySheet({ campaign, character, roller, onClose }: { campaign:
   const s = useSheet(character, member?.version ?? 0, campaign)
   if (!member || s.status === 'gone') return <section className="card"><p>This character isn't in the campaign any more.</p><button onClick={onClose}>Back to the party</button></section>
   if (!s.char || !s.reg || !s.sheet) return <section className="card"><p className={s.error ? 'err' : 'muted'}>{s.error || `Opening ${member.name}…`}</p><button onClick={onClose}>Back to the party</button></section>
-  return <Open {...s} viewer={campaign.view?.name} char={s.char} reg={s.reg} sheet={s.sheet} roller={roller} onClose={onClose} />
+  return <Open {...s} notes={campaign.is_dm ? <NotesAbout campaign={campaign} link={{ kind: 'character', id: character }} /> : null} viewer={campaign.view?.name} char={s.char} reg={s.reg} sheet={s.sheet} roller={roller} onClose={onClose} />
 }
 
-function Open({ char, reg, sheet, status, error, update, roller, onClose, viewer }: { /** the player the DM is viewing as */ viewer?: string; char: Character; reg: Registry; sheet: Sheet; status: string; error: string; update: (fn: (c: Character) => Character) => void; roller: Roller; onClose: () => void }) {
+function Open({ char, reg, sheet, status, error, update, roller, onClose, viewer, notes }: { notes: React.ReactNode; /** the player the DM is viewing as */ viewer?: string; char: Character; reg: Registry; sheet: Sheet; status: string; error: string; update: (fn: (c: Character) => Character) => void; roller: Roller; onClose: () => void }) {
   const [tab, setTab] = useState<'sheet' | 'build'>('sheet')
   const st = settingsOf(char, reg)
   const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => paintSheet(compute(char, view), settingsOf(char, view)), [char, view])
@@ -131,6 +132,7 @@ function Open({ char, reg, sheet, status, error, update, roller, onClose, viewer
           <span className="spacer" />
           {dm && <div className="seg"><button className={tab === 'sheet' ? 'on' : ''} onClick={() => setTab('sheet')}>Sheet</button><button className={tab === 'build' ? 'on' : ''} onClick={() => setTab('build')}>Build</button></div>}
         </div>
+        {notes}
         {error && <p className="err" role="alert">{error}</p>}
         {hidden.length > 0 && <p className="muted small">Kept private from {viewer && viewer !== sheet.player ? viewer : 'you'}: {hidden.join(', ')}.</p>}
         {dm && <details><summary>{hand.length ? `${hand.length} thing${hand.length === 1 ? '' : 's'} set by hand` : 'Nothing set by hand'}</summary>{hand.length > 0 && <ul className="hand-set">{hand.map((h, i) => <li key={i}>{h}</li>)}</ul>}</details>}

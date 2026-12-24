@@ -78,23 +78,25 @@ function DeadlinePicker({ char, reg, value, onChange }: { char: Character; reg: 
 }
 
 /** What this player may do with the party's quests. */
-export interface QuestRights { add: boolean; edit: (id: string) => boolean; complete: boolean }
+export interface QuestRights { add: boolean; edit: (id: string) => boolean; complete: (id: string) => boolean }
 
 /** Notes → Quests: the list and the quest you're editing. */
-export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra }: {
+export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra, tagged }: {
   char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void
   /** the party's quests, on a stand-in character: with what the player may do, and `time` = party time is on, so they can have deadlines */
-  shared?: QuestRights & { time: boolean }
+  shared?: QuestRights & { time: boolean; /** the DM can start one hidden */ hides?: boolean
+    /** who can see it, when that isn't everyone */ only?: (q: Quest) => string | undefined; /** more to say about the open one */ about?: (q: Quest) => React.ReactNode; /** what it pays */ rewards?: (q: Quest) => React.ReactNode }
+  /** a tag was put on one */ tagged?: (q: Quest, tag: string) => void
   /** more to offer for the open quest */
   extra?: (q: Quest) => React.ReactNode
 }) {
-  const edit = !shared || (!!openId && shared.edit(openId)), complete = shared?.complete ?? true, adds = shared?.add ?? true, timed = shared?.time ?? true
+  const edit = !shared || (!!openId && shared.edit(openId)), complete = !shared || (!!openId && shared.complete(openId)), adds = shared?.add ?? true, timed = shared?.time ?? true
   const quests = char.quests ?? []
   const [show, setShow] = useState<Quest['status']>('active')
   const [sure, setSure] = useState(false)
   const now = nowOf(char)
   const setQ = (id: string, p: Partial<Quest>) => update((c) => ({ ...c, quests: (c.quests ?? []).map((q) => (q.id === id ? { ...q, ...p } : q)) }))
-  const add = () => { const q: Quest = { id: qid(), name: '', objectives: [], status: 'active' }; update((c) => ({ ...c, quests: [q, ...(c.quests ?? [])] })); setShow('active'); setOpenId(q.id) }
+  const add = (hidden?: boolean) => { const q: Quest = { id: qid(), name: '', objectives: [], status: 'active', ...(hidden && { hidden }) }; update((c) => ({ ...c, quests: [q, ...(c.quests ?? [])] })); setShow('active'); setOpenId(q.id) }
   const q = quests.find((x) => x.id === openId)
   const end = (x: Quest, status: Quest['status']) => {
     if (status === 'done' && !forceDone && childrenOf(quests, x.id).some((y) => y.status !== 'done')) { setForceDone(true); return }
@@ -115,7 +117,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
   const tree = (x: Quest, depth: number): React.ReactNode[] => shown.has(x.id) ? [] : (shown.add(x.id), [
     <button key={x.id} className={`q-item ${x.id === openId ? 'on' : ''}`} style={{ marginLeft: `${depth * 1.1}rem` }} onClick={() => { setOpenId(x.id); setSure(false); setForceDone(false) }}>
       <b>{depth ? '↳ ' : ''}{x.pinned ? '📌 ' : ''}{x.name || 'Untitled quest'}</b>
-      <span className="q-item-meta"><TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
+      <span className="q-item-meta">{shared?.only?.(x) && <small className="q-only">{shared.only(x)}</small>}<TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
       {x.status === 'active' && nextObjective(x) && <small className="q-next">▸ {nextObjective(x)!.text}</small>}
       {x.destination && <small className="muted">→ {x.destination}</small>}
       {timed && x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
@@ -134,7 +136,8 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
           <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
-          {adds && <button className="primary" onClick={add}>+ Quest</button>}
+          {shared?.hides && <button onClick={() => add(true)}>+ Hidden quest</button>}
+          {adds && <button className="primary" onClick={() => add()}>+ Quest</button>}
         </div>
         {list.length === 0 && <p className="muted small">No {STATUS[show].toLowerCase()} quests.</p>}
         <div className="q-filter">{tagsOf(char).map((t) => <button key={t.name} className={`q-tag-btn ${tagFilter.includes(t.name) ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
@@ -153,6 +156,8 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
             <b>{STATUS[q.status]}</b>{q.endedAt != null && <span className="muted small"> · {deadlineText(char, reg, q.endedAt)}</span>}
             {q.status !== 'done' && <label>Why<input value={q.endReason ?? ''} placeholder={q.status === 'failed' ? 'What went wrong (optional)' : 'Why you gave it up (optional)'} onChange={(e) => setQ(q.id, { endReason: e.target.value })} /></label>}
           </div>}
+          {shared?.about?.(q)}
+          {q.status === 'done' && !q.rewards?.given && shared?.rewards?.(q)}
           <div className="q-fields">
             <label>Given by<input value={q.giver ?? ''} onChange={(e) => setQ(q.id, { giver: e.target.value })} /></label>
             <label>Where they are<input value={q.giverLocation ?? ''} onChange={(e) => setQ(q.id, { giverLocation: e.target.value })} /></label>
@@ -162,7 +167,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
           <div className="q-fields">
             <div><span className="field-label">Tags</span>
               <div className="q-filter">{tagsOf(char).map((t) => { const on = (q.tags ?? []).includes(t.name); return <button key={t.name} className={`q-tag-btn ${on ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
-                onClick={() => setQ(q.id, { tags: on ? (q.tags ?? []).filter((x) => x !== t.name) : [...(q.tags ?? []), t.name] })}>{t.name}</button> })}
+                onClick={() => { setQ(q.id, { tags: on ? (q.tags ?? []).filter((x) => x !== t.name) : [...(q.tags ?? []), t.name] }); if (!on) tagged?.({ ...q, tags: [...(q.tags ?? []), t.name] }, t.name) }}>{t.name}</button> })}
                 <span className="q-newtag"><input placeholder="New tag" value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} />
                   <input type="color" value={newTag.color} onChange={(e) => setNewTag({ ...newTag, color: e.target.value })} />
                   <button disabled={!newTag.name.trim()} onClick={() => { const name = newTag.name.trim(); update((c) => ({ ...c, questTags: [...(c.questTags ?? []).filter((t) => t.name !== name), { name, color: newTag.color }], quests: (c.quests ?? []).map((x) => (x.id === q.id && !(x.tags ?? []).includes(name) ? { ...x, tags: [...(x.tags ?? []), name] } : x)) })); setNewTag({ ...newTag, name: '' }) }}>Add</button></span>
@@ -171,7 +176,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
           <div className="q-led">
             <span className="field-label">Linked to</span>
             <div className="q-links">
-              {linksOf(q).map((l) => <span key={l.id} className="q-link">
+              {linksOf(q).filter((l) => !shared || quests.some((x) => x.id === l.id)).map((l) => <span key={l.id} className="q-link">
                 <button className="linkish" onClick={() => setOpenId(l.id)}>{nameOf(l.id)}</button>
                 <label className="q-req" title="Ticked: this quest must be completed before that one can be (it's part of it). Unticked: this quest led on from that one.">
                   <input type="checkbox" checked={!!l.required} onChange={(e) => setLinks(q.id, linksOf(q).map((x) => (x.id === l.id ? { id: x.id, required: e.target.checked || undefined } : x)))} />needed to complete it</label>
@@ -205,6 +210,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra 
           </div>
           <span className="field-label mt">Details</span>
           <div className="rich-field"><RichEditor id={q.id} value={q.description ?? ''} minRows={5} placeholder="What you know about it" onChange={(v) => setQ(q.id, { description: v })} /></div>
+          {(q.status !== 'done' || q.rewards?.given) && shared?.rewards?.(q)}
           {forceDone && <p className="warn small">Its part quests aren't all completed yet: {childrenOf(quests, q.id).filter((y) => y.status !== 'done').map((y) => y.name || 'Untitled quest').join(', ')}.</p>}
           {extra?.(q)}
           {(edit || complete) && <div className="row mt">

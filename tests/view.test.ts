@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
 import type { Campaign, Member, PartyEvent } from '../src/online/campaigns'
 import type { PartySheet } from '../src/online/party'
+import { partyQuests } from '../src/online/quests'
 import { may, NO_STASH } from '../src/online/stash'
 import { homebrewSeen, playersOf, redactSheet, seenBy, type View } from '../src/online/view'
 import { makeDb, rpc, signUp } from './support/db'
@@ -31,6 +32,12 @@ describe('a campaign seen as a player', () => {
     expect(ann.events.map((x) => x.id)).toEqual([3, 2, 1])
     expect(homebrewSeen(ann).map((h) => [h.id, h.text])).toEqual([['1', 'a'], ['3', null]])
     expect(homebrewSeen(camp)).toHaveLength(3)
+  })
+  it('leaves out the quests and notes only the DM has', () => {
+    const quest = (id: string, more = {}) => ({ version: 1, data: { id, name: id, objectives: [], status: 'active' as const, ...more } })
+    const c = { ...camp, notes: 3, board: { version: 1, quests: [quest('all'), quest('later', { hidden: true }), quest('hers', { for: 'vex' })] } } as Campaign, ids = (x: Campaign) => partyQuests(x).map((q) => q.id)
+    expect([ids(c), ids(seenBy(c, view('ann'))), ids(seenBy(c, view('bob')))]).toEqual([['all', 'later', 'hers'], ['all', 'hers'], ['all']])
+    expect(seenBy(c, view('ann')).notes).toBeUndefined()
   })
   it('hides coins the player may not see', () => {
     const coins = (c: Campaign) => c.members.map((x) => x.coins)

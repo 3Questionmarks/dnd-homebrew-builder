@@ -30,9 +30,12 @@ function shared(q: Quest, colors: Record<string, string>): Data {
   return JSON.parse(JSON.stringify({ ...rest, ...(links.length ? { links } : {}), tagColors: Object.keys(mine).length ? mine : undefined }))
 }
 
+/** Hidden quests are the DM's until they're shown, and personal ones are for one character. */
+export const seesQuest = (c: Campaign, q: Pick<Quest, 'hidden' | 'for'>) => c.is_dm || (!q.hidden && (!q.for || c.members.some((m) => m.mine && m.character === q.for)))
 const board = (c: Campaign) => c.board?.quests ?? []
 /** The party's quests with what the player has just changed, newest first. */
-export function partyQuests(c: Campaign): Data[] {
+export const partyQuests = (c: Campaign): Data[] => everyQuest(c).filter((q) => seesQuest(c, q))
+function everyQuest(c: Campaign): Data[] {
   const d = drafts.get(c.id)
   if (!d?.size) return board(c).map((q) => q.data)
   const fresh = [...d.values()].filter((x) => x.mine && !board(c).some((q) => q.data.id === x.mine!.id)).map((x) => x.mine!).reverse()

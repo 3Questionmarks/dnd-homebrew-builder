@@ -108,7 +108,7 @@ function hostFor(user: string): Host {
   }
 }
 
-async function hash(dataUrl: string) {
+export async function hash(dataUrl: string) {
   const bytes = await (await fetch(dataUrl)).arrayBuffer()
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('')
 }

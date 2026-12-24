@@ -211,7 +211,7 @@ function Rows({ items, reg, comp, open }: { items: PartyItem[]; reg: Registry; c
 /** What the player has asked others to carry for the party, until they answer. `item`: only this one. */
 export function Asked({ campaign: c, item }: { campaign: Campaign; item?: string }) {
   const t = useTask(), mine = c.members.filter((m) => m.mine).map((m) => m.character)
-  const list = (c.gifts ?? []).filter((g) => (g.carry || g.party) && mine.includes(g.from) && !mine.includes(g.to) && (!item || g.items?.[0].uid === item))
+  const list = (c.gifts ?? []).filter((g) => (g.carry || g.party) && !!g.from && mine.includes(g.from) && !mine.includes(g.to) && (!item || g.items?.[0].uid === item))
   return <>
     {list.map((g) => <p key={g.id} className="small offer">You've {g.party ? 'offered' : 'asked'} {placeName(c, { carrier: g.to })} {!g.party && 'to carry '}{g.coins ? <CoinList coins={g.coins} /> : <b>{g.items![0].qty > 1 && `${g.items![0].qty} × `}{g.name}</b>}{g.party && ' of the party gold'}. It stays where it is until they accept. <button disabled={t.busy} onClick={() => void t.run(() => withdrawGift(g.id))}>Take back</button></p>)}
     {t.error && <p className="err small" role="alert">{t.error}</p>}

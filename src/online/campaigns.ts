@@ -52,8 +52,8 @@ export interface PartyCast {
   /** party time's step when it was cast */ step?: number
 }
 /** Something offered by one character to another, still in the giver's inventory until it's accepted. */
-export interface PartyGift extends Gift { id: string; /** online ids */ from: string; to: string; name: string
-  /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean; /** it's party gold, for them to keep */ party?: boolean }
+export interface PartyGift extends Gift { id: string; /** online ids. Quest rewards are from nobody */ from: string | null; to: string; name: string
+  /** it's the party's, and stays so: the other player is asked to carry it */ carry?: boolean; /** it's party gold, for them to keep */ party?: boolean; /** their share of this quest's rewards */ quest?: string | null }
 /** A rest being taken together: asked for, and then hour by hour until it's done. */
 export interface PartyRestNow {
   id: string; /** null = the main party */ group: string | null; kind: RestKind | 'downtime'; hours: number
@@ -92,12 +92,15 @@ export interface Campaign {
   settings?: { /** seconds to answer a rest request */ restWait?: number
     /** when a round moves on: the DM says so ('dm'), or by itself */ fightRound?: 'dm' | 'auto'
     /** players pass turns on themselves, in fights they started (yes unless said) and those the DM did (no unless said) */ fightPlayers?: boolean; fightDm?: boolean
-    /** one player at a time, or together with the same initiative, or with no enemy between them */ fightTurns?: 'each' | 'same' | 'between' }
+    /** one player at a time, or together with the same initiative, or with no enemy between them */ fightTurns?: 'each' | 'same' | 'between'
+    /** who gets a player's new main and side quests */ questShare?: 'party' | 'own' }
   /** turn-based mode, one for each group that's in it. Missing while the database hasn't got it yet */
   fights?: Fight[]
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }
+  /** the DM only: goes up when their notes change (online/notes.ts). Missing while the database hasn't got notes yet */
+  notes?: number | null
   /** only while the DM is viewing it as a player (online/view.ts); never saved */
   view?: Viewing
   /** the last history entry the player has looked at */

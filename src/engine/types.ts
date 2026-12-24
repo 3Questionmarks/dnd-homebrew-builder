@@ -889,6 +889,25 @@ export interface SheetBackground {
   panelOpacity: number
 }
 
+export interface RewardItem {
+  id: string
+  /** the thing itself. For a kind of item, what was picked when it was handed out */
+  item?: InventoryEntry
+  /** a kind of item, picked later: any of these can be left out. `rarity` and `type` are as the item list has them */
+  pick?: { rarity?: string; type?: string; text?: string }
+  /** worth in copper, for something without a listed price */
+  value?: number
+  /** whose share it's in: a character's online id. The party's when it's missing */
+  to?: string
+}
+export interface QuestRewards {
+  coins?: Record<string, number>
+  items?: RewardItem[]
+  /** how many shares each has, by character or 'party', where it isn't one each and none for the party */
+  shares?: Record<string, number>
+  given?: true
+}
+
 export interface Quest {
   id: string
   name: string
@@ -915,6 +934,12 @@ export interface Quest {
   links?: { id: string; required?: boolean }[]
   /** tag names (Main, Side, Personal, or your own) */
   tags?: string[]
+  /** party quests: only the DM has it so far */
+  hidden?: boolean
+  /** party quests: a personal one, for this character (its online id) and the DM */
+  for?: string
+  /** party quests: what's shared out when it's completed (engine/rewards.ts) */
+  rewards?: QuestRewards
   /** the overdue notice has been shown */
   overdueNoted?: boolean
 }
