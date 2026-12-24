@@ -3,7 +3,7 @@ import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
-import { PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
+import { offerToShare, PartyQuestList, ShareQuest, usePartyQuests } from './PartyQuests'
 import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
@@ -305,6 +305,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
                 <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}
               {inParty && campaign ? <PartyQuestList campaign={campaign} openId={partyQuestId} setOpenId={setPartyQuestId} />
                 : <Section id="quests"><QuestsTab char={char} update={update} reg={reg} openId={questId} setOpenId={setQuestId}
+                  tagged={campaign && partyQuests ? (q, tag) => void offerToShare(campaign, char, update, q, tag, (id) => openQuest(id, true)) : undefined}
                   extra={campaign && partyQuests ? (q) => <ShareQuest campaign={campaign} char={char} quest={q} open={(id) => openQuest(id, true)} /> : undefined} /></Section>}
             </>}
         </>}

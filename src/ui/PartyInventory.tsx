@@ -8,26 +8,27 @@ import { addCoins, awayWith, coinsAt, kindName, may, placeKey, samePlace, stashO
 import { uid } from '../state'
 import { Cp } from './Coin'
 import { CustomForm } from './CustomItem'
-import { addToInventory, ItemCatalog } from './EquipmentTab'
+import { addToInventory, ItemCatalog, type ItemStart } from './EquipmentTab'
 import { PartyLoot } from './PartyLoot'
 import { Asked, CoinList, GoldPanel, mustFit, PartyItemPanel, PlaceSelect, roomAt, SidePanel, startPlace, thing, useCampaignView, weigh } from './PartyStash'
 import { StoragePanel } from './PartyStorage'
+import { BasePicture, hasSheet, StorageSheetPanel } from './StorageSheet'
 import { thingMatches, ThingTable, THING_FILTERS } from './ThingTable'
 import { useTask } from './useTask'
 
 /** The campaign's Inventory page. */
 export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
   const { reg, comp, st } = useCampaignView(c), s = stashOf(c), t = useTask()
-  const [open, setOpen] = useState<string>(), [panel, setPanel] = useState<'add' | 'gold' | 'storage' | { base: string } | null>(null)
+  const [open, setOpen] = useState<string>(), [panel, setPanel] = useState<'add' | 'gold' | 'storage' | { base: string } | { look: string } | null>(null)
   const [q, setQ] = useState(''), [filter, setFilter] = useState('all'), [at, setAt] = useState('all')
   setCurrencies(st.currencyDefs, st.currencyLook) // the coin table is shared with the player's own sheet
   const store = may(c, 'storage'), narrowed = !!q.trim() || filter !== 'all', total = addCoins(s.purses.map((p) => p.coins))
   const places: { place: Place; base?: Base }[] = [...c.members.map((m) => ({ place: { carrier: m.character } })), ...s.bases.map((b) => ({ place: { base: b.id }, base: b })), { place: {} }]
   const used = places.filter((p) => p.base || s.items.some((i) => samePlace(i, p.place)) || Object.values(coinsAt(s, p.place)).some(Boolean))
-  const holder = used.some((p) => placeKey(p.place) === at) ? at : 'all', edited = panel && typeof panel === 'object' ? s.bases.find((b) => b.id === panel.base) : undefined
+  const holder = used.some((p) => placeKey(p.place) === at) ? at : 'all', baseOf = (id?: string) => s.bases.find((b) => b.id === id), edited = panel && typeof panel === 'object' && 'base' in panel ? baseOf(panel.base) : undefined, looked = panel && typeof panel === 'object' && 'look' in panel ? baseOf(panel.look) : undefined
   const groups = used.filter((p) => holder === 'all' || placeKey(p.place) === holder).map(({ place, base }) => {
     const list = s.items.filter((i) => samePlace(i, place) && thingMatches(reg, i, q, filter))
-    return { key: placeKey(place), list, base, empty: narrowed ? undefined : 'Empty.', head: <PlaceHead campaign={c} place={place} base={base} busy={t.busy} edit={store && base ? () => setPanel({ base: base.id }) : undefined}
+    return { key: placeKey(place), list, base, empty: narrowed ? undefined : 'Empty.', head: <PlaceHead campaign={c} place={place} base={base} busy={t.busy} edit={store && base ? () => setPanel({ base: base.id }) : undefined} look={base && (c.is_dm || hasSheet(base)) ? () => setPanel({ look: base.id }) : undefined}
       reach={store && base && storageData(base).reach === 'there' ? () => void t.run(() => saveBase(c.id, base.id, base.name, !base.reachable)) : undefined} /> }
   }).filter((g) => g.list.length || !narrowed)
   const loot = <PartyLoot campaign={c} />
@@ -53,20 +54,22 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
       {panel === 'add' && <AddToParty campaign={c} onClose={() => setPanel(null)} />}
       {panel === 'gold' && <GoldPanel campaign={c} onClose={() => setPanel(null)} />}
       {panel === 'storage' && <StoragePanel campaign={c} onClose={() => setPanel(null)} />}
+      {looked && <StorageSheetPanel campaign={c} base={looked} onClose={() => setPanel(null)} edit={store ? () => setPanel({ base: looked.id }) : undefined} />}
       {edited && <StoragePanel key={edited.id} campaign={c} base={edited} onClose={() => setPanel(null)} />}
     </>
   )
 }
 
 /** Above what's in one place: what it is, what it holds, and how full it is. */
-function PlaceHead({ campaign: c, place, base, busy, edit, reach }: { campaign: Campaign; place: Place; base?: Base; busy: boolean; edit?: () => void; reach?: () => void }) {
+function PlaceHead({ campaign: c, place, base, busy, edit, look, reach }: { look?: () => void; campaign: Campaign; place: Place; base?: Base; busy: boolean; edit?: () => void; reach?: () => void }) {
   const { reg, comp } = useCampaignView(c), s = stashOf(c), coins = coinsAt(s, place), room = roomAt(c, place), d = base && storageData(base), away = awayWith(c, place)
   const lb = base ? room.lb : s.items.filter((i) => samePlace(i, place)).reduce((w, i) => w + weightOf(reg, i.items), 0)
-  const notes = [base && kindName(base), away && `with ${away}`, base && !base.reachable && !reach && 'out of reach'].filter(Boolean).join(' · ')
+  const sh = d?.sheet?.type === 'creature' ? d.sheet : undefined
+  const notes = [base && kindName(base), sh?.ac !== undefined && `AC ${sh.ac}`, sh?.max !== undefined && `${sh.hp ?? sh.max}/${sh.max} HP`, away && `with ${away}`, base && !base.reachable && !reach && 'out of reach'].filter(Boolean).join(' · ')
   return <div className="place-head">
-    <div className="row wrap"><b>{base ? base.name : whereText(c, place)}</b>{notes && <span className="muted small">{notes}</span>}
+    <div className="row wrap">{d?.pic && <BasePicture pic={d.pic} className="place-thumb" />}<b>{base ? base.name : whereText(c, place)}</b>{notes && <span className="muted small">{notes}</span>}
       {room.limit !== undefined ? <span className={`small ${room.over ? 'bad' : 'muted'}`}>{weigh(comp, lb)} / {weigh(comp, room.limit)}</span> : lb > 0 && <span className="muted small">{weigh(comp, lb)}</span>}
-      <span className="spacer" />{reach && <button aria-pressed={base!.reachable} className={base!.reachable ? 'on' : ''} disabled={busy} onClick={reach}>{base!.reachable ? 'Within reach' : 'Out of reach'}</button>}{edit && <button aria-label={`Edit ${base!.name}`} onClick={edit}>Edit</button>}</div>
+      <span className="spacer" />{reach && <button aria-pressed={base!.reachable} className={base!.reachable ? 'on' : ''} disabled={busy} onClick={reach}>{base!.reachable ? 'Within reach' : 'Out of reach'}</button>}{look && <button aria-label={`Open ${base!.name}`} onClick={look}>Open</button>}{edit && <button aria-label={`Edit ${base!.name}`} onClick={edit}>Edit</button>}</div>
     {d?.text && <p className="muted small place-text">{d.text}</p>}
     {Object.values(coins).some(Boolean) && <CoinList coins={coins} />}
   </div>
@@ -80,7 +83,7 @@ function AddToParty({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
 }
 
 /** Pick from the catalogue, or make something up. `onAdd` gets one thing at a time. */
-export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd, onClose }: { campaign: Campaign; title: string; head?: ReactNode; catalog: boolean; custom: boolean; onAdd: (e: InventoryEntry, what: Thing) => Promise<void>; onClose: () => void }) {
+export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd, onClose, say = 'Add', start }: { /** on its buttons */ say?: string; /** what to look for to begin with */ start?: ItemStart; campaign: Campaign; title: string; head?: ReactNode; catalog: boolean; custom: boolean; onAdd: (e: InventoryEntry, what: Thing) => Promise<void>; onClose: () => void }) {
   const { reg, comp } = useCampaignView(c), [made, setMade] = useState(!catalog), [added, setAdded] = useState<string[]>([]), t = useTask()
   const add = (entries: InventoryEntry[], say: string) => t.run(async () => {
     for (const e of entries) await onAdd(e, thing(reg, [e]))
@@ -92,9 +95,9 @@ export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd
       {catalog && custom && <div className="seg add-mode"><button className={made ? '' : 'on'} onClick={() => setMade(false)}>Items</button><button className={made ? 'on' : ''} onClick={() => setMade(true)}>Custom item</button></div>}
       {added.length > 0 && <p className="good small" role="status">Added {added.join(', ')}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
-      {made ? custom && <CustomForm comp={comp} busy={t.busy} label="Add" onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
-        : <ItemCatalog reg={reg} comp={comp} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose</button>
-          : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); void add(list, pv.name) }}>Add{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
+      {made ? custom && <CustomForm comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
+        : <ItemCatalog reg={reg} comp={comp} start={start} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose</button>
+          : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); void add(list, pv.name) }}>{say}{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
     </SidePanel>
   )
 }

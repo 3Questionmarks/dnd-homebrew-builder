@@ -13,6 +13,7 @@ import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type Campa
 import { FORMAT } from './config'
 import { takeGifts } from './gifts'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
+import { fetchNotes, onNotesChanged, sendNotes } from './notes'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
@@ -94,6 +95,7 @@ const WORDS: [RegExp, string][] = [
   [/rest_over/, 'That rest is over, or was called off.'],
   [/nobody_rests/, 'Nobody has accepted the rest yet.'],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
+  [/notes_full/, "That's as many notes as can be kept (500). Remove one first."],
   [/newer_format/, 'This page is out of date. Refresh it first.'],
   [/not_allowed/, "Part of that is in a section the player keeps to themselves, so it wasn't saved."],
   [/not_found/, "That's no longer there, or isn't yours to change."],
@@ -185,6 +187,8 @@ async function once() {
   for (const char of takeStarted()) void turnStarted(char, registryFor(char))
   await takeGifts(call)
   await sendQuests(call)
+  for (const c of next) if (c.is_dm) await fetchNotes(call, c)
+  await sendNotes(call)
   await publishCards()
   await sendHistory()
 }
@@ -287,6 +291,7 @@ function soon(ms: number) {
 /** Called once, when the app opens. */
 export function startParty() {
   onQuestsChanged(() => soon(0))
+  onNotesChanged(() => soon(0))
   let last = ''
   onOnline(() => {
     const o = onlineState(), key = `${o.phase}|${o.user?.id}|${JSON.stringify(o.links?.chars ?? {})}`
@@ -381,8 +386,17 @@ export const declineGift = (id: string) => act<string>('answer_gift', { p_gift: 
 export const withdrawGift = (id: string) => act<string>('answer_gift', { p_gift: id, p_answer: 'withdraw', p_format: FORMAT })
 export const setGiftFrom = (character: string, from: Record<string, GiftFrom>) => act<void>('set_gift_from', { p_character: character, p_from: from })
 
-export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean, data?: StorageData) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable, ...(data && { p_data: data }) })
+export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean, data?: Omit<StorageData, 'pic' | 'sheet'> & { [K in 'pic' | 'sheet']?: StorageData[K] | null }) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable, ...(data && { p_data: data }) })
+export const setBaseHp = (campaign: string, id: string, hp: number) => act<void>('set_base_hp', { p_campaign: campaign, p_id: id, p_hp: hp })
 export const deleteBase = (campaign: string, id: string) => act<void>('delete_base', { p_campaign: campaign, p_id: id })
+
+/** Hand out a completed quest's rewards, each share at once. False if someone else just changed the quest, or did it. */
+export interface RewardGive { /** nobody: the party's share */ character?: string; coins?: Coins; items?: ({ items: InventoryEntry[] } & Thing)[] }
+export async function giveRewards(campaign: string, quest: string, version: number, gives: RewardGive[], to: Place) {
+  let said = ''
+  await withSheet(async () => { said = await act<string>('give_rewards', { p_campaign: campaign, p_quest: quest, p_base: version, p_gives: gives, p_to: to, p_format: FORMAT }) })
+  return said === 'done'
+}
 
 // ---------- loot and custom items ----------
 
@@ -496,7 +510,7 @@ export const leaveFight = (entry: string) => act<void>('leave_fight', { p_entry:
 /** Put characters in, and start it if it isn't on. */
 export const startFight = (campaign: string, group: string | null, characters: string[]) => act<void>('start_fight', { p_campaign: campaign, p_group: group, p_id: crypto.randomUUID(), p_characters: characters })
 export const endFight = (fight: string) => act<void>('end_fight', { p_fight: fight })
-export const addCreatures = (fight: string, list: { name: string; init: number | null; hp: number | null; ac: number | null; hidden: boolean }[]) => act<void>('add_creatures', { p_fight: fight, p_creatures: list })
+export const addCreatures = (fight: string, list: ({ name: string; init: number | null; hp: number | null; ac: number | null; hidden: boolean } | { /** the party's own, by its storage */ base: string; init: number | null })[]) => act<void>('add_creatures', { p_fight: fight, p_creatures: list })
 export const editEntry = (entry: string, set: Partial<{ name: string; init: number | null; hp: number | null; max: number | null; ac: number | null; hidden: boolean; used: boolean }>) => act<void>('edit_entry', { p_entry: entry, p_set: set })
 /** `order`: everyone from first to last, after `entry` was moved. */
 export const orderFight = (fight: string, entry: string, order: string[]) => act<void>('order_fight', { p_fight: fight, p_entry: entry, p_order: order })

@@ -1,4 +1,5 @@
 import { SheetFight } from './ui/Fight'
+import { ShareOnJoin } from './ui/PartyQuests'
 import { applyBackground, applyTheme } from './ui/theme'
 import { applyUiColours, lookOnTheme, paintSheet } from './ui/uiColours'
 import { applyDamageColors } from './ui/DmgText'
@@ -225,6 +226,7 @@ export default function App() {
       {campaign && playing && <ViewBanner campaign={campaign} />}
       {campaign && playing && <PartyBar campaign={campaign} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')}><SheetGroup key={char.id} campaign={campaign} character={party.ids[char.id]} /></PartyBar>}
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
+      {campaign && playing && <ShareOnJoin key={`quests-${char.id}`} campaign={campaign} char={char} update={update} />}
       {campaign && playing && <SheetFight key={`fight-${char.id}`} campaign={campaign} char={char} character={party.ids[char.id]} roller={roller} />}
       {campaign && playing && <GroupPrompts campaign={campaign} />}
       {campaign && playing && <PartyRestPrompt key={`rest-${char.id}`} campaign={campaign} reg={view} {...{ char, comp, roller, update }} />}

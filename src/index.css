@@ -2465,3 +2465,28 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .sinv-edit textarea { font: inherit; }
 .custom-tools { margin-top: 1rem; } .custom-item { margin-top: .6rem; }
 .custom-row { padding: .6rem 0; border-bottom: 1px solid var(--line2); }
+
+/* quests: who sees them, and what they pay */
+.q-only { border: 1px dashed var(--line); border-radius: 999px; padding: 0 .4rem; color: var(--accent2); }
+.q-edit label.q-who, .q-reward-items label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: .5rem; } .q-who select { width: auto; }
+.q-rewards { display: flex; flex-direction: column; gap: .4rem; }
+.q-looking .q-rewards input, .q-looking .q-rewards select { pointer-events: auto; }
+.q-reward-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.q-reward-items li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
+.q-reward-items input { width: 5rem; } .q-reward-items select { width: auto; }
+.q-rewards .party-act > button { align-self: flex-start; }
+.q-shares { border-collapse: collapse; width: 100%; } .q-shares th { text-align: left; font-size: .78rem; color: var(--muted); font-weight: 400; }
+.q-shares td, .q-shares th { padding: .25rem .5rem .25rem 0; border-bottom: 1px solid var(--line); } .q-shares input { width: 4rem; }
+
+/* the DM's notes */
+.dn-body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; margin-top: .6rem; }
+.dn-list { display: flex; flex-direction: column; gap: .4rem; min-width: 0; } .dn-list input { width: 100%; box-sizing: border-box; }
+.dn-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.dn-list button { width: 100%; text-align: left; overflow-wrap: anywhere; } .dn-list .dn-folder { background: none; border: 0; padding: .3rem 0; font-weight: 600; }
+.jr-title .dn-in { flex: 0 1 11rem; font-size: .95rem; font-weight: 400; }
+.dn-links, .notes-about { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; } .dn-links select { width: auto; max-width: 11rem; }
+
+/* storage sheets */
+.place-pic { display: block; max-width: 100%; max-height: 18rem; border-radius: 8px; margin-bottom: .6rem; }
+.place-thumb { width: 2.4rem; height: 2.4rem; object-fit: cover; border-radius: 6px; }
+.place-stats { margin: .5rem 0; } .place-abilities { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; } .place-abilities input { width: 100%; box-sizing: border-box; }

@@ -4,7 +4,7 @@ import type { Campaign } from './campaigns'
 // Turn-based mode together, as the database has it (private.fights). What a turn does to a sheet is engine/turns.ts.
 
 export interface FightEntry {
-  id: string; /** online id, or null for an enemy or someone else the DM plays */ character: string | null; name: string | null; init: number | null
+  id: string; /** online id, or null for an enemy or someone else the DM plays */ character: string | null; /** the party's own vehicle or animal, by its storage */ base?: string | null; name: string | null; init: number | null
   state: 'waiting' | 'acting' | 'holding' | 'done'
   /** put in by the DM, who lets them out */ locked?: boolean; /** only the DM sees it, and it has no turns yet */ hidden?: boolean
   /** used something since its turn started */ used?: boolean; /** this player can have their turn back */ undo?: boolean
@@ -23,6 +23,8 @@ export const fightIn = (c: Campaign, group: string | null | undefined) => c.figh
 export const entryOf = (c: Campaign | undefined, character: string | undefined) => {
   for (const f of c?.fights ?? []) { const e = character && f.entries.find((x) => x.character === character); if (e) return { f, e } }
 }
+/** The other side, or someone the DM plays. */
+export const isFoe = (e: FightEntry) => !e.character && !e.base
 export const entryName = (c: Campaign, e: FightEntry) => e.name ?? c.members.find((m) => m.character === e.character)?.name ?? '?'
 /** Where a character stands, for its sheet to follow. */
 export const turnOf = (c: Campaign, character: string): FightTurn | null => {

@@ -28,6 +28,7 @@ import { Link } from './Link'
 import { GiftsFrom } from './Gifts'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
+import { DmNotes } from './DmNotes'
 import { PartyQuests } from './PartyQuests'
 import { PartyRoles } from './PartyRoles'
 import { PartySheet } from './PartySheet'
@@ -43,7 +44,7 @@ import { GroupPrompts } from './PartyGroups'
 import { RestBars } from './Rest'
 import { ViewBanner, ViewSwitch } from './ViewAs'
 
-const PARTS = ['party', 'inventory', 'time', 'combat', 'quests', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
+const PARTS = ['party', 'inventory', 'time', 'combat', 'quests', 'notes', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
 type Part = (typeof PARTS)[number]
 export interface CampaignsProps { chars: Character[]; homebrew: LocalFile[]; roller: Roller; /** the campaign open, its part and the sheet open in it (from the address) */ at?: string; part?: string; character?: string }
 
@@ -157,7 +158,7 @@ function Join({ chars, onDone }: { chars: Character[]; onDone: (id: string) => v
 // ---------- one campaign ----------
 
 function One({ campaign: c, chars, homebrew, roller, part: asked, character }: CampaignsProps & { campaign: Campaign }) {
-  const part: Part = PARTS.find((p) => p === asked && (p !== 'settings' || c.is_dm)) ?? 'party'
+  const part: Part = PARTS.find((p) => p === asked && (p !== 'settings' || c.is_dm) && (p !== 'notes' || (c.is_dm && typeof c.notes === 'number'))) ?? 'party'
   const setPart = (p: Part) => go('campaigns', c.id, p), setOpen = (id: string | null) => go('campaigns', c.id, 'party', id ?? undefined)
   const openOwn = (id: string) => go('characters', id, 'sheet')
   const { prefs } = useParty(), links = useOnline().links?.chars ?? {}
@@ -166,9 +167,9 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   useEffect(() => { setLooking(looking); return () => setLooking(false) }, [looking])
   const last = c.events[0]?.id
   useEffect(() => { if (part === 'history' && !looking) return () => markSeen(c.id) }, [part, c.id, last, looking])
-  if (character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
+  if (part === 'party' && character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ...(c.fights ? [['combat', 'Combat', 0] as [Part, string, number]] : []), ['quests', 'Quests', 0], ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ...(c.fights ? [['combat', 'Combat', 0] as [Part, string, number]] : []), ['quests', 'Quests', 0], ...(c.is_dm && typeof c.notes === 'number' ? [['notes', 'Notes', 0] as [Part, string, number]] : []), ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>
@@ -191,7 +192,8 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
       {part === 'inventory' && <PartyInventory campaign={c} />}
       {part === 'time' && <PartyTimePage campaign={c} />}
       {part === 'combat' && <FightPage campaign={c} roller={roller} />}
-      {part === 'quests' && <PartyQuests campaign={c} />}
+      {part === 'quests' && <PartyQuests key={character} campaign={c} openId={character} />}
+      {part === 'notes' && <DmNotes campaign={c} openId={character} />}
       {part === 'roles' && <PartyRoles campaign={c} />}
       {part === 'settings' && c.is_dm && <CampaignSettings campaign={c} />}
       {part === 'rules' && (c.is_dm ? <Rules campaign={c} /> : <RulesRead campaign={c} />)}

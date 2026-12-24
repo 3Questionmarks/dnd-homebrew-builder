@@ -6,7 +6,6 @@ import type { Campaign } from './campaigns'
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
   | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
-/** Roles can hold one more, for something that isn't built yet: rewards. List it here when it does something. */
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
@@ -33,7 +32,8 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
   { name: 'Quests', perms: [
     { id: 'quests_add', name: 'Add', what: 'Add party quests, and change the ones they added' },
     { id: 'quests_complete', name: 'Complete', what: 'Tick off objectives, and complete, fail or reopen party quests' },
-    { id: 'quests_edit', name: 'Edit', what: 'Change or remove any party quest' }] },
+    { id: 'quests_edit', name: 'Edit', what: 'Change or remove any party quest' },
+    { id: 'rewards', name: 'Hand out rewards', what: 'Set shares, pick items, and hand rewards out' }] },
   { name: 'Other', perms: [
     { id: 'casts', name: 'Cast on others', what: 'Offer effects and healing to other characters' },
     { id: 'homebrew', name: 'Send in homebrew', what: 'Send homebrew to the DM for approval' },
@@ -49,6 +49,17 @@ export interface StorageData {
   /** in lb. Over it is refused with `block`, and otherwise only warned about */ limit?: number; block?: boolean
   /** there: only while it's marked within reach. with: goes where the main party goes */ reach: 'there' | 'with' | 'anywhere'
   text?: string
+  pic?: Picture
+  sheet?: StorageSheet
+}
+/** `file`: where it's kept online, in full */
+export interface Picture { img: string; file: string }
+/** A vehicle or animal's statistics, or what there is to know about a place. */
+export interface StorageSheet {
+  type: 'creature' | 'location'; /** such as Large beast, or a tavern */ what?: string
+  ac?: number; hp?: number; max?: number; speed?: string; abilities?: Record<string, number>
+  html?: string; /** pictures in the text: id → where it's kept */ pictures?: Record<string, string>
+  /** who is there: an online id for the party's own characters */ who?: { id: string; name: string; character?: string; note?: string }[]
 }
 export interface Base { id: string; name: string; reachable: boolean; /** missing until the database has storage */ data?: StorageData }
 /** What the DM has prepared to give out. Players only get the lists that are shown. */
