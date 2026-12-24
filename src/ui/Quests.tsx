@@ -10,13 +10,13 @@ import { AccessCtx } from './access'
 import { RichEditor } from './RichEditor'
 import { QuestLine } from './QuestLine'
 import { ledOf, linksOf, loopLinks, reqOf } from '../engine/questLinks'
+import { BASE_TAGS, PARTY_TAGS, tagsAs, type QuestKind } from '../engine/questKinds'
 
 type Up = (f: (c: Character) => Character) => void
 const qid = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 const STATUS: Record<Quest['status'], string> = { active: 'Active', done: 'Completed', failed: 'Failed', abandoned: 'Abandoned' }
 const nextObjective = (q: Quest) => q.objectives.find((o) => !o.done && o.text.trim())
 const objCount = (q: Quest) => { const os = q.objectives.filter((o) => o.text.trim()); return os.length ? `${os.filter((o) => o.done).length}/${os.length} objectives` : '' }
-export const BASE_TAGS = [{ name: 'Main', color: '#e0a84a' }, { name: 'Side', color: '#4a90d9' }, { name: 'Personal', color: '#a66bd6' }]
 const tagsOf = (c: Character) => [...BASE_TAGS, ...(c.questTags ?? []).filter((t) => !BASE_TAGS.some((b) => b.name === t.name))]
 const childrenOf = (qs: Quest[], id: string) => qs.filter((x) => reqOf(x).includes(id))
 /** this quest and everything under it (a quest can't go inside itself) */
@@ -81,14 +81,14 @@ function DeadlinePicker({ char, reg, value, onChange }: { char: Character; reg: 
 export interface QuestRights { add: boolean; edit: (id: string) => boolean; complete: (id: string) => boolean }
 
 /** Notes → Quests: the list and the quest you're editing. */
-export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra, tagged }: {
+export function QuestsTab({ char, update, reg, openId, setOpenId, shared, kind }: {
   char: Character; update: Up; reg: Registry; openId?: string; setOpenId: (id?: string) => void
   /** the party's quests, on a stand-in character: with what the player may do, and `time` = party time is on, so they can have deadlines */
-  shared?: QuestRights & { time: boolean; /** the DM can start one hidden */ hides?: boolean
+  shared?: QuestRights & { time: boolean; /** the DM can start one hidden */ hides?: boolean; /** changes are on their way online */ saving?: boolean; /** what a new one starts with */ start?: Partial<Quest>
+    /** in a player's own list, which are only theirs and not kept with the campaign */ own?: (id: string) => boolean
     /** who can see it, when that isn't everyone */ only?: (q: Quest) => string | undefined; /** more to say about the open one */ about?: (q: Quest) => React.ReactNode; /** what it pays */ rewards?: (q: Quest) => React.ReactNode }
-  /** a tag was put on one */ tagged?: (q: Quest, tag: string) => void
-  /** more to offer for the open quest */
-  extra?: (q: Quest) => React.ReactNode
+  /** the party's quests are only main or side, and a player's own only personal. Unset: any of them */
+  kind?: QuestKind
 }) {
   const edit = !shared || (!!openId && shared.edit(openId)), complete = !shared || (!!openId && shared.complete(openId)), adds = shared?.add ?? true, timed = shared?.time ?? true
   const quests = char.quests ?? []
@@ -96,15 +96,17 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra,
   const [sure, setSure] = useState(false)
   const now = nowOf(char)
   const setQ = (id: string, p: Partial<Quest>) => update((c) => ({ ...c, quests: (c.quests ?? []).map((q) => (q.id === id ? { ...q, ...p } : q)) }))
-  const add = (hidden?: boolean) => { const q: Quest = { id: qid(), name: '', objectives: [], status: 'active', ...(hidden && { hidden }) }; update((c) => ({ ...c, quests: [q, ...(c.quests ?? [])] })); setShow('active'); setOpenId(q.id) }
+  const add = (hidden?: boolean) => { const q: Quest = { id: qid(), name: '', objectives: [], status: 'active', ...(kind && { tags: tagsAs({} as Quest, kind) }), ...(hidden && { hidden }), ...shared?.start }; update((c) => ({ ...c, quests: [q, ...(c.quests ?? [])] })); setShow('active'); setOpenId(q.id) }
   const q = quests.find((x) => x.id === openId)
   const end = (x: Quest, status: Quest['status']) => {
     if (status === 'done' && !forceDone && childrenOf(quests, x.id).some((y) => y.status !== 'done')) { setForceDone(true); return }
     setForceDone(false)
     setQ(x.id, { status, pinned: false, endedAt: timed ? nowOf(char) : undefined })
-    if (!shared) endNotices.say.add(`Quest ${STATUS[status].toLowerCase()}: ${x.name || 'Untitled quest'}`)
+    if (!shared || shared.own?.(x.id)) endNotices.say.add(`Quest ${STATUS[status].toLowerCase()}: ${x.name || 'Untitled quest'}`)
   }
   const [tagFilter, setTagFilter] = useState<string[]>([])
+  const inUse = new Set(quests.flatMap((x) => x.tags ?? []))
+  const canTag = (t: string) => !kind || (kind === 'party' ? t !== 'Personal' : !BASE_TAGS.some((b) => b.name === t))
   const [newTag, setNewTag] = useState({ name: '', color: '#3f9d63' })
   const [forceDone, setForceDone] = useState(false)
   const [line, setLine] = useState<{ focus?: string } | null>(null)
@@ -136,18 +138,19 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra,
         <div className="row" style={{ alignItems: 'center' }}>
           <span className="seg">{(['active', 'done', 'failed', 'abandoned'] as const).map((s) => <button key={s} className={show === s ? 'on' : ''} onClick={() => setShow(s)}>{STATUS[s]} ({count(s)})</button>)}</span>
           <button onClick={() => setLine({})} title="All your quests and how they link">🗺 Questlines</button>
+          {shared?.saving !== undefined && <span className={`muted small q-saving ${shared.saving ? '' : 'off'}`} role="status">{shared.saving && 'Saving…'}</span>}
           {shared?.hides && <button onClick={() => add(true)}>+ Hidden quest</button>}
           {adds && <button className="primary" onClick={() => add()}>+ Quest</button>}
         </div>
         {list.length === 0 && <p className="muted small">No {STATUS[show].toLowerCase()} quests.</p>}
-        <div className="q-filter">{tagsOf(char).map((t) => <button key={t.name} className={`q-tag-btn ${tagFilter.includes(t.name) ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
+        <div className="q-filter">{tagsOf(char).filter((t) => canTag(t.name) || (inUse.has(t.name) && !(kind === 'personal' && t.name === 'Personal'))).map((t) => <button key={t.name} className={`q-tag-btn ${tagFilter.includes(t.name) ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
           onClick={() => setTagFilter(tagFilter.includes(t.name) ? tagFilter.filter((x) => x !== t.name) : [...tagFilter, t.name])}>{t.name}</button>)}
           {tagFilter.length > 0 && <button className="linkish small" onClick={() => setTagFilter([])}>All tags</button>}</div>
         {roots.flatMap((x) => tree(x, 0))}
         {list.filter((x) => !shown.has(x.id)).flatMap((x) => tree(x, 0))}
       </div>
       {q ? (
-        <Rights shared={shared && { edit, complete }}><div className="q-edit">
+        <Rights shared={shared && !shared.own?.(q.id) ? { edit, complete } : undefined}><div className="q-edit">
           <div className="row" style={{ alignItems: 'center' }}>
             <input className="q-name" placeholder="Quest name" value={q.name} onChange={(e) => setQ(q.id, { name: e.target.value })} />
             <button className={q.pinned ? 'on' : ''} onClick={() => setQ(q.id, { pinned: !q.pinned })} title="Show it down the left side">📌 {q.pinned ? 'Pinned' : 'Pin'}</button>
@@ -166,11 +169,11 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra,
           </div>
           <div className="q-fields">
             <div><span className="field-label">Tags</span>
-              <div className="q-filter">{tagsOf(char).map((t) => { const on = (q.tags ?? []).includes(t.name); return <button key={t.name} className={`q-tag-btn ${on ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
-                onClick={() => { setQ(q.id, { tags: on ? (q.tags ?? []).filter((x) => x !== t.name) : [...(q.tags ?? []), t.name] }); if (!on) tagged?.({ ...q, tags: [...(q.tags ?? []), t.name] }, t.name) }}>{t.name}</button> })}
+              <div className="q-filter">{tagsOf(char).filter((t) => canTag(t.name) || (q.tags?.includes(t.name) && t.name !== 'Personal')).map((t) => { const on = (q.tags ?? []).includes(t.name); return <button key={t.name} className={`q-tag-btn ${on ? 'on' : ''}`} style={{ '--tag': t.color } as React.CSSProperties}
+                onClick={() => setQ(q.id, { tags: kind === 'party' && PARTY_TAGS.includes(t.name) ? tagsAs(q, 'party', t.name) : on ? (q.tags ?? []).filter((x) => x !== t.name) : [...(q.tags ?? []), t.name] })}>{t.name}</button> })}
                 <span className="q-newtag"><input placeholder="New tag" value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} />
                   <input type="color" value={newTag.color} onChange={(e) => setNewTag({ ...newTag, color: e.target.value })} />
-                  <button disabled={!newTag.name.trim()} onClick={() => { const name = newTag.name.trim(); update((c) => ({ ...c, questTags: [...(c.questTags ?? []).filter((t) => t.name !== name), { name, color: newTag.color }], quests: (c.quests ?? []).map((x) => (x.id === q.id && !(x.tags ?? []).includes(name) ? { ...x, tags: [...(x.tags ?? []), name] } : x)) })); setNewTag({ ...newTag, name: '' }) }}>Add</button></span>
+                  <button disabled={!newTag.name.trim() || !canTag(newTag.name.trim())} onClick={() => { const name = newTag.name.trim(); update((c) => ({ ...c, questTags: [...(c.questTags ?? []).filter((t) => t.name !== name), { name, color: newTag.color }], quests: (c.quests ?? []).map((x) => (x.id === q.id && !(x.tags ?? []).includes(name) ? { ...x, tags: [...(x.tags ?? []), name] } : x)) })); setNewTag({ ...newTag, name: '' }) }}>Add</button></span>
               </div></div>
           </div>
           <div className="q-led">
@@ -212,7 +215,6 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, extra,
           <div className="rich-field"><RichEditor id={q.id} value={q.description ?? ''} minRows={5} placeholder="What you know about it" onChange={(v) => setQ(q.id, { description: v })} /></div>
           {(q.status !== 'done' || q.rewards?.given) && shared?.rewards?.(q)}
           {forceDone && <p className="warn small">Its part quests aren't all completed yet: {childrenOf(quests, q.id).filter((y) => y.status !== 'done').map((y) => y.name || 'Untitled quest').join(', ')}.</p>}
-          {extra?.(q)}
           {(edit || complete) && <div className="row mt">
             {complete && (q.status === 'active' ? <>
               <button className="primary" onClick={() => end(q, 'done')}>{forceDone ? 'Complete anyway' : '✓ Completed'}</button>
@@ -263,11 +265,11 @@ export function QuestOverlay({ char, update, onOpen, party }: {
         title={pinned.length ? (hidePins ? 'Show your pinned quests' : 'Hide your pinned quests') : 'Open the Quests tab (pin a quest there to see it here)'}>
         <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
       {!hidePins && pinned.map(({ q, of, shared }) => {
-        const nx = nextObjective(q)
+        const nx = nextObjective(q), partys = shared && !q.for
         return (
-          <div key={`${shared}${q.id}`} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id, shared)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id, shared) }}>
+          <div key={`${shared}${q.id}`} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id, partys)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id, partys) }}>
             <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id, of.update) }} title="Unpin" aria-label="Unpin">✕</button>
-            <b>{q.name || 'Untitled quest'}</b>{shared && <small className="muted">Party quest</small>}
+            <b>{q.name || 'Untitled quest'}</b>{partys && <small className="muted">Party quest</small>}
             <span className="q-item-meta"><TagChips char={of.char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
             {of.time && q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}

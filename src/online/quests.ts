@@ -32,6 +32,8 @@ function shared(q: Quest, colors: Record<string, string>): Data {
 
 /** Hidden quests are the DM's until they're shown, and personal ones are for one character. */
 export const seesQuest = (c: Campaign, q: Pick<Quest, 'hidden' | 'for'>) => c.is_dm || (!q.hidden && (!q.for || c.members.some((m) => m.mine && m.character === q.for)))
+/** Main and side quests are the party's, and a character's own are only personal. The DM can switch it off. */
+export const questsShared = (c: Campaign) => c.settings?.questShare !== 'own'
 const board = (c: Campaign) => c.board?.quests ?? []
 /** The party's quests with what the player has just changed, newest first. */
 export const partyQuests = (c: Campaign): Data[] => everyQuest(c).filter((q) => seesQuest(c, q))

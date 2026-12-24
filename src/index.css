@@ -2480,8 +2480,12 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .q-reward-items li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
 .q-reward-items input { width: 5rem; } .q-reward-items select { width: auto; }
 .q-rewards .party-act > button { align-self: flex-start; }
-.q-shares { border-collapse: collapse; width: 100%; } .q-shares th { text-align: left; font-size: .78rem; color: var(--muted); font-weight: 400; }
-.q-shares td, .q-shares th { padding: .25rem .5rem .25rem 0; border-bottom: 1px solid var(--line); } .q-shares input { width: 4rem; }
+.q-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+.q-parts section { display: flex; flex-direction: column; gap: .4rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 6px; }
+.q-parts header { display: flex; justify-content: space-between; gap: .5rem; } .q-parts ul { margin: 0; padding-left: 1.1rem; }
+.q-part-coins { display: flex; flex-direction: column; gap: .3rem; }
+.q-edit .q-parts label { display: flex; flex-direction: row; align-items: center; gap: .35rem; } .q-parts label input { width: 5rem; } .q-part-n { margin-top: auto; } .q-parts .q-part-n input { width: 3.6rem; }
+.q-saving { min-width: 4rem; } .q-saving.off { visibility: hidden; }
 
 /* the DM's notes */
 .dn-body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; margin-top: .6rem; }

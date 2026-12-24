@@ -72,6 +72,11 @@ describe('rewards', () => {
   const give = (who: string, gives: any[], base = 1, to = {}) => call(who, 'give_rewards', { p_campaign: camp, p_quest: 'q1', p_base: base, p_gives: gives, p_to: to, p_format: 1 })
   const swords = [{ items: [sword], name: 'Longsword', stack: true }]
 
+  it('keeps how the coins are divided', async () => {
+    await save(dm, quest({ rewards: { ...rewards, split: { [annChar]: { gp: 300 } } } }))
+    expect((await board(ann))[0].data.rewards.split).toEqual({ [annChar]: { gp: 300 } })
+    for (const split of [[], { [annChar]: { gp: -1 } }, { [annChar]: 5 }]) await expect(save(dm, quest({ rewards: { ...rewards, split } }), 1)).rejects.toThrow('bad_data')
+  })
   it('offers each share, and keeps what is turned down with the party', async () => {
     await save(dm, quest({ status: 'done', rewards }))
     expect(await give(dm, [{ character: annChar, coins: { gp: 100 }, items: swords }, { character: bobChar, coins: { gp: 200 } }, { coins: { gp: 200 } }])).toBe('done')

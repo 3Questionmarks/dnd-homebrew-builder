@@ -903,8 +903,10 @@ export interface RewardItem {
 export interface QuestRewards {
   coins?: Record<string, number>
   items?: RewardItem[]
-  /** how many shares each has, by character or 'party', where it isn't one each and none for the party */
+  /** how many shares each has when the coins are evened out, by character or 'party', where it isn't one each and none for the party */
   shares?: Record<string, number>
+  /** the coins each character gets. The party gets the rest */
+  split?: Record<string, Record<string, number>>
   given?: true
 }
 

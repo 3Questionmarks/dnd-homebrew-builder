@@ -328,7 +328,7 @@ export const saveCampaign = (id: string, name: string, rules: CampaignRules) => 
 export const newInvite = (id: string) => act<string>('new_invite', { p_id: id })
 export const deleteCampaign = (id: string) => act<void>('delete_campaign', { p_id: id })
 export const findCampaign = async (code: string) => {
-  let r: { id: string; name: string; dm: string; mine: boolean } | null
+  let r: { id: string; name: string; dm: string; mine: boolean; /** main and side quests are the party's only */ party_quests?: boolean } | null
   try { r = await call('find_campaign', { p_code: code }) } catch (e) { throw new Error(sayError(e)) }
   if (!r) throw new Error(sayError(new Error('bad_invite')))
   return r
