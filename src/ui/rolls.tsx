@@ -78,7 +78,7 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
 
 /**
  * Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL.
- * `corner`: on a roll button's corner, where only one tag fits, so several modifiers become one MODS tag whose tip lists them.
+ * `corner`: on a roll button's corner, where only one tag fits, so several modifiers become one MOD tag whose tip lists them.
  */
 export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[]; noBonus?: boolean; corner?: boolean }) {
   const all = comp.rollMods(keys)
@@ -103,7 +103,7 @@ export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }:
       ...bonus.map((b) => `${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}\t${short(b.source)}`),
     ].filter(Boolean)
     const cls = m.autoFail.length ? 'fail' : mode === 'advantage' ? '' : mode === 'disadvantage' ? 'dis' : bonus.length ? 'bonus' : 'both'
-    return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className={`adv-tag ${cls}`} title={`Modifiers\n${lines.join('\n')}`}>MODS</span></span>
+    return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className={`adv-tag ${cls}`} title={`Modifiers\n${lines.join('\n')}`}>MOD</span></span>
   }
   return (
     <span className="roll-tags" onClick={(e) => e.stopPropagation()}>
