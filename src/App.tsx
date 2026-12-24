@@ -45,7 +45,8 @@ import { GroupPrompts, SheetGroup } from './ui/PartyGroups'
 import { PartyRestPrompt } from './ui/PartyTime'
 import { DowntimeBars } from './ui/Downtime'
 import { RestAsked, RestBars, RestDone } from './ui/Rest'
-import { PartyToasts } from './ui/PartyHistory'
+import { GiftMenu, GiftNotice } from './ui/GiftMenu'
+import { NoticeTray } from './ui/Notices'
 import { ViewBanner } from './ui/ViewAs'
 import { ifUnlocked } from './online/lock'
 import { ItemNamesCtx, useItemNames } from './ui/ItemText'
@@ -204,7 +205,8 @@ export default function App() {
       <ConflictDialog />
       <AskPopup />
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
-      <PartyToasts />
+      <NoticeTray tray="party"><GiftNotice /></NoticeTray>
+      <GiftMenu />
       <RestAsked openSheet={(id) => go('characters', id, 'sheet')} />
       {char && (
         <header className="charbar">
@@ -230,7 +232,7 @@ export default function App() {
       <ItemNamesCtx.Provider value={itemNames}>
       <RichCtx.Provider value={{ reg: view, comp: comp ?? undefined, roll: roller.roll, bookText: !look.liveValues }}>
       {campaign && playing && <ViewBanner campaign={campaign} />}
-      {campaign && playing && <PartyBar campaign={campaign} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')}><SheetGroup key={char.id} campaign={campaign} character={party.ids[char.id]} /></PartyBar>}
+      {campaign && playing && <PartyBar campaign={campaign} character={party.ids[char.id]} open={(character) => go('campaigns', campaign.id, 'party', character)} openHistory={() => go('campaigns', campaign.id, 'history')}><SheetGroup key={char.id} campaign={campaign} character={party.ids[char.id]} /></PartyBar>}
       {campaign && playing && reg.party && <PartyCasts key={char.id} campaign={campaign} reg={view} caster={{ char, comp }} roller={roller} />}
       {campaign && playing && <OwnPartyQuests key={`quests-${char.id}`} campaign={campaign} char={char} update={update} />}
       {campaign && playing && <SheetFight key={`fight-${char.id}`} campaign={campaign} char={char} character={party.ids[char.id]} roller={roller} />}

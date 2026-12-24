@@ -8,6 +8,7 @@ import type { RestKind } from '../engine/needs'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
 import type { Character, DowntimePlan, InventoryEntry, ItemDef, Registry } from '../engine/types'
+import { notify } from '../notices'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type SentPlan } from './campaigns'
@@ -40,13 +41,12 @@ try {
 
 // ---------- what the pages watch ----------
 
-export interface PartyState { prefs: PartyPrefs; /** just happened */ toasts: PartyEvent[]; error: string; /** this Supabase project hasn't got campaigns yet */ missing: boolean }
-let state: PartyState = { prefs, toasts: [], error: '', missing: false }
+export interface PartyState { prefs: PartyPrefs; error: string; /** this Supabase project hasn't got campaigns yet */ missing: boolean }
+let state: PartyState = { prefs, error: '', missing: false }
 const subs = new Set<() => void>()
 const set = (p: Partial<PartyState>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
 export const useParty = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
 export function setPrefs(p: Partial<PartyPrefs>) { prefs = { ...prefs, ...p }; localStorage.setItem(PREFS, JSON.stringify(prefs)); set({ prefs }) }
-export const dismissToast = (id: number) => set({ toasts: state.toasts.filter((t) => t.id !== id) })
 
 /** History kinds, grouped as the filters and pop-up switches show them. */
 export const NEWS: { id: string; name: string; kinds: string[] }[] = [
@@ -59,6 +59,8 @@ export const NEWS: { id: string; name: string; kinds: string[] }[] = [
   { id: 'party', name: 'Joining, roles & homebrew', kinds: ['join', 'leave', 'role', 'homebrew'] },
   { id: 'roll', name: 'Rolls', kinds: ['roll'] },
 ]
+/** Who an entry is about: the character, and the DM too when it was their doing. */
+export const subject = (e: PartyEvent) => (e.name ? ((['dm', 'leave', 'role'].includes(e.kind) || e.text.startsWith('Was given')) && !(e.mine && e.about_me) ? `${e.name} (by ${e.who})` : e.name) : e.who)
 export const newsOf = (kind: string) => NEWS.find((n) => n.kinds.includes(kind))?.id ?? 'party'
 export const unread = (c: Campaign) => c.events.filter((e) => e.id > c.seen && !e.mine && newsOf(e.kind) !== 'roll')
 export const markSeen = (id: string) => {
@@ -178,10 +180,7 @@ async function once() {
   for (const c of next) c.seen = Math.max(c.seen, now.campaigns.find((x) => x.id === c.id)?.seen ?? 0)
   if (JSON.stringify([next, byChar, ids]) !== JSON.stringify([now.campaigns, now.byChar, now.ids])) setCampaigns({ user, campaigns: next, byChar, ids })
   const show = news.filter((e) => !prefs.quiet.includes(newsOf(e.kind)))
-  if (show.length) {
-    set({ toasts: [...show, ...state.toasts].slice(0, 5) })
-    setTimeout(() => set({ toasts: state.toasts.filter((t) => !show.includes(t)) }), 8000)
-  }
+  notify(show.map((e) => { const kind = newsOf(e.kind), who = subject(e); return { id: `e${e.id}`, tray: 'party', kind, who, text: e.text, result: e.data?.result, event: e, group: kind === 'roll' ? `roll:${who}` : kind } }))
   // someone changed the player's character: fetch it now rather than at the next save
   if (news.some((e) => ['dm', 'item', 'gold'].includes(e.kind) && e.about_me)) void syncNow()
   listenTo(next.map((c) => c.id))

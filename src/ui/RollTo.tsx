@@ -4,12 +4,13 @@ import { setPrefs, useParty } from '../online/party'
 
 export interface SendTo { campaign: Campaign; as: RollAs }
 
-/** Who gets the rolls, said in a few words: "Vex, Bix". */
+/** Who gets the rolls, said in a few words: "Vex, Bix and the DM". */
 export function sentTo({ campaign: c, as }: SendTo, to: To): string {
   if (to === 'all') return 'Everyone'
   if (to === 'none' || (to === 'dm' && c.is_dm)) return 'Only you'
   const names = to === 'dm' ? [] : othersIn(c).filter((o) => to.includes(o.id)).map((o) => o.name)
-  return names.length ? names.join(', ') : as.character && !c.is_dm ? 'Only the DM' : 'Only you'
+  if (!names.length) return as.character && !c.is_dm ? 'Only the DM' : 'Only you'
+  return c.is_dm ? names.join(', ') : `${names.join(', ')} and the DM`
 }
 export function useRollTo(at: SendTo | null | undefined): To {
   const { prefs } = useParty()

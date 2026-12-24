@@ -30,6 +30,9 @@ describe('a campaign seen as a player', () => {
   it('leaves out other people\'s private history and unapproved homebrew', () => {
     const ann = seenBy(camp, view('ann'))
     expect(ann.events.map((x) => x.id)).toEqual([3, 2, 1])
+    // but not a roll they were sent
+    const sent = { ...camp, events: camp.events.map((x) => (x.id === 4 ? { ...x, shown_to: ['ann'] } : x)) }
+    expect(seenBy(sent, view('ann')).events.map((x) => x.id)).toEqual([4, 3, 2, 1])
     expect(homebrewSeen(ann).map((h) => [h.id, h.text])).toEqual([['1', 'a'], ['3', null]])
     expect(homebrewSeen(camp)).toHaveLength(3)
   })

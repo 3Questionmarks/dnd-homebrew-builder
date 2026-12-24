@@ -1,6 +1,7 @@
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
+import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
 import { ownQuests, PartyQuestList, usePartyQuests } from './PartyQuests'
@@ -38,7 +39,7 @@ import { reachable, UseOn, usesOf } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
-import { blockedEffects, ChangeToasts, HistoryWidget, useChangeLog } from './changeLog'
+import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ChoiceBlock } from './BuildTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -331,7 +332,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
 
       <Reminders comp={comp} />
       {!others && <>
-      <ChangeToasts toasts={history.toasts} dismiss={history.dismiss} />
+      <NoticeTray tray="sheet" />
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
