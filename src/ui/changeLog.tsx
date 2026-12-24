@@ -2,13 +2,14 @@ import { nowOf } from '../engine/clock'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { endNotices } from '../engine/timed'
+import { notify } from '../notices'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Campaign } from '../online/campaigns'
 import { ItemText } from './ItemText'
 import { PartyHistory } from './PartyHistory'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
-import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 
@@ -76,9 +77,7 @@ function snapshot(char: Character, comp: Computed) {
  */
 export function useChangeLog(char: Character, comp: Computed, reg: Registry, update: (fn: (c: Character) => Character) => void, off = false) {
   const [stored, setStored] = useState<Stored>(() => load(char.id))
-  const [toasts, setToasts] = useState<(LogEntry & { id: number })[]>([])
   const endedBy = useRef(new Map<string, string>())
-  const toastId = useRef(0)
   const charRef = useRef(char)
   charRef.current = char
 
@@ -184,11 +183,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     announce(char.id, entries)
     setStored(next)
     const autos = entries.filter((e) => e.auto && (e.kind === 'add' || e.kind === 'remove'))
-    if (autos.length) {
-      const items = autos.map((e) => ({ ...e, id: ++toastId.current }))
-      setToasts((ts) => [...items, ...ts].slice(0, 4))
-      window.setTimeout(() => setToasts((ts) => ts.filter((x) => !items.some((i) => i.id === x.id))), 5000)
-    }
+    notify(autos.map((e) => ({ tray: 'sheet', kind: e.kind === 'add' ? 'on' : 'off', text: e.text, group: 'sheet' })), 5000)
   }, [char, comp, reg, update, off])
 
   // rolls made while this character is open
@@ -219,31 +214,17 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   }
   /** Something you did that changes nothing else, such as taking the Search action. `quiet`: only say it, it didn't happen. */
   const say = (text: string, quiet = false) => {
-    const entry: LogEntry = { time: Date.now(), game: nowOf(char), kind: 'add', auto: false, text }, item = { ...entry, id: ++toastId.current }
-    setToasts((ts) => [item, ...ts].slice(0, 4))
-    window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== item.id)), 5000)
+    const entry: LogEntry = { time: Date.now(), game: nowOf(char), kind: 'add', auto: false, text }
+    notify([{ tray: 'sheet', kind: 'on', text, group: 'sheet' }], 5000)
     if (quiet || off) return
     const cur = load(char.id), next = { ...cur, log: [entry, ...(cur.log ?? [])] }
     save(char.id, next); announce(char.id, [entry]); setStored(next)
   }
-  return { log: stored.log ?? [], toasts, clear, onEvent, onRoll, say, dismiss: (id: number) => setToasts((ts) => ts.filter((x) => x.id !== id)) }
+  return { log: stored.log ?? [], clear, onEvent, onRoll, say }
 }
 
 const ICON: Record<LogEntry['kind'], string> = { add: '+', remove: '−', damage: '−', heal: '+', temp: '◆', death: '☠', roll: '⚄' }
 const hhmm = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-/** Pop-up notices (top right) for changes the sheet made by itself. */
-export function ChangeToasts({ toasts, dismiss }: { toasts: (LogEntry & { id: number })[]; dismiss: (id: number) => void }) {
-  if (!toasts.length) return null
-  return createPortal(
-    <div className="change-toasts" aria-live="polite">
-      {toasts.map((t) => (
-        <button key={t.id} className={`change-toast ${t.kind}`} onClick={() => dismiss(t.id)}>
-          <span className="ct-icon">{t.kind === 'add' ? '+' : '−'}</span>{t.text}
-        </button>
-      ))}
-    </div>, document.body)
-}
 
 export const HISTORY_KINDS: { id: LogEntry['kind']; name: string; color: string }[] = [
   { id: 'roll', name: 'Rolls', color: '#9aa3b5' },
