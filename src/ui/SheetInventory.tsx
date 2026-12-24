@@ -9,11 +9,13 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
+import { barterOf, paidFor } from '../engine/barter'
 import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
 import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
@@ -234,7 +236,8 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
   type Mode = 'free' | 'shop' | 'sell'
   const [mode, setMode] = useState<Mode>(() => { const m = localStorage.getItem('dnd.addMode'); return m === 'shop' || m === 'sell' ? m : 'free' })
   const pick = (m: Mode) => { setMode(m); localStorage.setItem('dnd.addMode', m) }
-  const shop = useCart({ char, update, reg })
+  const barter = barterOf(char, reg, comp.stat('passive.persuasion'))
+  const shop = useCart({ char, update, reg, pct: barter.buyPct })
   return (
     <>
       <PanelHead title={mode === 'shop' ? 'Shop' : mode === 'sell' ? 'Sell' : 'Manage items'} onClose={onClose} />
@@ -244,6 +247,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
         <button className={mode === 'sell' ? 'on' : ''} onClick={() => pick('sell')}>Sell</button>
       </div>
       {mode === 'sell' && <SellView {...{ char, reg, comp, update }} />}
+      {mode === 'shop' && barter.on && <VendorRate b={barter} buying update={update} />}
       {mode === 'shop' && <CartView update={update} shop={shop} />}
       {mode === 'free' && <div className="temp-add">
         <input placeholder="Or add a custom item by name" value={name} onChange={(e) => setName(e.target.value)}
@@ -253,12 +257,12 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
       {mode !== 'sell' && <ItemCatalog reg={reg} comp={comp} actions={(it, pv, { blocked, choose }) => {
         const n = added[pv.id + (pv.variantId ?? '') + (pv.baseId ?? '')]
         if (mode === 'shop') {
-          const c = shop.inCart(pv)
+          const c = shop.inCart(pv), asked = shop.vendorCp(pv)
           return (
             <span className="buy-actions">
-              {pv.cost && <span className="price"><Cost cost={pv.cost} /></span>}
+              {pv.cost && <span className="price" title={shop.pct !== 100 ? `Listed at ${pv.cost}` : undefined}>{asked !== undefined && shop.pct !== 100 ? <Cp cp={asked} /> : <Cost cost={pv.cost} />}</span>}
               {blocked ? <button onClick={choose}>Choose</button>
-                : <button className="good" onClick={() => shop.addToCart(pv)} title={pv.bundle ? `A bundle of ${pv.bundle} for ${pv.cost}` : undefined}>Add {pv.bundle ? `${pv.bundle} ` : ''}to cart{c ? ` (${c.qty * (pv.bundle || 1)})` : ''}</button>}
+                : <button className="good" onClick={() => shop.addToCart(pv)} title={pv.bundle ? `A bundle of ${pv.bundle} for ${asked === undefined ? pv.cost : formatCp(asked)}` : undefined}>Add {pv.bundle ? `${pv.bundle} ` : ''}to cart{c ? ` (${c.qty * (pv.bundle || 1)})` : ''}</button>}
             </span>
           )
         }
@@ -275,17 +279,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
 
 /** Selling: pick things from your inventory, see what the vendor pays, and sell for coins. */
 function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | 'comp' | 'update'>) {
-  const o = settingsOf(char, reg).options as Record<string, unknown>
-  const n = (k: string, d: number) => (typeof o[k] === 'number' ? (o[k] as number) : d)
-  const basePct = Math.max(1, n('sellPct', 50)), maxPct = Math.max(basePct, n('sellMaxPct', 100))
-  const adjOn = o.sellAdjust !== false
-  const persRaw = comp.stat('passive.persuasion') - 10
-  const cap = typeof o.sellPersuasionCap === 'number' ? Math.abs(o.sellPersuasionCap as number) : Infinity
-  const pers = Math.max(-cap, Math.min(cap, persRaw))
-  const att = Math.max(-100, Math.min(100, char.vendorAttitude ?? 0))
-  const div0 = 100 / basePct
-  const div = adjOn ? Math.max(100 / maxPct, div0 - pers * n('sellPerPersuasion', 0.1) - att * n('sellPerAttitude', 0.005)) : div0
-  const pct = Math.round((100 / div) * 10) / 10
+  const barter = barterOf(char, reg, comp.stat('passive.persuasion')), pct = barter.sellPct
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [prices, setPrices] = useState<Record<string, number>>({})
   // in the checkout: a price per piece typed over the vendor's, and extra adjustments (a guild deal, a fee…)
@@ -302,7 +296,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
   const unitCp = (r: { e: Inv; it?: ItemDef }) => {
     const v = prices[r.e.uid] ?? valueCp(r.it)
     if (sale[r.e.uid] !== undefined) return sale[r.e.uid]
-    return v === undefined ? undefined : Math.floor((v * pct) / 100)
+    return v === undefined ? undefined : paidFor(v, pct)
   }
   const subtotal = mine.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
   const modCp = (m: (typeof mods)[number]) => Math.round(m.unit === '%' ? (subtotal * m.amount) / 100 : m.amount * 100)
@@ -322,29 +316,9 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
     setPicks({}); setSale({})
     return { ...c, currency: cur, inventory: c.inventory.filter((e) => !gone.has(e.uid)).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
   })
-  const fmt = (x: number) => (x % 1 ? x.toFixed(3).replace(/0+$/, '') : String(x))
-  // what a term does to the divisor: takes it off (−) or adds it (+)
-  const sub = (x: number) => { const r = Math.round(x * 1000) / 1000; return r === 0 ? '0' : r > 0 ? `−${fmt(r)}` : `+${fmt(-r)}` }
   return (
     <div className="sell">
-      <div className="sell-rate">
-        <span className="rtip sell-pct" tabIndex={0}><b>{pct}%</b> of value
-          <span className="tip"><strong>What this vendor pays</strong>
-            {adjOn ? <>
-              <span className="tip-body">Price = value ÷ divisor. Divisor = 100 ÷ {basePct}% = {fmt(div0)}, then:</span>
-              <ul className="tip-list">
-                <li>Persuasion {pers >= 0 ? '+' : ''}{pers} (passive {persRaw + 10}{pers !== persRaw ? `, capped at ±${cap}` : ''}) × {n('sellPerPersuasion', 0.1)} = {sub(pers * n('sellPerPersuasion', 0.1))}</li>
-                <li>Attitude {att} × {n('sellPerAttitude', 0.005)} = {sub(att * n('sellPerAttitude', 0.005))}</li>
-              </ul>
-              <span className="tip-body">Divisor {fmt(Math.round(div * 1000) / 1000)} (never below {fmt(Math.round((100 / maxPct) * 1000) / 1000)}, so at most {maxPct}%): you get <b>{pct}%</b>. Change the numbers in Build → Rules.</span>
-            </> : <span className="tip-body">A flat {basePct}% of value (Build → Rules).</span>}
-          </span></span>
-        {adjOn && <div className="sell-att">
-          <div className="sell-att-head"><span>Vendor attitude</span><b className={att > 0 ? 'good' : att < 0 ? 'bad' : ''}>{att > 0 ? '+' : ''}{att} · {att <= -60 ? 'Hostile' : att < -15 ? 'Unfriendly' : att <= 15 ? 'Indifferent' : att < 60 ? 'Friendly' : 'Adoring'}</b></div>
-          <input type="range" min={-100} max={100} step={5} value={att} style={{ '--att': `${(att + 100) / 2}%` } as React.CSSProperties}
-            onChange={(e) => update((c) => ({ ...c, vendorAttitude: +e.target.value || undefined }))} onDoubleClick={() => update((c) => ({ ...c, vendorAttitude: undefined }))} title="Double-click to reset to 0" />
-          <div className="sell-att-scale"><span>−100</span><span>0</span><span>+100</span></div></div>}
-      </div>
+      <VendorRate b={barter} update={update} />
       {picked.length === 0 && <section className="card cart sell-cart cart-empty"><h2>Selling</h2><p className="muted">Nothing in the cart yet.</p></section>}
       {picked.length > 0 && <section className="card cart sell-cart">
         <h2>Selling <small className="muted">{count} item{count === 1 ? '' : 's'}</small></h2>

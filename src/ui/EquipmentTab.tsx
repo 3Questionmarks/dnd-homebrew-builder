@@ -7,6 +7,7 @@ import { itemOf } from '../engine/compute'
 import type { Character, ItemDef, Registry, StartingOption, StartingWealthRow } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { chargedFor } from '../engine/barter'
 import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
@@ -759,8 +760,8 @@ export function ItemCatalog({ reg, comp, actions, start }: {
   )
 }
 
-/** The shopping cart: add items, override prices, discount or markup, then pay from your coins in one go. */
-export function useCart({ char, update, reg }: Pick<TabProps, 'char' | 'update' | 'reg'>) {
+/** The shopping cart: add items, override prices, discount or markup, then pay from your coins in one go. `pct`: what the vendor charges, as % of the listed price. */
+export function useCart({ char, update, reg, pct = 100 }: Pick<TabProps, 'char' | 'update' | 'reg'> & { pct?: number }) {
   const cart = char.cart ?? []
   const refOf = (it: ItemDef) => (it.familyId ? { itemId: it.familyId, variant: it.variantId, baseId: it.baseId } : { itemId: it.id })
   const sameRef = (a: { itemId: string; variant?: string; baseId?: string }, b: { itemId: string; variant?: string; baseId?: string }) =>
@@ -777,7 +778,9 @@ export function useCart({ char, update, reg }: Pick<TabProps, 'char' | 'update' 
   const setCart = (fn: (l: NonNullable<TabProps['char']['cart']>) => NonNullable<TabProps['char']['cart']>) =>
     update((c) => ({ ...c, cart: fn(c.cart ?? []) }))
   const lineItem = (l: { itemId: string; variant?: string; baseId?: string }) => resolveItem(reg, l.itemId, l)
-  const listCp = (l: { itemId: string; variant?: string; baseId?: string }) => priceCp(lineItem(l)) ?? 0
+  const vendorCp = (it?: ItemDef) => { const cp = priceCp(it); return cp === undefined ? undefined : chargedFor(cp, pct) }
+  /** a line's price before anything typed over it */
+  const listCp = (l: { itemId: string; variant?: string; baseId?: string }) => vendorCp(lineItem(l)) ?? 0
   const unitCp = (l: { itemId: string; variant?: string; baseId?: string; priceCp?: number }) => l.priceCp ?? listCp(l)
   const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
   const adjust = char.cartAdjust ?? 0
@@ -797,12 +800,12 @@ export function useCart({ char, update, reg }: Pick<TabProps, 'char' | 'update' 
   const purse = walletCp(char.currency)
   // lines with no list price and no price set yet
   const unpriced = cart.filter((l) => l.priceCp === undefined && priceCp(lineItem(l)) === undefined)
-  return { cart, unpriced, inCart, addToCart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse }
+  return { cart, pct, vendorCp, unpriced, inCart, addToCart, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse }
 }
 export type CartApi = ReturnType<typeof useCart>
 
 export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: CartApi }) {
-  const { cart, unpriced, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
+  const { cart, pct, unpriced, setCart, lineItem, listCp, unitCp, subtotal, adjust, cartTotal, checkout, purse } = shop
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n })
   if (!cart.length) return <section className="card cart cart-empty"><h2>Cart</h2><p className="muted">Nothing in the cart yet.</p></section>
@@ -847,7 +850,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
               <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
             </label>
             <div className="cart-sum">
-              <div><span className="muted">Subtotal</span> <Cp cp={subtotal} /></div>
+              <div><span className="muted">Subtotal{pct !== 100 ? ` at ${pct}%` : ''}</span> <Cp cp={subtotal} /></div>
               {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}<Cp cp={Math.abs(cartTotal - subtotal)} /></div>}
               <div className="cart-total"><span className="muted">Total</span> <Cp cp={cartTotal} /></div>
               <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
