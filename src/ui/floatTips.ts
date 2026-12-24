@@ -34,7 +34,8 @@ export function installFloatingTips() {
 // ---------- styled replacements for native title="" tooltips ----------
 // Any element with a title gets our own tooltip instead of the browser's plain one. The title text is moved
 // to data-tip (so the browser doesn't show its own) and laid out: first line as a heading ("Name · detail"
-// splits into name + muted detail), "From …" lines as sources, the rest as body paragraphs.
+// splits into name + muted detail), "From …" lines as sources, "ADV<tab>Rage" as a roll tag and where it's from,
+// the rest as body paragraphs.
 let box: HTMLDivElement | null = null
 let current: Element | null = null
 let timer = 0
@@ -52,6 +53,11 @@ function render(text: string) {
         const [name, ...rest] = line.split(' · ')
         const b = document.createElement('strong'); b.textContent = name; row.append(b)
         if (rest.length) { const s = document.createElement('span'); s.className = 'ttip-sub'; s.textContent = rest.join(' · '); row.append(s) }
+      } else if (line.includes('\t')) {
+        const [tag, from] = line.split('\t')
+        const t = document.createElement('span'); t.textContent = tag
+        t.className = `adv-tag ${tag === 'ADV' ? '' : tag === 'DIS' ? 'dis' : tag === 'FAIL' ? 'fail' : 'bonus'}`
+        row.className = 'ttip-body ttip-mod'; row.append(t, from)
       } else if (/^(From|from|Set on|Added on)\b/.test(line)) {
         row.className = 'ttip-src'; row.textContent = line
       } else {
@@ -124,6 +130,10 @@ function onOver(e: Event) {
 export function installTitleTips() {
   document.addEventListener('mouseover', onOver, true)
   document.addEventListener('mousedown', (e) => { if (!(box && box.contains(e.target as Node))) hide() }, true)
+  // a tap's own mousedown hides the tip, so a tapped roll tag shows it again
+  document.addEventListener('click', (e) => {
+    if ((e as PointerEvent).pointerType !== 'mouse' && (e.target as Element | null)?.closest?.('.roll-tags')) onOver(e)
+  }, true)
   document.addEventListener('scroll', hide, true)
   window.addEventListener('blur', hide)
 }

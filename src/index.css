@@ -918,6 +918,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip-sub { color: var(--accent2); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
 .ttip-src { color: var(--muted); font-size: .74rem; font-style: italic; }
 .ttip-gap { margin-top: .4rem; }
+.ttip-mod { display: flex; align-items: baseline; gap: .45rem; }
+.ttip-mod .adv-tag { flex: 0 0 auto; min-width: 2.1rem; margin: 0; text-align: center; }
 .ttip.has-link { pointer-events: auto; }
 .ttip-link { display: inline-block; margin-top: .45rem; color: var(--accent2); font-size: .76rem; text-decoration: none; border-bottom: 1px dotted; }
 .ttip-link:hover { color: var(--text); }

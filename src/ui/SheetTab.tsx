@@ -86,7 +86,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   /** a number you click to roll, with its ADV / DIS tags; `except`: what's already shown for every roll of the kind */
   const rollBtn = (mod: number, label: string, cls: string, keys: string[], except: string[]) =>
     <span className="roll-box"><button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
-      <RollTags comp={comp} keys={keys} except={except} /></span>
+      <RollTags comp={comp} keys={keys} except={except} corner /></span>
 
   const [hdOpen, setHdOpen] = useState(false)
 
@@ -104,7 +104,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       e.stopPropagation()
       test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
-      <RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} /></span>
+      <RollTags comp={comp} keys={K.tool(t.id, t.ability)} extraAdv={toolAdv(t)} except={K.check('')} corner /></span>
 
   // a weapon covered by a group you have (a longsword when you have martial weapons) isn't listed on its own
   const coveredByGroup = (p: string) => {
@@ -268,7 +268,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <div className="s2-box s2-init" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
         <span className="s2-label">Initiative</span>{fight.e && fight.e.init === null
           ? <span className="roll-box"><button className="s2-big s2-rollnum" data-d20 onClick={(e) => { e.stopPropagation(); void rollInitiative(fight.campaign!, fight.e!, roller).catch(() => {}) }}>{signed(stat('initiative'))}</button>
-            <RollTags comp={comp} keys={K.initiative} except={K.check('')} /></span>
+            <RollTags comp={comp} keys={K.initiative} except={K.check('')} corner /></span>
           : rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative, K.check(''))}
         <span className="s2-init-prof">{profDot('initiative')}</span>
         <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
@@ -721,7 +721,7 @@ function Actions(props: TabProps & Doing) {
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <span className="roll-box"><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus /></span>
+                <span className="roll-box"><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">
