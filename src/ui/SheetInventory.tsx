@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
-import { barterOf, paidFor } from '../engine/barter'
+import { barterOf, paidFor, type Barter } from '../engine/barter'
 import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
@@ -236,17 +236,23 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
   type Mode = 'free' | 'shop' | 'sell'
   const [mode, setMode] = useState<Mode>(() => { const m = localStorage.getItem('dnd.addMode'); return m === 'shop' || m === 'sell' ? m : 'free' })
   const pick = (m: Mode) => { setMode(m); localStorage.setItem('dnd.addMode', m) }
-  const barter = barterOf(char, reg, comp.stat('passive.persuasion'))
+  // for this visit only: closing the panel puts it back to the rule
+  const [fixed, setFixed] = useState(false)
+  const barter = barterOf(char, reg, comp.stat('passive.persuasion'), fixed)
   const shop = useCart({ char, update, reg, pct: barter.buyPct })
   return (
     <>
       <PanelHead title={mode === 'shop' ? 'Shop' : mode === 'sell' ? 'Sell' : 'Manage items'} onClose={onClose} />
+      <div className="add-top">
       <div className="seg add-mode">
         <button className={mode === 'free' ? 'on' : ''} onClick={() => pick('free')}>Add</button>
         <button className={mode === 'shop' ? 'on' : ''} onClick={() => pick('shop')}>Shop{shop.cart.length ? ` (${shop.cart.reduce((n, l) => n + l.qty, 0)})` : ''}</button>
         <button className={mode === 'sell' ? 'on' : ''} onClick={() => pick('sell')}>Sell</button>
       </div>
-      {mode === 'sell' && <SellView {...{ char, reg, comp, update }} />}
+      {mode !== 'free' && barter.allowed && <span className="barter-on">Bartering
+        <button className={`switch ${barter.on ? 'on' : ''}`} aria-pressed={barter.on} aria-label="Bartering" title="Only until you close this panel" onClick={() => setFixed(barter.on)}><span /></button></span>}
+      </div>
+      {mode === 'sell' && <SellView {...{ char, reg, comp, update, barter }} />}
       {mode === 'shop' && barter.on && <VendorRate b={barter} buying update={update} />}
       {mode === 'shop' && <CartView update={update} shop={shop} />}
       {mode === 'free' && <div className="temp-add">
@@ -278,8 +284,8 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
 }
 
 /** Selling: pick things from your inventory, see what the vendor pays, and sell for coins. */
-function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | 'comp' | 'update'>) {
-  const barter = barterOf(char, reg, comp.stat('passive.persuasion')), pct = barter.sellPct
+function SellView({ char, reg, comp, update, barter }: Pick<TabProps, 'char' | 'reg' | 'comp' | 'update'> & { barter: Barter }) {
+  const pct = barter.sellPct
   const [picks, setPicks] = useState<Record<string, number>>({})
   const [prices, setPrices] = useState<Record<string, number>>({})
   // in the checkout: a price per piece typed over the vendor's, and extra adjustments (a guild deal, a fee…)
@@ -362,7 +368,7 @@ function SellView({ char, reg, comp, update }: Pick<TabProps, 'char' | 'reg' | '
           <button className="link" onClick={() => setMods((xs) => [...xs, { label: '', amount: 10, unit: '%' }])}>+ Add adjustment</button>
         </div>
         <div className="cart-sum">
-          <div><span className="muted">Subtotal at {pct}%</span> <Cp cp={subtotal} /></div>
+          <div><span className="muted">Subtotal{picked.some((r) => sale[r.e.uid] !== undefined) ? '' : ` at ${pct}%`}</span> <Cp cp={subtotal} /></div>
           {mods.map((m, i) => <div key={i}><span className="muted">{m.label || 'Adjustment'} ({m.amount > 0 ? '+' : ''}{m.amount}{m.unit === '%' ? '%' : ' gp'})</span> {modCp(m) < 0 ? '−' : '+'}<Cp cp={Math.abs(modCp(m))} /></div>)}
           <div className="cart-total"><span className="muted">You get</span> <Cp cp={total} /></div>
           {missing && <div className="small bad-text">Set a price for everything you're selling first</div>}

@@ -850,7 +850,7 @@ export function CartView({ update, shop }: Pick<TabProps, 'update'> & { shop: Ca
               <small className="muted">{adjust < 0 ? `${-adjust}% off` : adjust > 0 ? `${adjust}% markup` : 'Negative for a discount, positive for a markup'}</small>
             </label>
             <div className="cart-sum">
-              <div><span className="muted">Subtotal{pct !== 100 ? ` at ${pct}%` : ''}</span> <Cp cp={subtotal} /></div>
+              <div><span className="muted">Subtotal{pct !== 100 && !cart.some((l) => l.priceCp !== undefined) ? ` at ${pct}%` : ''}</span> <Cp cp={subtotal} /></div>
               {adjust !== 0 && <div><span className="muted">{adjust < 0 ? 'Discount' : 'Markup'}</span> {adjust < 0 ? '−' : '+'}<Cp cp={Math.abs(cartTotal - subtotal)} /></div>}
               <div className="cart-total"><span className="muted">Total</span> <Cp cp={cartTotal} /></div>
               <div className="muted small">You have {formatCp(purse)}{cartTotal > purse ? ` · ${formatCp(cartTotal - purse)} short` : ''}</div>
