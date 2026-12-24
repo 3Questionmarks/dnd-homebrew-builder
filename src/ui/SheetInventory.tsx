@@ -16,7 +16,7 @@ import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { VendorRate } from './VendorRate'
-import { GiveCoins, MoveItem, OfferedTag } from './MoveItem'
+import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
 import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
@@ -134,7 +134,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
         </div>
         {/* every coin, in a fixed-width grid of three columns: more coin types add rows, never width */}
         <Section id="coins"><button className="sinv-coins" onClick={() => setPanel({ kind: 'coins' })} title="Manage coins">
-          {CURRENCIES.map((c) => <span key={c.id} className={char.currency[c.id] ? '' : 'zero'}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}</span>)}
+          {CURRENCIES.map((c) => <span key={c.id} className={char.currency[c.id] ? '' : 'zero'}><b>{(char.currency[c.id] ?? 0).toLocaleString()}</b><i className="coin-dot" style={{ background: c.color }} />{c.short}<Offered coin={c.id} reg={reg} /></span>)}
         </button></Section>
       </div>
       <div className="sinv-search">
@@ -178,7 +178,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                     : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
-                <td className="num">{e.qty}</td>
+                <td className="num">{e.qty}<Offered item={e.uid} reg={reg} /></td>
                 <td className="num muted">{it?.rarity && !it.cost ? '—' : it?.cost ? <Cost cost={it.cost} /> : '—'}</td>
                 <td className="muted small"><DmgText text={[it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), ...(it?.extraDamage ?? []).map((x) => `+${x.dice} ${x.type}`), it?.ac && `AC ${it.ac}`].filter(Boolean).join(', ')} />{e.notes ? `${it?.damage || it?.ac ? ', ' : ''}${e.notes}` : ''}</td>
               </tr>
@@ -419,7 +419,7 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
               <tr key={k}>
                 <td><i className="coin-dot big" style={{ background: color }} /></td>
                 <td><b style={{ color }}>{name}</b><small className="muted block">{short} · worth <Cp cp={cp} /></small></td>
-                <td><input type="number" min={0} className="qty-in" value={char.currency[k] ?? 0} onChange={(e) => set(k, +e.target.value || 0)} /></td>
+                <td><input type="number" min={0} className="qty-in" value={char.currency[k] ?? 0} onChange={(e) => set(k, +e.target.value || 0)} /><Offered coin={k} reg={reg} /></td>
                 <td className="coin-adj">
                   <input type="number" min={0} placeholder="±" className="qty-in" value={amt[k] ?? ''} onChange={(e) => setAmt({ ...amt, [k]: e.target.value })} />
                   <button disabled={!n} onClick={() => { set(k, (char.currency[k] ?? 0) + n); setAmt({ ...amt, [k]: '' }) }}>Add</button>

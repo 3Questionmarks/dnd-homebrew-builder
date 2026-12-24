@@ -57,3 +57,15 @@ export async function takeGifts(call: Call) {
     }
   }
 }
+
+/** How much of an item, or of each coin, a character has offered from its own things: still there until it's accepted. */
+export function outOnOffer(gifts: PartyGift[] | undefined, character: string) {
+  const items: Record<string, { qty: number; to: string[] }> = {}, coins: typeof items = {}
+  const add = (all: typeof items, k: string, qty: number, to: string) => { const x = all[k] ??= { qty: 0, to: [] }; x.qty += qty; if (!x.to.includes(to)) x.to.push(to) }
+  for (const g of gifts ?? []) {
+    if (g.from !== character || g.carry || g.party) continue // those are the party's
+    for (const i of g.items ?? []) add(items, i.uid, i.qty, g.to)
+    for (const [k, n] of Object.entries(g.coins ?? {})) if (n > 0) add(coins, k, n, g.to)
+  }
+  return { items, coins }
+}
