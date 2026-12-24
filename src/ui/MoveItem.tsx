@@ -22,7 +22,7 @@ function useParty(reg: Registry) {
 }
 
 /** In an item's panel: put it in a container, hand it to the party, or give it to another player. */
-export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char' | 'reg' | 'update'> & { e: InventoryEntry; /** all of it has left the inventory */ onGone: () => void }) {
+export function MoveItem({ char, reg, update, comp, e, onGone }: Pick<TabProps, 'char' | 'reg' | 'update' | 'comp'> & { e: InventoryEntry; /** all of it has left the inventory */ onGone: () => void }) {
   const p = useParty(reg), t = useTask(), [want, setWant] = useState<number>()
   const [to, setTo] = useState<Place>({ carrier: reg.party?.character })
   const items = withInside(char.inventory, e), whole = items.length > 1, boxes = containersFor(char.inventory, e, reg)
@@ -38,7 +38,7 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
       {whole ? <p className="muted small">What's inside goes with it.</p> : e.qty > 1 && <div className="move-line"><span>How many</span><Qty value={qty} max={e.qty} onChange={setWant} /></div>}
       {boxes.length > 0 && <div className="move-line"><span>Keep it</span><div className="move-to">
         <button className={`role-chip ${e.in ? '' : 'on'}`} aria-pressed={!e.in} disabled={!e.in} onClick={() => put(undefined)}>On you</button>
-        {boxes.map((b) => { const it = itemOf(reg, b), here = e.in === b.uid, holds = it?.capacity !== undefined ? `Holds ${it.capacity} lb` : it?.holds ? `Holds ${it.holds.count ?? ''} ${it.holds.label}` : ''
+        {boxes.map((b) => { const it = itemOf(reg, b), here = e.in === b.uid, holds = it?.capacity !== undefined ? `Holds ${comp.units.weight(it.capacity)}` : it?.holds ? `Holds ${it.holds.count ?? ''} ${it.holds.label}` : ''
           return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>In {it?.name}</button> })}
       </div></div>}
       {p && toParty && <div className="move-line"><span>Party</span><div className="move-to">

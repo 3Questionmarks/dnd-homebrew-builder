@@ -3,6 +3,7 @@ import { buildRegistry } from '../src/engine/loader'
 import { compute, endCondition } from '../src/engine/compute'
 import { evaluate } from '../src/engine/formula'
 import { loadAt } from '../src/engine/load'
+import { carryCalc } from '../src/ui/SheetDetail'
 import { newCharacter } from '../src/state'
 
 const reg = buildRegistry()
@@ -585,6 +586,32 @@ describe('containers', () => {
       { uid: 'r2', custom: { id: 'rock2', name: 'Rock', type: 'gear', weight: 10 }, qty: 1, in: 'pack' },
     ]
     expect(compute(c, reg).stat('carried')).toBe(5 + 5 + 10)
+  })
+})
+
+describe('how the carrying limits are worked out', () => {
+  const calcIn = (units: 'imperial' | 'metric' | 'squares', carryBonusLb = 30) => {
+    const c = base()
+    c.baseScores = { ...c.baseScores, str: 14 }
+    c.ownRules = c.ownDisplay = true
+    c.settings = { units, options: { carryBonusLb } } as typeof c.settings
+    const comp = compute(c, reg)
+    return { comp, ...carryCalc(c, comp, reg) }
+  }
+  it('is written in the chosen unit and adds up', () => {
+    const me = calcIn('metric')
+    expect(me.comp.units.weight(me.comp.stat('carryingCapacity'))).toBe('120 kg')
+    expect(me.calc(15, 1)).toBe('Strength 14 × 7.5 + 15 kg')
+    expect(me.calc(30, 2)).toBe('Strength 14 × 15 + 30 kg')
+    expect(me.bonus).toBe('+15 kg')
+    expect(calcIn('imperial').calc(15, 1)).toBe('Strength 14 × 15 + 30 lb')
+    expect(calcIn('squares').bonus).toBe('+30 wt')
+    expect(calcIn('metric', -30).calc(15, 1)).toBe('Strength 14 × 7.5 − 15 kg')
+  })
+  it('typed weights are saved in pounds without drifting', () => {
+    const { units } = calcIn('metric').comp
+    for (const n of [0, 7.25, 15, -4]) expect(units.weightNum(units.toLb(n))).toBe(n)
+    expect(units.toLb(15)).toBe(30)
   })
 })
 
