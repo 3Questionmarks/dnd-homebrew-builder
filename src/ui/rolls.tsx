@@ -103,7 +103,7 @@ export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }:
       ...bonus.map((b) => `${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}\t${short(b.source)}`),
     ].filter(Boolean)
     const cls = m.autoFail.length ? 'fail' : mode === 'advantage' ? '' : mode === 'disadvantage' ? 'dis' : bonus.length ? 'bonus' : 'both'
-    return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className={`adv-tag ${cls}`} title={`Modifiers\n${lines.join('\n')}`}>MOD</span></span>
+    return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className={`adv-tag mod ${cls}`} title={`Modifiers\n${lines.join('\n')}`}>MOD</span></span>
   }
   return (
     <span className="roll-tags" onClick={(e) => e.stopPropagation()}>
