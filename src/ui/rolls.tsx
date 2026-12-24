@@ -76,8 +76,11 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
   return { expr, mode, suffix: notes.length ? ` (${notes.join('; ')})` : '', autoFail: m.autoFail.length > 0 }
 }
 
-/** Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL. */
-export function RollTags({ comp, keys, extraAdv = [], except, noBonus }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[]; noBonus?: boolean }) {
+/**
+ * Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL.
+ * `corner`: on a roll button's corner, where only one tag fits, so several modifiers become one MOD tag whose tip lists them.
+ */
+export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[]; noBonus?: boolean; corner?: boolean }) {
   const all = comp.rollMods(keys)
   // `except`: leave out what already applies to every roll of that kind (shown once in a summary instead)
   const g = except ? comp.rollMods(except) : undefined
@@ -88,6 +91,20 @@ export function RollTags({ comp, keys, extraAdv = [], except, noBonus }: { comp:
   }
   const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
   if (!adv.length && !dis.length && !m.bonus.length && !m.autoFail.length) return null
+  const bonus = noBonus ? [] : m.bonus
+  if (corner && Number(m.autoFail.length > 0) + Number(adv.length + dis.length > 0) + bonus.length > 1) {
+    const mode = resolveAdv(adv.length, dis.length, comp.advStacking)
+    // a tab after the tag's name: the tip draws it as a tag (floatTips.ts)
+    const lines = [
+      m.autoFail.length > 0 && `FAIL\t${m.autoFail.map(short).join(', ')}`,
+      adv.length > 0 && `ADV\t${adv.join(', ')}`,
+      dis.length > 0 && `DIS\t${dis.join(', ')}`,
+      adv.length > 0 && dis.length > 0 && (mode === 'normal' ? 'Advantage and Disadvantage cancel' : `${mode === 'advantage' ? 'Advantage' : 'Disadvantage'} wins (sources stack)`),
+      ...bonus.map((b) => `${/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`}\t${short(b.source)}`),
+    ].filter(Boolean)
+    const cls = m.autoFail.length ? 'fail' : mode === 'advantage' ? '' : mode === 'disadvantage' ? 'dis' : bonus.length ? 'bonus' : 'both'
+    return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className={`adv-tag mod ${cls}`} title={`Modifiers\n${lines.join('\n')}`}>MOD</span></span>
+  }
   return (
     <span className="roll-tags" onClick={(e) => e.stopPropagation()}>
       {m.autoFail.length > 0 && <span className="adv-tag fail" title={`Automatic failure\nFrom ${m.autoFail.map(short).join(', ')}`}>FAIL</span>}

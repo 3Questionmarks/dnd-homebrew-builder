@@ -918,6 +918,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip-sub { color: var(--accent2); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
 .ttip-src { color: var(--muted); font-size: .74rem; font-style: italic; }
 .ttip-gap { margin-top: .4rem; }
+.ttip-mod { display: flex; align-items: baseline; gap: .45rem; }
+.ttip-mod .adv-tag { flex: 0 0 auto; min-width: 2.1rem; margin: 0; text-align: center; }
 .ttip.has-link { pointer-events: auto; }
 .ttip-link { display: inline-block; margin-top: .45rem; color: var(--accent2); font-size: .76rem; text-decoration: none; border-bottom: 1px dotted; }
 .ttip-link:hover { color: var(--text); }
@@ -940,12 +942,10 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .adv-tag.both { color: var(--muted); border-color: var(--muted); }
 .adv-tag.fail { color: #fff; background: var(--c-dis); border-color: var(--c-dis); }
 .adv-tag.bonus { color: var(--c-bonus); border-color: var(--c-bonus); }
-.s2-ability .roll-tags, .s2-combat .roll-tags { position: absolute; top: .3rem; left: .35rem; margin: 0; }
 .s2-ability { position: relative; }
 .def-chip.removable { cursor: pointer; font: inherit; font-size: inherit; }
 .def-chip.removable .x { margin-left: .3rem; opacity: .45; }
 .def-chip.removable:hover .x { opacity: 1; color: var(--bad); }
-.s2-ability .roll-tags, .s2-combat .roll-tags { top: auto; bottom: .35rem; left: .35rem; }
 .roll-summary { display: flex; align-items: center; gap: .2rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; margin: .1rem 0 .4rem; }
 .s2-saves + .roll-summary { justify-content: center; margin: .4rem 0 0; }
 .skill-abs tr.changed td:first-child { color: inherit; }
@@ -966,17 +966,10 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-sense:hover { border-color: var(--accent2); }
 .s2-sense-v { font-size: 1.05rem; font-weight: 700; }
 
-/* ADV/DIS tags float over a corner instead of taking space, except beside a skill or tool's name */
 .s2-save { position: relative; }
-.s2-save .roll-tags { position: absolute; top: -.45rem; right: .1rem; margin: 0; pointer-events: auto; }
 .roll-tags .adv-tag { font-size: .52rem; line-height: 1.2; padding: 0 .2rem; background: var(--panel); }
-/* the tag goes at the right of the name's last line, or under it when there's no room there */
-.s2-skill-name { display: flow-root; overflow-wrap: break-word; }
-.s2-skill-name .roll-tags { float: right; margin: .3rem 0 0 .3rem; }
-.s2-attack-hit { position: relative; white-space: nowrap; }
-.s2-attack-hit .roll-tags { position: absolute; left: 0; top: -.55rem; margin: 0; }
+.s2-attack-hit { white-space: nowrap; }
 .s2-foot .roll-tags, .roll-summary .roll-tags { margin-left: .3rem; }
-.s2-attack-hit .roll-tags { top: 50%; left: 3.3rem; transform: translateY(-50%); flex-direction: column; gap: .1rem; }
 
 /* condition / effect change notices and history */
 .change-toasts { position: fixed; top: calc(4.2rem + var(--nav, 0px)); right: 1rem; z-index: 1150; display: flex; flex-direction: column; gap: .35rem; align-items: flex-end; }
@@ -1437,10 +1430,6 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .atk-hist-row button { min-width: 2.4rem; padding: .15rem .45rem; position: relative; }
 .atk-hist-row button b { font-size: .95rem; }
 .atk-hist-row .tip b { font-size: inherit; }
-/* to-hit tags sit on top of the bonus button instead of beside it, so they never cover the damage box */
-.s2-attack-hit { position: relative; }
-.s2-attack-hit .roll-tags { top: -.5rem; left: 50%; transform: translateX(-50%); flex-direction: row; gap: .15rem; white-space: nowrap; z-index: 1; }
-.s2-attack-hit { padding-top: .5rem; }
 .atk-per { font-size: .72rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .55rem; }
 .atk-w .roll-tags { margin-left: .3rem; }
 .atk-hit-detail, .atk-hit-why { font-size: .72rem; }
@@ -1653,10 +1642,21 @@ tr.row-off td { opacity: .45; }
 /* the quick dice sit under the timeline */
 .quick-dice { top: calc(3.2rem + 22vh + 5.6rem + var(--nav, 0px)); transform: none; }
 
-/* ADV / DIS sit on the to-hit button's top edge, like "crit" on the damage box */
-.s2-attack-hit { padding-top: .3rem; padding-right: .6rem; }
-.hit-wrap { position: relative; display: inline-block; }
-.s2-attack-hit .hit-wrap .roll-tags { position: absolute; top: -.5rem; right: -.35rem; left: auto; transform: none; flex-direction: row; gap: .15rem; z-index: 1; }
+/* ADV / DIS sit on the bottom right corner of the button that rolls */
+.s2-attack-hit { padding-right: .6rem; }
+.roll-box { position: relative; display: inline-block; }
+.roll-box .roll-tags { position: absolute; bottom: -.48rem; right: -.5rem; margin: 0; gap: .15rem; line-height: 1; white-space: nowrap; z-index: 1; }
+/* attacks: centred above */
+.s2-attack-hit .roll-tags { bottom: calc(100% - .05rem); right: auto; left: 50%; transform: translateX(-50%); }
+/* ability scores and saves: centred below */
+.s2-ability .roll-tags, .s2-save .roll-tags { bottom: auto; top: calc(100% + .35rem); right: auto; left: 50%; transform: translateX(-50%); }
+.s2-save .roll-tags { top: calc(100% - .05rem); }
+/* skills and tools: left of the bonus, with room kept for the tag so a name that doesn't fit beside it goes on the next line */
+.s2-skills td .roll-tags { bottom: auto; top: 50%; right: calc(100% + .35rem); transform: translateY(-50%); }
+.s2-skills tr:not(:has(.roll-tags)) td:nth-child(3) { overflow-wrap: break-word; }
+.s2-skills tr:has(.roll-tags) td:nth-child(3)::before { content: ''; float: right; width: 1.9rem; height: 1.2rem; }
+.roll-box .adv-tag { box-sizing: border-box; min-width: 1.6rem; padding: 0 .06rem; letter-spacing: 0; text-align: center; }
+.roll-box .adv-tag.bonus:not(.mod) { padding: 0 .15rem; }
 /* Defenses / Conditions: smaller chips so more fit before scrolling */
 .s2-def-list { gap: .2rem; }
 .s2-def-list .def-chip { min-height: 1.35rem; padding: 0 .45rem; font-size: .76rem; }
@@ -2278,11 +2278,14 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .s2-hp .s2-hp-ctl { grid-area: ctl; width: 100%; }
 .s2-hp .s2-hp-vals, .s2-hp .ds-body { grid-area: vals; }
 .s2-hp .ds-body { flex-flow: row wrap; justify-content: center; gap: .3rem .8rem; }
-.s2-hp .s2-hp-vals { align-items: flex-start; padding: 0; gap: .6rem; }
+.s2-hp .s2-hp-vals { display: grid; grid-template-columns: repeat(4, auto); align-items: start; padding: 0; gap: .35rem .6rem; }
 .s2-hp .s2-hp-vals > div { gap: .15rem; }
 .s2-hp .s2-slash { padding: .95rem 0 0; line-height: 1.3; }
 .s2-hp .s2-temp { height: 2.3rem; min-height: 0; }
-.s2-hp > .s2-hp-label { grid-area: name; position: static; }
+.s2-hp .s2-hp-label { grid-area: name; position: static; }
+/* under Current / Max, not Temp */
+.s2-hp .s2-hp-vals .s2-hp-label { grid-area: 2 / 1 / auto / span 3; text-align: center; }
+.s2-top > .s2-hp:not(.s2-death) { grid-template: "ctl vals" auto / minmax(4.7rem, 6.4rem) auto; }
 
 /* ---------- a sheet laid out by the player (SheetBoard), and the editor for it ---------- */
 .sheet-board { position: relative; }
@@ -2294,6 +2297,7 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 /* every box in a row is as tall as the ability scores */
 .sb-item > .sb-in > .s2-box:not(.s2-defenses, .s2-conditions), .sb-head > .sb-in > .s2-head { height: auto; min-height: 104px; }
 .sb-slim > .s2-top > .s2-hp { grid-template: "vals" auto "name" auto "ctl" auto / auto; }
+.sb-slim > .s2-top > .s2-hp:not(.s2-death) { grid-template: "vals" auto "ctl" auto / auto; }
 .sb-slim .s2-hp-ctl { width: 6.4rem; justify-self: center; }
 .sb-item.sb-abilities > .s2-top { display: grid; gap: 16px 7px; }
 .sb-abilities > .s2-top > .s2-ability { height: auto; min-height: 104px; }
