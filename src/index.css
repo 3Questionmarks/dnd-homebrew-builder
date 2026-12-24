@@ -2101,6 +2101,8 @@ button.reset:disabled { opacity: .4; }
 .topnav .nav-menu a { padding: .45rem .95rem; }
 .topnav .nav-menu a:hover { background: var(--panel2); }
 .topnav .nav-profile { gap: .5rem; }
+.topnav .flip { align-self: center; padding: .4rem .9rem; border: 1px solid var(--accent); border-radius: 6px; font-weight: 600; white-space: nowrap; }
+.topnav .flip:hover { background: var(--accent); color: #fff; }
 .face { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .who { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 
@@ -2453,3 +2455,13 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .fight-add input { width: 7rem; }
 .fight-add .fight-name input { width: 13rem; }
 .econ-turn-wrap .rest-acts { flex-direction: column; align-items: stretch; }
+
+/* party storage, loot and custom items */
+.thing-table th:first-child, .thing-table td:first-child { width: auto; }
+.thing-table .sinv-group:hover { background: none; }
+.place-head { padding: .3rem 0; } .place-head .row { margin-top: 0; } .place-head .coin-list { margin-top: .3rem; }
+.place-text { margin: .3rem 0 0; white-space: pre-line; }
+.sinv-search select { width: auto; max-width: 14rem; }
+.sinv-edit textarea { font: inherit; }
+.custom-tools { margin-top: 1rem; } .custom-item { margin-top: .6rem; }
+.custom-row { padding: .6rem 0; border-bottom: 1px solid var(--line2); }

@@ -18,7 +18,7 @@ import { GiveCoins, MoveItem, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
 import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
 
-import { catOf, isConfigurable, isContainer, needsBase } from '../engine/items'
+import { isConfigurable, isContainer, needsBase, typeLine } from '../engine/items'
 
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
@@ -26,13 +26,6 @@ type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' }
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
 
-/** Short type line under an item's name: "Light Armor", "Martial Weapon", "Wondrous item"… */
-function typeLine(it: ItemDef) {
-  if (it.type === 'weapon' || it.type === 'magic weapon') return [it.category && `${it.category[0].toUpperCase()}${it.category.slice(1)}`, it.ranged ? 'Ranged' : 'Melee', 'Weapon'].filter(Boolean).join(' ')
-  if (it.type === 'armor' || it.type === 'magic armor') return `${it.armorType ? `${it.armorType[0].toUpperCase()}${it.armorType.slice(1)} ` : ''}Armor`
-  if (it.type === 'shield') return 'Shield'
-  return catOf(it) === 'Other gear' ? (it.type === 'gear' ? 'Adventuring gear' : it.type[0].toUpperCase() + it.type.slice(1)) : catOf(it)
-}
 const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */

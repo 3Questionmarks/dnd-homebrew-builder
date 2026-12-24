@@ -6,7 +6,7 @@ import type { GiftFrom } from '../engine/giftPrefs'
 import type { RestKind } from '../engine/needs'
 import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
-import type { Character, DowntimePlan, InventoryEntry, Registry } from '../engine/types'
+import type { Character, DowntimePlan, InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type SentPlan } from './campaigns'
@@ -16,7 +16,7 @@ import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
-import type { Perm, Place, Stash } from './stash'
+import type { Perm, Place, Stash, StorageData } from './stash'
 import { catchUpAll, isBehind, takeStarted } from './time'
 import { setView, viewOf, type View } from './view'
 
@@ -68,10 +68,11 @@ const WORDS: [RegExp, string][] = [
   [/too_much_homebrew/, 'This campaign has as much homebrew as it can hold (300 entries).'],
   [/\bgone\b/, 'Someone else just took or moved that.'],
   [/no_permission/, "Your roles in this campaign don't allow that."],
-  [/out_of_reach/, 'That base is out of reach right now.'],
+  [/out_of_reach/, "That's out of reach right now."],
   [/not_enough/, "There isn't that much there any more."],
   [/already_offered/, "You've already offered that to someone. Take that offer back first."],
   [/gifts_full/, 'You have 50 offers waiting for an answer. Take some back first.'],
+  [/loot_full/, "That's as much loot as can be kept (50 lists, with 200 things in each)."],
   [/party_full/, 'The party inventory is full (500 things). Take something out first.'],
   [/too_many\b/, 'You can have up to 20 of these.'],
   [/cant_concentrate/, "You can't concentrate right now, so it wasn't cast."],
@@ -380,8 +381,26 @@ export const declineGift = (id: string) => act<string>('answer_gift', { p_gift: 
 export const withdrawGift = (id: string) => act<string>('answer_gift', { p_gift: id, p_answer: 'withdraw', p_format: FORMAT })
 export const setGiftFrom = (character: string, from: Record<string, GiftFrom>) => act<void>('set_gift_from', { p_character: character, p_from: from })
 
-export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable })
+export const saveBase = (campaign: string, id: string | null, name: string, reachable: boolean, data?: StorageData) => act<void>('save_base', { p_campaign: campaign, p_id: id, p_name: name, p_reachable: reachable, ...(data && { p_data: data }) })
 export const deleteBase = (campaign: string, id: string) => act<void>('delete_base', { p_campaign: campaign, p_id: id })
+
+// ---------- loot and custom items ----------
+
+/** `id` is made up here, for a new list. */
+export const saveLoot = (campaign: string, id: string, name: string, shown: boolean) => act<void>('save_loot', { p_campaign: campaign, p_id: id, p_name: name, p_shown: shown })
+export const deleteLoot = (id: string) => act<void>('delete_loot', { p_id: id })
+export const addLoot = (id: string, items: InventoryEntry[] | null, coins: Coins | null, stack = false) => act<void>('loot_add', { p_id: id, p_items: items, p_coins: coins, p_stack: stack })
+export const removeLoot = (id: string, uid: string | null, qty: number | null, coins: Coins | null) => act<void>('loot_remove', { p_id: id, p_uid: uid, p_qty: qty, p_coins: coins })
+/** One thing, or coins, to a character (by online id) or into the party inventory. */
+export const giveLoot = (id: string, what: { uid: string; qty: number | null } | { coins: Coins }, to: Place | { character: string }, t: Thing) =>
+  withSheet(() => act<void>('loot_give', { p_id: id, p_uid: 'uid' in what ? what.uid : null, p_qty: 'uid' in what ? what.qty : null, p_coins: 'coins' in what ? what.coins : null, p_to: to, p_name: t.name, p_stack: t.stack, p_format: FORMAT }))
+export const giveAllLoot = (id: string, to: Place) => act<void>('loot_give_all', { p_id: id, p_to: to })
+/** Change a custom item, or swap it for a proper one, wherever it's kept. */
+export const editCustom = (campaign: string, custom: string, to: { custom: ItemDef } | { itemId: string; variant?: string; baseId?: string }) =>
+  withSheet(() => act<void>('edit_custom', { p_campaign: campaign, p_custom: custom, p_new: to, p_format: FORMAT }))
+export interface CustomKept { custom: ItemDef; /** who has it, or the loot list it's in */ places: string[] }
+export const listCustoms = async (campaign: string) => { try { return await call<CustomKept[]>('list_customs', { p_campaign: campaign }) } catch (e) { throw new Error(sayError(e)) } }
+
 export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
 export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })

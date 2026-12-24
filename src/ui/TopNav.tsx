@@ -5,6 +5,7 @@ import { useCampaigns } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
 import { unread } from '../online/party'
 import { useOnline } from '../online/session'
+import { Flip } from './Flip'
 import { Link } from './Link'
 import { SECTIONS } from './RulesPage'
 
@@ -55,6 +56,7 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
           {tab('homebrew', 'Homebrew', errors, errors ? 'There are mistakes in your content files' : undefined)}
         </nav>
         <span className="spacer" />
+        {HAS_ACCOUNTS && <Flip />}
         <nav aria-label="You" className="nav-you">
           {tab('settings', 'Settings')}
           {HAS_ACCOUNTS && <Link to={['profile']} className="nav-profile" current={page === 'profile'} title={bad ? "Your characters aren't being saved online" : 'Profile and online saves'}>

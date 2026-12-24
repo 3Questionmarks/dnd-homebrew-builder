@@ -10,7 +10,7 @@ import { uid } from '../state'
 import { useAccess } from './access'
 import type { TabProps } from './common'
 import { GiftText } from './Gifts'
-import { CoinInputs, evenAway, PlaceSelect, Qty, thing } from './PartyStash'
+import { CoinInputs, evenAway, PlaceSelect, Qty, roomAt, thing } from './PartyStash'
 import { useTask } from './useTask'
 
 /** The campaign of the sheet on screen, when it's the player's own. */
@@ -27,6 +27,7 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
   const items = withInside(char.inventory, e), whole = items.length > 1, boxes = containersFor(char.inventory, e, reg)
   const qty = whole ? e.qty : Math.min(want ?? e.qty, e.qty), part = qty < e.qty ? qty : null
   const toParty = !!p && (items.every((x) => x.custom) || may(p.c, 'items_add')) && (!items.some((x) => x.custom) || may(p.c, 'custom_add'))
+  const load = { items: [{ ...items[0], qty }, ...items.slice(1)] }
   if (!p && !boxes.length) return null
   const put = (box: string | undefined) => { update((c) => ({ ...c, inventory: store(c.inventory, e.uid, qty, box, reg, uid()) })); setWant(undefined) }
   const send = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) setWant(undefined) })
@@ -40,8 +41,8 @@ export function MoveItem({ char, reg, update, e, onGone }: Pick<TabProps, 'char'
           return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>In {it?.name}</button> })}
       </div></div>}
       {p && toParty && <div className="move-line"><span>Party</span><div className="move-to">
-        <button className="role-chip" disabled={t.busy} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>
-        <PlaceSelect campaign={p.c} value={to} onChange={setTo} /></div></div>}
+        <button className="role-chip" disabled={t.busy || roomAt(p.c, to, load).full} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>
+        <PlaceSelect campaign={p.c} value={to} onChange={setTo} load={load} /></div></div>}
       {p && p.others.length > 0 && <div className="move-line"><span>Give to</span><div className="move-to">
         {p.others.map((m) => <button key={m.character} className="role-chip" disabled={t.busy} title={m.mine ? 'Another of your characters' : `Played by ${m.player}`} onClick={() => void evenAway(p.c, m.character).then((ok) => { if (ok) send(() => offerGift(p.me, m.character, { uid: e.uid, qty: part }, thing(reg, items))) })}>{m.name}</button>)}</div></div>}
       {p && <Offers list={p.offered.filter((g) => g.items?.[0].uid === e.uid)} nameOf={(id) => p.c.members.find((m) => m.character === id)?.name ?? 'someone'} />}
