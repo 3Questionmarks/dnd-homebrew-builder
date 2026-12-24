@@ -1,0 +1,15 @@
+import type { PartyEvent } from '../online/campaigns'
+import { DiceDetail } from './DiceDetail'
+import { ItemText } from './ItemText'
+
+/** Someone else's roll, as a line in a notice: what it was for, the total, and the dice. */
+export function RollNews({ event: e }: { event: PartyEvent }) {
+  // the detail is the formula, then the dice as rolled
+  const [, ...dice] = (e.data?.detail ?? '').split('\n'), natural = e.data?.natural
+  return (
+    <span className={`roll-news ${natural === 20 ? 'nat20' : natural === 1 ? 'nat1' : ''}`}>
+      <span className="notice-text"><ItemText text={e.text} /></span><b className="notice-result">{e.data?.result}</b>
+      {dice.length > 0 && <small className="muted"><DiceDetail text={dice.join('\n')} /></small>}
+    </span>
+  )
+}

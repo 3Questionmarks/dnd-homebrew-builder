@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
 import { ItemText } from './ItemText'
+import { RollTo, sentTo, useRollTo, type SendTo } from './RollTo'
 import { Icon } from './Icon'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import { DistChart } from './DistChart'
@@ -47,9 +48,10 @@ const appendTerm = (expr: string, term: string) => (expr.trim() ? `${expr.trim()
  * The roll panel (bottom right). Formulas use AnyDice notation; type one or build it with the buttons,
  * then Roll. Shows the latest result (earlier ones are in History).
  */
-export function DiceLog({ rolls, roller, critRange, pending }: {
-  rolls: RollResult[]; roller: Roller; critRange: number; pending?: { expr: string; label: string; seq: number } | null
+export function DiceLog({ rolls, roller, critRange, pending, sendTo }: {
+  rolls: RollResult[]; roller: Roller; critRange: number; pending?: { expr: string; label: string; seq: number } | null; /** in a campaign: who is rolling there */ sendTo?: SendTo | null
 }) {
+  const to = useRollTo(sendTo)
   const [expr, setExpr] = useState('d20')
   const [label, setLabel] = useState('')
   const [open, setOpen] = useState(false)
@@ -97,6 +99,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
         <strong><Icon name="dice" /> Rolls</strong>
         {last && !open && <span><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} /></span>}
         <span className="spacer" />
+        {sendTo && to !== 'all' && <small className="muted">{sentTo(sendTo, to)}</small>}
         <span>{open ? '▾' : '▴'}</span>
       </div>
       {open && <>
@@ -124,6 +127,7 @@ export function DiceLog({ rolls, roller, critRange, pending }: {
           <button type="button" className={stats ? 'on' : ''} onClick={() => setStats(!stats)}>Stats</button>
         </div>
         {arm && <div className="dl-hint">Pick a die to add it with {arm === 'advantage' ? 'Advantage' : 'Disadvantage'}.</div>}
+        {sendTo && <RollTo at={sendTo} />}
         {tools && (
           <div className="dl-tools">
             <div className="dl-tool">

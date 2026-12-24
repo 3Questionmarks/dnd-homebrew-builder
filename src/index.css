@@ -1051,12 +1051,13 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .dl-form button[type=submit] { align-self: start; }
 
 /* roll notice above the closed roll panel */
-.roll-toast { position: absolute; right: 0; bottom: calc(100% + .5rem); width: 100%; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent2); border-radius: 8px; padding: .5rem .7rem; box-shadow: 0 4px 16px #0008; cursor: pointer; animation: rt-in .18s ease-out; }
+.roll-toast { position: absolute; right: 0; bottom: calc(100% + .5rem); width: 100%; box-sizing: border-box; --hc: var(--c-party-roll); border: 1px solid color-mix(in srgb, var(--hc) 45%, var(--line)); border-radius: 10px; padding: .6rem .8rem;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--hc) 16%, var(--pop1)), var(--pop2) 60%); box-shadow: 0 8px 22px #000b; cursor: pointer; animation: notice-in .22s ease-out; }
 .roll-toast .r-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
 .roll-toast .r-top b { font-size: 1.4rem; }
 .roll-toast small { display: block; overflow-wrap: anywhere; }
-.roll-toast.nat20 { border-left-color: var(--c-nat20); }
-.roll-toast.nat1 { border-left-color: var(--c-nat1); }
+.roll-toast.nat20 { --hc: var(--c-nat20); }
+.roll-toast.nat1 { --hc: var(--c-nat1); }
 @keyframes rt-in { from { opacity: 0; transform: translateY(6px); } }
 
 
@@ -2516,7 +2517,7 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .notice-x { position: absolute; top: .35rem; right: .35rem; padding: .1rem .4rem; background: none; border: 0; color: var(--muted); font-size: .8rem; }
 .notice-x:hover { color: var(--text); }
 @keyframes notice-in { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .notice { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .notice, .roll-toast { animation: none; } }
 
 /* the gift menu */
 .gifts-button { position: relative; display: inline-flex; align-items: center; gap: .35rem; font-size: .82rem; padding: .2rem .7rem; }
@@ -2542,3 +2543,12 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .gift-foot { margin-top: 1rem; }
 /* out of the way of a side panel's buttons */
 @media (min-width: 1000px) { body:has(.sd-backdrop) .notices.sheet { right: auto; left: 1rem; } }
+
+/* who rolls are sent to, and other people's rolls */
+.roll-to { align-items: center; }
+.roll-to > span { color: var(--muted); font-size: .8rem; margin-right: .15rem; }
+.dice-head > small { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roll-to button.on { color: #fff; }
+.roll-news { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; align-items: baseline; }
+.roll-news small { grid-column: 1 / -1; overflow-wrap: anywhere; white-space: pre-line; }
+.nat20 > .notice-result { color: var(--c-nat20); } .nat1 > .notice-result { color: var(--c-nat1); }

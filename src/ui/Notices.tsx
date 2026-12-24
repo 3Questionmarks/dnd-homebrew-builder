@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { dismiss, grouped, hold, useNotices, type Notice, type Tray } from '../notices'
 import { NEWS } from '../online/party'
 import { Icon, type IconName } from './Icon'
+import { RollNews } from './RollNews'
 
 /** Each kind's icon and colour. Party news takes its colour from Settings → Party history colours. */
 const LOOK: Record<string, { icon: IconName; color: string; name: string }> = {
@@ -12,7 +13,7 @@ const LOOK: Record<string, { icon: IconName; color: string; name: string }> = {
   off: { icon: 'effect', color: 'var(--bad)', name: 'On your sheet' },
 }
 /** Kinds that draw their own line instead of the text and result. Who it's about is already above it or before it. */
-const LINES: Partial<Record<string, ComponentType<{ notice: Notice }>>> = {}
+const LINES: Partial<Record<string, ComponentType<{ notice: Notice }>>> = { roll: ({ notice }) => <RollNews event={notice.event!} /> }
 
 /** The frame of one notice. */
 export function NoticeCard({ kind, head, count, onOpen, onClose, className = '', children }: {

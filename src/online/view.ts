@@ -45,7 +45,7 @@ export function seenBy(c: Campaign, v: View): Campaign {
   const first = c.members.find((m) => m.folder === v.player)
   if (!c.is_dm || !first) return c
   const own = first.mine, name = first.player, theirs = new Set(c.members.filter((m) => m.folder === v.player).map((m) => m.character))
-  const events = c.events.map((e) => (own ? e : { ...e, mine: e.who === name, about_me: !!e.character && theirs.has(e.character) })).filter((e) => !e.private || e.mine || e.about_me)
+  const events = c.events.map((e) => (own ? e : { ...e, mine: e.who === name, about_me: !!e.character && theirs.has(e.character) })).filter((e) => !e.private || e.mine || e.about_me || e.shown_to?.includes(v.player))
   return {
     ...c, is_dm: false, invite: null, waiting: null, view: { player: v.player, name, own },
     members: c.members.map((m) => {
