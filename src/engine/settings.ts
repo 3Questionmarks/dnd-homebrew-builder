@@ -54,6 +54,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     quickDice: s.quickDice ?? [...DEFAULT_QUICK_DICE],
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
+    craftTimes: s.craftTimes ?? {},
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
     featurePrompts: s.featurePrompts ?? true,

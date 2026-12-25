@@ -316,6 +316,8 @@ export interface ItemDef {
   category?: string
   tags?: string[]
   weight?: number
+  /** Hours it takes one person to make as many as are sold together. Only used where the rule for it (`itemTimes`) is on. */
+  craftHours?: number
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
@@ -571,7 +573,7 @@ export interface Project {
   /** the tools are there to use, though the character doesn't carry them */
   tools?: true
   /** training: the proficiency it gives once it's done, and who teaches it */
-  learns?: { key: string; name: string }; trainer?: string
+  learns?: { key: string; name: string }; trainer?: string; trainerSkill?: 'novice' | 'expert' | 'master'
   /** the character's own speed here, when it isn't what the sheet says */
   speed?: number
   helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean; /** has the proficiencies it takes */ skilled?: true }[]
@@ -868,6 +870,8 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
+  /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
+  craftTimes: Record<string, number>
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean
   /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */

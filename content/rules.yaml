@@ -356,6 +356,11 @@ options:
       - { id: share, name: "Each day's share", description: "Homebrew: with half the materials, half the work can be done. A special material can allow some of the work before it's found." }
       - { id: all, name: "All of them first", description: "D&D 2024: the raw materials are needed to make the item." }
       - { id: off, name: "Only a reminder", description: "The work goes on without them." }
+  - id: itemTimes
+    group: projectCosts
+    name: "Items' own crafting times"
+    description: "Homebrew: an item that has a crafting time of its own takes that long, instead of a time worked out from its price or rarity."
+    default: false
   - id: craftPerDay
     group: projectCosts
     name: "Crafting pace (GP of the price a day)"
@@ -416,6 +421,7 @@ options:
     values:
       - { id: r2024, name: "D&D 2024", description: "30 days with a trainer, for a skill, a tool or a language." }
       - { id: xanathar, name: "Xanathar's Guide", description: "10 workweeks of 5 days at 25 GP each, less a week for each point of Intelligence modifier. The guide has it for tools and languages, not skills." }
+      - { id: custom, name: "Custom", description: "Homebrew: a time and a cost for each kind of proficiency." }
   - id: trainDays
     group: projectTraining
     name: "Days of training"
@@ -450,6 +456,150 @@ options:
     description: "Xanathar's: on, by a workweek for each point of the modifier."
     default: true
     showIf: { trainRule: xanathar }
+  - id: trainHoursSkill
+    group: projectTraining
+    name: "A skill: hours"
+    description: "D&D 2024: 30 days, 240 hours at 8 a day."
+    type: number
+    default: 400
+    showIf: { trainRule: custom }
+  - id: trainGpSkill
+    group: projectTraining
+    name: "A skill: cost (GP)"
+    description: "D&D 2024 names none."
+    type: number
+    default: 250
+    showIf: { trainRule: custom }
+  - id: trainHoursTool
+    group: projectTraining
+    name: "A tool: hours"
+    description: "D&D 2024: 30 days, 240 hours at 8 a day. Xanathar's: 10 workweeks, 400 hours."
+    type: number
+    default: 300
+    showIf: { trainRule: custom }
+  - id: trainGpTool
+    group: projectTraining
+    name: "A tool: cost (GP)"
+    description: "D&D 2024 names none. Xanathar's: 25 a workweek, 250 in all."
+    type: number
+    default: 200
+    showIf: { trainRule: custom }
+  - id: trainHoursLanguage
+    group: projectTraining
+    name: "A language: hours"
+    description: "D&D 2024: 30 days, 240 hours at 8 a day. Xanathar's: 10 workweeks, 400 hours."
+    type: number
+    default: 500
+    showIf: { trainRule: custom }
+  - id: trainGpLanguage
+    group: projectTraining
+    name: "A language: cost (GP)"
+    description: "D&D 2024 names none. Xanathar's: 25 a workweek, 250 in all."
+    type: number
+    default: 300
+    showIf: { trainRule: custom }
+  - id: trainHoursWeapon
+    group: projectTraining
+    name: "One weapon: hours"
+    description: "Neither book has it."
+    type: number
+    default: 200
+    showIf: { trainRule: custom }
+  - id: trainGpWeapon
+    group: projectTraining
+    name: "One weapon: cost (GP)"
+    description: "D&D 2024 names none."
+    type: number
+    default: 125
+    showIf: { trainRule: custom }
+  - id: trainHoursWeaponGroup
+    group: projectTraining
+    name: "All simple or all martial weapons: hours"
+    description: "Neither book has it."
+    type: number
+    default: 600
+    showIf: { trainRule: custom }
+  - id: trainGpWeaponGroup
+    group: projectTraining
+    name: "All simple or all martial weapons: cost (GP)"
+    description: "D&D 2024 names none."
+    type: number
+    default: 375
+    showIf: { trainRule: custom }
+  - id: trainHoursArmor
+    group: projectTraining
+    name: "A kind of armor, or shields: hours"
+    description: "Neither book has it."
+    type: number
+    default: 150
+    showIf: { trainRule: custom }
+  - id: trainGpArmor
+    group: projectTraining
+    name: "A kind of armor, or shields: cost (GP)"
+    description: "D&D 2024 names none."
+    type: number
+    default: 100
+    showIf: { trainRule: custom }
+  - id: trainIntPct
+    group: projectTraining
+    name: "Intelligence: change for each point (%)"
+    description: "How much less time each point of the modifier takes off. Xanathar's: a workweek each, which is 10. 0 for no change."
+    type: number
+    default: 10
+    showIf: { trainRule: custom }
+  - id: trainIntLow
+    group: projectTraining
+    name: "A low Intelligence makes it longer"
+    description: "Xanathar's: off."
+    default: false
+    showIf: { trainRule: custom }
+  - id: trainerSkill
+    group: projectTraining
+    name: "The trainer's skill matters"
+    description: "Homebrew: a project says how good its trainer is, which changes the time and the cost."
+    default: false
+  - id: trainerNoviceTime
+    group: projectTraining
+    name: "Novice trainer: time (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 125
+    showIf: { trainerSkill: true }
+  - id: trainerNoviceCost
+    group: projectTraining
+    name: "Novice trainer: cost (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 50
+    showIf: { trainerSkill: true }
+  - id: trainerExpertTime
+    group: projectTraining
+    name: "Expert trainer: time (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 80
+    showIf: { trainerSkill: true }
+  - id: trainerExpertCost
+    group: projectTraining
+    name: "Expert trainer: cost (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 200
+    showIf: { trainerSkill: true }
+  - id: trainerMasterTime
+    group: projectTraining
+    name: "Master trainer: time (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 60
+    showIf: { trainerSkill: true }
+  - id: trainerMasterCost
+    group: projectTraining
+    name: "Master trainer: cost (%)"
+    description: "100 is an ordinary trainer."
+    type: number
+    default: 400
+    showIf: { trainerSkill: true }
   - id: complications
     group: projectComplications
     name: "Complications"

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { nowOf } from '../src/engine/clock'
+import { optionRule } from '../src/engine/campaignRules'
 import { compute } from '../src/engine/compute'
 import { resolveItem } from '../src/engine/items'
+import { ITEM_TIMES, itemOfKey, itemTimes, timeKey } from '../src/engine/craftTimes'
 import { goDays, planDays } from '../src/engine/downtime'
 import { buildRegistry } from '../src/engine/loader'
 import { catchUp, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
-import { bookCraft, bookNeeds, bookTraining, canWork, carried, downtimeHours, dueCp, helping, isDone, lacking, learn, needs, ownSpeed, putBack, reach, restWorkHours, setAside, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
+import { bookCraft, bookNeeds, bookTraining, canWork, carried, craftPlan, downtimeHours, dueCp, helping, isDone, lacking, learn, needs, ownSpeed, putBack, reach, restWorkHours, setAside, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
 import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/restPlan'
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
@@ -13,7 +15,7 @@ import { newCharacter } from '../src/state'
 import { knownProfs } from '../src/ui/tools'
 
 const H = 3600, DAY = 24 * H, base = buildRegistry()
-const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => `option.${o.id}`) } })
+const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => optionRule(o.id)) } })
 const R = reg()
 const sword: Project = { id: 'p', name: 'Sword', kind: 'craft', hours: 40, done: 0 }
 const char = (p: Partial<Character> = {}, project: Partial<Project> = {}): Character => ({ ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), clock: { day: 2, sec: 36000 }, lastRestEnd: 2 * DAY + 8 * H, projects: [{ ...sword, ...project }], ...p })
@@ -143,16 +145,28 @@ describe('what it takes', () => {
 
 describe('training', () => {
   it('takes 30 days in D&D 2024, or weeks fewer for Intelligence in Xanathar\'s Guide', () => {
-    expect(bookTraining(char(), R)).toEqual({ days: 30, cp: 0 })
-    const clever = char(gives({ set: { 'score.int': 16 } })), x = (o = {}) => bookTraining(clever, reg({ trainRule: 'xanathar', ...o }))
-    expect(x()).toEqual({ days: 35, cp: 17500 }); expect(x({ trainInt: false, trainWeekCost: 10 })).toEqual({ days: 50, cp: 10000 })
+    expect(bookTraining(char(), R, 'skill.stealth')).toEqual({ hours: 240, cp: 0 })
+    const clever = char(gives({ set: { 'score.int': 16 } })), x = (o = {}) => bookTraining(clever, reg({ trainRule: 'xanathar', ...o }), 'tool.smiths_tools')
+    expect(x()).toEqual({ hours: 280, cp: 17500 }); expect(x({ trainInt: false, trainWeekCost: 10 })).toEqual({ hours: 400, cp: 10000 })
+  })
+  it('can take your own time and money for each kind, by Intelligence', () => {
+    const own = (key: string, int = 10, o = {}) => bookTraining(char(gives({ set: { 'score.int': int } })), reg({ trainRule: 'custom', ...o }), key)
+    expect(own('language.elvish')).toEqual({ hours: 500, cp: 30000 }); expect(own('weapon.longsword').hours).toBe(200); expect(own('weapon.martial').hours).toBe(600)
+    expect(own('armor.heavy').hours).toBe(150); expect(own('skill.stealth').hours).toBe(400); expect(own('tool.smiths_tools', 10, { trainHoursTool: 80, trainGpTool: 5 })).toEqual({ hours: 80, cp: 500 })
+    expect(own('language.elvish', 16).hours).toBe(350); expect(own('language.elvish', 16, { trainIntPct: 0 }).hours).toBe(500); expect(own('language.elvish', 30).hours).toBe(50)
+    expect(own('language.elvish', 6).hours).toBe(500); expect(own('language.elvish', 6, { trainIntLow: true }).hours).toBe(600)
+  })
+  it('goes by how good the trainer is, where the rule is on', () => {
+    const t = (trainerSkill: Project['trainerSkill'], o = {}): number[] => { const r = reg({ trainRule: 'custom', trainerSkill: true, ...o }); return [speedOf(char(), r, { ...sword, kind: 'train', trainerSkill }), bookTraining(char(), r, 'language.elvish', { trainerSkill }).cp] }
+    expect(t(undefined)).toEqual([1, 30000]); expect(t('expert')).toEqual([1.25, 60000]); expect(t('novice')).toEqual([0.8, 15000]); expect(t('master', { trainerMasterTime: 50, trainerMasterCost: 100 })).toEqual([2, 30000])
+    expect(t('master', { trainerSkill: false })).toEqual([1, 30000])
   })
   it('goes at the usual speed, without helpers', () => {
     const c = char(gives({ set: { workSpeed: 2 } })), t: Project = { ...sword, kind: 'train', helpers: [{ id: 'a', name: 'A', speed: 1 }] }
     expect(speedOf(c, R, t)).toBe(1); expect(speedOf(c, R, { ...t, conditions: 'optimal' })).toBe(2)
   })
   it('gives the proficiency', () => {
-    for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish']) {
+    for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish', 'weapon.longsword', 'armor.heavy']) {
       const c = learn(char({ profOverride: { [key]: 'none' } }), R, { key, name: 'N' })
       expect(compute(c, R).profLevel(key)).toBe('prof'); expect(learn(c, R, { key, name: 'N' })).toBe(c)
     }
@@ -217,6 +231,27 @@ describe('materials that are items', () => {
   it('bought or found ones become the item, with its weight', () => {
     const c = char({ inventory: [] }, { materials: [{ id: 'm', name: 'Moonfruit', qty: 1, have: 1, item: { ...fruit, qty: 1 } }, { id: 'n', name: 'Plain', qty: 1, have: 1 }] })
     expect(putBack(c, 'p', 'm', uids()).inventory).toEqual([{ ...fruit, uid: 'n0', qty: 1 }]); expect(putBack(c, 'p', 'n', uids())).toBe(c)
+  })
+})
+
+describe("items' own crafting times", () => {
+  const potion = resolveItem(base, 'potion_of_healing', { variant: 'potion_of_healing' })!, arrows = resolveItem(base, 'arrows')!, on = reg({ itemTimes: true })
+  const mine = (craftTimes: Record<string, number>, itemTimes = true) => char({ ownRules: true, settings: { craftTimes, options: { itemTimes } } })
+  it('are only used where the rule is on, and keep the cost', () => {
+    const brew = { id: 'custom_b', name: 'Brew', type: 'gear', cost: '100 gp', craftHours: 3 }
+    expect(craftPlan(char(), R, potion)).toEqual({ hours: 8, cp: 2500 }); expect(craftPlan(char(), on, potion, 3)).toEqual({ hours: 3, cp: 7500 }); expect(craftPlan(char(), on, arrows, 40)!.hours).toBe(8)
+    expect(craftPlan(char(), R, brew)!.hours).toBe(80); expect(craftPlan(char(), on, brew)).toEqual({ hours: 3, cp: 5000 }); expect(craftPlan(char(), on, { ...brew, cost: undefined })).toEqual({ hours: 3, cp: undefined })
+    expect(craftPlan(char(), on, resolveItem(base, 'longsword')!)!.hours).toBe(16)
+  })
+  it('can be changed in the rules', () => {
+    const key = timeKey(potion)
+    expect(craftPlan(mine({ [key]: 2 }), base, potion)!.hours).toBe(2); expect(craftPlan(mine({ [key]: 2 }, false), base, potion)!.hours).toBe(8); expect(itemOfKey(base, key)!.name).toBe('Potion of Healing')
+  })
+  it('that the app has are for items that are there, and always shorter than the books', () => {
+    const g = itemTimes(base)
+    expect(g.map((x) => x.name)).toEqual(ITEM_TIMES.map((x) => x.name))
+    for (const x of g) { if (!ITEM_TIMES.find((s) => s.name === x.name)!.items.some((i) => i.startsWith('potion:') || i.endsWith('Slaying'))) expect(x.keys).toHaveLength(ITEM_TIMES.find((s) => s.name === x.name)!.items.length)
+      for (const k of x.keys) { const it = itemOfKey(base, k)!; expect([it.name, craftPlan(char(), R, it, it.bundle || 1)!.hours > x.hours]).toEqual([it.name, true]) } }
   })
 })
 

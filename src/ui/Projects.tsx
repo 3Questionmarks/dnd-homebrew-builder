@@ -3,8 +3,10 @@ import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/c
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookCraft, bookNeeds, bookTraining, canWork, carried, conditionPct, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, TRAINERS, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
+import { getStandard, setStandardKind } from '../engine/standard'
 import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from '../engine/types'
 import { campaignOf, useCampaigns } from '../online/campaigns'
 import { takeItem } from '../online/party'
@@ -106,19 +108,19 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x })))
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
-  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg), rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
-  const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask()
+  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
+  const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
-  const book = makes && bookCraft(makes, p.makes!.qty, rules), asBook = book && p.hours === book.days * day && totalCp(p) === book.cp
+  const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
   const buy = (cp: number, fn: (x: Project) => Project) => update((c) => { const left = pay(c.currency, cp); return left ? setProject({ ...c, currency: left }, p.id, fn) : c })
   const all = (x: Project): Project => ({ ...x, paid: (x.paid ?? 0) + otherDue(x), materials: x.materials?.map((m) => (m.cost ? { ...m, have: Math.max(m.qty, m.have ?? 0) } : m)) })
   const cant = (cp: number) => (purse < cp ? `You have ${formatCp(purse)}` : undefined)
-  const choose = (it: ItemDef, qty: number) => {
+  const choose = (it: ItemDef, qty: number, custom?: boolean) => {
     const made: Character['inventory'] = []
-    addToInventory(reg, made, it, 1)
-    const rule = bookCraft(it, qty, rules), takes = bookNeeds(it, reg, rules), fresh = !p.done && !p.makes && !materials.length && p.cost === undefined
-    set({ makes: { ...made[0], qty }, name: p.name || it.name, ...(takes.length ? { requires: takes } : {}), ...(fresh && it.rarity ? { kind: 'enchant' } : {}), ...(rule && fresh ? { hours: rule.days * day, cost: rule.cp } : {}) })
-    if (rule && fresh) setUnit('days')
+    if (custom) made.push({ uid: uid(), custom: it, qty: 1 }); else addToInventory(reg, made, it, 1)
+    const rule = craftPlan(char, reg, it, qty), takes = bookNeeds(it, reg, rules), fresh = !p.done && !p.makes && !materials.length && p.cost === undefined
+    set({ makes: { ...made[0], qty }, name: p.name || it.name, ...(takes.length ? { requires: takes } : {}), ...(fresh && it.rarity ? { kind: 'enchant' } : {}), ...(rule && fresh ? { hours: rule.hours, cost: rule.cp } : {}) })
+    if (rule && fresh) setUnit(rule.hours % day ? 'hours' : 'days')
     setPick(null)
   }
   const addMat = (it: ItemDef, own?: boolean) => {
@@ -147,6 +149,12 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const assign = async (from: InventoryEntry | PartyItem, n: number, m?: ProjectMaterial) => {
     if ('items' in from) await fromParty(from, n, m); else holdAside(from, n, m, (x) => x.uid === from.uid)
     setPick(null)
+  }
+  /** The time it takes here becomes the rule for this item. */
+  const remember = () => {
+    const per = +((p.hours * (makes!.bundle || 1)) / p.makes!.qty).toFixed(2), add = (t?: Record<string, number>) => ({ ...t, [timeKey(makes!)]: per })
+    if (char.ownRules) update((c) => ({ ...c, settings: { ...c.settings, craftTimes: add(c.settings?.craftTimes) } }))
+    else setStandardKind('rules', { ...getStandard(), craftTimes: add(getStandard()?.craftTimes) })
   }
   const finish = async () => {
     const lack = needs(p), due = dueCp(p)
@@ -179,16 +187,21 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
         <span className="seg">{KINDS.map(([k, l]) => <button key={k} className={p.kind === k ? 'on' : ''} aria-pressed={p.kind === k} onClick={() => set({ kind: k })}>{l}</button>)}</span></div>
       {training ? <div className="row wrap proj-makes"><span className="field-label">Learns</span>
         <ProfSelect {...{ char, reg }} label="What it teaches" value={p.learns?.key ?? ''} unknown name={p.learns?.name} set={(key, name) => {
-          const by = bookTraining(char, reg), fresh = !p.done && !p.learns && p.cost === undefined
-          set({ learns: key ? { key, name } : undefined, ...(key && (!p.name || p.name === p.learns?.name) ? { name } : {}), ...(key && fresh ? { hours: by.days * day, cost: by.cp || undefined } : {}) })
-          if (key && fresh) setUnit('days')
+          const by = key ? bookTraining(char, reg, key, p) : undefined, fresh = !p.done && ((!p.learns && p.cost === undefined) || asPlan)
+          set({ learns: key ? { key, name } : undefined, ...(key && (!p.name || p.name === p.learns?.name) ? { name } : {}), ...(by && fresh ? { hours: by.hours, cost: by.cp || undefined } : {}) })
+          if (by && fresh) setUnit(by.hours % day ? 'hours' : 'days')
         }} />
         <input aria-label="Trainer" placeholder="Trainer" className="proj-trainer" maxLength={80} value={p.trainer ?? ''} onChange={(e) => set({ trainer: e.target.value || undefined })} />
-        {plan && (p.hours !== plan.days * day || totalCp(p) !== plan.cp) && <button onClick={() => { set({ hours: plan.days * day, cost: plan.cp || undefined }); setUnit('days') }}>By the rules: {days(plan.days)}{plan.cp > 0 && `, ${formatCp(plan.cp)}`}</button>}</div>
+        {rules.trainerSkill && <span className="seg">{TRAINERS.map(([k, l]) => <button key={l} className={p.trainerSkill === k ? 'on' : ''} aria-pressed={p.trainerSkill === k} onClick={() => {
+          const by = p.learns && bookTraining(char, reg, p.learns.key, { trainerSkill: k })
+          set({ trainerSkill: k, ...(by && asPlan && !p.paid ? { cost: by.cp || undefined } : {}) })
+        }}>{l}</button>)}</span>}
+        {plan && !asPlan && <button onClick={() => { set({ hours: plan.hours, cost: plan.cp || undefined }); setUnit(plan.hours % day ? 'hours' : 'days') }}>By the rules: {plan.hours % day ? hours(plan.hours) : days(plan.hours / day)}{plan.cp > 0 && `, ${formatCp(plan.cp)}`}</button>}</div>
       : <div className="row wrap proj-makes"><span className="field-label">Makes</span>
         {makes && <><input type="number" aria-label="How many it makes" min={1} max={9999} value={p.makes!.qty} onChange={(e) => set({ makes: { ...p.makes!, qty: Math.max(1, Math.floor(num(e.target.value, 9999))) } })} /><b className={rarityClass(makes.rarity)}>{makes.name}</b></>}
         <button onClick={() => setPick('item')}>{makes ? 'Change' : 'Choose an item'}</button>{makes && <button onClick={() => set({ makes: undefined })}>Remove</button>}
-        {book && !asBook && <button onClick={() => { set({ hours: book.days * day, cost: book.cp }); setUnit('days') }}>By the rules: {days(book.days)}, {formatCp(book.cp)}</button>}</div>}
+        {book && !asBook && <button onClick={() => { set({ hours: book.hours, ...(book.cp !== undefined ? { cost: book.cp } : {}) }); setUnit(book.hours % day ? 'hours' : 'days') }}>By the rules: {book.hours % day ? hours(book.hours) : days(book.hours / day)}{book.cp !== undefined && `, ${formatCp(book.cp)}`}</button>}
+        {makes && !p.makes!.custom && p.hours > 0 && p.hours !== book?.hours && !looking && rules.itemTimes && !reg.campaign?.required.includes('itemTimes') && <button title={`Saved in your ${char.ownRules ? "character's" : 'general'} rules, under Downtime`} onClick={remember}>Always take this long</button>}</div>}
       {!training && <Requires {...{ char, reg }} groups={p.requires ?? []} set={(requires) => set({ requires: requires.length ? requires : undefined })} />}
       {(lack.profs.length > 0 || lack.tools.length > 0) && <p className="warn-text small">{lackText(char, reg, p)}.</p>}
       {(lack.tools.length > 0 || p.tools) && !training && <div className="row"><button className={p.tools ? 'on' : ''} aria-pressed={!!p.tools} onClick={() => set({ tools: p.tools ? undefined : true })}>Borrowing the tools</button></div>}
@@ -262,7 +275,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
             <button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => workOn(reg.campaign?.time ? c : passTime(c, work * 3600, reg), [{ id: p.id, hours: work }], reg))}>Work {hours(work)}</button>
             {reg.campaign?.time && <span className="muted small">Party time doesn't move.</span>}</>}
         <span className="spacer" /><button className={p.pinned ? 'on' : ''} aria-pressed={!!p.pinned} title="Show it down the left side" onClick={() => set({ pinned: p.pinned ? undefined : true })}>📌 {p.pinned ? 'Pinned' : 'Pin'}</button><button className="danger" onClick={() => void remove()}>Delete</button></div>
-      {pick === 'item' && <ItemPicker {...{ char, reg }} title="What does it make?" custom={(it) => { set({ makes: { uid: uid(), custom: it, qty: 1 }, name: p.name || it.name }); setPick(null) }} choose={(it) => choose(it, it.bundle || 1)} onClose={() => setPick(null)} />}
+      {pick === 'item' && <ItemPicker {...{ char, reg }} title="What does it make?" custom={(it) => choose(it, 1, true)} choose={(it) => choose(it, it.bundle || 1)} onClose={() => setPick(null)} />}
       {pick === 'material' && <ItemPicker {...{ char, reg }} title="Add a material" choose={(it) => addMat(it)} custom={(it) => addMat(it, true)} onClose={() => setPick(null)} />}
       {pick && typeof pick === 'object' && <HavePicker {...{ char, reg, party }} material={materials.find((m) => m.id === pick.use)} use={assign} onClose={() => setPick(null)} />}
     </div>
@@ -275,11 +288,13 @@ function SpeedInput({ value, set }: { value: number; set: (n: number) => void })
   return <label className="row tight">Speed ×<input type="number" min={0} max={100} step={0.5} value={value} onChange={(e) => set(num(e.target.value, 100))} /></label>
 }
 
-/** Skills, tools and (to learn) languages. `unknown`: only what the character isn't proficient in yet. */
+/** Skills, tools and (to learn) languages, weapons and armor. `unknown`: only what the character isn't proficient in yet. */
 function ProfSelect({ char, reg, label, value, name, unknown, set }: { char: Character; reg: Registry; label: string; value: string; name?: string; unknown?: boolean; set: (key: string, name: string) => void }) {
   const comp = useMemo(() => compute(char, reg), [char, reg])
-  const groups: [string, { key: string; name: string }[]][] = [['Skills', comp.skills.map((s) => ({ key: `skill.${s.id}`, name: s.name }))], ['Tools', knownProfs('tool', reg)], ...(unknown ? [['Languages', knownProfs('language', reg)] as [string, { key: string; name: string }[]]] : [])]
-  const shown = groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !['prof', 'expertise'].includes(comp.profLevel(x.key)))] as const), all = shown.flatMap(([, l]) => l)
+  const groups: [string, { key: string; name: string }[]][] = [['Skills', comp.skills.map((s) => ({ key: `skill.${s.id}`, name: s.name }))], ['Tools', knownProfs('tool', reg)], ...(unknown ? ([['Languages', 'language'], ['Weapons', 'weapon'], ['Armor', 'armor']] as const).map(([g, k]): [string, { key: string; name: string }[]] => [g, knownProfs(k, reg)]) : [])]
+  // knowing all simple or martial weapons is knowing each of them
+  const known = (key: string) => [key, ...(key.startsWith('weapon.') ? [`weapon.${reg.items[key.slice(7)]?.category}`] : [])].some((k) => ['prof', 'expertise'].includes(comp.profLevel(k)))
+  const shown = groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !known(x.key))] as const), all = shown.flatMap(([, l]) => l)
   return (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value, all.find((x) => x.key === e.target.value)?.name ?? '')}>
       <option value="">{unknown ? 'Choose' : 'None'}</option>
@@ -304,7 +319,7 @@ function Requires({ char, reg, groups, set }: { char: Character; reg: Registry; 
 /** Something to start a new pick from that isn't there yet. */
 const spare = (g: string[]) => ['skill.arcana', 'skill.nature', 'tool.smiths_tools', 'tool.tinkers_tools'].find((k) => !g.includes(k)) ?? 'skill.arcana'
 
-function ItemPicker({ char, reg, title, choose, custom, onClose }: { char: Character; reg: Registry; title: string; choose: (it: ItemDef) => void; custom?: (it: ItemDef) => void; onClose: () => void }) {
+export function ItemPicker({ char, reg, title, choose, custom, onClose }: { char: Character; reg: Registry; title: string; choose: (it: ItemDef) => void; custom?: (it: ItemDef) => void; onClose: () => void }) {
   const comp = useMemo(() => compute(char, reg), [char, reg]), [own, setOwn] = useState(false)
   return (
     <SidePanel title={title} onClose={onClose}>
