@@ -78,6 +78,8 @@ export interface Computed {
   /** this turn's action economy: the normal three plus extras from effects */
   /** extras you can add to an attack (see Effect.rider) */
   riders: (NonNullable<Effect['rider']> & { source: string })[]
+  /** what can lower damage you take (see Effect.lessDamage) */
+  lessDamage: (NonNullable<Effect['lessDamage']> & { name: string; source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
   /** what stops you taking actions / Bonus Actions / Reactions (Incapacitated) */
   economyBlocked: Partial<Record<'action' | 'bonus' | 'reaction', string[]>>
@@ -794,6 +796,10 @@ export function compute(char: Character, reg: Registry): Computed {
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes,
     riders: effects.filter(({ effect, source }) => effect.rider && active(effect, source)).map(({ effect, source }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add), note: effect.rider!.note && interp(effect.rider!.note), source })),
+    lessDamage: effects.filter(({ effect, source }) => effect.lessDamage && active(effect, source)).map(({ effect, source }) => {
+      const l = effect.lessDamage!
+      return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce)), note: l.note && interp(l.note), source }
+    }),
     economy: [
       ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {
         const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f) === undefined ? 1 : rule(f) })())
