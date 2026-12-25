@@ -143,6 +143,10 @@ export function levelForXp(xp: number, reg: Registry, st: LevelRules = { maxLeve
   return next < 0 ? Math.max(1, xpTableOf(st, reg).length) : next
 }
 
+/** How many levels a character's XP has earned that it hasn't taken yet. */
+export const levelsWaiting = (char: Character, st: CharacterSettings, reg: Registry) =>
+  (st.advancement === 'xp' ? Math.max(0, levelForXp(st.xp, reg, st) - char.level) : 0)
+
 /** Everything that's switched off. */
 const offIn = (st: CharacterSettings) => [...st.homebrewOff, ...st.sourcesOff]
 
@@ -279,10 +283,6 @@ export function settingsWarnings(char: Character, next: CharacterSettings, reg: 
       ? `Level goes from ${char.level} down to ${next.startingLevel}. Features and choices above level ${next.startingLevel} stop applying.`
       : `Level goes from ${char.level} up to ${next.startingLevel}.`)
   }
-  else if (levelsChanged(cur, next) && next.advancement === 'xp' && char.level) {
-    const to = levelForXp(next.xp || (cur.advancement !== 'xp' ? xpTableOf(next, reg)[char.level - 1] ?? 0 : 0), reg, next)
-    if (to !== char.level) w.push(`Level goes from ${char.level} ${to < char.level ? 'down' : 'up'} to ${to}, by its XP.`)
-  }
   const rolls = cur.hpRolls.filter((x) => x != null).length
   if (rolls > 0 && (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll))) {
     w.push(`${rolls} saved hit point roll${rolls === 1 ? '' : 's'} will be cleared.`)
@@ -332,8 +332,8 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
     c.level = next.startingLevel
     if (next.advancement === 'xp') c.settings!.xp = xpTableOf(next, reg)[c.level - 1] ?? 0
   }
-  if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = xpTableOf(next, reg)[c.level - 1] ?? 0
-  if (next.advancement === 'xp' && levelsChanged(cur, next)) c.level = levelForXp(c.settings!.xp ?? 0, reg, next)
+  // switching to XP starts with at least what the level takes
+  if (next.advancement === 'xp' && cur.advancement !== 'xp') c.settings!.xp = Math.max(c.settings!.xp ?? 0, xpTableOf(next, reg)[c.level - 1] ?? 0)
   if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) { c.settings!.hpRolls = []; c.settings!.hpRollLog = [] }
   if (rollRulesChanged(cur, next)) { c.settings!.rolledArrays = []; c.settings!.chosenArray = null; c.settings!.rolledAssign = {} }
   if (scoresReset(char, cur, next, reg)) {
@@ -343,10 +343,6 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   c.settings = withoutCampaign(char, c.settings as CharacterSettings, reg)
   return c
 }
-
-/** Whether anything that decides an XP character's level is different. */
-const levelsChanged = (a: CharacterSettings, b: CharacterSettings) =>
-  JSON.stringify([a.advancement, a.xp, a.startingLevel, a.maxLevel, a.xpTable]) !== JSON.stringify([b.advancement, b.xp, b.startingLevel, b.maxLevel, b.xpTable])
 
 const scoreRulesChanged = (a: CharacterSettings, b: CharacterSettings) =>
   JSON.stringify([a.abilityMethod, a.pointBuy, a.standardArray]) !== JSON.stringify([b.abilityMethod, b.pointBuy, b.standardArray])

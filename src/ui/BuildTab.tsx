@@ -13,7 +13,7 @@ import { evaluate } from '../engine/formula'
 import type { TabProps } from './common'
 import { cantAdd, classesOf, classFeatures, classProblems, classText, dicePools, givesSaves, levelOrder, mostClasses, needsText, removeClass, replaceClass, setLevelClass, setSubclass, toLevel } from '../engine/classes'
 import { ask } from './Ask'
-import { hpForLevel, maxLevelOf, pointCost, rollArray, patchSettings, rollHitDieLog, settingsOf } from '../engine/settings'
+import { hpForLevel, levelsWaiting, maxLevelOf, pointCost, rollArray, patchSettings, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings, RolledArray } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
@@ -50,7 +50,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
       <section className="card basics">
         <div className="portrait-field"><span className="field-label">Portrait</span><Portrait char={char} update={update} size="small" /></div>
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
-        <LevelControl char={char} update={update} reg={reg} />
+        <LevelControl char={char} update={update} reg={reg} comp={comp} />
       </section>
 
       <nav className="steps">
@@ -274,13 +274,13 @@ function ClassPage(props: TabProps) {
     )
   }
 
-  // a new class is a new level, unless there's no level left to gain or it takes XP: then it's the last one
-  const gains = !xpMode && char.level < most, newLevel = gains ? char.level + 1 : char.level
+  // a new class is a new level, unless there's none to gain now: then it's the last one
+  const gains = xpMode ? levelsWaiting(char, st, reg) > 0 : char.level < most, newLevel = gains ? char.level + 1 : char.level
   const noRoom = !gains && char.level < 2 && 'It takes a character of level 2.'
   if (picking === 'add') {
     return (
       <section className="card">
-        <h2>Add a class at level {newLevel}</h2>
+        <h2>{gains ? `Add a class at level ${newLevel}` : `Take level ${newLevel} in a new class`}</h2>
         <EntryPicker items={Object.fromEntries(Object.entries(reg.classes).filter(([id]) => !taken.some((k) => k.id === id)))} facts={classFacts}
           blocked={(id) => cantAdd(char, id, st, reg, score)}
           onSelect={(id) => { update((c) => (gains ? toLevel(c, c.level + 1, reg, id) : setLevelClass(c, c.level, id, reg))); setView(id); setPicking(null) }} />

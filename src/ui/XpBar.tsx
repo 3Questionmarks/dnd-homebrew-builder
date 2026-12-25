@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import type { Computed } from '../engine/compute'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
 import { classesOf, levelOrder, toLevel } from '../engine/classes'
-import { levelForXp, maxLevelOf, patchSettings, settingsOf, xpTableOf } from '../engine/settings'
+import { levelForXp, levelsWaiting, maxLevelOf, patchSettings, settingsOf, xpTableOf } from '../engine/settings'
 import { HoldLock, useLock } from './HoldLock'
+import { LevelUp, LevelUpButton } from './LevelUp'
 
 export function XpBar({ xp, reg, st, onChange, compact, disabled }: {
   xp: number; reg: Registry; st: CharacterSettings; onChange?: (xp: number) => void; compact?: boolean; disabled?: boolean
@@ -35,13 +37,13 @@ export function XpBar({ xp, reg, st, onChange, compact, disabled }: {
   )
 }
 
-/** Level up/down buttons. In XP mode they jump XP to the start of the new level, and the XP bar is shown. */
-export function LevelControl({ char, update, reg }: {
-  char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry
+/** Level up and down buttons, or with XP a bar and a prompt to level up when there's enough. */
+export function LevelControl({ char, update, reg, comp }: {
+  char: Character; update: (fn: (c: Character) => Character) => void; reg: Registry; comp: Computed
 }) {
   const st = settingsOf(char, reg)
   const xpMode = st.advancement === 'xp'
-  const { locked, setLocked } = useLock()
+  const { locked, setLocked } = useLock(), [leveling, setLeveling] = useState(false), waiting = levelsWaiting(char, st, reg)
   const most = maxLevelOf(st, reg), byXp = levelForXp(st.xp, reg, st)
   // levels gained are in the class of the last one, unless another is picked
   const [picked, setPicked] = useState(''), classes = classesOf(char).filter((k) => reg.classes[k.id])
@@ -57,24 +59,26 @@ export function LevelControl({ char, update, reg }: {
       {xpMode && <XpBar xp={st.xp} reg={reg} st={st} compact />}
       <div className={`lock-group ${locked ? 'locked' : ''}`}>
         {xpMode ? (
-          <AddXp disabled={locked} onAdd={(n) => update((c) => {
-            const xp = Math.max(0, settingsOf(c, reg).xp + n)
-            return go(patchSettings(c, reg, { xp }), levelForXp(xp, reg, st))
-          })} />
+          <AddXp disabled={locked} onAdd={(n) => {
+            update((c) => patchSettings(c, reg, { xp: Math.max(0, settingsOf(c, reg).xp + n) }))
+            if (levelForXp(st.xp + n, reg, st) > Math.max(char.level, byXp)) setLeveling(true)
+          }} />
         ) : (
           <>
             <button onClick={() => update((c) => go(c, c.level - 1))} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
             <button className="level-up" onClick={() => update((c) => go(c, c.level + 1))} disabled={locked || char.level >= most} title={char.level >= most ? `Level ${most} is the highest these rules allow` : undefined}>Level up +</button>
           </>
         )}
-        {classes.length > 1 && char.level < most && <label className="inline next-class">Next level in
+        {!xpMode && classes.length > 1 && char.level < most && <label className="inline next-class">Next level in
           <select value={into} disabled={locked} onChange={(e) => setPicked(e.target.value)}>{classes.map((k) => <option key={k.id} value={k.id}>{reg.classes[k.id].name}</option>)}</select></label>}
-        {xpMode && byXp !== char.level && <div className="row tight xp-off">
+        {xpMode && byXp < char.level && <div className="row tight xp-off">
           <small className="warn">{st.xp.toLocaleString()} XP is level {byXp}.</small>
           <button disabled={locked} onClick={() => update((c) => go(c, byXp))}>Go to level {byXp}</button>
           {char.level <= most && <button disabled={locked} onClick={() => update((c) => patchSettings(c, reg, { xp: table[char.level - 1] ?? 0 }))}>Set XP to {(table[char.level - 1] ?? 0).toLocaleString()}</button>}
         </div>}
       </div>
+      <LevelUpButton waiting={waiting} onClick={() => setLeveling(true)} />
+      {leveling && waiting > 0 && <LevelUp {...{ char, update, reg, comp }} onClose={() => setLeveling(false)} />}
       <HoldLock locked={locked} setLocked={setLocked} what={xpMode ? 'XP' : 'level'} />
     </div>
   )

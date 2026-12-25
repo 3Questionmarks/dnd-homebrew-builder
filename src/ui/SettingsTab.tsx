@@ -332,7 +332,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           xp: v === 'xp' && st.xp === 0 ? (xpTableOf(st, reg)[char.level - 1] ?? 0) : st.xp,
         })} options={[
           ['milestone', 'Milestone', 'Your DM tells you when to level up.'],
-          ['xp', 'Experience points', 'Track XP on the Build tab; your level follows from it.'],
+          ['xp', 'Experience points', 'Track XP on the Build tab, and level up when you have enough.'],
         ]} />
         <LevelRules {...{ st, reg, setS }} />
       </section>

@@ -27,13 +27,14 @@ import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
-import { settingsOf } from '../engine/settings'
+import { levelsWaiting, settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { heal as healed } from '../engine/casts'
 import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
+import { LevelUp, LevelUpButton } from './LevelUp'
 import { AtFeature, RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { bonusText, d20Test, K, RollTags } from './rolls'
 import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
@@ -101,6 +102,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     <span className="roll-box"><button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
       <RollTags comp={comp} keys={keys} except={except} corner /></span>
 
+  const [leveling, setLeveling] = useState(false)
   const [hdOpen, setHdOpen] = useState(false)
 
   // tools: every tool you're proficient with, plus tools you carry without proficiency
@@ -159,6 +161,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           </div>
         </div>
         {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} st={st} compact /></div>}
+        {!others && <LevelUpButton waiting={levelsWaiting(char, st, reg)} onClick={() => setLeveling(true)} />}
+        {leveling && <LevelUp {...{ char, update, reg, comp }} onClose={() => setLeveling(false)} />}
         <div className="row">
           <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
             Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>

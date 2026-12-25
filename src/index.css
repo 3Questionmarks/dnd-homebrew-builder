@@ -2714,6 +2714,8 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .class-levels button:not(.on) { background: none; color: var(--muted); border-color: var(--line2); }
 .class-levels button:not(.on):not(:disabled):hover { border-color: var(--accent2); color: var(--text); }
 .class-levels button.on { cursor: default; }
+.level-up-list { display: grid; gap: .4rem; max-height: 60vh; overflow-y: auto; }
+.level-up-list button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .8rem; padding: .55rem .8rem; text-align: left; }
 .xp-off { flex-basis: 100%; }
 .xp-costs { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
 .xp-costs input.bad { border-color: var(--bad); }

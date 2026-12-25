@@ -4,7 +4,7 @@ import { compute } from '../src/engine/compute'
 import { mismatches } from '../src/engine/campaignRules'
 import { buildRegistry } from '../src/engine/loader'
 import { nightRecovery } from '../src/engine/nightRest'
-import { applySettings, levelForXp, maxLevelOf, pointCost, settingsOf, settingsWarnings, standardSettings, xpTableOf } from '../src/engine/settings'
+import { applySettings, levelForXp, levelsWaiting, maxLevelOf, pointCost, settingsOf, settingsWarnings, standardSettings, xpTableOf } from '../src/engine/settings'
 import type { Character, CharacterSettings } from '../src/engine/types'
 import { newCharacter } from '../src/state'
 
@@ -153,11 +153,17 @@ describe('level rules', () => {
     expect(levelForXp(150, reg, st({ xpTable: [0, 100, 200] }))).toBe(2)
     expect(levelForXp(0, reg, st({ maxLevel: 1 }))).toBe(1)
   })
-  it("move an XP character's level when they change, and say so first", () => {
+  it("leave an XP character's level for its player to change", () => {
     const c = make([], { level: 4 }, { advancement: 'xp', xp: 2700, levelClasses: [] }), now = settingsOf(c, reg)
     const next = { ...now, xpTable: [0, 1000, 2000, 3000] }
-    expect(settingsWarnings(c, next, reg)).toContain('Level goes from 4 down to 3, by its XP.')
-    expect(applySettings(c, next, reg).level).toBe(3)
+    expect(settingsWarnings(c, next, reg)).toEqual([])
+    expect(applySettings(c, next, reg).level).toBe(4)
+    expect(levelsWaiting(c, now, reg)).toBe(0)
+    expect(levelsWaiting(c, { ...now, xp: 14000 }, reg)).toBe(2)
+    expect(levelsWaiting(c, { ...now, xp: 0 }, reg)).toBe(0)
+    expect(levelsWaiting(c, { ...now, xp: 14000, advancement: 'milestone' }, reg)).toBe(0)
+    const milestone = make([], { level: 4 }, { advancement: 'milestone', xp: 300 })
+    expect(applySettings(milestone, { ...settingsOf(milestone, reg), advancement: 'xp' }, reg)).toMatchObject({ level: 4, settings: { xp: 2700 } })
     expect(applySettings({ ...c, level: 7 }, { ...now, units: 'metric' }, reg).level).toBe(7)
   })
   it("warn above the highest level, and in a campaign that requires it", () => {
