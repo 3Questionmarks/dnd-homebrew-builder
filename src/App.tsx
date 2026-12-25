@@ -16,7 +16,7 @@ import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
 import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
-import { SettingsTab } from './ui/SettingsTab'
+import { SettingsTab, settingsPart } from './ui/SettingsTab'
 import { StandardPage } from './ui/StandardPage'
 import { seedStandard, settingsOf, standardSettings, viewFor } from './engine/settings'
 import { hasStandard, useStandard } from './engine/standard'
@@ -251,7 +251,7 @@ export default function App() {
         ) : page === 'homebrew' ? (
           <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} />
         ) : page === 'settings' ? (
-          <StandardPage reg={ownReg} sample={last && { char: last, reg: regFor(last) }} part={parts[0] === 'rules' ? 'rules' : 'cosmetic'} setPart={(p) => go('settings', p === 'rules' ? p : undefined)} />
+          <StandardPage reg={ownReg} sample={last && { char: last, reg: regFor(last) }} part={parts[0] === 'rules' ? 'rules' : settingsPart(parts[0])} setPart={(p) => go('settings', p === 'cosmetic' ? undefined : p)} />
         ) : page === 'profile' ? (
           <AccountPage chars={chars} regFor={regFor} />
         ) : page === 'reports' ? (
@@ -278,7 +278,7 @@ export default function App() {
         ) : tab === 'sheet' ? (
           <SheetTab char={char} update={update} reg={view} comp={comp} roller={roller} />
         ) : (
-          <SettingsTab mode="cosmetic" char={char} update={update} reg={view} fullReg={reg} comp={comp}
+          <SettingsTab mode={settingsPart(parts[2])} setPart={(p) => go('characters', char.id, 'settings', p === 'cosmetic' ? undefined : p)} char={char} update={update} reg={view} fullReg={reg} comp={comp}
             draft={drafts[char.id] ?? null} setDraft={setDraft} />
         )}
       </main>
