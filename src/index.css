@@ -1409,7 +1409,6 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .atk-note.warn { color: var(--c-danger); }
 .econ-group.blocked { opacity: .45; }
 .econ-group.blocked .econ-pip { cursor: not-allowed; }
-.eff-rounds { margin-left: .35rem; font-size: .7rem; padding: 0 .3rem; border-radius: 6px; background: color-mix(in srgb, currentColor 18%, transparent); }
 .eff-durations { margin-top: .8rem; display: flex; flex-direction: column; gap: .35rem; }
 .eff-dur { display: grid; grid-template-columns: 8rem 5rem 1fr; align-items: center; gap: .5rem; font-size: .85rem; }
 .atk-reroll { display: flex; flex-direction: column; gap: .35rem; padding: .5rem .6rem; border: 1px dashed var(--line); border-radius: 8px; }
@@ -1654,7 +1653,6 @@ tr.row-off td { opacity: .45; }
 /* Defenses / Conditions: smaller chips so more fit before scrolling */
 .s2-def-list { gap: .2rem; }
 .s2-def-list .def-chip { min-height: 1.35rem; padding: 0 .45rem; font-size: .76rem; }
-.s2-def-list .def-chip .eff-rounds { font-size: .62rem; }
 .tl-sec { font-size: .55em; color: var(--muted); font-weight: 600; }
 .tl-food { display: flex; flex-direction: column; gap: .2rem; border-top: 1px solid var(--line); padding-top: .35rem; }
 .tl-food input { width: 4rem; }
@@ -1969,7 +1967,7 @@ button.reset:disabled { opacity: .4; }
 .pc-stats > span, .pc-scores > span { flex: 1; display: flex; flex-direction: column; align-items: center; padding: .2rem .1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 .pc-stats small, .pc-scores small { font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .pc-scores small:first-child { color: var(--ab, var(--muted)); font-weight: 700; }
-.pc-gold { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; margin-top: auto; padding-top: .35rem; border-top: 1px solid var(--line); font-size: .88rem; }
+.pc-hp > .worth, .pc-hp > small { margin-left: auto; font-size: .85rem; }
 .party-total { display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; align-items: flex-end; margin: .8rem 0; }
 .party-total > span { display: flex; flex-direction: column; }
 .party-total > span > small { color: var(--muted); }
@@ -1982,8 +1980,39 @@ button.reset:disabled { opacity: .4; }
 .pc-bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .pc-bar > span { display: block; height: 100%; background: var(--hp); }
 .pc-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.pc-tags .def-chip { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.25rem; box-sizing: border-box; }
 .party-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .2rem 0 .8rem; }
-.pb-one { --hp: var(--line); display: inline-flex; gap: .45rem; align-items: baseline; font-size: .82rem; padding: .2rem .6rem; border-left: 3px solid var(--hp); }
+.pb-name { display: inline-flex; align-items: center; gap: .4rem; font-weight: 650; }
+.pb-one { --hp: var(--line); display: flex; align-self: stretch; gap: .5rem; align-items: center; flex: 0 1 14rem; min-width: 11rem; padding: .2rem .5rem .2rem .35rem; text-align: left; border-color: color-mix(in srgb, var(--hp) 45%, var(--line)); background: linear-gradient(90deg, color-mix(in srgb, var(--hp) 16%, var(--panel)), var(--panel) 65%); }
+.pb-pic { flex: 0 0 auto; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; font-size: .85rem; box-sizing: border-box; overflow: hidden; border: 2px solid var(--hp); border-radius: 50%; background: var(--panel2); font-weight: 700; }
+.pb-pic img { width: 100%; height: 100%; object-fit: cover; }
+.pc-down .pb-pic img { filter: grayscale(1); }
+.pb-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; font-size: .8rem; line-height: 1.2; }
+.pb-top { display: flex; align-items: center; gap: .4rem; }
+.pb-top strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+/* the numbers sit on their shield and bar */
+.pb-ac { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; margin: -.1rem 0; }
+.pb-ac .icon { position: absolute; inset: 0; width: 100%; height: 100%; color: color-mix(in srgb, var(--muted) 45%, var(--panel)); }
+.pb-ac b { position: relative; top: -.05rem; font-size: .72rem; }
+.pb-hp { position: relative; display: block; height: .95rem; overflow: hidden; border-radius: 4px; background: var(--line); }
+.pb-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--hp) 75%, #000); }
+.pb-hp b { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: center; gap: .3em; font-size: .72rem; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 1px #000; }
+.pb-hp .pc-temp { font-size: 1em; }
+.pb-one .pc-tags { gap: .2rem; }
+.pb-one .pc-tags .def-chip { font-size: .66rem; padding: 0 .35rem; min-height: 1rem; }
+
+/* conditions shown as icons */
+.cond-icon { width: 1.25em; height: 1.25em; flex: 0 0 auto; }
+.def-chip:has(.cond-icon) { display: inline-flex; align-items: center; }
+.cond-chip .cond-icon { color: var(--c-cond); }
+.eff-chip .cond-icon { color: var(--c-eff); }
+.pc-tags .def-chip:has(.cond-icon), .s2-def-list .def-chip:has(.cond-icon) { padding: 0 .3rem; font-size: .9rem; min-height: 1.4rem; }
+.pb-one .pc-tags .def-chip:has(.cond-icon) { padding: 0 .25rem; font-size: .78rem; min-height: 1.15rem; }
+.def-chip .cond-level { font: inherit; margin: 0; }
+.def-chip .cond-icon ~ .cond-level { font-size: .72rem; font-weight: 700; }
+.cond-look .def-chip { background: var(--panel); color: var(--text); }
+.cond-look button { display: inline-flex; gap: .25rem; align-items: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pb-news { font-size: .8rem; padding: .2rem .7rem; border-radius: 999px; border-color: var(--accent2); color: var(--accent2); }
 .ph-list { list-style: none; margin: .4rem 0 1rem; padding: 0; }
 .ph-list li { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; padding: .4rem .2rem .4rem .6rem; border-top: 1px solid var(--line); border-left: 3px solid var(--hc); }

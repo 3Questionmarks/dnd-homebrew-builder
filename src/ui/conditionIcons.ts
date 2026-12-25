@@ -1,0 +1,17 @@
+import type { IconName } from './Icon'
+import { baseEffect } from '../engine/effects'
+
+// Which icon stands for each condition (c:) and effect (e:), and the tags for days without rest or food (d:). One that
+// isn't here, such as a homebrew condition, always shows its name.
+const ICONS: Record<string, IconName> = {
+  'c:blinded': 'blinded', 'c:charmed': 'charmed', 'c:deafened': 'deafened', 'c:exhaustion': 'exhaustion', 'c:frightened': 'frightened',
+  'c:grappled': 'grappled', 'c:incapacitated': 'incapacitated', 'c:invisible': 'invisible', 'c:paralyzed': 'paralyzed', 'c:petrified': 'petrified',
+  'c:poisoned': 'poisoned', 'c:prone': 'prone', 'c:restrained': 'restrained', 'c:stunned': 'stunned', 'c:unconscious': 'unconscious',
+  'e:lightLoad': 'feather', 'e:loadEncumbered': 'backpack', 'e:encumbered': 'backpack', 'e:loadHeavy': 'strain', 'e:heavilyEncumbered': 'strain',
+  'e:loadOver': 'anvil', 'e:overCapacity': 'anvil', 'e:immobileLoad': 'stuck',
+  'e:bloodied': 'bloodied', 'e:raging': 'raging', 'e:hasted': 'hasted', 'e:concentrating': 'concentrating', 'e:dashing': 'dashing', 'e:disengaging': 'disengaging',
+  'e:reckless': 'reckless', 'e:stonecunning': 'stonecunning', 'e:hidden': 'hidden', 'e:dodging': 'dodging', 'e:surging': 'surging', 'e:tacticalShift': 'shift',
+  'e:blessed': 'blessed', 'e:inspired': 'inspired', 'e:helped': 'helped', 'e:enemyDistracted': 'opening', 'e:distracted': 'distracted', 'e:stable': 'stable',
+  'd:norest': 'norest', 'd:nofood': 'hungry',
+}
+export const conditionIcon = (key: string): IconName | undefined => ICONS[key.slice(0, 2) + baseEffect(key.slice(2))]

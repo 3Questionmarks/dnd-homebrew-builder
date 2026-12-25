@@ -814,6 +814,8 @@ export interface CharacterSettings {
   featurePrompts: boolean
   /** How many units a duration shows at most, largest first (2: "1 min 4 rd"). */
   durationUnits: number
+  /** Conditions and effects show their name, or an icon. */
+  conditionLook: 'word' | 'icon'
   /** The Actions tab's action tracker: stays on screen when you scroll (pinned), sits in the page (inline), or isn't shown. */
   actionBar: 'pinned' | 'inline' | 'hidden'
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */

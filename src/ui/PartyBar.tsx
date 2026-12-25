@@ -1,31 +1,43 @@
 import type { ReactNode } from 'react'
 import { mismatches } from '../engine/campaignRules'
+import { makeUnits } from '../engine/units'
 import { pointCost, settingsOf } from '../engine/settings'
-import type { Character, Registry } from '../engine/types'
-import type { Campaign } from '../online/campaigns'
+import type { Character, CharacterSettings, Registry } from '../engine/types'
+import type { Campaign, Member } from '../online/campaigns'
 import { unread } from '../online/party'
+import { hpClass, PartyTags } from './ConditionTag'
+import { initials, useMemberPicture } from './Face'
 import { GiftsButton } from './GiftMenu'
+import { Icon } from './Icon'
 
 /** Above a character that's in a campaign: the rest of the party at a glance. */
-export function PartyBar({ campaign: c, character, open, openHistory, children }: { campaign: Campaign; /** the one on screen */ character?: string; children?: ReactNode; open: (character?: string) => void; openHistory: () => void }) {
+export function PartyBar({ campaign: c, reg, settings, character, open, openHistory, children }: { campaign: Campaign; reg: Registry; settings: CharacterSettings; /** the one on screen */ character?: string; children?: ReactNode; open: (character?: string) => void; openHistory: () => void }) {
   const others = c.members.filter((m) => !m.mine), news = unread(c).length
   return (
     <div className="party-bar">
-      <button className="linkish" onClick={() => open()}>{c.name}</button>
-      {others.map((m) => {
-        const k = m.card, pct = k && k.max > 0 ? k.hp / k.max : 1
-        return (
-          <button key={m.character} className={`pb-one ${!k ? '' : k.hp <= 0 ? 'pc-down' : pct <= 0.25 ? 'pc-low' : pct <= 0.5 ? 'pc-mid' : 'pc-ok'}`} onClick={() => open(m.character)}
-            title={[`${m.name} (${m.player})`, k && `AC ${k.ac}`, m.group && 'Split off', ...(k?.conditions ?? []), ...(k?.effects ?? [])].filter(Boolean).join('\n')}>
-            <span>{m.name}</span>{k && <b>{k.dying ?? `${k.hp}/${k.max}`}</b>}{k && k.temp > 0 && <span className="pc-temp">+{k.temp}</span>}{k && k.conditions.length > 0 && <small>{k.conditions.length} condition{k.conditions.length > 1 ? 's' : ''}</small>}
-          </button>
-        )
-      })}
+      <button className="pb-name" onClick={() => open()}><Icon name="party" />{c.name}</button>
+      {others.map((m) => <PartyMember key={m.character} m={m} reg={reg} settings={settings} open={() => open(m.character)} />)}
       {others.length === 0 && <span className="muted small">Nobody else has joined yet.</span>}
       {news > 0 && <button className="pb-news" onClick={openHistory}>{news} new in the history</button>}
       <GiftsButton campaign={c} character={character} />
       {children}
     </div>
+  )
+}
+
+/** One of them: portrait, hit points, AC, and what's on them. */
+function PartyMember({ m, reg, settings: st, open }: { m: Member; reg: Registry; settings: CharacterSettings; open: () => void }) {
+  const k = m.card, pic = useMemberPicture(m), units = makeUnits(st.units)
+  return (
+    <button className={`pb-one ${hpClass(k)}`} onClick={open}
+      title={[`${m.name} · ${m.player}`, k && `${k.what || 'No class yet'}, level ${k.level}`, k?.speed !== undefined && `Speed ${units.distance(k.speed)}`, k?.passive !== undefined && `Passive Perception ${k.passive}`, m.group && 'Split off'].filter(Boolean).join('\n')}>
+      <span className="pb-pic">{pic ? <img src={pic} alt="" /> : initials(m.name) || '?'}</span>
+      <span className="pb-info">
+        <span className="pb-top"><strong>{m.name}</strong>{k && <span className="pb-ac" title="Armor Class"><Icon name="ac" /><b>{k.ac}</b></span>}</span>
+        {k && <span className="pb-hp"><span className="pb-fill" style={{ width: `${k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) * 100 : 0}%` }} /><b>{k.dying ?? `${k.hp}/${k.max}`}{k.temp > 0 && <span className="pc-temp" title="Temporary hit points"> +{k.temp}</span>}</b></span>}
+        {k && <PartyTags card={k} reg={reg} look={st.conditionLook} units={st.durationUnits} max={st.conditionLook === 'icon' ? 5 : 2} />}
+      </span>
+    </button>
   )
 }
 

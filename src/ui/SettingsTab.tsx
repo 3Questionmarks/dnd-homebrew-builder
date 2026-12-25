@@ -23,6 +23,7 @@ import { makeUnits } from '../engine/units'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { LayoutCard, type LayoutSample } from './LayoutEditor'
+import { ConditionLabel } from './ConditionTag'
 import { Link } from './Link'
 import { HomebrewCard, HomebrewMenu, SourcesCard } from './Sources'
 import { DistChart } from './DistChart'
@@ -31,6 +32,8 @@ import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
 // mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
+const LOOK_SAMPLE = ['poisoned', 'prone']
+
 export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired, sample }: TabProps & {
   mode: 'cosmetic' | 'rules'
   /** editing the standard settings themselves (the Settings page), not a character's */
@@ -135,6 +138,11 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <div className="setting-row">
             <div><strong>Offer features when they trigger</strong><div className="muted small">E.g. Relentless Endurance when you drop to 0 HP.</div></div>
             <button className={`switch ${saved.featurePrompts ? 'on' : ''}`} aria-pressed={saved.featurePrompts} onClick={() => setCosmetic({ featurePrompts: !saved.featurePrompts })}><span /></button>
+          </div>
+          <div className="setting-row">
+            <strong>Conditions and effects</strong>
+            <div className="seg cond-look">{(['word', 'icon'] as const).map((v) => <button key={v} className={saved.conditionLook === v ? 'on' : ''} aria-label={v === 'word' ? 'Words' : 'Icons'} onClick={() => setCosmetic({ conditionLook: v })}>
+              {LOOK_SAMPLE.map((id) => <span key={id} className="def-chip cond-chip"><ConditionLabel id={`c:${id}`} name={reg.glossary[`condition:${id}`]?.name ?? id} look={v} /></span>)}</button>)}</div>
           </div>
           <div className="setting-row">
             <div><strong>Durations show at most</strong><div className="muted small">1 → "2 min", 2 → "1 min 4 rd", 3 → "1 hr 2 min 4 rd".</div></div>

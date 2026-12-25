@@ -12,6 +12,7 @@ import type { RestPlan } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
 import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
+import type { CardTag } from './cardTags'
 import type { Fight } from './fights'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
@@ -21,6 +22,8 @@ import type { Viewing } from './view'
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
 
 export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string
+  /** more about each of the conditions, then the effects, in the same order. Missing on older cards */
+  tags?: Pick<CardTag, 'id' | 'rounds' | 'on'>[]
   /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
   speed?: number; passive?: number; /** initiative bonus */ init?: number; scores?: { id: string; score: number; mod: number }[] }
 export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
@@ -188,12 +191,16 @@ export const maxHpOf = (char: Character, full: Registry) => compute(char, viewFo
 export function cardOf(char: Character, full: Registry): Card {
   const reg = viewFor(full, settingsOf(char, full)), comp = compute(char, reg), max = comp.stat('hp'), hp = char.hp.current ?? max
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
+  const conds = comp.conditions.slice(0, 30), effs = comp.activeEffects.slice(0, 30)
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
     speed: comp.stat('speed'), passive: comp.stat('passive.perception'), init: comp.stat('initiative'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
     what: [char.speciesId && reg.species[char.speciesId]?.name, char.classId && reg.classes[char.classId]?.name].filter(Boolean).join(' '),
-    conditions: comp.conditions.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`).slice(0, 30),
-    effects: comp.activeEffects.map((id) => effectName(reg, id)).slice(0, 30),
+    conditions: conds.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`),
+    effects: effs.map((id) => effectName(reg, id)),
+    tags: [...conds.map((c) => ({ id: `c:${c.id}` })), ...effs.map((id) => ({ id: `e:${id}`,
+      ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
+      ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
     ...(hp <= 0 ? { dying: ds.fail >= 3 ? 'Dead' : ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
   }
 }

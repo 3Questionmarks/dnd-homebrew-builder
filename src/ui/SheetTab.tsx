@@ -1,6 +1,7 @@
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
+import { ConditionLabel } from './ConditionTag'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
@@ -645,14 +646,14 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
     ? { ...c, exhaustion: Math.max(0, (c.exhaustion ?? 0) - 1) }
     : { ...c, conditions: endCondition(reg, c.conditions, id) })
   const removeEffect = (id: string) => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== id) }))
-  const days = dayTags(char, settingsOf(char, reg).options)
+  const st = settingsOf(char, reg), look = st.conditionLook, days = dayTags(char, st.options)
   return (
     <PopBox className="s2-conditions" onEdit={onEdit} label="Conditions" count={comp.conditions.length + effs.length + days.length}>
         {comp.conditions.length + effs.length + days.length === 0 && <span className="muted small">None</span>}
         {[...comp.conditions].sort((a, b) => condName(a.id).localeCompare(condName(b.id))).map((c) => {
           const g = reg.glossary[`condition:${c.id}`]
           const tip = conditionTip(reg, c.id, c.manual ? castBy(char, `c:${c.id}`) : c.from)
-          const label = <>{g?.name ?? c.id}{c.id === 'exhaustion' && (char.exhaustion ?? 0) > 0 ? ` ${char.exhaustion}` : ''}</>
+          const label = <ConditionLabel id={`c:${c.id}`} name={g?.name ?? c.id} level={c.id === 'exhaustion' ? char.exhaustion : undefined} look={look} />
           return c.manual
             ? <button key={c.id} className="def-chip cond-chip removable" {...tip} title={`${tip.title}\n${c.id === 'exhaustion' ? 'Click to lower the level by 1' : 'Click to remove'}`}
               onClick={(e) => { e.stopPropagation(); removeCond(c.id) }}>{label}<span className="x">×</span></button>
@@ -660,13 +661,14 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
         })}
         {effs.map((d) => {
           const manual = (char.activeEffects ?? []).includes(d.id)
-          const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`)
-          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', manual ? 'Click to remove' : undefined)
+          const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), rounds = char.effectRounds?.[d.id] ?? 0
+          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', [rounds > 0 && `${roundsText(rounds, st.durationUnits)} left`, manual && 'Click to remove'].filter(Boolean).join('\n'))
+          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} look={look} />
           return manual
-            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{d.name}{on && `: ${on}`}{(char.effectRounds?.[d.id] ?? 0) > 0 && <span className="eff-rounds" title="Rounds left">{roundsText(char.effectRounds![d.id], settingsOf(char, reg).durationUnits)}</span>}<span className="x">×</span></button>
-            : <span key={d.id} className="def-chip eff-chip" {...tip}>{d.name}</span>
+            ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{label}<span className="x">×</span></button>
+            : <span key={d.id} className="def-chip eff-chip" {...tip}>{label}</span>
         })}
-        {days.map((t) => <span key={t.id} className="def-chip eff-chip day-chip" title={t.tip}>{t.name}</span>)}
+        {days.map((t) => <span key={t.id} className="def-chip eff-chip day-chip" title={`${t.name} · ${t.days}\n${t.tip}`}><ConditionLabel id={`d:${t.id}`} name={t.name} look={look} /></span>)}
     </PopBox>
   )
 }
