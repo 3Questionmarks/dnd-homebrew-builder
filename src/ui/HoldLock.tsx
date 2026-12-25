@@ -5,8 +5,9 @@ const HOLD_MS = 1000
 /** A lock that must be held for a second to open (to stop accidental changes). Click it again to re-lock. */
 export function HoldLock({ locked, setLocked, what }: { locked: boolean; setLocked: (v: boolean) => void; what: string }) {
   const [holding, setHolding] = useState(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<number | null>(null), pressed = useRef(false)
   const start = () => {
+    pressed.current = false
     if (!locked || timer.current) return
     setHolding(true)
     timer.current = window.setTimeout(() => { timer.current = null; setHolding(false); setLocked(false) }, HOLD_MS)
@@ -17,7 +18,12 @@ export function HoldLock({ locked, setLocked, what }: { locked: boolean; setLock
     setHolding(false)
   }
   if (!locked) {
-    return <button className="lock open" onClick={() => setLocked(true)} title={`Lock ${what} again`}>Lock</button>
+    // letting go of the press that opened it is a click on this button too, and so is a key still held down
+    return (
+      <button className="lock open" title={`Lock ${what} again`} onPointerDown={() => { pressed.current = true }}
+        onKeyDown={(e) => { if (e.repeat) e.preventDefault() }}
+        onClick={(e) => { if (e.detail === 0 || pressed.current) setLocked(true) }}>Lock</button>
+    )
   }
   return (
     <button className={`lock ${holding ? 'holding' : ''}`} title={`Hold to unlock ${what}`} aria-label={`Hold to unlock ${what}`}
