@@ -138,7 +138,7 @@ export function SheetFight({ campaign: c, char, character, roller }: { campaign:
 
 // ---------- the tracker ----------
 
-function NumBox({ value, set, label, placeholder, min }: { value: number | null | undefined; set: (n: number | null) => void; label: string; placeholder?: string; min?: number }) {
+export function NumBox({ value, set, label, placeholder, min }: { value: number | null | undefined; set: (n: number | null) => void; label: string; placeholder?: string; min?: number }) {
   const [text, setText] = useState<string>(), shown = text ?? (value ?? '').toString()
   const save = () => {
     if (text === undefined) return

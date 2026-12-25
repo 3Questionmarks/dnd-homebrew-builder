@@ -55,9 +55,9 @@ export function resolveAdv(adv: number, dis: number, stacking: boolean): RollMod
   return adv && dis ? 'normal' : adv ? 'advantage' : dis ? 'disadvantage' : 'normal'
 }
 
-export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = []) {
+export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys: string[], extraAdv: string[] = [], extraDis: string[] = []) {
   const m = comp.rollMods(keys)
-  const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
+  const adv = [...m.adv.map(short), ...extraAdv], dis = [...m.dis.map(short), ...extraDis]
   // the roll mode toggle and Shift/Ctrl-click give Advantage/Disadvantage without naming a source in the label
   if (globalMode === 'advantage') adv.push('')
   if (globalMode === 'disadvantage') dis.push('')

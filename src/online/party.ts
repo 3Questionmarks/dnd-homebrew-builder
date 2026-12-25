@@ -11,7 +11,7 @@ import type { Character, DowntimePlan, InventoryEntry, ItemDef, Registry } from 
 import { notify } from '../notices'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
-import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type SentPlan } from './campaigns'
+import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type RollAsk, type RollCondition, type RollDamage, type SentPlan } from './campaigns'
 import { FORMAT } from './config'
 import { takeGifts } from './gifts'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
@@ -97,6 +97,7 @@ const WORDS: [RegExp, string][] = [
   [/\bfighting\b/, 'Turn-based mode is on there. End it first.'],
   [/fight_over/, "Turn-based mode is over, or they're no longer in it."],
   [/fight_full/, 'The tracker is full (80).'],
+  [/roll_settled/, "What that roll brought has been dealt with already."],
   [/too_late/, "It's too late to undo that. The DM still can."],
   [/kept_in/, 'The DM put you in, and lets you out.'],
   [/food_gone/, "Someone else took some of the party's food you picked. Pick again."],
@@ -516,6 +517,17 @@ export async function undoCastOn(cast: string) {
   // if this doesn't get through, the database finds out when the sheet is saved without it
   try { await call('answer_cast', { p_cast: cast, p_answer: 'undo', p_device: null }) } catch { /* as above */ }
 }
+
+// ---------- rolls the DM asks for ----------
+
+/** Ask characters (by online id) to roll. `id` is the same when trying again, so they're asked once. */
+export const askRoll = (campaign: string, id: string, ask: Required<Pick<RollAsk, 'kind' | 'what' | 'note' | 'mode' | 'show_dc' | 'half'>> & { dc: number | null; damage: RollDamage[] | null; conditions: RollCondition[] | null }, to: string[]) =>
+  act<void>('ask_roll', { p_campaign: campaign, p_id: id, p_ask: ask, p_to: to })
+export const answerRoll = (ask: string, character: string, a: { state: 'skipped' } | { state: 'rolled'; what: string; total: number; natural?: number; /** whatever the total */ fails?: boolean }) =>
+  act<void>('answer_roll', { p_ask: ask, p_character: character, p_answer: a })
+/** The player has dealt with what it brings. `got`: the conditions, in words. False if that was done already, such as on another device. */
+export const settleRoll = (ask: string, character: string, took: number, got = '') => act<boolean>('settle_roll', { p_ask: ask, p_character: character, p_took: took, p_got: got })
+export const clearRoll = (ask: string) => act<void>('clear_roll', { p_ask: ask })
 
 // ---------- turn-based mode together ----------
 

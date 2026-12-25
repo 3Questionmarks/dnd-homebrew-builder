@@ -30,7 +30,7 @@ import { settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { heal as healed } from '../engine/casts'
 import { endCondition, itemOf } from '../engine/compute'
-import { activeSource, damageTemp, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
+import { activeSource, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
@@ -43,7 +43,8 @@ import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
-import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
+import { useDamage, type SheetHistory } from './useDamage'
+import { RollAsked } from './RollAsked'
 import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ChoiceBlock } from './BuildTab'
@@ -346,6 +347,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} onProject={openProject} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
+      <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
@@ -443,7 +445,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   )
 }
 
-type HpProps = TabProps & { onDetails: (amount?: number) => void; roller: Roller; history: Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end'> }
+type HpProps = TabProps & { onDetails: (amount?: number) => void; roller: Roller; history: SheetHistory }
 function HitPoints(props: HpProps) {
   if ((props.char.hp.current ?? 1) === 0) return <DeathSaves {...props} />
   return <HitPointsBox {...props} />
@@ -457,47 +459,9 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
   const setHp = (current: number, temp = char.hp.temp) =>
     update((c) => ({ ...c, hp: { ...c.hp, current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
   const n = () => parseInt(amount, 10) || 0
-  // a feature that reacts to this damage (Relentless Endurance) waits for your answer
-  const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
+  const { damage: take, dialogs } = useDamage({ char, update, comp, reg, roller, history })
   const [byType, setByType] = useState(false)
-  const damage = (d = n()) => {
-    if (!d) return
-    const r = damageTemp(char.hp, mode, d)
-    setAmount('')
-    const after = cur - r.left
-    // reduced to 0 but not killed outright (damage left over is less than your HP maximum)
-    if (after <= 0 && r.left - cur < maxHp && settingsOf(char, reg).featurePrompts) {
-      const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
-        const res = comp.resources.find((x) => x.feature?.key === f.key)
-        if (res && res.max - (char.resourcesUsed[res.name] ?? 0) <= 0) return []
-        return [{ name: f.feature.name, setHp: f.feature.trigger!.setHp ?? 1, resource: res?.name }]
-      })
-      if (options.length) { setPending({ d, r, options }); return }
-    }
-    finish(d, r)
-  }
-  // the Concentration save this damage calls for; there's nothing to save once it has ended some other way
-  const [check, setCheck] = useState<Check | null>(null), concentrating = comp.activeEffects.includes('concentrating')
-  useEffect(() => { if (!concentrating) setCheck(null) }, [concentrating])
-  const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
-  const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
-    const after = saved ? saved.setHp : Math.max(0, cur - r.left)
-    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves,
-      resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
-    setPending(null)
-    // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)
-    const opts = settingsOf(char, reg).options
-    const prompt = String(opts.concentrationPrompt ?? 'prepare')
-    const counted = opts.concentrationDamage === 'hp' ? r.left : d
-    if (opts.concentrationBreaks !== false && prompt !== 'off' && counted > 0 && after > 0 && comp.activeEffects.includes('concentrating')) {
-      const def = String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))')
-      const dcOf = (f: string) => { try { const v = comp.evalF(f.replace(/\bdamage\b/g, `(${counted})`)); return Number.isFinite(v) ? Math.floor(v) : null } catch { return null } }
-      const dc = (typeof opts.concentrationDC === 'string' && opts.concentrationDC.trim() ? dcOf(opts.concentrationDC) : null) ?? dcOf(def) ?? 10
-      const rolled = prompt === 'roll' ? rollConcentration(comp, roller.mode, dc) : undefined
-      if (rolled) { roller.push(rolled); saveRolled() }
-      setCheck({ dc, damage: counted, rolled })
-    }
-  }
+  const damage = (d = n()) => { if (d) { setAmount(''); take(d) } }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   // standard: keep the higher; source modes: open the panel to say where it comes from
   const [pick, setPick] = useState(false)
@@ -522,25 +486,9 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
   return (
     <div className="s2-box s2-hp s2-click" role="button" tabIndex={0} 
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
-      {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
-        onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
+      {dialogs}
       {byType && <DamageMenu start={amount} char={char} comp={comp} reg={reg} roller={roller} onClose={() => setByType(false)}
-        onTake={(d, spend) => { setByType(false); setAmount(''); update(spend); damage(d) }} />}
-      {pending && createPortal(
-        <div className="trig-back" onClick={stop}>
-          <div className="trig-card" role="dialog" aria-label="Feature prompt">
-            <h3>Dropping to 0 Hit Points</h3>
-            <p>You'd take {pending.d} damage and drop to 0 HP. You can use:</p>
-            {pending.options.map((o) => (
-              <div key={o.name} className="trig-opt">
-                <button className="primary" onClick={() => finish(pending.d, pending.r, o)}>Use {o.name}: drop to {o.setHp} HP instead</button>
-                <label className="muted small"><input type="checkbox" checked={(char.promptsOff ?? []).includes(o.name)}
-                  onChange={(e) => update((c) => ({ ...c, promptsOff: e.target.checked ? [...(c.promptsOff ?? []), o.name] : (c.promptsOff ?? []).filter((x) => x !== o.name) }))} /> Don't ask again for {o.name}</label>
-              </div>
-            ))}
-            <button onClick={() => finish(pending.d, pending.r)}>Take the damage (0 HP)</button>
-          </div>
-        </div>, document.body)}
+        onTake={(d, spend) => { setByType(false); update(spend); damage(d) }} />}
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
         {pick && mode !== 'standard' && (

@@ -8,6 +8,7 @@ import { RollNews } from './RollNews'
 /** Each kind's icon and colour. Party news takes its colour from Settings → Party history colours. */
 const LOOK: Record<string, { icon: IconName; color: string; name: string }> = {
   ...Object.fromEntries(NEWS.map((n) => [n.id, { icon: ({ hp: 'hp', cond: 'effect', items: 'bag', time: 'time', quest: 'quests', dm: 'dm', party: 'party', roll: 'dice' } as Record<string, IconName>)[n.id], color: `var(--c-party-${n.id})`, name: n.name }])),
+  ask: { icon: 'dice', color: 'var(--accent)', name: 'Rolls' },
   gift: { icon: 'gift', color: 'var(--accent2)', name: 'Gifts' },
   on: { icon: 'effect', color: 'var(--good)', name: 'On your sheet' },
   off: { icon: 'effect', color: 'var(--bad)', name: 'On your sheet' },
@@ -17,7 +18,7 @@ const LINES: Partial<Record<string, ComponentType<{ notice: Notice }>>> = { roll
 
 /** The frame of one notice. */
 export function NoticeCard({ kind, head, count, onOpen, onClose, className = '', children }: {
-  kind: string; head: ReactNode; /** how many it stands for */ count?: number; /** the whole card is a button */ onOpen?: () => void; onClose: () => void; className?: string; children: ReactNode
+  kind: string; head: ReactNode; /** how many it stands for */ count?: number; /** the whole card is a button */ onOpen?: () => void; /** without it, it stays until it's dealt with */ onClose?: () => void; className?: string; children: ReactNode
 }) {
   const look = LOOK[kind] ?? LOOK.party, inner = <>
     <span className="notice-icon"><Icon name={look.icon} />{!!count && count > 1 && <b className="notice-count">{count}</b>}</span>
@@ -25,7 +26,7 @@ export function NoticeCard({ kind, head, count, onOpen, onClose, className = '',
   return (
     <div className={`notice ${count && count > 1 ? 'many' : ''} ${className}`} style={{ '--hc': look.color } as CSSProperties}>
       {onOpen ? <button className="notice-main" onClick={onOpen}>{inner}</button> : <div className="notice-main">{inner}</div>}
-      <button className="notice-x" aria-label="Dismiss" onClick={onClose}>✕</button>
+      {onClose && <button className="notice-x" aria-label="Dismiss" onClick={onClose}>✕</button>}
     </div>
   )
 }

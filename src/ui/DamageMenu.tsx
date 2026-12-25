@@ -12,13 +12,13 @@ const MARK: Record<Defence, [string, string]> = { resist: ['½', 'Resistance'], 
 type Row = { id: number; amount: string; type: string; ignore: Defence[] }
 
 /** Damage by type: what it came from, your defences against it, and what you use to lower it. */
-export function DamageMenu({ start, char, comp, reg, roller, onTake, onClose }: {
-  start: string; char: Character; comp: Computed; reg: Registry; roller: Roller
+export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClose }: {
+  /** an amount typed already, or damage by type */ start: string | DamagePart[]; /** what it came from, when that's known */ from?: DamageFrom; char: Character; comp: Computed; reg: Registry; roller: Roller
   /** the damage left, and what using the reductions costs */ onTake: (damage: number, spend: (c: Character) => Character) => void; onClose: () => void
 }) {
   const next = useRef(1)
-  const [rows, setRows] = useState<Row[]>([{ id: 0, amount: start, type: '', ignore: [] }])
-  const [src, setSrc] = useState<DamageFrom>({ from: 'attack', save: 'dex', half: true, saved: false })
+  const [rows, setRows] = useState<Row[]>(typeof start === 'string' ? [{ id: 0, amount: start, type: '', ignore: [] }] : start.map((p, i) => ({ id: -i, amount: String(p.amount), type: p.type ?? '', ignore: [] })))
+  const [src, setSrc] = useState<DamageFrom>({ from: 'attack', save: 'dex', half: true, saved: false, ...from })
   // reductions switched on (or, for Evasion, off) by hand, and what each one's dice came to
   const [picked, setPicked] = useState<Record<string, boolean>>({}), [rolled, setRolled] = useState<Record<string, number>>({})
   const [other, setOther] = useState('')
@@ -28,7 +28,7 @@ export function DamageMenu({ start, char, comp, reg, roller, onTake, onClose }: 
   const set = (id: number, to: Partial<Row>) => setRows((l) => l.map((r) => (r.id === id ? { ...r, ...to } : r)))
   const parts: DamagePart[] = rows.map((r) => ({ amount: parseInt(r.amount, 10) || 0, type: r.type || undefined, ignore: r.ignore }))
   // a type of the user's own counts once something on the sheet defends against it
-  const types = [...new Set([...DAMAGE_TYPES, ...comp.defenses.filter((d) => /^(resist|immune|vulnerable)\./.test(d.key)).map((d) => d.key.slice(d.key.indexOf('.') + 1))])]
+  const types = [...new Set([...DAMAGE_TYPES, ...rows.flatMap((r) => r.type || []), ...comp.defenses.filter((d) => /^(resist|immune|vulnerable)\./.test(d.key)).map((d) => d.key.slice(d.key.indexOf('.') + 1))])]
 
   const key = (l: LessDamage) => `${l.source}/${l.name}`
   const list = comp.lessDamage.filter((l) => reductionFits(l, src, parts))

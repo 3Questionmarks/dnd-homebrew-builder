@@ -47,6 +47,7 @@ import { PartyRestPrompt } from './ui/PartyTime'
 import { DowntimeBars } from './ui/Downtime'
 import { RestAsked, RestBars, RestDone } from './ui/Rest'
 import { GiftMenu, GiftNotice } from './ui/GiftMenu'
+import { RollCards } from './ui/RollAsked'
 import { NoticeTray } from './ui/Notices'
 import { ViewBanner } from './ui/ViewAs'
 import { ifUnlocked } from './online/lock'
@@ -206,7 +207,7 @@ export default function App() {
       <ConflictDialog />
       <AskPopup />
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
-      <NoticeTray tray="party"><GiftNotice /></NoticeTray>
+      <NoticeTray tray="party"><GiftNotice /><RollCards open={tab === 'sheet' ? char?.id : undefined} openSheet={(id) => go('characters', id, 'sheet')} /></NoticeTray>
       <GiftMenu />
       <RestAsked openSheet={(id) => go('characters', id, 'sheet')} />
       {char && (
