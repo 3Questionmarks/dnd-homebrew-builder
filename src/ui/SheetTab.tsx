@@ -5,6 +5,7 @@ import { ConditionLabel } from './ConditionTag'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
+import { ProjectsTab } from './Projects'
 import { ownQuests, PartyQuestList, usePartyQuests } from './PartyQuests'
 import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
@@ -73,7 +74,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const [tab, setTab] = useState<SheetTabId>('actions')
-  const [notesSub, setNotesSub] = useState<'notes' | 'quests'>('notes')
+  const [notesSub, setNotesSub] = useState<'notes' | 'quests' | 'projects'>('notes')
   const [questId, setQuestId] = useState<string>()
   const [partyQuestId, setPartyQuestId] = useState<string>(), [whose, setWhose] = useState<'mine' | 'party'>('mine')
   const openQuest = (id?: string, party?: boolean) => { setTab('notes'); setNotesSub('quests'); if (id) { setWhose(party ? 'party' : 'mine'); (party ? setPartyQuestId : setQuestId)(id) } requestAnimationFrame(() => document.querySelector('.quests')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
@@ -303,9 +304,9 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
         {tab === 'notes' && <>
-          <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(mine.char) + activeOf(partys?.char)})`]] as const).map(([k, n]) =>
+          <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(mine.char) + activeOf(partys?.char)})`], ['projects', `Projects (${(char.projects ?? []).filter((p) => !p.finished).length})`]] as const).map(([k, n]) =>
             <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
-          {notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
+          {notesSub === 'projects' ? <ProjectsTab {...{ char, update, reg }} /> : notesSub === 'notes' ? <><Section id="notes"><div className="s2-notes rich-field"><RichEditor value={char.notes ?? ''} minRows={8} placeholder="Notes" onChange={(v) => update((c) => ({ ...c, notes: v }))} /></div></Section><Section id="journal"><Journal char={char} update={update} reg={reg} /></Section></>
             : <>
               {partys && <span className="seg notes-sub">{([['mine', `Your quests (${activeOf(mine.char)})`], ['party', `Party quests (${activeOf(partys.char)})`]] as const).map(([k, n]) =>
                 <button key={k} className={(inParty ? 'party' : 'mine') === k ? 'on' : ''} onClick={() => setWhose(k)}>{n}</button>)}</span>}

@@ -198,7 +198,7 @@ function RestBar({ campaign: c, rest: r, me, sheet, openSheet }: { campaign: Cam
   useEffect(() => { if (me && my?.state === 'yes' && !my.ready && (!r.done || days) && setUp.delete(me)) setOpen(true) }, [me, my?.state, my?.ready, r.done, days])
   const run = (fn: () => Promise<unknown>) => void t.run(fn)
   const on = async (hours: number | null) => {
-    if (!r.done && waiting.length && !await ask({ title: 'Go ahead without them?', yes: 'Go ahead', body: <p>{waiting.map((a) => nameOf(a.character)).join(', ')} {waiting.length > 1 ? "aren't" : "isn't"} ready. They count as away, and choose {days ? 'how they rest and eat' : 'what they recover'} when they next look at their sheet.</p> })) return
+    if (!r.done && waiting.length && !await ask({ title: 'Go ahead without them?', yes: 'Go ahead', body: <p>{waiting.map((a) => nameOf(a.character)).join(', ')} {waiting.length > 1 ? "aren't" : "isn't"} ready. They count as away, and choose {days ? 'what they do' : 'what they recover'} when they next look at their sheet.</p> })) return
     run(() => goOnRest(r.id, r.done, hours))
   }
   // choices for downtime can change on the way, so they stand until there are others
@@ -219,8 +219,8 @@ function RestBar({ campaign: c, rest: r, me, sheet, openSheet }: { campaign: Cam
         const who = mine.length > 1 ? ` ${nameOf(a.character)}` : '', choose = me ? () => setOpen(true) : () => { setUp.add(a.character); openSheet?.(a.character) }
         return <span key={a.character} className="rest-acts">
           {a.state !== 'yes' && <button className="on" disabled={t.busy} onClick={() => { setUp.add(a.character); void t.run(() => answerRest(r.id, a.character, true)).then((ok) => { if (ok && !me) openSheet?.(a.character) }) }}>{a.state === 'no' ? (days ? 'Take part after all' : 'Rest after all') : r.done ? 'Take part' : 'Accept'}{who}</button>}
-          {a.state === 'yes' && !a.ready && <button className="on" disabled={t.busy} onClick={choose}>{days ? 'Choose rest and food' : 'Choose what you recover'}{who && `:${who}`}</button>}
-          {a.state === 'yes' && a.ready && me && <button disabled={t.busy} onClick={change}>{days ? 'Change rest or food' : 'Change'}</button>}
+          {a.state === 'yes' && !a.ready && <button className="on" disabled={t.busy} onClick={choose}>{days ? 'Choose your plans' : 'Choose what you recover'}{who && `:${who}`}</button>}
+          {a.state === 'yes' && a.ready && me && <button disabled={t.busy} onClick={change}>{days ? 'Change your plans' : 'Change'}</button>}
           {days && sheet && logOf(sheet.char, r.id) && <button onClick={() => setNotes(true)}>Notes</button>}
           {a.state !== 'no' && <button disabled={t.busy} onClick={() => run(() => answerRest(r.id, a.character, false))}>{a.state === 'asked' ? 'Decline' : days ? 'Leave it' : "Don't rest"}{who}</button>}</span>
       })}</div>}
@@ -231,7 +231,7 @@ function RestBar({ campaign: c, rest: r, me, sheet, openSheet }: { campaign: Cam
             {r.done > 0 && settings.restInterruptHour !== false && <button disabled={t.busy} title="The rest takes an hour longer" onClick={() => run(() => extendRest(r.id, r.extra + 1))}>Interrupted (+1 hour)</button>}</>}
         <button className="danger" disabled={t.busy} onClick={() => run(() => stopRest(r.id))}>{r.done ? 'Stop here' : 'Call it off'}</button></div>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
-      {open && sheet && me && days && <DowntimeChoices key={r.id} char={sheet.char} reg={sheet.reg} campaign={c} total={total / 24} done={r.done / 24} fed={r.fed} foods={partyFood(c, sheet.reg)} plan={my?.plan as DowntimePlan | undefined} onClose={() => setOpen(false)}
+      {open && sheet && me && days && <DowntimeChoices key={r.id} char={sheet.char} update={sheet.update} reg={sheet.reg} campaign={c} total={total / 24} done={r.done / 24} fed={r.fed} foods={partyFood(c, sheet.reg)} plan={my?.plan as DowntimePlan | undefined} onClose={() => setOpen(false)}
         ready={async (plan, food) => { await readyRest(r.id, me, plan, food); sheet.update((x) => (logOf(x, r.id)?.over ? x : planDays(x, r.id, total / 24, plan, sheet.reg, true))) }} />}
       {notes && sheet && <DowntimeNotes char={sheet.char} id={r.id} update={sheet.update} reg={sheet.reg} onClose={() => setNotes(false)} />}
       {open && sheet && me && r.kind !== 'downtime' && !r.done && <RestPanel key={r.id} kind={r.kind} {...sheet} onClose={() => setOpen(false)}

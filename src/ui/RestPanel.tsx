@@ -8,7 +8,7 @@ import type { Computed } from '../engine/compute'
 import { roll } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { autoPickFood, foodsOf } from '../engine/foods'
-import type { Character, Registry } from '../engine/types'
+import type { Character, Registry, Work } from '../engine/types'
 import type { Roller } from '../App'
 import { DiceDetail } from './DiceDetail'
 import { roundsText } from './SheetTab'
@@ -18,6 +18,8 @@ import { partOf, restWith, type PartyStep } from '../engine/partyTime'
 import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../engine/restPlan'
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
+import { openProjects, restWorkHours, workHours } from '../engine/projects'
+import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
 
 export type { RestKind }
@@ -195,7 +197,7 @@ export function RestPanel(p: RestProps) {
 }
 
 /** What was picked for a rest taken together, so closing the panel, or changing it once ready, keeps it (and the dice rolled). */
-interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: { id: number; total: number; detail: string }[]; autoHeal: boolean; counts: boolean; fed: boolean }
+interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: { id: number; total: number; detail: string }[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean }
 const drafts = new Map<string, Form>()
 
 function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, together }: RestProps) {
@@ -321,7 +323,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [autoHeal, setAutoHeal] = useState(had?.autoHeal ?? true)
   const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>(had?.rolls ?? [])
   const [counts, setCounts] = useState(had?.counts ?? true) // uses one of the limited rests
-  const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed }
+  // the hours that aren't slept can go into projects: all of them for someone who stays up while the others rest
+  const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
+  const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
+  const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
+  const work = fitWork(char, workPicked, workMax)
+  const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed, work: workPicked, awake }
   useEffect(() => { if (together) drafts.set(draft, form) })
   const on = (k: string) => !skip.has(k)
   const toggle = (k: string) => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
@@ -342,8 +349,9 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   }
 
   // hour by hour (Rules option): recovery comes in as the hours pass
-  const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
   const plan = (): RestPlan => {
+    if (awake) return { kind, hours: length, awake, work, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp }
+    const after = withParty ? 0 : Math.max(0, workHours(work) - inside)
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
@@ -351,7 +359,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
-      food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
+      ...(work ? { work, ...(after ? { after } : {}) } : {}), food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
       asLong: kind === 'full' ? { hours: ownRestHours(char, reg, 'long'), hpGain: Math.min(Math.max(0, maxHp - cur), lHp), hdBack: lHd, resources: comp.resources.filter((x) => restRegain(x.reset, 'long') === null).map((x) => x.name) } : undefined,
     }
   }
@@ -374,7 +382,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     if (together) {
       setBusy(true); setError('')
       const from = fed ? [] : theirs.filter((f) => (eat[f.key] ?? 0) > 0)
-      try { await together.ready({ ...p, form }, nothingBack ? [] : from, eat); onClose() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+      try { await together.ready({ ...p, form }, nothingBack || awake ? [] : from, eat); onClose() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
       return
     }
     update((c0) => (party ? restWith(c0, party, p, reg, !reg.campaign?.time) : hourly ? startRest(begin(c0), p, reg) : takeRest(begin(c0), p, reg, still)))
@@ -386,7 +394,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const waitH = opts.longRestWait === true ? num('longRestWaitHours', 16) : 0
   const startsAt = nowOf(char) + lead
   const waitLeft = waitH && char.lastRestEnd !== undefined ? char.lastRestEnd + waitH * 3600 - startsAt : 0
-  const blocked = [
+  const blocked = awake ? [] : [
     kind === 'long' && waitLeft > 0 && `It's too soon for another Long Rest: ${waitH} hours must pass after one ends. ${Math.floor(waitLeft / 3600)} h ${Math.ceil((waitLeft % 3600) / 60)} min to go.`,
     cur < 1 && `You need at least 1 Hit Point to start a ${t.title}.`,
     kind === 'short' && counts && shortLeft <= 0 && `You've taken all ${num('shortRestsPerLong', 2)} Short Rests allowed before a Long Rest.`,
@@ -429,7 +437,9 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t.title}>
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
-        {limited && <>
+        {withParty && projects && <div className="seg rest-awake"><button className={awake ? '' : 'on'} aria-pressed={!awake} onClick={() => setAwake(false)}>Rest</button><button className={awake ? 'on' : ''} aria-pressed={awake} onClick={() => setAwake(true)}>Stay up and work</button></div>}
+        {projects && workMax > 0 && <><h4>Projects</h4><WorkPicker {...{ char, reg, update }} work={workPicked} set={setWork} max={workMax} /></>}
+        {!awake && <>{limited && <>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
             <span onClick={() => setCounts(!counts)}>Use a {t.title}</span></div>
@@ -509,7 +519,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
             note={<>Hit Points: {cur}{after !== cur ? <> → <b>{after}</b> when you take the rest</> : ''} / {maxHp}{long && back > 0 ? <> · you can spend the {back} Hit Point Dice this rest gives back</> : ''}</>} />
         )}
 
-        {withParty && ownLen < length && <p className="small">You only need {ownLen} hours, so you're done before the others.</p>}
+        </>}
+        {withParty && !awake && ownLen < length && <p className="small">You only need {ownLen} hours, so you're done before the others.</p>}
         {!withParty && ownLen < length && <div className="rest-start"><span>You only need {ownLen} hours</span><span className="seg">
           <button className={quick ? 'on' : ''} aria-pressed={quick} onClick={() => setQuick(true)}>Rest {ownLen} hours</button>
           <button className={quick ? '' : 'on'} aria-pressed={!quick} onClick={() => setQuick(false)}>Rest all {length}</button></span></div>}
@@ -526,7 +537,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         {error && <p className="err small" role="alert">{error}</p>}
         <div className="row mt">
           <button className="primary" disabled={busy} onClick={() => void take()}>{busy ? 'One moment…' : together ? (blocked.length ? 'Ready anyway' : 'Ready') : blocked.length ? 'Rest anyway' : hourly ? (party ? `Take ${t.title}` : `Start ${t.title}`) : `Take ${t.title}`}</button>
-          <button onClick={() => { const s = start.current; update(() => s); setRolls([]); setSkip(defaultOff()); setFed(together?.fed ?? false); const e = autoPick(); setEat(e); refill(e, together?.fed ?? false) }}>Reset</button>
+          <button onClick={() => { const s = start.current; update((c) => (c.projects === s.projects ? s : { ...s, projects: c.projects, currency: c.currency, inventory: c.inventory })); setRolls([]); setSkip(defaultOff()); setWork([]); setAwake(false); setFed(together?.fed ?? false); const e = autoPick(); setEat(e); refill(e, together?.fed ?? false) }}>Reset</button>
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
       </aside>
@@ -540,7 +551,7 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
   const title = rp.kind === 'full' ? 'Full Rest' : 'Long Rest'
   const longLeft = longRestLeft(char, o)
   // with party time on, a rest begun before it started doesn't move the party's clock
-  const go = (h: number) => update((c) => { const n = restHours(c, h, dropMods, dayOpts(c, reg)); return reg.campaign?.time ? { ...n, clock: c.clock, lastRestEnd: Math.min(n.lastRestEnd ?? nowOf(c), nowOf(c)) } : n })
+  const go = (h: number) => update((c) => { const n = restHours(c, h, dropMods, dayOpts(c, reg), reg); return reg.campaign?.time ? { ...n, clock: c.clock, lastRestEnd: Math.min(n.lastRestEnd ?? nowOf(c), nowOf(c)) } : n })
   const next = allotted(rp, rp.hours + 1)
   const pts = totalPoints(rp)
   const asLong = rp.kind === 'full' && rp.hours >= (rp.longAt ?? 8) && longLeft

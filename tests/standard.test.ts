@@ -35,6 +35,6 @@ it('starts on the 2024 rules as written, with house rules off', () => {
     originFeats: true, feats: true, advStacking: false, checkGates: true, critRule: 'normal', critFloorOn: false, tempHp: 'standard', speedMultiply: 'total',
     concentrationBreaks: true, concentrationDamage: 'all', concentrationDC: null, restHoursShort: 1, shortRestLimit: false, restHoursLong: 8, hitDiceRecovery: 'all',
     longRestWait: true, longRestWaitHours: 16, restHourly: false, fullRests: false, foodRule: false, exhaustionRule: 'r2024', noRestExhaustion: 'off',
-    encumbrance: 'standard', carryBonusPct: 0, carryBonusLb: 0, coinWeight: true, sellPct: 50, sellAdjust: false,
+    workDayHours: 8, workInRest: 0, encumbrance: 'standard', carryBonusPct: 0, carryBonusLb: 0, coinWeight: true, sellPct: 50, sellAdjust: false,
   })
 })

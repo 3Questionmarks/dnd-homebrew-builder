@@ -2,6 +2,7 @@ import { SECONDS_PER_DAY } from './calendar'
 import { nowOf, passTime } from './clock'
 import { costCp, pay } from './coins'
 import { eatFood, markRest } from './daily'
+import { workOn } from './projects'
 import { exhRestLevels } from './exhaustion'
 import { autoPickFood, foodsOf } from './foods'
 import { dayOpts, ownRestHours } from './needs'
@@ -72,7 +73,7 @@ export function liveDays(c0: Character, days: number, plan: DowntimePlan, reg: R
     // the night's rest: a Long Rest's recovery (a share of it when short on food), and the day counts as rested
     if (rested) c = nightRecovery(c, reg, share)
     if (plan.rest) c = markRest(c, wakeAt(nowOf(c), hours))
-    c = passTime(c, SECONDS_PER_DAY, reg, d === 1 ? counted : 0)
+    c = workOn(passTime(c, SECONDS_PER_DAY, reg, d === 1 ? counted : 0), plan.work, reg)
     // and, with the day's food, it lowers Exhaustion as a Long Rest does
     if (rested && share >= 1 && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhRestLevels(o, 'long')) || undefined }
   }

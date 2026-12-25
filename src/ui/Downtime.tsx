@@ -5,6 +5,7 @@ import { coinsFor, formatCp, walletCp } from '../engine/coins'
 import { dayCost, dropLog, endDays, goDays, lastPage, lastsFor, logOf, noteDay, planDays, rationsOf } from '../engine/downtime'
 import { autoPickFood } from '../engine/foods'
 import { foodNeed } from '../engine/needs'
+import { downtimeHours } from '../engine/projects'
 import { settingsOf } from '../engine/settings'
 import type { Character, DowntimeLog, DowntimePlan, Registry } from '../engine/types'
 import { useCampaigns, type Campaign } from '../online/campaigns'
@@ -16,6 +17,7 @@ import { DateInputs, type GameDate } from './DateInputs'
 import { Card } from './Rest'
 import { asHtml, plainText, RichEditor } from './RichEditor'
 import type { PartyFood } from './RestPanel'
+import { fitWork, WorkPicker } from './Projects'
 import { useTask } from './useTask'
 
 // Downtime: how long, what a character does for rest and food, and a page of notes for each day. Taken with the others
@@ -53,8 +55,8 @@ function dayText(char: Character, reg: Registry, log: DowntimeLog, day: number) 
   return dateText(w.cal, fromAbs(w.cal, w.first + Math.floor(log.from / SECONDS_PER_DAY) + day - 1))
 }
 
-/** Resting each night, and where food comes from. `left`: days still to go. */
-function PlanForm({ char, reg, plan, set, left, fed, foods, campaign }: { char: Character; reg: Registry; plan: DowntimePlan; set: (p: DowntimePlan) => void; left: number; fed?: boolean; /** the party's, when it may be eaten */ foods?: PartyFood[]; campaign?: Campaign }) {
+/** Resting each night, where food comes from, and what's worked on. `left`: days still to go. */
+function PlanForm({ char, update, reg, plan, set, left, fed, foods, campaign }: { char: Character; update?: Update; reg: Registry; plan: DowntimePlan; set: (p: DowntimePlan) => void; left: number; fed?: boolean; /** the party's, when it may be eaten */ foods?: PartyFood[]; campaign?: Campaign }) {
   const need = settingsOf(char, reg).options.foodRule === true ? foodNeed(char, reg) : 0, rations = rationsOf(reg), cost = need ? dayCost(char, reg) : 0
   const lasts = lastsFor(char, plan, reg, left), day = foods && partyDay(foods, need)
   const kinds: [DowntimePlan['food'], string][] = [['supplies', 'Your supplies'], ...(rations ? [['buy', 'Buy rations'] as [DowntimePlan['food'], string]] : []), ...(foods?.length ? [['party', "The party's food"] as [DowntimePlan['food'], string]] : []), ['provided', 'Provided'], ['none', 'None']]
@@ -70,6 +72,7 @@ function PlanForm({ char, reg, plan, set, left, fed, foods, campaign }: { char: 
         {lasts !== undefined && <p className="warn-text small">{lasts ? `Your ${plan.food === 'buy' ? 'money' : 'food'} lasts ${lasts} of the ${daysText(left)}.` : `You haven't got ${plan.food === 'buy' ? "the money for a day's rations" : "a day's food"}.`}</p>}
         {plan.food === 'buy' && lasts !== undefined && campaign && <PartyGold campaign={campaign} char={char} short={cost * left - walletCp(char.currency)} />}
       </>)}
+      {(update || !!char.projects?.length) && <div className="cast-line work-line"><span>Projects</span><WorkPicker {...{ char, reg, update }} work={plan.work ?? []} set={(work) => set({ ...plan, work })} max={downtimeHours(char, reg, plan.rest)} days={left} /></div>}
     </>
   )
 }
@@ -88,20 +91,20 @@ function PartyGold({ campaign: c, char, short }: { campaign: Campaign; char: Cha
 }
 
 const planFrom = (char: Character, plan?: Partial<DowntimePlan>): DowntimePlan => ({ rest: true, food: 'supplies', ...char.downtime, ...plan })
-const cleaned = (p: DowntimePlan, extra: Partial<DowntimePlan> = {}): DowntimePlan => ({ rest: p.rest, food: p.food, ...extra })
+const cleaned = (char: Character, reg: Registry, p: DowntimePlan, extra: Partial<DowntimePlan> = {}): DowntimePlan => { const work = fitWork(char, p.work, downtimeHours(char, reg, p.rest)); return { rest: p.rest, food: p.food, ...(work ? { work } : {}), ...extra } }
 
 /** What a player picks for downtime taken with the others. `done`: days that have gone by already. */
-export function DowntimeChoices({ char, reg, campaign, total, done, fed, foods, plan: was, ready, onClose }: { char: Character; reg: Registry; campaign?: Campaign; total: number; done: number; fed?: boolean; foods?: PartyFood[]; plan?: DowntimePlan | null
+export function DowntimeChoices({ char, update, reg, campaign, total, done, fed, foods, plan: was, ready, onClose }: { char: Character; update: Update; reg: Registry; campaign?: Campaign; total: number; done: number; fed?: boolean; foods?: PartyFood[]; plan?: DowntimePlan | null
   ready: (p: DowntimePlan, food: { item: string; uid: string; n: number }[]) => Promise<unknown>; onClose: () => void }) {
   const [plan, setPlan] = useState(() => planFrom(char, was ?? undefined)), t = useTask(), left = total - done
   const go = async () => {
     const p = fed ? { ...plan, food: 'provided' as const } : plan, day = p.food === 'party' ? partyDay(foods ?? [], foodNeed(char, reg)) : undefined, lasts = lastsFor(char, p, reg, left)
     const food = day?.lasts ? foods!.filter((f) => day.pick[f.key]).map((f) => ({ item: f.item, uid: f.uid, n: day.pick[f.key] })) : []
-    if (await t.run(() => ready(cleaned(p, { ...(day ? { value: day.value } : {}), ...(lasts !== undefined ? { lasts: done + lasts } : {}) }), food))) onClose()
+    if (await t.run(() => ready(cleaned(char, reg, p, { ...(day ? { value: day.value } : {}), ...(lasts !== undefined ? { lasts: done + lasts } : {}) }), food))) onClose()
   }
   return (
     <Card title={`Downtime: ${done ? `${daysText(left)} left` : daysText(total)}`} onClose={onClose} onSubmit={() => void go()}>
-      <PlanForm {...{ char, reg, plan, left, fed, foods, campaign }} set={setPlan} />
+      <PlanForm {...{ char, update, reg, plan, left, fed, foods, campaign }} set={setPlan} />
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       <div className="row"><button className="on" disabled={t.busy}>Ready</button><button type="button" onClick={onClose}>Cancel</button></div>
     </Card>
@@ -111,11 +114,11 @@ export function DowntimeChoices({ char, reg, campaign, total, done, fed, foods, 
 /** Downtime on the player's own clock. */
 export function SoloDowntime({ char, update, reg, onClose }: { char: Character; update: Update; reg: Registry; onClose: () => void }) {
   const [days, setDays] = useState(7), [plan, setPlan] = useState(() => planFrom(char)), ok = daysOk(days)
-  const start = () => { if (!ok) return; const id = crypto.randomUUID(); update((c) => planDays(c, id, days, cleaned(plan), reg)); onClose() }
+  const start = () => { if (!ok) return; const id = crypto.randomUUID(); update((c) => planDays(c, id, days, cleaned(c, reg, plan), reg)); onClose() }
   return (
     <Card title="Downtime" onClose={onClose} onSubmit={start}>
       <DaysPicker when={whenOf(char, reg)} days={days} setDays={setDays} />
-      {ok && <PlanForm {...{ char, reg, plan }} set={setPlan} left={days} />}
+      {ok && <PlanForm {...{ char, update, reg, plan }} set={setPlan} left={days} />}
       <div className="row"><button className="on" disabled={!ok}>Start</button><button type="button" onClick={onClose}>Cancel</button></div>
     </Card>
   )
@@ -199,12 +202,12 @@ export function DowntimeBars({ char, update, reg, campaign }: { char: Character;
           {lasts === 0 && <span className="warn-text small">Your {l.plan!.food === 'buy' ? 'money' : 'food'} has run out.</span>}
           <div className="rest-acts">{l.over ? <button className="on" onClick={() => setOver(l.id)}>Open</button> : <>
             <DayButtons left={l.total - l.done} go={(n) => go(l, n)} />
-            <button onClick={() => setNotes(l.id)}>Notes</button><button onClick={() => setChange(l.id)}>Change rest or food</button>
+            <button onClick={() => setNotes(l.id)}>Notes</button><button onClick={() => setChange(l.id)}>Change your plans</button>
             <button className="danger" onClick={() => update((c) => endDays(c, l.id))}>{l.done ? 'Stop here' : 'Call it off'}</button></>}</div>
         </div>)
     })}</div>}
     {notes && <DowntimeNotes {...{ char, update, reg }} id={notes} onClose={() => setNotes(undefined)} />}
-    {change && logOf(char, change) && <DowntimeChoices {...{ char, reg }} total={logOf(char, change)!.total} done={logOf(char, change)!.done} plan={logOf(char, change)!.plan} ready={async (p) => update((c) => planDays(c, change, 0, p, reg))} onClose={() => setChange(undefined)} />}
+    {change && logOf(char, change) && <DowntimeChoices {...{ char, update, reg }} total={logOf(char, change)!.total} done={logOf(char, change)!.done} plan={logOf(char, change)!.plan} ready={async (p) => update((c) => planDays(c, change, 0, p, reg))} onClose={() => setChange(undefined)} />}
     {ending && !notes && <DowntimeOver key={ending.id} {...{ char, update, reg }} log={ending} onClose={() => setOver(undefined)} />}
   </>
 }

@@ -2632,3 +2632,27 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .reports summary { cursor: pointer; }
 .reports dl { margin: .5rem 0; } .reports dl > div { display: flex; gap: .6rem; } .reports dt { flex: none; width: 4.5rem; } .reports dd { margin: 0; overflow-wrap: anywhere; }
 .reports pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: var(--panel2); border-radius: 6px; }
+
+/* projects: crafting and other work in downtime */
+.proj-bar { position: relative; display: block; width: 100%; height: 1.25rem; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 30%, transparent); }
+.proj-bar i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 55%, var(--panel)); transition: width .2s; }
+.proj-bar span { position: relative; display: block; text-align: center; font-size: .76rem; font-weight: 700; line-height: 1.15rem; color: var(--text); }
+.projects .q-item { width: 100%; }
+.q-edit h4 { margin: .7rem 0 0; color: var(--accent2); text-transform: uppercase; font-size: .8rem; letter-spacing: .05em; }
+.q-edit .row { align-items: center; }
+.proj-title { font-size: 1.1rem; } .proj-notes { white-space: pre-wrap; }
+.proj-makes input, .proj-person label input, .proj-mat label input, .proj-acts input { width: 4.6rem; }
+.proj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .4rem 1rem; align-items: start; }
+.proj-fields > div { display: flex; flex-direction: column; gap: .3rem; }
+.proj-fields input, .proj-fields select { min-width: 0; color: var(--text); font-size: 1rem; } .proj-fields .row { flex-wrap: nowrap; } .proj-fields .row select { min-width: 0; }
+.proj-people { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.proj-person { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .proj-person > :first-child { width: 10rem; } .proj-person.away label { opacity: .5; }
+.q-edit .proj-person label, .q-edit .proj-mat label, .work-row label { display: flex; flex-direction: row; align-items: center; gap: .35rem; }
+.proj-mats { display: flex; flex-direction: column; gap: .5rem; }
+.proj-mat { display: flex; flex-direction: column; gap: .4rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .6rem; } .proj-mat.got { border-color: var(--good); }
+.proj-mat-name { flex: 1; min-width: 8rem; }
+.work-line { align-items: flex-start; }
+.work-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.work-row { display: flex; align-items: center; gap: .5rem; } .work-row input { width: 4.2rem; }
+.work-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; overflow-wrap: anywhere; }
+.rest-awake { margin: .5rem 0; }

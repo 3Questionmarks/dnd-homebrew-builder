@@ -14,7 +14,7 @@ export function same(a: unknown, b: unknown): boolean {
 }
 
 /** Things that only make sense whole: half of one side's and half of the other's would be neither. */
-const WHOLE = new Set(['portrait', 'sheetBackground', 'sheetLayout', 'clock', 'restProgress', 'levelWealth', 'calendar', 'startDate', 'concentratingOn', 'partyTime', 'fight'])
+const WHOLE = new Set(['portrait', 'sheetBackground', 'sheetLayout', 'clock', 'restProgress', 'levelWealth', 'calendar', 'startDate', 'concentratingOn', 'partyTime', 'fight', 'restWork'])
 /** Plain lists where order doesn't matter: each side's additions and removals can both be kept. */
 const SETS = new Set(['conditions', 'activeEffects', 'effectsOff', 'promptsOff', 'twoHanded', 'disabledBooks', 'sourcesOff', 'homebrewOff', 'acceptKinds'])
 
@@ -87,7 +87,7 @@ export function conflictName(path: string): string {
   const [a, b] = path.split('.')
   const NAMES: Record<string, string> = {
     name: 'Name', level: 'Level', hp: b === 'temp' || b === 'tempSources' ? 'Temporary Hit Points' : 'Hit Points', baseScores: 'Ability scores', choices: 'Build choices',
-    inventory: 'An inventory item', currency: 'Coins', resourcesUsed: 'Limited uses', notes: 'Notes', journal: 'A journal page', quests: 'A quest', downtimes: 'Downtime notes',
+    inventory: 'An inventory item', currency: 'Coins', resourcesUsed: 'Limited uses', notes: 'Notes', journal: 'A journal page', quests: 'A quest', downtimes: 'Downtime notes', projects: 'A project', restWork: 'Work during a rest',
     details: 'Character details', settings: 'Settings or rules', portrait: 'Portrait', pictures: 'A picture', clock: 'Time', partyTime: 'Party time', fight: 'Turn-based mode', effectRounds: 'How long effects have left',
     classId: 'Class', subclassId: 'Subclass', speciesId: 'Species', backgroundId: 'Background', exhaustion: 'Exhaustion', hitDiceUsed: 'Hit Dice', deathSaves: 'Death saves',
   }

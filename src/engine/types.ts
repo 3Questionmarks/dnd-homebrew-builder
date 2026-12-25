@@ -550,6 +550,37 @@ export interface DowntimePlan {
   value?: number; fed?: number
   /** the day the food or money runs out */
   lasts?: number
+  /** hours of work put into projects each day */
+  work?: Work[]
+}
+/** Hours of a character's time spent on one of its projects (engine/projects.ts). */
+export interface Work { id: string; hours: number }
+
+/** Something made or done over days of downtime. */
+export interface Project {
+  id: string
+  name: string
+  kind: 'craft' | 'enchant' | 'other'
+  /** how long it takes one person at the usual speed, and how much of that is done */
+  hours: number; done: number
+  conditions?: 'poor' | 'optimal'
+  /** the character's own speed here, when it isn't what the sheet says */
+  speed?: number
+  helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean }[]
+  /** in copper: all of it together when that's set (otherwise what the materials come to), and what's been paid besides the materials */
+  cost?: number; paid?: number
+  materials?: ProjectMaterial[]
+  /** what it makes, for the inventory once it's done */
+  makes?: InventoryEntry
+  notes?: string
+  finished?: true
+}
+export interface ProjectMaterial {
+  id: string; name: string; qty: number; have?: number
+  /** for one of them, in copper */
+  cost?: number
+  /** it has to be found rather than bought */
+  special?: true; where?: string
 }
 export interface DowntimeLog {
   id: string
@@ -743,6 +774,10 @@ export interface Character {
   downtime?: Partial<DowntimePlan>
   /** downtime under way, and any that's over whose notes haven't been put anywhere yet */
   downtimes?: DowntimeLog[]
+  /** crafting, enchanting and other work (Notes → Projects) */
+  projects?: Project[]
+  /** work in a rest taken with the others that goes hour by hour: the rest it's in, and the hour of it the work starts at */
+  restWork?: { rest: string; at: number; work: Work[] }
   /** Quests (Notes → Quests) */
   quests?: Quest[]
   /** your own quest tags, with their colours */

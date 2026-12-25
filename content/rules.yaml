@@ -275,6 +275,30 @@ options:
       - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
+  - id: workDayHours
+    group: projects
+    name: "Hours of work in a day"
+    description: "8 in D&D 2024. Someone who needs less sleep than others, or doesn't rest that night, can work those hours too."
+    type: number
+    default: 8
+  - id: workInRest
+    group: projects
+    name: "Hours of work during a Long Rest"
+    description: "Homebrew: a Long Rest has up to 2 hours of light activity in it. This lets that many of them go into projects."
+    type: number
+    default: 0
+  - id: workOptimalPct
+    group: projects
+    name: "Optimal conditions: speed (%)"
+    description: "Homebrew: how fast a project goes when its conditions are set to Optimal."
+    type: number
+    default: 150
+  - id: workPoorPct
+    group: projects
+    name: "Poor conditions: speed (%)"
+    description: "Homebrew: how fast a project goes when its conditions are set to Poor."
+    type: number
+    default: 50
   - id: exhaustionRule
     group: exhaustion
     name: Exhaustion

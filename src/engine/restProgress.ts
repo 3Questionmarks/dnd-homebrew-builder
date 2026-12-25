@@ -1,6 +1,7 @@
 import { advanceClock, nowOf } from './clock'
 import { eatFood, markRest } from './daily'
-import type { Character } from './types'
+import type { Character, Registry, Work } from './types'
+import { workHours, workOn, workWithin } from './projects'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
 import { setSources } from './temphp'
 
@@ -53,6 +54,8 @@ export interface RestProgress {
     /** temp HP: source names to clear, or 'all' */
     temps: string[] | 'all' | null
   }
+  /** hours of it that go into projects, the last ones (only in a rest taken alone) */
+  work?: Work[]
   /** a Full Rest: hours after which stopping counts as a Long Rest (the Long Rest length), and the hour the second half of the food is eaten */
   longAt?: number
   foodAt?: number
@@ -99,7 +102,7 @@ function hand(c: Character, rp: RestProgress, hours: number): { c: Character; rp
 }
 
 /** Rest `h` more hours. At the end of the rest, finish it. */
-export function restHours(c: Character, h: number, dropMods: (c: Character, keys: Set<string>) => Character, opts?: Record<string, unknown>): Character {
+export function restHours(c: Character, h: number, dropMods: (c: Character, keys: Set<string>) => Character, opts?: Record<string, unknown>, reg?: Registry): Character {
   let rp = c.restProgress
   if (!rp || rp.paused) return c
   const from = rp.hours, to = Math.min(rp.total, from + h)
@@ -119,6 +122,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
       rp = { ...rp, foodLater: undefined, foodLaterValue: undefined }
     }
   }
+  if (rp.work && reg) next = workOn(next, workWithin(rp.work, rp.total - workHours(rp.work), from, to), reg)
   next = { ...next, restProgress: rp }
   return rp.hours >= rp.total ? finishRest(next, dropMods) : next
 }
