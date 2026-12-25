@@ -34,8 +34,6 @@ type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' }
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
 
-const needsAttune = requiresAttunement
-
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
 export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: CarryId) => void; onProject?: (id: string) => void }) {
   const { char, update, reg, comp } = props
@@ -94,14 +92,14 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
   // containers get their own section when worn, or when something is in them
   const containers = char.inventory.filter((e) => isContainer(itemOf(reg, e)) && (e.equipped || char.inventory.some((x) => x.in === e.uid)))
   const contName = containers.length === 1 ? itemOf(reg, containers[0])?.name ?? 'Container' : 'Containers'
-  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ['attunement', 'Attunement'], ['other', 'Other possessions']]
+  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ...(comp.attunement && !gear ? [['attunement', 'Attunement']] as [string, string][] : []), ['other', 'Other possessions']]
   const shownFilter = FILTERS.some(([f]) => f === filter) ? filter : 'all'
   const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ e, it }) => {
     const hay = `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''} ${(it?.tags ?? []).join(' ')} ${e.notes ?? ''}`.toLowerCase()
     if (!words.every((w) => hay.includes(w))) return false
     if (shownFilter === 'equipment') return !!e.equipped && !parentOf(e)
     if (shownFilter === 'containers') return !!parentOf(e)
-    if (shownFilter === 'attunement') return needsAttune(it)
+    if (shownFilter === 'attunement') return requiresAttunement(it)
     if (shownFilter === 'other') return false
     return true
   })
@@ -181,7 +179,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
-                  {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
+                  {comp.attunement && requiresAttunement(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
@@ -498,7 +496,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       </div>
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
-      {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
+      {comp.attunement && requiresAttunement(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {e.project && <Progress p={e.project} />}

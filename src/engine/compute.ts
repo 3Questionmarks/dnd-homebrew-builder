@@ -127,6 +127,8 @@ export interface Computed {
   equippedShield?: ItemDef
   /** Where everything equipped is, and how many each slot takes; null with the equipment slots rule off. */
   gear: (Gear & { limits: Limits }) | null
+  /** Whether items that require attunement need it here: the attunement rule. */
+  attunement: boolean
   /** What lets Somatic components be done with full hands (War Caster). */
   somaticHandsFull: string[]
 }
@@ -341,6 +343,7 @@ export function compute(char: Character, reg: Registry): Computed {
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined
   const equippedItems: { it: ItemDef; uid: string }[] = []
+  const attunement = settings.options.attunement !== false
   const limits = limitsOf(settings.options, effects), gear = limits && gearOf(char, reg, limits)
   for (const entry of char.inventory) {
     if (!entry.equipped || entry.in) continue // items in containers can't be equipped
@@ -351,8 +354,8 @@ export function compute(char: Character, reg: Registry): Computed {
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
     // items that require attunement only work while you're attuned to them
-    // (an effect marked `withoutAttunement: true` works anyway)
-    const needs = requiresAttunement(it) && !entry.attuned
+    // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
+    const needs = attunement && requiresAttunement(it) && !entry.attuned
     for (const e of it.effects ?? []) if (!needs || e.withoutAttunement) effects.push({ effect: e, source: it.name })
   }
 
@@ -766,7 +769,7 @@ export function compute(char: Character, reg: Registry): Computed {
   { const max = exhMax(settings.options); if ((char.exhaustion ?? 0) >= max) warnings.push(`Exhaustion level ${char.exhaustion}: by your Exhaustion rule, the character dies`) }
   warnings.push(...classProblems(char, settings, reg, (a) => stat(`score.${a}`)))
   if (char.level > maxLevelOf(settings, reg)) warnings.push(`Level ${char.level} is above the highest the rules allow, ${maxLevelOf(settings, reg)}`)
-  if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
+  if (attunement && attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
   }
@@ -870,6 +873,7 @@ export function compute(char: Character, reg: Registry): Computed {
       .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
       .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
     gear: limits && gear && { ...gear, limits },
+    attunement,
     somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }
   return out

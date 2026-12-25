@@ -313,7 +313,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        {tab === 'actions' && <Actions {...props} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
+        {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
@@ -642,7 +642,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
 }
 
 interface Doing { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
-function Actions(props: TabProps & Doing) {
+function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void }) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
@@ -691,7 +691,7 @@ function Actions(props: TabProps & Doing) {
         {gear.side.map((u) => <span key={u} className="eq-side"><Icon name="slotSide" /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
       </div>}
-      {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onClose={() => setEquipping(false)} />}
+      {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onSlots={() => { setEquipping(false); onSlots() }} onClose={() => setEquipping(false)} />}
       {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>

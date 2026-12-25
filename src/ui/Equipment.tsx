@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { handName, handsStopSpell, isShield, needsTwoHands, slotOfEntry, WORN, type SlotId } from '../engine/equipment'
+import { attune, attunedTo, endAttunement, handName, handsStopSpell, isShield, needsTwoHands, slotOfEntry, WORN, type SlotId } from '../engine/equipment'
 import { typeLine } from '../engine/items'
 import type { InventoryEntry } from '../engine/types'
 import type { TabProps } from './common'
@@ -12,11 +12,11 @@ import { useGear } from './useGear'
 
 const ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', other: 'slotOther', hand: 'slotHand' }
 const LEFT: SlotId[] = ['head', 'eyes', 'neck', 'cloak', 'armor', 'robe'], RIGHT: SlotId[] = ['bracers', 'gloves', 'belt', 'ring', 'feet']
-type Spot = { slot: SlotId | 'side'; /** which hand */ at?: number; /** what's there */ uid?: string }
+type Spot = { slot: SlotId | 'side' | 'attune'; /** which hand */ at?: number; /** what's there */ uid?: string }
 const same = (a: Spot | null, b: Spot) => !!a && a.slot === b.slot && a.at === b.at && a.uid === b.uid
 
 /** What's worn and held, slot by slot, in the manner of Baldur's Gate 3. Clicking a slot lists what can go there. */
-export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: string) => void }) {
+export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (uid: string) => void; /** opens the number of attunement slots */ onSlots?: () => void }) {
   const { char, reg, comp, update } = props, gear = comp.gear!, { limits } = gear
   const g = useGear(props), [spot, setSpot] = useState<Spot | null>(null)
   const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
@@ -27,7 +27,7 @@ export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: strin
     return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
       <Icon name={isShield(it) ? 'ac' : icon} className="eq-icon" />
-      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{requiresAttunement(it) && !e.attuned && <small className="muted" title="Requires attunement (not attuned)"> ◇</small>}</span>}</span>
+      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && requiresAttunement(it) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}</span>
     </button>
   }
   const worn = (id: SlotId) => {
@@ -42,11 +42,16 @@ export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: strin
   })
   const stuck = handsStopSpell(char, reg, gear, { somatic: true }, comp.somaticHandsFull.length > 0)
 
+  const slots = Math.max(0, comp.stat('attunementSlots')), attuned = attunedTo(char, reg)
+  const attuneTo = (uid: string, instead?: string) => update((c) => attune(c, reg, slots, uid, instead) ?? c)
+
   // what can go in the open slot: what's in the inventory for it, in a container or not
   const cur = spot?.uid ? byUid.get(spot.uid) : undefined, held = spot && (spot.slot === 'hand' || spot.slot === 'side')
   const list = spot ? char.inventory.filter((e) => {
     const it = itemOf(reg, e)
-    if (e.uid === spot.uid || !canEquip(it) || e.project) return false
+    if (e.uid === spot.uid || e.project) return false
+    if (spot.slot === 'attune') return requiresAttunement(it) && !e.attuned
+    if (!canEquip(it)) return false
     if (held !== (slotOfEntry(reg, e) === 'hand')) return false
     if (spot.slot === 'side') return !gear.side.includes(e.uid) && !isShield(it)
     return spot.slot === 'hand' || (slotOfEntry(reg, e) === spot.slot && !e.equipped)
@@ -59,6 +64,7 @@ export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: strin
   const choose = (e: InventoryEntry) => {
     if (spot!.slot === 'hand') void g.hold(e.uid, spot!.at)
     else if (spot!.slot === 'side') void g.side(e.uid)
+    else if (spot!.slot === 'attune') attuneTo(e.uid, spot!.uid)
     else void g.wear(e.uid, spot!.uid)
     setSpot(null)
   }
@@ -80,22 +86,32 @@ export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: strin
         {gear.side.map((uid, i) => tile({ slot: 'side', uid }, '', 'slotSide', null, limits.side !== null && i >= limits.side))}
         {(limits.side === null || gear.side.length < limits.side) && tile({ slot: 'side' }, 'Add', 'slotSide')}
       </div>
+      {comp.attunement && <>
+        <h4>Attunement <button className="linkish small" disabled={!onSlots} onClick={onSlots} title="Change the number of slots"><span className={attuned.length > slots ? 'bad' : ''}>{attuned.length} / {slots}</span></button></h4>
+        <div className="eq-row">
+          {attuned.map((e, i) => tile({ slot: 'attune', uid: e.uid }, '', 'attune', null, i >= slots))}
+          {Array.from({ length: Math.max(0, slots - attuned.length) }, (_, i) => tile({ slot: 'attune', at: i }, 'Empty', 'attune'))}
+        </div>
+      </>}
       <h4>Other</h4>
       <div className="eq-row">{worn('other')}</div>
 
       {g.note && <p className="small eq-note" role="status">{g.note}</p>}
       {spot && <section className="eq-pick" aria-label="Choose what goes here">
-        <header><strong>{cur ? label(cur) : spot.slot === 'side' ? 'Side arm' : spot.slot === 'hand' ? handName(spot.at!) : WORN.find((s) => s.id === spot.slot)!.name}</strong>
+        <header><strong>{cur ? label(cur) : spot.slot === 'attune' ? 'Attune to' : spot.slot === 'side' ? 'Side arm' : spot.slot === 'hand' ? handName(spot.at!) : WORN.find((s) => s.id === spot.slot)!.name}</strong>
           <button className="linkish" aria-label="Close" onClick={() => setSpot(null)}>✕</button></header>
         {cur && <div className="row">
           {spot.slot === 'side' && <button className="good" onClick={does(g.hold)}>Draw</button>}
           {spot.slot === 'hand' && !isShield(itemOf(reg, cur)) && (limits.side === null || gear.side.length < limits.side) && <button onClick={does(g.side)}>Make it a side arm</button>}
-          <button onClick={does(g.off)}>{held && !isShield(itemOf(reg, cur)) ? 'Put away' : 'Take off'}</button>
+          {spot.slot !== 'attune' && <button onClick={does(g.off)}>{held && !isShield(itemOf(reg, cur)) ? 'Put away' : 'Take off'}</button>}
+          {comp.attunement && requiresAttunement(itemOf(reg, cur)) && (cur.attuned
+            ? <button onClick={() => { update((c) => endAttunement(c, cur.uid)); if (spot.slot === 'attune') setSpot(null) }}>End attunement</button>
+            : <button disabled={attuned.length >= slots} title={attuned.length >= slots ? `All ${slots} attunement slots are in use` : undefined} onClick={() => attuneTo(cur.uid)}>Attune</button>)}
           <button onClick={() => onItem(cur.uid)}>Details</button>
         </div>}
         <div className="eq-options">
-          {list.map((e) => <button key={e.uid} disabled={!!e.in} title={e.in ? 'Take it out of the container to equip it' : undefined} onClick={() => choose(e)}>{label(e)}<small className="muted">{where(e)}</small></button>)}
-          {!list.length && <p className="muted small">Nothing {cur ? 'else ' : ''}in the inventory goes here.</p>}
+          {list.map((e) => <button key={e.uid} disabled={!!e.in && spot.slot !== 'attune'} title={e.in && spot.slot !== 'attune' ? 'Take it out of the container to equip it' : undefined} onClick={() => choose(e)}>{label(e)}<small className="muted">{where(e)}</small></button>)}
+          {!list.length && <p className="muted small">Nothing {cur ? 'else ' : ''}in the inventory {spot.slot === 'attune' ? 'needs attunement' : 'goes here'}.</p>}
         </div>
       </section>}
     </div>
@@ -103,7 +119,7 @@ export function Equipment({ onItem, ...props }: TabProps & { onItem: (uid: strin
 }
 
 /** The same in a panel at the side, opened from the Actions tab. */
-export function EquipmentPanel({ onClose, ...props }: TabProps & { onItem: (uid: string) => void; onClose: () => void }) {
+export function EquipmentPanel({ onClose, ...props }: TabProps & { onItem: (uid: string) => void; onSlots?: () => void; onClose: () => void }) {
   return createPortal(<div className="sd-backdrop" onClick={onClose}><aside className="sd-panel eq-panel" role="dialog" aria-label="Equipment" onClick={(e) => e.stopPropagation()}>
     <header><h3>Equipment</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
     <Equipment {...props} />

@@ -73,6 +73,7 @@ export const ICON_CREDITS: Record<IconName, { by: Artist; title: string; page: s
   hungry: { by: 'delapouite', title: 'Meal', page: 'meal' },
   slotHead: { by: 'lorc', title: 'Crested helmet', page: 'crested-helmet' },
   slotEyes: { by: 'lorc', title: 'Spectacles', page: 'spectacles' },
+  attune: { by: 'lorc', title: 'Crystal shine', page: 'crystal-shine' },
   slotNeck: { by: 'lorc', title: 'Gem pendant', page: 'gem-pendant' },
   slotCloak: { by: 'delapouite', title: 'Cape', page: 'cape' },
   slotArmor: { by: 'lorc', title: 'Breastplate', page: 'breastplate' },

@@ -815,6 +815,11 @@ options:
     default: 1
     placeholder: no limit
     showIf: { equipSlots: custom }
+  - id: attunement
+    group: equipment
+    name: Attunement
+    description: Off, items that require attunement work without it.
+    default: true
   - id: encumbrance
     group: carrying
     name: Encumbrance

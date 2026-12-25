@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compute, itemOf } from '../src/engine/compute'
-import { attacked, handling, handsStopSpell, hold, payFor, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
+import { attacked, attune, attunedTo, handling, handsStopSpell, hold, payFor, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
 import { buildRegistry } from '../src/engine/loader'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -157,5 +157,22 @@ describe('spell components', () => {
     expect(itemOf(reg, c.inventory[0])).toBeTruthy()
     expect(stops(c, { somatic: true, material: true })).toBe('')
     expect(stops(c, { somatic: true })).toMatch(/Somatic/)
+  })
+})
+
+describe('attunement', () => {
+  const ring = (uid: string, attuned = false): InventoryEntry => ({ uid, qty: 1, equipped: true, attuned: attuned || undefined, custom: { id: uid, name: uid, type: 'ring', attunement: 'Requires Attunement', effects: [{ add: { ac: 1 } }] } })
+  it('stops at the number of slots, but one can take the place of another', () => {
+    const c = { ...has([]), inventory: [ring('a', true), ring('b', true), ring('c', true), ring('d')] }
+    expect(attune(c, reg, 3, 'd')).toBeNull()
+    expect(attunedTo(attune(c, reg, 3, 'd', 'b')!, reg).map((e) => e.uid)).toEqual(['a', 'c', 'd'])
+    expect(attunedTo(attune(c, reg, 4, 'd')!, reg)).toHaveLength(4)
+  })
+  it('is not needed with the rule off, and what was attuned stays so', () => {
+    const at = (attunement: boolean) => compute({ ...has([], { attunement }), inventory: [ring('a', true), ring('b', true), ring('c', true), ring('d', true), ring('e')] }, reg)
+    const on = at(true), off = at(false)
+    expect(off.stat('ac')).toBe(on.stat('ac') + 1)
+    expect(on.warnings.some((w) => w.includes('attunement slots'))).toBe(true)
+    expect(off.warnings.some((w) => w.includes('attunement slots'))).toBe(false)
   })
 })
