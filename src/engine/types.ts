@@ -550,6 +550,56 @@ export interface DowntimePlan {
   value?: number; fed?: number
   /** the day the food or money runs out */
   lasts?: number
+  /** hours of work put into projects each day */
+  work?: Work[]
+}
+/** Hours of a character's time spent on one of its projects (engine/projects.ts). */
+export interface Work { id: string; hours: number }
+
+/** Something made or done over days of downtime. */
+export interface Project {
+  id: string
+  name: string
+  kind: 'craft' | 'enchant' | 'train' | 'other'
+  /** how long it takes one person at the usual speed, and how much of that is done */
+  hours: number; done: number
+  conditions?: 'poor' | 'optimal'
+  /** where it's worked on: a workshop, a library */
+  place?: string
+  /** proficiencies it takes (`tool.smiths_tools`, `skill.arcana`): one out of each group */
+  requires?: string[][]
+  /** the tools are there to use, though the character doesn't carry them */
+  tools?: true
+  /** training: the proficiency it gives once it's done, and who teaches it */
+  learns?: { key: string; name: string }; trainer?: string
+  /** the character's own speed here, when it isn't what the sheet says */
+  speed?: number
+  helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean; /** has the proficiencies it takes */ skilled?: true }[]
+  /** in copper: all of it together when that's set (otherwise what the materials come to), and what's been paid besides the materials */
+  cost?: number; paid?: number
+  materials?: ProjectMaterial[]
+  /** what it makes, for the inventory once it's done */
+  makes?: InventoryEntry
+  notes?: string
+  finished?: true
+  /** shown down the left side with the pinned quests */
+  pinned?: true
+  /** left out of rules that are on: diminishing returns for helpers, and needing materials to go on */
+  fullHelp?: true; noMaterials?: true
+  /** the character's own hours of work on it, however fast it went, and what has gone wrong */
+  spent?: number
+  complications?: { id: string; text: string; settled?: true }[]
+}
+export interface ProjectMaterial {
+  id: string; name: string; qty: number; have?: number
+  /** the thing itself, when it's an item (its own or a custom one), and what was set aside out of the inventory */
+  item?: InventoryEntry; from?: InventoryEntry[]
+  /** for one of them, in copper */
+  cost?: number
+  /** it has to be found rather than bought */
+  special?: true; where?: string
+  /** special: how much of the work can be done before there's any of it, in percent */
+  without?: number
 }
 export interface DowntimeLog {
   id: string
@@ -743,6 +793,10 @@ export interface Character {
   downtime?: Partial<DowntimePlan>
   /** downtime under way, and any that's over whose notes haven't been put anywhere yet */
   downtimes?: DowntimeLog[]
+  /** crafting, enchanting and other work (Notes → Projects) */
+  projects?: Project[]
+  /** work in a rest taken with the others that goes hour by hour: the rest it's in, and the hour of it the work starts at */
+  restWork?: { rest: string; at: number; work: Work[] }
   /** Quests (Notes → Quests) */
   quests?: Quest[]
   /** your own quest tags, with their colours */

@@ -44,6 +44,7 @@ export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string
   { name: 'Dice and checks', parts: ['dice', 'skills'], cards: [['rolls', 'Rolls and checks']] },
   { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration']] },
   { name: 'Resting, food and Exhaustion', parts: [], cards: [['resting', 'Resting'], ['food', 'Food'], ['exhaustion', 'Exhaustion']] },
+  { name: 'Downtime', parts: [], cards: [['projects', 'Projects'], ['projectHelpers', 'Helpers'], ['projectCosts', 'Crafting time and materials'], ['projectTraining', 'Training'], ['projectComplications', 'Complications']] },
   { name: 'Money and carrying', parts: ['currency'], cards: [['selling', 'Buying and selling'], ['carrying', 'Carrying']] },
   { name: 'World', parts: ['calendar'], cards: [['other', 'Other rules']] },
 ]

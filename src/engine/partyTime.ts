@@ -129,7 +129,7 @@ export const sitOut = (c: Character, s: PartyStep, reg: Registry, own = false) =
 
 export const partOf = (r: PartyRest): RestPart | undefined => r.part ?? (r.stopped !== undefined ? { id: 'stopped', from: 0, to: r.stopped, extra: 0, stopped: true } : undefined)
 /** The character rests with the others, as the player picked. */
-export const restWith = (c: Character, s: PartyStep, plan: RestPlan, reg: Registry, own = false) => stepDone(restStretch(c, s.seconds, partOf(s.rest!), plan, reg), s, own)
+export const restWith = (c: Character, s: PartyStep, plan: RestPlan, reg: Registry, own = false) => stepDone(restStretch(c, s.seconds, partOf(s.rest!), plan, reg, s.rest!.hours), s, own)
 
 /** Days of downtime go by for a character, as its player picked. They're written down in its log, by the party downtime they belong to. */
 export function downtimeWith(c: Character, s: PartyStep, plan: DowntimePlan, reg: Registry, own = false): Character {

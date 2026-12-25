@@ -18,6 +18,7 @@ export function statName(stat: string, reg: Registry): string {
     case 'prof': return 'Proficiency bonus'
     case 'speed': return 'Speed'
     case 'initiative': return 'Initiative'
+    case 'workSpeed': return 'Speed at projects'
     case 'foodNeed': return 'Food needed a day'
     case 'restHours': return `${pretty(rest)} Rest length in hours`
     case 'critRange': return 'Critical hit range'

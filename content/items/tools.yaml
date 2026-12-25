@@ -168,7 +168,7 @@
   page: 365
   ability: dex
   utilize: "Carve a pattern in wood (DC 10)"
-  craft: "Club, Greatclub, Quarterstaff, Ranged weapons (except Pistol, Musket, and Sling), Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles These tools support adventure and other pursuits."
+  craft: "Club, Greatclub, Quarterstaff, Ranged weapons (except Pistol, Musket, and Sling), Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles"
 - name: "Disguise Kit"
   id: disguise_kit
   type: tool
