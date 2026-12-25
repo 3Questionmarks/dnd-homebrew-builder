@@ -31,11 +31,19 @@ import type { Character, CharacterSettings, Registry, RuleOption } from '../engi
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
-// mode 'cosmetic' = the Settings tab (display only, applies at once); 'rules' = Build's first step (saved with a hold).
+// mode 'cosmetic' and 'play' = the Settings tab's menus (applies at once); 'rules' = Build's first step (saved with a hold).
 const LOOK_SAMPLE = ['poisoned', 'prone']
 
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, standalone, intro, required, setRequired, sample }: TabProps & {
-  mode: 'cosmetic' | 'rules'
+/** The menus of personal settings: how things look, and how rolling and gifts from other players work. Kept (and made a character's own) together. */
+export const SETTINGS_PARTS = [['cosmetic', 'Display'], ['play', 'Gameplay']] as const
+export type SettingsPart = (typeof SETTINGS_PARTS)[number][0]
+/** The menu an address asks for. */
+export const settingsPart = (at?: string): SettingsPart => (at === 'play' ? at : 'cosmetic')
+
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, sample }: TabProps & {
+  mode: SettingsPart | 'rules'
+  /** on a character's Settings tab: open another of its menus */
+  setPart?: (p: SettingsPart) => void
   /** editing the standard settings themselves (the Settings page), not a character's */
   standalone?: boolean
   fullReg: Registry
@@ -67,9 +75,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     if (!char.ownRules) setStandardKind('rules', withoutCampaign(char, st, reg))
     update(() => next); setDraft(null)
   }
-  const kind = mode === 'cosmetic' ? 'display' : 'rules'
-  const own = mode === 'cosmetic' ? !!char.ownDisplay : !!char.ownRules
-  const flag = mode === 'cosmetic' ? 'ownDisplay' : 'ownRules'
+  const kind = mode === 'rules' ? 'rules' : 'display'
+  const own = mode === 'rules' ? !!char.ownRules : !!char.ownDisplay
+  const flag = mode === 'rules' ? 'ownRules' : 'ownDisplay'
   const setOwn = (v: boolean) => {
     if (v) update((c) => ({ ...c, [flag]: true, settings: { ...c.settings, ...pick(withoutCampaign(char, saved, reg), kind) } }))
     else {
@@ -83,22 +91,22 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
-      <h2>{mode === 'cosmetic' ? 'General display settings' : 'General rules'}</h2>
+      <h2>{{ cosmetic: 'General display settings', play: 'General gameplay settings', rules: 'General rules' }[mode]}</h2>
       <p className="muted small">Used by every character that doesn't have its own.</p>
     </section>
   ) : (
     <section className="card scope-card">
-      <h2>{mode === 'cosmetic' ? 'These settings' : 'These rules'}</h2>
+      <h2>{mode === 'rules' ? 'These rules' : 'These settings'}</h2>
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
-        ...(mode === 'cosmetic' ? [
-          ['standard', 'General look', "Uses the look from the website's main Settings."],
-          ['own', 'Custom look', `Give ${char.name || 'this character'} a style of their own.`],
+        ...(mode !== 'rules' ? [
+          ['standard', 'General settings', "Uses the website's main Settings."],
+          ['own', 'Custom settings', `Give ${char.name || 'this character'} their own display and gameplay settings.`],
         ] : [
           ['standard', 'General rules', "Uses the rules from the website's main Settings."],
           ['own', 'Custom rules', `Give ${char.name || 'this character'} their own rules.`],
         ]) as ['standard' | 'own', string, string][],
       ]} />
-      {!own && <p className="muted small"><Link to={['settings', mode === 'rules' ? 'rules' : undefined]}>Open the main Settings →</Link></p>}
+      {!own && <p className="muted small"><Link to={['settings', mode === 'cosmetic' ? undefined : mode]}>Open the main Settings →</Link></p>}
     </section>
   ))
   const pb = st.pointBuy
@@ -109,6 +117,30 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   useLayoutEffect(() => { if (sub) window.scrollTo(0, 0); else if (backTo.current) window.scrollTo(0, backTo.current) }, [sub])
   const [previewDie, setPreviewDie] = useState<number | null>(null)
   const hpDie = previewDie ?? cls?.hitDie ?? 10
+
+  const menus = setPart && <div className="seg set-parts">{SETTINGS_PARTS.map(([id, name]) => <button key={id} className={mode === id ? 'on' : ''} aria-pressed={mode === id} onClick={() => setPart(id)}>{name}</button>)}</div>
+
+  if (mode === 'play') return (
+    <div className="settings">
+      {scope}
+      {menus}
+      <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
+        <section className="card">
+          <h2>Rolling</h2>
+          <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
+            ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
+            ['prepare', 'Set it up in the roll panel', 'Clicking puts its formula in the roll panel, to change before you roll.'],
+          ]} />
+          <div className="setting-row">
+            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">The attack's next damage roll is then a crit.</div></div>
+            <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
+          </div>
+          <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
+        </section>
+        <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />
+      </div>
+    </div>
+  )
 
   if (mode === 'cosmetic') {
     const theme = saved.themeColors
@@ -123,7 +155,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <ThemeColours value={theme} onChange={(themeColors) => setCosmetic({ themeColors })} />
         <section className="card"><h2>Background picture</h2><BackgroundPicker value={saved.sheetBackground} onChange={(sheetBackground) => setCosmetic({ sheetBackground })} /></section>
       </>],
-      ['Sheet and rolling', <>
+      ['Sheet', <>
         <LayoutCard value={saved.sheetLayout} onChange={(sheetLayout) => setCosmetic({ sheetLayout })} sample={sample ?? { char, reg }} settings={saved} />
         <section className="card">
           <h2>What the sheet shows</h2>
@@ -154,18 +186,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </div>
         </section>
         <section className="card">
-          <h2>Rolling</h2>
-          <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
-            ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
-            ['prepare', 'Set it up in the roll panel', 'Clicking puts its formula in the roll panel, to change before you roll.'],
-          ]} />
-          <div className="setting-row">
-            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">The attack's next damage roll is then a crit.</div></div>
-            <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
-          </div>
-          <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
-        </section>
-        <section className="card">
           <h2>Measurement system</h2>
           <Choice value={saved.units} onChange={(v) => setCosmetic({ units: v })} options={[
             ['imperial', 'Imperial', 'Feet, pounds and gallons, as in D&D 2024. 30 ft speed.'],
@@ -174,7 +194,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           ]} />
         </section>
       </>],
-      ['Playing with others', <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />],
       ['Character colours', <>
         {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
         {ui('Hit point colours', 'hp')}
@@ -200,6 +219,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     return (
       <div className="settings">
         {scope}
+        {menus}
         <JumpTo names={groups.map(([name]) => name)} />
         <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
           {groups.map(([name, cards], i) => (

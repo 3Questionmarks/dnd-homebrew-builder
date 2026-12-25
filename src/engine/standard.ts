@@ -4,7 +4,7 @@ import type { CharacterSettings } from './types'
 // Standard settings: one set of display settings and one set of rules, shared by every character
 // that hasn't been given its own (Character.ownDisplay / ownRules). Kept in this browser.
 
-/** Display-only settings (the Settings tab). */
+/** Personal settings, which change no rules (the Settings tab: Display and Gameplay). */
 export const DISPLAY_KEYS = ['units', 'abilityColors', 'speedColors', 'historyColors', 'damageColors', 'rollClick', 'autoCrit', 'quickDice', 'splitSkills', 'liveValues', 'featurePrompts', 'durationUnits', 'conditionLook', 'actionBar', 'armorColors', 'themeColors', 'uiColors', 'sheetBackground', 'sheetLayout', 'gifts'] as const
 /** Always the character's own: its numbers and rolls, not rules. */
 export const CHARACTER_KEYS = ['xp', 'startingLevel', 'startDate', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign'] as const
