@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
-import { lendImage } from '../engine/images'
 import type { Member } from '../online/campaigns'
-import { getPartyPicture } from '../online/party'
+import { showPicture } from '../online/pictures'
 import { usePicture } from './usePicture'
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0].toUpperCase()).join('')
@@ -9,7 +8,7 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 /** Another player's portrait, fetched the first time it's needed. */
 export function useMemberPicture(m: Member) {
   const img = m.portrait?.img, file = m.portrait?.file, path = `${m.folder}/${m.character}/${file}`
-  useEffect(() => { if (img && file) void lendImage(img, file, () => getPartyPicture(path)).catch(() => {}) }, [img, file, path])
+  useEffect(() => { if (img && file) showPicture(img, path) }, [img, file, path])
   return usePicture(img)
 }
 
