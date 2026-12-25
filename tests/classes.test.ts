@@ -87,6 +87,11 @@ describe('changing classes', () => {
     expect(gone.level).toBe(3); expect(gone.settings?.hpRolls).toEqual([9, 8])
     expect(kept.level).toBe(4); expect(classText(kept, reg)).toBe('Fighter'); expect(kept.settings?.hpRolls).toEqual([9, null, 8])
   })
+  it('takes a removed class\'s spent Hit Dice with it', () => {
+    const c = make(['fighter', 'rogue', 'rogue'], { hitDiceUsed: 3 }, { hitDiceSpent: { 10: 1, 8: 2 } })
+    expect(dicePools(removeClass(c, 'rogue', reg, false), reg)).toEqual([{ die: 10, max: 2, spent: 1 }])
+    expect(removeClass(c, 'rogue', reg, false).hitDiceUsed).toBe(1)
+  })
   it('saving rules keeps the classes as they are now', () => {
     const c = make(), st = settingsOf(c, reg)
     expect(classText(applySettings(c, { ...st, levelClasses: [], units: 'metric' }, reg), reg)).toBe('Fighter 5 / Rogue 3')

@@ -67,7 +67,10 @@ export function removeClass(c: Character, id: string, reg: Registry, keepLevels:
   const next = setSubclasses(withOrder({ ...c, level: order.filter(stays).length }, order.filter(stays)), subs), s = next.settings
   // the rolls start at level 2
   const own = <T,>(list: T[] | undefined) => list?.filter((_, i) => i + 1 >= order.length || stays(_, i + 1))
-  return { ...next, settings: { ...s, ...(s?.hpRolls && { hpRolls: own(s.hpRolls) }), ...(s?.hpRollLog && { hpRollLog: own(s.hpRollLog) }) } }
+  const left = { ...next, settings: { ...s, ...(s?.hpRolls && { hpRolls: own(s.hpRolls) }), ...(s?.hpRollLog && { hpRollLog: own(s.hpRollLog) }) } }
+  // its spent dice go with it, and aren't spent from the other classes' instead
+  const spent = new Map(dicePools(c, reg).map((p) => [p.die, p.spent]))
+  return withDice(left, dicePools(left, reg).map((p) => ({ ...p, spent: Math.min(p.max, spent.get(p.die) ?? 0) })))
 }
 
 export const setSubclass = (c: Character, cls: string, sub: string | undefined): Character => setSubclasses(c, { ...subclassesOf(c), [cls]: sub })

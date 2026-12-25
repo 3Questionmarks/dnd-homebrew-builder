@@ -5,7 +5,7 @@ import type React from 'react'
 import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
 import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
-import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
+import { compute, featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
 import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
@@ -251,6 +251,8 @@ function ClassPage(props: TabProps) {
   const taken = classesOf(char).filter((k) => reg.classes[k.id])
   const mine = taken.find((k) => k.id === view) ?? taken[0], cls = mine && reg.classes[mine.id]
   const score = (a: string) => comp.stat(`score.${a}`)
+  // no more Hit Points than the classes it has now give
+  const keepHp = (c: Character): Character => (c.hp.current === null ? c : { ...c, hp: { ...c.hp, current: Math.min(c.hp.current, compute(c, reg).stat('hp')) } })
   const classFacts = (id: string) => {
     const c = reg.classes[id], needs = st.options.multiclass !== false && st.options.multiclassRequire !== false && needsText(c, st, reg)
     return [`Hit die d${c.hitDie}`, c.savingThrows && givesSaves(!mine || (picking !== 'add' && mine.starting), st) && `Saves: ${c.savingThrows.map((s) => s.toUpperCase()).join(', ')}`, picking === 'add' && needs && `Needs ${needs}`].filter(Boolean) as string[]
@@ -266,7 +268,7 @@ function ClassPage(props: TabProps) {
             if (taken.some((k) => k.id === id)) return `Already has levels in ${reg.classes[id].name}.`
             return cantAdd(char, id, st, reg, score, cls.id)
           }}
-          onSelect={(id) => { update((c) => replaceClass(c, cls?.id, id, reg)); setView(id); setPicking(null) }} />
+          onSelect={(id) => { update((c) => keepHp(replaceClass(c, cls?.id, id, reg))); setView(id); setPicking(null) }} />
         {cls && <button className="mt" onClick={() => setPicking(null)}>Cancel</button>}
       </section>
     )
@@ -287,16 +289,16 @@ function ClassPage(props: TabProps) {
     )
   }
 
-  const level = mine.level, classes = taken.map((k) => k.id)
+  const level = mine.level, order = levelOrder(char)
   const changeLevel = async (lv: number, id: string) => {
-    const rolled = st.hpMode !== 'fixed' && st.hpRolls[lv - 2] != null && reg.classes[id].hitDie !== reg.classes[levelOrder(char)[lv - 1]]?.hitDie
+    const rolled = st.hpMode !== 'fixed' && st.hpRolls[lv - 2] != null && reg.classes[id].hitDie !== reg.classes[order[lv - 1]]?.hitDie
     if (rolled && !await ask({ title: `Take level ${lv} as ${reg.classes[id].name}?`, yes: 'Change it', body: <p>Its hit points were {st.hpMode === 'rolled' ? 'rolled' : 'entered'} for another Hit Die, so they'll be cleared.</p> })) return
     update((c) => setLevelClass(c, lv, id, reg))
   }
   const remove = async () => {
     const levels = `${level} level${level === 1 ? '' : 's'}`
     if (await ask({ title: `Remove ${cls.name}?`, yes: `Remove ${cls.name}`, danger: true,
-      body: <p>{xpMode ? `Its ${levels} will be in the class before instead.` : `Its ${levels} go, so the character will be level ${char.level - level}.`}</p> })) { update((c) => removeClass(c, cls.id, reg, xpMode)); setView('') }
+      body: <p>{xpMode ? `Its ${levels} will be in the class before instead.` : `Its ${levels} go, so the character will be level ${char.level - level}.`}</p> })) { update((c) => keepHp(removeClass(c, cls.id, reg, xpMode))); setView('') }
   }
   const subLevel = cls.subclassLevel ?? 3
   const sub = mine.subclassId ? reg.subclasses[mine.subclassId] : undefined
@@ -315,18 +317,23 @@ function ClassPage(props: TabProps) {
     <>
       {(taken.length > 1 || st.options.multiclass !== false) && (
         <section className="card class-tabs">
-          <div className="row wrap">
-            {taken.length > 1 && <div className="seg">{taken.map((k) => {
-              const open = openCount(comp.choices.filter((c) => c.key.startsWith(`class:${k.id}/`) || (k.subclassId && c.key.startsWith(`subclass:${k.subclassId}/`))))
-              return <button key={k.id} className={k.id === cls.id ? 'on' : ''} aria-pressed={k.id === cls.id} onClick={() => setView(k.id)}>{reg.classes[k.id].name} {k.level}{open > 0 && <span className="badge">{open}</span>}</button>
-            })}</div>}
-            {st.options.multiclass !== false && taken.length < Math.min(mostClasses(st), offered(reg.classes).length) && <button disabled={!!noRoom} title={noRoom || undefined} onClick={() => setPicking('add')}>+ Add a class</button>}
-          </div>
-          {taken.length > 1 && <div className="level-order">{levelOrder(char).map((id, i) => (
-            <label key={i}>Level {i + 1}
-              <select value={id} disabled={i === 0} onChange={(e) => void changeLevel(i + 1, e.target.value)}>{classes.map((x) => <option key={x} value={x}>{reg.classes[x].name}</option>)}{!classes.includes(id) && <option value={id}>{id}</option>}</select>
-            </label>
-          ))}</div>}
+          {taken.length > 1 && <div className="class-grid">{taken.map((k) => {
+            const open = openCount(comp.choices.filter((c) => c.key.startsWith(`class:${k.id}/`) || (k.subclassId && c.key.startsWith(`subclass:${k.subclassId}/`))))
+            const name = reg.classes[k.id].name
+            return (
+              <Fragment key={k.id}>
+                <button className={`class-name ${k.id === cls.id ? 'on' : ''}`} aria-pressed={k.id === cls.id} onClick={() => setView(k.id)}><span>{name}</span> <b>{k.level}</b>{open > 0 && <span className="badge">{open}</span>}</button>
+                <div className="class-levels" role="group" aria-label={`${name} levels`}>{order.map((id, i) => {
+                  // a class's only level stays, as moving it would take the class away
+                  const has = id === k.id, only = taken.find((x) => x.id === id)?.level === 1
+                  const why = i === 0 ? 'Level 1 is in the starting class' : only ? `${reg.classes[id].name}'s only level. Use Remove class instead.` : undefined
+                  return <button key={i} className={has ? 'on' : ''} aria-pressed={has} aria-label={`Level ${i + 1}: ${name}`} disabled={!has && !!why} title={has ? undefined : why ?? `Take level ${i + 1} as ${name}`}
+                    onClick={() => { if (!has) void changeLevel(i + 1, k.id) }}>{i + 1}</button>
+                })}</div>
+              </Fragment>
+            )
+          })}</div>}
+          {st.options.multiclass !== false && taken.length < Math.min(mostClasses(st), offered(reg.classes).length) && <button disabled={!!noRoom} title={noRoom || undefined} onClick={() => setPicking('add')}>+ Add a class</button>}
         </section>
       )}
       {classProblems(char, st, reg, score).map((p) => <section key={p} className="card warn">{p}</section>)}
