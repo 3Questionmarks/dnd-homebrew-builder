@@ -29,6 +29,7 @@ effects:
   - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
   - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
   - attack: { name: Bite, ability: str, damage: 1d6, damageType: piercing }  # extra row in the attack table
+  - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
   - note: "Advantage on saves vs. poison"   # reminder on the sheet, may contain {formula}
   - add: { ac: 1 }                # on an item that requires attunement: effects only work while attuned,
     withoutAttunement: true       # unless marked like this
@@ -39,6 +40,17 @@ effects:
 `foodNeed` (food a day; `set: { foodNeed: 0 }` = needs none), `restHours.short`, `restHours.long` and `restHours.full` (hours a rest takes this character),
 `attack` (all attacks), `attack.melee`, `attack.ranged`, `attack.<item id>`, `damage`, `damage.melee`,
 `damage.ranged`, `damage.<item id>`, plus any formula name from `rules.yaml`.
+
+**Lowering damage** with `lessDamage`: what can be used when taking damage by type.
+
+```yaml
+- lessDamage: { save: [dex], evasion: true }        # a save for half: none on a success, half on a failure (always on)
+- lessDamage: { from: attack, halve: true, reaction: true }                      # half an attack's damage
+- lessDamage: { types: [cold], reduce: "2d8" }      # dice or a number off, only from these damage types
+- lessDamage: { name: Parry, from: attack, reduce: "1d8 + {max(str, dex)}", reaction: true, resource: "Superiority Dice (d8)" }
+```
+
+`from` is `attack` or `save` (leave it out for any damage), `name` defaults to the feature's or item's, and `note` shows beside it.
 
 **Choice**: a decision the player makes on the Build tab.
 

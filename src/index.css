@@ -779,7 +779,10 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .s2-hp-ctl button.temp { background: color-mix(in srgb, var(--c-temp) 22%, var(--panel2)); border-color: var(--c-temp); color: var(--text); }
 .sd-casting { border-left: 3px solid var(--ab, var(--accent2)); padding: .3rem .6rem; background: var(--panel2); border-radius: 4px; }
 .s2-hp-ctl { display: grid; grid-template-columns: 1fr 1fr; width: 7.2rem; }
-.s2-hp-ctl input, .s2-hp-ctl button.danger { grid-column: span 2; }
+.s2-hp-ctl input, .dmg-split { grid-column: span 2; }
+.dmg-split { display: flex; }
+.dmg-split button:first-child { flex: 1; min-width: 0; border-radius: 6px 0 0 6px; }
+.dmg-split button:last-child { flex: 0 0 1.2rem; margin-left: -1px; border-radius: 0 6px 6px 0; }
 .sd-calc { width: 100%; table-layout: fixed; }
 .sd-calc td.num { width: 8.5rem; white-space: nowrap; text-align: right; }
 .sd-calc td.num input[type=number] { width: 4.2rem; }
@@ -2632,3 +2635,16 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .reports summary { cursor: pointer; }
 .reports dl { margin: .5rem 0; } .reports dl > div { display: flex; gap: .6rem; } .reports dt { flex: none; width: 4.5rem; } .reports dd { margin: 0; overflow-wrap: anywhere; }
 .reports pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; background: var(--panel2); border-radius: 6px; }
+
+/* damage by type */
+.dmg-menu { width: min(30rem, 94vw); max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+.dmg-rows { display: flex; flex-direction: column; gap: .35rem; }
+.dmg-row { display: flex; align-items: center; gap: .4rem; }
+.dmg-row > input { width: 4rem; flex: none; text-align: center; } .dmg-row > select { width: 8.2rem; flex: none; }
+.dmg-row > select option { color: var(--text); }
+.dmg-defs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
+.dmg-defs .def-chip { background: none; color: inherit; } .dmg-defs .def-chip.off { opacity: .5; text-decoration: line-through; }
+.dmg-out { min-width: 1.6rem; text-align: right; font-size: 1.1rem; }
+.dmg-add { align-self: flex-start; font-size: .8rem; padding: .2rem .5rem; }
+.dmg-menu .dmg-other { width: 4rem; text-align: center; }
+.dmg-less { display: flex; gap: .6rem; align-items: center; padding: .3rem 0; } .dmg-less.off { opacity: .6; }

@@ -2544,6 +2544,8 @@
   page: 472
   attunement: Requires Attunement
   value: 400
+  effects:
+    - lessDamage: { from: attack, reduce: "1d10 + {dex}", reaction: true, note: "Ranged or Thrown weapons only, with a free hand" }
   description: If you're hit by an attack roll made with a Ranged or Thrown weapon while wearing these gloves, you can take a [r]Reaction[/r] to reduce the damage by 1d10 plus your Dexterity modifier if you have a free hand. If you reduce the damage to 0, you can catch the ammunition or weapon if it is small enough for you to hold in that hand.
 - name: Gloves of Swimming and Climbing
   id: gloves_of_swimming_and_climbing
@@ -4703,6 +4705,8 @@
   page: 527
   attunement: Requires Attunement
   value: 400
+  effects:
+    - lessDamage: { types: [cold], reduce: 2d8 }
   description: |-
     If you take Cold damage while wearing this ring, the ring reduces the damage you take by 2d8.
 

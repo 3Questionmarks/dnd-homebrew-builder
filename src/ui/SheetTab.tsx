@@ -40,6 +40,7 @@ import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
+import { DamageMenu } from './DamageMenu'
 import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
 import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -451,8 +452,9 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
   const n = () => parseInt(amount, 10) || 0
   // a feature that reacts to this damage (Relentless Endurance) waits for your answer
   const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
-  const damage = () => {
-    const d = n(); if (!d) return
+  const [byType, setByType] = useState(false)
+  const damage = (d = n()) => {
+    if (!d) return
     const r = damageTemp(char.hp, mode, d)
     setAmount('')
     const after = cur - r.left
@@ -515,6 +517,8 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
       {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
         onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
+      {byType && <DamageMenu start={amount} char={char} comp={comp} reg={reg} roller={roller} onClose={() => setByType(false)}
+        onTake={(d, spend) => { setByType(false); setAmount(''); update(spend); damage(d) }} />}
       {pending && createPortal(
         <div className="trig-back" onClick={stop}>
           <div className="trig-card" role="dialog" aria-label="Feature prompt">
@@ -547,7 +551,10 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
         <button className="temp" onClick={addTemp} title={mode === 'standard' ? 'Gain the amount as temporary hit points (keeps the higher)' : 'Add temporary hit points from a source'}>Temp</button>
         <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); damage() } }} />
-        <button className="danger" onClick={damage}>Damage</button>
+        <div className="dmg-split">
+          <button className="danger" onClick={() => damage()}>Damage</button>
+          <button className="danger" title="Damage by type" aria-label="Damage by type" onClick={() => setByType(true)}>▾</button>
+        </div>
       </div>
       <div className="s2-hp-vals">
         <div><span className="s2-label">Current</span><span className={`s2-big ${curCls}`}>{cur}</span></div>

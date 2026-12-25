@@ -50,6 +50,13 @@ export interface Effect {
    * add: dice/number to add; resource: spends one use; oncePerTurn; weapons: only with weapons that have one of these properties (or 'ranged')
    */
   rider?: { name: string; when: 'before' | 'hit' | 'miss'; add?: string; to?: 'damage' | 'attack'; resource?: string; oncePerTurn?: boolean; weapons?: string[]; ability?: string; note?: string }
+  /**
+   * Something that lowers damage you take, offered in the damage menu (Evasion, Uncanny Dodge, Parry).
+   * from: only an attack's or a save's damage; save: only these saves; types: only these damage types
+   * evasion: a success on a save for half takes none, a failure half (on without asking); halve: half the damage;
+   * reduce: dice or a number off it, may hold {formula}. reaction / resource: what using it spends.
+   */
+  lessDamage?: { name?: string; from?: 'attack' | 'save'; save?: string[]; types?: string[]; evasion?: boolean; halve?: boolean; reduce?: string; reaction?: boolean; resource?: string; note?: string }
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**
