@@ -31,14 +31,14 @@ import type { Character, CharacterSettings, Registry, RuleOption } from '../engi
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
-// mode 'cosmetic' and 'others' = the Settings tab's menus (applies at once); 'rules' = Build's first step (saved with a hold).
+// mode 'cosmetic' and 'play' = the Settings tab's menus (applies at once); 'rules' = Build's first step (saved with a hold).
 const LOOK_SAMPLE = ['poisoned', 'prone']
 
-/** The menus of personal settings: how things look, and playing with others. Kept (and made a character's own) together. */
-export const SETTINGS_PARTS = [['cosmetic', 'Display'], ['others', 'Playing with others']] as const
+/** The menus of personal settings: how things look, and how rolling and gifts from other players work. Kept (and made a character's own) together. */
+export const SETTINGS_PARTS = [['cosmetic', 'Display'], ['play', 'Gameplay']] as const
 export type SettingsPart = (typeof SETTINGS_PARTS)[number][0]
 /** The menu an address asks for. */
-export const settingsPart = (at?: string): SettingsPart => (at === 'others' ? at : 'cosmetic')
+export const settingsPart = (at?: string): SettingsPart => (at === 'play' ? at : 'cosmetic')
 
 export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, sample }: TabProps & {
   mode: SettingsPart | 'rules'
@@ -91,7 +91,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
-      <h2>{{ cosmetic: 'General display settings', others: 'General settings for playing with others', rules: 'General rules' }[mode]}</h2>
+      <h2>{{ cosmetic: 'General display settings', play: 'General gameplay settings', rules: 'General rules' }[mode]}</h2>
       <p className="muted small">Used by every character that doesn't have its own.</p>
     </section>
   ) : (
@@ -100,7 +100,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       <Choice value={own ? 'own' : 'standard'} onChange={(v) => setOwn(v === 'own')} options={[
         ...(mode !== 'rules' ? [
           ['standard', 'General settings', "Uses the website's main Settings."],
-          ['own', 'Custom settings', `Give ${char.name || 'this character'} their own look and settings for playing with others.`],
+          ['own', 'Custom settings', `Give ${char.name || 'this character'} their own display and gameplay settings.`],
         ] : [
           ['standard', 'General rules', "Uses the rules from the website's main Settings."],
           ['own', 'Custom rules', `Give ${char.name || 'this character'} their own rules.`],
@@ -120,11 +120,23 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
 
   const menus = setPart && <div className="seg set-parts">{SETTINGS_PARTS.map(([id, name]) => <button key={id} className={mode === id ? 'on' : ''} aria-pressed={mode === id} onClick={() => setPart(id)}>{name}</button>)}</div>
 
-  if (mode === 'others') return (
+  if (mode === 'play') return (
     <div className="settings">
       {scope}
       {menus}
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
+        <section className="card">
+          <h2>Rolling</h2>
+          <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
+            ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
+            ['prepare', 'Set it up in the roll panel', 'Clicking puts its formula in the roll panel, to change before you roll.'],
+          ]} />
+          <div className="setting-row">
+            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">The attack's next damage roll is then a crit.</div></div>
+            <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
+          </div>
+          <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
+        </section>
         <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />
       </div>
     </div>
@@ -143,7 +155,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <ThemeColours value={theme} onChange={(themeColors) => setCosmetic({ themeColors })} />
         <section className="card"><h2>Background picture</h2><BackgroundPicker value={saved.sheetBackground} onChange={(sheetBackground) => setCosmetic({ sheetBackground })} /></section>
       </>],
-      ['Sheet and rolling', <>
+      ['Sheet', <>
         <LayoutCard value={saved.sheetLayout} onChange={(sheetLayout) => setCosmetic({ sheetLayout })} sample={sample ?? { char, reg }} settings={saved} />
         <section className="card">
           <h2>What the sheet shows</h2>
@@ -172,18 +184,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <div><strong>Action tracker</strong><div className="muted small">The bar of actions, reactions and movement. Pinned keeps it on screen as you scroll.</div></div>
             <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
           </div>
-        </section>
-        <section className="card">
-          <h2>Rolling</h2>
-          <Choice value={saved.rollClick} onChange={(v) => setCosmetic({ rollClick: v })} options={[
-            ['roll', 'Roll straight away', 'Clicking a bonus or damage on the sheet rolls it.'],
-            ['prepare', 'Set it up in the roll panel', 'Clicking puts its formula in the roll panel, to change before you roll.'],
-          ]} />
-          <div className="setting-row">
-            <div><strong>Switch on crit after a critical hit</strong><div className="muted small">The attack's next damage roll is then a crit.</div></div>
-            <button className={`switch ${saved.autoCrit ? 'on' : ''}`} aria-pressed={saved.autoCrit} onClick={() => setCosmetic({ autoCrit: !saved.autoCrit })}><span /></button>
-          </div>
-          <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
         </section>
         <section className="card">
           <h2>Measurement system</h2>

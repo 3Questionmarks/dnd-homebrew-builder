@@ -50,7 +50,7 @@ export function GiftsFrom({ campaign: c, m }: { campaign: Campaign; m: Member })
   return (
     <section className="card">
       <h2>Gifts to {m.name}</h2>
-      <p className="muted small">What you always ask about under Settings → Playing with others still asks.</p>
+      <p className="muted small">What you always ask about under Settings → Gameplay still asks.</p>
       {others.map(([id, player]) => (
         <div key={id} className="setting-row"><span><strong>{player}</strong> <span className="muted">{c.members.filter((x) => x.folder === id).map((x) => x.name).join(', ')}</span></span>
           <div className="seg">{FROM.map(([how, name]) => <button key={how} disabled={t.busy} aria-pressed={(from[id] ?? '') === how} className={(from[id] ?? '') === how ? 'on' : ''} onClick={() => pick(id, how)}>{name}</button>)}</div></div>
