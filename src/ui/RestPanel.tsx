@@ -352,7 +352,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   // hour by hour (Rules option): recovery comes in as the hours pass
   const plan = (): RestPlan => {
     if (awake) return { kind, hours: length, awake, work, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp }
-    const after = withParty ? 0 : Math.max(0, workHours(work) - inside)
+    const workAfter = withParty ? 0 : Math.max(0, workHours(work) - inside)
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
@@ -360,7 +360,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
-      ...(work ? { work, ...(after ? { after } : {}) } : {}), food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
+      ...(work ? { work, ...(workAfter ? { after: workAfter } : {}) } : {}), food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
       asLong: kind === 'full' ? { hours: ownRestHours(char, reg, 'long'), hpGain: Math.min(Math.max(0, maxHp - cur), lHp), hdBack: lHd, resources: comp.resources.filter((x) => restRegain(x.reset, 'long') === null).map((x) => x.name) } : undefined,
     }
   }
