@@ -71,7 +71,7 @@ function SignUpForm() {
       <p className="muted small">No code? You can use everything except online saves and campaigns without an account, or <Link to={['host']}>host your own copy</Link> to have those too.</p>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="on" disabled={t.busy}>{t.busy ? 'Creating…' : 'Create account'}</button>
-      <p className="muted small">What's stored: your username, your characters, general settings and homebrew. The service that hosts it also records sign-in times and IP addresses.</p>
+      <p className="muted small">What's stored: your username, your characters, general settings, homebrew and rule templates. The service that hosts it also records sign-in times and IP addresses.</p>
     </form>
   )
 }
@@ -154,7 +154,7 @@ function SignedIn({ chars, regFor, online }: { chars: Character[]; regFor: (c: C
           {chars.map((c) => <CharacterRow key={c.id} char={c} reg={regFor(c)} online={online} use={use?.chars[c.id]} />)}
           <div className="saves-item">
             <div className="saves-row">
-              <span className="saves-name"><strong>General settings and homebrew</strong></span>
+              <span className="saves-name"><strong>General settings, homebrew and rule templates</strong></span>
               <span className="muted">Always on</span>
               <Space use={use?.account} limit={ACCOUNT_PICTURE_LIMIT} />
             </div>
@@ -317,7 +317,7 @@ function DeleteAccount({ name }: { name: string }) {
   return (
     <form className="account-form" onSubmit={(e) => { e.preventDefault(); void t.run(deleteAccount) }}>
       {campaigns.some((c) => c.is_dm) && <p className="err">You're the DM of {campaigns.filter((c) => c.is_dm).map((c) => c.name).join(', ')}. That goes too, for everyone in it. Other players keep their characters.</p>}
-      <p>This deletes your account and everything saved online: characters, pictures, backups, settings and homebrew. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
+      <p>This deletes your account and everything saved online: characters, pictures, backups, settings, homebrew and rule templates. It can't be undone. Copies on this computer, and any other you've used, stay.</p>
       <label>Type your username to confirm<input autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
       {t.error && <p className="err" role="alert">{t.error}</p>}
       <button className="danger" disabled={t.busy || typed.trim().toLowerCase() !== name.toLowerCase()}>{t.busy ? 'Deleting…' : 'Delete my account'}</button>

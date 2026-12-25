@@ -29,6 +29,7 @@ import { HomebrewCard, HomebrewMenu, SourcesCard } from './Sources'
 import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
 import { CraftTimes } from './CraftTimes'
+import { TemplatesCard } from './Templates'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -41,7 +42,7 @@ export type SettingsPart = (typeof SETTINGS_PARTS)[number][0]
 /** The menu an address asks for. */
 export const settingsPart = (at?: string): SettingsPart => (at === 'play' ? at : 'cosmetic')
 
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, sample }: TabProps & {
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, marks, setMarks, sample }: TabProps & {
   mode: SettingsPart | 'rules'
   /** on a character's Settings tab: open another of its menus */
   setPart?: (p: SettingsPart) => void
@@ -52,6 +53,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   intro?: React.ReactNode
   required?: string[]
   setRequired?: (ids: string[]) => void
+  /** which are required once the draft is saved, when a template changed that */
+  marks?: string[] | null
+  setMarks?: (ids: string[]) => void
   /** whose sheet the layout editor shows (this character's when missing) */
   sample?: LayoutSample
   draft: CharacterSettings | null
@@ -61,7 +65,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   const saved = settingsOf(char, reg)
   const st = draft ?? saved
   const units = makeUnits(st.units)
-  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved)
+  const dirty = !!marks || (!!draft && JSON.stringify(draft) !== JSON.stringify(saved))
   const setS = (patch: Partial<CharacterSettings>) => setDraft({ ...st, ...patch })
   // display settings can't lose anything, so they apply straight away (and into any open rules draft)
   const setCosmetic = (patch: Partial<CharacterSettings>) => {
@@ -626,6 +630,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </section>}
       {!standalone && !reg.campaign?.time && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
       {scope}
+      <TemplatesCard reg={reg} st={st} required={setRequired && required} locked={gate.set ? [] : gate.required} getsOwn={locked ? char.name || 'This character' : undefined}
+        apply={(next, req) => { if (locked) setOwn(true); setDraft(next); if (req) setMarks?.(req) }} />
       <JumpTo names={groups.map((g) => g.name)} />
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
         {groups.map((g, i) => (
