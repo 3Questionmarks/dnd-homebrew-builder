@@ -1,7 +1,6 @@
 import { effectDef, withPick } from '../engine/effects'
 import { PickSkill } from './UseOn'
 import { Icon } from './Icon'
-import { offered } from '../engine/sources'
 import { clampExh } from '../engine/exhaustion'
 import { roundsText } from './SheetTab'
 import type React from 'react'
@@ -11,7 +10,7 @@ import { toolOf } from '../engine/describe'
 import { blockedEffects } from './changeLog'
 import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
 import { AbilityCalc, DurPick, ModRows } from './BuildTab'
-import { toolInfo } from './tools'
+import { knownProfs, toolInfo } from './tools'
 import { applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { Character, ProfLevel, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
@@ -514,22 +513,6 @@ function RangeCalc({ char, update, comp, statKey: key, name, color, open }: TabP
 }
 
 const PROF_KINDS: [string, string][] = [['tool', 'Tools'], ['armor', 'Armor'], ['weapon', 'Weapons'], ['language', 'Languages'], ['other', 'Other training']]
-
-/** Known entries of a kind, to pick from (tools include variants such as each Gaming Set). */
-function knownProfs(kind: string, reg: TabProps['reg']): { key: string; name: string; group?: string }[] {
-  const items = offered(reg.items)
-  if (kind === 'armor') return [['light', 'Light armor'], ['medium', 'Medium armor'], ['heavy', 'Heavy armor'], ['shield', 'Shields']].map(([id, n]) => ({ key: `armor.${id}`, name: n }))
-  if (kind === 'weapon') return [
-    { key: 'weapon.simple', name: 'Simple weapons', group: 'Categories' }, { key: 'weapon.martial', name: 'Martial weapons', group: 'Categories' },
-    ...items.filter((i) => i.type === 'weapon' && !i.rarity && !i.variants).sort((a, b) => a.name.localeCompare(b.name))
-      .map((i) => ({ key: `weapon.${i.id}`, name: i.name, group: i.category === 'martial' ? 'Martial' : 'Simple' })),
-  ]
-  if (kind === 'tool') return items.filter((i) => i.type === 'tool').flatMap((i) => i.variants?.length
-    ? i.variants.map((v) => ({ key: `tool.${v.id}`, name: v.name ?? v.id, group: i.name }))
-    : [{ key: `tool.${i.id}`, name: i.name, group: i.toolKind === 'artisan' ? "Artisan's tools" : 'Other tools' }]).sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '') || a.name.localeCompare(b.name))
-  if (kind === 'language') return (reg.rules.languages ?? []).map((l) => ({ key: `language.${l.id}`, name: l.name, group: (l as { category?: string }).category === 'rare' ? 'Rare languages' : 'Standard languages' }))
-  return []
-}
 
 /** Add proficiencies from the game's lists (or custom ones) straight from the sheet. Anything added here is marked * on the sheet. */
 function CustomProfs({ char, update, reg, comp, focus }: TabProps & { focus: 'skill' | 'prof' }) {

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { nowOf } from '../src/engine/clock'
+import { compute } from '../src/engine/compute'
 import { resolveItem } from '../src/engine/items'
 import { goDays, planDays } from '../src/engine/downtime'
 import { buildRegistry } from '../src/engine/loader'
 import { catchUp, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
-import { bookCraft, carried, downtimeHours, dueCp, needs, ownSpeed, restWorkHours, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
+import { bookCraft, bookNeeds, bookTraining, carried, downtimeHours, dueCp, lacking, learn, needs, ownSpeed, restWorkHours, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
 import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/restPlan'
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
@@ -25,10 +26,10 @@ describe('how fast it goes', () => {
     const c = char(), at = (p: Partial<Project>, x = c) => speedOf(x, R, { ...sword, ...p })
     expect(at({})).toBe(1)
     expect(at({ helpers: [{ id: 'a', name: 'Artificer', speed: 2 }] })).toBe(3)
-    expect(at({ helpers: [{ id: 'a', name: 'Artificer', speed: 2, away: true }], conditions: 'optimal' })).toBe(1.5)
+    expect(at({ helpers: [{ id: 'a', name: 'Artificer', speed: 2, away: true }], conditions: 'optimal' })).toBe(2)
     expect(at({ conditions: 'poor', speed: 3 })).toBe(1.5)
     expect(ownSpeed(char(gives({ set: { workSpeed: 2 } })), R)).toBe(2)
-    expect(at({ conditions: 'optimal' })).toBe(1.5); expect(speedOf(c, reg({ workOptimalPct: 200 }), { ...sword, conditions: 'optimal' })).toBe(2)
+    expect(at({ conditions: 'optimal' })).toBe(2); expect(speedOf(c, reg({ workOptimalPct: 150 }), { ...sword, conditions: 'optimal' })).toBe(1.5)
     expect(timeLeft(c, R, { ...sword, done: 10, speed: 2 })).toBe(15)
   })
   it('stops when it is done, with nothing lost to rounding', () => {
@@ -109,5 +110,49 @@ describe('what it costs', () => {
     expect(bookCraft({ id: 'w', name: 'W', type: 'wondrous', rarity: 'uncommon', value: 400 })).toEqual({ days: 10, cp: 20000 })
     expect(bookCraft({ id: 'w', name: 'W', type: 'potion', rarity: 'uncommon', value: 200 })).toEqual({ days: 5, cp: 10000 })
     expect(bookCraft({ id: 'w', name: 'W', type: 'gear' })).toBeUndefined()
+  })
+})
+
+describe('what it takes', () => {
+  const smith: Partial<Project> = { requires: [['tool.smiths_tools']] }, knows = (...keys: string[]) => ({ customProfs: keys.map((key) => ({ key, name: key })) }), tools = { inventory: [{ uid: 't', itemId: 'smiths_tools', qty: 1 }] }
+  it('is proficiency, and the tools or a place that has them', () => {
+    const at = (c: Partial<Character>, p: Partial<Project> = {}, r = R) => { const x = char(c, { ...smith, ...p }); return [lacking(x, r, x.projects![0]), done(workOn(x, work(4), r))] }
+    expect(at(tools)).toEqual([{ profs: ["Smith's Tools"], tools: [] }, 0])
+    expect(at(knows('tool.smiths_tools'))).toEqual([{ profs: [], tools: ["Smith's Tools"] }, 0])
+    expect(at({ ...tools, ...knows('tool.smiths_tools') })[1]).toBe(4); expect(at(knows('tool.smiths_tools'), { tools: true })[1]).toBe(4)
+    expect(at(knows('tool.smiths_tools'), { conditions: 'optimal' })[1]).toBe(8)
+    expect(at({}, {}, reg({ workNeeds: false }))[1]).toBe(4)
+    // one out of each group, and all the groups
+    expect(at(knows('skill.nature'), { requires: [['skill.arcana', 'skill.nature']] })[1]).toBe(4)
+    expect(at(knows('skill.arcana'), { requires: [['skill.arcana'], ['tool.smiths_tools']] })[1]).toBe(0)
+  })
+  it('counts only helpers who have it too', () => {
+    const c = char({ ...tools, ...knows('tool.smiths_tools') }), h = { id: 'a', name: 'A', speed: 2 }
+    expect(speedOf(c, R, { ...sword, ...smith, helpers: [h] })).toBe(1); expect(speedOf(c, R, { ...sword, ...smith, helpers: [{ ...h, skilled: true }] })).toBe(3)
+  })
+  it('follows D&D 2024 for items in the list', () => {
+    const of = (id: string, cfg = {}) => bookNeeds(resolveItem(base, id, cfg)!, base), m = (x: object) => bookNeeds({ id: 'x', name: 'X', type: 'wondrous', rarity: 'rare', ...x }, base)
+    expect(of('longsword')).toEqual([['tool.smiths_tools']]); expect(of('whip')).toEqual([['tool.leatherworkers_tools']]); expect(of('longbow')).toEqual([['tool.woodcarvers_tools']])
+    expect(of('club')).toEqual([['tool.carpenters_tools', 'tool.woodcarvers_tools']]); expect(of('potion_of_healing', { variant: 'potion_of_healing' })).toEqual([['tool.herbalism_kit']])
+    expect(m({ name: 'Spell Scroll (Level 1)', type: 'scroll' })).toEqual([['skill.arcana', 'tool.calligraphers_supplies']])
+    expect(m({})).toEqual([['skill.arcana'], ['tool.tinkers_tools']]); expect(m({ type: 'ring', attunement: 'Requires Attunement by a Druid' })).toEqual([['skill.nature'], ['tool.jewelers_tools']])
+    expect(m({ attunement: 'Requires Attunement by a Druid or Warlock' })[0]).toEqual(['skill.arcana']); expect(m({ type: 'weapon', baseId: 'longsword' })).toEqual([['skill.arcana'], ['tool.smiths_tools']])
+  })
+})
+
+describe('training', () => {
+  it('takes 30 days in D&D 2024, or weeks fewer for Intelligence in Xanathar\'s Guide', () => {
+    expect(bookTraining('skill.stealth', char(), R)).toEqual([{ from: 'D&D 2024', days: 30, cp: 0 }])
+    expect(bookTraining('language.elvish', char(gives({ set: { 'score.int': 16 } })), R)[1].days).toBe(35)
+  })
+  it('goes at the usual speed, without helpers', () => {
+    const c = char(gives({ set: { workSpeed: 2 } })), t: Project = { ...sword, kind: 'train', helpers: [{ id: 'a', name: 'A', speed: 1 }] }
+    expect(speedOf(c, R, t)).toBe(1); expect(speedOf(c, R, { ...t, conditions: 'optimal' })).toBe(2)
+  })
+  it('gives the proficiency', () => {
+    for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish']) {
+      const c = learn(char({ profOverride: { [key]: 'none' } }), R, { key, name: 'N' })
+      expect(compute(c, R).profLevel(key)).toBe('prof'); expect(learn(c, R, { key, name: 'N' })).toBe(c)
+    }
   })
 })

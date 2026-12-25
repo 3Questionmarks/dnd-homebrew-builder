@@ -275,6 +275,11 @@ options:
       - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
+  - id: workNeeds
+    group: projects
+    name: "Require proficiency and tools"
+    description: "On in D&D 2024: a project can't be worked on without the proficiencies and tools it takes, and a helper without them doesn't count."
+    default: true
   - id: workDayHours
     group: projects
     name: "Hours of work in a day"
@@ -290,9 +295,9 @@ options:
   - id: workOptimalPct
     group: projects
     name: "Optimal conditions: speed (%)"
-    description: "Homebrew: how fast a project goes when its conditions are set to Optimal."
+    description: "Homebrew: how fast a project goes somewhere suited to it, such as a workshop with the right equipment."
     type: number
-    default: 150
+    default: 200
   - id: workPoorPct
     group: projects
     name: "Poor conditions: speed (%)"

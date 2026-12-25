@@ -560,13 +560,21 @@ export interface Work { id: string; hours: number }
 export interface Project {
   id: string
   name: string
-  kind: 'craft' | 'enchant' | 'other'
+  kind: 'craft' | 'enchant' | 'train' | 'other'
   /** how long it takes one person at the usual speed, and how much of that is done */
   hours: number; done: number
   conditions?: 'poor' | 'optimal'
+  /** where it's worked on: a workshop, a library */
+  place?: string
+  /** proficiencies it takes (`tool.smiths_tools`, `skill.arcana`): one out of each group */
+  requires?: string[][]
+  /** the tools are there to use, though the character doesn't carry them */
+  tools?: true
+  /** training: the proficiency it gives once it's done, and who teaches it */
+  learns?: { key: string; name: string }; trainer?: string
   /** the character's own speed here, when it isn't what the sheet says */
   speed?: number
-  helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean }[]
+  helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean; /** has the proficiencies it takes */ skilled?: true }[]
   /** in copper: all of it together when that's set (otherwise what the materials come to), and what's been paid besides the materials */
   cost?: number; paid?: number
   materials?: ProjectMaterial[]

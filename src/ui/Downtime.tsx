@@ -91,7 +91,7 @@ function PartyGold({ campaign: c, char, short }: { campaign: Campaign; char: Cha
 }
 
 const planFrom = (char: Character, plan?: Partial<DowntimePlan>): DowntimePlan => ({ rest: true, food: 'supplies', ...char.downtime, ...plan })
-const cleaned = (char: Character, reg: Registry, p: DowntimePlan, extra: Partial<DowntimePlan> = {}): DowntimePlan => { const work = fitWork(char, p.work, downtimeHours(char, reg, p.rest)); return { rest: p.rest, food: p.food, ...(work ? { work } : {}), ...extra } }
+const cleaned = (char: Character, reg: Registry, p: DowntimePlan, extra: Partial<DowntimePlan> = {}): DowntimePlan => { const work = fitWork(char, reg, p.work, downtimeHours(char, reg, p.rest)); return { rest: p.rest, food: p.food, ...(work ? { work } : {}), ...extra } }
 
 /** What a player picks for downtime taken with the others. `done`: days that have gone by already. */
 export function DowntimeChoices({ char, update, reg, campaign, total, done, fed, foods, plan: was, ready, onClose }: { char: Character; update: Update; reg: Registry; campaign?: Campaign; total: number; done: number; fed?: boolean; foods?: PartyFood[]; plan?: DowntimePlan | null

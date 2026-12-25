@@ -2642,6 +2642,7 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .q-edit .row { align-items: center; }
 .proj-title { font-size: 1.1rem; } .proj-notes { white-space: pre-wrap; }
 .proj-makes input, .proj-person label input, .proj-mat label input, .proj-acts input { width: 4.6rem; }
+.proj-needs { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; } .proj-needs select, .proj-makes select { width: auto; max-width: 16rem; } .proj-makes .proj-trainer { width: 11rem; }
 .proj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .4rem 1rem; align-items: start; }
 .proj-fields > div { display: flex; flex-direction: column; gap: .3rem; }
 .proj-fields input, .proj-fields select { min-width: 0; color: var(--text); font-size: 1rem; } .proj-fields .row { flex-wrap: nowrap; } .proj-fields .row select { min-width: 0; }

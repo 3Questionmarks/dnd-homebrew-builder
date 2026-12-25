@@ -1,5 +1,7 @@
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
+import { profName } from './describe'
+import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
 import { endNotices, restLength } from './timed'
@@ -17,10 +19,40 @@ export const dayHours = (c: Character, reg: Registry) => Math.max(1, Math.min(24
 
 /** The speed the sheet gives the character: 1, unless something of theirs changes it. */
 export const ownSpeed = (c: Character, reg: Registry) => Math.max(0, compute(c, reg).stat('workSpeed'))
-export const conditionPct = (c: Character, reg: Registry, p: Project) => (p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 150) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
-/** How many hours of the project one hour of work does. Everyone's speed adds up. */
+export const conditionPct = (c: Character, reg: Registry, p: Project) => (p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 200) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
+
+/** The proficiencies a project takes, one out of each group. Training takes none, nor does anything where the rule is off. */
+export const required = (c: Character, reg: Registry, p: Project) =>
+  (p.kind === 'train' || settingsOf(c, reg).options.workNeeds === false ? [] : (p.requires ?? []).filter((g) => g.length))
+const isTool = (key: string) => key.startsWith('tool.')
+export const eitherOf = (g: string[], reg: Registry) => g.map((k) => profName(k, reg)).join(' or ')
+/** Whether they carry this tool. */
+export const hasTool = (c: Character, reg: Registry, key: string) => {
+  const id = key.slice(5), name = profName(key, reg).toLowerCase()
+  return c.inventory.some((e) => { const it = e.qty > 0 ? itemOf(reg, e) : undefined; return !!it && (it.id === id || it.variantId === id || it.name.toLowerCase() === name) })
+}
+/** What keeps the character from working on it: proficiencies they don't have, and tools that aren't there. */
+export function lacking(c: Character, reg: Registry, p: Project): { profs: string[]; tools: string[] } {
+  const out = { profs: [] as string[], tools: [] as string[] }, groups = required(c, reg, p)
+  if (!groups.length) return out
+  const comp = compute(c, reg)
+  for (const g of groups) {
+    const able = g.filter((k) => ['prof', 'expertise'].includes(comp.profLevel(k)))
+    if (!able.length) out.profs.push(eitherOf(g, reg))
+    // the place has them where conditions are optimal
+    else if (!p.tools && p.conditions !== 'optimal' && !able.some((k) => !isTool(k) || hasTool(c, reg, k))) out.tools.push(eitherOf(able, reg))
+  }
+  return out
+}
+export const canWork = (c: Character, reg: Registry, p: Project) => { const l = lacking(c, reg, p); return !l.profs.length && !l.tools.length }
+
+/** The character's own speed at it. What makes someone craft faster doesn't make them learn faster. */
+export const mySpeed = (c: Character, reg: Registry, p: Project) => p.speed ?? (p.kind === 'train' ? 1 : ownSpeed(c, reg))
+/** The helpers who get something done: not in training, and only those with the proficiencies it takes. */
+export const helping = (c: Character, reg: Registry, p: Project) => (p.kind === 'train' ? [] : (p.helpers ?? []).filter((h) => !h.away && (h.skilled || !required(c, reg, p).length)))
+/** How many hours of the project one hour of work does. Everyone's speed adds up. Nothing while the character can't work on it. */
 export const speedOf = (c: Character, reg: Registry, p: Project) =>
-  ((p.speed ?? ownSpeed(c, reg)) + (p.helpers ?? []).reduce((n, h) => n + (h.away ? 0 : h.speed), 0)) * conditionPct(c, reg, p) / 100
+  (canWork(c, reg, p) ? (mySpeed(c, reg, p) + helping(c, reg, p).reduce((n, h) => n + h.speed, 0)) * conditionPct(c, reg, p) / 100 : 0)
 export const workLeft = (p: Project) => Math.max(0, p.hours - p.done)
 export const isDone = (p: Project) => p.done >= p.hours - 1e-6
 /** Hours of work until it's done. Infinite when nobody gets anywhere with it. */
@@ -35,9 +67,10 @@ export function workOn(c: Character, work: Work[] | undefined, reg: Registry): C
   let next = c
   for (const w of work ?? []) {
     const p = openProjects(next).find((x) => x.id === w.id)
-    if (!p || w.hours <= 0) continue
+    const speed = p ? speedOf(next, reg, p) : 0
+    if (!p || w.hours <= 0 || !speed) continue
     // a sliver left by rounding counts as done
-    const to = round(p.done + w.hours * speedOf(next, reg, p)), done = p.hours - to < 0.01 ? p.hours : to
+    const to = round(p.done + w.hours * speed), done = p.hours - to < 0.01 ? p.hours : to
     next = setProject(next, p.id, (x) => ({ ...x, done }))
     if (done === p.hours) endNotices.say.add(`The work on ${p.name || 'your project'} is done`)
   }
@@ -109,4 +142,52 @@ export function bookCraft(it: ItemDef, qty = 1): { days: number; cp: number } | 
     return { days: Math.ceil(used ? days / 2 : days) * qty, cp: half(price) }
   }
   return price ? { days: Math.max(1, Math.ceil((price * n) / 1000)), cp: half(price) } : undefined
+}
+
+/** The nonmagical things each tool makes, from its `craft` list: names, and kinds such as "Heavy armor" with what they leave out. */
+function makes(list: string, it: ItemDef): boolean {
+  const name = it.name.replace(/ \(.*\)$/, '').toLowerCase(), same = (s: string) => { const x = s.trim().toLowerCase(); return x === name || x === `${name} armor` || x === `${name}s` }
+  return list.split(/,\s*(?![^(]*\))/).some((part) => {
+    const m = /^(.*?)(?: \(except (.*)\))?$/.exec(part.trim())!, except = (m[2] ?? '').split(/,\s*(?:and\s+)?/)
+    const kind = /^(?:any )?(melee|ranged) weapons?$/i.exec(m[1]), armor = /^(light|medium|heavy) armor$/i.exec(m[1])
+    if (kind) return it.type === 'weapon' && !!it.ranged === /ranged/i.test(kind[1]) && !except.some(same)
+    if (armor) return it.type === 'armor' && it.armorType === armor[1].toLowerCase() && !except.some(same)
+    return same(m[1])
+  })
+}
+const toolsFor = (it: ItemDef, reg: Registry) => Object.values(reg.items).filter((t) => t.type === 'tool' && t.craft && makes(t.craft, it)).map((t) => `tool.${t.id}`)
+const T = (...ids: string[]) => ids.map((id) => `tool.${id}`)
+/** The tool for a kind of magic item. */
+const MAGIC_TOOLS: Record<string, string[]> = {
+  Armor: T('leatherworkers_tools', 'smiths_tools', 'weavers_tools'), Weapon: T('leatherworkers_tools', 'smiths_tools', 'woodcarvers_tools'), Potion: T('alchemists_supplies', 'herbalism_kit'),
+  Ring: T('jewelers_tools'), Rod: T('woodcarvers_tools'), Staff: T('woodcarvers_tools'), Wand: T('woodcarvers_tools'), Wondrous: T('tinkers_tools'),
+}
+/** The proficiencies making an item takes in D&D 2024: one out of each group. Empty for what it leaves to the DM. */
+export function bookNeeds(it: ItemDef, reg: Registry): string[][] {
+  if (/^Spell Scroll/i.test(it.name)) return [['skill.arcana', 'tool.calligraphers_supplies']]
+  if (it.name === 'Potion of Healing') return [['tool.herbalism_kit']]
+  if (!it.rarity) { const t = toolsFor(it, reg); return t.length ? [t] : [] }
+  const base = it.baseId ? reg.items[it.baseId] : undefined, own = base ? toolsFor(base, reg) : [], cat = catOf(it)
+  const tools = own.length ? own : cat === 'Scroll' ? T('calligraphers_supplies') : MAGIC_TOOLS[cat === 'Other gear' && /^magic (armor|weapon)$/.test(it.type) ? (it.type === 'magic armor' ? 'Armor' : 'Weapon') : cat] ?? MAGIC_TOOLS.Wondrous
+  // homebrew: what only druids and rangers can use takes Nature
+  const primal = /^requires attunement by an? (?:druid|ranger)(?: or (?:druid|ranger))?$/i.test(it.attunement ?? '')
+  return [[primal ? 'skill.nature' : 'skill.arcana'], tools]
+}
+
+// ---------- training ----------
+
+export type Training = { from: string; days: number; cp: number }
+/** How long learning something takes. Xanathar's Guide has no way to learn a skill. */
+export function bookTraining(key: string, c: Character, reg: Registry): Training[] {
+  const weeks = Math.max(1, 10 - Math.max(0, compute(c, reg).stat('int')))
+  return [{ from: 'D&D 2024', days: 30, cp: 0 }, ...(key.startsWith('skill.') ? [] : [{ from: "Xanathar's Guide", days: weeks * 5, cp: weeks * 2500 }])]
+}
+/** Give the character what a finished project taught them. */
+export function learn(c: Character, reg: Registry, l: { key: string; name: string }): Character {
+  if (['prof', 'expertise'].includes(compute(c, reg).profLevel(l.key))) return c
+  const profOverride = { ...c.profOverride }
+  if (l.key.startsWith('skill.')) return { ...c, profOverride: { ...profOverride, [l.key]: 'prof' } }
+  // one taken off the sheet would stay off
+  delete profOverride[l.key]
+  return { ...c, profOverride, customProfs: [...(c.customProfs ?? []).filter((x) => x.key !== l.key), { key: l.key, name: l.name }] }
 }

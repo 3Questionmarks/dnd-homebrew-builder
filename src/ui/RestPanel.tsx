@@ -327,7 +327,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
   const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
   const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
-  const work = fitWork(char, workPicked, workMax)
+  const work = fitWork(char, reg, workPicked, workMax)
   const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed, work: workPicked, awake }
   useEffect(() => { if (together) drafts.set(draft, form) })
   const on = (k: string) => !skip.has(k)
