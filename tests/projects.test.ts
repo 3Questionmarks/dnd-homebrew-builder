@@ -10,6 +10,7 @@ import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/rest
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
+import { knownProfs } from '../src/ui/tools'
 
 const H = 3600, DAY = 24 * H, base = buildRegistry()
 const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => `option.${o.id}`) } })
@@ -217,4 +218,9 @@ describe('materials that are items', () => {
     const c = char({ inventory: [] }, { materials: [{ id: 'm', name: 'Moonfruit', qty: 1, have: 1, item: { ...fruit, qty: 1 } }, { id: 'n', name: 'Plain', qty: 1, have: 1 }] })
     expect(putBack(c, 'p', 'm', uids()).inventory).toEqual([{ ...fruit, uid: 'n0', qty: 1 }]); expect(putBack(c, 'p', 'n', uids())).toBe(c)
   })
+})
+
+it('every proficiency that can be picked has a key of its own', () => {
+  for (const kind of ['tool', 'language', 'weapon', 'armor']) { const keys = knownProfs(kind, base).map((x) => x.key); expect(new Set(keys).size).toBe(keys.length); expect(keys.join()).not.toMatch(/undefined/) }
+  expect(knownProfs('language', base).find((x) => x.name === 'Dwarvish')?.key).toBe('language.dwarvish')
 })

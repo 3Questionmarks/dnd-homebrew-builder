@@ -1,4 +1,4 @@
-import { applyAdjust, type Computed } from '../engine/compute'
+import { applyAdjust, slug, type Computed } from '../engine/compute'
 import { profName, toolOf } from '../engine/describe'
 import { offered } from '../engine/sources'
 import type { Character, Registry } from '../engine/types'
@@ -43,6 +43,6 @@ export function knownProfs(kind: string, reg: Registry): { key: string; name: st
   if (kind === 'tool') return items.filter((i) => i.type === 'tool').flatMap((i) => i.variants?.length
     ? i.variants.map((v) => ({ key: `tool.${v.id}`, name: v.name ?? v.id, group: i.name }))
     : [{ key: `tool.${i.id}`, name: i.name, group: i.toolKind === 'artisan' ? "Artisan's tools" : 'Other tools' }]).sort((a, b) => (a.group ?? '').localeCompare(b.group ?? '') || a.name.localeCompare(b.name))
-  if (kind === 'language') return (reg.rules.languages ?? []).map((l) => ({ key: `language.${l.id}`, name: l.name, group: (l as { category?: string }).category === 'rare' ? 'Rare languages' : 'Standard languages' }))
+  if (kind === 'language') return (reg.rules.languages ?? []).map((l) => ({ key: `language.${l.id ?? slug(l.name)}`, name: l.name, group: (l as { category?: string }).category === 'rare' ? 'Rare languages' : 'Standard languages' }))
   return []
 }
