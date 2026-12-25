@@ -11,6 +11,7 @@ import { autoPickFood, foodsOf } from '../engine/foods'
 import type { Character, Registry, Work } from '../engine/types'
 import type { Roller } from '../App'
 import { DiceDetail } from './DiceDetail'
+import { HourButtons } from './HourButtons'
 import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { dayOpts, foodNeed, ownRestHours, shortRestFood, type RestKind } from '../engine/needs'
@@ -589,10 +590,8 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
             <button onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop: counts as a Long Rest' : 'Stop: keep what you recovered'}</button>
           </div>
         ) : (
-          <div className="row mt">
-            <button className="primary" onClick={() => go(1)}>+1 hour</button>
-            <button onClick={() => go(8)}>+8 hours</button>
-            <button onClick={() => { go(rp.total); onClose() }}>Finish</button>
+          <div className="rest-acts mt">
+            <HourButtons left={rp.total - rp.hours} go={(h) => { go(h ?? rp.total); if (h === null) onClose() }} />
             <button onClick={() => update((c) => ({ ...c, restProgress: { ...c.restProgress!, paused: true } }))}>Interrupted</button>
             <button className="link danger" onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop (counts as a Long Rest)' : 'Stop here'}</button>
           </div>

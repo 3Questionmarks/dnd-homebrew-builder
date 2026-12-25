@@ -2462,6 +2462,7 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .dt-length > input, .dt-skip input { width: 5rem; }
 .dt-day { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .dt-skip { display: inline-flex; gap: .3rem; }
+.dt-skip button { white-space: nowrap; }
 .dt-list { display: flex; flex-direction: column; gap: .5rem; max-height: 40vh; overflow: auto; }
 .dt-list p { white-space: pre-wrap; }
 .rest-member.taking-part { border-color: var(--good); }

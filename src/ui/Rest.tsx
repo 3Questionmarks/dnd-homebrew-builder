@@ -16,6 +16,7 @@ import { DayButtons, DaysPicker, daysOk, daysText, DowntimeChoices, DowntimeNote
 import { RestPanel, type PartyFood, type RestKind } from './RestPanel'
 import { campaignRules, clockText, groupOf, hoursText, REST, useClockInput } from './PartyTime'
 import { Face } from './Face'
+import { HourButtons } from './HourButtons'
 import { Icon } from './Icon'
 import { useTask } from './useTask'
 
@@ -226,8 +227,7 @@ function RestBar({ campaign: c, rest: r, me, sheet, openSheet }: { campaign: Cam
       })}</div>}
       {runs && <div className="rest-acts">
         {days ? <DayButtons left={(total - r.done) / 24} busy={t.busy || (!r.done && !someone)} go={(n) => void on(n === null ? null : n * 24)} /> : !r.hourly ? <button disabled={t.busy || !someone} onClick={() => void on(null)}>Go ahead now</button>
-          : <>{[1, 8].filter((h) => h < total - r.done).map((h) => <button key={h} disabled={t.busy || !someone} onClick={() => void on(h)}>+{hoursText(h)}</button>)}
-            <button disabled={t.busy || !someone} onClick={() => void on(null)}>Finish</button>
+          : <><HourButtons left={total - r.done} busy={t.busy || !someone} go={(h) => void on(h)} />
             {r.done > 0 && settings.restInterruptHour !== false && <button disabled={t.busy} title="The rest takes an hour longer" onClick={() => run(() => extendRest(r.id, r.extra + 1))}>Interrupted (+1 hour)</button>}</>}
         <button className="danger" disabled={t.busy} onClick={() => run(() => stopRest(r.id))}>{r.done ? 'Stop here' : 'Call it off'}</button></div>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
