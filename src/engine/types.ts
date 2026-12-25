@@ -124,9 +124,13 @@ export interface Choice {
 export interface TargetUse {
   /** what this way of using it is called, when there's more than one ("Assist an ability check") */
   label?: string
+  /** instead of choosing anyone: an effect that goes on yourself (Help distracting an enemy, who has no sheet) */
+  applies?: string
   /** an effect they get (rules.yaml effects id), or a condition */
   effect?: string
   condition?: string
+  /** the skill or tool the effect is about has to be one the user is proficient with (Help) */
+  proficient?: boolean
   /** Hit Points or Temporary Hit Points they get: a number or dice, with {formulas} */
   heal?: string | number
   temp?: string | number
