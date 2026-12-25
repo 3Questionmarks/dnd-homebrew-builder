@@ -2,6 +2,8 @@
 export const canCapture = () => !!navigator.mediaDevices?.getDisplayMedia
 
 const LONGEST = 2000
+/** Characters in one picture, as set in the database (public.send_report). */
+const BIGGEST = 1_500_000
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Drawn no bigger than it needs to be, in whichever small format the browser can write. */
@@ -11,8 +13,13 @@ function pack(from: CanvasImageSource, w: number, h: number): string {
   const g = c.getContext('2d')!
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height)
   g.drawImage(from, 0, 0, c.width, c.height)
-  const webp = c.toDataURL('image/webp', 0.88)
-  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.88)
+  let url = ''
+  for (const q of [0.88, 0.7, 0.5, 0.3]) {
+    url = c.toDataURL('image/webp', q)
+    if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/jpeg', q)
+    if (url.length <= BIGGEST) break
+  }
+  return url
 }
 
 /** A picture from a file, paste or edit, made small enough to send. */

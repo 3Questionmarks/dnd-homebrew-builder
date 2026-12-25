@@ -165,5 +165,5 @@ it('keeps the casts out of reach except through these functions', async () => {
   await expect(as(db, ann, 'select * from private.casts')).rejects.toThrow('permission denied')
   for (const [fn, args] of [['answer_cast', { p_cast: group(), p_answer: 'apply', p_device: 'x' }], ['end_casts', { p_group: group() }]] as const) await expect(call(null, fn, args)).rejects.toThrow('permission denied')
   const open = await db.query<{ f: string }>(`select p.proname as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)
-  expect(open.rows.map((r) => r.f)).toEqual(['is_site_owner', 'may_add_picture', 'may_add_report_picture', 'may_listen', 'may_see_picture'])
+  expect(open.rows.map((r) => r.f)).toEqual(['may_add_picture', 'may_listen', 'may_see_picture'])
 })

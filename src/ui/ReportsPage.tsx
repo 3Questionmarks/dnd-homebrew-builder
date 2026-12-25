@@ -26,7 +26,7 @@ export function ReportsPage() {
   const shown = list?.filter((r) => r.done === (show === 'done')) ?? []
   const done = (r: Report) => void run(async () => { await markReport(r.id, { done: !r.done }); setList((l) => l?.map((x) => (x.id === r.id ? { ...x, done: !r.done } : x))) })
   const remove = async (r: Report) => {
-    if (await ask({ title: 'Delete this report?', yes: 'Delete report', danger: true, body: <p>{r.pictures.length ? 'It and its pictures' : 'It'} can't be brought back.</p> })) void run(async () => { await deleteReport(r); setList((l) => l?.filter((x) => x.id !== r.id)) })
+    if (await ask({ title: 'Delete this report?', yes: 'Delete report', danger: true, body: <p>{r.pictures.length ? 'It and its pictures' : 'It'} can't be brought back.</p> })) void run(async () => { await deleteReport(r.id); setList((l) => l?.filter((x) => x.id !== r.id)) })
   }
   return (
     <div className="reports">
@@ -40,7 +40,7 @@ export function ReportsPage() {
             <span className="muted small">{new Date(r.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>{!r.seen && <span className="badge">New</span>}<span className="spacer" />
             <button disabled={t.busy} onClick={() => done(r)}>{r.done ? 'Open again' : 'Mark as done'}</button><button className="danger" disabled={t.busy} onClick={() => void remove(r)}>Delete</button></div>
           <p className="report-text">{r.text}</p>
-          {r.pictures.length > 0 && <div className="report-pics">{r.pictures.map((p) => <Picture key={p} path={p} />)}</div>}
+          {r.pictures.length > 0 && <div className="report-pics">{r.pictures.map((p) => <Picture key={p} id={p} />)}</div>}
           <details className="small muted"><summary>Details{!!r.info.errors?.length && ` (${r.info.errors.length} error${r.info.errors.length > 1 ? 's' : ''})`}</summary>
             <dl>{([['Page', [r.info.title, r.info.page].filter(Boolean).join(' · ')], ['Browser', r.info.browser], ['Window', r.info.window], ['Version', r.info.build]] as const).map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {r.info.errors?.map((e, i) => <pre key={i}>{e}</pre>)}</details>
@@ -50,13 +50,13 @@ export function ReportsPage() {
   )
 }
 
-function Picture({ path }: { path: string }) {
+function Picture({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(), [big, setBig] = useState(false)
   useEffect(() => {
     let live = true
-    reportPicture(path).then((u) => live && setSrc(u ?? null)).catch(() => live && setSrc(null))
+    reportPicture(id).then((u) => live && setSrc(u)).catch(() => live && setSrc(null))
     return () => { live = false }
-  }, [path])
+  }, [id])
   if (src === null) return <p className="muted small">This picture couldn't be opened.</p>
   return <button className={big ? 'big' : ''} aria-label={big ? 'Make the picture smaller' : 'Make the picture bigger'} onClick={() => setBig(!big)}>{src && <img src={src} alt="Sent with the report" />}</button>
 }
