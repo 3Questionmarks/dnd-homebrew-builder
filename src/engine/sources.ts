@@ -1,3 +1,4 @@
+import { classesOf } from './classes'
 import { homebrewEntries } from './homebrew'
 import { bookPrefix, isOff } from './loader'
 import type { Character, Registry } from './types'
@@ -103,7 +104,7 @@ export function fromBooks(books: string[], reg: Registry): string[] {
 /** The entries a character is made of or carries, that exist. */
 export function usedBy(char: Character, reg: Registry): { kind: string; id: string; name: string; off: boolean; homebrew: boolean }[] {
   const ids: [CollKind, string | undefined][] = [
-    ['class', char.classId], ['subclass', char.subclassId], ['species', char.speciesId], ['background', char.backgroundId],
+    ...classesOf(char).flatMap((k): [CollKind, string | undefined][] => [['class', k.id], ['subclass', k.subclassId]]), ['species', char.speciesId], ['background', char.backgroundId],
     ...Object.values(char.choices).flat().map((id): [CollKind, string] => ['feat', id]),
     ...char.inventory.flatMap((e): [CollKind, string | undefined][] => (e.custom ? [] : [['item', e.itemId], ['item', e.baseId]])),
   ]

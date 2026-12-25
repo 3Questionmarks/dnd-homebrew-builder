@@ -173,7 +173,7 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
   if (e.kind === 'glossary') return about
   if (e.kind === 'class') {
     const c = e.def as ClassDef, subs = Object.values(reg.subclasses).filter((s) => s.class === c.id)
-    return <>{about}<Facts list={[['Hit die', `d${c.hitDie}`], ['Saving throws', c.savingThrows?.map(ability).join(', ')], [c.subclassLabel ?? 'Subclass', `Level ${c.subclassLevel ?? 3}${subs.length ? `: ${subs.map((s) => s.name).join(', ')}` : ''}`]]} /><Features list={c.features} reg={reg} levels /></>
+    return <>{about}<Facts list={[['Hit die', `d${c.hitDie}`], ['Primary ability', c.multiclass?.abilities?.map((any) => any.map(ability).join(' or ')).join(' and ')], ['Saving throws', c.savingThrows?.map(ability).join(', ')], [c.subclassLabel ?? 'Subclass', `Level ${c.subclassLevel ?? 3}${subs.length ? `: ${subs.map((s) => s.name).join(', ')}` : ''}`]]} /><Features list={c.features} reg={reg} levels /></>
   }
   if (e.kind === 'subclass') { const s = e.def as SubclassDef; return <>{about}<Facts list={[['Class', reg.classes[s.class]?.name ?? s.class]]} /><Features list={s.features} reg={reg} levels /></> }
   if (e.kind === 'species') {

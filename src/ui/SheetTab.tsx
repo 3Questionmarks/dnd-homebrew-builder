@@ -20,20 +20,22 @@ import { useOwnCampaigns } from '../online/view'
 import { questsShared } from '../online/quests'
 import { Journal } from './Journal'
 import { RestButton } from './Rest'
+import { classText } from '../engine/classes'
 import { HitDicePanel } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
-import { settingsOf } from '../engine/settings'
+import { levelsWaiting, settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { heal as healed } from '../engine/casts'
 import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
-import { RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
+import { LevelUp, LevelUpButton } from './LevelUp'
+import { AtFeature, RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { bonusText, d20Test, K, RollTags } from './rolls'
 import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
 import { Economy } from './Economy'
@@ -66,8 +68,6 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const wide = useWide()
   const { stat } = comp
   const st = settingsOf(char, reg)
-  const cls = char.classId ? reg.classes[char.classId] : undefined
-  const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
   // every D20 Test goes through d20Test: Advantage/Disadvantage and bonus dice from effects and conditions
   const test = (mod: number, label: string, keys: string[], extraAdv?: string[]) => {
@@ -102,6 +102,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     <span className="roll-box"><button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
       <RollTags comp={comp} keys={keys} except={except} corner /></span>
 
+  const [leveling, setLeveling] = useState(false)
   const [hdOpen, setHdOpen] = useState(false)
 
   // tools: every tool you're proficient with, plus tools you carry without proficiency
@@ -155,11 +156,13 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           <Portrait char={char} update={update} />
           <div>
             <h1>{char.name}</h1>
-            <div className="muted">{[sp?.name, cls?.name, sub?.name].filter(Boolean).join(' · ')}</div>
+            <div className="muted">{[sp?.name, classText(char, reg, true)].filter(Boolean).join(' · ')}</div>
             <div className="small">Level {char.level}</div>
           </div>
         </div>
-        {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} compact /></div>}
+        {st.advancement === 'xp' && <div className="sheet-xp"><XpBar xp={st.xp} reg={reg} st={st} compact /></div>}
+        {!others && <LevelUpButton waiting={levelsWaiting(char, st, reg)} onClick={() => setLeveling(true)} />}
+        {leveling && <LevelUp {...{ char, update, reg, comp }} onClose={() => setLeveling(false)} />}
         <div className="row">
           <button className="hd-btn" onClick={() => setHdOpen(true)} title="Hit Point Dice: see, spend or recover them">
             Hit Dice <b>{char.level - Math.min(char.level, char.hitDiceUsed ?? 0)}/{char.level}</b></button>
@@ -758,19 +761,19 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
 }) {
   type Res = TabProps['comp']['resources'][number]
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
-  const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; done: (on?: string) => void } | null>(null)
+  const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; key?: string; done: (on?: string) => void } | null>(null)
   const effName = (id: string) => effectName(reg, id)
   const isOn = (id: string) => comp.activeEffects.includes(id)
   const blocked = blockedEffects(comp, reg)
   const cant = (k?: Kind) => { const why = k && blockedKind(comp, k); return why ? `no ${KIND_NAME[k].toLowerCase()}s (${why})` : '' }
   // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it
-  const toggle = (id: string, r?: Res, tempHp?: string | number, name = '', k?: Kind) => update((c) => {
+  const toggle = (id: string, r?: Res, tempHp?: number, name = '', k?: Kind) => update((c) => {
     const on = c.activeEffects ?? []
     if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
     // taking it spends the action, Bonus Action or Reaction it needs
     const next = { ...(k ? spendSlot(c, comp, k) : c), activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
-    if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), typeof tempHp === 'number' ? tempHp : comp.evalF(tempHp), name)
+    if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)
     return next
   })
   /** An effect of what was used goes on this character. */
@@ -783,9 +786,9 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
     else say(`${name}${on ? ` on ${on}` : ''}${k && char.turnBased ? `: ${kn} used` : ' used'}`, !!on)
   }
   /** Ask who it's used on, if it does something to others and there's anyone to choose. */
-  const ask = (name: string, target: TargetUse | TargetUse[] | undefined, k: Kind | undefined, done: (on?: string) => void) => {
+  const ask = (name: string, target: TargetUse | TargetUse[] | undefined, k: Kind | undefined, done: (on?: string) => void, key?: string) => {
     const uses = waysFor(campaign, reg, usesOf(target))
-    if (uses.length) setAsking({ name, uses, kind: k, done })
+    if (uses.length) setAsking({ name, uses, kind: k, key, done })
     else done()
   }
   const left = (r?: Res) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
@@ -831,16 +834,16 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
         </div>
       )}
       {list.map(({ feature: f, resource: own }) => {
-        const ft = f.feature, id = ft.applies, on = !!id && isOn(id), u = ft.use
+        const ft = f.feature, mine = comp.at(f.key), id = ft.applies, on = !!id && isOn(id), u = ft.use
         const res = u?.resource ? comp.resources.find((x) => x.name === u.resource) : own
         const none = !on && left(res) <= 0, why = !on && ((id && blocked.get(id)) || cant(kind))
         const others = reachable(campaign, reg, usesOf(ft.target))
         // what takes an action, does something or has uses gets a button; what only adds to something else doesn't
         const usable = !ft.takes && (id || u || ft.target || kind)
         const done = (who?: string) => {
-          if (id) { toggle(id, res, ft.tempHp, ft.name, kind); return }
+          if (id) { toggle(id, res, ft.tempHp ? mine.evalF(ft.tempHp) : undefined, ft.name, kind); return }
           if (!u) { take(ft.name, kind, who, res); return }
-          const out = u.roll ? rollDice(comp.interp(u.roll), u.label ?? ft.name) : null
+          const out = u.roll ? rollDice(mine.interp(u.roll), u.label ?? ft.name) : null
           if (out) roller.push(out)
           update((c) => {
             let n = kind ? spendSlot(c, comp, kind) : c
@@ -861,17 +864,17 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
               <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: ft.name, feature: f, resource: own })}>{ft.name}</button>
               {usable && <>{why && <small className="act-blocked">Can't: {why}</small>}
                 <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={id ? on : undefined} disabled={none || !!why} title={tip}
-                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on' : 'Use'}</button></>}
+                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done, f.key))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on' : 'Use'}</button></>}
               {u?.resource && res && <small className="muted">uses your {res.name} ({left(res)} left)</small>}
               <small className="muted"><SourceSuffix book={f.parent?.book} page={ft.page} extra={f.source} link={featureLink(f.parent?.link, ft, !!f.parent?.levelled)} /></small>
             </header>
             {ft.takes && kind && <div className="act-chips">{ft.takes.map((n) => chip(n, kind))}</div>}
-            {ft.description && <div className="act-text"><RichDoc text={ft.description} /></div>}
+            {ft.description && <div className="act-text"><AtFeature k={f.key}><RichDoc text={ft.description} /></AtFeature></div>}
             {own && <div className="act-uses"><Pips r={own} char={char} update={update} /><small className="muted">/ {own.reset}</small></div>}
           </article>
         )
       })}
-      {asking && <UseOn {...{ campaign, reg, char, comp, roller }} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
+      {asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
     </section>
   )
 }
@@ -905,7 +908,7 @@ function FeatureList(props: TabProps) {
                   })}
                   {f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}
                 </summary>
-                {desc && <div className="feat-desc"><RichDoc text={desc} /></div>}
+                {desc && <div className="feat-desc"><AtFeature k={f.key}><RichDoc text={desc} /></AtFeature></div>}
                 {chs.map((c) => {
                   const fixed = !c.choice.allowDuplicates && c.options.length > 0 && c.options.length <= (c.choice.choose ?? 1)
                   return (

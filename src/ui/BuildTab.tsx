@@ -5,20 +5,22 @@ import type React from 'react'
 import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
 import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
-import { featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
+import { compute, featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
 import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
 import { evaluate } from '../engine/formula'
 import type { TabProps } from './common'
-import { hpForLevel, pointCost, rollArray, patchSettings, rollHitDieLog, settingsOf } from '../engine/settings'
+import { cantAdd, classesOf, classFeatures, classProblems, classText, dicePools, givesSaves, levelOrder, mostClasses, needsText, removeClass, replaceClass, setLevelClass, setSubclass, toLevel } from '../engine/classes'
+import { ask } from './Ask'
+import { hpForLevel, levelsWaiting, maxLevelOf, pointCost, rollArray, patchSettings, rollHitDieLog, settingsOf } from '../engine/settings'
 import type { CharacterSettings, RolledArray } from '../engine/types'
 import { LevelControl } from './XpBar'
 import { FeatDetail, featMet, FeatPicker } from './FeatPicker'
 import { CharacterDetails } from './CharacterDetails'
 import { EquipmentTab } from './EquipmentTab'
 import { HoldLock, useLock } from './HoldLock'
-import { featureLink, hasFormulas, refUrl, RichCtx, RichDoc, RichText, SourceSuffix } from './RichText'
+import { AtFeature, featureLink, hasFormulas, refUrl, RichCtx, RichDoc, RichText, SourceSuffix } from './RichText'
 
 type Page = 'rules' | 'class' | 'background' | 'species' | 'abilities' | 'equipment'
 
@@ -33,7 +35,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
   const open = (prefixes: string[]) => openCount(comp.choices.filter((c) => prefixes.some((p) => c.key.startsWith(p))))
   const pages: { id: Page; label: string; value?: string; open: number }[] = [
     { id: 'rules', label: 'Rules', value: rulesDirty ? 'Unsaved changes' : `Start at level ${settingsOf(char, reg).startingLevel}`, open: 0 },
-    { id: 'class', label: 'Class', value: char.classId && reg.classes[char.classId]?.name, open: open(['class:', 'subclass:']) },
+    { id: 'class', label: 'Class', value: classText(char, reg), open: open(['class:', 'subclass:']) },
     { id: 'species', label: 'Species', value: char.speciesId && reg.species[char.speciesId]?.name, open: open(['species:']) },
     { id: 'background', label: 'Background', value: char.backgroundId && reg.backgrounds[char.backgroundId]?.name, open: open(['bg:', 'rules/languages']) },
     { id: 'abilities', label: 'Abilities', value: reg.rules.abilities.map((a) => comp.stat(`score.${a.id}`)).join(' · '), open: 0 },
@@ -48,7 +50,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
       <section className="card basics">
         <div className="portrait-field"><span className="field-label">Portrait</span><Portrait char={char} update={update} size="small" /></div>
         <label className="grow">Character name<input value={char.name} onChange={(e) => set('name', e.target.value)} /></label>
-        <LevelControl char={char} update={update} reg={reg} />
+        <LevelControl char={char} update={update} reg={reg} comp={comp} />
       </section>
 
       <nav className="steps">
@@ -84,17 +86,20 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
 
 interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string; switchedOff?: boolean }
 
-function EntryPicker({ items, onSelect, facts, current }: {
+function EntryPicker({ items, onSelect, facts, current, blocked }: {
   items: Record<string, Entry>
   onSelect: (id: string) => void
   facts?: (id: string) => string[]
   current?: string
+  /** why one can't be chosen */
+  blocked?: (id: string) => string | undefined
 }) {
   return (
     <div className="entry-grid">
       {offered(items, current).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
-        <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} onClick={() => onSelect(it.id)}>
+        <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} disabled={!!blocked?.(it.id)} onClick={() => onSelect(it.id)}>
           <strong>{it.name}{it.switchedOff && <OffTag />}</strong>
+          {blocked?.(it.id) && <small className="err">{blocked(it.id)}</small>}
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
           {it.description && <span className="desc"><RichText text={it.description} /></span>}
           <SourceSuffix book={it.book} page={it.page} link={it.link} />
@@ -105,8 +110,8 @@ function EntryPicker({ items, onSelect, facts, current }: {
   )
 }
 
-function EntryHeader({ title, description, facts, onChange, changeLabel, book, page, lock, link, off }: {
-  title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string
+function EntryHeader({ title, description, facts, onChange, changeLabel, onRemove, removeLabel, book, page, lock, link, off }: {
+  title: string; description?: string; facts?: string[]; onChange: () => void; changeLabel: string; onRemove?: () => void; removeLabel?: string
   book?: string; page?: number | string; lock?: string; link?: string; off?: boolean
 }) {
   const { locked, setLocked } = useLock()
@@ -117,6 +122,7 @@ function EntryHeader({ title, description, facts, onChange, changeLabel, book, p
         <div className="row tight">
           <div className={`lock-group ${lock && locked ? 'locked' : ''}`}>
             <button onClick={() => { onChange(); setLocked(true) }} disabled={!!lock && locked}>{changeLabel}</button>
+            {onRemove && <button className="danger" onClick={() => { onRemove(); setLocked(true) }} disabled={!!lock && locked}>{removeLabel}</button>}
           </div>
           {lock && <HoldLock locked={locked} setLocked={setLocked} what={lock} />}
         </div>
@@ -239,32 +245,69 @@ function LanguagesCard(props: TabProps) {
 }
 
 function ClassPage(props: TabProps) {
-  const { char, update, reg } = props
-  const [picking, setPicking] = useState(false)
-  const cls = char.classId ? reg.classes[char.classId] : undefined
+  const { char, update, reg, comp } = props
+  const [picking, setPicking] = useState<'change' | 'add' | null>(null), [view, setView] = useState('')
+  const st = settingsOf(char, reg), most = maxLevelOf(st, reg), xpMode = st.advancement === 'xp'
+  const taken = classesOf(char).filter((k) => reg.classes[k.id])
+  const mine = taken.find((k) => k.id === view) ?? taken[0], cls = mine && reg.classes[mine.id]
+  const score = (a: string) => comp.stat(`score.${a}`)
+  // no more Hit Points than the classes it has now give
+  const keepHp = (c: Character): Character => (c.hp.current === null ? c : { ...c, hp: { ...c.hp, current: Math.min(c.hp.current, compute(c, reg).stat('hp')) } })
   const classFacts = (id: string) => {
-    const c = reg.classes[id]
-    return [`Hit die d${c.hitDie}`, c.savingThrows && `Saves: ${c.savingThrows.map((s) => s.toUpperCase()).join(', ')}`].filter(Boolean) as string[]
+    const c = reg.classes[id], needs = st.options.multiclass !== false && st.options.multiclassRequire !== false && needsText(c, st, reg)
+    return [`Hit die d${c.hitDie}`, c.savingThrows && givesSaves(!mine || (picking !== 'add' && mine.starting), st) && `Saves: ${c.savingThrows.map((s) => s.toUpperCase()).join(', ')}`, picking === 'add' && needs && `Needs ${needs}`].filter(Boolean) as string[]
   }
 
-  if (!cls || picking) {
+  if (!cls || picking === 'change') {
     return (
       <section className="card">
         <h2>Choose a class</h2>
-        <EntryPicker items={reg.classes} facts={classFacts} current={char.classId}
-          onSelect={(id) => { update((c) => ({ ...c, classId: id, subclassId: id === c.classId ? c.subclassId : undefined })); setPicking(false) }} />
-        {cls && <button className="mt" onClick={() => setPicking(false)}>Cancel</button>}
+        <EntryPicker items={reg.classes} facts={classFacts} current={cls?.id}
+          blocked={(id) => {
+            if (!cls || id === cls.id || taken.length < 2) return undefined
+            if (taken.some((k) => k.id === id)) return `Already has levels in ${reg.classes[id].name}.`
+            return cantAdd(char, id, st, reg, score, cls.id)
+          }}
+          onSelect={(id) => { update((c) => keepHp(replaceClass(c, cls?.id, id, reg))); setView(id); setPicking(null) }} />
+        {cls && <button className="mt" onClick={() => setPicking(null)}>Cancel</button>}
       </section>
     )
   }
 
+  // a new class is a new level, unless there's none to gain now: then it's the last one
+  const gains = xpMode ? levelsWaiting(char, st, reg) > 0 : char.level < most, newLevel = gains ? char.level + 1 : char.level
+  const noRoom = !gains && char.level < 2 && 'It takes a character of level 2.'
+  if (picking === 'add') {
+    return (
+      <section className="card">
+        <h2>{gains ? `Add a class at level ${newLevel}` : `Take level ${newLevel} in a new class`}</h2>
+        <EntryPicker items={Object.fromEntries(Object.entries(reg.classes).filter(([id]) => !taken.some((k) => k.id === id)))} facts={classFacts}
+          blocked={(id) => cantAdd(char, id, st, reg, score)}
+          onSelect={(id) => { update((c) => (gains ? toLevel(c, c.level + 1, reg, id) : setLevelClass(c, c.level, id, reg))); setView(id); setPicking(null) }} />
+        <button className="mt" onClick={() => setPicking(null)}>Cancel</button>
+      </section>
+    )
+  }
+
+  const level = mine.level, order = levelOrder(char)
+  const changeLevel = async (lv: number, id: string) => {
+    const rolled = st.hpMode !== 'fixed' && st.hpRolls[lv - 2] != null && reg.classes[id].hitDie !== reg.classes[order[lv - 1]]?.hitDie
+    if (rolled && !await ask({ title: `Take level ${lv} as ${reg.classes[id].name}?`, yes: 'Change it', body: <p>Its hit points were {st.hpMode === 'rolled' ? 'rolled' : 'entered'} for another Hit Die, so they'll be cleared.</p> })) return
+    update((c) => setLevelClass(c, lv, id, reg))
+  }
+  const remove = async () => {
+    const levels = `${level} level${level === 1 ? '' : 's'}`
+    if (await ask({ title: `Remove ${cls.name}?`, yes: `Remove ${cls.name}`, danger: true,
+      body: <p>{xpMode ? `Its ${levels} will be in the class before instead.` : `Its ${levels} go, so the character will be level ${char.level - level}.`}</p> })) { update((c) => keepHp(removeClass(c, cls.id, reg, xpMode))); setView('') }
+  }
   const subLevel = cls.subclassLevel ?? 3
-  const sub = char.subclassId ? reg.subclasses[char.subclassId] : undefined
-  const subclasses = offered(reg.subclasses, char.subclassId).filter((s) => s.class === cls.id)
-  const levels = Array.from({ length: reg.rules.maxLevel }, (_, i) => i + 1)
-  const ok = (f: Feature) => props.comp.requiresOk(f.requires)
+  const sub = mine.subclassId ? reg.subclasses[mine.subclassId] : undefined
+  const subclasses = offered(reg.subclasses, mine.subclassId).filter((s) => s.class === cls.id)
+  // the levels the other classes have can't be this one's
+  const levels = Array.from({ length: Math.max(level, most - (char.level - level)) }, (_, i) => i + 1)
+  const { requiresOk } = comp.at(`class:${cls.id}`), ok = (f: Feature) => requiresOk(f.requires)
   const featuresAt = (lv: number) => [
-    ...cls.features.filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name, book: cls.book, link: featureLink(cls.link, f, true) })),
+    ...classFeatures(cls, mine.starting, st).filter((f) => (f.level ?? 1) === lv && ok(f)).map((f) => ({ f, key: featureKey(`class:${cls.id}`, f), src: cls.name, book: cls.book, link: featureLink(cls.link, f, true) })),
     ...(sub ? sub.features.filter((f) => (f.level ?? subLevel) === lv && ok(f)).map((f) => ({ f, key: featureKey(`subclass:${sub.id}`, f), src: sub.name, book: sub.book, link: featureLink(sub.link, f, true) })) : []),
   ]
   const hpFirst = cls.hitDie
@@ -272,14 +315,36 @@ function ClassPage(props: TabProps) {
 
   return (
     <>
+      {(taken.length > 1 || st.options.multiclass !== false) && (
+        <section className="card class-tabs">
+          {taken.length > 1 && <div className="class-grid">{taken.map((k) => {
+            const open = openCount(comp.choices.filter((c) => c.key.startsWith(`class:${k.id}/`) || (k.subclassId && c.key.startsWith(`subclass:${k.subclassId}/`))))
+            const name = reg.classes[k.id].name
+            return (
+              <Fragment key={k.id}>
+                <button className={`class-name ${k.id === cls.id ? 'on' : ''}`} aria-pressed={k.id === cls.id} onClick={() => setView(k.id)}><span>{name}</span> <b>{k.level}</b>{open > 0 && <span className="badge">{open}</span>}</button>
+                <div className="class-levels" role="group" aria-label={`${name} levels`}>{order.map((id, i) => {
+                  // a class's only level stays, as moving it would take the class away
+                  const has = id === k.id, only = taken.find((x) => x.id === id)?.level === 1
+                  const why = i === 0 ? 'Level 1 is in the starting class' : only ? `${reg.classes[id].name}'s only level. Use Remove class instead.` : undefined
+                  return <button key={i} className={has ? 'on' : ''} aria-pressed={has} aria-label={`Level ${i + 1}: ${name}`} disabled={!has && !!why} title={has ? undefined : why ?? `Take level ${i + 1} as ${name}`}
+                    onClick={() => { if (!has) void changeLevel(i + 1, k.id) }}>{i + 1}</button>
+                })}</div>
+              </Fragment>
+            )
+          })}</div>}
+          {st.options.multiclass !== false && taken.length < Math.min(mostClasses(st), offered(reg.classes).length) && <button disabled={!!noRoom} title={noRoom || undefined} onClick={() => setPicking('add')}>+ Add a class</button>}
+        </section>
+      )}
+      {classProblems(char, st, reg, score).map((p) => <section key={p} className="card warn">{p}</section>)}
       <EntryHeader title={cls.name} description={cls.description} book={cls.book} page={cls.page} link={cls.link} off={cls.switchedOff} facts={[
-        ...classFacts(cls.id), `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level`,
+        ...classFacts(cls.id), mine.starting ? `HP: ${hpFirst} + Con at level 1, then ${hpAfter} + Con per level` : `HP: ${hpAfter} + Con per level`,
         `Current max HP: ${props.comp.stat('hp')}`,
-      ]} onChange={() => setPicking(true)} changeLabel="Change class" lock="class" />
+      ]} onChange={() => setPicking('change')} changeLabel="Change class" onRemove={mine.starting ? undefined : () => void remove()} removeLabel="Remove class" lock="class" />
       <HitPointsCard {...props} />
-      {cls.featureTable && <ClassTable name={cls.name} table={cls.featureTable} level={char.level} pb={(lv) => evaluate(props.reg.rules.formulas.proficiencyBonus ?? 2, (n) => (n === 'level' ? lv : 0))} />}
+      {cls.featureTable && <ClassTable name={cls.name} table={cls.featureTable} level={level} pb={taken.length > 1 ? undefined : (lv) => evaluate(props.reg.rules.formulas.proficiencyBonus ?? 2, (n) => (n === 'level' ? lv : 0))} />}
 
-      {levels.filter((lv) => lv <= char.level).map((lv) => {
+      {levels.filter((lv) => lv <= level).map((lv) => {
         const feats = featuresAt(lv)
         const showSub = lv === subLevel
         if (feats.length === 0 && !showSub) return null
@@ -296,8 +361,8 @@ function ClassPage(props: TabProps) {
                   <p>Choose a {(cls.subclassLabel ?? 'subclass').toLowerCase()} to specialise your {cls.name.toLowerCase()}.</p>
                   <div className="opt-chips">
                     {subclasses.map((s) => (
-                      <button key={s.id} className={`opt-chip ${char.subclassId === s.id ? 'on' : ''}`}
-                        onClick={() => update((c) => ({ ...c, subclassId: c.subclassId === s.id ? undefined : s.id }))}>
+                      <button key={s.id} className={`opt-chip ${mine.subclassId === s.id ? 'on' : ''}`}
+                        onClick={() => update((c) => setSubclass(c, cls.id, mine.subclassId === s.id ? undefined : s.id))}>
                         {s.name}{s.switchedOff && <OffTag />}
                       </button>
                     ))}
@@ -312,7 +377,7 @@ function ClassPage(props: TabProps) {
                       {sub.description && <div className="entry-desc"><RichDoc text={sub.description} /></div>}
                       <div className="sub-levels">
                         {[...new Set(sub.features.map((f) => f.level ?? subLevel))].sort((a, b) => a - b).map((lv) => (
-                          <div key={lv} className={`sub-level ${lv > char.level ? 'future' : ''}`}>
+                          <div key={lv} className={`sub-level ${lv > level ? 'future' : ''}`}>
                             <span className="lv">Level {lv}</span>
                             <span>{sub.features.filter((f) => (f.level ?? subLevel) === lv).map((f) => f.name).join(', ')}</span>
                           </div>
@@ -330,10 +395,10 @@ function ClassPage(props: TabProps) {
         )
       })}
 
-      {char.level < reg.rules.maxLevel && (
+      {levels.length > level && (
         <section className="card later">
           <h2>Later levels</h2>
-          {levels.filter((lv) => lv > char.level).map((lv) => {
+          {levels.filter((lv) => lv > level).map((lv) => {
             const feats = featuresAt(lv)
             const names = [...feats.map((x) => x.f.name), ...(lv === subLevel ? [cls.subclassLabel ?? 'Subclass'] : [])]
             if (names.length === 0) return null
@@ -384,13 +449,14 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
   if (!cls) return null
   const st = settingsOf(char, reg)
   const setS = (patch: Partial<CharacterSettings>) => update((c) => patchSettings(c, reg, patch))
-  const die = cls.hitDie
-  const avg = Math.floor(die / 2) + 1
+  // each level uses the Hit Die of the class it was taken in; i counts from level 2, as the rolls do
+  const order = levelOrder(char), dieAt = (i: number) => reg.classes[order[i + 1]]?.hitDie ?? 0, avgAt = (i: number) => Math.floor(dieAt(i) / 2) + 1
+  const pools = dicePools(char, reg), mixed = pools.length > 1, die = cls.hitDie, dice = pools.map((p) => (mixed ? `${p.max}d${p.die}` : `d${p.die}`)).join(' + ')
   const con = comp.stat('con')
   const rolledMode = st.hpMode === 'rolled'
   const modeText = st.hpMode === 'manual' ? 'Manual: type in the hit points gained at each level.'
     : st.hpMode === 'fixed'
-      ? `Fixed: ${st.hpFixed.type === 'max' ? `maximum (${die})` : st.hpFixed.type === 'number' ? `${st.hpFixed.value}` : `average (${avg})`} every level.`
+      ? `Fixed: ${st.hpFixed.type === 'max' ? `maximum${mixed ? '' : ` (${die})`}` : st.hpFixed.type === 'number' ? `${st.hpFixed.value}` : `average${mixed ? '' : ` (${avgAt(-1)})`}`} every level.`
       : `Rolled${st.hpRoll.avgFloor ? ', never below average' : ''}${st.hpRoll.rerollBelow > 0 ? `, re-roll ${st.hpRoll.rerollBelow} or lower${st.hpRoll.rerollMax ? ` (up to ${st.hpRoll.rerollMax}×)` : ''}` : ''}.`
   const setRoll = (i: number, v: number | null, log: number[] | null = null) => {
     const rolls = [...st.hpRolls]
@@ -399,14 +465,14 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
     logs[i] = log
     setS({ hpRolls: rolls, hpRollLog: logs })
   }
-  const rollAt = (i: number) => { const r = rollHitDieLog(st, die); setRoll(i, r.value, r.rolls) }
+  const rollAt = (i: number) => { const r = rollHitDieLog(st, dieAt(i)); setRoll(i, r.value, r.rolls) }
   // e.g. "rolled 1, re-rolled → 1, re-rolled → 7" or "rolled 3, raised to average 6"
   const explain = (i: number) => {
     const log = st.hpRollLog[i]
     const raw = st.hpRolls[i]
     if (raw == null) return ''
     const parts = log && log.length > 0 ? [`rolled ${log[0]}`, ...log.slice(1).map((v) => `re-rolled → ${v}`)] : [`rolled ${raw}`]
-    if (st.hpRoll.avgFloor && raw < avg) parts.push(`raised to average ${avg}`)
+    if (st.hpRoll.avgFloor && raw < avgAt(i)) parts.push(`raised to average ${avgAt(i)}`)
     return parts.join(', ')
   }
   const missing = Array.from({ length: char.level - 1 }, (_, i) => i).filter((i) => st.hpRolls[i] == null)
@@ -423,12 +489,12 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
       </div>
       {collapsed ? (
         <div className="hp-summary">
-          <span><span className="muted small">Hit die</span> <strong className="hit-die">d{die}</strong></span>
+          <span><span className="muted small">Hit die</span> <strong className="hit-die">{dice}</strong></span>
           <span><span className="muted small">Max HP</span> <strong className="hp-max">{comp.stat('hp')}</strong></span>
           {rolledMode && missing.length > 0 && <span className="muted small">{missing.length} level{missing.length > 1 ? 's' : ''} not rolled yet</span>}
         </div>
       ) : (<>
-      <p className="muted small"><strong className="hit-die">Hit die: d{die}</strong> · {modeText}</p>
+      <p className="muted small"><strong className="hit-die">Hit {mixed ? 'dice' : 'die'}: {dice}</strong> · {modeText}</p>
 
       <table className="hp-table">
         <thead>
@@ -439,22 +505,22 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
             let running = 0
             return Array.from({ length: char.level }, (_, lv) => {
               const i = lv - 1
-              const value = lv === 0 ? die : hpForLevel(st, die, i)
+              const value = lv === 0 ? die : hpForLevel(st, dieAt(i), i)
               const raw = lv === 0 ? die : st.hpRolls[i]
               const pending = lv > 0 && rolledMode && raw == null
               running += value + con
               return (
                 <tr key={lv} className={pending ? 'pending' : ''}>
-                  <td><span className="lv">Level {lv + 1}</span></td>
+                  <td><span className="lv">Level {lv + 1}</span>{mixed && <small className="muted"> {reg.classes[order[lv]]?.name} d{lv ? dieAt(i) : die}</small>}</td>
                   <td className="hp-action">
                     {lv === 0 ? <span className="muted small">maximum</span>
                       : st.hpMode === 'manual' ? (
-                        <input type="number" min={1} max={die} placeholder={String(avg)} value={raw ?? ''}
-                          onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(die, +e.target.value)))} />
+                        <input type="number" min={1} max={dieAt(i)} placeholder={String(avgAt(i))} value={raw ?? ''}
+                          onChange={(e) => setRoll(i, e.target.value === '' ? null : Math.max(1, Math.min(dieAt(i), +e.target.value)))} />
                       ) : rolledMode ? (
                         <>
                           <button onClick={() => rollAt(i)}>{raw == null ? 'Roll' : 'Re-roll'}</button>
-                          <span className="muted small roll-log">{raw == null ? `not rolled (counts as ${avg})` : explain(i)}</span>
+                          <span className="muted small roll-log">{raw == null ? `not rolled (counts as ${avgAt(i)})` : explain(i)}</span>
                         </>
                       ) : <span className="muted small">{st.hpFixed.type === 'max' ? 'maximum' : st.hpFixed.type === 'number' ? 'set number' : 'average'}</span>}
                   </td>
@@ -508,7 +574,7 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
                   <button onClick={() => {
                     const rolls = [...st.hpRolls]
                     const logs = [...st.hpRollLog]
-                    for (const i of missing) { const r = rollHitDieLog(st, die); rolls[i] = r.value; logs[i] = r.rolls }
+                    for (const i of missing) { const r = rollHitDieLog(st, dieAt(i)); rolls[i] = r.value; logs[i] = r.rolls }
                     setS({ hpRolls: rolls, hpRollLog: logs })
                   }}>Roll all {missing.length} missing</button>
                 )}
@@ -845,7 +911,7 @@ function Grants({ lines }: { lines: string[] }) {
 function FeatureCard(props: TabProps & {
   feature: Feature; fkey: string; tag?: string; book?: string; source?: string; preview?: boolean; link?: string
 }) {
-  const { feature: f, fkey, reg, comp, tag, book, source, preview, link } = props
+  const { feature: f, fkey, reg, tag, book, source, preview, link } = props, comp = props.comp.at(fkey)
   const [raw, setRaw] = useState(false)
   const grants = describeFeature(f, reg, comp.evalF).map(comp.interp)
   const choices = comp.choices.filter((c) => (f.choices ?? []).some((ch) => c.key === `${fkey}/${ch.id}`))
@@ -866,7 +932,7 @@ function FeatureCard(props: TabProps & {
         {!preview && open > 0 && <span className="badge">{open} to choose</span>}
       </div>
       <div className="feature-body">
-        {f.description && <div className="feat-desc"><RichDoc text={f.description} raw={raw} /></div>}
+        {f.description && <div className="feat-desc"><AtFeature k={fkey}><RichDoc text={f.description} raw={raw} /></AtFeature></div>}
         <Grants lines={grants} />
         {preview
           ? (f.choices ?? []).map((ch) => <p key={ch.id} className="muted small">Choice: {ch.name ?? ch.id}{ch.choose && ch.choose > 1 ? ` (choose ${ch.choose})` : ''}</p>)
@@ -877,6 +943,11 @@ function FeatureCard(props: TabProps & {
 }
 
 export function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
+  // a feat's text and prerequisites go by the character's level, also when it's taken with a class's feature
+  const feats = props.ch.options.some((o) => o.feat)
+  return <AtFeature k={feats ? undefined : props.ch.key}><Choosing {...props} comp={feats ? props.comp.at() : props.comp.at(props.ch.key)} /></AtFeature>
+}
+function Choosing(props: TabProps & { ch: ResolvedChoice }) {
   const { ch, update, reg, comp } = props
   const n = ch.choice.choose ?? 1
   const dup = !!ch.choice.allowDuplicates
@@ -996,17 +1067,17 @@ export function ChoiceBlock(props: TabProps & { ch: ResolvedChoice }) {
 }
 
 /** The book's class table: one row per level, your level and below highlighted. Starts open; folds away. */
-function ClassTable({ name, table, level, pb }: { name: string; table: { columns: string[]; rows: (string | number)[][] }; level: number; pb: (lv: number) => number }) {
+function ClassTable({ name, table, level, pb }: { name: string; table: { columns: string[]; rows: (string | number)[][] }; level: number; /** left out with several classes: it goes by the character's level, not this one */ pb?: (lv: number) => number }) {
   return (
     <details className="card class-table" open>
       <summary><h2>{name} Features</h2></summary>
       <div className="class-table-wrap">
         <table>
-          <thead><tr><th>Level</th><th>Proficiency Bonus</th><th className="ct-feats">Class Features</th>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr><th>Level</th>{pb && <th>Proficiency Bonus</th>}<th className="ct-feats">Class Features</th>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>
             {table.rows.map(([lv, feats, ...vals]) => (
               <tr key={lv} className={Number(lv) === level ? 'ct-now' : Number(lv) > level ? 'ct-future' : ''}>
-                <td>{lv}</td><td>{signed(pb(Number(lv)))}</td><td className="ct-feats">{feats}</td>{vals.map((v, i) => <td key={i}>{v}</td>)}
+                <td>{lv}</td>{pb && <td>{signed(pb(Number(lv)))}</td>}<td className="ct-feats">{feats}</td>{vals.map((v, i) => <td key={i}>{v}</td>)}
               </tr>
             ))}
           </tbody>

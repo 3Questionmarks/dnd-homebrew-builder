@@ -1,3 +1,4 @@
+import { classText } from '../engine/classes'
 import { effectName } from '../engine/effects'
 import { useSyncExternalStore } from 'react'
 import { compute } from '../engine/compute'
@@ -215,7 +216,7 @@ export function cardOf(char: Character, full: Registry): Card {
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
     speed: comp.stat('speed'), passive: comp.stat('passive.perception'), init: comp.stat('initiative'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
-    what: [char.speciesId && reg.species[char.speciesId]?.name, char.classId && reg.classes[char.classId]?.name].filter(Boolean).join(' '),
+    what: [char.speciesId && reg.species[char.speciesId]?.name, classText(char, reg)].filter(Boolean).join(' '),
     conditions: conds.map((c) => `${reg.glossary[`condition:${c.id}`]?.name ?? c.id}${c.id === 'exhaustion' && char.exhaustion ? ` ${char.exhaustion}` : ''}`),
     effects: effs.map((id) => effectName(reg, id)),
     tags: [...conds.map((c) => ({ id: `c:${c.id}` })), ...effs.map((id) => ({ id: `e:${id}`,

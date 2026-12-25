@@ -5,6 +5,17 @@ id: barbarian
 description: "Barbarians are mighty warriors who are powered by primal forces of the multiverse that manifest as a Rage. More than a mere emotion—and not limited to anger—this Rage is an incarnation of a predator's ferocity, a storm's fury, and a sea's turmoil."
 hitDie: 12
 savingThrows: [str, con]
+# multiclassing: its primary ability, and what it gives in place of the startingOnly features below
+multiclass:
+  abilities: [[str]]
+  features:
+    - level: 1
+      name: Proficiencies
+      id: multiclass_proficiencies
+      description: "**Weapon Proficiencies.** Martial weapons\n\n**Armor Training.** Shields"
+      effects:
+        - proficiency: [weapon.martial, armor.shield]
+      page: 89
 subclassLevel: 3
 subclassLabel: Primal Path
 startingEquipment:
@@ -37,6 +48,7 @@ featureTable:
 features:
   - level: 1
     name: Proficiencies
+    startingOnly: true
     description: "**Saving Throw Proficiencies.** Strength and Constitution\n\n**Skill Proficiencies.** Choose 2: Animal Handling, Athletics, Intimidation, Nature, Perception, or Survival\n\n**Weapon Proficiencies.** Simple and Martial weapons\n\n**Armor Training.** Light and Medium armor and Shields"
     effects:
       - proficiency: [armor.light, armor.medium, armor.shield, weapon.simple, weapon.martial]

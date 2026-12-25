@@ -38,6 +38,8 @@ const FIELDS: Record<string, string> = {
   classId: 'class', subclassId: 'subclass', speciesId: 'species', backgroundId: 'background', customFeatures: 'custom features', profOverride: 'proficiencies', defenses: 'defenses', portrait: 'portrait', hitDiceUsed: 'Hit Dice', clock: 'time', partyTime: 'time', fight: 'turn-based mode', turnBased: 'turn-based mode', turnUsed: 'actions used', lastRestEnd: 'time', projects: 'projects', restWork: 'projects',
 }
 export const fieldName = (path: string) => {
+  if (path === 'settings.levelClasses' || path === 'settings.classSubclass') return 'classes'
+  if (path === 'settings.hitDiceSpent') return 'Hit Dice'
   if (path.startsWith('settings.')) return path === 'settings.xp' ? 'XP' : /^settings\.hp/.test(path) ? 'hit points' : 'settings'
   const s = sectionOf(path)
   return FIELDS[path] ?? (s ? SECTIONS.find((x) => x.id === s)?.name.toLowerCase() : undefined) ?? path.replace(/([A-Z])/g, ' $1').toLowerCase()

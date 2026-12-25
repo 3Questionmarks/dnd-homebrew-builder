@@ -15,7 +15,7 @@ import { HISTORY_KINDS } from './changeLog'
 import { SPEED_COLORS, SPEED_NAMES } from '../engine/compute'
 import type React from 'react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ALL_DICE, DEFAULT_QUICK_DICE, applySettings, settingsOf, settingsWarnings, standardSettings, withoutCampaign } from '../engine/settings'
+import { ALL_DICE, DEFAULT_QUICK_DICE, LEVEL_LIMIT, applySettings, maxLevelOf, settingsOf, settingsWarnings, standardSettings, withoutCampaign, xpTableOf } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
 import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
@@ -76,7 +76,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     update((c) => applySettings(c, { ...saved, ...patch }, reg))
     if (draft) setDraft({ ...draft, ...patch })
   }
-  const setStart = (lv: number) => setS({ startingLevel: Math.max(1, Math.min(reg.rules.maxLevel, lv)) })
+  const setStart = (lv: number) => setS({ startingLevel: Math.max(1, Math.min(maxLevelOf(st, reg), lv)) })
   const warnings = dirty ? settingsWarnings(char, st, reg) : []
   const save = () => {
     const next = applySettings(char, st, reg)
@@ -329,11 +329,12 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         {head('Advancement', 'advancement')}
         <Choice value={st.advancement} onChange={(v) => setS({
           advancement: v,
-          xp: v === 'xp' && st.xp === 0 ? (reg.rules.xpTable?.[char.level - 1] ?? 0) : st.xp,
+          xp: v === 'xp' && st.xp === 0 ? (xpTableOf(st, reg)[char.level - 1] ?? 0) : st.xp,
         })} options={[
           ['milestone', 'Milestone', 'Your DM tells you when to level up.'],
-          ['xp', 'Experience points', 'Track XP on the Build tab; your level follows from it.'],
+          ['xp', 'Experience points', 'Track XP on the Build tab, and level up when you have enough.'],
         ]} />
+        <LevelRules {...{ st, reg, setS }} />
       </section>
       </RuleGate>
     ),
@@ -628,7 +629,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         <div className="row tight">
           <button onClick={() => setStart(st.startingLevel - 1)} disabled={st.startingLevel <= 1}>−</button>
           <span className="level-num">{st.startingLevel}</span>
-          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= reg.rules.maxLevel}>+</button>
+          <button onClick={() => setStart(st.startingLevel + 1)} disabled={st.startingLevel >= maxLevelOf(st, reg)}>+</button>
         </div>
       </section>}
       {!standalone && !reg.campaign?.time && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
@@ -956,6 +957,38 @@ function BackgroundPicker({ value: b, onChange }: { value: SheetBackground; onCh
         <div className="row wrap mt">{slider('Dim the picture', 'dim', 0, 90)}{slider('Panel solidity', 'panelOpacity', 30, 100)}</div>
       </>}
       {crop && <Crop src={crop.src} start={crop.start} onApply={apply} onReset={crop.whole ? () => { set({ img: b.orig, orig: undefined, crop: undefined }); setCrop(null) } : undefined} onClose={() => setCrop(null)} />}
+    </div>
+  )
+}
+
+/** The highest level, and with XP what each level takes. A number that's the same as the rules' own isn't kept. */
+function LevelRules({ st, reg, setS }: { st: CharacterSettings; reg: Registry; setS: (p: Partial<CharacterSettings>) => void }) {
+  const most = maxLevelOf(st, reg), table = xpTableOf(st, reg)
+  const [typed, setTyped] = useState<string | null>(null)
+  const setMost = (n: number) => { const v = Math.max(1, Math.min(LEVEL_LIMIT, Math.floor(n))); setS({ maxLevel: v === reg.rules.maxLevel ? null : v }) }
+  const low = table.flatMap((v, i) => (i > 0 && v <= table[i - 1] ? [i + 1] : []))
+  return (
+    <div className="sub-settings">
+      <label className="inline">Highest level
+        <input type="number" min={1} max={LEVEL_LIMIT} value={typed ?? most} onBlur={() => setTyped(null)}
+          onChange={(e) => { setTyped(e.target.value); if (+e.target.value >= 1) setMost(+e.target.value) }} />
+      </label>
+      {st.advancement === 'xp' && most > 1 && <>
+        <strong className="block mt">Total XP needed to reach level…</strong>
+        <div className="step-costs xp-costs">
+          {table.slice(1).map((v, i) => (
+            <label key={i}>{i + 2}
+              <input type="number" min={0} className={low.includes(i + 2) ? 'bad' : ''} value={v}
+                onChange={(e) => {
+                  const next = table.map((x, j) => (j === i + 1 ? Math.max(0, Math.floor(+e.target.value || 0)) : x))
+                  setS({ xpTable: JSON.stringify(next) === JSON.stringify(xpTableOf({ maxLevel: st.maxLevel, xpTable: null }, reg)) ? null : next })
+                }} />
+            </label>
+          ))}
+        </div>
+        {low.length > 0 && <p className="err small">Level {low.join(', ')} should take more XP than the level before.</p>}
+        <button className="reset" disabled={!st.xpTable} onClick={() => setS({ xpTable: null })}>↺ Reset the XP</button>
+      </>}
     </div>
   )
 }

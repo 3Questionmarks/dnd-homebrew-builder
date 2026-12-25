@@ -1,3 +1,5 @@
+import { classesOf } from './classes'
+import { maxLevelOf } from './settings'
 import { usedBy } from './sources'
 import type { Character, CharacterSettings, Registry, RuleOption } from './types'
 
@@ -8,7 +10,7 @@ export interface CampaignRules { values: Partial<CharacterSettings>; required: s
 
 /** Rules made of whole settings. Each optional rule is its own, as option.<id>. */
 const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }> = {
-  advancement: { name: 'Advancement', keys: ['advancement'] },
+  advancement: { name: 'Advancement', keys: ['advancement', 'maxLevel', 'xpTable'] },
   hp: { name: 'Hit point type', keys: ['hpMode', 'hpFixed', 'hpRoll'] },
   scores: { name: 'Ability score method', keys: ['abilityMethod', 'pointBuy', 'standardArray', 'abilityRoll'] },
   skills: { name: 'Skill abilities', keys: ['skillAbilities'] },
@@ -41,7 +43,7 @@ export const ruleOfOption = (id: string, reg: Registry) => optionRule(parentOf(i
 export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string, title: string][] }[] = [
   { name: 'Sources', parts: ['books'], cards: [] },
   { name: 'Homebrew', parts: ['homebrew'], cards: [] },
-  { name: 'Making a character', parts: ['scores', 'hp', 'advancement'], cards: [['making', 'Feats']] },
+  { name: 'Making a character', parts: ['scores', 'hp', 'advancement'], cards: [['multiclass', 'Multiclassing'], ['making', 'Feats']] },
   { name: 'Dice and checks', parts: ['dice', 'skills'], cards: [['rolls', 'Rolls and checks']] },
   { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration']] },
   { name: 'Resting, food and Exhaustion', parts: [], cards: [['resting', 'Resting'], ['food', 'Food'], ['exhaustion', 'Exhaustion']] },
@@ -107,10 +109,11 @@ export function mismatches(char: Character, st: CharacterSettings, reg: Registry
     const missing = Array.from({ length: char.level - 1 }, (_, i) => st.hpRolls[i]).filter((x) => x == null).length
     if (missing) out.push(`${missing} level${missing === 1 ? ' has' : 's have'} no hit points ${st.hpMode === 'rolled' ? 'rolled' : 'entered'} yet.`)
   }
+  if (c.required.includes('advancement') && char.level > maxLevelOf(st, reg)) out.push(`Level ${char.level} is above the highest this campaign allows, ${maxLevelOf(st, reg)}.`)
   for (const u of usedBy(char, reg)) if (u.off && c.required.includes(u.homebrew ? 'homebrew' : 'books')) out.push(`${u.name} is switched off in this campaign.`)
   // things it uses that the campaign doesn't have: a book that's off, or homebrew the DM hasn't approved
   const uses: [keyof Registry & ('classes' | 'subclasses' | 'species' | 'backgrounds' | 'feats' | 'items'), string | undefined][] = [
-    ['classes', char.classId], ['subclasses', char.subclassId], ['species', char.speciesId], ['backgrounds', char.backgroundId],
+    ...classesOf(char).flatMap((k): ['classes' | 'subclasses', string | undefined][] => [['classes', k.id], ['subclasses', k.subclassId]]), ['species', char.speciesId], ['backgrounds', char.backgroundId],
     ...char.inventory.map((e): ['items', string | undefined] => ['items', e.custom ? undefined : e.itemId]),
     ...Object.values(char.choices).flat().map((id): ['feats', string] => ['feats', id]),
   ]

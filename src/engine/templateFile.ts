@@ -2,6 +2,7 @@ import { ruleKeys, ruleName } from './campaignRules'
 import { compute } from './compute'
 import { homebrewEntries, type HomebrewEntry } from './homebrew'
 import { buildRegistry, entryKey, parseDocs, type LocalFile } from './loader'
+import { LEVEL_LIMIT } from './settings'
 import type { RuleTemplate, TemplateHomebrew } from './templates'
 import type { Character, CharacterSettings, Registry } from './types'
 
@@ -37,6 +38,7 @@ const map = (max: number, of: Check, key = /^/): Check => (v) => {
   need(isObj(v)); const all = Object.entries(v as object); need(all.length <= max)
   return Object.fromEntries(all.map(([k, x]) => { need(!unsafe(k) && k.length <= 250 && key.test(k)); return [k, of(x)] }))
 }
+const orNull = (of: Check): Check => (v) => (v === null ? v : of(v))
 /** These fields and no others. Those ending in ? can be missing. */
 const shape = (fields: Record<string, Check>): Check => (v) => {
   need(isObj(v)); const out: Record<string, unknown> = {}
@@ -52,6 +54,8 @@ const COLOUR = str(9, /^#[\da-f]{3,8}$/i), ID = str(120), OFF = list(5000, str(2
 const LEVELS = list(40, shape({ mods: list(30, shape({ kind: oneOf('d20', 'speedFt', 'speedPct', 'hpPct', 'dis', 'noMove', 'death'), 'value?': num(-1000, 1000, false), 'target?': str(40) })) }))
 const CHECKS: Partial<Record<keyof CharacterSettings, Check>> = {
   advancement: oneOf('milestone', 'xp'),
+  maxLevel: orNull(num(1, LEVEL_LIMIT)),
+  xpTable: orNull(list(LEVEL_LIMIT, num(0, 1e9), 1)),
   hpMode: oneOf('fixed', 'rolled', 'manual'),
   hpFixed: shape({ type: oneOf('average', 'max', 'number'), value: num(0, 10_000) }),
   hpRoll: shape({ avgFloor: bool, rerollBelow: num(0, 1000), rerollMax: num(0, 1000) }),
@@ -97,7 +101,7 @@ function works(entries: HomebrewEntry[]): boolean {
     const tries: Partial<Character>[] = [{}]
     for (const e of entries) {
       const id = e.key.slice(e.kind.length + 1).replace(/^patch-/, '')
-      if (e.kind === 'class') tries.push({ classId: id })
+      if (e.kind === 'class') tries.push({ classId: id }, { classId: Object.keys(reg.classes).find((x) => x !== id), settings: { levelClasses: [id] } })
       if (e.kind === 'subclass' && reg.subclasses[id]) tries.push({ classId: reg.subclasses[id].class, subclassId: id })
       if (e.kind === 'species') tries.push({ speciesId: id })
       if (e.kind === 'background') tries.push({ backgroundId: id })

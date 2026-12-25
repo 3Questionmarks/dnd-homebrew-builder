@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { classText } from '../engine/classes'
 import type { Character, Registry } from '../engine/types'
 import { campaignOf, useCampaigns } from '../online/campaigns'
 import { leaveCampaign } from '../online/party'
@@ -7,10 +8,9 @@ import { Link } from './Link'
 import { usePicture } from './usePicture'
 import { useTask } from './useTask'
 
-/** "Human | Fighter / Champion" */
+/** "Human | Fighter / Champion", or "Human | Fighter 3 (Champion) / Rogue 2" */
 export function whatOf(c: Character, reg: Registry) {
-  const cls = c.classId && reg.classes[c.classId]?.name, sub = c.subclassId && reg.subclasses[c.subclassId]?.name
-  return [c.speciesId && reg.species[c.speciesId]?.name, cls && (sub ? `${cls} / ${sub}` : cls)].filter(Boolean).join(' | ')
+  return [c.speciesId && reg.species[c.speciesId]?.name, classText(c, reg, true)].filter(Boolean).join(' | ')
 }
 
 /** The character's picture, name, level and class. */
