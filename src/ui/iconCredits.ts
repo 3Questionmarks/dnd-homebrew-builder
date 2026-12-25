@@ -10,6 +10,7 @@ export const ARTISTS = {
   lorc: { name: 'Lorc', url: 'https://lorcblog.blogspot.com' },
   delapouite: { name: 'Delapouite', url: 'https://delapouite.com' },
   skoll: { name: 'Skoll', url: undefined },
+  sbed: { name: 'Sbed', url: undefined },
 }
 export type Artist = keyof typeof ARTISTS
 
@@ -29,7 +30,7 @@ export const ICON_CREDITS: Record<IconName, { by: Artist; title: string; page: s
   time: { by: 'lorc', title: 'Hourglass', page: 'hourglass' },
   dm: { by: 'lorc', title: 'Crown', page: 'crown' },
   party: { by: 'delapouite', title: 'Three friends', page: 'three-friends' },
-  ac: { by: 'lorc', title: 'Checked shield', page: 'checked-shield' },
+  ac: { by: 'sbed', title: 'Shield', page: 'shield' },
   blinded: { by: 'skoll', title: 'Sight disabled', page: 'sight-disabled' },
   charmed: { by: 'lorc', title: 'Charm', page: 'charm' },
   deafened: { by: 'skoll', title: 'Hearing disabled', page: 'hearing-disabled' },

@@ -33,9 +33,9 @@ function PartyMember({ m, reg, settings: st, open }: { m: Member; reg: Registry;
       title={[`${m.name} · ${m.player}`, k && `${k.what || 'No class yet'}, level ${k.level}`, k?.speed !== undefined && `Speed ${units.distance(k.speed)}`, k?.passive !== undefined && `Passive Perception ${k.passive}`, m.group && 'Split off'].filter(Boolean).join('\n')}>
       <span className="pb-pic">{pic ? <img src={pic} alt="" /> : initials(m.name) || '?'}</span>
       <span className="pb-info">
-        <span className="pb-top"><strong>{m.name}</strong>{k && <span className="pb-ac" title="Armor Class"><Icon name="ac" />{k.ac}</span>}</span>
-        {k && <span className="pb-hp"><span className="pc-bar"><span style={{ width: `${k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) * 100 : 0}%` }} /></span><b>{k.dying ?? `${k.hp}/${k.max}`}</b>{k.temp > 0 && <span className="pc-temp" title="Temporary hit points">+{k.temp}</span>}</span>}
-        {k && <PartyTags card={k} reg={reg} look={st.conditionLook} units={st.durationUnits} max={st.conditionLook === 'icon' ? 5 : 4} />}
+        <span className="pb-top"><strong>{m.name}</strong>{k && <span className="pb-ac" title="Armor Class"><Icon name="ac" /><b>{k.ac}</b></span>}</span>
+        {k && <span className="pb-hp"><span className="pb-fill" style={{ width: `${k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) * 100 : 0}%` }} /><b>{k.dying ?? `${k.hp}/${k.max}`}{k.temp > 0 && <span className="pc-temp" title="Temporary hit points"> +{k.temp}</span>}</b></span>}
+        {k && <PartyTags card={k} reg={reg} look={st.conditionLook} units={st.durationUnits} max={st.conditionLook === 'icon' ? 5 : 2} />}
       </span>
     </button>
   )
