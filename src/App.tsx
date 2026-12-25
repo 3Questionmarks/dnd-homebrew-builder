@@ -35,6 +35,7 @@ import { NewCharacter } from './ui/NewCharacter'
 import { HomePage } from './ui/HomePage'
 import { HostPage } from './ui/HostPage'
 import { Link } from './ui/Link'
+import { ReportsPage } from './ui/ReportsPage'
 import { RulesPage } from './ui/RulesPage'
 import { TopNav } from './ui/TopNav'
 import { SITE_NAME } from './site'
@@ -53,7 +54,7 @@ import { ItemNamesCtx, useItemNames } from './ui/ItemText'
 
 /** A character's own pages. */
 const TABS = ['settings', 'build', 'sheet'] as const
-const TITLES: Record<Page, string> = { home: '', characters: 'My characters', campaigns: 'My campaigns', rules: 'Rules', homebrew: 'Homebrew', settings: 'Settings', host: 'Host your own copy', profile: 'Profile' }
+const TITLES: Record<Page, string> = { home: '', characters: 'My characters', campaigns: 'My campaigns', rules: 'Rules', homebrew: 'Homebrew', settings: 'Settings', host: 'Host your own copy', profile: 'Profile', reports: 'Reports' }
 
 export interface Roller {
   mode: RollMode
@@ -253,6 +254,8 @@ export default function App() {
           <StandardPage reg={ownReg} sample={last && { char: last, reg: regFor(last) }} part={parts[0] === 'rules' ? 'rules' : settingsPart(parts[0])} setPart={(p) => go('settings', p === 'cosmetic' ? undefined : p)} />
         ) : page === 'profile' ? (
           <AccountPage chars={chars} regFor={regFor} />
+        ) : page === 'reports' ? (
+          <ReportsPage />
         ) : page === 'rules' ? (
           <RulesPage reg={ownReg} homebrew={homebrew} section={parts[0]} entry={parts[1]} />
         ) : page === 'campaigns' ? (

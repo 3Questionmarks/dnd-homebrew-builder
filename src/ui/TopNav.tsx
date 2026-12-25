@@ -5,6 +5,8 @@ import { useCampaigns } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
 import { unread } from '../online/party'
 import { useOnline } from '../online/session'
+import { useNewReports } from '../online/reports'
+import { Feedback } from './Feedback'
 import { Flip } from './Flip'
 import { Link } from './Link'
 import { SECTIONS } from './RulesPage'
@@ -22,7 +24,7 @@ export function D20({ className }: { className?: string }) {
 /** The bar on top of every page. */
 export function TopNav({ page, errors }: { page: Page; /** mistakes in the homebrew files */ errors: number }) {
   const [menu, setMenu] = useState(false), box = useRef<HTMLDivElement>(null)
-  const online = useOnline(), { campaigns } = useCampaigns()
+  const online = useOnline(), { campaigns } = useCampaigns(), reports = useNewReports()
   const news = online.phase === 'in' ? campaigns.reduce((n, c) => n + unread(c).length + (c.waiting ?? 0), 0) : 0
   useEffect(() => {
     if (!menu) return
@@ -58,6 +60,8 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
         <span className="spacer" />
         {HAS_ACCOUNTS && <Flip />}
         <nav aria-label="You" className="nav-you">
+          {reports !== null && tab('reports', 'Reports', reports)}
+          {HAS_ACCOUNTS && <Feedback />}
           {tab('settings', 'Settings')}
           {HAS_ACCOUNTS && <Link to={['profile']} className="nav-profile" current={page === 'profile'} title={bad ? "Your characters aren't being saved online" : 'Profile and online saves'}>
             {online.user && online.phase === 'in' ? <><span className="face">{online.user.name[0].toUpperCase()}</span><span className="who">{online.user.name}</span></> : online.phase === 'starting' ? 'Signing in…' : 'Sign in'}{bad && <span className="badge">!</span>}
