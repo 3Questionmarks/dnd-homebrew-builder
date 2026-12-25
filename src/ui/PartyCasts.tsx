@@ -99,7 +99,7 @@ function GiveDialog({ campaign: c, reg, roller, onClose }: { campaign: Campaign;
         {kind === 'effect' && <label className="cast-line"><span>Effect</span><select value={eff} onChange={(e) => pick(e.target.value)}><option value="">Choose one…</option>
           <optgroup label="Given by others">{list(effects.filter((e) => e.cast))}</optgroup><optgroup label="Everything else">{list(effects.filter((e) => !e.cast))}</optgroup></select></label>}
         {def?.pick && <label className="cast-line"><span>Skill or tool</span><PickSkill reg={reg} value={skill} onChange={setSkill} label="Skill or tool" /></label>}
-        {def?.description && <div className="muted small"><b>What they get</b><RichDoc text={def.description.replaceAll('{pickName}', 'the chosen skill or tool')} /></div>}
+        {def?.description && <div className="muted small"><b>Effect</b><RichDoc text={def.description.replaceAll('{pickName}', 'the chosen skill or tool')} /></div>}
         {points && <label className="cast-line"><span>Amount</span><input value={amount} placeholder="7 or 2d8+3" onChange={(e) => setAmount(e.target.value)} /></label>}
         {kind === 'cond' && <label className="cast-line"><span>Condition</span><select value={cond} onChange={(e) => setCond(e.target.value)}><option value="">Choose one…</option>{conds.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>}
         {def?.cast?.die && <label className="cast-line"><span>Die</span><select value={die} onChange={(e) => setDie(+e.target.value)}>{DICE.map((d) => <option key={d} value={d}>d{d}</option>)}</select></label>}

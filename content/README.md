@@ -225,7 +225,9 @@ on their sheets; without one (or with nobody chosen) it's just used. A glossary 
       - { label: Unnerve, condition: frightened }    # conditions wait until the other player accepts
 ```
 
-Also `rounds` (how long, if not the effect's own duration) and `die` (for Bardic Inspiration). `takes: [Dash, Hide]`
+A way with `applies: distracting` instead asks for nobody and puts that effect on the one using it (Help on an
+enemy, who has no sheet). `proficient: true` lists only the user's own skill and tool
+proficiencies when the effect is about one (Help). Also `rounds` (how long, if not the effect's own duration) and `die` (for Bardic Inspiration). `takes: [Dash, Hide]`
 on a feature lists actions it lets you take with its own kind of action, as Cunning Action does.
 
 `{formula|book words|template}` in any description: with "Fill in your numbers in rule text"

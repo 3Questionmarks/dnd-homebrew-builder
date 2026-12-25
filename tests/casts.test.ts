@@ -6,6 +6,7 @@ import { effectDef, endedByRoll } from '../src/engine/effects'
 import { fromDm } from '../src/online/casts'
 import { newTurn } from '../src/engine/turns'
 import { slotLeft, takeAction, tookIt } from '../src/engine/actions'
+import { ownPicks, usesOf, waysFor } from '../src/ui/UseOn'
 import { newCharacter } from '../src/state'
 import type { Character } from '../src/engine/types'
 
@@ -86,11 +87,24 @@ describe('Help', () => {
     c = dropCasts(c, ['a'], reg)
     expect(c.activeEffects).toEqual(['helped:skill.stealth'])
   })
-  it('is used up by that check, or by an attack for a distracted enemy', () => {
-    const on = ['helped:skill.athletics', 'helped:skill.stealth', 'enemyDistracted']
+  it('is used up by that check', () => {
+    const on = ['helped:skill.athletics', 'helped:skill.stealth']
     expect(endedByRoll(reg, on, ['d20', 'check', 'check.str', 'skill.athletics'])).toEqual(['helped:skill.athletics'])
     expect(endedByRoll(reg, on, ['d20', 'save', 'save.str'])).toEqual([])
-    expect(effectDef(reg, 'enemyDistracted')?.endsOn).toEqual(['attack'])
+  })
+  it('only offers skills and tools the helper is proficient with', () => {
+    expect(usesOf(reg.glossary['action:help'].target)[0].proficient).toBe(true)
+    const level: Record<string, string> = { 'skill.athletics': 'prof', 'skill.stealth': 'expertise', 'skill.arcana': 'half' }
+    const comp = { ...compute(char(), reg), profLevel: (k: string) => level[k] ?? 'none' } as ReturnType<typeof compute>
+    expect(ownPicks(reg, comp).map((x) => x.key)).toEqual(['skill.athletics', 'skill.stealth'])
+  })
+  it('distracting an enemy is a reminder on the helper until their next turn, and changes no rolls', () => {
+    const c = char({ activeEffects: ['distracting'], turnBased: true }), comp = compute(c, reg)
+    expect(comp.notes.map((n) => n.text).join()).toMatch(/Distracting/)
+    expect(comp.rollMods(['d20', 'attack', 'attack.melee']).adv).toEqual([])
+    expect(newTurn(c, reg).activeEffects).toEqual([])
+    const ways = waysFor(undefined, reg, usesOf(reg.glossary['action:help'].target))
+    expect(ways.map((w) => w.applies)).toEqual(['distracting']) // also with nobody else around
   })
   it("lasts through the ally's own next turn, in case the helper's never comes", () => {
     const one = newTurn(apply(char({ turnBased: true }), cast(HELP)).char, reg)

@@ -36,7 +36,7 @@ import { bonusText, d20Test, K, RollTags } from './rolls'
 import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
-import { reachable, UseOn, usesOf } from './UseOn'
+import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
 import { AttackMenu } from './AttackMenu'
@@ -811,6 +811,8 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), typeof tempHp === 'number' ? tempHp : comp.evalF(tempHp), name)
     return next
   })
+  /** An effect of what was used goes on this character. */
+  const putOn = (id: string) => update((c) => ({ ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), id])], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }))
   /** Take something that changes nothing on this sheet but what it spends. `on`: who it was used on, which the party's history already says. */
   const take = (name: string, k: Kind | undefined, on?: string, r?: Res) => {
     const free = !k || slotLeft(char, comp, k), kn = k && KIND_NAME[k]
@@ -820,8 +822,8 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
   }
   /** Ask who it's used on, if it does something to others and there's anyone to choose. */
   const ask = (name: string, target: TargetUse | TargetUse[] | undefined, k: Kind | undefined, done: (on?: string) => void) => {
-    const uses = usesOf(target)
-    if (reachable(campaign, reg, uses)) setAsking({ name, uses, kind: k, done })
+    const uses = waysFor(campaign, reg, usesOf(target))
+    if (uses.length) setAsking({ name, uses, kind: k, done })
     else done()
   }
   const left = (r?: Res) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
@@ -835,7 +837,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
     )
     const id = g?.applies, on = !!id && isOn(id), why = !on && ((id && blocked.get(id)) || cant(k)), did = !id && tookIt(char, n)
     const what = why ? `Can't: ${why}` : on ? `Click to end ${effName(id)}` : id ? `Click to take it: you're ${effName(id)} until you click again`
-      : `${did ? 'Taken this turn. ' : ''}Click to ${did ? 'take it again' : 'take it'}${char.turnBased ? `: it uses your ${kn}` : ''}${reachable(campaign, reg, usesOf(g?.target)) ? ', and you choose who it helps, or nobody' : ''}`
+      : `${did ? 'Taken this turn. ' : ''}Click to ${did ? 'take it again' : 'take it'}${char.turnBased ? `: it uses your ${kn}` : ''}${waysFor(campaign, reg, usesOf(g?.target)).length ? ', and you choose what for' : ''}`
     const go = () => {
       if (!id) { ask(n, g?.target, k, (who) => take(n, k, who)); return }
       if (!on && g.check) {
@@ -907,7 +909,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
           </article>
         )
       })}
-      {asking && campaign && <UseOn {...{ campaign, reg, char, comp, roller }} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={asking.done} onClose={() => setAsking(null)} />}
+      {asking && <UseOn {...{ campaign, reg, char, comp, roller }} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
     </section>
   )
 }
