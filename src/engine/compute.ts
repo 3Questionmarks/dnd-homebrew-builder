@@ -1,4 +1,5 @@
 import { baseEffect, effectDef } from './effects'
+import { gearOf, limitsOf, WORN, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn } from './items'
 import { setCurrencies } from './coins'
@@ -43,6 +44,8 @@ export interface ComputedAttack {
   source: string
   /** the inventory entry this attack comes from (weapons) */
   itemUid?: string
+  /** its weapon is a side arm, so it has to be drawn first */
+  sideArm?: boolean
   /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
   feature?: ResolvedFeature
   ability?: string
@@ -122,6 +125,10 @@ export interface Computed {
   baseStat: (stat: string) => number
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
+  /** Where everything equipped is, and how many each slot takes; null with the equipment slots rule off. */
+  gear: (Gear & { limits: Limits }) | null
+  /** What lets Somatic components be done with full hands (War Caster). */
+  somaticHandsFull: string[]
 }
 
 /** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
@@ -333,13 +340,14 @@ export function compute(char: Character, reg: Registry): Computed {
 
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined
-  const equippedItems: ItemDef[] = []
-  const uidOfItem = new Map<ItemDef, string>()
+  const equippedItems: { it: ItemDef; uid: string }[] = []
+  const limits = limitsOf(settings.options, effects), gear = limits && gearOf(char, reg, limits)
   for (const entry of char.inventory) {
     if (!entry.equipped || entry.in) continue // items in containers can't be equipped
     const it = itemOf(reg, entry)
     if (!it) continue
-    equippedItems.push(it); uidOfItem.set(it, entry.uid)
+    equippedItems.push({ it, uid: entry.uid })
+    if (gear?.side.includes(entry.uid)) continue // to hand, but not in it
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
     // items that require attunement only work while you're attuned to them
@@ -709,7 +717,9 @@ export function compute(char: Character, reg: Registry): Computed {
     return { toHit, dmgB, mod }
   }
 
-  for (const it of equippedItems) {
+  // what's in your hands comes before your side arms
+  const inHand = gear ? [...equippedItems].sort((a, b) => Number(gear.side.includes(a.uid)) - Number(gear.side.includes(b.uid))) : equippedItems
+  for (const { it, uid } of inHand) {
     if (it.type !== 'weapon' || !it.damage) continue
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
@@ -725,9 +735,9 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uidOfItem.get(it), ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
     })
-    if (!proficient) warnings.push(`Not proficient with ${it.name}`)
+    if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }
   for (const { effect, source, key, at } of effects) {
     if (!effect.attack || !active(effect, source, at)) continue
@@ -759,6 +769,17 @@ export function compute(char: Character, reg: Registry): Computed {
   if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
+  }
+
+  if (limits && gear) {
+    for (const s of WORN) {
+      const max = limits.worn[s.id]
+      if (max === null) continue
+      limits.worn[s.id] = Math.max(0, max + bonus(`slot.${s.id}`))
+      const n = gear.worn[s.id]?.length ?? 0
+      if (n > limits.worn[s.id]!) warnings.push(`${s.name}: ${n} worn, but you can only wear ${limits.worn[s.id]}`)
+    }
+    if (limits.side !== null && gear.side.length > limits.side) warnings.push(`${gear.side.length} side arms, but you can only have ${limits.side}`)
   }
 
   // ---------- 4. resources & notes ----------
@@ -848,6 +869,8 @@ export function compute(char: Character, reg: Registry): Computed {
     contributions: (stat) => effects
       .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
       .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
+    gear: limits && gear && { ...gear, limits },
+    somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }
   return out
 }

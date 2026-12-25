@@ -43,6 +43,9 @@ import { rollInitiative, useFight, useTurnMode } from './Fight'
 import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { TargetUse } from '../engine/types'
+import { EquipmentPanel } from './Equipment'
+import { put, useGear } from './useGear'
+import { attacked } from '../engine/equipment'
 import { AttackMenu } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
@@ -645,7 +648,9 @@ function Actions(props: TabProps & Doing) {
   const [itemPanel, setItemPanel] = useState<string | null>(null)
   const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
   const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false)
-  const twoH = new Set(char.twoHanded ?? [])
+  const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
+  const twoH = gear?.both ?? new Set(char.twoHanded ?? [])
+  const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
   const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
@@ -681,6 +686,12 @@ function Actions(props: TabProps & Doing) {
       <Economy char={char} comp={comp} reg={reg} update={update} />
       <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
+      {gear && <div className="eq-strip">
+        <button onClick={() => setEquipping(true)}><Icon name="slotHand" /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
+        {gear.side.map((u) => <span key={u} className="eq-side"><Icon name="slotSide" /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
+        {gearNote && <small className="muted" role="status">{gearNote}</small>}
+      </div>}
+      {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onClose={() => setEquipping(false)} />}
       {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
@@ -689,15 +700,15 @@ function Actions(props: TabProps & Doing) {
             const two = !!a.altDamage && !!a.itemUid && twoH.has(a.itemUid)
             const dmg = two ? a.altDamage! : a.damage
             return (
-            <tr key={i}>
+            <tr key={i} className={a.sideArm ? 'side-arm' : undefined}>
               <td className="s2-att-name clickable" onClick={() => (a.itemUid ? setItemPanel(a.itemUid) : setFeatPanel({ kind: 'attack', attack: a }))}>
                 {a.toHit !== null && <button className={`atk-default ${char.defaultAttack === a.name ? 'on' : ''}`} aria-pressed={char.defaultAttack === a.name}
                   title={char.defaultAttack === a.name ? 'Default for the Attack menu (click to clear)' : 'Make this the default for the Attack menu'}
                   onClick={(ev) => { ev.stopPropagation(); update((c) => ({ ...c, defaultAttack: c.defaultAttack === a.name ? undefined : a.name })) }}>{char.defaultAttack === a.name ? '★' : '☆'}</button>}
-                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} /></small></td>
+                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <span className="roll-box"><button className="s2-bonus" data-d20 onClick={() => { const take = takeAttack(char, comp); if (take.ok) update(() => take.char); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
+                <span className="roll-box"><button className="s2-bonus" data-d20 onClick={async () => { const ready = await drawn(a.itemUid, true); if (!ready) return; const take = takeAttack(ready.char, comp), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -708,7 +719,7 @@ function Actions(props: TabProps & Doing) {
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
                 {a.altDamage && a.itemUid && <span className="seg hands dmg-hands">
                   <button className={!two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, false)}>1H</button>
-                  <button className={two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
+                  <button className={two ? 'on' : ''} disabled={!!gear && !two && (a.sideArm || !gear.hands.includes(undefined))} title={gear && !two && !a.sideArm && !gear.hands.includes(undefined) ? 'Your other hand is full' : undefined} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
                 </span>
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small></td>

@@ -30,6 +30,8 @@ export interface Effect {
   expertise?: string[]
   /** Alternative unarmored AC formula; the best one is used (e.g. barbarian "10 + dex + con"). */
   unarmoredAC?: Formula
+  /** Somatic components can be done with weapons or a Shield in every hand (War Caster) */
+  somaticHandsFull?: boolean
   /** Replace a rule formula from rules.yaml entirely, e.g. { proficiencyBonus: "1 + ceil(level / 3)" } */
   override?: Record<string, Formula>
   /** A limited-use resource tracked on the sheet. */
@@ -389,6 +391,8 @@ export interface ItemDef {
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
   equippable?: boolean
+  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, hand or other. Worked out from its type and name when missing. */
+  slot?: string
   /** Food value for the resting food rule (Rations: 10, one day's food). */
   food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
@@ -677,6 +681,8 @@ export interface InventoryEntry {
   baseId?: string
   qty: number
   equipped?: boolean
+  /** equipped and held: which hand ("hand0" is the main one), or "side" for a side arm. Worked out when missing (engine/equipment.ts). */
+  slot?: string
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
   notes?: string

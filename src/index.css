@@ -2721,3 +2721,38 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .xp-costs input.bad { border-color: var(--bad); }
 .hd-pool { display: flex; align-items: baseline; gap: .5rem; }
 .hd-pool > small { min-width: 3.2rem; }
+/* the equipment menu: a slot for everything worn and held */
+.eq { container-type: inline-size; margin-top: .6rem; }
+.eq h4 { margin: .8rem 0 .3rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent2); }
+.eq p { margin: .3rem 0; }
+.eq-board { display: grid; grid-template-columns: 1fr 150px 1fr; gap: .8rem; align-items: start; }
+.eq-col { display: grid; gap: .4rem; }
+.eq-who { display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; overflow-wrap: anywhere; min-width: 0; }
+.eq-who .portrait.big .portrait-pic { width: 150px; height: 150px; }
+.eq .bad { color: var(--bad); }
+.eq-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .4rem; }
+.eq-slot { display: flex; align-items: center; gap: .6rem; min-height: 3.1rem; padding: .35rem .6rem; text-align: left; min-width: 0; }
+.eq-slot.filled { border-color: var(--rar, var(--line)); }
+.eq-slot.empty { border-style: dashed; background: transparent; }
+.eq-slot.empty .eq-icon { opacity: .35; }
+.eq-slot.over { border-color: var(--bad); }
+.eq-slot.open { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.eq-icon { width: 1.7rem; height: 1.7rem; flex: none; }
+.eq-text { display: flex; flex-direction: column; min-width: 0; }
+.eq-name { overflow-wrap: anywhere; }
+.eq-pick { margin-top: .8rem; padding: .7rem .8rem; border: 1px solid var(--accent2); border-radius: 8px; position: sticky; bottom: 3rem; background: var(--panel); }
+.eq-pick header { display: flex; justify-content: space-between; margin-bottom: .5rem; }
+.eq-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem; margin-top: .5rem; max-height: 14rem; overflow-y: auto; }
+.eq-options button { display: flex; flex-direction: column; text-align: left; }
+.eq-options p { grid-column: 1 / -1; }
+.sd-panel.eq-panel { width: min(46rem, 100vw); }
+.eq-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .3rem 0 .5rem; }
+.eq-side { display: inline-flex; align-items: center; gap: .35rem; }
+.eq-side button { padding: .1rem .5rem; }
+tr.side-arm > td { opacity: .75; }
+.econ-object svg.econ-shape { color: var(--accent2); }
+@container (max-width: 34rem) {
+  .eq-board { grid-template-columns: 1fr 1fr; }
+  .eq-who { grid-column: 1 / -1; grid-row: 1; }
+  .eq-row { grid-template-columns: 1fr 1fr; }
+}

@@ -722,6 +722,99 @@ options:
       - { id: tiered, name: "Xanathar's, worse the more you fail (homebrew)", description: "One save a day against every DC so far in a row (10, then 15, then 20…): 1 Exhaustion level for each one you miss. Day 2: a 12 gives 1, a 16 none. Day 3: a 12 gives 2, a 16 gives 1." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a Long Rest." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a Long Rest, 2 after the second day in a row, 3 after the third, and so on." }
+  - id: equipSlots
+    group: equipment
+    name: Equipment slots
+    type: select
+    default: rules
+    values:
+      - { id: off, name: "Off", description: "One suit of armor and one Shield. Anything else can be equipped at once, and hands aren't tracked." }
+      - { id: rules, name: "D&D 2024", description: "One item of headwear, cloak, suit of armor, pair of bracers, pair of gloves and pair of footwear, and two hands. No limit on rings, amulets and the rest." }
+      - { id: custom, name: Custom, description: "Set how many of each below. Blank for no limit." }
+  - id: slotHands
+    group: equipment
+    name: Hands
+    type: number
+    default: 2
+    placeholder: "2"
+    showIf: { equipSlots: custom }
+  - id: slotSide
+    group: equipment
+    name: Side arms
+    type: number
+    default: null
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotHead
+    group: equipment
+    name: Headwear
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotEyes
+    group: equipment
+    name: Eyewear
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotNeck
+    group: equipment
+    name: Amulets
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotCloak
+    group: equipment
+    name: Cloaks
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotRobe
+    group: equipment
+    name: Robes
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotBracers
+    group: equipment
+    name: Pairs of bracers
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotGloves
+    group: equipment
+    name: Pairs of gloves
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotBelt
+    group: equipment
+    name: Belts
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotRing
+    group: equipment
+    name: Rings
+    type: number
+    default: 2
+    placeholder: no limit
+    showIf: { equipSlots: custom }
+  - id: slotFeet
+    group: equipment
+    name: Pairs of footwear
+    type: number
+    default: 1
+    placeholder: no limit
+    showIf: { equipSlots: custom }
   - id: encumbrance
     group: carrying
     name: Encumbrance

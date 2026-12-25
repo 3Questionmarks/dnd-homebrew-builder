@@ -19,7 +19,7 @@ export function containersFor(inv: InventoryEntry[], e: InventoryEntry, reg: Reg
 
 /** The same but for how many there are and where. */
 function sameThing(a: InventoryEntry, b: InventoryEntry) {
-  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, equipped: undefined, attuned: undefined, in: undefined })
+  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, equipped: undefined, slot: undefined, attuned: undefined, in: undefined })
     .filter(([, v]) => v !== undefined && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)))
   return key(a) === key(b)
 }
@@ -38,8 +38,8 @@ export function store(inv: InventoryEntry[], uid: string, qty: number, to: strin
   const out = inv.flatMap((x) => {
     if (x === there) return [{ ...x, qty: x.qty + n }]
     if (x !== e) return [x]
-    const moved = { ...x, qty: n, in: to, ...(to ? { equipped: false } : {}) }
-    return [...(left ? [{ ...x, qty: left }] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, attuned: undefined } : moved])]
+    const moved = { ...x, qty: n, in: to, ...(to ? { equipped: false, slot: undefined } : {}) }
+    return [...(left ? [{ ...x, qty: left }] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, slot: undefined, attuned: undefined } : moved])]
   })
   return out
 }

@@ -6,6 +6,7 @@ import { settingsOf } from '../engine/settings'
 import { newTurn } from '../engine/turns'
 import { effectDef, effectName } from '../engine/effects'
 import { turnStarted } from '../online/party'
+import { Icon } from './Icon'
 import { TurnButtons, useFight, useTurnMode } from './Fight'
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */
@@ -15,6 +16,7 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
   const turnly = comp.activeEffects.map((id) => effectDef(reg, id)).filter((d) => d?.untilTurn).map((d) => d!.name)
   const resets = [
     ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
+    ...(used.object ? ['Object interaction back'] : []),
     ...((used.moved ?? 0) > 0 ? ['Movement back'] : []),
     ...turnly.map((n) => `${n} ends`),
     ...Object.entries(char.effectRounds ?? {}).filter(([id, n]) => n > 0 && comp.activeEffects.includes(id)).map(([id, n]) => {
@@ -96,6 +98,9 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
           <small className={char.economyBase?.[k] != null ? 'ovr' : ''}>{KIND_NAME[k]}{comp.economy.filter((s) => s.kind === k).length > 1 ? 's' : ''}{char.economyBase?.[k] != null ? '*' : ''}</small>
         </div>
       ))}
+      {comp.gear && <div className="econ-group">
+        <button className={`econ-pip econ-object ${used.object ? 'spent' : ''}`} aria-label="Object interaction" aria-pressed={!!used.object} onClick={() => toggle('object')}
+          title={`Free object interaction: draw or stow a weapon, open a door…\n\n${used.object ? 'Used. Click to get it back.' : 'Click to mark it used.'}`}><Icon name="slotSide" className="econ-shape" /></button></div>}
       <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} moved. Switching to another speed takes off what you've already moved.`}>
         <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
         <div className="econ-move-ctl">

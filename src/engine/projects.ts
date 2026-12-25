@@ -215,7 +215,7 @@ function takeUsed(p: Project, inventory: InventoryEntry[], reg: Registry): { pro
     while (have > want) {
       const e = back.pop() ?? { ...m.item, qty: have - want }, n = Math.min(have - want, e.qty)
       if (n <= 0) continue
-      const { in: _in, equipped: _e, attuned: _a, ...item } = e
+      const { in: _in, equipped: _e, slot: _s, attuned: _a, ...item } = e
       inv = putIn(inv, { ...item, qty: n }, `m${m.id}`); have -= n
     }
     return { ...m, have: have || undefined }
@@ -226,7 +226,7 @@ const setMaterial = (c: Character, id: string, material: string, fn: (m: Project
   setProject(c, id, (p) => ({ ...p, materials: p.materials?.map((m) => (m.id === material ? fn(m, p) : m)) }), reg)
 /** Count a material from something the character has. What was typed in for it no longer counts, except what's been used. */
 export const linkMaterial = (c: Character, id: string, material: string, e: InventoryEntry, reg: Registry) => {
-  const { in: _in, equipped: _e, attuned: _a, ...item } = e
+  const { in: _in, equipped: _e, slot: _s, attuned: _a, ...item } = e
   return setMaterial(c, id, material, (m, p) => ({ ...m, name: m.name || (itemOf(reg, e)?.name ?? ''), link: true, item: { ...item, qty: 1 }, have: usedUp(p, m) || undefined }), reg)
 }
 /** Stop counting it from the inventory. What's there stays there. */

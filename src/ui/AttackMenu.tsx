@@ -6,6 +6,8 @@ import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
 import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
+import { attacked } from '../engine/equipment'
+import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
@@ -37,7 +39,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
-  const held = useHolding()
+  const held = useHolding(), gear = useGear({ char, update, comp, reg })
   const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
@@ -79,12 +81,15 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
 
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
-  const go = (force = false) => {
+  const go = async (force = false) => {
+    const action = uses === 'action', ready = await gear.drawn(a.itemUid, action)
+    if (!ready) return
     // the attack uses your action (Extra Attack: several attacks per action)
-    const take = takeAttack(char, comp, uses)
+    const take = takeAttack(ready.char, comp, uses)
     if (!take.ok && !force) { setNote(take.note); return }
-    update(() => (take.ok ? take.char : char))
-    setNote(take.ok ? take.note : `rolled without an action (${take.note})`)
+    const now = take.ok ? take.char : ready.char
+    update(put(comp.gear && action && !ready.note ? attacked(now) : now))
+    setNote([take.ok ? take.note : `rolled without an action (${take.note})`, ready.note].filter(Boolean).join(' · '))
     onAct('attack', `your ${a.name} attack roll`)
     const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0)
     const critRange = critOf(a)
