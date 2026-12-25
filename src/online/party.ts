@@ -534,7 +534,12 @@ export interface PartySheet {
   player: string; owner: string; can_edit: boolean; hidden: string[]; pictures: Record<string, string>
 }
 export const getPartySheet = async (character: string) => { try { return await call<PartySheet | null>('get_party_sheet', { p_character: character }) } catch (e) { throw new Error(sayError(e)) } }
-export const getPartyPicture = async (path: string) => (await connection())?.download(path)
+/** Undefined if it's not there any more. It fails while there's no connection, as there isn't for a moment after the page opens. */
+export async function getPartyPicture(path: string) {
+  const c = await connection()
+  if (!c) throw new Error('offline')
+  return c.download(path)
+}
 export const editPartySheet = (character: string, base: number, change: { set: Record<string, unknown>; unset: string[] }, summary: string, format: number) =>
   call<{ version?: number; conflict?: boolean; newer_format?: boolean }>('edit_party_sheet', { p_character: character, p_base: base, p_set: change.set, p_unset: change.unset, p_summary: summary, p_format: format })
 export const publishDmCard = (character: string, version: number, card: unknown) => call<void>('publish_card', { p_character: character, p_version: version, p_card: card, p_rules: null })
