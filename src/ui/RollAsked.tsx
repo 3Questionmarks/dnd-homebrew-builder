@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { Computed } from '../engine/compute'
-import { roll } from '../engine/dice'
+import { roll, signed, type RollMode } from '../engine/dice'
 import type { Character, Registry } from '../engine/types'
 import type { Campaign, RollAnswer, RollAsk } from '../online/campaigns'
 import { charsHere } from '../online/casts'
@@ -12,16 +12,16 @@ import type { TabProps } from './common'
 import { DamageMenu } from './DamageMenu'
 import { NumBox } from './Fight'
 import { NoticeCard } from './Notices'
-import { d20Test, K } from './rolls'
+import { d20Test, K, short } from './rolls'
 import { toolInfo } from './tools'
 import { useDamage, type SheetHistory } from './useDamage'
 import { useTask } from './useTask'
-import { useTestRoll } from './useTestRoll'
+import { afterRoll, signedDice, useTestRoll } from './useTestRoll'
 
 // A roll the DM asked for, for the player: a card on every page, and its result in a menu on the character's sheet,
 // which is where everything that can change the roll and the damage is.
 
-/** What's open on a sheet. `roll`: to be rolled as it opens. */
+/** What's open on a sheet. `roll`: to be rolled as it opens, instead of asking what goes with it. */
 interface Opened { ask: RollAsk; /** online id */ character: string; what: string; roll?: boolean }
 let opened: Opened | null = null
 const subs = new Set<() => void>()
@@ -34,13 +34,19 @@ export const DamageText = ({ damage, half }: { damage: { amount: number; type?: 
   <>{damage.map((d, i) => <span key={i}>{i > 0 && ' + '}{d.amount}{d.type && <> <span className={`dmg-${d.type}`}>{d.type}</span></>}</span>)}{half && ', halved'}</>
 
 /** What a character rolls for a key: the bonus, the roll keys effects look at, and Advantage of its own. */
-export function testFor(key: string, char: Character, comp: Computed, reg: Registry): { mod: number; keys: string[]; adv: string[] } {
+export function testFor(key: string, char: Character, comp: Computed, reg: Registry, /** for a skill: another ability than its own */ ability?: string): { mod: number; keys: string[]; adv: string[] } {
   const kind = key.slice(0, key.indexOf('.')), id = key.slice(kind.length + 1)
   if (kind === 'save') return { mod: comp.stat(key), keys: K.save(id), adv: [] }
   if (kind === 'check') return { mod: comp.stat(id), keys: K.check(id), adv: [] }
-  if (kind === 'skill') { const s = comp.skills.find((x) => x.id === id); return { mod: comp.stat(key), keys: s ? K.skill(id, s.ability) : ['d20', 'check', key], adv: [] } }
+  if (kind === 'skill') { const s = comp.skills.find((x) => x.id === id); return { mod: comp.stat(ability ? `${key}.${ability}` : key), keys: s ? K.skill(id, ability ?? s.ability) : ['d20', 'check', key], adv: [] } }
   const t = toolInfo(id, char, reg, comp)
   return { mod: t.bonus, keys: K.tool(id, t.ability), adv: t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : [] }
+}
+
+/** The abilities a skill check can be made with: its own first, then others the rules or a feature allow. */
+export function abilitiesFor(key: string, comp: Computed): string[] {
+  const s = key.startsWith('skill.') ? comp.skills.find((x) => x.id === key.slice(6)) : undefined
+  return s ? [...new Set([s.ability, ...s.abilities, ...comp.rollHelp.flatMap((h) => (h.ability && h.on.includes(key) ? [h.ability] : []))])] : []
 }
 
 /** What a roll brings that hasn't been dealt with yet. */
@@ -73,7 +79,7 @@ function RollCard({ w: { c, k, a, name }, several, openSheet }: { w: Waiting; se
           <button className="on" data-d20 disabled={t.busy} onClick={() => go(w.key, true)}>Roll{k.what.length > 1 && ` ${w.name}`}</button>
           <NumBox label={`${w.name} total`} placeholder="or type it" value={null} set={(total) => { if (total !== null) void t.run(() => answerRoll(k.id, a.character, { state: 'rolled', what: w.key, total })) }} />
         </span>)}
-        <span className="roll-ask-row"><button disabled={t.busy} onClick={() => void t.run(() => answerRoll(k.id, a.character, { state: 'skipped' }))}>Don't roll</button></span>
+        <span className="roll-ask-row"><button disabled={t.busy} onClick={() => go(k.what[0].key)}>Roll with bonuses</button><button disabled={t.busy} onClick={() => void t.run(() => answerRoll(k.id, a.character, { state: 'skipped' }))}>Don't roll</button></span>
       </> : <span className="roll-ask-row"><span>{a.total}, {a.passed ? 'success' : 'failed'}: <Brings a={a} /></span><button className="ask-danger" onClick={() => go(a.what!)}>Apply it</button></span>}
       {t.error && <span className="err small" role="alert">{t.error}</span>}
     </NoticeCard>
@@ -87,40 +93,48 @@ export function RollAsked(props: Props) {
   // what's rolled or taken is worked out when it happens, not when the menu was drawn
   const damage = useRef(dmg.damage)
   useEffect(() => { damage.current = dmg.damage })
-  return <>{dmg.dialogs}{now && now.character === props.online && <Result key={`${now.ask.id} ${now.what}`} {...props} now={now} take={(d) => damage.current(d)} />}</>
+  return <>{dmg.dialogs}{now && now.character === props.online && <Result key={now.ask.id} {...props} now={now} take={(d) => damage.current(d)} />}</>
 }
 
 function Result({ now, take, char, comp, reg, update, roller, history, campaign }: Props & { now: Opened; take: (damage: number) => void }) {
   const live = campaign?.checks?.find((x) => x.id === now.ask.id), k = live ?? now.ask, a = k.answers.find((x) => x.character === now.character)
-  const what = k.what.find((w) => w.key === now.what)!, dc = k.show_dc ? k.dc ?? undefined : undefined
-  const test = useTestRoll(what.name, undefined, { char, comp, update, roller }), { res, total } = test
-  const [fails, setFails] = useState(false), [byType, setByType] = useState(false), t = useTask(), box = useRef<HTMLDivElement>(null)
+  const [picked, setPicked] = useState(now.what), [ability, setAbility] = useState<string>(), [mode, setMode] = useState<RollMode>(roller.mode)
+  const what = k.what.find((w) => w.key === picked)!, dc = k.show_dc ? k.dc ?? undefined : undefined
+  const [fails, setFails] = useState(false), [byType, setByType] = useState(false), t = useTask()
+  const abilities = abilitiesFor(what.key, comp), ab = ability && abilities.includes(ability) && ability !== abilities[0] ? ability : undefined
+  const x = testFor(what.key, char, comp, reg, ab), dms = k.mode === 'normal' ? [] : ['the DM']
+  const adv = [...x.adv, ...(k.mode === 'advantage' ? dms : [])], dis = k.mode === 'disadvantage' ? dms : []
+  // the DC decides when it's shown, otherwise what comes back for this total; a request without one never says
+  const answered = (n: number) => !!a && a.state === 'rolled' && a.total === n && !t.busy
+  const passes = (n: number, rolled = true) => (dc !== undefined && rolled ? n >= dc && !fails : answered(n) ? a!.passed ?? null : undefined)
+  const test = useTestRoll(what.name, undefined, { char, comp, update, roller, keys: x.keys, passed: passes }), { res, total } = test
+  const box = useRef<HTMLElement>(null)
   useEffect(() => { box.current?.focus() }, [res])
 
+  const abilityName = (id: string) => reg.rules.abilities.find((y) => y.id === id)?.name ?? id
   // rolled a moment after the sheet has opened, so it counts as this character's
-  const go = () => {
-    const x = testFor(what.key, char, comp, reg), by = k.mode === 'normal' ? [] : ['the DM']
-    const r = d20Test(comp, roller.mode, x.mod, x.keys, [...x.adv, ...(k.mode === 'advantage' ? by : [])], k.mode === 'disadvantage' ? by : [])
+  const go = (withMode: RollMode, extra = '') => {
+    const r = d20Test(comp, withMode, x.mod, x.keys, adv, dis)
     setFails(r.autoFail)
-    test.put(roll(r.expr, `${what.name}${dc ? ` (DC ${dc})` : ''}${r.suffix}`))
+    test.put(roll(extra ? `${r.expr} + ${extra}` : r.expr, `${what.name}${ab ? ` with ${abilityName(ab)}` : ''}${dc ? ` (DC ${dc})` : ''}${r.suffix}`))
     history.onRoll(x.keys, `your ${what.name}`)
   }
   const later = useRef(go)
   useEffect(() => { later.current = go })
   useEffect(() => {
     if (!now.roll) return
-    const timer = setTimeout(() => { if (now.roll) { now.roll = false; later.current() } }, 0)
+    const timer = setTimeout(() => { if (now.roll) { now.roll = false; later.current(roller.mode) } }, 0)
     return () => clearTimeout(timer)
-  }, [now])
+  }, [now]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // each total is sent after the one before it
   const line = useRef<Promise<unknown>>(Promise.resolve()), gone = !live, natural = res?.natural
   const send = () => void t.run(() => (line.current = line.current.catch(() => {}).then(() => answerRoll(k.id, now.character, { state: 'rolled', what: what.key, total, natural, fails }))))
   useEffect(() => { if (res && !gone) send() }, [res, total]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shown = res ? total : a?.total, sent = !!a && a.state === 'rolled' && a.total === shown && !t.busy
-  const passed = dc !== undefined && res ? total >= dc && !fails : sent ? a.passed : undefined
-  const brings = sent && waits(a) ? a : undefined, due = brings?.due
+  const shown = res ? total : a?.total, sent = typeof shown === 'number' && answered(shown)
+  const passed = typeof shown === 'number' ? passes(shown, !!res) ?? undefined : undefined
+  const brings = sent && a && waits(a) ? a : undefined, due = brings?.due
   // an immunity on the sheet keeps a condition off
   const immune = (id: string) => comp.defenses.some((d) => !d.suppressed && d.key === `conditionImmune.${id}`)
   const conds = brings?.conditions?.filter((x) => !immune(x.id)) ?? [], safe = brings?.conditions?.filter((x) => immune(x.id)) ?? []
@@ -131,10 +145,38 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
     if (await settleRoll(k.id, now.character, took, got)) then?.()
     close()
   })
+  if (now.roll) return null
+  if (!res && a?.state === 'asked') {
+    const m = comp.rollMods(x.keys), after = afterRoll(char, comp, x.keys)
+    const seg = <T extends string>(label: string, value: T, options: [T, string, string?][], pick: (v: T) => void) => (
+      <div className="atk-opt"><span className="atk-opt-name">{label}</span>
+        <div className="seg">{options.map(([v, n, cls]) => <button type="button" key={v} className={`${value === v ? 'on' : ''} ${cls ?? ''}`} aria-pressed={value === v} onClick={() => pick(v)}>{n}</button>)}</div></div>
+    )
+    return createPortal(
+      <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') close() }}>
+        <form className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={askName(k)} tabIndex={-1} ref={(el) => { box.current = el }} onSubmit={(e) => { e.preventDefault(); if (!test.bad) go(mode, test.extra) }}>
+          <h3>{askName(k)}</h3>
+          {(dc || k.note) && <div className="conc-dc">{dc && <b>DC {dc}</b>}{k.note && <span className="muted">{k.note}</span>}</div>}
+          {k.what.length > 1 && seg('Roll', what.key, k.what.map((w) => [w.key, w.name.replace(/ (check|save)$/, '')]), setPicked)}
+          {abilities.length > 1 && seg('Ability', ab ?? abilities[0], abilities.map((y) => [y, abilityName(y)]), setAbility)}
+          <div className="atk-opt"><span className="atk-opt-name">Bonus</span><span className="conc-mods">{signed(x.mod)}</span></div>
+          {m.adv.length + m.dis.length + m.bonus.length + m.autoFail.length + adv.length + dis.length > 0 && <div className="atk-opt"><span className="atk-opt-name">Applied</span><span className="roll-counts">
+            {m.bonus.map((b, i) => <span key={`b${i}`}><b className="adv-tag bonus">{signedDice(b.expr)}</b> {short(b.source)}</span>)}
+            {[...m.adv.map(short), ...adv].map((s) => <span key={`a${s}`}><b className="adv-tag">ADV</b> {s}</span>)}
+            {[...m.dis.map(short), ...dis].map((s) => <span key={`d${s}`}><b className="adv-tag dis">DIS</b> {s}</span>)}
+            {m.autoFail.map((s) => <span key={`f${s}`}><b className="adv-tag fail">FAIL</b> {short(s)}</span>)}
+          </span></div>}
+          {seg<RollMode>('Add', mode, [['disadvantage', 'Disadvantage', 'dis'], ['normal', 'Neither'], ['advantage', 'Advantage', 'adv']], setMode)}
+          <label className="atk-opt"><span className="atk-opt-name">Other bonus</span>{test.bonusBox}</label>
+          {after.length > 0 && <div className="atk-opt"><span className="atk-opt-name">After the roll</span><span>{after.join(', ')}</span></div>}
+          <div className="row"><button className="on" data-d20 disabled={test.bad}>Roll</button><button type="button" onClick={close}>Cancel</button></div>
+        </form>
+      </div>, document.body)
+  }
   if (shown === null || shown === undefined) return null
   return createPortal(
     <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' && !byType) close() }}>
-      <div className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={what.name} tabIndex={-1} ref={box}>
+      <div className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={what.name} tabIndex={-1} ref={(el) => { box.current = el }}>
         <h3>{what.name}</h3>
         {(dc || k.note) && <div className="conc-dc">{dc && <b>DC {dc}</b>}{k.note && <span className="muted">{k.note}</span>}</div>}
         <div className={`atk-num conc-res ${passed === undefined ? '' : passed ? 'pass' : 'fail'}`} role="status">

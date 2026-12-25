@@ -43,7 +43,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('blur', () => { document.body.classList.remove('hold-adv', 'hold-dis'); setHolding(null) })
 }
 
-const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
+export const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 
 /**
  * Everything that applies to one D20 Test: Advantage/Disadvantage from effects (plus any extra sources, and the

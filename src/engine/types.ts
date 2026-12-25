@@ -57,6 +57,12 @@ export interface Effect {
    * reduce: dice or a number off it, may hold {formula}. reaction / resource: what using it spends.
    */
   lessDamage?: { name?: string; from?: 'attack' | 'save'; save?: string[]; types?: string[]; evasion?: boolean; halve?: boolean; reduce?: string; reaction?: boolean; resource?: string; note?: string }
+  /**
+   * Something that can change a D20 Test of yours, offered where the roll is made (Tactical Mind). on: the rolls it works on, as for `advantage`.
+   * ability: make a skill check with this ability instead, chosen before the roll. After it: reroll the d20 and/or add dice or a number, may hold {formula}.
+   * failed: only once the roll has failed; resource: what using it spends, and keepIfFailed: not if the roll still fails.
+   */
+  rollHelp?: { name?: string; on: string[]; ability?: string; reroll?: boolean; add?: string; failed?: boolean; resource?: string; keepIfFailed?: boolean }
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**

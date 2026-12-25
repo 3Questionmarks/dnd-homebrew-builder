@@ -23,11 +23,12 @@ export function ConcentrationCheck({ check, char, comp, update, roller, onRolled
 }) {
   const { dc, damage } = check
   const [mode, setMode] = useState<RollMode>(roller.mode)
-  const { res, added, total, put, extra, bad, bonusBox, detail, tweaks } = useTestRoll(NAME, check.rolled, { char, comp, update, roller })
+  const passes = (n: number) => n >= dc && !comp.rollMods(K.concentration).autoFail.length
+  const { res, added, total, put, extra, bad, bonusBox, detail, tweaks } = useTestRoll(NAME, check.rolled, { char, comp, update, roller, keys: K.concentration, passed: passes })
   const box = useRef<HTMLDivElement>(null)
   // the box itself, not a button: Enter pressed for the damage, or twice for the roll, shouldn't answer the next question
   useEffect(() => { box.current?.focus() }, [res, added])
-  const passed = !!res && total >= dc && !comp.rollMods(K.concentration).autoFail.length
+  const passed = !!res && passes(total)
   const on = char.concentratingOn?.name
   const go = () => { put(rollConcentration(comp, mode, dc, extra)); onRolled() }
   return createPortal(

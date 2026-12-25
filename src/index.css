@@ -2699,6 +2699,7 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .roll-pass { color: var(--c-good-text); } .roll-fail { color: var(--bad); }
 .roll-ask-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .4rem; }
 .roll-ask-row .num-box { width: 6.2rem; }
+.roll-counts { display: flex; flex-wrap: wrap; gap: .25rem .8rem; } .roll-counts .adv-tag { position: static; }
 .roll-due { font-size: 1.1rem; font-weight: 600; }
 .ask-dmg > input { width: 7rem; }
 .roll-ask-sub { display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
