@@ -582,9 +582,18 @@ export interface Project {
   makes?: InventoryEntry
   notes?: string
   finished?: true
+  /** shown down the left side with the pinned quests */
+  pinned?: true
+  /** left out of rules that are on: diminishing returns for helpers, and needing materials to go on */
+  fullHelp?: true; noMaterials?: true
+  /** the character's own hours of work on it, however fast it went, and what has gone wrong */
+  spent?: number
+  complications?: { id: string; text: string; settled?: true }[]
 }
 export interface ProjectMaterial {
   id: string; name: string; qty: number; have?: number
+  /** the thing itself, when it's an item (its own or a custom one), and what was set aside out of the inventory */
+  item?: InventoryEntry; from?: InventoryEntry[]
   /** for one of them, in copper */
   cost?: number
   /** it has to be found rather than bought */

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { clockOf, nowOf } from '../engine/clock'
 import { dateText, monthLength, SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { endNotices } from '../engine/timed'
+import { setProject } from '../engine/projects'
+import { ProjectCard } from './Projects'
 import type { Character, Quest, Registry } from '../engine/types'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
 import { Icon } from './Icon'
@@ -238,8 +240,8 @@ function Rights({ shared, children }: { shared?: { edit: boolean; complete: bool
 }
 
 /** Top left: how many quests, the full list when open, and pinned quests underneath. */
-export function QuestOverlay({ char, update, onOpen, party }: {
-  char: Character; update: Up; reg: Registry; onOpen: (id?: string, party?: boolean) => void
+export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
+  char: Character; update: Up; reg: Registry; onOpen: (id?: string, party?: boolean) => void; onProject: (id: string) => void
   /** the party's quests, on a stand-in character */
   party?: { char: Character; update: Up; time: boolean }
 }) {
@@ -257,13 +259,14 @@ export function QuestOverlay({ char, update, onOpen, party }: {
       return { ...q, overdueNoted: true }
     }) }))
   }, [due]) // eslint-disable-line react-hooks/exhaustive-deps
+  const projects = (char.projects ?? []).filter((p) => p.pinned && !p.finished), pins = pinned.length + projects.length
   const [hidePins, setHidePins] = useState(false)
   const unpin = (id: string, up: Up) => up((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
   return (
     <div className="q-overlay">
-      <button className="q-badge" onClick={() => (pinned.length ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
-        title={pinned.length ? (hidePins ? 'Show your pinned quests' : 'Hide your pinned quests') : 'Open the Quests tab (pin a quest there to see it here)'}>
-        <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pinned.length > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
+      <button className="q-badge" onClick={() => (pins ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
+        title={pins ? (hidePins ? 'Show what you pinned' : 'Hide what you pinned') : 'Open the Quests tab (pin a quest there to see it here)'}>
+        <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pins > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
       {!hidePins && pinned.map(({ q, of, shared }) => {
         const nx = nextObjective(q), partys = shared && !q.for
         return (
@@ -278,6 +281,12 @@ export function QuestOverlay({ char, update, onOpen, party }: {
           </div>
         )
       })}
+      {!hidePins && projects.map((p) => (
+        <div key={p.id} className="q-card" role="button" tabIndex={0} onClick={() => onProject(p.id)} onKeyDown={(e) => { if (e.key === 'Enter') onProject(p.id) }}>
+          <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); update((c) => setProject(c, p.id, (x) => ({ ...x, pinned: undefined }))) }} title="Unpin" aria-label="Unpin">✕</button>
+          <b>{p.name || 'Untitled project'}</b><ProjectCard {...{ char, reg }} project={p} />
+        </div>
+      ))}
     </div>
   )
 }

@@ -271,7 +271,7 @@ function Option({ o, more, homebrewOnly }: { o: RuleOption; more: RuleOption[]; 
 
 function Options({ reg }: { reg: Registry }) {
   const list = topOptions(reg), st = standardSettings(reg)
-  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? 'As in D&D 2024' : String(v) }
+  const say = (o: RuleOption) => { const v = st.options[o.id]; return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : v === null ? (o.default != null && o.placeholder) || 'As in D&D 2024' : String(v) }
   return (
     <section className="card">
       <h2>Optional & house rules</h2>

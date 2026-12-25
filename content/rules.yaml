@@ -275,15 +275,10 @@ options:
       - { id: scaled, name: "Malnutrition, scaled save (homebrew)", description: "As Malnutrition, but any day short of a full day's food needs the save: DC 10 at half or less, 1 lower for each 5% eaten above half (DC 2 at 90%, DC 1 at 95%)." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a full day's food." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
-  - id: workNeeds
-    group: projects
-    name: "Require proficiency and tools"
-    description: "On in D&D 2024: a project can't be worked on without the proficiencies and tools it takes, and a helper without them doesn't count."
-    default: true
   - id: workDayHours
     group: projects
     name: "Hours of work in a day"
-    description: "8 in D&D 2024. Someone who needs less sleep than others, or doesn't rest that night, can work those hours too."
+    description: "D&D 2024 and Xanathar's: 8. Someone who needs less sleep than others, or doesn't rest that night, can work those hours too."
     type: number
     default: 8
   - id: workInRest
@@ -292,18 +287,195 @@ options:
     description: "Homebrew: a Long Rest has up to 2 hours of light activity in it. This lets that many of them go into projects."
     type: number
     default: 0
+  - id: workConditions
+    group: projects
+    name: "Conditions change the speed"
+    description: "Homebrew: a project can be worked on in poor or optimal conditions. Neither book has this."
+    default: true
   - id: workOptimalPct
     group: projects
     name: "Optimal conditions: speed (%)"
-    description: "Homebrew: how fast a project goes somewhere suited to it, such as a workshop with the right equipment."
+    description: "Somewhere suited to the project, such as a workshop with the right equipment."
     type: number
     default: 200
+    showIf: { workConditions: true }
   - id: workPoorPct
     group: projects
     name: "Poor conditions: speed (%)"
-    description: "Homebrew: how fast a project goes when its conditions are set to Poor."
+    description: "Somewhere that makes the work harder."
     type: number
     default: 50
+    showIf: { workConditions: true }
+  - id: workNeeds
+    group: projects
+    name: "Require proficiency"
+    description: "D&D 2024 and Xanathar's: on. A project can't be worked on without the proficiencies it takes, and a helper without them doesn't count."
+    default: true
+  - id: workTools
+    group: projects
+    name: "Require the tools"
+    description: "D&D 2024: on. The tools have to be carried, borrowed or part of an optimal place."
+    default: true
+    showIf: { workNeeds: true }
+  - id: magicNeeds
+    group: projects
+    name: "Proficiency for magic items"
+    description: "What a project is filled in with when it makes a magic item."
+    type: select
+    default: "both"
+    showIf: { workNeeds: true }
+    values:
+      - { id: both, name: "Arcana and the tool", description: "D&D 2024." }
+      - { id: either, name: "Arcana or the tool", description: "Xanathar's Guide." }
+  - id: helperLimit
+    group: projectHelpers
+    name: "Most helpers"
+    description: "D&D 2024: 1, unless the DM allows more. Xanathar's: no limit. Blank for no limit."
+    type: number
+    default: 1
+    placeholder: no limit
+  - id: helperFade
+    group: projectHelpers
+    name: "Diminishing returns"
+    description: "Homebrew: each helper after the first adds less than the one before. A project can be left out of it."
+    default: false
+  - id: helperFadePct
+    group: projectHelpers
+    name: "What each further helper adds (%)"
+    description: "Of what the one before added: at 80, three helpers at normal speed count as 1, 0.8 and 0.64."
+    type: number
+    default: 80
+    showIf: { helperFade: true }
+  - id: materialRule
+    group: projectCosts
+    name: "Materials needed to work"
+    description: "Buying them and paying for the project counts the same. A project can be left out of it."
+    type: select
+    default: "share"
+    values:
+      - { id: share, name: "Each day's share", description: "Homebrew: with half the materials, half the work can be done. A single one is needed from the start." }
+      - { id: all, name: "All of them first", description: "D&D 2024: the raw materials are needed to make the item." }
+      - { id: off, name: "Only a reminder", description: "The work goes on without them." }
+  - id: craftPerDay
+    group: projectCosts
+    name: "Crafting pace (GP of the price a day)"
+    description: "D&D 2024: 10. Xanathar's: 50 a workweek, which is the same."
+    type: number
+    default: 10
+  - id: craftCostPct
+    group: projectCosts
+    name: "Materials' cost (% of the price)"
+    description: "D&D 2024 and Xanathar's: 50."
+    type: number
+    default: 50
+  - id: magicDaysCommon
+    group: projectCosts
+    name: "Common magic item: days"
+    description: "D&D 2024: 5. Xanathar's: 1 workweek of 5 days. Half for a potion or another item that's used up."
+    type: number
+    default: 5
+  - id: magicDaysUncommon
+    group: projectCosts
+    name: "Uncommon magic item: days"
+    description: "D&D 2024: 10. Xanathar's: 2 workweeks of 5 days. Half for a potion or another item that's used up."
+    type: number
+    default: 10
+  - id: magicDaysRare
+    group: projectCosts
+    name: "Rare magic item: days"
+    description: "D&D 2024: 50. Xanathar's: 10 workweeks of 5 days. Half for a potion or another item that's used up."
+    type: number
+    default: 50
+  - id: magicDaysVeryRare
+    group: projectCosts
+    name: "Very Rare magic item: days"
+    description: "D&D 2024: 125. Xanathar's: 25 workweeks of 5 days. Half for a potion or another item that's used up."
+    type: number
+    default: 125
+  - id: magicDaysLegendary
+    group: projectCosts
+    name: "Legendary magic item: days"
+    description: "D&D 2024: 250. Xanathar's: 50 workweeks of 5 days. Half for a potion or another item that's used up."
+    type: number
+    default: 250
+  - id: scrollRule
+    group: projectCosts
+    name: "Spell Scrolls"
+    description: "Their time and cost."
+    type: select
+    default: "r2024"
+    values:
+      - { id: r2024, name: "D&D 2024", description: "1 day for a cantrip to 120 days for level 9." }
+      - { id: xanathar, name: "Xanathar's Guide", description: "1 day for a cantrip to 48 workweeks and 250,000 GP for level 9." }
+  - id: trainRule
+    group: projectTraining
+    name: "Training"
+    description: "How long it takes to learn something."
+    type: select
+    default: "r2024"
+    values:
+      - { id: r2024, name: "D&D 2024", description: "30 days with a trainer, for a skill, a tool or a language." }
+      - { id: xanathar, name: "Xanathar's Guide", description: "10 workweeks of 5 days at 25 GP each, less a week for each point of Intelligence modifier. The guide has it for tools and languages, not skills." }
+  - id: trainDays
+    group: projectTraining
+    name: "Days of training"
+    description: "D&D 2024: 30."
+    type: number
+    default: 30
+    showIf: { trainRule: r2024 }
+  - id: trainCost
+    group: projectTraining
+    name: "Cost (GP)"
+    description: "D&D 2024 names none."
+    type: number
+    default: 0
+    showIf: { trainRule: r2024 }
+  - id: trainWeeks
+    group: projectTraining
+    name: "Workweeks of training"
+    description: "Xanathar's: 10."
+    type: number
+    default: 10
+    showIf: { trainRule: xanathar }
+  - id: trainWeekCost
+    group: projectTraining
+    name: "GP a workweek"
+    description: "Xanathar's: 25."
+    type: number
+    default: 25
+    showIf: { trainRule: xanathar }
+  - id: trainInt
+    group: projectTraining
+    name: "Intelligence makes it shorter"
+    description: "Xanathar's: on, by a workweek for each point of the modifier."
+    default: true
+    showIf: { trainRule: xanathar }
+  - id: complications
+    group: projectComplications
+    name: "Complications"
+    description: "Xanathar's: things can go wrong while crafting or training. D&D 2024 has none."
+    default: false
+  - id: complicationPct
+    group: projectComplications
+    name: "Chance each time (%)"
+    description: "Xanathar's: 10."
+    type: number
+    default: 10
+    showIf: { complications: true }
+  - id: complicationWeeks
+    group: projectComplications
+    name: "Crafting: workweeks between chances"
+    description: "Xanathar's: 5."
+    type: number
+    default: 5
+    showIf: { complications: true }
+  - id: complicationTrainWeeks
+    group: projectComplications
+    name: "Training: workweeks between chances"
+    description: "Xanathar's: 10."
+    type: number
+    default: 10
+    showIf: { complications: true }
   - id: exhaustionRule
     group: exhaustion
     name: Exhaustion

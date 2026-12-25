@@ -5,7 +5,7 @@ import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
 import { endNotices, restLength } from './timed'
-import type { Character, ItemDef, Project, ProjectMaterial, Registry, Work } from './types'
+import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from './types'
 
 // Projects: things crafted, enchanted or otherwise worked on over days of downtime, or in the hours of a rest a
 // character doesn't sleep. Their time is in hours of one person's work at the usual speed; how fast it goes depends on
@@ -19,7 +19,7 @@ export const dayHours = (c: Character, reg: Registry) => Math.max(1, Math.min(24
 
 /** The speed the sheet gives the character: 1, unless something of theirs changes it. */
 export const ownSpeed = (c: Character, reg: Registry) => Math.max(0, compute(c, reg).stat('workSpeed'))
-export const conditionPct = (c: Character, reg: Registry, p: Project) => (p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 200) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
+export const conditionPct = (c: Character, reg: Registry, p: Project) => (settingsOf(c, reg).options.workConditions === false ? 100 : p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 200) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
 
 /** The proficiencies a project takes, one out of each group. Training takes none, nor does anything where the rule is off. */
 export const required = (c: Character, reg: Registry, p: Project) =>
@@ -40,19 +40,28 @@ export function lacking(c: Character, reg: Registry, p: Project): { profs: strin
     const able = g.filter((k) => ['prof', 'expertise'].includes(comp.profLevel(k)))
     if (!able.length) out.profs.push(eitherOf(g, reg))
     // the place has them where conditions are optimal
-    else if (!p.tools && p.conditions !== 'optimal' && !able.some((k) => !isTool(k) || hasTool(c, reg, k))) out.tools.push(eitherOf(able, reg))
+    else if (settingsOf(c, reg).options.workTools !== false && !p.tools && p.conditions !== 'optimal' && !able.some((k) => !isTool(k) || hasTool(c, reg, k))) out.tools.push(eitherOf(able, reg))
   }
   return out
 }
-export const canWork = (c: Character, reg: Registry, p: Project) => { const l = lacking(c, reg, p); return !l.profs.length && !l.tools.length }
+const able = (c: Character, reg: Registry, p: Project) => { const l = lacking(c, reg, p); return !l.profs.length && !l.tools.length }
 
 /** The character's own speed at it. What makes someone craft faster doesn't make them learn faster. */
 export const mySpeed = (c: Character, reg: Registry, p: Project) => p.speed ?? (p.kind === 'train' ? 1 : ownSpeed(c, reg))
-/** The helpers who get something done: not in training, and only those with the proficiencies it takes. */
-export const helping = (c: Character, reg: Registry, p: Project) => (p.kind === 'train' ? [] : (p.helpers ?? []).filter((h) => !h.away && (h.skilled || !required(c, reg, p).length)))
+export const helperLimit = (c: Character, reg: Registry) => { const v = settingsOf(c, reg).options.helperLimit; return typeof v === 'number' && v >= 0 ? v : Infinity }
+export const fades = (c: Character, reg: Registry) => !!settingsOf(c, reg).options.helperFade
+/**
+ * The helpers who get something done and what each adds: not in training, only those with the proficiencies it takes,
+ * and as many as the rules allow. With diminishing returns, each adds a share of what they would one place earlier.
+ */
+export function helping(c: Character, reg: Registry, p: Project): { id: string; adds: number }[] {
+  if (p.kind === 'train') return []
+  const open = !required(c, reg, p).length, keep = fades(c, reg) && !p.fullHelp ? Math.min(100, opt(c, reg, 'helperFadePct', 80)) / 100 : 1
+  return (p.helpers ?? []).filter((h) => !h.away && (h.skilled || open)).slice(0, helperLimit(c, reg)).map((h, i) => ({ id: h.id, adds: round(h.speed * keep ** i) }))
+}
 /** How many hours of the project one hour of work does. Everyone's speed adds up. Nothing while the character can't work on it. */
 export const speedOf = (c: Character, reg: Registry, p: Project) =>
-  (canWork(c, reg, p) ? (mySpeed(c, reg, p) + helping(c, reg, p).reduce((n, h) => n + h.speed, 0)) * conditionPct(c, reg, p) / 100 : 0)
+  (able(c, reg, p) ? (mySpeed(c, reg, p) + helping(c, reg, p).reduce((n, h) => n + h.adds, 0)) * conditionPct(c, reg, p) / 100 : 0)
 export const workLeft = (p: Project) => Math.max(0, p.hours - p.done)
 export const isDone = (p: Project) => p.done >= p.hours - 1e-6
 /** Hours of work until it's done. Infinite when nobody gets anywhere with it. */
@@ -62,6 +71,19 @@ export const setProject = (c: Character, id: string, fn: (p: Project) => Project
 /** The ones there's still work on. */
 export const openProjects = (c: Character) => (c.projects ?? []).filter((p) => !p.finished && !isDone(p))
 
+/** How far it can get with the materials there are and what's been paid, in hours done. */
+export function reach(c: Character, reg: Registry, p: Project): number {
+  const rule = settingsOf(c, reg).options.materialRule
+  if (rule === 'off' || p.noMaterials) return p.hours
+  const other = Math.max(0, totalCp(p) - materialsCp(p))
+  const parts = [...(p.materials ?? []).map((m) => Math.min(1, m.qty ? (m.have ?? 0) / m.qty : 1)), ...(other ? [Math.min(1, (p.paid ?? 0) / other)] : [])], part = Math.min(1, ...parts)
+  return p.hours * (rule === 'all' && part < 1 ? 0 : part)
+}
+/** Whether an hour of work now would get it any further. */
+export const canWork = (c: Character, reg: Registry, p: Project) => able(c, reg, p) && reach(c, reg, p) - p.done > 0.01
+/** What's holding it up besides the character: materials or money. */
+export const starved = (c: Character, reg: Registry, p: Project) => !isDone(p) && reach(c, reg, p) - p.done <= 0.01
+
 /** Put hours of work into projects. The time itself goes by elsewhere. */
 export function workOn(c: Character, work: Work[] | undefined, reg: Registry): Character {
   let next = c
@@ -70,8 +92,12 @@ export function workOn(c: Character, work: Work[] | undefined, reg: Registry): C
     const speed = p ? speedOf(next, reg, p) : 0
     if (!p || w.hours <= 0 || !speed) continue
     // a sliver left by rounding counts as done
-    const to = round(p.done + w.hours * speed), done = p.hours - to < 0.01 ? p.hours : to
-    next = setProject(next, p.id, (x) => ({ ...x, done }))
+    const max = Math.max(p.done, reach(next, reg, p)), to = Math.min(max, round(p.done + w.hours * speed)), done = p.hours - to < 0.01 ? p.hours : to
+    if (done < p.hours && max - done < 0.01) endNotices.say.add(`${p.name || 'Your project'} can't go on without ${[...needs(p), ...(otherDue(p) ? ['more money'] : [])].join(', ')}`)
+    if (done === p.done) continue
+    const spent = round((p.spent ?? 0) + Math.min(w.hours, (done - p.done) / speed)), wrong = goneWrong(next, reg, p, p.spent ?? 0, spent)
+    for (const x of wrong) endNotices.say.add(`Complication with ${p.name || 'your project'}: ${x.text}`)
+    next = setProject(next, p.id, (x) => ({ ...x, done, spent, ...(wrong.length ? { complications: [...(x.complications ?? []), ...wrong] } : {}) }))
     if (done === p.hours) endNotices.say.add(`The work on ${p.name || 'your project'} is done`)
   }
   return next
@@ -108,40 +134,86 @@ export const dueCp = (p: Project) => otherDue(p) + (p.materials ?? []).reduce((n
 /** What's still needed, in words. */
 export const needs = (p: Project) => (p.materials ?? []).filter((m) => missing(m) > 0).map((m) => `${missing(m) > 1 ? `${missing(m)} × ` : ''}${m.name || 'a material'}`)
 
-/** What of this the character carries, by name. */
-export const carried = (c: Character, reg: Registry, m: ProjectMaterial) => {
+const sameItem = (a: InventoryEntry, b: InventoryEntry) => (a.custom || b.custom ? !!a.custom && a.custom.id === b.custom?.id : a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId)
+/** What could be set aside for a project: not worn, and nothing with things in it. */
+export const spareItems = (c: Character) => c.inventory.filter((e) => e.qty > 0 && !e.equipped && !c.inventory.some((x) => x.in === e.uid))
+/** Whether this is the material: the same item, or one with its name. */
+export const isMaterial = (reg: Registry, m: ProjectMaterial, e: InventoryEntry) => {
   const name = m.name.trim().toLowerCase()
-  return name ? c.inventory.filter((e) => e.qty > 0 && !e.equipped && itemOf(reg, e)?.name.toLowerCase() === name && !c.inventory.some((x) => x.in === e.uid)) : []
+  return (!!m.item && sameItem(m.item, e)) || (!!name && itemOf(reg, e)?.name.toLowerCase() === name)
+}
+/** What of this the character carries. */
+export const carried = (c: Character, reg: Registry, m: ProjectMaterial) => spareItems(c).filter((e) => isMaterial(reg, m, e))
+/** Set things aside for a material, out of the inventory: up to `want` of those that `pick` says. */
+export function setAside(c: Character, id: string, material: string, pick: (e: InventoryEntry) => boolean, want: number): Character {
+  if (!c.projects?.find((p) => p.id === id)?.materials?.some((x) => x.id === material)) return c
+  const take: Record<string, number> = {}, from: InventoryEntry[] = []
+  let left = want
+  for (const e of spareItems(c).filter(pick)) {
+    const n = Math.min(left, e.qty)
+    if (n <= 0) break
+    const kept = { ...e, qty: n }
+    delete kept.in; delete kept.attuned
+    take[e.uid] = n; from.push(kept); left -= n
+  }
+  return want > left ? setProject({ ...c, inventory: c.inventory.map((e) => (take[e.uid] ? { ...e, qty: e.qty - take[e.uid] } : e)).filter((e) => e.qty > 0) }, id,
+    (p) => ({ ...p, materials: p.materials!.map((x) => (x.id === material ? { ...x, have: (x.have ?? 0) + want - left, from: [...(x.from ?? []), ...from] } : x)) })) : c
 }
 /** Take what's missing of a material out of the inventory. */
 export function useCarried(c: Character, id: string, material: string, reg: Registry): Character {
   const m = c.projects?.find((p) => p.id === id)?.materials?.find((x) => x.id === material)
-  if (!m) return c
-  let want = missing(m); const take: Record<string, number> = {}
-  for (const e of carried(c, reg, m)) { const n = Math.min(want, e.qty); if (n > 0) { take[e.uid] = n; want -= n } }
-  const got = missing(m) - want
-  return got ? setProject({ ...c, inventory: c.inventory.map((e) => (take[e.uid] ? { ...e, qty: e.qty - take[e.uid] } : e)).filter((e) => e.qty > 0) }, id,
-    (p) => ({ ...p, materials: p.materials!.map((x) => (x.id === material ? { ...x, have: (x.have ?? 0) + got } : x)) })) : c
+  return m ? setAside(c, id, material, (e) => isMaterial(reg, m, e), missing(m)) : c
+}
+/** How many of a material the work hasn't used up yet, out of those that are items. */
+export const unused = (p: Project, m: ProjectMaterial) => {
+  const free = Math.max(0, (m.have ?? 0) - Math.ceil(m.qty * (p.hours ? Math.min(1, p.done / p.hours) : 1) - 1e-6))
+  return m.item ? free : Math.min(free, (m.from ?? []).reduce((n, e) => n + e.qty, 0))
+}
+/** Put what isn't used yet in the inventory: what was set aside as it was, and anything else as the material's own item. */
+export function putBack(c: Character, id: string, material: string, uid: () => string): Character {
+  const p = c.projects?.find((x) => x.id === id), m = p?.materials?.find((x) => x.id === material), n = p && m ? unused(p, m) : 0
+  if (!m || !n) return c
+  const from = [...(m.from ?? [])], back: InventoryEntry[] = []
+  let left = n
+  while (left > 0 && from.length) {
+    const e = from.pop()!, k = Math.min(left, e.qty)
+    if (k < e.qty) from.push({ ...e, qty: e.qty - k })
+    back.push({ ...e, qty: k, uid: uid() }); left -= k
+  }
+  if (left > 0 && m.item) back.push({ ...m.item, qty: left, uid: uid() })
+  const inventory = c.inventory.map((e) => ({ ...e }))
+  for (const e of back) {
+    const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax
+    const with_ = plain(e) ? inventory.find((x) => plain(x) && sameItem(x, e)) : undefined
+    if (with_) with_.qty += e.qty; else inventory.push(e)
+  }
+  return setProject({ ...c, inventory }, id, (x) => ({ ...x, materials: x.materials!.map((y) => (y.id === material ? { ...y, have: (y.have ?? 0) - n || undefined, from: from.length ? from : undefined } : y)) }))
 }
 
-// ---------- the 2024 rules ----------
+// ---------- what the books say, with the rules' own numbers ----------
 
-const MAGIC_DAYS: Record<string, number> = { common: 5, uncommon: 10, rare: 50, 'very rare': 125, legendary: 250 }
+type Options = Record<string, unknown>
+const numOf = (o: Options | undefined, k: string, d: number) => { const v = o?.[k]; return typeof v === 'number' && v >= 0 ? v : d }
+const MAGIC_DAYS: Record<string, [option: string, days: number]> = { common: ['magicDaysCommon', 5], uncommon: ['magicDaysUncommon', 10], rare: ['magicDaysRare', 50], 'very rare': ['magicDaysVeryRare', 125], legendary: ['magicDaysLegendary', 250] }
 const SCROLL_DAYS = [1, 1, 3, 5, 10, 25, 40, 50, 60, 120]
-/** How long an item takes to make in D&D 2024 and what the materials cost, for `qty` of them. Undefined for what it has no rule for. */
-export function bookCraft(it: ItemDef, qty = 1): { days: number; cp: number } | undefined {
+/** Xanathar's Guide: days (its workweeks are 5) and GP. */
+const XANATHAR_SCROLLS = [[1, 15], [1, 25], [3, 250], [5, 500], [10, 2500], [20, 5000], [40, 15000], [80, 25000], [160, 50000], [240, 250000]]
+/** How long an item takes to make and what the materials cost, for `qty` of them: as in D&D 2024 where the rules (`o`) say nothing else. Undefined for what has no rule. */
+export function bookCraft(it: ItemDef, qty = 1, o?: Options): { days: number; cp: number } | undefined {
   // a price is per bundle (20 arrows)
   const price = costCp(it.cost) ?? (it.value !== undefined ? costCp(`${it.value} gp`) : undefined), n = qty / (it.bundle || 1)
-  const half = (x: number) => Math.floor((x * n) / 2), scroll = /^Spell Scroll \((?:Cantrip|Level (\d))\)/i.exec(it.name)
+  const half = (x: number) => Math.floor((x * n * numOf(o, 'craftCostPct', 50)) / 100), scroll = /^Spell Scroll \((?:Cantrip|Level (\d))\)/i.exec(it.name)
+  if (scroll && o?.scrollRule === 'xanathar') { const [days, gp] = XANATHAR_SCROLLS[+(scroll[1] ?? 0)]; return { days: days * qty, cp: gp * 100 * qty } }
   if (scroll && price !== undefined) return { days: SCROLL_DAYS[+(scroll[1] ?? 0)] * qty, cp: half(price) }
   if (it.name === 'Potion of Healing') return { days: qty, cp: half(price ?? 5000) }
   if (it.rarity) {
-    const days = MAGIC_DAYS[it.rarity]
-    if (!days || price === undefined) return
+    const rule = MAGIC_DAYS[it.rarity]
+    if (!rule || price === undefined) return
+    const days = numOf(o, ...rule)
     const used = it.tags?.includes('consumable') || ['potion', 'scroll', 'consumable'].includes(it.type)
     return { days: Math.ceil(used ? days / 2 : days) * qty, cp: half(price) }
   }
-  return price ? { days: Math.max(1, Math.ceil((price * n) / 1000)), cp: half(price) } : undefined
+  return price ? { days: Math.max(1, Math.ceil((price * n) / (100 * Math.max(0.01, numOf(o, 'craftPerDay', 10))))), cp: half(price) } : undefined
 }
 
 /** The nonmagical things each tool makes, from its `craft` list: names, and kinds such as "Heavy armor" with what they leave out. */
@@ -162,8 +234,8 @@ const MAGIC_TOOLS: Record<string, string[]> = {
   Armor: T('leatherworkers_tools', 'smiths_tools', 'weavers_tools'), Weapon: T('leatherworkers_tools', 'smiths_tools', 'woodcarvers_tools'), Potion: T('alchemists_supplies', 'herbalism_kit'),
   Ring: T('jewelers_tools'), Rod: T('woodcarvers_tools'), Staff: T('woodcarvers_tools'), Wand: T('woodcarvers_tools'), Wondrous: T('tinkers_tools'),
 }
-/** The proficiencies making an item takes in D&D 2024: one out of each group. Empty for what it leaves to the DM. */
-export function bookNeeds(it: ItemDef, reg: Registry): string[][] {
+/** The proficiencies making an item takes: one out of each group. Empty for what D&D 2024 leaves to the DM. */
+export function bookNeeds(it: ItemDef, reg: Registry, o?: Options): string[][] {
   if (/^Spell Scroll/i.test(it.name)) return [['skill.arcana', 'tool.calligraphers_supplies']]
   if (it.name === 'Potion of Healing') return [['tool.herbalism_kit']]
   if (!it.rarity) { const t = toolsFor(it, reg); return t.length ? [t] : [] }
@@ -171,16 +243,18 @@ export function bookNeeds(it: ItemDef, reg: Registry): string[][] {
   const tools = own.length ? own : cat === 'Scroll' ? T('calligraphers_supplies') : MAGIC_TOOLS[cat === 'Other gear' && /^magic (armor|weapon)$/.test(it.type) ? (it.type === 'magic armor' ? 'Armor' : 'Weapon') : cat] ?? MAGIC_TOOLS.Wondrous
   // homebrew: what only druids and rangers can use takes Nature
   const primal = /^requires attunement by an? (?:druid|ranger)(?: or (?:druid|ranger))?$/i.test(it.attunement ?? '')
-  return [[primal ? 'skill.nature' : 'skill.arcana'], tools]
+  const skill = primal ? 'skill.nature' : 'skill.arcana'
+  return o?.magicNeeds === 'either' ? [[skill, ...tools]] : [[skill], tools]
 }
 
 // ---------- training ----------
 
-export type Training = { from: string; days: number; cp: number }
-/** How long learning something takes. Xanathar's Guide has no way to learn a skill. */
-export function bookTraining(key: string, c: Character, reg: Registry): Training[] {
-  const weeks = Math.max(1, 10 - Math.max(0, compute(c, reg).stat('int')))
-  return [{ from: 'D&D 2024', days: 30, cp: 0 }, ...(key.startsWith('skill.') ? [] : [{ from: "Xanathar's Guide", days: weeks * 5, cp: weeks * 2500 }])]
+/** How long learning something takes, and what it costs. */
+export function bookTraining(c: Character, reg: Registry): { days: number; cp: number } {
+  const o = settingsOf(c, reg).options
+  if (o.trainRule !== 'xanathar') return { days: numOf(o, 'trainDays', 30), cp: Math.round(numOf(o, 'trainCost', 0) * 100) }
+  const weeks = Math.max(1, numOf(o, 'trainWeeks', 10) - (o.trainInt === false ? 0 : Math.max(0, compute(c, reg).stat('int'))))
+  return { days: weeks * WEEK, cp: Math.round(weeks * numOf(o, 'trainWeekCost', 25) * 100) }
 }
 /** Give the character what a finished project taught them. */
 export function learn(c: Character, reg: Registry, l: { key: string; name: string }): Character {
@@ -190,4 +264,36 @@ export function learn(c: Character, reg: Registry, l: { key: string; name: strin
   // one taken off the sheet would stay off
   delete profOverride[l.key]
   return { ...c, profOverride, customProfs: [...(c.customProfs ?? []).filter((x) => x.key !== l.key), { key: l.key, name: l.name }] }
+}
+
+// ---------- complications ----------
+
+/** Days of work in a workweek. */
+const WEEK = 5
+const WRONG = {
+  craft: ['Word gets around that what you\'re making is unstable and a danger to everyone nearby', 'Your tools are stolen, and you have to buy new ones', 'A local wizard takes a keen interest in the work and insists on watching', 'A powerful noble offers a high price for it and won\'t take no for an answer', 'A dwarf clan says the work is based on lore you stole from them', 'A competitor spreads the word that your work is shoddy'],
+  train: ['Your trainer disappears, and it takes a workweek to find another', 'Your trainer teaches old, unusual methods that people remark on', 'Your trainer is a spy sent to find out your plans', 'Your trainer is wanted for a crime', 'Your trainer is cruel and hard to please', 'Your trainer asks for help with a threat'],
+}
+/** A number from 0 up to 1 that's always the same for the same text, so going back over the same days doesn't change what happened. */
+function fixed(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+/** What goes wrong between two amounts of time spent on a project: a chance each time so many workweeks have gone into it. */
+function goneWrong(c: Character, reg: Registry, p: Project, from: number, to: number): { id: string; text: string }[] {
+  const o = settingsOf(c, reg).options, list = p.kind === 'other' ? undefined : p.kind === 'train' ? WRONG.train : WRONG.craft
+  if (!o.complications || !list) return []
+  const every = Math.max(0.2, p.kind === 'train' ? numOf(o, 'complicationTrainWeeks', 10) : numOf(o, 'complicationWeeks', 5)) * WEEK * dayHours(c, reg), out = []
+  for (let n = Math.floor(from / every + 1e-6) + 1; n * every <= to + 1e-6; n++) {
+    if (fixed(`${p.id}:${n}`) * 100 < numOf(o, 'complicationPct', 10)) out.push({ id: `${n}`, text: list[Math.floor(fixed(`${p.id}:${n}:what`) * list.length)] })
+  }
+  return out
+}
+
+/** The part of the money (besides materials) that a day's work takes. */
+export const dayShare = (c: Character, reg: Registry, p: Project) => {
+  const other = Math.max(0, totalCp(p) - materialsCp(p)), day = speedOf(c, reg, p) * dayHours(c, reg)
+  return p.hours && day ? Math.min(otherDue(p), Math.max(0, Math.ceil(other * Math.min(1, (p.done + day) / p.hours)) - (p.paid ?? 0))) : 0
 }
