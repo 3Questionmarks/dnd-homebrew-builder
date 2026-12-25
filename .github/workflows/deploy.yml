@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_BUILD: ${{ github.sha }} # goes with bug reports
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

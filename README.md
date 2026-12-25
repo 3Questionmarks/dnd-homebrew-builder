@@ -69,6 +69,7 @@ For the site's owner, in Supabase's SQL Editor:
 select private.set_signup_code('a-long-code');        -- players need this to sign up (at least 8 characters)
 select private.set_signup_code(null);                 -- close sign-ups; existing accounts carry on
 select private.reset_player_password('username');     -- gives a new password to pass on, and signs them out everywhere
+select private.set_site_owner('username');            -- can read what players send with the Feedback button (add `, false` to undo)
 ```
 
 Send players `<site address>/?join=a-long-code` to fill the code in for them.

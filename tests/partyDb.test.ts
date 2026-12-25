@@ -154,7 +154,7 @@ it('every change is announced, and only signed-in players can call anything', as
   const fns = (await db.query<{ f: string }>(`select p.oid::regprocedure::text as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')`)).rows
   expect(fns).toEqual([])
   const open = (await db.query<{ f: string }>(`select p.proname as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)).rows
-  expect(open.map((x) => x.f)).toEqual(['may_add_picture', 'may_listen', 'may_see_picture'])
+  expect(open.map((x) => x.f)).toEqual(['is_site_owner', 'may_add_picture', 'may_add_report_picture', 'may_listen', 'may_see_picture'])
   await expect(as(db, ann, 'select * from private.party_items')).rejects.toThrow('permission denied')
 })
 

@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom'
 const COLORS = ['#000000', '#ffffff', '#9a8f80', '#d9534f', '#e0b440', '#5fae5f', '#4a90d9', '#a66bd6', '#8b5a2b']
 
 /** A simple paint tool: brush, eraser, colours, sizes, fill, undo. Opens on a picture to edit it, or a blank page. */
-export function Paint({ start, onSave, onClose }: { start?: string; onSave: (dataUrl: string) => void; onClose: () => void }) {
+export function Paint({ start, marking, onSave, onClose }: { start?: string; /** drawing on a screenshot: in red, with nothing that would paint it over */ marking?: boolean; onSave: (dataUrl: string) => void; onClose: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [color, setColor] = useState('#000000')
-  const [size, setSize] = useState(6)
+  const [color, setColor] = useState(marking ? '#d9534f' : '#000000')
+  const [size, setSize] = useState(marking ? 10 : 6)
   const [tool, setTool] = useState<'brush' | 'eraser'>('brush')
   const undo = useRef<ImageData[]>([])
   const drawing = useRef<{ x: number; y: number } | null>(null)
@@ -38,16 +38,16 @@ export function Paint({ start, onSave, onClose }: { start?: string; onSave: (dat
     <div className="sd-backdrop paint-backdrop" onClick={onClose}>
       <div className="paint" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Draw">
         <div className="paint-tools">
-          <span className="seg">
+          {!marking && <span className="seg">
             <button className={tool === 'brush' ? 'on' : ''} onClick={() => setTool('brush')}>Brush</button>
             <button className={tool === 'eraser' ? 'on' : ''} onClick={() => setTool('eraser')}>Eraser</button>
-          </span>
+          </span>}
           {COLORS.map((c) => <button key={c} className={`jr-color ${color === c && tool === 'brush' ? 'sel' : ''}`} style={{ background: c }} title={c} onClick={() => { setColor(c); setTool('brush') }} />)}
           <label className="jr-color jr-pick" title="Any colour"><input type="color" value={color} onChange={(e) => { setColor(e.target.value); setTool('brush') }} />+</label>
           <label className="small row tight">Size <input type="range" min={1} max={60} value={size} onChange={(e) => setSize(+e.target.value)} /> {size}</label>
           <button onClick={back} title="Undo">↶ Undo</button>
-          <button onClick={() => fill(color)} title="Fill the page with the colour">Fill</button>
-          <button onClick={() => fill('#ffffff')}>Clear</button>
+          {!marking && <><button onClick={() => fill(color)} title="Fill the page with the colour">Fill</button>
+            <button onClick={() => fill('#ffffff')}>Clear</button></>}
         </div>
         <canvas ref={ref} className="paint-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
         <div className="row mt">

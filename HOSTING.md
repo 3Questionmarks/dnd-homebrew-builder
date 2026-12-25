@@ -80,6 +80,12 @@ select private.set_signup_code('a-long-code');
 3. Edit `site.config.ts` in your copy again, put them in as `url` and `key`, and commit.
 4. When it has published, open your site and create an account with your code. Then try another with a wrong code, to check that it's refused.
 
+5. In the SQL Editor, choose who reads the bug reports and suggestions players send with the **Feedback** button. They get a **Reports** page in the top bar. Use the username you just made.
+
+```
+select private.set_site_owner('your-username');
+```
+
 Send your players `<your site's address>/?join=a-long-code` to fill the code in for them.
 
 ## Looking after it
