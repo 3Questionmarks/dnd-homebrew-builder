@@ -3,8 +3,10 @@ import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/c
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookCraft, bookNeeds, bookTraining, canWork, carried, conditionPct, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
+import { getStandard, setStandardKind } from '../engine/standard'
 import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from '../engine/types'
 import { campaignOf, useCampaigns } from '../online/campaigns'
 import { takeItem } from '../online/party'
@@ -107,18 +109,18 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
   const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg), rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
-  const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask()
+  const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
-  const book = makes && bookCraft(makes, p.makes!.qty, rules), asBook = book && p.hours === book.days * day && totalCp(p) === book.cp
+  const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
   const buy = (cp: number, fn: (x: Project) => Project) => update((c) => { const left = pay(c.currency, cp); return left ? setProject({ ...c, currency: left }, p.id, fn) : c })
   const all = (x: Project): Project => ({ ...x, paid: (x.paid ?? 0) + otherDue(x), materials: x.materials?.map((m) => (m.cost ? { ...m, have: Math.max(m.qty, m.have ?? 0) } : m)) })
   const cant = (cp: number) => (purse < cp ? `You have ${formatCp(purse)}` : undefined)
   const choose = (it: ItemDef, qty: number) => {
     const made: Character['inventory'] = []
     addToInventory(reg, made, it, 1)
-    const rule = bookCraft(it, qty, rules), takes = bookNeeds(it, reg, rules), fresh = !p.done && !p.makes && !materials.length && p.cost === undefined
-    set({ makes: { ...made[0], qty }, name: p.name || it.name, ...(takes.length ? { requires: takes } : {}), ...(fresh && it.rarity ? { kind: 'enchant' } : {}), ...(rule && fresh ? { hours: rule.days * day, cost: rule.cp } : {}) })
-    if (rule && fresh) setUnit('days')
+    const rule = craftPlan(char, reg, it, qty), takes = bookNeeds(it, reg, rules), fresh = !p.done && !p.makes && !materials.length && p.cost === undefined
+    set({ makes: { ...made[0], qty }, name: p.name || it.name, ...(takes.length ? { requires: takes } : {}), ...(fresh && it.rarity ? { kind: 'enchant' } : {}), ...(rule && fresh ? { hours: rule.hours, cost: rule.cp } : {}) })
+    if (rule && fresh) setUnit(rule.hours % day ? 'hours' : 'days')
     setPick(null)
   }
   const addMat = (it: ItemDef, own?: boolean) => {
@@ -147,6 +149,12 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const assign = async (from: InventoryEntry | PartyItem, n: number, m?: ProjectMaterial) => {
     if ('items' in from) await fromParty(from, n, m); else holdAside(from, n, m, (x) => x.uid === from.uid)
     setPick(null)
+  }
+  /** The time it takes here becomes the rule for this item. */
+  const remember = () => {
+    const per = +((p.hours * (makes!.bundle || 1)) / p.makes!.qty).toFixed(2), add = (t?: Record<string, number>) => ({ ...t, [timeKey(makes!)]: per })
+    if (char.ownRules) update((c) => ({ ...c, settings: { ...c.settings, craftTimes: add(c.settings?.craftTimes) } }))
+    else setStandardKind('rules', { ...getStandard(), craftTimes: add(getStandard()?.craftTimes) })
   }
   const finish = async () => {
     const lack = needs(p), due = dueCp(p)
@@ -188,7 +196,8 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
       : <div className="row wrap proj-makes"><span className="field-label">Makes</span>
         {makes && <><input type="number" aria-label="How many it makes" min={1} max={9999} value={p.makes!.qty} onChange={(e) => set({ makes: { ...p.makes!, qty: Math.max(1, Math.floor(num(e.target.value, 9999))) } })} /><b className={rarityClass(makes.rarity)}>{makes.name}</b></>}
         <button onClick={() => setPick('item')}>{makes ? 'Change' : 'Choose an item'}</button>{makes && <button onClick={() => set({ makes: undefined })}>Remove</button>}
-        {book && !asBook && <button onClick={() => { set({ hours: book.days * day, cost: book.cp }); setUnit('days') }}>By the rules: {days(book.days)}, {formatCp(book.cp)}</button>}</div>}
+        {book && !asBook && <button onClick={() => { set({ hours: book.hours, ...(book.cp !== undefined ? { cost: book.cp } : {}) }); setUnit(book.hours % day ? 'hours' : 'days') }}>By the rules: {book.hours % day ? hours(book.hours) : days(book.hours / day)}{book.cp !== undefined && `, ${formatCp(book.cp)}`}</button>}
+        {makes && !p.makes!.custom && p.hours > 0 && p.hours !== book?.hours && !looking && !reg.campaign?.required.includes('craftTimes') && <button title={`Saved in your ${char.ownRules ? "character's" : 'general'} rules, under Downtime`} onClick={remember}>Always take this long</button>}</div>}
       {!training && <Requires {...{ char, reg }} groups={p.requires ?? []} set={(requires) => set({ requires: requires.length ? requires : undefined })} />}
       {(lack.profs.length > 0 || lack.tools.length > 0) && <p className="warn-text small">{lackText(char, reg, p)}.</p>}
       {(lack.tools.length > 0 || p.tools) && !training && <div className="row"><button className={p.tools ? 'on' : ''} aria-pressed={!!p.tools} onClick={() => set({ tools: p.tools ? undefined : true })}>Borrowing the tools</button></div>}
@@ -304,7 +313,7 @@ function Requires({ char, reg, groups, set }: { char: Character; reg: Registry; 
 /** Something to start a new pick from that isn't there yet. */
 const spare = (g: string[]) => ['skill.arcana', 'skill.nature', 'tool.smiths_tools', 'tool.tinkers_tools'].find((k) => !g.includes(k)) ?? 'skill.arcana'
 
-function ItemPicker({ char, reg, title, choose, custom, onClose }: { char: Character; reg: Registry; title: string; choose: (it: ItemDef) => void; custom?: (it: ItemDef) => void; onClose: () => void }) {
+export function ItemPicker({ char, reg, title, choose, custom, onClose }: { char: Character; reg: Registry; title: string; choose: (it: ItemDef) => void; custom?: (it: ItemDef) => void; onClose: () => void }) {
   const comp = useMemo(() => compute(char, reg), [char, reg]), [own, setOwn] = useState(false)
   return (
     <SidePanel title={title} onClose={onClose}>

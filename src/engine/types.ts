@@ -868,6 +868,8 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
+  /** The table's own crafting times, in hours, by item (engine/craftTimes.ts). */
+  craftTimes: Record<string, number>
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean
   /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */

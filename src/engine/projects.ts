@@ -1,6 +1,7 @@
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { profName } from './describe'
+import { timeKey } from './craftTimes'
 import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
@@ -249,6 +250,12 @@ export function bookNeeds(it: ItemDef, reg: Registry, o?: Options): string[][] {
   const primal = /^requires attunement by an? (?:druid|ranger)(?: or (?:druid|ranger))?$/i.test(it.attunement ?? '')
   const skill = primal ? 'skill.nature' : 'skill.arcana'
   return o?.magicNeeds === 'either' ? [[skill, ...tools]] : [[skill], tools]
+}
+
+/** How long making something takes by the table's rules, in hours, and what the materials cost. */
+export function craftPlan(c: Character, reg: Registry, it: ItemDef, qty = 1): { hours: number; cp?: number } | undefined {
+  const st = settingsOf(c, reg), own = st.craftTimes[timeKey(it)], book = bookCraft(it, qty, st.options)
+  return own !== undefined ? { hours: round((own * qty) / (it.bundle || 1)), cp: book?.cp } : book && { hours: book.days * dayHours(c, reg), cp: book.cp }
 }
 
 // ---------- training ----------

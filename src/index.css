@@ -2643,6 +2643,7 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .proj-title { font-size: 1.1rem; } .proj-notes { white-space: pre-wrap; }
 .proj-makes input, .proj-person label input, .proj-mat label input, .proj-acts input { width: 4.6rem; }
 .have-row { padding: .4rem 0; border-top: 1px solid var(--line); } .q-card .proj-bar { margin: .2rem 0; }
+.craft-suggest { margin-top: .6rem; } .craft-suggest .setting-row > button { flex: none; }
 .proj-needs { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; } .proj-needs select, .proj-makes select { width: auto; max-width: 16rem; } .proj-makes .proj-trainer { width: 11rem; }
 .proj-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .4rem 1rem; align-items: start; }
 .proj-fields > div { display: flex; flex-direction: column; gap: .3rem; }

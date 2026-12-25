@@ -28,6 +28,7 @@ import { Link } from './Link'
 import { HomebrewCard, HomebrewMenu, SourcesCard } from './Sources'
 import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
+import { CraftTimes } from './CraftTimes'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -497,6 +498,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </section>
       </RuleGate>
     ),
+    craftTimes: <RuleGate id="craftTimes" gate={gate}><section className="card">{head('Crafting times of your own', 'craftTimes')}<CraftTimes {...{ char, reg }} times={st.craftTimes} set={(craftTimes) => setS({ craftTimes })} /></section></RuleGate>,
     skills: (
       <RuleGate id="skills" gate={gate}>
       <section className="card">
