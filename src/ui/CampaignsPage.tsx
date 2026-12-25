@@ -1,5 +1,5 @@
 import { FightBars, FightPage } from './Fight'
-import { offSummary } from './Sources'
+import { ruleText } from './ruleText'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
 import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
@@ -8,7 +8,6 @@ import { compute } from '../engine/compute'
 import { signed } from '../engine/dice'
 import { homebrewEntries } from '../engine/homebrew'
 import { buildRegistry, type LocalFile } from '../engine/loader'
-import { makeUnits } from '../engine/units'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick, useStandard } from '../engine/standard'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
@@ -286,24 +285,27 @@ const NO_RULES: CampaignRules = { values: {}, required: [] }
 function Rules({ campaign: c }: { campaign: Campaign }) {
   const rules = c.full?.rules ?? NO_RULES, t = useTask()
   const [draft, setDraft] = useState<CharacterSettings | null>(null)
+  // which rules are required, when a template changes that: saved together with its rules
+  const [marks, setMarks] = useState<string[] | null>(null), required = marks ?? rules.required
   const reg = useMemo((): Registry => ({ ...campaignRegistry(c), campaign: undefined }), [c])
   const char = useMemo((): Character => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), id: `rules-${c.id}`, name: c.name, ownRules: true, settings: rules.values }), [reg, c.id, c.name, rules])
   const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => compute(char, view), [char, view])
   const every = allRules(reg)
   const save = (next: CampaignRules) => t.run(() => saveCampaign(c.id, c.name, next))
+  const setRequired = (ids: string[]) => { if (marks) setMarks(ids); else void save({ ...rules, required: ids }) }
   return (
     <div className={t.busy ? 'saving' : undefined}>
-      <SettingsTab mode="rules" standalone char={char} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={setDraft}
-        update={(fn) => void save({ ...rules, values: JSON.parse(JSON.stringify(pick(fn(structuredClone(char)).settings, 'rules'))) })}
-        required={rules.required} setRequired={(required) => void save({ ...rules, required })}
+      <SettingsTab mode="rules" standalone char={char} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={(d) => { setDraft(d); if (!d) setMarks(null) }}
+        update={(fn) => void save({ required, values: JSON.parse(JSON.stringify(pick(fn(structuredClone(char)).settings, 'rules'))) })}
+        required={required} setRequired={setRequired} marks={marks} setMarks={setMarks}
         intro={<section className="card scope-card"><h2>Rules for {c.name}</h2>
           <ul className="join-notes">
             <li><strong>🔒 Required for players:</strong> every character uses the rule as set here.</li>
             <li><strong>🔓 Players choose their own:</strong> each player's own rule applies, and what's set here does nothing.</li>
           </ul>
-          <p className="row wrap"><span>{every.filter((id) => rules.required.includes(id)).length} of {every.length} rules are required.</span>
-            <button onClick={() => void save({ ...rules, required: every })}>Require all</button>
-            <button onClick={() => void save({ ...rules, required: [] })}>Let players choose all</button></p>
+          <p className="row wrap"><span>{every.filter((id) => required.includes(id)).length} of {every.length} rules are required.</span>
+            <button onClick={() => setRequired(every)}>Require all</button>
+            <button onClick={() => setRequired([])}>Let players choose all</button></p>
           <p className="muted small">Nothing on a character is reset: if their scores or hit points don't fit, their sheet says so.</p>
           {t.error && <p className="err" role="alert">{t.error}</p>}</section>} />
     </div>
@@ -313,18 +315,7 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
 function RulesRead({ campaign: c }: { campaign: Campaign }) {
   const reg = campaignRegistry(c), req = c.full?.rules.required ?? []
   const st = settingsOf({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }, reg)
-  const say = (id: string) => {
-    const o = reg.rules.options?.find((x) => `option.${x.id}` === id), v = o && st.options[o.id]
-    if (o) return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : o.unit === 'lb' && typeof v === 'number' ? makeUnits(st.units).weight(v) : String(v ?? 'As in D&D 2024')
-    const names: Record<string, string> = {
-      advancement: st.advancement === 'xp' ? 'Experience points' : 'Milestone', hp: { fixed: 'Fixed', rolled: 'Rolled', manual: 'Manual' }[st.hpMode],
-      scores: { manual: 'Manual', rolled: 'Rolled', standard: `Standard array (${st.standardArray.join(', ')})`, pointbuy: `Point buy (${st.pointBuy.budget} points)` }[st.abilityMethod],
-      dice: { fair: 'Fair dice', basic: 'Basic dice', karmic: 'Karmic dice' }[st.rng.method], calendar: `${st.calendar.months.length} months`,
-      books: offSummary(st.sourcesOff, reg, false), homebrew: offSummary(st.homebrewOff, reg, true),
-      exhaustion: reg.rules.options?.find((x) => x.id === 'exhaustionRule')?.values?.find((x) => x.id === st.options.exhaustionRule)?.name ?? '',
-    }
-    return names[id] ?? 'As set by the DM'
-  }
+  const say = (id: string) => ruleText(id, st, reg) ?? 'As set by the DM'
   return (
     <section className="card"><h2>Rules {c.dm} requires</h2>
       {req.length === 0 ? <p className="muted">None yet. Your own rules apply.</p> : RULE_GROUPS.map((g) => {

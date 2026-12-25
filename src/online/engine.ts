@@ -1,3 +1,4 @@
+import { mergeTemplates, type RuleTemplate } from '../engine/templates'
 import type { Character } from '../engine/types'
 import { FORMAT } from './config'
 import { merge, mergeLogs, same, type Side } from './merge'
@@ -10,7 +11,7 @@ export type Pictures = Record<string, string>
 export interface StoredFile { name: string; size: number; created: number }
 type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number; /** the DM's last save */ dm_version?: number }
 interface LogLike { time: number; kind: string; text: string; result?: number }
-export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[] }
+export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[] }
 type AccountRow = { data: AccountData | null; pictures: Pictures | null; format: number | null; version: number | null }
 
 /** The online side. */
@@ -336,7 +337,7 @@ export class Engine {
     this.setLink(local, { id: l.id, version: r.version })
   }
 
-  // ---------- standard settings and homebrew ----------
+  // ---------- standard settings, homebrew and templates ----------
 
   private async syncAccount(onlineVersion: number) {
     // files are matched by name, so each needs its own
@@ -351,7 +352,7 @@ export class Engine {
         if (row.data) {
           await this.fetchPictures('account', row.pictures ?? {}, base?.pictures ?? {}, true)
           const mine = this.host.account()
-          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew) }, !base)
+          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew), templates: mergeTemplates([], mine.templates, row.data.templates) }, !base)
           await this.host.setBase('account', { data: row.data, pictures: row.pictures ?? {} })
           this.host.setLinks({ ...structuredClone(this.host.links()), account: row.version ?? 0 })
         }
@@ -375,6 +376,7 @@ export class Engine {
 const mergeAccount = (base: AccountData, here: AccountData, online: AccountData): AccountData => ({
   standard: merge(base.standard, here.standard, online.standard).value,
   homebrew: joinFiles(base.homebrew, here.homebrew, online.homebrew),
+  templates: mergeTemplates(base.templates, here.templates, online.templates),
 })
 
 /** Give files that share a name their own: "a.yaml", "a (2).yaml"… */

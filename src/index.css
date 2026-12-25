@@ -2676,3 +2676,12 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .work-row { display: flex; align-items: center; gap: .5rem; } .work-row input { width: 4.2rem; }
 .work-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; overflow-wrap: anywhere; }
 .rest-awake { margin: .5rem 0; }
+
+/* rule templates */
+.template-form { display: grid; gap: .7rem; padding: .7rem 0; }
+.template-form.row { display: flex; }
+.template-form > input { width: min(22rem, 100%); }
+.templates .setting-row > .row { flex: none; }
+.template-use { margin: 0 0 .7rem 1.4rem; padding-left: .8rem; border-left: 2px solid var(--line); }
+.template-use > .row { margin-top: .7rem; }
+@media (max-width: 700px) { .templates .template > .setting-row { flex-wrap: wrap; } .template-use { margin-left: 0; } }
