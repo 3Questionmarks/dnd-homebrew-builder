@@ -346,6 +346,13 @@ export const joinCampaign = (code: string, online: string) => act<string>('join_
 export const leaveCampaign = (online: string) => act<void>('leave_campaign', { p_character: online })
 export const setVisibility = (online: string, v: Record<string, Who>) => act<void>('set_visibility', { p_character: online, p_visibility: v })
 export const submitHomebrew = (campaign: string, e: HomebrewEntry) => act<void>('submit_homebrew', { p_campaign: campaign, p_key: e.key, p_kind: e.kind, p_name: e.name, p_text: e.text }, campaign)
+/** Several at once, such as a template's. Those before one that's refused are still added. */
+export async function submitAll(campaign: string, entries: Omit<HomebrewEntry, 'file'>[]) {
+  if (looking) throw new Error(sayError(new Error('only_looking')))
+  try { for (const e of entries) await call<void>('submit_homebrew', { p_campaign: campaign, p_key: e.key, p_kind: e.kind, p_name: e.name, p_text: e.text }) }
+  catch (e) { throw new Error(sayError(e)) }
+  finally { refetch.add(campaign); await refresh() }
+}
 export const decideHomebrew = (campaign: string, id: string, ok: boolean, note = '') => act<void>('decide_homebrew', { p_id: id, p_ok: ok, p_note: note }, campaign)
 export const removeHomebrew = (campaign: string, id: string) => act<void>('remove_homebrew', { p_id: id }, campaign)
 

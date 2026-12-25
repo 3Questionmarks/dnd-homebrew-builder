@@ -1,0 +1,7 @@
+import type { Registry } from '../engine/types'
+import { bundled } from './Sources'
+
+export const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', rules: 'Core rules', glossary: 'Glossary' }
+const COLL: Record<string, keyof Registry> = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', glossary: 'glossary' }
+/** Whether a homebrew entry takes the place of something the app has. */
+export const replacesCore = (e: { kind: string; key: string }) => !!COLL[e.kind] && Object.hasOwn(bundled()[COLL[e.kind]] as object, e.key.slice(e.key.indexOf(':') + 1))

@@ -1,5 +1,7 @@
 import { FightBars, FightPage } from './Fight'
 import { ruleText } from './ruleText'
+import { bundled } from './Sources'
+import { KIND, replacesCore } from './homebrewKinds'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
 import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
@@ -14,7 +16,7 @@ import type { Character, CharacterSettings, Registry } from '../engine/types'
 import type { Units } from '../engine/units'
 import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, type Member, registryFor } from '../online/campaigns'
 import { HAS_ACCOUNTS } from '../online/config'
-import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, setLooking, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
+import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, submitAll, setLooking, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
 import { addCoins, coinsAt, may, stashOf, whoMay } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
@@ -297,7 +299,7 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
     <div className={t.busy ? 'saving' : undefined}>
       <SettingsTab mode="rules" standalone char={char} reg={view} fullReg={reg} comp={comp} draft={draft} setDraft={(d) => { setDraft(d); if (!d) setMarks(null) }}
         update={(fn) => void save({ required, values: JSON.parse(JSON.stringify(pick(fn(structuredClone(char)).settings, 'rules'))) })}
-        required={required} setRequired={setRequired} marks={marks} setMarks={setMarks}
+        required={required} setRequired={setRequired} marks={marks} setMarks={setMarks} addHomebrew={(entries) => submitAll(c.id, entries)}
         intro={<section className="card scope-card"><h2>Rules for {c.name}</h2>
           <ul className="join-notes">
             <li><strong>🔒 Required for players:</strong> every character uses the rule as set here.</li>
@@ -328,9 +330,6 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
 }
 
 // ---------- homebrew ----------
-
-const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', rules: 'Core rules', glossary: 'Glossary' }
-const COLL: Record<string, keyof Registry> = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', glossary: 'glossary' }
 
 function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile[] }) {
   const list = homebrewSeen(c), looking = !!c.view && !c.view.own, mine = useMemo(() => looking ? [] : homebrewEntries(files), [files, looking])
@@ -371,9 +370,8 @@ function Decide({ h, list, campaign: c }: { h: CampaignHomebrew; list: CampaignH
   const [note, setNote] = useState(''), t = useTask()
   const clash = list.find((x) => x.id !== h.id && x.key === h.key && x.approved)
   const check = useMemo(() => {
-    const core = buildRegistry(), before = core.errors.length, reg = buildRegistry([{ name: h.name, text: h.text ?? '' }])
-    const coll = COLL[h.kind], id = h.key.slice(h.key.indexOf(':') + 1)
-    return { errors: reg.errors.slice(before).map((e) => e.message), core: !!coll && id in (core[coll] as Record<string, unknown>) }
+    const before = bundled().errors.length, reg = buildRegistry([{ name: h.name, text: h.text ?? '' }])
+    return { errors: reg.errors.slice(before).map((e) => e.message), core: replacesCore(h) }
   }, [h])
   return (
     <div className="hb-row">

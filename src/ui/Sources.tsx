@@ -5,7 +5,7 @@ import type { Character, Registry } from '../engine/types'
 import { Link } from './Link'
 
 let core: Registry | undefined
-const bundled = () => (core ??= buildRegistry())
+export const bundled = () => (core ??= buildRegistry())
 const countOn = (off: string[], s: Source, entries: SourceEntry[]) => entries.filter((e) => entryOn(off, s, e)).length
 
 /** What's switched off, in a few words. */
