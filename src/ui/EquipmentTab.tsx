@@ -328,6 +328,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             </select>
           </label>
           <label>Weight (lb)<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
+          <label>Crafting time (hours)<input type="number" min={0} step="any" placeholder="By the rules" value={custom.craftHours ?? ''} onChange={(e) => setCustom({ ...custom, craftHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></label>
           {custom.type === 'weapon' && <>
             <label>Damage<input placeholder="1d8" value={custom.damage ?? ''} onChange={(e) => setCustom({ ...custom, damage: e.target.value })} /></label>
             <label>Damage type<input value={custom.damageType ?? ''} onChange={(e) => setCustom({ ...custom, damageType: e.target.value })} /></label>

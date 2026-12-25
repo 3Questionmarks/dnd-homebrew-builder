@@ -158,6 +158,7 @@ features: [ ... ]
   ranged: false             # true = uses Dex
   bonus: 0                  # magic +X to hit and damage
   weight: 3
+  craftHours: 12            # optional: how long making it takes, where the rule for items' own times is on
   effects: [ ... ]          # active while equipped
 - name: Half Plate
   type: armor

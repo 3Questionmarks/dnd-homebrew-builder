@@ -316,6 +316,8 @@ export interface ItemDef {
   category?: string
   tags?: string[]
   weight?: number
+  /** Hours it takes one person to make as many as are sold together. Only used where the rule for it (`itemTimes`) is on. */
+  craftHours?: number
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
@@ -868,7 +870,7 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
-  /** The table's own crafting times, in hours, by item (engine/craftTimes.ts). */
+  /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
   craftTimes: Record<string, number>
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean

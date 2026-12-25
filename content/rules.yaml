@@ -356,6 +356,11 @@ options:
       - { id: share, name: "Each day's share", description: "Homebrew: with half the materials, half the work can be done. A special material can allow some of the work before it's found." }
       - { id: all, name: "All of them first", description: "D&D 2024: the raw materials are needed to make the item." }
       - { id: off, name: "Only a reminder", description: "The work goes on without them." }
+  - id: itemTimes
+    group: projectCosts
+    name: "Items' own crafting times"
+    description: "Homebrew: an item that has a crafting time of its own takes that long, instead of a time worked out from its price or rarity."
+    default: false
   - id: craftPerDay
     group: projectCosts
     name: "Crafting pace (GP of the price a day)"

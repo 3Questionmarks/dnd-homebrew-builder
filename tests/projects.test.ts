@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { nowOf } from '../src/engine/clock'
+import { optionRule } from '../src/engine/campaignRules'
 import { compute } from '../src/engine/compute'
 import { resolveItem } from '../src/engine/items'
-import { itemOfKey, SUGGESTED, suggestedTimes, timeKey } from '../src/engine/craftTimes'
+import { ITEM_TIMES, itemOfKey, itemTimes, timeKey } from '../src/engine/craftTimes'
 import { goDays, planDays } from '../src/engine/downtime'
 import { buildRegistry } from '../src/engine/loader'
 import { catchUp, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
@@ -13,7 +14,7 @@ import type { Character, Project, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
 
 const H = 3600, DAY = 24 * H, base = buildRegistry()
-const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => `option.${o.id}`) } })
+const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => optionRule(o.id)) } })
 const R = reg()
 const sword: Project = { id: 'p', name: 'Sword', kind: 'craft', hours: 40, done: 0 }
 const char = (p: Partial<Character> = {}, project: Partial<Project> = {}): Character => ({ ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), clock: { day: 2, sec: 36000 }, lastRestEnd: 2 * DAY + 8 * H, projects: [{ ...sword, ...project }], ...p })
@@ -232,16 +233,23 @@ describe('materials that are items', () => {
   })
 })
 
-describe('crafting times of your own', () => {
-  const potion = resolveItem(base, 'potion_of_healing', { variant: 'potion_of_healing' })!, arrows = resolveItem(base, 'arrows')!, mine = (craftTimes: Record<string, number>) => char({ ownRules: true, settings: { craftTimes } })
-  it('go before the books, and keep the cost', () => {
-    expect(craftPlan(char(), R, potion)).toEqual({ hours: 8, cp: 2500 }); expect(craftPlan(mine({ [timeKey(potion)]: 1 }), R, potion, 3)).toEqual({ hours: 3, cp: 7500 })
-    expect(craftPlan(mine({ [timeKey(arrows)]: 4 }), R, arrows, 40)!.hours).toBe(8); expect(itemOfKey(base, timeKey(potion))!.name).toBe('Potion of Healing')
+describe("items' own crafting times", () => {
+  const potion = resolveItem(base, 'potion_of_healing', { variant: 'potion_of_healing' })!, arrows = resolveItem(base, 'arrows')!, on = reg({ itemTimes: true })
+  const mine = (craftTimes: Record<string, number>, itemTimes = true) => char({ ownRules: true, settings: { craftTimes, options: { itemTimes } } })
+  it('are only used where the rule is on, and keep the cost', () => {
+    const brew = { id: 'custom_b', name: 'Brew', type: 'gear', cost: '100 gp', craftHours: 3 }
+    expect(craftPlan(char(), R, potion)).toEqual({ hours: 8, cp: 2500 }); expect(craftPlan(char(), on, potion, 3)).toEqual({ hours: 3, cp: 7500 }); expect(craftPlan(char(), on, arrows, 40)!.hours).toBe(8)
+    expect(craftPlan(char(), R, brew)!.hours).toBe(80); expect(craftPlan(char(), on, brew)).toEqual({ hours: 3, cp: 5000 }); expect(craftPlan(char(), on, { ...brew, cost: undefined })).toEqual({ hours: 3, cp: undefined })
+    expect(craftPlan(char(), on, resolveItem(base, 'longsword')!)!.hours).toBe(16)
   })
-  it('are only suggested, for items that are there and always shorter than the books', () => {
-    const g = suggestedTimes(base)
-    expect(g.map((x) => x.name)).toEqual(SUGGESTED.map((x) => x.name)); expect(char().settings?.craftTimes).toBeUndefined()
-    for (const x of g) { if (!SUGGESTED.find((s) => s.name === x.name)!.items.some((i) => i.startsWith('potion:') || i.endsWith('Slaying'))) expect(x.keys).toHaveLength(SUGGESTED.find((s) => s.name === x.name)!.items.length)
+  it('can be changed in the rules', () => {
+    const key = timeKey(potion)
+    expect(craftPlan(mine({ [key]: 2 }), base, potion)!.hours).toBe(2); expect(craftPlan(mine({ [key]: 2 }, false), base, potion)!.hours).toBe(8); expect(itemOfKey(base, key)!.name).toBe('Potion of Healing')
+  })
+  it('that the app has are for items that are there, and always shorter than the books', () => {
+    const g = itemTimes(base)
+    expect(g.map((x) => x.name)).toEqual(ITEM_TIMES.map((x) => x.name))
+    for (const x of g) { if (!ITEM_TIMES.find((s) => s.name === x.name)!.items.some((i) => i.startsWith('potion:') || i.endsWith('Slaying'))) expect(x.keys).toHaveLength(ITEM_TIMES.find((s) => s.name === x.name)!.items.length)
       for (const k of x.keys) { const it = itemOfKey(base, k)!; expect([it.name, craftPlan(char(), R, it, it.bundle || 1)!.hours > x.hours]).toEqual([it.name, true]) } }
   })
 })

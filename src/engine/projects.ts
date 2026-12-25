@@ -1,7 +1,7 @@
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { profName } from './describe'
-import { timeKey } from './craftTimes'
+import { ownHours, timeKey } from './craftTimes'
 import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
@@ -252,9 +252,9 @@ export function bookNeeds(it: ItemDef, reg: Registry, o?: Options): string[][] {
   return o?.magicNeeds === 'either' ? [[skill, ...tools]] : [[skill], tools]
 }
 
-/** How long making something takes by the table's rules, in hours, and what the materials cost. */
+/** How long making something takes by the rules, in hours, and what the materials cost. An item's own time is only used where the rule is on. */
 export function craftPlan(c: Character, reg: Registry, it: ItemDef, qty = 1): { hours: number; cp?: number } | undefined {
-  const st = settingsOf(c, reg), own = st.craftTimes[timeKey(it)], book = bookCraft(it, qty, st.options)
+  const st = settingsOf(c, reg), own = st.options.itemTimes ? st.craftTimes[timeKey(it)] ?? ownHours(it, reg) : undefined, book = bookCraft(it, qty, st.options)
   return own !== undefined ? { hours: round((own * qty) / (it.bundle || 1)), cp: book?.cp } : book && { hours: book.days * dayHours(c, reg), cp: book.cp }
 }
 

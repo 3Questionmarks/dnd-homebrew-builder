@@ -252,10 +252,12 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     // everything the card can change, apart from rules the campaign has locked
     const open = rulesIn(group, reg).filter(([rule]) => !lockedRule(rule)), ids = open.flatMap(([, all]) => all.map((o) => o.id))
     const levels = open.some(([rule]) => rule === 'exhaustion')
-    const changed = ids.some((id) => !same(st.options[id], defaults.options[id])) || (levels && Object.values(st.exhaustionEdits ?? {}).some((l) => l?.length))
+    const timed = open.some(([rule]) => rule === 'itemTimes')
+    const changed = ids.some((id) => !same(st.options[id], defaults.options[id])) || (levels && Object.values(st.exhaustionEdits ?? {}).some((l) => l?.length)) || (timed && !same(st.craftTimes, defaults.craftTimes))
     const reset = () => setS({
       options: { ...st.options, ...Object.fromEntries(ids.map((id) => [id, defaults.options[id]])) },
       ...(levels && Object.fromEntries(ruleKeys('exhaustion').map((k) => [k, defaults[k]]))),
+      ...(timed && { craftTimes: defaults.craftTimes }),
     })
     return (
       <section key={group} className="card">
@@ -267,6 +269,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <RuleGate key={rule} id={rule} gate={gate} row follows={main ? undefined : ruleName(rule, reg)}>
               {list.map((o) => option(o, main))}
               {rule === 'exhaustion' && main && exhaustion()}
+              {rule === 'itemTimes' && st.options.itemTimes && <CraftTimes {...{ char, reg }} options={st.options} times={st.craftTimes} set={(craftTimes) => setS({ craftTimes })} />}
             </RuleGate>
           )
         })}
@@ -498,7 +501,6 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </section>
       </RuleGate>
     ),
-    craftTimes: <RuleGate id="craftTimes" gate={gate}><section className="card">{head('Crafting times of your own', 'craftTimes')}<CraftTimes {...{ char, reg }} times={st.craftTimes} set={(craftTimes) => setS({ craftTimes })} /></section></RuleGate>,
     skills: (
       <RuleGate id="skills" gate={gate}>
       <section className="card">

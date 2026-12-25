@@ -115,9 +115,9 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const buy = (cp: number, fn: (x: Project) => Project) => update((c) => { const left = pay(c.currency, cp); return left ? setProject({ ...c, currency: left }, p.id, fn) : c })
   const all = (x: Project): Project => ({ ...x, paid: (x.paid ?? 0) + otherDue(x), materials: x.materials?.map((m) => (m.cost ? { ...m, have: Math.max(m.qty, m.have ?? 0) } : m)) })
   const cant = (cp: number) => (purse < cp ? `You have ${formatCp(purse)}` : undefined)
-  const choose = (it: ItemDef, qty: number) => {
+  const choose = (it: ItemDef, qty: number, custom?: boolean) => {
     const made: Character['inventory'] = []
-    addToInventory(reg, made, it, 1)
+    if (custom) made.push({ uid: uid(), custom: it, qty: 1 }); else addToInventory(reg, made, it, 1)
     const rule = craftPlan(char, reg, it, qty), takes = bookNeeds(it, reg, rules), fresh = !p.done && !p.makes && !materials.length && p.cost === undefined
     set({ makes: { ...made[0], qty }, name: p.name || it.name, ...(takes.length ? { requires: takes } : {}), ...(fresh && it.rarity ? { kind: 'enchant' } : {}), ...(rule && fresh ? { hours: rule.hours, cost: rule.cp } : {}) })
     if (rule && fresh) setUnit(rule.hours % day ? 'hours' : 'days')
@@ -201,7 +201,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
         {makes && <><input type="number" aria-label="How many it makes" min={1} max={9999} value={p.makes!.qty} onChange={(e) => set({ makes: { ...p.makes!, qty: Math.max(1, Math.floor(num(e.target.value, 9999))) } })} /><b className={rarityClass(makes.rarity)}>{makes.name}</b></>}
         <button onClick={() => setPick('item')}>{makes ? 'Change' : 'Choose an item'}</button>{makes && <button onClick={() => set({ makes: undefined })}>Remove</button>}
         {book && !asBook && <button onClick={() => { set({ hours: book.hours, ...(book.cp !== undefined ? { cost: book.cp } : {}) }); setUnit(book.hours % day ? 'hours' : 'days') }}>By the rules: {book.hours % day ? hours(book.hours) : days(book.hours / day)}{book.cp !== undefined && `, ${formatCp(book.cp)}`}</button>}
-        {makes && !p.makes!.custom && p.hours > 0 && p.hours !== book?.hours && !looking && !reg.campaign?.required.includes('craftTimes') && <button title={`Saved in your ${char.ownRules ? "character's" : 'general'} rules, under Downtime`} onClick={remember}>Always take this long</button>}</div>}
+        {makes && !p.makes!.custom && p.hours > 0 && p.hours !== book?.hours && !looking && rules.itemTimes && !reg.campaign?.required.includes('itemTimes') && <button title={`Saved in your ${char.ownRules ? "character's" : 'general'} rules, under Downtime`} onClick={remember}>Always take this long</button>}</div>}
       {!training && <Requires {...{ char, reg }} groups={p.requires ?? []} set={(requires) => set({ requires: requires.length ? requires : undefined })} />}
       {(lack.profs.length > 0 || lack.tools.length > 0) && <p className="warn-text small">{lackText(char, reg, p)}.</p>}
       {(lack.tools.length > 0 || p.tools) && !training && <div className="row"><button className={p.tools ? 'on' : ''} aria-pressed={!!p.tools} onClick={() => set({ tools: p.tools ? undefined : true })}>Borrowing the tools</button></div>}
@@ -275,7 +275,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
             <button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => workOn(reg.campaign?.time ? c : passTime(c, work * 3600, reg), [{ id: p.id, hours: work }], reg))}>Work {hours(work)}</button>
             {reg.campaign?.time && <span className="muted small">Party time doesn't move.</span>}</>}
         <span className="spacer" /><button className={p.pinned ? 'on' : ''} aria-pressed={!!p.pinned} title="Show it down the left side" onClick={() => set({ pinned: p.pinned ? undefined : true })}>📌 {p.pinned ? 'Pinned' : 'Pin'}</button><button className="danger" onClick={() => void remove()}>Delete</button></div>
-      {pick === 'item' && <ItemPicker {...{ char, reg }} title="What does it make?" custom={(it) => { set({ makes: { uid: uid(), custom: it, qty: 1 }, name: p.name || it.name }); setPick(null) }} choose={(it) => choose(it, it.bundle || 1)} onClose={() => setPick(null)} />}
+      {pick === 'item' && <ItemPicker {...{ char, reg }} title="What does it make?" custom={(it) => choose(it, 1, true)} choose={(it) => choose(it, it.bundle || 1)} onClose={() => setPick(null)} />}
       {pick === 'material' && <ItemPicker {...{ char, reg }} title="Add a material" choose={(it) => addMat(it)} custom={(it) => addMat(it, true)} onClose={() => setPick(null)} />}
       {pick && typeof pick === 'object' && <HavePicker {...{ char, reg, party }} material={materials.find((m) => m.id === pick.use)} use={assign} onClose={() => setPick(null)} />}
     </div>
