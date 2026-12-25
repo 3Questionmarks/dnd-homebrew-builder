@@ -4,7 +4,7 @@ import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/comput
 import { DAMAGE_TYPES, signed } from '../engine/dice'
 import type { TabProps } from './common'
 import { DmgFormula } from './DmgText'
-import { RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
+import { AtFeature, RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
 import { ItemText } from './ItemText'
 
 type Resource = Computed['resources'][number]
@@ -33,7 +33,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </header>
         {target.kind === 'attack' ? <AttackBody a={target.attack} abilities={reg.rules.abilities.map((x) => x.id)} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
-        {text && <div className="sd-rule"><RichDoc text={text} /></div>}
+        {text && <div className="sd-rule"><AtFeature k={feature?.key}><RichDoc text={text} /></AtFeature></div>}
         {feature?.feature.trigger && (() => {
           const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
           return (

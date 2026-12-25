@@ -19,7 +19,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   let s: Partial<CharacterSettings> = {
     ...char.settings,
     ...(char.ownDisplay ? {} : pick(std, 'display')),
-    ...(char.ownRules ? {} : pick(std, 'rules')),
+    // general rules saved before there were level rules don't mention them
+    ...(char.ownRules ? {} : { maxLevel: null, xpTable: null, ...pick(std, 'rules') }),
   }
   if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
   if (reg.campaign?.time) s = { ...s, calendar: reg.campaign.values.calendar, startDate: reg.campaign.time.start }
@@ -35,6 +36,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
   const oldBooks = fromBooks(s.disabledBooks ?? [], reg)
   return {
     advancement: s.advancement ?? 'milestone',
+    maxLevel: s.maxLevel ?? null,
+    xpTable: s.xpTable ?? null,
     units: s.units ?? 'imperial',
     abilityColors: s.abilityColors ?? {},
     speedColors: s.speedColors ?? {},
@@ -63,6 +66,9 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     actionBar: s.actionBar ?? 'pinned',
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
+    levelClasses: s.levelClasses ?? [],
+    classSubclass: s.classSubclass ?? {},
+    hitDiceSpent: s.hitDiceSpent ?? {},
     // the 13-month calendar's last month and leap day were once spelt "Years End" and "Cycles End"
     calendar: s.calendar ? { ...s.calendar, leapDayName: s.calendar.leapDayName === 'Cycles End' ? "Cycle's End" : s.calendar.leapDayName, months: s.calendar.months.map((m) => (m.name === 'Years End' ? { ...m, name: "Year's End" } : m)) } : DEFAULT_CALENDAR,
     startDate: s.startDate ?? { year: 1, month: 0, day: 1 },
@@ -121,11 +127,20 @@ export function optionVar(name: string, st: CharacterSettings, reg: Registry): n
   return v ? 1 : 0
 }
 
-export function levelForXp(xp: number, reg: Registry) {
-  const t = reg.rules.xpTable ?? []
-  let lv = 1
-  t.forEach((need, i) => { if (xp >= need) lv = i + 1 })
-  return Math.min(lv, reg.rules.maxLevel)
+/** The most levels the rules can be set to. */
+export const LEVEL_LIMIT = 100
+type LevelRules = Pick<CharacterSettings, 'maxLevel' | 'xpTable'>
+/** The highest level a character can reach. */
+export const maxLevelOf = (st: LevelRules, reg: Registry) => st.maxLevel ?? reg.rules.maxLevel
+/** The XP each level takes, from level 1 to the highest. Levels past the end of the table each take as much more as its last one did. */
+export function xpTableOf(st: LevelRules, reg: Registry): number[] {
+  const t = (st.xpTable ?? reg.rules.xpTable ?? []).slice(0, maxLevelOf(st, reg)), step = t.length > 1 ? t.at(-1)! - t.at(-2)! : 0
+  if (t.length) while (t.length < maxLevelOf(st, reg)) t.push(t.at(-1)! + step)
+  return t
+}
+export function levelForXp(xp: number, reg: Registry, st: LevelRules = { maxLevel: null, xpTable: null }) {
+  const next = xpTableOf(st, reg).findIndex((need, i) => i > 0 && xp < need)
+  return next < 0 ? Math.max(1, xpTableOf(st, reg).length) : next
 }
 
 /** Everything that's switched off. */
@@ -264,6 +279,10 @@ export function settingsWarnings(char: Character, next: CharacterSettings, reg: 
       ? `Level goes from ${char.level} down to ${next.startingLevel}. Features and choices above level ${next.startingLevel} stop applying.`
       : `Level goes from ${char.level} up to ${next.startingLevel}.`)
   }
+  else if (levelsChanged(cur, next) && next.advancement === 'xp' && char.level) {
+    const to = levelForXp(next.xp || (cur.advancement !== 'xp' ? xpTableOf(next, reg)[char.level - 1] ?? 0 : 0), reg, next)
+    if (to !== char.level) w.push(`Level goes from ${char.level} ${to < char.level ? 'down' : 'up'} to ${to}, by its XP.`)
+  }
   const rolls = cur.hpRolls.filter((x) => x != null).length
   if (rolls > 0 && (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll))) {
     w.push(`${rolls} saved hit point roll${rolls === 1 ? '' : 's'} will be cleared.`)
@@ -306,14 +325,15 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   // rolls made on the Build tab since the draft was started are kept, not overwritten by the draft
   const c: Character = { ...char, settings: {
     ...next, hpRolls: cur.hpRolls, hpRollLog: cur.hpRollLog,
+    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent,
     rolledArrays: cur.rolledArrays, chosenArray: cur.chosenArray, rolledAssign: cur.rolledAssign,
   } }
   if (next.startingLevel !== cur.startingLevel) {
     c.level = next.startingLevel
-    if (next.advancement === 'xp') c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
+    if (next.advancement === 'xp') c.settings!.xp = xpTableOf(next, reg)[c.level - 1] ?? 0
   }
-  if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = reg.rules.xpTable?.[c.level - 1] ?? 0
-  if (next.advancement === 'xp') c.level = levelForXp(c.settings!.xp ?? 0, reg)
+  if (next.advancement === 'xp' && cur.advancement !== 'xp' && next.xp === 0) c.settings!.xp = xpTableOf(next, reg)[c.level - 1] ?? 0
+  if (next.advancement === 'xp' && levelsChanged(cur, next)) c.level = levelForXp(c.settings!.xp ?? 0, reg, next)
   if (next.hpMode !== cur.hpMode || JSON.stringify(next.hpRoll) !== JSON.stringify(cur.hpRoll)) { c.settings!.hpRolls = []; c.settings!.hpRollLog = [] }
   if (rollRulesChanged(cur, next)) { c.settings!.rolledArrays = []; c.settings!.chosenArray = null; c.settings!.rolledAssign = {} }
   if (scoresReset(char, cur, next, reg)) {
@@ -323,6 +343,10 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   c.settings = withoutCampaign(char, c.settings as CharacterSettings, reg)
   return c
 }
+
+/** Whether anything that decides an XP character's level is different. */
+const levelsChanged = (a: CharacterSettings, b: CharacterSettings) =>
+  JSON.stringify([a.advancement, a.xp, a.startingLevel, a.maxLevel, a.xpTable]) !== JSON.stringify([b.advancement, b.xp, b.startingLevel, b.maxLevel, b.xpTable])
 
 const scoreRulesChanged = (a: CharacterSettings, b: CharacterSettings) =>
   JSON.stringify([a.abilityMethod, a.pointBuy, a.standardArray]) !== JSON.stringify([b.abilityMethod, b.pointBuy, b.standardArray])

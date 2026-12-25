@@ -11,6 +11,7 @@ Everything here is YAML (JSON also works). The app bundles every file under `con
   level: 5                  # class/subclass features unlock at this level
   description: +10 ft speed while not wearing heavy armor.   # may contain {formula}, e.g. "{prof} times"
   hidden: false             # true = apply mechanics but don't list it
+  startingOnly: true        # classes: not given to someone who multiclasses into it (see Entry types)
   effects: [ ... ]          # mechanics (below)
   choices: [ ... ]          # player decisions (below)
 ```
@@ -113,7 +114,9 @@ Class and subclass features link to `#Level<N><Name>` on the parent's page autom
 
 ## Formulas
 
-Any number can be a formula string. Variables: `level`, `prof`, `hitDie`, `str` `dex` `con` `int` `wis` `cha`
+Any number can be a formula string. Variables: `level` (in a class's or subclass's features, the level in that class;
+`level.total` is always the character's), `prof`, `hitDie` (the starting class's), `laterHitDice` (the average of each Hit Die
+after level 1, added up), `str` `dex` `con` `int` `wis` `cha`
 (modifiers), `score.str`, `save.str`, `skill.perception`, `ac`, `hp`, `speed`, `initiative`, `armored`, `shield`,
 `armor.light` / `armor.medium` / `armor.heavy` (1 when wearing), `armor.base`, `shield.base`, `unarmored`,
 `class.<id>` (class level), `subclass.<id>` (1 if chosen), `has.<proficiency>` (e.g. `has.skill.stealth`),
@@ -133,6 +136,9 @@ hitDie: 10
 savingThrows: [str, con]
 subclassLevel: 3
 subclassLabel: Martial Archetype
+multiclass:                 # optional; without it, multiclassing takes no scores and gives every feature (never the saving throws)
+  abilities: [[str, dex]]   # Strength or Dexterity; [[dex], [wis]] is both. The score needed is a rule (13)
+  features: [ ... ]         # what an added class gives in place of its `startingOnly` features, such as fewer proficiencies
 features: [ ... ]
 
 # content/classes/<class>/<subclass>.yaml (parent class comes from the folder)

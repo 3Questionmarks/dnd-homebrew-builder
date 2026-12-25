@@ -5,7 +5,8 @@ import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
-import { roll } from '../engine/dice'
+import { changeDice, dicePools, giveBack, withDice, type DicePool } from '../engine/classes'
+import { roll, signed } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import { autoPickFood, foodsOf } from '../engine/foods'
 import type { Character, Registry, Work } from '../engine/types'
@@ -94,20 +95,32 @@ function handMods(char: Character, reg: Registry) {
 const fmtLead = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') || '0 min' }
 
 
+interface DieRoll { id: number; total: number; detail: string; /** its size, with dice of several sizes */ die?: number }
+/** How many of these rolls used this size of die. */
+const rolled = (rolls: DieRoll[], p: DicePool, pools: DicePool[]) => rolls.filter((r) => (r.die ?? pools[0].die) === p.die).length
+
 /** Hit Point Dice: boxes (spent / about to be spent), a roll button and what each roll healed. */
-function HitDiceBlock({ hd, con, max, spent, pending, rolls, autoHeal, setAutoHeal, onRoll, canRoll, note, onBox }: {
-  hd: number; con: number; max: number; spent: number; pending: number; rolls: { id: number; total: number; detail: string }[]
-  autoHeal: boolean; setAutoHeal: (v: boolean) => void; onRoll: () => void; canRoll: boolean; note?: React.ReactNode; onBox?: (i: number) => void
+function HitDiceBlock({ pools, con, pending, rolls, autoHeal, setAutoHeal, onRoll, canRoll, note, onBox }: {
+  pools: DicePool[]; con: number; rolls: DieRoll[]; /** the rolls are for a rest that's still to be taken */ pending?: boolean
+  autoHeal: boolean; setAutoHeal: (v: boolean) => void; onRoll: (die: number) => void; canRoll: boolean; note?: React.ReactNode; onBox?: (die: number, i: number) => void
 }) {
   return (
     <div className="rest-hd">
-      <h4>Hit Point Dice <small className="muted">d{hd}{con ? `${con > 0 ? '+' : ''}${con}` : ''} each</small></h4>
-      <div className="hd-boxes">{Array.from({ length: max }, (_, i) => {
-        const cls = `hd-box ${i < spent ? 'used' : i < spent + pending ? 'pending' : ''}`
-        return onBox ? <button key={i} className={cls} title={i < spent ? 'Spent: click to recover it' : 'Click to mark it spent'} onClick={() => onBox(i)} /> : <span key={i} className={cls} />
-      })}</div>
+      <h4>Hit Point Dice {pools.length === 1 && <small className="muted">d{pools[0].die}{con ? signed(con) : ''} each</small>}</h4>
+      {pools.map((p) => {
+        const soon = pending ? rolled(rolls, p, pools) : 0
+        return (
+          <div key={p.die} className="hd-pool">
+            {pools.length > 1 && <small className="muted">d{p.die}{con ? signed(con) : ''}</small>}
+            <div className="hd-boxes">{Array.from({ length: p.max }, (_, i) => {
+              const cls = `hd-box ${i < p.spent ? 'used' : i < p.spent + soon ? 'pending' : ''}`
+              return onBox ? <button key={i} className={cls} title={i < p.spent ? 'Spent: click to recover it' : 'Click to mark it spent'} onClick={() => onBox(p.die, i)} /> : <span key={i} className={cls} />
+            })}</div>
+          </div>
+        )
+      })}
       <div className="row">
-        <button className="primary" disabled={!canRoll} onClick={onRoll}>Roll Hit Point Die</button>
+        {pools.map((p) => <button key={p.die} className="primary" disabled={!canRoll || p.spent + (pending ? rolled(rolls, p, pools) : 0) >= p.max} onClick={() => onRoll(p.die)}>Roll {pools.length > 1 ? `a d${p.die}` : 'Hit Point Die'}</button>)}
         <div className="rest-row inline"><button type="button" className={`act-box ${autoHeal ? 'on' : ''}`} aria-pressed={autoHeal} onClick={() => setAutoHeal(!autoHeal)} /><span onClick={() => setAutoHeal(!autoHeal)}>Heal by the result</span></div>
       </div>
       {rolls.map((r) => <div key={r.id} className="small">{autoHeal ? '+' : ''}{r.total}{autoHeal ? ' HP' : ''} <span className="muted"><DiceDetail text={r.detail.split('\n').pop() ?? ''} /></span></div>)}
@@ -146,33 +159,33 @@ export function RestUses({ char, update, reg }: { char: Character; update: (fn: 
 const hdRoll = (hd: number, con: number) => roll(`1d${hd}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
 
 /** The Hit Dice button on the sheet: see them, spend one to heal now, or mark them spent / recovered by hand. */
-export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg?: Registry; roller: Roller; onClose: () => void }) {
+export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void }) {
   const maxHp = comp.stat('hp'), cur = char.hp.current ?? maxHp
-  const hd = comp.stat('hitDie'), con = comp.stat('con'), max = char.level
-  const spent = Math.min(max, char.hitDiceUsed ?? 0)
+  const con = comp.stat('con'), pools = dicePools(char, reg)
+  const spent = pools.reduce((n, p) => n + p.spent, 0)
   const [autoHeal, setAutoHeal] = useState(true)
-  const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>([])
-  const setSpent = (n: number) => update((c) => ({ ...c, hitDiceUsed: Math.max(0, Math.min(max, n)) || undefined }))
+  const [rolls, setRolls] = useState<DieRoll[]>([])
+  const setSpent = (die: number, n: number) => update((c) => withDice(c, dicePools(c, reg).map((p) => (p.die === die ? { ...p, spent: Math.max(0, Math.min(p.max, n)) } : p))))
   return createPortal(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Hit Point Dice">
         <header><h3>Hit Point Dice</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
-        <HitDiceBlock hd={hd} con={con} max={max} spent={spent} pending={0} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
-          canRoll={spent < max} onBox={(i) => setSpent(i < spent ? i : i + 1)}
-          onRoll={() => {
+        <HitDiceBlock pools={pools} con={con} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
+          canRoll onBox={(die, i) => setSpent(die, i < pools.find((p) => p.die === die)!.spent ? i : i + 1)}
+          onRoll={(hd) => {
             const r = hdRoll(hd, con), heal = Math.max(1, r.total)
             roller.push(r); setRolls((x) => [...x, { id: r.id, total: heal, detail: r.detail }])
             update((c) => {
               const now = c.hp.current ?? maxHp, hp = Math.min(maxHp, now + (autoHeal ? heal : 0))
-              return { ...c, hitDiceUsed: Math.min(max, (c.hitDiceUsed ?? 0) + 1), hp: { ...c.hp, current: hp >= maxHp ? null : hp } }
+              return { ...changeDice(c, reg, 0, 1, { [hd]: 1 }), hp: { ...c.hp, current: hp >= maxHp ? null : hp } }
             })
           }}
           note={<>Hit Points: {cur} / {maxHp}</>} />
         <div className="row mt">
-          <button disabled={spent === 0} onClick={() => setSpent(spent - 1)}>Recover one</button>
-          <button disabled={spent === 0} onClick={() => setSpent(0)}>Recover all</button>
+          <button disabled={spent === 0} onClick={() => update((c) => withDice(c, giveBack(dicePools(c, reg), 1)))}>Recover one</button>
+          <button disabled={spent === 0} onClick={() => update((c) => withDice(c, giveBack(dicePools(c, reg), Infinity)))}>Recover all</button>
         </div>
-        {reg && (settingsOf(char, reg).options.shortRestLimit === true || settingsOf(char, reg).options.fullRests === true) && <><h4>Rests</h4><RestUses char={char} update={update} reg={reg} /></>}
+        {(settingsOf(char, reg).options.shortRestLimit === true || settingsOf(char, reg).options.fullRests === true) && <><h4>Rests</h4><RestUses char={char} update={update} reg={reg} /></>}
       </aside>
     </div>, document.body)
 }
@@ -198,7 +211,7 @@ export function RestPanel(p: RestProps) {
 }
 
 /** What was picked for a rest taken together, so closing the panel, or changing it once ready, keeps it (and the dice rolled). */
-interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: { id: number; total: number; detail: string }[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean }
+interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: DieRoll[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean }
 const drafts = new Map<string, Form>()
 
 function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, together }: RestProps) {
@@ -231,7 +244,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   }
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
-  const hd = comp.stat('hitDie')
+  const dice = dicePools(char, reg)
   const hdMax = char.level
   const hdSpent = Math.min(hdMax, char.hitDiceUsed ?? 0)
   const con = comp.stat('con')
@@ -322,7 +335,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const defaultOff = () => new Set([...lasting.map((id) => `eff:${id}`), ...mods.filter((m) => !(long && m.reduction && m.dur)).map((m) => m.k), ...(kind === 'short' ? ['temp', ...temps.map((t) => `temp:${t.name}`)] : [])])
   const [skip, setSkip] = useState<Set<string>>(() => (had ? new Set(had.skip) : defaultOff()))
   const [autoHeal, setAutoHeal] = useState(had?.autoHeal ?? true)
-  const [rolls, setRolls] = useState<{ id: number; total: number; detail: string }[]>(had?.rolls ?? [])
+  const [rolls, setRolls] = useState<DieRoll[]>(had?.rolls ?? [])
   const [counts, setCounts] = useState(had?.counts ?? true) // uses one of the limited rests
   // the hours that aren't slept can go into projects: all of them for someone who stays up while the others rest
   const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
@@ -337,16 +350,15 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   // Hit Point Dice: on a Short Rest, and on a Long Rest with Full Rests (it can spend the dice it gives back)
   const canSpendHd = kind === 'short' || (fullOn && opts.longRestSpendHd !== false)
   const back = long ? Math.min(hdBack, pick('hd')) : 0
-  const spentBase = hdSpent - back
   const base = long && pick('hp') > 0 ? Math.min(maxHp, cur + hpGain) : cur
   const pendingHeal = autoHeal ? rolls.reduce((n, x) => n + x.total, 0) : 0
   const after = Math.min(maxHp, base + pendingHeal)
 
-  const spendHitDie = () => {
-    if (spentBase + rolls.length >= hdMax) return
+  const diceNow = giveBack(dice, back)
+  const spendHitDie = (hd: number) => {
     const r = hdRoll(hd, con)
     roller.push(r)
-    setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail }])
+    setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail, die: hd }])
   }
 
   // hour by hour (Rules option): recovery comes in as the hours pass
@@ -356,7 +368,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
-      kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, exh: nothingBack ? 0 : pick('exh'),
+      kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, ...(!nothingBack && dice.length > 1 && rolls.length ? { spentBy: Object.fromEntries(dice.map((p) => [p.die, rolled(rolls, p, dice)])) } : {}), exh: nothingBack ? 0 : pick('exh'),
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
@@ -515,8 +527,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         </>}
 
         {canSpendHd && !nothingBack && (
-          <HitDiceBlock hd={hd} con={con} max={hdMax} spent={Math.max(0, spentBase)} pending={rolls.length} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
-            onRoll={spendHitDie} canRoll={spentBase + rolls.length < hdMax && !(after >= maxHp && autoHeal)}
+          <HitDiceBlock pools={diceNow} con={con} pending rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
+            onRoll={spendHitDie} canRoll={!(after >= maxHp && autoHeal)}
             note={<>Hit Points: {cur}{after !== cur ? <> → <b>{after}</b> when you take the rest</> : ''} / {maxHp}{long && back > 0 ? <> · you can spend the {back} Hit Point Dice this rest gives back</> : ''}</>} />
         )}
 

@@ -5,6 +5,22 @@ id: rogue
 description: "Rogues rely on cunning, stealth, and their foes' vulnerabilities to get the upper hand in any situation. They have a knack for finding the solution to just about any problem. A few even learn magical tricks to supplement their other abilities. Many Rogues focus on stealth and deception, while others refine skills that help them in a dungeon environment, such as climbing, finding and disarming traps, and opening locks."
 hitDie: 8
 savingThrows: [dex, int]
+# multiclassing: its primary ability, and what it gives in place of the startingOnly features below
+multiclass:
+  abilities: [[dex]]
+  features:
+    - level: 1
+      name: Proficiencies
+      id: multiclass_proficiencies
+      description: "**Skill Proficiencies.** Choose 1: Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Persuasion, Sleight of Hand, or Stealth\n\n**Tool Proficiencies.** Thieves' Tools\n\n**Armor Training.** Light armor"
+      effects:
+        - proficiency: [tool.thieves_tools, armor.light]
+      choices:
+        - id: skills
+          name: Skill proficiency
+          from: skills
+          filter: [acrobatics, athletics, deception, insight, intimidation, investigation, perception, persuasion, sleight_of_hand, stealth]
+      page: 218
 subclassLevel: 3
 subclassLabel: Roguish Archetype
 startingEquipment:
@@ -37,6 +53,7 @@ featureTable:
 features:
   - level: 1
     name: Proficiencies
+    startingOnly: true
     description: "**Saving Throw Proficiencies.** Dexterity and Intelligence\n\n**Skill Proficiencies.** Choose 4: Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Persuasion, Sleight of Hand, or Stealth\n\n**Weapon Proficiencies.** Simple weapons and Martial weapons that have the Finesse or Light property\n\n**Tool Proficiencies.** Thieves' Tools\n\n**Armor Training.** Light armor"
     effects:
       - proficiency: [armor.light, weapon.simple, weapon.rapier, weapon.shortsword, weapon.hand_crossbow, weapon.longsword, weapon.scimitar, tool.thieves_tools]

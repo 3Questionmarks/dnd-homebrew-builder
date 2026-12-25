@@ -2,6 +2,7 @@ import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
 import { effectDef } from './effects'
 import { exhRestLevels } from './exhaustion'
+import { changeDice } from './classes'
 import { compute, itemOf } from './compute'
 import { dayOpts, type RestKind } from './needs'
 import { hoursOf, projectsOf, workHours, workOn, workWithin } from './projects'
@@ -22,6 +23,8 @@ export interface RestPlan {
   hp: number
   /** Hit Point Dice given back, and spent */
   back: number; spent: number
+  /** with dice of several sizes: how many of each are spent */
+  spentBy?: Record<string, number>
   exh: number
   /** uses given back, and what one costs in an hour-by-hour rest */
   res: { name: string; n: number; cost: number }[]
@@ -58,7 +61,6 @@ export function dropMods(c: Character, drop: Set<string>): Character {
 const NAMES: Record<RestKind, string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest' }
 const used = (c: Character, eat: Record<string, number> | undefined): Character =>
   eat && Object.keys(eat).length ? { ...c, inventory: c.inventory.map((e) => (eat[e.uid] ? { ...e, qty: e.qty - Math.min(e.qty, eat[e.uid]) } : e)).filter((e) => e.qty > 0) } : c
-const dice = (c: Character, by: number) => Math.max(0, Math.min(c.level, (c.hitDiceUsed ?? 0) + by)) || undefined
 
 /** Eat what the plan says. `all`: with what's for later. */
 function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean): Character {
@@ -90,7 +92,8 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   next = eat(next, p, o, true)
   if (!still) next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(p.hours * 600) }).char, Math.round(p.hours * 600)), p.hours * 3600, o)
   const hp = Math.min(p.maxHp, (next.hp.current ?? p.maxHp) + p.hp)
-  next = { ...next, hp: { ...next.hp, current: hp >= p.maxHp ? null : hp }, hitDiceUsed: dice(next, p.spent - p.back) }
+  next = { ...next, hp: { ...next.hp, current: hp >= p.maxHp ? null : hp } }
+  next = changeDice(next, reg, p.back, p.spent, p.spentBy)
   if (long && hp > 0) next = { ...next, deathSaves: undefined }
   if (p.exh > 0) next = { ...next, exhaustion: Math.max(0, (next.exhaustion ?? 0) - p.exh) || undefined }
   // the limits; without enough food your Short Rests don't come back
@@ -109,7 +112,7 @@ export function startRest(c0: Character, p: RestPlan, reg: Registry, party?: str
   if (p.back > 0) items.push({ k: 'hd', label: 'Hit Point Dice', units: p.back, cost: 1, given: 0 })
   for (const r of p.res) items.push({ k: `res:${r.name}`, label: r.name, units: r.n, cost: r.cost, given: 0 })
   const order = c.restOrder ?? ['hp'], rank = (k: string) => { const i = order.indexOf(k); return i < 0 ? order.length : i }
-  let next = eat({ ...c, hitDiceUsed: dice(c, p.spent) }, p, o, false)
+  let next = eat(changeDice(c, reg, 0, p.spent, p.spentBy), p, o, false)
   next = markRest(next, nowOf(next) + p.hours * 3600)
   // a Long Rest uses one of your limited Long Rests when it starts
   if (p.kind === 'long' && o.fullRests === true && p.counts) next = { ...next, longRestsTaken: (c.longRestsTaken ?? 0) + 1 }

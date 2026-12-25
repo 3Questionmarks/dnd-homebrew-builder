@@ -165,6 +165,8 @@ export interface Feature {
   description?: string
   effects?: Effect[]
   choices?: Choice[]
+  /** Classes: only for a character who starts in this class, not one who multiclasses into it (its starting proficiencies). */
+  startingOnly?: boolean
   /** Hide from the feature list (pure mechanics). */
   hidden?: boolean
   /** Shown under Actions on the sheet: what it takes to use it. 'other' = used as part of something else (e.g. Reckless Attack). */
@@ -201,6 +203,9 @@ export interface ClassDef {
   featureTable?: { columns: string[]; rows: (string | number)[][] }
   hitDie: number
   savingThrows?: string[]
+  /** Multiclassing. `abilities`: its primary abilities, one group for each it takes: [[str, dex]] is either, [[dex], [wis]] both.
+   * `features`: what it gives in place of the ones marked startingOnly when it isn't the first class. */
+  multiclass?: { abilities?: string[][]; features?: Feature[] }
   /** Level at which a subclass is chosen. */
   subclassLevel?: number
   subclassLabel?: string
@@ -855,6 +860,9 @@ export type HpMode = 'fixed' | 'manual' | 'rolled'
 
 export interface CharacterSettings {
   advancement: 'milestone' | 'xp'
+  /** the highest character level, and the XP each level takes from level 1; null = rules.yaml's */
+  maxLevel: number | null
+  xpTable: number[] | null
   /** Per-ability colour overrides, e.g. { str: '#ff0000' } */
   abilityColors: Record<string, string>
   /** Per-speed colour overrides: walk, climb, swim, fly, burrow. */
@@ -910,6 +918,11 @@ export interface CharacterSettings {
   xp: number
   /** Level a new character starts at. */
   startingLevel: number
+  /** the class each level after the first was taken in (index 0 = level 2), and the subclasses of classes besides the starting one (engine/classes.ts) */
+  levelClasses: string[]
+  classSubclass: Record<string, string>
+  /** with Hit Point Dice of several sizes: how many of each are spent */
+  hitDiceSpent: Record<string, number>
   /** Custom Exhaustion: what each level does (a rule) */
   exhaustionTable?: import('./exhaustion').ExhRow[]
   /** Custom Exhaustion: each level and what it adds */

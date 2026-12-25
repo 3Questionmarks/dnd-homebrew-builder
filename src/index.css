@@ -2703,3 +2703,12 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .roll-due { font-size: 1.1rem; font-weight: 600; }
 .ask-dmg > input { width: 7rem; }
 .roll-ask-sub { display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+/* several classes: which one is shown, and the class of each level */
+.class-tabs .seg .badge { margin-left: .35rem; }
+.level-order { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5rem; margin-top: .8rem; }
+.level-order select { width: 100%; }
+.xp-off { flex-basis: 100%; }
+.xp-costs { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+.xp-costs input.bad { border-color: var(--bad); }
+.hd-pool { display: flex; align-items: baseline; gap: .5rem; }
+.hd-pool > small { min-width: 3.2rem; }

@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import type { Character, Registry } from '../engine/types'
-import { levelForXp, patchSettings, settingsOf } from '../engine/settings'
+import type { Character, CharacterSettings, Registry } from '../engine/types'
+import { classesOf, levelOrder, toLevel } from '../engine/classes'
+import { levelForXp, maxLevelOf, patchSettings, settingsOf, xpTableOf } from '../engine/settings'
 import { HoldLock, useLock } from './HoldLock'
 
-export function XpBar({ xp, reg, onChange, compact, disabled }: {
-  xp: number; reg: Registry; onChange?: (xp: number) => void; compact?: boolean; disabled?: boolean
+export function XpBar({ xp, reg, st, onChange, compact, disabled }: {
+  xp: number; reg: Registry; st: CharacterSettings; onChange?: (xp: number) => void; compact?: boolean; disabled?: boolean
 }) {
   const [add, setAdd] = useState('')
-  const t = reg.rules.xpTable ?? []
-  const lv = levelForXp(xp, reg)
+  const t = xpTableOf(st, reg)
+  const lv = levelForXp(xp, reg, st)
   const cur = t[lv - 1] ?? 0
   const next = t[lv]
-  const pct = next === undefined ? 100 : Math.min(100, ((xp - cur) / (next - cur)) * 100)
+  const pct = next === undefined || next <= cur ? 100 : Math.min(100, ((xp - cur) / (next - cur)) * 100)
   return (
     <div className={`xp ${compact ? 'compact' : ''}`}>
       <div className="xp-top">
@@ -41,30 +42,38 @@ export function LevelControl({ char, update, reg }: {
   const st = settingsOf(char, reg)
   const xpMode = st.advancement === 'xp'
   const { locked, setLocked } = useLock()
-  const setLevel = (lv: number) => update((c) => {
-    const level = Math.max(1, Math.min(reg.rules.maxLevel, lv))
-    if (!xpMode) return { ...c, level }
-    return { ...patchSettings(c, reg, { xp: reg.rules.xpTable?.[level - 1] ?? 0 }), level }
-  })
+  const most = maxLevelOf(st, reg), byXp = levelForXp(st.xp, reg, st)
+  // levels gained are in the class of the last one, unless another is picked
+  const [picked, setPicked] = useState(''), classes = classesOf(char).filter((k) => reg.classes[k.id])
+  const last = levelOrder(char).at(-1) ?? '', into = classes.some((k) => k.id === picked) ? picked : last
+  const table = xpTableOf(st, reg)
+  const go = (c: Character, level: number) => toLevel(c, Math.max(1, level), reg, into)
   return (
     <div className="level-control">
       <div className="level-display">
         <span className="muted small">Level</span>
         <span className="level-num big">{char.level}</span>
       </div>
-      {xpMode && <XpBar xp={st.xp} reg={reg} compact />}
+      {xpMode && <XpBar xp={st.xp} reg={reg} st={st} compact />}
       <div className={`lock-group ${locked ? 'locked' : ''}`}>
         {xpMode ? (
           <AddXp disabled={locked} onAdd={(n) => update((c) => {
             const xp = Math.max(0, settingsOf(c, reg).xp + n)
-            return { ...patchSettings(c, reg, { xp }), level: levelForXp(xp, reg) }
+            return go(patchSettings(c, reg, { xp }), levelForXp(xp, reg, st))
           })} />
         ) : (
           <>
-            <button onClick={() => setLevel(char.level - 1)} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
-            <button className="level-up" onClick={() => setLevel(char.level + 1)} disabled={locked || char.level >= reg.rules.maxLevel}>Level up +</button>
+            <button onClick={() => update((c) => go(c, c.level - 1))} disabled={locked || char.level <= 1} title="Remove a level">− Level</button>
+            <button className="level-up" onClick={() => update((c) => go(c, c.level + 1))} disabled={locked || char.level >= most} title={char.level >= most ? `Level ${most} is the highest these rules allow` : undefined}>Level up +</button>
           </>
         )}
+        {classes.length > 1 && char.level < most && <label className="inline next-class">Next level in
+          <select value={into} disabled={locked} onChange={(e) => setPicked(e.target.value)}>{classes.map((k) => <option key={k.id} value={k.id}>{reg.classes[k.id].name}</option>)}</select></label>}
+        {xpMode && byXp !== char.level && <div className="row tight xp-off">
+          <small className="warn">{st.xp.toLocaleString()} XP is level {byXp}.</small>
+          <button disabled={locked} onClick={() => update((c) => go(c, byXp))}>Go to level {byXp}</button>
+          {char.level <= most && <button disabled={locked} onClick={() => update((c) => patchSettings(c, reg, { xp: table[char.level - 1] ?? 0 }))}>Set XP to {(table[char.level - 1] ?? 0).toLocaleString()}</button>}
+        </div>}
       </div>
       <HoldLock locked={locked} setLocked={setLocked} what={xpMode ? 'XP' : 'level'} />
     </div>

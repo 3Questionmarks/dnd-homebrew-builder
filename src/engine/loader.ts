@@ -158,6 +158,11 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
           continue
         }
       }
+      if (kind === 'class' && d.multiclass) {
+        // one ability can be written without a list of its own: [str] is [[str]]
+        const m = d.multiclass as { abilities?: unknown; features?: unknown }, all = Array.isArray(m.abilities) ? m.abilities : []
+        d.multiclass = { abilities: all.map((a: unknown) => [a].flat().map(String)), features: Array.isArray(m.features) ? m.features : [] }
+      }
       if (kind === 'class' && typeof d.hitDie !== 'number') {
         reg.errors.push({ file: src.file, message: `Class "${d.name}" needs a numeric hitDie` })
       }

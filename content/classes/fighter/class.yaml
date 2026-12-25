@@ -6,6 +6,17 @@ id: fighter
 description: "Fighters rule many battlefields. Questing knights, royal champions, elite soldiers, and hardened mercenaries—as Fighters, they all share an unparalleled prowess with weapons and armor. And they are well acquainted with death, both meting it out and defying it."
 hitDie: 10
 savingThrows: [str, con]
+# multiclassing: its primary ability, and what it gives in place of the startingOnly features below
+multiclass:
+  abilities: [[str, dex]]
+  features:
+    - level: 1
+      name: Proficiencies
+      id: multiclass_proficiencies
+      description: "**Weapon Proficiencies.** Martial weapons\n\n**Armor Training.** Light and Medium armor and Shields"
+      effects:
+        - proficiency: [weapon.martial, armor.light, armor.medium, armor.shield]
+      page: 155
 subclassLevel: 3
 subclassLabel: Martial Archetype
 startingEquipment:
@@ -39,6 +50,7 @@ featureTable:
 features:
   - level: 1
     name: Proficiencies
+    startingOnly: true
     description: "**Saving Throw Proficiencies.** Strength and Constitution\n\n**Skill Proficiencies.** Choose 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, or Survival\n\n**Weapon Proficiencies.** Simple and Martial weapons\n\n**Armor Training.** Light, Medium, and Heavy armor and Shields"
     effects:
       - proficiency: [armor.light, armor.medium, armor.heavy, armor.shield, weapon.simple, weapon.martial]

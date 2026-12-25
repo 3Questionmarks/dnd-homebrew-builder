@@ -3,7 +3,8 @@
 # per-character from any feature with `effects: [{ override: { <name>: "<formula>" } }]`.
 #
 # Variables you can use in any formula:
-#   level, prof, hitDie, str/dex/con/int/wis/cha (modifiers), score.str (raw score),
+#   level (in a class's features: the level in that class), level.total (always the character's level),
+#   prof, hitDie (the starting class's), laterHitDice (the average of each Hit Die after level 1, added up), str/dex/con/int/wis/cha (modifiers), score.str (raw score),
 #   save.str, skill.perception, ac, hp, initiative, speed, armored, shield,
 #   armor.base, shield.base, unarmored, armor.light/medium/heavy (1 if wearing),
 #   class.<id> (class level), subclass.<id> (1 if chosen), has.<proficiency> (1/0),
@@ -39,6 +40,41 @@ options:
     group: making
     name: Feats at Ability Score Improvement
     default: true
+  - id: multiclass
+    group: multiclass
+    name: Multiclassing
+    default: true
+  - id: multiclassRequire
+    group: multiclass
+    name: Ability score requirements
+    description: "D&D 2024: a high enough score in the primary ability of the new class and of every class you have."
+    default: true
+    showIf: { multiclass: true }
+  - id: multiclassMinimum
+    group: multiclass
+    name: Score needed
+    type: number
+    default: 13
+    placeholder: "13"
+    showIf: { multiclass: true, multiclassRequire: true }
+  - id: multiclassMax
+    group: multiclass
+    name: Most classes
+    description: "D&D 2024 has no limit. Blank for no limit."
+    type: number
+    default: null
+    placeholder: no limit
+    showIf: { multiclass: true }
+  - id: multiclassProfs
+    group: multiclass
+    name: Proficiencies from added classes
+    type: select
+    default: some
+    showIf: { multiclass: true }
+    values:
+      - { id: some, name: Some, description: "D&D 2024: each class says which of its starting proficiencies you get. A Fighter gives Martial weapons, Light and Medium armor and Shields." }
+      - { id: all, name: All, description: "Homebrew: everything a character starting in that class gets, saving throws and skills included." }
+      - { id: none, name: None, description: "Homebrew: only its Hit Die and features." }
   - id: advStacking
     group: rolls
     name: Advantage and Disadvantage stack
@@ -902,7 +938,7 @@ effects:
     ends: [concentrating]
     blockedWhen: [{ when: "armor.heavy", why: "Heavy armor" }]
     description: "Barbarian Rage: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to Strength-based damage, and Advantage on Strength checks and saves. Features that work while raging switch on with it."
-    effects: [{ advantage: [check.str, save.str], add: { damage.str: "level >= 16 ? 4 : level >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
+    effects: [{ advantage: [check.str, save.str], add: { damage.str: "(class.barbarian > 0 ? class.barbarian : level) >= 16 ? 4 : (class.barbarian > 0 ? class.barbarian : level) >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
   - id: hasted
     name: Hasted
     duration: 10
@@ -991,7 +1027,7 @@ formulas:
   passive: "10 + skill"
   unarmoredAC: "10 + dex"
   armorClass: "(armored ? armor.base : unarmored) + shield.base"
-  hitPoints: "hitDie + con + (level - 1) * (floor(hitDie / 2) + 1 + con)"
+  hitPoints: "hitDie + con + laterHitDice + (level - 1) * con"
   # used when HP is set to manual on the Settings page; `rolled` is the sum of the entered rolls
   hitPointsManual: "hitDie + con + rolled + (level - 1) * con"
   initiative: "dex"

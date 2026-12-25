@@ -16,6 +16,12 @@ export interface RichCtxValue {
 }
 export const RichCtx = createContext<RichCtxValue | null>(null)
 
+/** Text of the feature with this key: `level` in a class's features is the level in that class. No key: the character's own numbers. */
+export function AtFeature({ k, children }: { k?: string; children: ReactNode }) {
+  const ctx = useContext(RichCtx)
+  return <RichCtx.Provider value={ctx && { ...ctx, comp: ctx.comp?.at(k) }}>{children}</RichCtx.Provider>
+}
+
 const TAG_ALIASES: Record<string, string> = { a: 'action', c: 'condition', r: 'rule', d: 'damage', s: 'sense', sk: 'skill' }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 

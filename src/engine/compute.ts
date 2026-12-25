@@ -5,7 +5,8 @@ import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
-import { hpForLevel, optionVar, settingsOf } from './settings'
+import { classesOf, classFeatures, classProblems, givesSaves, levelOrder } from './classes'
+import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
 import type {
   AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Project, Registry,
@@ -23,7 +24,7 @@ export interface ResolvedChoice {
 
 export interface ResolvedFeature { key: string; feature: Feature; source: string; parent?: { book?: string; link?: string; levelled?: boolean } }
 /** `key` is the feature or choice-option path that granted the effect, when there is one. */
-export interface SourcedEffect { effect: Effect; source: string; key?: string }
+export interface SourcedEffect { effect: Effect; source: string; key?: string; /** what a formula of it reads differently: `level` in a class's features is the level in that class */ at?: Record<string, number> }
 
 /** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
 export interface Contribution { source: string; amount: number; group: string; label: string }
@@ -101,6 +102,8 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** The same, with formulas and texts read as the feature with this key reads them: `level` in a class's features is the level in that class. */
+  at: (key?: string) => Computed
   /** Feet (or points) a percentage `scale` effect changed each stat by, after rounding. */
   scaled: Record<string, number>
   /** Changes made after the additions (set values, % scaling, caps), with their sources, for breakdowns. */
@@ -229,8 +232,17 @@ export function compute(char: Character, reg: Registry): Computed {
   // the coin table follows this character's rules (values) and settings (names, colours)
   setCurrencies(settings.currencyDefs, settings.currencyLook)
   // `requires` is checked while walking, before stats exist, so it only sees options and level
-  const requiresOk = (f?: string | number) =>
-    f === undefined || !!evaluate(f, (n) => (n === 'level' ? char.level : optionVar(n, settings, reg)))
+  const requiresOk = (f?: string | number, at?: Record<string, number>) =>
+    f === undefined || !!evaluate(f, (n) => at?.[n] ?? (n === 'level' || n === 'level.total' ? char.level : optionVar(n, settings, reg)))
+  const taken = classesOf(char).flatMap((t) => (reg.classes[t.id] ? [{ ...t, cls: reg.classes[t.id] }] : []))
+  const levelIn = (id?: string) => taken.find((t) => t.id === id)?.level ?? 0
+  /** What `level` means to a feature or choice: the level in its class, or nothing special (a feat taken with one is the character's) */
+  const atOf = (key?: string): Record<string, number> | undefined => {
+    const [, kind, id] = key?.match(/^(class|subclass):([^/]+)/) ?? []
+    if (!kind || key!.includes('/feat/')) return undefined
+    const level = levelIn(kind === 'class' ? id : reg.subclasses[id]?.class)
+    return level ? { level } : undefined
+  }
   const features: ResolvedFeature[] = []
   const featureByKey = new Map<string, ResolvedFeature>()
   const choices: ResolvedChoice[] = []
@@ -257,7 +269,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
-      const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires)
+      const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires, atOf(key))
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key)))
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
@@ -272,7 +284,7 @@ export function compute(char: Character, reg: Registry): Computed {
         const opt = options.find((o) => o.id === id)
         if (!opt) return
         const optPrefix = `${key}/${i}`
-        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${origin}: ${opt.name}`, key: optPrefix })
+        for (const e of opt.effects ?? []) effects.push({ effect: e, source: `${origin}: ${opt.name}`, key: optPrefix, at: atOf(optPrefix) })
         if (opt.feat) {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
@@ -285,18 +297,18 @@ export function compute(char: Character, reg: Registry): Computed {
     }
   }
   const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity, parent?: ResolvedFeature['parent']) => {
-    if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires)) return
     const key = `${prefix}/${f.id ?? slug(f.name)}`
+    if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires, atOf(key))) return
     if (!f.hidden) features.push({ key, feature: f, source, parent })
     featureByKey.set(key, { key, feature: f, source, parent })
     const origin = where(source, f)
-    for (const e of f.effects ?? []) effects.push({ effect: e, source: origin, key })
+    for (const e of f.effects ?? []) effects.push({ effect: e, source: origin, key, at: atOf(key) })
     walkChoices(f.choices, key, source, f.name, depth, origin)
   }
 
   const sp = char.speciesId ? reg.species[char.speciesId] : undefined
   const bg = char.backgroundId ? reg.backgrounds[char.backgroundId] : undefined
-  const cls = char.classId ? reg.classes[char.classId] : undefined
+  const cls = taken.find((t) => t.starting)?.cls
   const walkAll = () => {
   for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
   if (sp) {
@@ -304,13 +316,13 @@ export function compute(char: Character, reg: Registry): Computed {
     if (sp.languages?.length) effects.push({ effect: { proficiency: sp.languages.map((l) => `language.${slug(l)}`) }, source: sp.name, key: `species:${sp.id}` })
   }
   if (bg) for (const f of bg.features) walkFeature(f, `bg:${bg.id}`, bg.name, 0, Infinity, { book: bg.book, link: bg.link })
-  if (cls) {
-    for (const f of cls.features) walkFeature(f, `class:${cls.id}`, cls.name, 0, char.level, { book: cls.book, link: cls.link, levelled: true })
-    const sc = char.subclassId ? reg.subclasses[char.subclassId] : undefined
-    if (sc && sc.class === cls.id && char.level >= (cls.subclassLevel ?? 3)) {
-      for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, char.level, { book: sc.book, link: sc.link, levelled: true })
+  for (const { cls: c, level, starting, subclassId } of taken) {
+    for (const f of classFeatures(c, starting, settings)) walkFeature(f, `class:${c.id}`, c.name, 0, level, { book: c.book, link: c.link, levelled: true })
+    const sc = subclassId ? reg.subclasses[subclassId] : undefined
+    if (sc && sc.class === c.id && level >= (c.subclassLevel ?? 3)) {
+      for (const f of sc.features) walkFeature(f, `subclass:${sc.id}`, sc.name, 0, level, { book: sc.book, link: sc.link, levelled: true })
     }
-    for (const s of cls.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${s}`] }, source: `${cls.name} level 1: Saving Throw Proficiencies` })
+    if (givesSaves(starting, settings)) for (const x of c.savingThrows ?? []) effects.push({ effect: { proficiency: [`save.${x}`] }, source: `${c.name} level 1: Saving Throw Proficiencies` })
   }
   for (const f of char.customFeatures) walkFeature(f, 'custom', 'Custom')
   }
@@ -391,21 +403,24 @@ export function compute(char: Character, reg: Registry): Computed {
   const ev = (f: string | number | undefined, src: string, locals?: Record<string, number>): number =>
     evaluate(f, locals ? (n) => (n in locals ? locals[n] : vars(n)) : vars, onErr(src))
 
-  const active = (e: Effect, src: string) => e.when === undefined || !!ev(e.when, `${src} (when)`)
+  const active = (e: Effect, src: string, at?: Record<string, number>) => e.when === undefined || !!ev(e.when, `${src} (when)`, at)
 
   const formula = (name: string) => {
-    let f: string | number | undefined = reg.rules.formulas[name]
-    for (const { effect, source } of effects) {
-      if (effect.override && name in effect.override && active(effect, source)) f = effect.override[name]
+    let f: string | number | undefined = reg.rules.formulas[name], from: Record<string, number> | undefined
+    for (const { effect, source, at } of effects) {
+      if (!effect.override || !(name in effect.override) || !active(effect, source, at)) continue
+      // Extra Attack from more than one class doesn't add up, and the better one counts
+      if (name === 'attacksPerAction' && from && at && ev(effect.override[name], source, at) <= ev(f, source, from)) continue
+      f = effect.override[name]; from = at
     }
-    return f
+    return { f, at: from }
   }
-  const rule = (name: string, locals?: Record<string, number>) => ev(formula(name), `rule ${name}`, locals)
+  const rule = (name: string, locals?: Record<string, number>) => { const { f, at } = formula(name); return ev(f, `rule ${name}`, at || locals ? { ...at, ...locals } : undefined) }
 
   const bonus = (stat: string) => {
     let t = 0
-    for (const { effect, source } of effects) {
-      if (effect.add && stat in effect.add && active(effect, source)) t += ev(effect.add[stat], source)
+    for (const { effect, source, at } of effects) {
+      if (effect.add && stat in effect.add && active(effect, source, at)) t += ev(effect.add[stat], source, at)
     }
     return t
   }
@@ -421,15 +436,15 @@ export function compute(char: Character, reg: Registry): Computed {
     const adj: { source: string; delta: number }[] = []
     const note = (source: string, nv: number) => { if (nv !== v) adj.push({ source, delta: nv - v }); v = nv }
     let set: { v: number; source: string } | undefined
-    for (const { effect, source } of effects) {
-      if (effect.set && stat in effect.set && active(effect, source)) {
-        const s = ev(effect.set[stat], source)
+    for (const { effect, source, at } of effects) {
+      if (effect.set && stat in effect.set && active(effect, source, at)) {
+        const s = ev(effect.set[stat], source, at)
         if (!set || s > set.v) set = { v: s, source }
       }
     }
     if (set) note(set.source, set.v)
-    for (const { effect, source } of effects) {
-      if (effect.atLeast && stat in effect.atLeast && active(effect, source)) note(source, Math.max(v, ev(effect.atLeast[stat], source)))
+    for (const { effect, source, at } of effects) {
+      if (effect.atLeast && stat in effect.atLeast && active(effect, source, at)) note(source, Math.max(v, ev(effect.atLeast[stat], source, at)))
     }
     // multipliers (Haste, Dash, encumbrance tiers): compound by default (Haste + Dash on 30 ft = 120 ft),
     // or with the Rules option each one adds its share of the base (30 + 30 + 30 = 90 ft)
@@ -437,8 +452,8 @@ export function compute(char: Character, reg: Registry): Computed {
     // 30 ft Speed before Haste and Dash double what's left. Each step rounds to 5 ft (halves away from 0).
     const compound = settings.options.speedMultiply !== 'base'
     const steps: { p: number; source: string }[] = []
-    for (const { effect, source } of effects) {
-      if (effect.scale && stat in effect.scale && active(effect, source)) steps.push({ p: ev(effect.scale[stat], source), source })
+    for (const { effect, source, at } of effects) {
+      if (effect.scale && stat in effect.scale && active(effect, source, at)) steps.push({ p: ev(effect.scale[stat], source, at), source })
     }
     steps.sort((a, b) => a.p - b.p)
     const round5 = (x: number) => Math.sign(x) * Math.round(Math.abs(x) / 5) * 5
@@ -450,8 +465,8 @@ export function compute(char: Character, reg: Registry): Computed {
       note(st.source, Math.max(0, stat.startsWith('speed') ? v + round5((from * st.p) / 100) : Math.floor(v + (from * st.p) / 100)))
     }
     if (v !== before) scaled[stat] = v - before
-    for (const { effect, source } of effects) {
-      if (effect.atMost && stat in effect.atMost && active(effect, source)) note(source, Math.min(v, ev(effect.atMost[stat], source)))
+    for (const { effect, source, at } of effects) {
+      if (effect.atMost && stat in effect.atMost && active(effect, source, at)) note(source, Math.min(v, ev(effect.atMost[stat], source, at)))
     }
     adjusted[stat] = adj
     return v
@@ -464,9 +479,9 @@ export function compute(char: Character, reg: Registry): Computed {
     if (profCache) return profCache
     const c = profCache = { p: new Set<string>(), x: new Set<string>(), h: new Set<string>(), src: new Map<string, string[]>() }
     const from = (k: string, s: string) => c.src.set(k, [...(c.src.get(k) ?? []), s])
-    for (const { effect, source } of effects) {
+    for (const { effect, source, at } of effects) {
       if (!effect.proficiency && !effect.expertise) continue
-      if (!active(effect, source)) continue
+      if (!active(effect, source, at)) continue
       effect.proficiency?.forEach((s) => { c.p.add(s); from(s, source) })
       effect.expertise?.forEach((s) => { c.x.add(s); c.p.add(s); from(s, `${source} (expertise)`) })
     }
@@ -499,14 +514,14 @@ export function compute(char: Character, reg: Registry): Computed {
 
   const unarmored = () => {
     let best = rule('unarmoredAC')
-    for (const { effect, source } of effects) {
-      if (effect.unarmoredAC !== undefined && active(effect, source)) best = Math.max(best, ev(effect.unarmoredAC, source))
+    for (const { effect, source, at } of effects) {
+      if (effect.unarmoredAC !== undefined && active(effect, source, at)) best = Math.max(best, ev(effect.unarmoredAC, source, at))
     }
     return best
   }
 
   const raw = (name: string): number | undefined => {
-    if (name === 'level') return char.level
+    if (name === 'level' || name === 'level.total') return char.level
     if (name === 'exhaustion') return char.exhaustion ?? 0
     if (name === 'hp.current') return char.hp.current ?? vars('hp')
     if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
@@ -514,6 +529,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0
     if (name.startsWith('effect.')) return activeEffectIds().some((x) => x === name.slice(7) || baseEffect(x) === name.slice(7)) ? 1 : 0
     if (name === 'hitDie') return cls?.hitDie ?? 0
+    if (name === 'laterHitDice') return levelOrder(char).slice(1).reduce((n, id) => n + (reg.classes[id] ? Math.floor(reg.classes[id].hitDie / 2) + 1 : 0), 0)
     if (name === 'prof') return finalize('prof', rule('proficiencyBonus'))
     if (name === 'armored') return equippedArmor ? 1 : 0
     if (name === 'shield') return equippedShield ? 1 : 0
@@ -537,8 +553,8 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'workSpeed') return finalize(name, 1)
     if (name === 'foodNeed') return finalize(name, typeof settings.options.foodPerRest === 'number' ? settings.options.foodPerRest : 10)
     if (name === 'restHours.short' || name === 'restHours.long' || name === 'restHours.full') return finalize(name, restLength(name.slice(10) as 'short', settings.options))
-    if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0
-    if (name.startsWith('subclass.')) return char.subclassId && name === `subclass.${char.subclassId}` ? 1 : 0
+    if (name.startsWith('class.')) return levelIn(name.slice(6))
+    if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
     // the carrying limits can be changed on the sheet, so effects see the changed values
@@ -590,7 +606,8 @@ export function compute(char: Character, reg: Registry): Computed {
       if (settings.hpMode === 'fixed' && settings.hpFixed.type === 'average') base = rule('hitPoints')
       else {
         let rolled = 0
-        for (let i = 0; i < char.level - 1; i++) rolled += hpForLevel(settings, cls?.hitDie ?? 0, i)
+        const order = levelOrder(char)
+        for (let i = 0; i < char.level - 1; i++) rolled += hpForLevel(settings, reg.classes[order[i + 1]]?.hitDie ?? 0, i)
         base = rule('hitPointsManual', { rolled })
       }
       const adjust = settings.hpBonus + settings.hpAdjust.reduce((a, x) => a + (x.amount || 0), 0)
@@ -659,16 +676,16 @@ export function compute(char: Character, reg: Registry): Computed {
     if (key.startsWith('species:')) return `Species (${sp?.name ?? 'species'})`
     if (key.startsWith('bg:')) return `Background (${bg?.name ?? 'background'})`
     if (key.startsWith('class:') || key.startsWith('subclass:')) {
-      return /ability_score_improvement|\/asi\d*(\/|$)/.test(key) ? 'Ability Score Improvements' : `Class features (${cls?.name ?? 'class'})`
+      return /ability_score_improvement|\/asi\d*(\/|$)/.test(key) ? 'Ability Score Improvements' : `Class features (${(key.startsWith('class:') ? reg.classes[key.slice(6).split('/')[0]]?.name : reg.classes[reg.subclasses[key.slice(9).split('/')[0]]?.class]?.name) ?? 'class'})`
     }
     if (key.startsWith('custom')) return 'Custom features'
     if (key.startsWith('rules')) return 'Core rules'
     return 'Other'
   }
-  const interp = (text: string) => units.text(text
+  const interp = (text: string, at?: Record<string, number>) => units.text(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text))))
+    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text, at))))
 
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []
@@ -683,11 +700,11 @@ export function compute(char: Character, reg: Registry): Computed {
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
 
-  const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean) => {
+  const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean, at?: Record<string, number>) => {
     const abId = a.ability ?? 'str'
-    const mod = abilityIds.has(abId) ? stat(abId) : ev(abId, `${source}: ${a.name}`)
+    const mod = abilityIds.has(abId) ? stat(abId) : ev(abId, `${source}: ${a.name}`, at)
     const proficient = profOverride ?? (a.proficient !== false)
-    const toHit = rule('attackBonus', { mod, proficient: proficient ? 1 : 0 }) + ev(a.toHit, a.name) + extra + bonus('attack')
+    const toHit = rule('attackBonus', { mod, proficient: proficient ? 1 : 0 }) + ev(a.toHit, a.name, at) + extra + bonus('attack')
     const dmgB = (a.addAbilityToDamage === false ? 0 : rule('damageBonus', { mod })) + extra + bonus('damage')
     return { toHit, dmgB, mod }
   }
@@ -712,15 +729,15 @@ export function compute(char: Character, reg: Registry): Computed {
     })
     if (!proficient) warnings.push(`Not proficient with ${it.name}`)
   }
-  for (const { effect, source, key } of effects) {
-    if (!effect.attack || !active(effect, source)) continue
+  for (const { effect, source, key, at } of effects) {
+    if (!effect.attack || !active(effect, source, at)) continue
     const o = char.attackOverrides?.[effect.attack.name] ?? {}
     const a = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
-    const { toHit, dmgB } = attackFrom(a, source)
+    const { toHit, dmgB } = attackFrom(a, source, 0, undefined, at)
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage), dmgB) : '—'),
-      damageType: o.damageType ?? a.damageType, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes)),
+      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—'),
+      damageType: o.damageType ?? a.damageType, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
     })
@@ -737,6 +754,8 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
   { const max = exhMax(settings.options); if ((char.exhaustion ?? 0) >= max) warnings.push(`Exhaustion level ${char.exhaustion}: by your Exhaustion rule, the character dies`) }
+  warnings.push(...classProblems(char, settings, reg, (a) => stat(`score.${a}`)))
+  if (char.level > maxLevelOf(settings, reg)) warnings.push(`Level ${char.level} is above the highest the rules allow, ${maxLevelOf(settings, reg)}`)
   if (attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
   if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
@@ -745,21 +764,21 @@ export function compute(char: Character, reg: Registry): Computed {
   // ---------- 4. resources & notes ----------
   const resources: Computed['resources'] = []
   const notes: Computed['notes'] = []
-  for (const { effect, source, key } of effects) {
-    if (!active(effect, source)) continue
+  for (const { effect, source, key, at } of effects) {
+    if (!active(effect, source, at)) continue
     if (effect.resource) {
-      const baseMax = ev(effect.resource.max, source)
+      const baseMax = ev(effect.resource.max, source, at)
       const set = char.resourceMax?.[effect.resource.name]
       resources.push({ ...effect.resource, max: set ?? baseMax, baseMax, source, feature: key ? featureByKey.get(key) : undefined })
     }
-    if (effect.note) notes.push({ text: interp(effect.note), source })
+    if (effect.note) notes.push({ text: interp(effect.note, at), source })
   }
 
   const rollMods = (keys: string[]): RollMods => {
     const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
     const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
-    for (const { effect, source } of effects) {
-      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail) || !active(effect, source)) continue
+    for (const { effect, source, at } of effects) {
+      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail) || !active(effect, source, at)) continue
       if (hit(effect.advantage) && !out.adv.includes(source)) out.adv.push(source)
       if (hit(effect.disadvantage) && !out.dis.includes(source)) out.dis.push(source)
       if (hit(effect.autoFail) && !out.autoFail.includes(source)) out.autoFail.push(source)
@@ -767,7 +786,7 @@ export function compute(char: Character, reg: Registry): Computed {
         if (!ks.has(k)) continue
         const s = String(f).trim()
         if (/\d*d\d/.test(s)) out.bonus.push({ expr: s, source })
-        else { const n = ev(s, source); if (n) out.bonus.push({ expr: String(n), source }) }
+        else { const n = ev(s, source, at); if (n) out.bonus.push({ expr: String(n), source }) }
       }
     }
     return out
@@ -776,17 +795,18 @@ export function compute(char: Character, reg: Registry): Computed {
   // touch the common stats so errors surface
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
 
+  const evalAt = (at?: Record<string, number>) => ({ interp: (t: string) => interp(t, at), evalF: (f: string | number) => ev(f, 'display', at), requiresOk: (f?: string | number) => requiresOk(f, at) })
   const acKind: Computed['acKind'] = char.statAdjust?.override?.ac != null ? 'other' : equippedArmor ? 'armor' : 'natural'
-  return {
+  const out: Computed = {
     vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
     profSources: (k) => profs().src.get(k) ?? [],
     conditions: [...condWhy.entries()].map(([id, why]) => ({ id, manual: why.includes('manual'), from: why.filter((w) => w !== 'manual') })),
     activeEffects: activeEffectIds(),
-    keptBy: (id: string) => effects.filter(({ effect, source }) => effect.keeps?.includes(id) && active(effect, source)).map((x) => x.source),
+    keptBy: (id: string) => effects.filter(({ effect, source, at }) => effect.keeps?.includes(id) && active(effect, source, at)).map((x) => x.source),
     defenses: (() => {
       const map = new Map<string, string[]>()
-      for (const { effect, source } of effects) {
-        if (!effect.defense || !active(effect, source)) continue
+      for (const { effect, source, at } of effects) {
+        if (!effect.defense || !active(effect, source, at)) continue
         for (const d of effect.defense) map.set(d, [...(map.get(d) ?? []), source])
       }
       const removed = new Set(char.defenses?.remove ?? [])
@@ -798,37 +818,38 @@ export function compute(char: Character, reg: Registry): Computed {
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes,
-    riders: effects.filter(({ effect, source }) => effect.rider && active(effect, source)).map(({ effect, source }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add), note: effect.rider!.note && interp(effect.rider!.note), source })),
-    rollHelp: effects.filter(({ effect, source }) => effect.rollHelp && active(effect, source)).map(({ effect, source }) => {
+    riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
+    rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!
-      return { ...h, name: h.name ?? source.split(': ').at(-1)!, add: h.add === undefined ? undefined : interp(String(h.add)), source }
+      return { ...h, name: h.name ?? source.split(': ').at(-1)!, add: h.add === undefined ? undefined : interp(String(h.add), at), source }
     }),
-    lessDamage: effects.filter(({ effect, source }) => effect.lessDamage && active(effect, source)).map(({ effect, source }) => {
+    lessDamage: effects.filter(({ effect, source, at }) => effect.lessDamage && active(effect, source, at)).map(({ effect, source, at }) => {
       const l = effect.lessDamage!
-      return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce)), note: l.note && interp(l.note), source }
+      return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce), at), note: l.note && interp(l.note, at), source }
     }),
     economy: [
       ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {
-        const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f) === undefined ? 1 : rule(f) })())
+        const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f).f === undefined ? 1 : rule(f) })())
         return Array.from({ length: n }, (_, i) => ({ id: i ? `${k}${i + 1}` : k, kind: k }))
       }),
-      ...effects.filter(({ effect, source }) => effect.extraAction && active(effect, source)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note, attacks: effect.extraAction!.attacks })),
+      ...effects.filter(({ effect, source, at }) => effect.extraAction && active(effect, source, at)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note, attacks: effect.extraAction!.attacks })),
     ],
     economyBlocked: (() => {
       const out: Partial<Record<'action' | 'bonus' | 'reaction', string[]>> = {}
-      for (const { effect, source } of effects) if (effect.noActions && active(effect, source)) for (const k of effect.noActions) out[k] = [...(out[k] ?? []), source.replace(/^(Condition|Effect): /, '')]
+      for (const { effect, source, at } of effects) if (effect.noActions && active(effect, source, at)) for (const k of effect.noActions) out[k] = [...(out[k] ?? []), source.replace(/^(Condition|Effect): /, '')]
       return out
     })(),
-    attacksPerAction: formula('attacksPerAction') === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
-    actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, interp, evalF: (f) => ev(f, 'display'), scaled, adjusted, units,
+    attacksPerAction: formula('attacksPerAction').f === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
+    actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
     acKind, acColor: settings.armorColors[acKind] ?? ARMOR_COLORS[acKind],
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
     baseStat: (n) => { vars(n); return baseMemo.get(n) ?? 0 },
     contributions: (stat) => effects
-      .filter(({ effect, source }) => effect.add && stat in effect.add && active(effect, source))
-      .map(({ effect, source, key }) => ({ source, amount: ev(effect.add![stat], source), group: groupOf(key, source), label: source.split(': ').at(-1)! })), requiresOk, errors: [...new Set(errors)], equippedArmor, equippedShield,
+      .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
+      .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
   }
+  return out
 }
 
 /** Conditions to keep (as manual) when `id` ends: its `remains` list, e.g. Prone after Unconscious. */
