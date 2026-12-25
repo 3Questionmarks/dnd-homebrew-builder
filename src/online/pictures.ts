@@ -1,7 +1,7 @@
 import { getImage, lendImage } from '../engine/images'
 import type { Campaign } from './campaigns'
 import { getPartyPicture } from './party'
-import { connection, hash, onlineState } from './session'
+import { connection, hash, onlineState, onOnline } from './session'
 import { stashOf } from './stash'
 
 // Pictures in a campaign's own things: storage and its sheets, and the DM's notes. Each is kept in the folder of whoever
@@ -28,7 +28,21 @@ export async function sendPictures(campaign: string, ids: string[], had: Record<
   })().catch(() => { /* it's tried again after the next one */ })
   return out
 }
-export const showPicture = (id: string, path: string) => void lendImage(id, path, () => getPartyPicture(path)).catch(() => {})
+
+/** Pictures that couldn't be fetched, by id: the page had only just opened, or the connection dropped. */
+const waiting = new Map<string, string>()
+let watching = false
+/** Fetch someone else's picture to show here. If that fails, it's tried again once signed in, and after each sync that works. */
+export function showPicture(id: string, path: string) {
+  if (!watching) { watching = true; onOnline(retry) }
+  waiting.delete(id)
+  lendImage(id, path, () => getPartyPicture(path)).catch(() => waiting.set(id, path))
+}
+function retry() {
+  const { phase, sync } = onlineState()
+  if (phase !== 'in' || (sync !== 'waiting' && sync !== 'saved')) return
+  for (const [id, path] of [...waiting]) showPicture(id, path)
+}
 export const showPictures = (files: Record<string, string> | undefined) => { for (const [id, path] of Object.entries(files ?? {})) showPicture(id, path) }
 /** Where the campaign's storage mentions pictures. */
 export const storagePictures = (c: Campaign) => JSON.stringify(stashOf(c).bases.map((b) => [b.data?.pic, b.data?.sheet?.pictures]))

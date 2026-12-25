@@ -3,7 +3,6 @@ import type { Roller } from '../App'
 import { setCurrencies } from '../engine/coins'
 import { compute } from '../engine/compute'
 import { handSet } from '../engine/handSet'
-import { lendImage } from '../engine/images'
 import { settingsOf, viewFor } from '../engine/settings'
 import { lookOnTheme, paintSheet } from './uiColours'
 import { getStandard, pick } from '../engine/standard'
@@ -12,7 +11,8 @@ import { campaignRegistry, cardOf, sheetRegistry, type Campaign } from '../onlin
 import { FORMAT } from '../online/config'
 import { merge, same } from '../online/merge'
 import { NotesAbout } from './DmNotes'
-import { editPartySheet, getPartyPicture, getPartySheet, publishDmCard, sayError, type PartySheet as Sheet } from '../online/party'
+import { showPicture } from '../online/pictures'
+import { editPartySheet, getPartySheet, publishDmCard, sayError, type PartySheet as Sheet } from '../online/party'
 import { changes, fieldName, SECTIONS, sectionOf } from '../online/sections'
 import { sheetSeen } from '../online/view'
 import { newCharacter } from '../state'
@@ -46,7 +46,7 @@ function useSheet(character: string, version: number, campaign: Campaign) {
     let max = Infinity
     try { max = cardOf({ ...data, id }, regOf(s)).max } catch { /* leave it uncapped */ }
     at.current = { base: data, mine: a && !same(a.base, a.mine) ? merge(a.base, a.mine, data, 'here', max).value : data, version: s.version, sheet: s }
-    for (const [pic, file] of Object.entries(s.pictures)) void lendImage(pic, file, async () => getPartyPicture(`${s.owner}/${character}/${file}`)).catch(() => {})
+    for (const [pic, file] of Object.entries(s.pictures)) showPicture(pic, `${s.owner}/${character}/${file}`)
     setStatus('ready'); show()
   }, [character, campaign, id, regOf, show])
 
