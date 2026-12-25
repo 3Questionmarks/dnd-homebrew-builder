@@ -1263,6 +1263,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .feat-panel .sinv-edit > label { min-width: 0; }
 .feat-panel .sinv-edit input, .feat-panel .sinv-edit select { width: 100%; box-sizing: border-box; min-width: 0; }
 .std-switch { margin-left: .8rem; }
+.set-parts { margin-bottom: .8rem; }
 /* history rows: the type split sits on its own full row under the name */
 .hw-list li .ch-split { grid-column: 1 / -1; padding-left: 1.6rem; }
 .hw-list li .ch-text { min-width: 0; overflow-wrap: anywhere; }
