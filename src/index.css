@@ -2686,3 +2686,6 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .template-use { margin: 0 0 .7rem 1.4rem; padding-left: .8rem; border-left: 2px solid var(--line); }
 .template-use > .row { margin-top: .7rem; }
 @media (max-width: 700px) { .templates .template > .setting-row { flex-wrap: wrap; } .template-use { margin-left: 0; } }
+.template-hb { max-height: 16rem; overflow: auto; }
+.template-use h3 { margin: .7rem 0 0; } .template-use .setting-row p { margin: .2rem 0 0; }
+.template-use .setting-row > .switch { flex: none; } .template-use .setting-row > .grow { min-width: 0; }

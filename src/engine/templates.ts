@@ -1,10 +1,14 @@
 import { allRules, ruleName, takeRules } from './campaignRules'
+import { homebrewEntries, type HomebrewEntry } from './homebrew'
+import type { LocalFile } from './loader'
 import { settingsOf } from './settings'
 import type { Character, CharacterSettings, Registry } from './types'
 
 // Rules saved under a name, to use again on another character, a campaign or the general rules. A template holds only
 // the rules it was saved with, so one about resting leaves everything else alone.
 
+/** One homebrew entry a template carries, with its own text. */
+export type TemplateHomebrew = Omit<HomebrewEntry, 'file'>
 export interface RuleTemplate {
   id: string
   name: string
@@ -15,12 +19,22 @@ export interface RuleTemplate {
   values: Partial<CharacterSettings>
   /** saved from a campaign: which of its rules were required */
   required?: string[]
+  /** homebrew that goes with it, chosen when it was saved */
+  homebrew?: TemplateHomebrew[]
 }
 
 type Some = Partial<CharacterSettings>
 /** Every setting filled in, so a template from before a setting existed gets its default. */
-const filled = (values: Some, reg: Registry): CharacterSettings =>
-  settingsOf({ settings: values, ownRules: true, ownDisplay: true } as unknown as Character, { ...reg, campaign: undefined })
+const filled = (values: Some, reg: Registry): CharacterSettings => {
+  // an option can mean something else here, or have come in a file: a value it can't have gives its default
+  const options = { ...values.options }
+  for (const o of reg.rules.options ?? []) {
+    const v = options[o.id], ok = v === undefined || (o.type === 'select' ? !!o.values?.some((x) => x.id === v) : o.type === 'number' ? v === null || typeof v === 'number'
+      : o.type === 'formula' ? v === null || typeof v === 'string' : typeof v === 'boolean')
+    if (!ok) delete options[o.id]
+  }
+  return settingsOf({ settings: { ...values, options }, ownRules: true, ownDisplay: true } as unknown as Character, { ...reg, campaign: undefined })
+}
 /** Like takeRules, but coins keep their names and colours. */
 function take(onto: Some, from: Some, rules: string[], reg: Registry): Some {
   const out = takeRules(onto, from, rules, reg)
@@ -38,16 +52,19 @@ function valueOf(st: CharacterSettings, rule: string, reg: Registry) {
   return JSON.stringify(plain(take({}, st, [rule], reg)))
 }
 
-export function makeTemplate(id: string, name: string, st: CharacterSettings, rules: string[], reg: Registry, required?: string[]): RuleTemplate {
+export function makeTemplate(id: string, name: string, st: CharacterSettings, rules: string[], reg: Registry, required?: string[], homebrew: HomebrewEntry[] = []): RuleTemplate {
   return {
     id, name, saved: Date.now(),
     rules: Object.fromEntries(rules.map((r) => [r, ruleName(r, reg)])),
     values: JSON.parse(JSON.stringify(take({}, st, rules, reg))) as Some,
     ...(required && { required: required.filter((r) => rules.includes(r)) }),
+    ...(homebrew.length && { homebrew: homebrew.map(({ key, kind, name, text }) => ({ key, kind, name, text })) }),
   }
 }
 
 export interface TemplateUse {
+  /** the settings now, with everything filled in */
+  now: CharacterSettings
   /** the settings with every one of its rules that can be used */
   next: CharacterSettings
   /** rules it would change */
@@ -65,7 +82,7 @@ export function useOf(t: RuleTemplate, st: CharacterSettings, reg: Registry, cam
   const known = ids.filter((r) => here.has(r) && !campaign.includes(r))
   const now = filled(st, reg), next = filled(applyTemplate(t, st, known, reg), reg)
   return {
-    next, known,
+    now, next, known,
     changes: allRules(reg).filter((r) => known.includes(r) && valueOf(now, r, reg) !== valueOf(next, r, reg)),
     missing: ids.filter((r) => !here.has(r)).map((r) => t.rules[r]),
     locked: ids.filter((r) => here.has(r) && campaign.includes(r)).map((r) => ruleName(r, reg)),
@@ -93,4 +110,22 @@ export function mergeTemplates(base: RuleTemplate[] | undefined, here: RuleTempl
     const only = (h ?? o)!
     return b && b.saved === only.saved ? [] : [only]
   })
+}
+
+// ---------- the homebrew in it ----------
+
+export interface HomebrewUse { entry: TemplateHomebrew; /** not here, here with other contents, or here just the same */ state: 'new' | 'differs' | 'same' }
+/** A template's homebrew against what's already there. */
+export function homebrewUse(t: RuleTemplate, files: LocalFile[]): HomebrewUse[] {
+  const here = new Map(homebrewEntries(files).map((e) => [e.key, e.text]))
+  return (t.homebrew ?? []).map((entry) => ({ entry, state: !here.has(entry.key) ? 'new' : here.get(entry.key) === entry.text ? 'same' : 'differs' }))
+}
+
+/** The files with these entries added, in one of their own named after the template. Later files win, so these are the ones used. */
+export function addEntries(files: LocalFile[], name: string, entries: TemplateHomebrew[]): LocalFile[] {
+  if (!entries.length) return files
+  const base = name.replace(/[\\/:*?"<>|]/g, '-'), taken = new Set(files.map((f) => f.name))
+  let file = `${base}.yaml`
+  for (let n = 2; taken.has(file); n++) file = `${base} (${n}).yaml`
+  return [...files, { name: file, text: entries.map((e) => e.text).join('---\n') }]
 }

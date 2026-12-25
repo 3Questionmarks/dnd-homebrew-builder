@@ -30,6 +30,7 @@ import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
 import { CraftTimes } from './CraftTimes'
 import { TemplatesCard } from './Templates'
+import type { TemplateHomebrew } from '../engine/templates'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -42,7 +43,7 @@ export type SettingsPart = (typeof SETTINGS_PARTS)[number][0]
 /** The menu an address asks for. */
 export const settingsPart = (at?: string): SettingsPart => (at === 'play' ? at : 'cosmetic')
 
-export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, marks, setMarks, sample }: TabProps & {
+export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode, setPart, standalone, intro, required, setRequired, marks, setMarks, addHomebrew, sample }: TabProps & {
   mode: SettingsPart | 'rules'
   /** on a character's Settings tab: open another of its menus */
   setPart?: (p: SettingsPart) => void
@@ -56,6 +57,8 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   /** which are required once the draft is saved, when a template changed that */
   marks?: string[] | null
   setMarks?: (ids: string[]) => void
+  /** adds a template's homebrew to the campaign being edited */
+  addHomebrew?: (entries: TemplateHomebrew[]) => Promise<void>
   /** whose sheet the layout editor shows (this character's when missing) */
   sample?: LayoutSample
   draft: CharacterSettings | null
@@ -630,7 +633,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </section>}
       {!standalone && !reg.campaign?.time && <StartDateCard cal={st.calendar} date={st.startDate} set={(startDate) => setS({ startDate })} />}
       {scope}
-      <TemplatesCard reg={reg} st={st} required={setRequired && required} locked={gate.set ? [] : gate.required} getsOwn={locked ? char.name || 'This character' : undefined}
+      <TemplatesCard reg={reg} st={st} required={setRequired && required} locked={gate.set ? [] : gate.required} addToCampaign={addHomebrew} getsOwn={locked ? char.name || 'This character' : undefined}
         apply={(next, req) => { if (locked) setOwn(true); setDraft(next); if (req) setMarks?.(req) }} />
       <JumpTo names={groups.map((g) => g.name)} />
       <div className={locked ? 'std-locked' : undefined} inert={locked || undefined}>
