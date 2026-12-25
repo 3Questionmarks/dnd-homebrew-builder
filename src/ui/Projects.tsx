@@ -133,7 +133,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
     return adds === undefined ? able && <small className="warn-text">Over the limit of {helperLimit(char, reg)}</small> : adds !== h.speed && <small className="muted">adds ×{hoursOf(adds)}</small>
   }
   /** Set aside some of what the character has. Without a material, it becomes a new one. */
-  const useHeld = (e: InventoryEntry, n: number, m: ProjectMaterial | undefined, mine: (x: InventoryEntry) => boolean, id = m?.id ?? uid()) => update((c) => {
+  const holdAside = (e: InventoryEntry, n: number, m: ProjectMaterial | undefined, mine: (x: InventoryEntry) => boolean, id = m?.id ?? uid()) => update((c) => {
     const { in: _in, equipped: _e, attuned: _a, ...item } = e
     const had = m ? c : setProject(c, p.id, (x) => ({ ...x, materials: [...(x.materials ?? []).filter((y) => y.id !== id), { id, name: itemOf(reg, e)?.name ?? '', qty: n, item: { ...item, qty: 1 } }] }))
     return setAside(had, p.id, id, mine, n)
@@ -142,10 +142,10 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const fromParty = async (i: PartyItem, n: number, m?: ProjectMaterial) => {
     const e = i.items[0], name = itemOf(reg, e)?.name
     await takeItem(i.id, reg.party!.character, n >= e.qty ? null : n, thing(reg, i.items))
-    useHeld(e, n, m, (x) => itemOf(reg, x)?.name === name && x.itemId === e.itemId)
+    holdAside(e, n, m, (x) => itemOf(reg, x)?.name === name && x.itemId === e.itemId)
   }
   const assign = async (from: InventoryEntry | PartyItem, n: number, m?: ProjectMaterial) => {
-    if ('items' in from) await fromParty(from, n, m); else useHeld(from, n, m, (x) => x.uid === from.uid)
+    if ('items' in from) await fromParty(from, n, m); else holdAside(from, n, m, (x) => x.uid === from.uid)
     setPick(null)
   }
   const finish = async () => {
