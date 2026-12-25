@@ -107,3 +107,10 @@ describe("the party's food", () => {
 it('keeps the notes of each day with the character\'s notes', async () => {
   expect((await db.query<any>(`select private.section_of('downtimes') s`)).rows[0].s).toBe('notes')
 })
+
+it('what someone works on goes along with each stretch', async () => {
+  const work = [{ id: 'p', hours: 8 }]
+  await start(); await answer(ann, A, true); await ready(ann, A, { rest: true, food: 'none', work }); await answer(bob, B, false)
+  await go(2); expect((await last(ann, A)).plan.work).toEqual(work)
+  await ready(ann, A, { rest: true, food: 'none' }); await go(1); expect((await last(ann, A)).plan.work).toBeUndefined()
+})

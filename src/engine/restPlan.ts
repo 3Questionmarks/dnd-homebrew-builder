@@ -4,10 +4,11 @@ import { effectDef } from './effects'
 import { exhRestLevels } from './exhaustion'
 import { compute, itemOf } from './compute'
 import { dayOpts, type RestKind } from './needs'
+import { hoursOf, workHours, workOn, workWithin } from './projects'
 import { restHours, stopRest, type RestItem, type RestProgress } from './restProgress'
 import { setSources } from './temphp'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
-import type { Character, Registry } from './types'
+import type { Character, Registry, Work } from './types'
 
 // What a player picked for a rest, and taking it. In a campaign the plan is sent with the rest, so it can happen to the
 // sheet later, on another computer, or an hour at a time: it says what changes, not what the sheet ends up as.
@@ -32,6 +33,10 @@ export interface RestPlan {
   /** uses up one of the limited rests */
   counts: boolean
   maxHp: number
+  /** work on projects in the hours that aren't slept, at the end of the rest. `after`: hours of it that come after a rest taken alone */
+  work?: Work[]; after?: number
+  /** stays up the whole time instead of resting */
+  awake?: boolean
   /** for a Full Rest that's stopped after a Long Rest's hours */
   asLong?: { hpGain: number; hdBack: number; resources: string[]; hours: number }
 }
@@ -68,6 +73,7 @@ function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean
 /** The whole rest at once. Its hours go by, unless `still`. */
 export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = false): Character {
   const o = dayOpts(c0, reg), c = unfinished(c0, o), long = p.kind !== 'short'
+  if (p.awake) return workOn(still ? c : passTime(c, p.hours * 3600, reg), p.work, reg)
   const res = { ...c.resourcesUsed }
   for (const r of p.res) { const left = (res[r.name] ?? 0) - r.n; if (left > 0) res[r.name] = left; else delete res[r.name] }
   let next = dropMods({ ...c, resourcesUsed: res }, new Set(p.mods))
@@ -91,7 +97,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   if (long) next = { ...next, shortRestsTaken: p.partial ? c.shortRestsTaken : undefined, longRestsTaken: p.kind === 'full' ? undefined : o.fullRests === true && p.counts ? (c.longRestsTaken ?? 0) + 1 : c.longRestsTaken }
   if (p.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (p.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (p.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  return next
+  return workOn(p.after && !still ? passTime(next, p.after * 3600, reg) : next, p.work, reg)
 }
 
 /** Start an hour-by-hour rest: the plan is written down, and handed out as the hours pass. `party`: the party rest it belongs to. */
@@ -112,7 +118,7 @@ export function startRest(c0: Character, p: RestPlan, reg: Registry, party?: str
     items: items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.k) - rank(b.x.k) || a.i - b.i).map(({ x }) => x), interruptions: 0, maxHp: p.maxHp,
     foodLater: p.food?.later, foodLaterValue: p.food?.laterValue, prevRestEnd: c.lastRestEnd, prevDaysNoRest: c.daysNoRest,
     finish: { exhaustion: p.exh, exhAsLong: Math.min(p.exh, exhRestLevels(o, 'long')), partial: p.partial, dropMods: p.mods, endEffects: p.effects, temps: p.temps },
-    asLong: p.asLong,
+    asLong: p.asLong, ...(p.work && !party ? { work: p.work } : {}),
   }
   return { ...next, restProgress: rp }
 }
@@ -130,11 +136,13 @@ export interface RestPart { id: string; from: number; to: number; extra: number;
  * A stretch of a rest the party takes together goes by. `plan` starts it. Someone who needs fewer hours finishes early
  * and spends the others awake; without a plan or a rest that was started, the time only passes.
  */
-export function restStretch(c: Character, seconds: number, part: RestPart | undefined, plan: RestPlan | undefined, reg: Registry): Character {
+export function restStretch(c: Character, seconds: number, part: RestPart | undefined, plan: RestPlan | undefined, reg: Registry, hours = 0): Character {
   const end = nowOf(c) + seconds
   let next = c
+  // work goes into the rest's last hours, also for someone who has finished resting by then
+  if (plan) next = { ...next, restWork: part && plan.work?.length ? { rest: part.id, at: Math.max(0, hours - workHours(plan.work)), work: plan.work } : undefined }
   if (!part) { if (plan) next = takeRest(c, plan, reg) } else {
-    if (plan) next = startRest(c, plan, reg, part.id)
+    if (plan) next = plan.awake ? unfinished(next, dayOpts(next, reg)) : startRest(next, plan, reg, part.id)
     const rp = next.restProgress
     if (rp && rp.party === part.id) {
       next = { ...next, restProgress: { ...rp, total: (rp.base ?? rp.total) + part.extra, interruptions: part.extra } }
@@ -143,7 +151,11 @@ export function restStretch(c: Character, seconds: number, part: RestPart | unde
     }
   }
   const left = end - nowOf(next)
-  return left > 0 ? passTime(next, left, reg) : next
+  if (left > 0) next = passTime(next, left, reg)
+  const w = next.restWork
+  if (!part || !w) return next
+  if (w.rest === part.id) next = workOn(next, workWithin(w.work, w.at, part.from, part.to), reg)
+  return w.rest !== part.id || part.stopped || part.to >= w.at + workHours(w.work) ? { ...next, restWork: undefined } : next
 }
 
 /** What changed on a sheet over a rest, in words. */
@@ -159,5 +171,6 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   if (ended.length) out.push(`Ended: ${ended.join(', ')}`)
   const ate = was.inventory.flatMap((e) => { const n = e.qty - (now.inventory.find((x) => x.uid === e.uid)?.qty ?? 0), it = itemOf(reg, e); return n > 0 && it?.food ? [`${n} × ${it.name}`] : [] })
   if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
+  for (const x of now.projects ?? []) { const a = was.projects?.find((y) => y.id === x.id)?.done; if (a !== undefined && x.done > a) out.push(`${x.name || 'Project'}: ${hoursOf(a)} → ${hoursOf(x.done)} of ${hoursOf(x.hours)} hours`) }
   return out
 }

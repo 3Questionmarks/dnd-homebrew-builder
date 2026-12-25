@@ -531,6 +531,7 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     if (name.startsWith('option.')) return optionVar(name, settings, reg)
     if (name === 'xp') return settings.xp
+    if (name === 'workSpeed') return finalize(name, 1)
     if (name === 'foodNeed') return finalize(name, typeof settings.options.foodPerRest === 'number' ? settings.options.foodPerRest : 10)
     if (name === 'restHours.short' || name === 'restHours.long' || name === 'restHours.full') return finalize(name, restLength(name.slice(10) as 'short', settings.options))
     if (name.startsWith('class.')) return cls && name === `class.${cls.id}` ? char.level : 0

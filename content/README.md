@@ -37,7 +37,7 @@ effects:
 
 **Stats you can target** with `add`/`set`/`atLeast`: `score.<ability>`, `mod.<ability>`, `save.<ability>`,
 `skill.<skill>`, `ac`, `hp`, `initiative`, `speed`, `prof`, `passive.<skill>`, `critRange`,
-`foodNeed` (food a day; `set: { foodNeed: 0 }` = needs none), `restHours.short`, `restHours.long` and `restHours.full` (hours a rest takes this character),
+`workSpeed` (how fast projects go: 1 is usual; `set: { workSpeed: 2 }` = twice as fast), `foodNeed` (food a day; `set: { foodNeed: 0 }` = needs none), `restHours.short`, `restHours.long` and `restHours.full` (hours a rest takes this character),
 `attack` (all attacks), `attack.melee`, `attack.ranged`, `attack.<item id>`, `damage`, `damage.melee`,
 `damage.ranged`, `damage.<item id>`, plus any formula name from `rules.yaml`.
 
@@ -170,6 +170,7 @@ features: [ ... ]
   ranged: false             # true = uses Dex
   bonus: 0                  # magic +X to hit and damage
   weight: 3
+  craftHours: 12            # optional: how long making it takes, where the rule for items' own times is on
   effects: [ ... ]          # active while equipped
 - name: Half Plate
   type: armor

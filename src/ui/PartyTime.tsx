@@ -173,9 +173,9 @@ export function PartyRestPrompt({ campaign: c, char, comp, reg, roller, update }
     return (
       <div className="party-casts">
         <div className="cast-row cast-ask" role="alert"><span>{r.part ? <>The others {now ? 'are spending' : 'spent'} <b>{daysText(total)}</b> in downtime, and some of it has gone by. How do you spend it?</> : <>How do you spend the <b>{daysText(total)}</b>?</>}</span>
-          <button className="on" onClick={() => setOpen(true)}>Choose rest and food</button>
+          <button className="on" onClick={() => setOpen(true)}>Choose your plans</button>
           <button onClick={() => choose(NO_PLAN)} title="Without resting or eating">Just let the days pass</button></div>
-        {open && <DowntimeChoices key={step.n} char={char} reg={reg} total={total} done={0} fed={r.fed} onClose={() => setOpen(false)}
+        {open && <DowntimeChoices key={step.n} char={char} update={update} reg={reg} total={total} done={0} fed={r.fed} onClose={() => setOpen(false)}
           ready={async (plan) => { if (now && me) await readyRest(now.id, me, plan); choose(plan) }} />}
       </div>
     )
