@@ -6,6 +6,7 @@ import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
 import { endNotices, restLength } from './timed'
+import { isThing, takenBy, UNFINISHED, usedUp, without } from './unfinished'
 import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from './types'
 
 // Projects: things crafted, enchanted or otherwise worked on over days of downtime, or in the hours of a rest a
@@ -70,16 +71,42 @@ export const isDone = (p: Project) => p.done >= p.hours - 1e-6
 /** Hours of work until it's done. Infinite when nobody gets anywhere with it. */
 export const timeLeft = (c: Character, reg: Registry, p: Project) => { const left = workLeft(p); return left ? left / speedOf(c, reg, p) : 0 }
 
-export const setProject = (c: Character, id: string, fn: (p: Project) => Project): Character => ({ ...c, projects: c.projects?.map((p) => (p.id === id ? fn(p) : p)) })
+/** The project on something being made. When that has changed hands (it's a new entry then), the last one's workshop, tools and speed stay with them, and so do their helpers. */
+function projectOn(e: InventoryEntry): Project {
+  const p = e.project!
+  if (p.by === e.uid) return p
+  const { speed: _s, pinned: _p, tools: _t, conditions: _c, place: _w, helpers, ...rest } = p
+  return { ...rest, by: e.uid, ...(helpers ? { helpers: helpers.map((h) => ({ ...h, away: true })) } : {}) }
+}
+/** All of a character's projects: those on the things being made, and the rest. */
+export function projectsOf(c: Character): Project[] {
+  const held = c.inventory.flatMap((e) => (e.project ? [projectOn(e)] : [])), ids = new Set(held.map((p) => p.id))
+  return [...held, ...(c.projects ?? []).filter((p) => !ids.has(p.id))]
+}
+const listed = (c: Character, projects: Project[]): Character => ({ ...c, projects: projects.length ? projects : undefined })
+export const removeProject = (c: Character, id: string): Character => ({ ...listed(c, (c.projects ?? []).filter((p) => p.id !== id)), inventory: c.inventory.filter((e) => e.project?.id !== id) })
+/** Change a project. What the work takes comes out of the inventory, and the thing being made goes in it once there's something of it. */
+export function setProject(c: Character, id: string, fn: (p: Project) => Project, reg: Registry): Character {
+  const was = projectsOf(c).find((p) => p.id === id)
+  if (!was) return c
+  const { project: p, inventory: inv } = takeUsed(fn(was), c.inventory, reg)
+  const rest = (c.projects ?? []).filter((x) => x.id !== id), on = inv.find((e) => e.project?.id === id), held = !!on, at = on?.uid ?? freshUid(inv, `i${id}`)
+  if (isThing(p) && (held || p.done > 0)) return { ...listed(c, rest), inventory: held ? inv.map((e) => (e === on ? { ...e, project: { ...p, by: at } } : e)) : [...inv, { uid: at, itemId: UNFINISHED, qty: 1, project: { ...p, by: at } }] }
+  const inventory = inv.filter((e) => e.project?.id !== id)
+  return held ? { ...c, inventory, projects: [p, ...rest] } : { ...c, inventory, projects: c.projects!.map((x) => (x.id === id ? p : x)) }
+}
+/** Bring projects from before materials could be linked up to date: what was set aside goes back, and what's begun becomes an item. */
+export function tidyProjects(c: Character, reg: Registry): Character {
+  return (c.projects ?? []).filter((p) => !p.finished && ((isThing(p) && p.done > 0) || p.materials?.some((m) => m.from))).reduce((x, p) => setProject(x, p.id, (y) => y, reg), c)
+}
 /** The ones there's still work on. */
-export const openProjects = (c: Character) => (c.projects ?? []).filter((p) => !p.finished && !isDone(p))
+export const openProjects = (c: Character) => projectsOf(c).filter((p) => !p.finished && !isDone(p))
 
-/** The part of the work that can be done without a material: none, unless it's a special one that says so. */
-const without = (m: ProjectMaterial) => (m.special ? Math.min(100, Math.max(0, m.without ?? 0)) / 100 : 0)
 /** How far it can get with the materials there are and what's been paid, in hours done. */
 export function reach(c: Character, reg: Registry, p: Project): number {
   const rule = settingsOf(c, reg).options.materialRule
   if (rule === 'off' || p.noMaterials) return p.hours
+  p = withStock(c, reg, p)
   const other = Math.max(0, totalCp(p) - materialsCp(p))
   // `free`: what can be done with none of it. The rest goes by how much there is, or waits for all of it.
   const upTo = (there: number, free = 0) => (there >= 1 ? 1 : rule === 'all' ? free : free + (1 - free) * there)
@@ -92,18 +119,19 @@ export const starved = (c: Character, reg: Registry, p: Project) => !isDone(p) &
 
 /** Put hours of work into projects. The time itself goes by elsewhere. */
 export function workOn(c: Character, work: Work[] | undefined, reg: Registry): Character {
-  let next = c
-  for (const w of work ?? []) {
+  if (!work?.length) return c
+  let next = tidyProjects(c, reg)
+  for (const w of work) {
     const p = openProjects(next).find((x) => x.id === w.id)
     const speed = p ? speedOf(next, reg, p) : 0
     if (!p || w.hours <= 0 || !speed) continue
     // a sliver left by rounding counts as done
     const max = Math.max(p.done, reach(next, reg, p)), to = Math.min(max, round(p.done + w.hours * speed)), done = p.hours - to < 0.01 ? p.hours : to
-    if (done < p.hours && max - done < 0.01) endNotices.say.add(`${p.name || 'Your project'} can't go on without ${[...needs(p), ...(otherDue(p) ? ['more money'] : [])].join(', ')}`)
+    if (done < p.hours && max - done < 0.01) endNotices.say.add(`${p.name || 'Your project'} can't go on without ${[...needs(withStock(next, reg, p)), ...(otherDue(p) ? ['more money'] : [])].join(', ')}`)
     if (done === p.done) continue
     const spent = round((p.spent ?? 0) + Math.min(w.hours, (done - p.done) / speed)), wrong = goneWrong(next, reg, p, p.spent ?? 0, spent)
     for (const x of wrong) endNotices.say.add(`Complication with ${p.name || 'your project'}: ${x.text}`)
-    next = setProject(next, p.id, (x) => ({ ...x, done, spent, ...(wrong.length ? { complications: [...(x.complications ?? []), ...wrong] } : {}) }))
+    next = setProject(next, p.id, (x) => ({ ...x, done, spent, ...(wrong.length ? { complications: [...(x.complications ?? []), ...wrong] } : {}) }), reg)
     if (done === p.hours) endNotices.say.add(`The work on ${p.name || 'your project'} is done`)
   }
   return next
@@ -140,61 +168,79 @@ export const dueCp = (p: Project) => otherDue(p) + (p.materials ?? []).reduce((n
 /** What's still needed, in words. */
 export const needs = (p: Project) => (p.materials ?? []).filter((m) => missing(m) > 0).map((m) => `${missing(m) > 1 ? `${missing(m)} × ` : ''}${m.name || 'a material'}`)
 
+const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name.trim().toLowerCase()
 const sameItem = (a: InventoryEntry, b: InventoryEntry) => (a.custom || b.custom ? !!a.custom && a.custom.id === b.custom?.id : a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId)
-/** What could be set aside for a project: not worn, and nothing with things in it. */
-export const spareItems = (c: Character) => c.inventory.filter((e) => e.qty > 0 && !e.equipped && !c.inventory.some((x) => x.in === e.uid))
-/** Whether this is the material: the same item, or one with its name. */
+/** What could be used for a project: not worn, nothing with things in it, and nothing that's being made itself. */
+export const spareItems = (c: Pick<Character, 'inventory'>) => c.inventory.filter((e) => e.qty > 0 && !e.equipped && !e.project && !c.inventory.some((x) => x.in === e.uid))
+/** Whether this is the material: what it's linked to, or something with its name. */
 export const isMaterial = (reg: Registry, m: ProjectMaterial, e: InventoryEntry) => {
-  const name = m.name.trim().toLowerCase()
-  return (!!m.item && sameItem(m.item, e)) || (!!name && itemOf(reg, e)?.name.toLowerCase() === name)
+  const name = nameOf(reg, e)
+  return !!name && (name === (m.item && nameOf(reg, m.item)) || (!m.link && name === m.name.trim().toLowerCase()))
 }
 /** What of this the character carries. */
-export const carried = (c: Character, reg: Registry, m: ProjectMaterial) => spareItems(c).filter((e) => isMaterial(reg, m, e))
-/** Set things aside for a material, out of the inventory: up to `want` of those that `pick` says. */
-export function setAside(c: Character, id: string, material: string, pick: (e: InventoryEntry) => boolean, want: number): Character {
-  if (!c.projects?.find((p) => p.id === id)?.materials?.some((x) => x.id === material)) return c
-  const take: Record<string, number> = {}, from: InventoryEntry[] = []
-  let left = want
-  for (const e of spareItems(c).filter(pick)) {
-    const n = Math.min(left, e.qty)
-    if (n <= 0) break
-    const kept = { ...e, qty: n }
-    delete kept.in; delete kept.attuned
-    take[e.uid] = n; from.push(kept); left -= n
-  }
-  return want > left ? setProject({ ...c, inventory: c.inventory.map((e) => (take[e.uid] ? { ...e, qty: e.qty - take[e.uid] } : e)).filter((e) => e.qty > 0) }, id,
-    (p) => ({ ...p, materials: p.materials!.map((x) => (x.id === material ? { ...x, have: (x.have ?? 0) + want - left, from: [...(x.from ?? []), ...from] } : x)) })) : c
+export const carried = (c: Pick<Character, 'inventory'>, reg: Registry, m: ProjectMaterial) => spareItems(c).filter((e) => isMaterial(reg, m, e))
+/** The project with what the character has of its linked materials counted in `have`. For working things out, not for saving. */
+export function withStock(c: Character, reg: Registry, p: Project): Project {
+  if (!p.materials?.some((m) => m.link)) return p
+  const left = new Map<string, number>()
+  return { ...p, materials: p.materials.map((m) => {
+    if (!m.link || !m.item) return m
+    const k = nameOf(reg, m.item) ?? '', there = left.get(k) ?? carried(c, reg, m).reduce((n, e) => n + e.qty, 0), n = Math.min(there, missing(m))
+    left.set(k, there - n)
+    return { ...m, have: (m.have ?? 0) + n }
+  }) }
 }
-/** Take what's missing of a material out of the inventory. */
-export function useCarried(c: Character, id: string, material: string, reg: Registry): Character {
-  const m = c.projects?.find((p) => p.id === id)?.materials?.find((x) => x.id === material)
-  return m ? setAside(c, id, material, (e) => isMaterial(reg, m, e), missing(m)) : c
+
+const freshUid = (inv: InventoryEntry[], id: string): string => (inv.some((e) => e.uid === id) ? freshUid(inv, `${id}_`) : id)
+/** With these in it, on a stack of the same where there is one. */
+function putIn(inv: InventoryEntry[], add: InventoryEntry, id: string): InventoryEntry[] {
+  const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax && !x.project
+  const on = plain(add) ? inv.find((x) => plain(x) && sameItem(x, add)) : undefined
+  return on ? inv.map((x) => (x === on ? { ...x, qty: x.qty + add.qty } : x)) : [...inv, { ...add, uid: freshUid(inv, id) }]
 }
-/** How many of a material the work hasn't used up yet, out of those that are items. */
-export const unused = (p: Project, m: ProjectMaterial) => {
-  const done = p.hours ? Math.min(1, p.done / p.hours) : 1, w = without(m), used = done >= 1 ? 1 : done <= w ? 0 : (done - w) / (1 - w)
-  const free = Math.max(0, (m.have ?? 0) - Math.ceil(m.qty * used - 1e-6))
-  return m.item ? free : Math.min(free, (m.from ?? []).reduce((n, e) => n + e.qty, 0))
+/** Take what the work so far has used of the linked materials out of the inventory, or give back what it hasn't after all. */
+function takeUsed(p: Project, inventory: InventoryEntry[], reg: Registry): { project: Project; inventory: InventoryEntry[] } {
+  if (p.finished || !p.materials?.some((m) => m.link || m.from)) return { project: p, inventory }
+  let inv = inventory
+  const materials = p.materials.map((old) => {
+    const { from, ...rest } = old, m: ProjectMaterial = from?.length ? { ...rest, link: true, item: rest.item ?? { ...from[0], qty: 1 } } : rest
+    if (!m.link || !m.item) return m
+    let have = m.have ?? 0
+    const want = takenBy(p, m), back = [...(from ?? [])]
+    for (const e of have < want ? carried({ inventory: inv }, reg, m) : []) {
+      const n = Math.min(want - have, e.qty)
+      if (n <= 0) break
+      inv = inv.map((x) => (x === e ? { ...x, qty: x.qty - n } : x)).filter((x) => x.qty > 0); have += n
+    }
+    while (have > want) {
+      const e = back.pop() ?? { ...m.item, qty: have - want }, n = Math.min(have - want, e.qty)
+      if (n <= 0) continue
+      const { in: _in, equipped: _e, attuned: _a, ...item } = e
+      inv = putIn(inv, { ...item, qty: n }, `m${m.id}`); have -= n
+    }
+    return { ...m, have: have || undefined }
+  })
+  return { project: { ...p, materials }, inventory: inv }
 }
-/** Put what isn't used yet in the inventory: what was set aside as it was, and anything else as the material's own item. */
-export function putBack(c: Character, id: string, material: string, uid: () => string): Character {
-  const p = c.projects?.find((x) => x.id === id), m = p?.materials?.find((x) => x.id === material), n = p && m ? unused(p, m) : 0
-  if (!m || !n) return c
-  const from = [...(m.from ?? [])], back: InventoryEntry[] = []
-  let left = n
-  while (left > 0 && from.length) {
-    const e = from.pop()!, k = Math.min(left, e.qty)
-    if (k < e.qty) from.push({ ...e, qty: e.qty - k })
-    back.push({ ...e, qty: k, uid: uid() }); left -= k
-  }
-  if (left > 0 && m.item) back.push({ ...m.item, qty: left, uid: uid() })
-  const inventory = c.inventory.map((e) => ({ ...e }))
-  for (const e of back) {
-    const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax
-    const with_ = plain(e) ? inventory.find((x) => plain(x) && sameItem(x, e)) : undefined
-    if (with_) with_.qty += e.qty; else inventory.push(e)
-  }
-  return setProject({ ...c, inventory }, id, (x) => ({ ...x, materials: x.materials!.map((y) => (y.id === material ? { ...y, have: (y.have ?? 0) - n || undefined, from: from.length ? from : undefined } : y)) }))
+const setMaterial = (c: Character, id: string, material: string, fn: (m: ProjectMaterial, p: Project) => ProjectMaterial, reg: Registry) =>
+  setProject(c, id, (p) => ({ ...p, materials: p.materials?.map((m) => (m.id === material ? fn(m, p) : m)) }), reg)
+/** Count a material from something the character has. What was typed in for it no longer counts, except what's been used. */
+export const linkMaterial = (c: Character, id: string, material: string, e: InventoryEntry, reg: Registry) => {
+  const { in: _in, equipped: _e, attuned: _a, ...item } = e
+  return setMaterial(c, id, material, (m, p) => ({ ...m, name: m.name || (itemOf(reg, e)?.name ?? ''), link: true, item: { ...item, qty: 1 }, have: usedUp(p, m) || undefined }), reg)
+}
+/** Stop counting it from the inventory. What's there stays there. */
+export const unlinkMaterial = (c: Character, id: string, material: string, reg: Registry) => setMaterial(c, id, material, (m) => ({ ...m, link: undefined }), reg)
+/** How many of a material that isn't linked are there and not used yet. */
+export const unused = (p: Project, m: ProjectMaterial) => (m.link ? 0 : (m.have ?? 0) - usedUp(p, m))
+/** Make what isn't used yet of a material an item in the inventory, a custom one if it isn't in the list, and link it. */
+export const makeItem = (c: Character, id: string, material: string, reg: Registry) =>
+  setMaterial(c, id, material, (m) => ({ ...m, link: true, item: m.item ?? { uid: m.id, qty: 1, custom: { id: `custom_${m.id}`, name: m.name || 'Material', type: 'gear' } } }), reg)
+/** Get more of a material: a linked one goes in the inventory. */
+export function supply(c: Character, id: string, material: string, n: number, reg: Registry): Character {
+  const m = projectsOf(c).find((p) => p.id === id)?.materials?.find((x) => x.id === material)
+  if (!m || n <= 0) return c
+  return m.link && m.item ? { ...c, inventory: putIn(c.inventory, { ...m.item, qty: n }, `m${m.id}`) } : setMaterial(c, id, material, (x) => ({ ...x, have: (x.have ?? 0) + n }), reg)
 }
 
 // ---------- what the books say, with the rules' own numbers ----------

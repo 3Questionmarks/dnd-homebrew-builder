@@ -25,7 +25,7 @@ export function judgeGift(g: Gift, char: Character, reg: Registry, from?: GiftFr
   if (g.coins && p.acceptKinds.includes(COINS)) return { accept: true, why: [] }
   const items = g.items ?? [], why: string[] = []
   const some = (one: string, any: string) => (items.length > 1 ? any : one)
-  if (p.askCustom && items.some((e) => e.custom || !itemOf(reg, e))) why.push(some("It's a custom item.", 'It has a custom item in it.'))
+  if (p.askCustom && items.some((e) => e.custom || e.project?.makes?.custom || !itemOf(reg, e))) why.push(some("It's a custom item.", 'It has a custom item in it.'))
   if (p.askChanged && items.some((e) => Object.keys(e.edits ?? {}).length)) why.push(some('Some of its values have been changed.', 'Something in it has had its values changed.'))
   const worse = p.askLoad && loadChange([g], char, reg)
   if (worse) why.push(`It would take you from ${worse.now} to ${worse.then}.`)

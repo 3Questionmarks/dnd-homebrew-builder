@@ -22,13 +22,15 @@ function useParty(reg: Registry) {
   return c && me ? { c, me, others: c.gifts ? c.members.filter((m) => m.character !== me) : [], offered: (c.gifts ?? []).filter((g) => g.from === me) } : null
 }
 
+/** Made up, or going to be. */
+const made = (x: InventoryEntry) => !!(x.custom ?? x.project?.makes?.custom)
 /** In an item's panel: put it in a container, hand it to the party, or give it to another player. */
 export function MoveItem({ char, reg, update, comp, e, onGone }: Pick<TabProps, 'char' | 'reg' | 'update' | 'comp'> & { e: InventoryEntry; /** all of it has left the inventory */ onGone: () => void }) {
   const p = useParty(reg), t = useTask(), [want, setWant] = useState<number>()
   const [to, setTo] = useState<Place>({ carrier: reg.party?.character })
   const items = withInside(char.inventory, e), whole = items.length > 1, boxes = containersFor(char.inventory, e, reg)
   const qty = whole ? e.qty : Math.min(want ?? e.qty, e.qty), part = qty < e.qty ? qty : null
-  const toParty = !!p && (items.every((x) => x.custom) || may(p.c, 'items_add')) && (!items.some((x) => x.custom) || may(p.c, 'custom_add'))
+  const toParty = !!p && (items.every(made) || may(p.c, 'items_add')) && (!items.some(made) || may(p.c, 'custom_add'))
   const load = { items: [{ ...items[0], qty }, ...items.slice(1)] }
   if (!p && !boxes.length) return null
   const put = (box: string | undefined) => { update((c) => ({ ...c, inventory: store(c.inventory, e.uid, qty, box, reg, uid()) })); setWant(undefined) }

@@ -8,8 +8,9 @@ import { evaluate, type Vars } from './formula'
 import { hpForLevel, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
 import type {
-  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Registry,
+  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Project, Registry,
 } from './types'
+import { unfinishedItem } from './unfinished'
 
 export interface ResolvedChoice {
   key: string
@@ -161,8 +162,8 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef> }): ItemDef | undefined {
-  const it = e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project }): ItemDef | undefined {
+  const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (!it || !e.edits) return it
   const ed = Object.fromEntries(Object.entries(e.edits).filter(([, v]) => v !== undefined && v !== ''))
   return { ...it, ...ed }

@@ -5,7 +5,7 @@ import { coinsFor, formatCp, walletCp } from '../engine/coins'
 import { dayCost, dropLog, endDays, goDays, lastPage, lastsFor, logOf, noteDay, planDays, rationsOf } from '../engine/downtime'
 import { autoPickFood } from '../engine/foods'
 import { foodNeed } from '../engine/needs'
-import { downtimeHours } from '../engine/projects'
+import { downtimeHours, projectsOf } from '../engine/projects'
 import { settingsOf } from '../engine/settings'
 import type { Character, DowntimeLog, DowntimePlan, Registry } from '../engine/types'
 import { useCampaigns, type Campaign } from '../online/campaigns'
@@ -72,7 +72,7 @@ function PlanForm({ char, update, reg, plan, set, left, fed, foods, campaign }: 
         {lasts !== undefined && <p className="warn-text small">{lasts ? `Your ${plan.food === 'buy' ? 'money' : 'food'} lasts ${lasts} of the ${daysText(left)}.` : `You haven't got ${plan.food === 'buy' ? "the money for a day's rations" : "a day's food"}.`}</p>}
         {plan.food === 'buy' && lasts !== undefined && campaign && <PartyGold campaign={campaign} char={char} short={cost * left - walletCp(char.currency)} />}
       </>)}
-      {(update || !!char.projects?.length) && <div className="cast-line work-line"><span>Projects</span><WorkPicker {...{ char, reg, update }} work={plan.work ?? []} set={(work) => set({ ...plan, work })} max={downtimeHours(char, reg, plan.rest)} days={left} /></div>}
+      {(update || projectsOf(char).length > 0) && <div className="cast-line work-line"><span>Projects</span><WorkPicker {...{ char, reg, update }} work={plan.work ?? []} set={(work) => set({ ...plan, work })} max={downtimeHours(char, reg, plan.rest)} days={left} /></div>}
     </>
   )
 }

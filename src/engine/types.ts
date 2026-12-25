@@ -587,6 +587,8 @@ export interface Project {
   /** in copper: all of it together when that's set (otherwise what the materials come to), and what's been paid besides the materials */
   cost?: number; paid?: number
   materials?: ProjectMaterial[]
+  /** the inventory entry it was last worked on as: a new one means someone else has it now, without the last one's place, tools, helpers and speed */
+  by?: string
   /** what it makes, for the inventory once it's done */
   makes?: InventoryEntry
   notes?: string
@@ -601,8 +603,12 @@ export interface Project {
 }
 export interface ProjectMaterial {
   id: string; name: string; qty: number; have?: number
-  /** the thing itself, when it's an item (its own or a custom one), and what was set aside out of the inventory */
-  item?: InventoryEntry; from?: InventoryEntry[]
+  /** the thing itself, when it's an item (its own or a custom one) */
+  item?: InventoryEntry
+  /** it's counted and taken from what the character has of `item`. `have` is then only what's gone into the work; otherwise it's all there has been */
+  link?: true
+  /** before materials could be linked: what was taken out of the inventory for it */
+  from?: InventoryEntry[]
   /** for one of them, in copper */
   cost?: number
   /** it has to be found rather than bought */
@@ -672,6 +678,8 @@ export interface InventoryEntry {
   tint?: string
   /** Left out when food is picked automatically for a rest. */
   noAutoFood?: boolean
+  /** Something still being made: its project is kept here rather than in the character's list (engine/unfinished.ts). */
+  project?: Project
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
   edits?: Partial<ItemDef>
 }
