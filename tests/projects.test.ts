@@ -253,6 +253,8 @@ describe("items' own crafting times", () => {
     for (const x of g) { if (!ITEM_TIMES.find((s) => s.name === x.name)!.items.some((i) => i.startsWith('potion:') || i.endsWith('Slaying'))) expect(x.keys).toHaveLength(ITEM_TIMES.find((s) => s.name === x.name)!.items.length)
       for (const k of x.keys) { const it = itemOfKey(base, k)!; expect([it.name, craftPlan(char(), R, it, it.bundle || 1)!.hours > x.hours]).toEqual([it.name, true]) } }
   })
+})
+
 it('every proficiency that can be picked has a key of its own', () => {
   for (const kind of ['tool', 'language', 'weapon', 'armor']) { const keys = knownProfs(kind, base).map((x) => x.key); expect(new Set(keys).size).toBe(keys.length); expect(keys.join()).not.toMatch(/undefined/) }
   expect(knownProfs('language', base).find((x) => x.name === 'Dwarvish')?.key).toBe('language.dwarvish')
