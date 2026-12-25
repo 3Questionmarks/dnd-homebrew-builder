@@ -71,13 +71,16 @@ export const setProject = (c: Character, id: string, fn: (p: Project) => Project
 /** The ones there's still work on. */
 export const openProjects = (c: Character) => (c.projects ?? []).filter((p) => !p.finished && !isDone(p))
 
+/** The part of the work that can be done without a material: none, unless it's a special one that says so. */
+const without = (m: ProjectMaterial) => (m.special ? Math.min(100, Math.max(0, m.without ?? 0)) / 100 : 0)
 /** How far it can get with the materials there are and what's been paid, in hours done. */
 export function reach(c: Character, reg: Registry, p: Project): number {
   const rule = settingsOf(c, reg).options.materialRule
   if (rule === 'off' || p.noMaterials) return p.hours
   const other = Math.max(0, totalCp(p) - materialsCp(p))
-  const parts = [...(p.materials ?? []).map((m) => Math.min(1, m.qty ? (m.have ?? 0) / m.qty : 1)), ...(other ? [Math.min(1, (p.paid ?? 0) / other)] : [])], part = Math.min(1, ...parts)
-  return p.hours * (rule === 'all' && part < 1 ? 0 : part)
+  // `free`: what can be done with none of it. The rest goes by how much there is, or waits for all of it.
+  const upTo = (there: number, free = 0) => (there >= 1 ? 1 : rule === 'all' ? free : free + (1 - free) * there)
+  return p.hours * Math.min(1, ...(p.materials ?? []).map((m) => upTo(m.qty ? (m.have ?? 0) / m.qty : 1, without(m))), ...(other ? [upTo((p.paid ?? 0) / other)] : []))
 }
 /** Whether an hour of work now would get it any further. */
 export const canWork = (c: Character, reg: Registry, p: Project) => able(c, reg, p) && reach(c, reg, p) - p.done > 0.01
@@ -166,7 +169,8 @@ export function useCarried(c: Character, id: string, material: string, reg: Regi
 }
 /** How many of a material the work hasn't used up yet, out of those that are items. */
 export const unused = (p: Project, m: ProjectMaterial) => {
-  const free = Math.max(0, (m.have ?? 0) - Math.ceil(m.qty * (p.hours ? Math.min(1, p.done / p.hours) : 1) - 1e-6))
+  const done = p.hours ? Math.min(1, p.done / p.hours) : 1, w = without(m), used = done >= 1 ? 1 : done <= w ? 0 : (done - w) / (1 - w)
+  const free = Math.max(0, (m.have ?? 0) - Math.ceil(m.qty * used - 1e-6))
   return m.item ? free : Math.min(free, (m.from ?? []).reduce((n, e) => n + e.qty, 0))
 }
 /** Put what isn't used yet in the inventory: what was set aside as it was, and anything else as the material's own item. */

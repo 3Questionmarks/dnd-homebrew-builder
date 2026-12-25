@@ -174,6 +174,15 @@ describe('rules for projects', () => {
     const c = workOn(char({}, steel), work(30), R)
     expect(canWork(c, R, c.projects![0])).toBe(false); expect(c.projects![0].spent).toBe(20); expect(reach(c, R, { ...sword, materials: [{ id: 'f', name: 'Fruit', qty: 1, special: true }] })).toBe(0)
   })
+  it('let some of the work be done before a special material is found', () => {
+    const fruit = { id: 'f', name: 'Fruit', qty: 1, special: true as const, without: 60 }, at = (m: object, o = {}, p = {}) => reach(char(), reg(o), { ...sword, materials: [{ ...fruit, ...m }], ...p })
+    expect(at({})).toBe(24); expect(at({ have: 1 })).toBe(40); expect(at({ without: 100 })).toBe(40); expect(at({ special: undefined })).toBe(0); expect(at({ qty: 2, have: 1 })).toBe(32)
+    expect(at({}, { materialRule: 'all' })).toBe(24); expect(at({}, {}, { cost: 100, paid: 50 })).toBe(20)
+    expect(done(workOn(char({}, { materials: [fruit] }), work(30), R))).toBe(24)
+    // it isn't used up until the work gets to it
+    const c = char({ inventory: [] }, { done: 24, materials: [{ ...fruit, have: 1, item: { uid: 'f', custom: { id: 'c', name: 'Fruit', type: 'gear' }, qty: 1 } }] })
+    expect(putBack(c, 'p', 'f', () => 'n').inventory).toHaveLength(1); expect(putBack(setProject(c, 'p', (p) => ({ ...p, done: 25 })), 'p', 'f', () => 'n').inventory).toHaveLength(0)
+  })
   it('change times, costs and proficiencies', () => {
     const it = (x: object) => ({ id: 'x', name: 'X', type: 'gear', ...x })
     expect(bookCraft(it({ cost: '100 gp' }), 1, { craftPerDay: 50, craftCostPct: 10 })).toEqual({ days: 2, cp: 1000 })

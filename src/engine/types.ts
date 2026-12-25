@@ -598,6 +598,8 @@ export interface ProjectMaterial {
   cost?: number
   /** it has to be found rather than bought */
   special?: true; where?: string
+  /** special: how much of the work can be done before there's any of it, in percent */
+  without?: number
 }
 export interface DowntimeLog {
   id: string

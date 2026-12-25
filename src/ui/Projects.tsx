@@ -226,7 +226,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
         const lack = missing(m), cost = lack * (m.cost ?? 0), bag = lack ? carried(char, reg, m).reduce((n, e) => n + e.qty, 0) : 0, near = lack && !bag ? party.items.find((i) => isMaterial(reg, m, i.items[0])) : undefined
         return <div key={m.id} className={`proj-mat ${lack ? '' : 'got'}`}>
           <div className="row wrap"><input className="proj-mat-name" aria-label="Material" placeholder="Material" maxLength={80} value={m.name} onChange={(e) => setMat(m.id, { name: e.target.value, ...(m.item?.custom ? { item: { ...m.item, custom: { ...m.item.custom, name: e.target.value } } } : {}) })} />
-            <button className={m.special ? 'on' : ''} aria-pressed={!!m.special} title="It has to be found" onClick={() => setMat(m.id, { special: m.special ? undefined : true })}>Special</button>
+            <button className={m.special ? 'on' : ''} aria-pressed={!!m.special} title="It has to be found" onClick={() => setMat(m.id, m.special ? { special: undefined } : { special: true, without: m.without ?? 50 })}>Special</button>
             <button className="linkish" aria-label={`Remove ${m.name || 'material'}`} onClick={() => update((c0) => { const c = m.from ? putBack(c0, p.id, m.id, uid) : c0; return setProject(c, p.id, (x) => ({ ...x, materials: x.materials?.filter((y) => y.id !== m.id) })) })}>✕</button></div>
           <div className="row wrap">
             <label>Have<input type="number" min={0} value={m.have ?? 0} onChange={(e) => setMat(m.id, { have: Math.floor(num(e.target.value)) || undefined })} /></label>
@@ -239,11 +239,12 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
             {unused(p, m) > 0 && <button onClick={() => update((c) => putBack(c, p.id, m.id, uid))}>Put {unused(p, m)} in your inventory</button>}
             {bag > 0 && <button onClick={() => update((c) => takeCarried(c, p.id, m.id, reg))}>Use {Math.min(bag, lack)} from your inventory</button>}
             {cost > 0 && <button disabled={!!cant(cost)} title={cant(cost)} onClick={() => buy(cost, (x) => ({ ...x, materials: x.materials!.map((y) => (y.id === m.id ? { ...y, have: y.qty } : y)) }))}>Buy for {formatCp(cost)}</button>}</div>
-          {m.special && <input aria-label="Where to find it" placeholder="Where to find it" maxLength={300} value={m.where ?? ''} onChange={(e) => setMat(m.id, { where: e.target.value || undefined })} />}
+          {m.special && <div className="row wrap"><input className="proj-mat-name" aria-label="Where to find it" placeholder="Where to find it" maxLength={300} value={m.where ?? ''} onChange={(e) => setMat(m.id, { where: e.target.value || undefined })} />
+            {rules.materialRule !== 'off' && !p.noMaterials && <label title="How much of the project can be done before you have it">Work possible without it<input type="number" min={0} max={100} value={m.without ?? 0} onChange={(e) => setMat(m.id, { without: num(e.target.value, 100) })} />%</label>}</div>}
         </div>
       })}</div>}
       <div className="row wrap"><button onClick={() => set({ materials: [...materials, { id: uid(), name: '', qty: 1 }] })}>+ Material</button>
-        <button onClick={() => set({ materials: [...materials, { id: uid(), name: '', qty: 1, special: true }] })}>+ Special material</button><button onClick={() => setPick('material')}>+ From the item list</button><button onClick={() => setPick({})}>+ From what you have</button></div>
+        <button onClick={() => set({ materials: [...materials, { id: uid(), name: '', qty: 1, special: true, without: 50 }] })}>+ Special material</button><button onClick={() => setPick('material')}>+ From the item list</button><button onClick={() => setPick({})}>+ From what you have</button></div>
       {t.error && <p className="err" role="alert">{t.error}</p>}
 
       {(rules.complications || !!p.complications?.length) && <><h4>Complications</h4>
