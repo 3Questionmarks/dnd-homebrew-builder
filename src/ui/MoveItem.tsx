@@ -11,6 +11,7 @@ import { uid } from '../state'
 import { useAccess } from './access'
 import type { TabProps } from './common'
 import { GiftText } from './Gifts'
+import { TintDot } from './Tint'
 import { CoinInputs, evenAway, PlaceSelect, Qty, roomAt, thing } from './PartyStash'
 import { useTask } from './useTask'
 
@@ -39,7 +40,7 @@ export function MoveItem({ char, reg, update, comp, e, onGone }: Pick<TabProps, 
       {boxes.length > 0 && <div className="move-line"><span>Keep it</span><div className="move-to">
         <button className={`role-chip ${e.in ? '' : 'on'}`} aria-pressed={!e.in} disabled={!e.in} onClick={() => put(undefined)}>On you</button>
         {boxes.map((b) => { const it = itemOf(reg, b), here = e.in === b.uid, holds = it?.capacity !== undefined ? `Holds ${comp.units.weight(it.capacity)}` : it?.holds ? `Holds ${it.holds.count ?? ''} ${it.holds.label}` : ''
-          return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>In {it?.name}</button> })}
+          return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>{b.tint && <TintDot color={b.tint} />}In {it?.name}</button> })}
       </div></div>}
       {p && toParty && <div className="move-line"><span>Party</span><div className="move-to">
         <button className="role-chip" disabled={t.busy || roomAt(p.c, to, load).full} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>

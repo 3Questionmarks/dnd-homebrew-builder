@@ -41,6 +41,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     armorColors: s.armorColors ?? {},
     themeColors: s.themeColors ?? {},
     uiColors: s.uiColors ?? {},
+    inventoryTint: s.inventoryTint,
     sheetBackground: { fit: 'cover', fixed: true, dim: 40, panelOpacity: 100, ...s.sheetBackground },
     sheetLayout: s.sheetLayout,
     gifts: { ...DEFAULT_GIFTS, ...s.gifts },

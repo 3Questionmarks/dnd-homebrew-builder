@@ -15,6 +15,7 @@ import { settingsOf } from '../engine/settings'
 import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
+import { Tint, TintDot } from './Tint'
 import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
@@ -109,6 +110,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
       ...(shownFilter === 'all' ? [{ key: 'items', label: 'Other items', list: rows.filter((r) => !parentOf(r.e) && !canEquip(r.it)) }] : []),
     ] as Group[]).filter((g) => g.list.length || g.cont)
     : [{ key: shownFilter, label: FILTERS.find(([f]) => f === shownFilter)![1], list: rows }]
+  // the lists of what isn't in a container share one colour, picked on the first of them
+  const mainTint = char.settings?.inventoryTint, mainKey = groups.find((g) => !g.cont)?.key
+  const setMainTint = (color?: string) => update((c) => ({ ...c, settings: { ...c.settings, inventoryTint: color } }))
   const weightOf = (list: typeof rows) => list.reduce((w, r) => w + pieceWeight(r.it) * r.e.qty, 0)
   const contentsWeight = (u: string) => char.inventory.filter((x) => x.in === u).reduce((w, x) => w + pieceWeight(itemOf(reg, x)) * x.qty, 0)
 
@@ -148,9 +152,10 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
         {groups.filter((g) => shownFilter !== 'other' || g.list.length).map(({ key, label, list, cont }) => {
           const cit = cont && itemOf(reg, cont)
+          const tint = cont ? cont.tint : mainTint
           const used = cont ? contentsWeight(cont.uid) : weightOf(list)
           return (
-          <tbody key={key}>
+          <tbody key={key} className={tint ? 'tinted' : undefined} style={tint ? { '--box': tint } as React.CSSProperties : undefined}>
             {(shownFilter === 'all' || shownFilter === 'containers') && <tr className="sinv-group"><td /><td colSpan={5}><b className={rarityClass(cit?.rarity)} style={cit?.color ? { color: cit.color } : undefined}>{label}</b> <span className="muted">({list.length})</span>
               {cit?.capacity !== undefined
                 ? <span className={`small ${used > cit.capacity ? 'bad' : 'muted'}`}> · {w(used)} / {w(cit.capacity)}{used > cit.capacity ? ' · over capacity' : ''}</span>
@@ -162,13 +167,14 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 return <span className={`small ${over || wrong.length ? 'bad' : 'muted'}`}> · {cit.holds.count !== undefined ? `${n} / ${cit.holds.count} ` : 'holds '}{cit.holds.label}{over ? ` · ${n - cit.holds.count!} too many` : ''}{wrong.length ? ` · ${wrong.map((x) => x.it?.name).join(', ')} doesn't fit` : ''}</span>
               })()}
               {cit?.weightless && <span className="muted small"> · doesn't count toward your load</span>}
-              {cont && !cont.equipped && <span className="muted small"> · not equipped</span>}</td></tr>}
+              {cont && !cont.equipped && <span className="muted small"> · not equipped</span>}
+              {(cont || key === mainKey) && <Tint value={tint} label={cont ? `Colour of ${label}` : 'Colour of everything not in a container'} onChange={cont ? (v) => patch(cont.uid, (x) => { x.tint = v }) : setMainTint} />}</td></tr>}
             {list.map(({ e, it }) => (
               <tr key={e.uid} className={`sinv-row ${parentOf(e) ? 'inside' : ''}`} onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
                 <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
-                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
+                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
                   {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
