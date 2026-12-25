@@ -71,7 +71,7 @@ export function Feedback() {
         <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { add([...e.target.files!]); e.target.value = '' }} />
       </div>
       {t.error && <p className="err" role="alert">{t.error}</p>}
-      <p className="muted small">Your username, the page you're on, your browser and window size, and any recent errors are sent too. Only the site's owner can read it.</p>
+      <p className="muted small">Your username, the page you're on, your browser and window size, and any recent errors are sent too. Other players can't see it.</p>
       <div className="ask-acts"><button type="button" onClick={shut}>Close</button><button className="on" disabled={t.busy || !text.trim()}>{t.busy ? 'Working…' : 'Send'}</button></div>
     </form>
   )
