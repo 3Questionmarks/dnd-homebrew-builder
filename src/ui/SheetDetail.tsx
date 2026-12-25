@@ -42,8 +42,11 @@ export function carryCalc(char: Character, comp: Computed, reg: Registry) {
   const str = comp.vars('score.str') ?? 10, mult = comp.vars('carryMult') ?? 1, bPct = Number(o.carryBonusPct) || 0, bLb = Number(o.carryBonusLb) || 0
   const sizeName = String(reg.species[char.speciesId ?? '']?.size ?? 'Medium')
   const ruleName = reg.rules.options?.find((x) => x.id === 'encumbrance')?.values?.find((v) => v.id === enc)?.name ?? enc
-  const calc = (k: number, lbShare: number) => `Strength ${str} × ${k}${mult !== 1 ? ` × ${mult} (size)` : ''}${bPct ? ` × ${1 + bPct / 100} (${bPct > 0 ? '+' : ''}${bPct}%)` : ''}${bLb ? ` + ${Math.round(bLb * lbShare * 10) / 10} lb` : ''}`
-  return { enc, str, mult, bPct, bLb, sizeName, ruleName, calc }
+  // the rule's multipliers are pounds per point of Strength, so they change with the unit too (× 15 lb = × 7.5 kg)
+  const n = comp.units.weightNum
+  const calc = (k: number, lbShare: number) => `Strength ${str} × ${n(k)}${mult !== 1 ? ` × ${mult} (size)` : ''}${bPct ? ` × ${1 + bPct / 100} (${bPct > 0 ? '+' : ''}${bPct}%)` : ''}${bLb ? ` ${bLb < 0 ? '−' : '+'} ${comp.units.weight(Math.abs(bLb * lbShare))}` : ''}`
+  const bonus = [bPct && `${bPct > 0 ? '+' : ''}${bPct}%`, bLb && `${bLb < 0 ? '−' : '+'}${comp.units.weight(Math.abs(bLb))}`].filter(Boolean).join(', ')
+  return { enc, str, mult, bPct, bLb, bonus, sizeName, ruleName, calc }
 }
 
 export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabProps & {
@@ -204,7 +207,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       const how = k ? c.calc(k[0], k[1]) : `${settingsOf(props.char, props.reg).options[pctKey]}% of carrying capacity (${comp.units.weight(Math.round(comp.stat('carryingCapacity') * 10) / 10)})`
       rows = [[how, Math.round((comp.baseStat(id) - extra) * 10) / 10], ...parts]; finish(comp.baseStat(id)); rules.push('Carrying Capacity')
       body = <div className="carry-body">
-        <p className="small">Rule: <b>{c.ruleName}</b> · Size: <b>{c.sizeName}</b> (×{c.mult}){c.bPct || c.bLb ? <> · Rules bonus: <b>{[c.bPct && `${c.bPct > 0 ? '+' : ''}${c.bPct}%`, c.bLb && `${c.bLb > 0 ? '+' : ''}${c.bLb} lb`].filter(Boolean).join(', ')}</b></> : null}</p>
+        <p className="small">Rule: <b>{c.ruleName}</b> · Size: <b>{c.sizeName}</b> (×{c.mult}){c.bonus ? <> · Rules bonus: <b>{c.bonus}</b></> : null}</p>
         <p className="small">Changes here are for this character only.</p>
         <div className="row tight">{(c.enc === 'variant' ? ['encumberedAt', 'heavilyEncumberedAt', 'carryingCapacity', 'dragLimit'] : c.enc === 'graded' ? ['gradedLightAt', 'gradedMidAt', 'gradedHeavyAt', 'carryingCapacity', 'dragLimit'] : ['carryingCapacity', 'dragLimit']).map((s) => (
           <button key={s} className={s === id ? 'on' : ''} onClick={() => onOpen({ kind: 'stat', id: s as CarryId })}>{CARRY_NAMES[s]} <b>{comp.units.weight(Math.round(comp.stat(s) * 10) / 10)}</b></button>))}</div>
@@ -229,7 +232,11 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
     if (rollMod !== null) rollMod = total
   }
   if (detail.kind === 'stat' && detail.id === 'speed') value = comp.units.distance(total)
-  if (detail.kind === 'stat' && detail.id in CARRY_NAMES) value = comp.units.weight(Math.round(total * 10) / 10)
+  // carrying limits are saved in pounds, but shown and typed in the unit setting
+  const carry = detail.kind === 'stat' && detail.id in CARRY_NAMES
+  const toShow = carry ? comp.units.weightNum : (n: number) => n, toSave = carry ? comp.units.toLb : (n: number) => n
+  const signedWeight = (n: number) => `${n < 0 ? '−' : '+'}${comp.units.weight(Math.abs(n))}`
+  if (carry) value = comp.units.weight(Math.round(total * 10) / 10)
   if (!value) value = rollMod !== null ? signed(total) : String(total)
 
   return (
@@ -242,14 +249,15 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
         {rows.length > 0 && (
           <table className="sd-calc">
             <tbody>
-              {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && detail.id === 'speed' ? (i === 0 ? comp.units.distance(n) : `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`) : detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp') && i === 0 ? n : signed(n)}</td></tr>)}
+              {rows.map(([label, n, sub], i) => <tr key={i}><td>{label}{sub && <small className="muted"> · {sub}</small>}</td><td className="num">{detail.kind === 'stat' && detail.id === 'speed' ? (i === 0 ? comp.units.distance(n) : `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`) : carry ? (i === 0 ? comp.units.weight(n) : signedWeight(n)) : detail.kind === 'stat' && (detail.id === 'ac' || detail.id === 'hp') && i === 0 ? n : signed(n)}</td></tr>)}
               {adjKey && <>
                 {adjKey === 'speed' && <SetBaseRow adj={adj} k="speed" setAdj={setAdj} />}
-                <ModRows step={adjKey === 'speed' ? 5 : 1} label="Other modifiers" mods={mods} fmt={adjKey === 'speed' ? (n) => `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}` : undefined} onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m } }))} />
+                <ModRows step={adjKey === 'speed' ? 5 : 1} label={carry ? `Other modifiers (${comp.units.weightUnit})` : 'Other modifiers'} mods={mods.map((m) => ({ ...m, amount: toShow(m.amount) }))} fmt={adjKey === 'speed' ? (n) => `${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}` : undefined}
+                  onChange={(m) => setAdj((a) => ({ ...a, others: { ...(a.others ?? {}), [adjKey!]: m.map((x) => ({ ...x, amount: toSave(x.amount) })) } }))} />
                 {lateRows.map(([label, n], i) => <tr key={`late${i}`}><td>{label}</td><td className="num">{`${n < 0 ? '−' : '+'}${comp.units.distance(Math.abs(n))}`}</td></tr>)}
-                <tr><td>Set value</td><td className="num">
-                  <input type="number" step={adjKey === 'speed' ? 5 : 1} placeholder="—" value={adj.override?.[adjKey] ?? ''}
-                    onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : +e.target.value } }))} />
+                <tr><td>Set value{carry && ` (${comp.units.weightUnit})`}</td><td className="num">
+                  <input type="number" step={adjKey === 'speed' ? 5 : 1} placeholder="—" value={adj.override?.[adjKey] != null ? toShow(adj.override[adjKey]!) : ''}
+                    onChange={(e) => setAdj((a) => ({ ...a, override: { ...(a.override ?? {}), [adjKey!]: e.target.value === '' ? null : toSave(+e.target.value) } }))} />
                 {adj.override?.[adjKey] != null && <DurPick dur={adj.overrideDur?.[adjKey]} onChange={(d) => setAdj((a) => ({ ...a, overrideDur: { ...(a.overrideDur ?? {}), [adjKey!]: d! } }))} />}
                 </td></tr>
               </>}

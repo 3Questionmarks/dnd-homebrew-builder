@@ -451,6 +451,8 @@ export interface RuleOption {
   /** boolean (default), select, or number (blank allowed: placeholder says what blank means) */
   type?: 'boolean' | 'select' | 'number' | 'formula'
   placeholder?: string
+  /** The number is a weight, saved in pounds: shown and typed in the measurement setting's unit. */
+  unit?: 'lb'
   /** Only show this option when other options have these values, e.g. { critRule: floor } */
   showIf?: Record<string, string | boolean | (string | boolean)[]>
   /** Which card it's listed in on the rules page (RULE_GROUPS in campaignRules.ts). Without one: Other rules. */

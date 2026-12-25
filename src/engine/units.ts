@@ -16,6 +16,9 @@ export interface Units {
   weightUnit: string
   /** Convert a weight in pounds to the display unit's number. */
   weightValue: (lb: number) => number
+  /** The same without rounding, and back to pounds: for formulas and for numbers you type. */
+  weightNum: (lb: number) => number
+  toLb: (shown: number) => number
   /** Rewrite measurements inside free text. */
   text: (s: string) => string
   /** Text about body sizes (heights): metric converts, squares keeps feet. */
@@ -35,7 +38,9 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
   const distance = (ft: number) =>
     system === 'squares' ? `${num(ft / 5)} sq` : system === 'metric' ? `${num(m(ft))} m` : `${num(ft)} ft`
   const length = distance
-  const weightValue = (lb: number) => (metricWeight ? round(lb * 0.5) : round(lb))
+  const weightNum = (lb: number) => (metricWeight ? lb * 0.5 : lb)
+  const toLb = (shown: number) => (metricWeight ? shown * 2 : shown)
+  const weightValue = (lb: number) => round(weightNum(lb))
   const weightUnit = metricWeight ? 'kg' : genericWeight ? 'wt' : 'lb'
   const weight = (lb: number) => `${num(weightValue(lb))} ${weightUnit}`
 
@@ -100,5 +105,5 @@ export function makeUnits(system: UnitSystem = 'imperial'): Units {
   // heights: generic HT in standardized mode, never squares
   const sizeText = (s: string) => system !== 'squares' ? text(s)
     : s.replace(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?[ -](?:feet|foot|ft\.?)(?![a-z])/gi, (_, a, b) => `${num(+a)}${b ? `–${num(+b)}` : ''} ht`)
-  return { system, distance, length, weight, weightUnit, weightValue, text, range, sizeText }
+  return { system, distance, length, weight, weightUnit, weightValue, weightNum, toLb, text, range, sizeText }
 }

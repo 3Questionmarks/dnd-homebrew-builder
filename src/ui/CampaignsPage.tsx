@@ -8,6 +8,7 @@ import { compute } from '../engine/compute'
 import { signed } from '../engine/dice'
 import { homebrewEntries } from '../engine/homebrew'
 import { buildRegistry, type LocalFile } from '../engine/loader'
+import { makeUnits } from '../engine/units'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick, useStandard } from '../engine/standard'
 import type { Character, CharacterSettings, Registry } from '../engine/types'
@@ -314,7 +315,7 @@ function RulesRead({ campaign: c }: { campaign: Campaign }) {
   const st = settingsOf({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }, reg)
   const say = (id: string) => {
     const o = reg.rules.options?.find((x) => `option.${x.id}` === id), v = o && st.options[o.id]
-    if (o) return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(v ?? 'As in D&D 2024')
+    if (o) return o.type === 'select' ? o.values?.find((x) => x.id === v)?.name ?? '' : typeof v === 'boolean' ? (v ? 'On' : 'Off') : o.unit === 'lb' && typeof v === 'number' ? makeUnits(st.units).weight(v) : String(v ?? 'As in D&D 2024')
     const names: Record<string, string> = {
       advancement: st.advancement === 'xp' ? 'Experience points' : 'Milestone', hp: { fixed: 'Fixed', rolled: 'Rolled', manual: 'Manual' }[st.hpMode],
       scores: { manual: 'Manual', rolled: 'Rolled', standard: `Standard array (${st.standardArray.join(', ')})`, pointbuy: `Point buy (${st.pointBuy.budget} points)` }[st.abilityMethod],

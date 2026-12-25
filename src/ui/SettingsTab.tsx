@@ -19,6 +19,7 @@ import { ALL_DICE, DEFAULT_QUICK_DICE, applySettings, settingsOf, settingsWarnin
 import { pick, setStandardKind } from '../engine/standard'
 import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
+import { makeUnits } from '../engine/units'
 import { abilityDist, hpDist } from '../engine/distribution'
 import { HoldButton } from './HoldLock'
 import { LayoutCard, type LayoutSample } from './LayoutEditor'
@@ -50,6 +51,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   // Edits go into a draft and only apply when saved.
   const saved = settingsOf(char, reg)
   const st = draft ?? saved
+  const units = makeUnits(st.units)
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(saved)
   const setS = (patch: Partial<CharacterSettings>) => setDraft({ ...st, ...patch })
   // display settings can't lose anything, so they apply straight away (and into any open rules draft)
@@ -260,6 +262,9 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
         {o.type === 'formula' ? (
           <input type="text" className="opt-formula" spellCheck={false} placeholder={o.placeholder ?? ''} value={typeof st.options[o.id] === 'string' ? (st.options[o.id] as string) : ''}
             onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value.trim() === '' ? null : e.target.value } })} />
+        ) : o.type === 'number' && o.unit === 'lb' ? (
+          <span className="row tight" style={{ flexWrap: 'nowrap' }}><input type="number" step="any" className="opt-num" aria-label={o.name} placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? units.weightNum(st.options[o.id] as number) : ''}
+            onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : units.toLb(+e.target.value) } })} /> {units.weightUnit}</span>
         ) : o.type === 'number' ? (
           <input type="number" step="any" className="opt-num" placeholder={o.placeholder ?? '—'} value={typeof st.options[o.id] === 'number' ? (st.options[o.id] as number) : ''}
             onChange={(e) => setS({ options: { ...st.options, [o.id]: e.target.value === '' ? null : +e.target.value } })} />

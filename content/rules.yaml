@@ -379,7 +379,8 @@ options:
     default: 0
   - id: carryBonusLb
     group: carrying
-    name: "Carrying capacity bonus (lb)"
+    name: "Carrying capacity bonus (flat)"
+    unit: lb
     description: "A flat amount added to carrying capacity. The drag/lift/push limit gets twice this, and the Variant encumbrance thresholds a third and two thirds of it, so they keep their usual proportions."
     type: number
     default: 0
