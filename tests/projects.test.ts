@@ -143,16 +143,28 @@ describe('what it takes', () => {
 
 describe('training', () => {
   it('takes 30 days in D&D 2024, or weeks fewer for Intelligence in Xanathar\'s Guide', () => {
-    expect(bookTraining(char(), R)).toEqual({ days: 30, cp: 0 })
-    const clever = char(gives({ set: { 'score.int': 16 } })), x = (o = {}) => bookTraining(clever, reg({ trainRule: 'xanathar', ...o }))
-    expect(x()).toEqual({ days: 35, cp: 17500 }); expect(x({ trainInt: false, trainWeekCost: 10 })).toEqual({ days: 50, cp: 10000 })
+    expect(bookTraining(char(), R, 'skill.stealth')).toEqual({ hours: 240, cp: 0 })
+    const clever = char(gives({ set: { 'score.int': 16 } })), x = (o = {}) => bookTraining(clever, reg({ trainRule: 'xanathar', ...o }), 'tool.smiths_tools')
+    expect(x()).toEqual({ hours: 280, cp: 17500 }); expect(x({ trainInt: false, trainWeekCost: 10 })).toEqual({ hours: 400, cp: 10000 })
+  })
+  it('can take your own time and money for each kind, by Intelligence', () => {
+    const own = (key: string, int = 10, o = {}) => bookTraining(char(gives({ set: { 'score.int': int } })), reg({ trainRule: 'own', ...o }), key)
+    expect(own('language.elvish')).toEqual({ hours: 500, cp: 30000 }); expect(own('weapon.longsword').hours).toBe(200); expect(own('weapon.martial').hours).toBe(600)
+    expect(own('armor.heavy').hours).toBe(150); expect(own('skill.stealth').hours).toBe(400); expect(own('tool.smiths_tools', 10, { trainHoursTool: 80, trainGpTool: 5 })).toEqual({ hours: 80, cp: 500 })
+    expect(own('language.elvish', 16).hours).toBe(350); expect(own('language.elvish', 16, { trainIntPct: 0 }).hours).toBe(500); expect(own('language.elvish', 30).hours).toBe(50)
+    expect(own('language.elvish', 6).hours).toBe(500); expect(own('language.elvish', 6, { trainIntLow: true }).hours).toBe(600)
+  })
+  it('goes by how good the trainer is, where the rule is on', () => {
+    const t = (trainerSkill: Project['trainerSkill'], o = {}): number[] => { const r = reg({ trainRule: 'own', trainerSkill: true, ...o }); return [speedOf(char(), r, { ...sword, kind: 'train', trainerSkill }), bookTraining(char(), r, 'language.elvish', { trainerSkill }).cp] }
+    expect(t(undefined)).toEqual([1, 30000]); expect(t('expert')).toEqual([1.25, 60000]); expect(t('novice')).toEqual([0.8, 15000]); expect(t('master', { trainerMasterTime: 50, trainerMasterCost: 100 })).toEqual([2, 30000])
+    expect(t('master', { trainerSkill: false })).toEqual([1, 30000])
   })
   it('goes at the usual speed, without helpers', () => {
     const c = char(gives({ set: { workSpeed: 2 } })), t: Project = { ...sword, kind: 'train', helpers: [{ id: 'a', name: 'A', speed: 1 }] }
     expect(speedOf(c, R, t)).toBe(1); expect(speedOf(c, R, { ...t, conditions: 'optimal' })).toBe(2)
   })
   it('gives the proficiency', () => {
-    for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish']) {
+    for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish', 'weapon.longsword', 'armor.heavy']) {
       const c = learn(char({ profOverride: { [key]: 'none' } }), R, { key, name: 'N' })
       expect(compute(c, R).profLevel(key)).toBe('prof'); expect(learn(c, R, { key, name: 'N' })).toBe(c)
     }

@@ -3,7 +3,7 @@ import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/c
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookNeeds, bookTraining, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, TRAINERS, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
 import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
 import { getStandard, setStandardKind } from '../engine/standard'
@@ -108,7 +108,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x })))
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
-  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg), rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
+  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
   const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
   const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
@@ -187,12 +187,16 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
         <span className="seg">{KINDS.map(([k, l]) => <button key={k} className={p.kind === k ? 'on' : ''} aria-pressed={p.kind === k} onClick={() => set({ kind: k })}>{l}</button>)}</span></div>
       {training ? <div className="row wrap proj-makes"><span className="field-label">Learns</span>
         <ProfSelect {...{ char, reg }} label="What it teaches" value={p.learns?.key ?? ''} unknown name={p.learns?.name} set={(key, name) => {
-          const by = bookTraining(char, reg), fresh = !p.done && !p.learns && p.cost === undefined
-          set({ learns: key ? { key, name } : undefined, ...(key && (!p.name || p.name === p.learns?.name) ? { name } : {}), ...(key && fresh ? { hours: by.days * day, cost: by.cp || undefined } : {}) })
-          if (key && fresh) setUnit('days')
+          const by = key ? bookTraining(char, reg, key, p) : undefined, fresh = !p.done && ((!p.learns && p.cost === undefined) || asPlan)
+          set({ learns: key ? { key, name } : undefined, ...(key && (!p.name || p.name === p.learns?.name) ? { name } : {}), ...(by && fresh ? { hours: by.hours, cost: by.cp || undefined } : {}) })
+          if (by && fresh) setUnit(by.hours % day ? 'hours' : 'days')
         }} />
         <input aria-label="Trainer" placeholder="Trainer" className="proj-trainer" maxLength={80} value={p.trainer ?? ''} onChange={(e) => set({ trainer: e.target.value || undefined })} />
-        {plan && (p.hours !== plan.days * day || totalCp(p) !== plan.cp) && <button onClick={() => { set({ hours: plan.days * day, cost: plan.cp || undefined }); setUnit('days') }}>By the rules: {days(plan.days)}{plan.cp > 0 && `, ${formatCp(plan.cp)}`}</button>}</div>
+        {rules.trainerSkill && <span className="seg">{TRAINERS.map(([k, l]) => <button key={l} className={p.trainerSkill === k ? 'on' : ''} aria-pressed={p.trainerSkill === k} onClick={() => {
+          const by = p.learns && bookTraining(char, reg, p.learns.key, { trainerSkill: k })
+          set({ trainerSkill: k, ...(by && asPlan && !p.paid ? { cost: by.cp || undefined } : {}) })
+        }}>{l}</button>)}</span>}
+        {plan && !asPlan && <button onClick={() => { set({ hours: plan.hours, cost: plan.cp || undefined }); setUnit(plan.hours % day ? 'hours' : 'days') }}>By the rules: {plan.hours % day ? hours(plan.hours) : days(plan.hours / day)}{plan.cp > 0 && `, ${formatCp(plan.cp)}`}</button>}</div>
       : <div className="row wrap proj-makes"><span className="field-label">Makes</span>
         {makes && <><input type="number" aria-label="How many it makes" min={1} max={9999} value={p.makes!.qty} onChange={(e) => set({ makes: { ...p.makes!, qty: Math.max(1, Math.floor(num(e.target.value, 9999))) } })} /><b className={rarityClass(makes.rarity)}>{makes.name}</b></>}
         <button onClick={() => setPick('item')}>{makes ? 'Change' : 'Choose an item'}</button>{makes && <button onClick={() => set({ makes: undefined })}>Remove</button>}
@@ -284,11 +288,13 @@ function SpeedInput({ value, set }: { value: number; set: (n: number) => void })
   return <label className="row tight">Speed ×<input type="number" min={0} max={100} step={0.5} value={value} onChange={(e) => set(num(e.target.value, 100))} /></label>
 }
 
-/** Skills, tools and (to learn) languages. `unknown`: only what the character isn't proficient in yet. */
+/** Skills, tools and (to learn) languages, weapons and armor. `unknown`: only what the character isn't proficient in yet. */
 function ProfSelect({ char, reg, label, value, name, unknown, set }: { char: Character; reg: Registry; label: string; value: string; name?: string; unknown?: boolean; set: (key: string, name: string) => void }) {
   const comp = useMemo(() => compute(char, reg), [char, reg])
-  const groups: [string, { key: string; name: string }[]][] = [['Skills', comp.skills.map((s) => ({ key: `skill.${s.id}`, name: s.name }))], ['Tools', knownProfs('tool', reg)], ...(unknown ? [['Languages', knownProfs('language', reg)] as [string, { key: string; name: string }[]]] : [])]
-  const shown = groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !['prof', 'expertise'].includes(comp.profLevel(x.key)))] as const), all = shown.flatMap(([, l]) => l)
+  const groups: [string, { key: string; name: string }[]][] = [['Skills', comp.skills.map((s) => ({ key: `skill.${s.id}`, name: s.name }))], ['Tools', knownProfs('tool', reg)], ...(unknown ? ([['Languages', 'language'], ['Weapons', 'weapon'], ['Armor', 'armor']] as const).map(([g, k]): [string, { key: string; name: string }[]] => [g, knownProfs(k, reg)]) : [])]
+  // knowing all simple or martial weapons is knowing each of them
+  const known = (key: string) => [key, ...(key.startsWith('weapon.') ? [`weapon.${reg.items[key.slice(7)]?.category}`] : [])].some((k) => ['prof', 'expertise'].includes(comp.profLevel(k)))
+  const shown = groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !known(x.key))] as const), all = shown.flatMap(([, l]) => l)
   return (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value, all.find((x) => x.key === e.target.value)?.name ?? '')}>
       <option value="">{unknown ? 'Choose' : 'None'}</option>

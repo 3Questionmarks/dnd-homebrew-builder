@@ -62,7 +62,7 @@ export function helping(c: Character, reg: Registry, p: Project): { id: string; 
 }
 /** How many hours of the project one hour of work does. Everyone's speed adds up. Nothing while the character can't work on it. */
 export const speedOf = (c: Character, reg: Registry, p: Project) =>
-  (able(c, reg, p) ? (mySpeed(c, reg, p) + helping(c, reg, p).reduce((n, h) => n + h.adds, 0)) * conditionPct(c, reg, p) / 100 : 0)
+  (able(c, reg, p) ? (mySpeed(c, reg, p) + helping(c, reg, p).reduce((n, h) => n + h.adds, 0)) * conditionPct(c, reg, p) / (p.kind === 'train' ? Math.max(1, trainerPct(c, reg, p, 'Time')) : 100) : 0)
 export const workLeft = (p: Project) => Math.max(0, p.hours - p.done)
 export const isDone = (p: Project) => p.done >= p.hours - 1e-6
 /** Hours of work until it's done. Infinite when nobody gets anywhere with it. */
@@ -260,12 +260,27 @@ export function craftPlan(c: Character, reg: Registry, it: ItemDef, qty = 1): { 
 
 // ---------- training ----------
 
-/** How long learning something takes, and what it costs. */
-export function bookTraining(c: Character, reg: Registry): { days: number; cp: number } {
-  const o = settingsOf(c, reg).options
-  if (o.trainRule !== 'xanathar') return { days: numOf(o, 'trainDays', 30), cp: Math.round(numOf(o, 'trainCost', 0) * 100) }
-  const weeks = Math.max(1, numOf(o, 'trainWeeks', 10) - (o.trainInt === false ? 0 : Math.max(0, compute(c, reg).stat('int'))))
-  return { days: weeks * WEEK, cp: Math.round(weeks * numOf(o, 'trainWeekCost', 25) * 100) }
+/** The kinds of proficiency that have their own time and cost, as the options are named. */
+const trainKind = (key: string) => (/^weapon\.(simple|martial)$/.test(key) ? 'WeaponGroup' : key.startsWith('weapon.') ? 'Weapon' : key.startsWith('armor.') ? 'Armor' : key.startsWith('tool.') ? 'Tool' : key.startsWith('language.') ? 'Language' : 'Skill')
+export const TRAINERS: [Project['trainerSkill'], string][] = [['novice', 'Novice'], [undefined, 'Ordinary'], ['expert', 'Expert'], ['master', 'Master']]
+/** What a trainer's skill does to the time or the cost, in percent. */
+const TRAINER_PCT = { novice: ['Novice', 125, 50], expert: ['Expert', 80, 200], master: ['Master', 60, 400] } as const
+export function trainerPct(c: Character, reg: Registry, p: Pick<Project, 'trainerSkill'>, of: 'Time' | 'Cost'): number {
+  const o = settingsOf(c, reg).options, t = o.trainerSkill && p.trainerSkill ? TRAINER_PCT[p.trainerSkill] : undefined
+  return t ? numOf(o, `trainer${t[0]}${of}`, of === 'Time' ? t[1] : t[2]) : 100
+}
+/** How long learning something takes, in hours with an ordinary trainer, and what it costs with this one. */
+export function bookTraining(c: Character, reg: Registry, key: string, by: Pick<Project, 'trainerSkill'> = {}): { hours: number; cp: number } {
+  const o = settingsOf(c, reg).options, day = dayHours(c, reg), int = o.trainRule === 'r2024' ? 0 : compute(c, reg).stat('int')
+  const plan = (hours: number, gp: number) => ({ hours: Math.round(hours), cp: Math.round(gp * trainerPct(c, reg, by, 'Cost')) })
+  if (o.trainRule === 'own') {
+    const kind = trainKind(key), faster = (o.trainIntLow ? int : Math.max(0, int)) * numOf(o, 'trainIntPct', 10)
+    // however clever, it takes a tenth of the time
+    return plan(numOf(o, `trainHours${kind}`, 240) * Math.max(10, 100 - faster) / 100, numOf(o, `trainGp${kind}`, 0))
+  }
+  if (o.trainRule !== 'xanathar') return plan(numOf(o, 'trainDays', 30) * day, numOf(o, 'trainCost', 0))
+  const weeks = Math.max(1, numOf(o, 'trainWeeks', 10) - (o.trainInt === false ? 0 : Math.max(0, int)))
+  return plan(weeks * WEEK * day, weeks * numOf(o, 'trainWeekCost', 25))
 }
 /** Give the character what a finished project taught them. */
 export function learn(c: Character, reg: Registry, l: { key: string; name: string }): Character {

@@ -571,7 +571,7 @@ export interface Project {
   /** the tools are there to use, though the character doesn't carry them */
   tools?: true
   /** training: the proficiency it gives once it's done, and who teaches it */
-  learns?: { key: string; name: string }; trainer?: string
+  learns?: { key: string; name: string }; trainer?: string; trainerSkill?: 'novice' | 'expert' | 'master'
   /** the character's own speed here, when it isn't what the sheet says */
   speed?: number
   helpers?: { id: string; name: string; speed: number; /** not helping at the moment */ away?: boolean; /** has the proficiencies it takes */ skilled?: true }[]
