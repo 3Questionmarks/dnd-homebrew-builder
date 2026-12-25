@@ -3,7 +3,7 @@ import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/c
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookNeeds, bookTraining, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, TRAINERS, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canTrainExpertise, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, expertiseIn, expertiseKey, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, TRAINERS, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
 import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
 import { getStandard, setStandardKind } from '../engine/standard'
@@ -108,7 +108,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
   const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x })))
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
-  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
+  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && (!expertiseIn(p.learns.key) || canTrainExpertise(char, reg)) && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
   const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
   const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
@@ -294,7 +294,8 @@ function ProfSelect({ char, reg, label, value, name, unknown, set }: { char: Cha
   const groups: [string, { key: string; name: string }[]][] = [['Skills', comp.skills.map((s) => ({ key: `skill.${s.id}`, name: s.name }))], ['Tools', knownProfs('tool', reg)], ...(unknown ? ([['Languages', 'language'], ['Weapons', 'weapon'], ['Armor', 'armor']] as const).map(([g, k]): [string, { key: string; name: string }[]] => [g, knownProfs(k, reg)]) : [])]
   // knowing all simple or martial weapons is knowing each of them
   const known = (key: string) => [key, ...(key.startsWith('weapon.') ? [`weapon.${reg.items[key.slice(7)]?.category}`] : [])].some((k) => ['prof', 'expertise'].includes(comp.profLevel(k)))
-  const shown = groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !known(x.key))] as const), all = shown.flatMap(([, l]) => l)
+  const expert = unknown && canTrainExpertise(char, reg) ? groups.slice(0, 2).flatMap(([, l]) => l).filter((x) => comp.profLevel(x.key) === 'prof').map((x) => ({ key: expertiseKey(x.key), name: `Expertise in ${x.name}` })) : []
+  const shown = [...groups.map(([g, l]) => [g, l.filter((x) => x.key === value || !unknown || !known(x.key))] as const), ['Expertise', expert] as const], all = shown.flatMap(([, l]) => l)
   return (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value, all.find((x) => x.key === e.target.value)?.name ?? '')}>
       <option value="">{unknown ? 'Choose' : 'None'}</option>

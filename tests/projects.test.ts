@@ -7,7 +7,7 @@ import { ITEM_TIMES, itemOfKey, itemTimes, timeKey } from '../src/engine/craftTi
 import { goDays, planDays } from '../src/engine/downtime'
 import { buildRegistry } from '../src/engine/loader'
 import { catchUp, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
-import { bookCraft, bookNeeds, bookTraining, canWork, carried, craftPlan, downtimeHours, dueCp, helping, isDone, lacking, learn, needs, ownSpeed, putBack, reach, restWorkHours, setAside, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
+import { bookCraft, bookNeeds, bookTraining, canTrainExpertise, canWork, carried, craftPlan, downtimeHours, dueCp, helping, isDone, lacking, learn, needs, ownSpeed, putBack, reach, restWorkHours, setAside, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
 import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/restPlan'
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
@@ -164,6 +164,17 @@ describe('training', () => {
   it('goes at the usual speed, without helpers', () => {
     const c = char(gives({ set: { workSpeed: 2 } })), t: Project = { ...sword, kind: 'train', helpers: [{ id: 'a', name: 'A', speed: 1 }] }
     expect(speedOf(c, R, t)).toBe(1); expect(speedOf(c, R, { ...t, conditions: 'optimal' })).toBe(2)
+  })
+  it('gives Expertise in what they are proficient in, by its own hours and cost', () => {
+    const r = reg({ trainRule: 'custom', trainExpertise: true })
+    expect([canTrainExpertise(char(), r), canTrainExpertise(char(), reg({ trainRule: 'custom' })), canTrainExpertise(char(), reg({ trainExpertise: true }))]).toEqual([true, false, false])
+    expect(bookTraining(char(gives({ set: { 'score.int': 10 } })), r, 'expertise.skill.stealth')).toEqual({ hours: 800, cp: 50000 })
+    for (const key of ['skill.stealth', 'tool.smiths_tools']) {
+      const l = { key: `expertise.${key}`, name: 'N' }, p: Project = { ...sword, kind: 'train', learns: l }, no = char({ profOverride: { [key]: 'none' } }), yes = learn(no, r, { key, name: 'N' })
+      expect(lacking(no, r, p).profs.length).toBe(1); expect(speedOf(no, r, p)).toBe(0); expect(learn(no, r, l)).toBe(no)
+      expect(speedOf(yes, r, p)).toBe(1); const done = learn(yes, r, l)
+      expect(compute(done, r).profLevel(key)).toBe('expertise'); expect(learn(done, r, l)).toBe(done)
+    }
   })
   it('gives the proficiency', () => {
     for (const key of ['skill.stealth', 'tool.smiths_tools', 'language.elvish', 'weapon.longsword', 'armor.heavy']) {

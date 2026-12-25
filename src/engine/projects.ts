@@ -34,7 +34,9 @@ export const hasTool = (c: Character, reg: Registry, key: string) => {
 }
 /** What keeps the character from working on it: proficiencies they don't have, and tools that aren't there. */
 export function lacking(c: Character, reg: Registry, p: Project): { profs: string[]; tools: string[] } {
-  const out = { profs: [] as string[], tools: [] as string[] }, groups = required(c, reg, p)
+  const out = { profs: [] as string[], tools: [] as string[] }, groups = required(c, reg, p), base = p.kind === 'train' && p.learns && expertiseIn(p.learns.key)
+  // Expertise builds on the proficiency, whatever the rules say about crafting
+  if (base && !['prof', 'expertise'].includes(compute(c, reg).profLevel(base))) out.profs.push(profName(base, reg))
   if (!groups.length) return out
   const comp = compute(c, reg)
   for (const g of groups) {
@@ -261,7 +263,13 @@ export function craftPlan(c: Character, reg: Registry, it: ItemDef, qty = 1): { 
 // ---------- training ----------
 
 /** The kinds of proficiency that have their own time and cost, as the options are named. */
-const trainKind = (key: string) => (/^weapon\.(simple|martial)$/.test(key) ? 'WeaponGroup' : key.startsWith('weapon.') ? 'Weapon' : key.startsWith('armor.') ? 'Armor' : key.startsWith('tool.') ? 'Tool' : key.startsWith('language.') ? 'Language' : 'Skill')
+/** Training Expertise in something is learning `expertise.skill.stealth`. */
+export const expertiseKey = (key: string) => `expertise.${key}`
+/** What Expertise is being learnt in, if it's Expertise. */
+export const expertiseIn = (key: string) => (key.startsWith('expertise.') ? key.slice(10) : undefined)
+/** Whether the rules let Expertise be trained: homebrew, part of the custom training rules. */
+export const canTrainExpertise = (c: Character, reg: Registry) => { const o = settingsOf(c, reg).options; return o.trainRule === 'custom' && !!o.trainExpertise }
+const trainKind = (key: string) => (expertiseIn(key) ? 'Expertise' : /^weapon\.(simple|martial)$/.test(key) ? 'WeaponGroup' : key.startsWith('weapon.') ? 'Weapon' : key.startsWith('armor.') ? 'Armor' : key.startsWith('tool.') ? 'Tool' : key.startsWith('language.') ? 'Language' : 'Skill')
 export const TRAINERS: [Project['trainerSkill'], string][] = [['novice', 'Novice'], [undefined, 'Ordinary'], ['expert', 'Expert'], ['master', 'Master']]
 /** What a trainer's skill does to the time or the cost, in percent. */
 const TRAINER_PCT = { novice: ['Novice', 125, 50], expert: ['Expert', 80, 200], master: ['Master', 60, 400] } as const
@@ -284,6 +292,8 @@ export function bookTraining(c: Character, reg: Registry, key: string, by: Pick<
 }
 /** Give the character what a finished project taught them. */
 export function learn(c: Character, reg: Registry, l: { key: string; name: string }): Character {
+  const base = expertiseIn(l.key)
+  if (base) return compute(c, reg).profLevel(base) === 'prof' ? { ...c, profOverride: { ...c.profOverride, [base]: 'expertise' } } : c
   if (['prof', 'expertise'].includes(compute(c, reg).profLevel(l.key))) return c
   const profOverride = { ...c.profOverride }
   if (l.key.startsWith('skill.')) return { ...c, profOverride: { ...profOverride, [l.key]: 'prof' } }
