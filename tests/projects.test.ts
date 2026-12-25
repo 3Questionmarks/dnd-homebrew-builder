@@ -150,14 +150,14 @@ describe('training', () => {
     expect(x()).toEqual({ hours: 280, cp: 17500 }); expect(x({ trainInt: false, trainWeekCost: 10 })).toEqual({ hours: 400, cp: 10000 })
   })
   it('can take your own time and money for each kind, by Intelligence', () => {
-    const own = (key: string, int = 10, o = {}) => bookTraining(char(gives({ set: { 'score.int': int } })), reg({ trainRule: 'own', ...o }), key)
+    const own = (key: string, int = 10, o = {}) => bookTraining(char(gives({ set: { 'score.int': int } })), reg({ trainRule: 'custom', ...o }), key)
     expect(own('language.elvish')).toEqual({ hours: 500, cp: 30000 }); expect(own('weapon.longsword').hours).toBe(200); expect(own('weapon.martial').hours).toBe(600)
     expect(own('armor.heavy').hours).toBe(150); expect(own('skill.stealth').hours).toBe(400); expect(own('tool.smiths_tools', 10, { trainHoursTool: 80, trainGpTool: 5 })).toEqual({ hours: 80, cp: 500 })
     expect(own('language.elvish', 16).hours).toBe(350); expect(own('language.elvish', 16, { trainIntPct: 0 }).hours).toBe(500); expect(own('language.elvish', 30).hours).toBe(50)
     expect(own('language.elvish', 6).hours).toBe(500); expect(own('language.elvish', 6, { trainIntLow: true }).hours).toBe(600)
   })
   it('goes by how good the trainer is, where the rule is on', () => {
-    const t = (trainerSkill: Project['trainerSkill'], o = {}): number[] => { const r = reg({ trainRule: 'own', trainerSkill: true, ...o }); return [speedOf(char(), r, { ...sword, kind: 'train', trainerSkill }), bookTraining(char(), r, 'language.elvish', { trainerSkill }).cp] }
+    const t = (trainerSkill: Project['trainerSkill'], o = {}): number[] => { const r = reg({ trainRule: 'custom', trainerSkill: true, ...o }); return [speedOf(char(), r, { ...sword, kind: 'train', trainerSkill }), bookTraining(char(), r, 'language.elvish', { trainerSkill }).cp] }
     expect(t(undefined)).toEqual([1, 30000]); expect(t('expert')).toEqual([1.25, 60000]); expect(t('novice')).toEqual([0.8, 15000]); expect(t('master', { trainerMasterTime: 50, trainerMasterCost: 100 })).toEqual([2, 30000])
     expect(t('master', { trainerSkill: false })).toEqual([1, 30000])
   })

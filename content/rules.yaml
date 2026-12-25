@@ -421,7 +421,7 @@ options:
     values:
       - { id: r2024, name: "D&D 2024", description: "30 days with a trainer, for a skill, a tool or a language." }
       - { id: xanathar, name: "Xanathar's Guide", description: "10 workweeks of 5 days at 25 GP each, less a week for each point of Intelligence modifier. The guide has it for tools and languages, not skills." }
-      - { id: own, name: "Your own", description: "Homebrew: a time and a cost for each kind of proficiency." }
+      - { id: custom, name: "Custom", description: "Homebrew: a time and a cost for each kind of proficiency." }
   - id: trainDays
     group: projectTraining
     name: "Days of training"
@@ -462,97 +462,97 @@ options:
     description: "D&D 2024: 30 days, 240 hours at 8 a day."
     type: number
     default: 400
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpSkill
     group: projectTraining
     name: "A skill: cost (GP)"
     description: "D&D 2024 names none."
     type: number
     default: 250
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainHoursTool
     group: projectTraining
     name: "A tool: hours"
     description: "D&D 2024: 30 days, 240 hours at 8 a day. Xanathar's: 10 workweeks, 400 hours."
     type: number
     default: 300
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpTool
     group: projectTraining
     name: "A tool: cost (GP)"
     description: "D&D 2024 names none. Xanathar's: 25 a workweek, 250 in all."
     type: number
     default: 200
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainHoursLanguage
     group: projectTraining
     name: "A language: hours"
     description: "D&D 2024: 30 days, 240 hours at 8 a day. Xanathar's: 10 workweeks, 400 hours."
     type: number
     default: 500
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpLanguage
     group: projectTraining
     name: "A language: cost (GP)"
     description: "D&D 2024 names none. Xanathar's: 25 a workweek, 250 in all."
     type: number
     default: 300
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainHoursWeapon
     group: projectTraining
     name: "One weapon: hours"
     description: "Neither book has it."
     type: number
     default: 200
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpWeapon
     group: projectTraining
     name: "One weapon: cost (GP)"
     description: "D&D 2024 names none."
     type: number
     default: 125
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainHoursWeaponGroup
     group: projectTraining
     name: "All simple or all martial weapons: hours"
     description: "Neither book has it."
     type: number
     default: 600
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpWeaponGroup
     group: projectTraining
     name: "All simple or all martial weapons: cost (GP)"
     description: "D&D 2024 names none."
     type: number
     default: 375
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainHoursArmor
     group: projectTraining
     name: "A kind of armor, or shields: hours"
     description: "Neither book has it."
     type: number
     default: 150
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainGpArmor
     group: projectTraining
     name: "A kind of armor, or shields: cost (GP)"
     description: "D&D 2024 names none."
     type: number
     default: 100
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainIntPct
     group: projectTraining
     name: "Intelligence: change for each point (%)"
     description: "How much less time each point of the modifier takes off. Xanathar's: a workweek each, which is 10. 0 for no change."
     type: number
     default: 10
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainIntLow
     group: projectTraining
     name: "A low Intelligence makes it longer"
     description: "Xanathar's: off."
     default: false
-    showIf: { trainRule: own }
+    showIf: { trainRule: custom }
   - id: trainerSkill
     group: projectTraining
     name: "The trainer's skill matters"

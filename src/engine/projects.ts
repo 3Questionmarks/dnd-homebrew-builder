@@ -273,7 +273,7 @@ export function trainerPct(c: Character, reg: Registry, p: Pick<Project, 'traine
 export function bookTraining(c: Character, reg: Registry, key: string, by: Pick<Project, 'trainerSkill'> = {}): { hours: number; cp: number } {
   const o = settingsOf(c, reg).options, day = dayHours(c, reg), int = o.trainRule === 'r2024' ? 0 : compute(c, reg).stat('int')
   const plan = (hours: number, gp: number) => ({ hours: Math.round(hours), cp: Math.round(gp * trainerPct(c, reg, by, 'Cost')) })
-  if (o.trainRule === 'own') {
+  if (o.trainRule === 'custom') {
     const kind = trainKind(key), faster = (o.trainIntLow ? int : Math.max(0, int)) * numOf(o, 'trainIntPct', 10)
     // however clever, it takes a tenth of the time
     return plan(numOf(o, `trainHours${kind}`, 240) * Math.max(10, 100 - faster) / 100, numOf(o, `trainGp${kind}`, 0))
