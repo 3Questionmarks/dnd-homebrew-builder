@@ -1123,6 +1123,17 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .sinv-table th { font-size: .72rem; text-transform: uppercase; color: var(--muted); text-align: left; }
 .sinv-table th.num { text-align: right; }
 .sinv-group td { padding-top: .7rem; border-bottom: 1px solid var(--line); }
+/* a colour the player picked for a container, or for everything outside them */
+.sinv-table tbody.tinted { background: color-mix(in srgb, var(--box) 16%, transparent); }
+.sinv-table tbody.tinted td:first-child { box-shadow: inset 3px 0 var(--box); }
+.sinv-table tbody.tinted td { border-bottom-color: color-mix(in srgb, var(--box) 30%, var(--line2)); }
+.tint-pick { float: right; display: inline-flex; align-items: center; gap: .35rem; flex-direction: row-reverse; }
+.tint-swatch { position: relative; display: inline-block; width: 1.1rem; height: 1.1rem; box-sizing: border-box; border-radius: 50%; border: 2px dashed var(--muted); cursor: pointer; }
+.tint-swatch.on { border: 1px solid var(--line); }
+.tint-swatch:hover, .tint-swatch:focus-within { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.tint-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.tint-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin: 0 .35rem; }
+.role-chip .tint-dot { margin-left: 0; }
 .sinv-row { cursor: pointer; } .sinv-row:hover { background: var(--hover); }
 .sinv-row td { padding: .35rem .3rem; border-bottom: 1px solid var(--line2); vertical-align: middle; }
 .sinv-name { font-weight: 600; } .sinv-name.rar { color: var(--rar); } .sinv-name.edited { font-style: italic; }

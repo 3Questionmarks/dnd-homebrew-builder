@@ -3,6 +3,8 @@ import { DEFAULT_GIFTS, type GiftPrefs } from '../src/engine/giftPrefs'
 import { judgeGift } from '../src/engine/gifts'
 import { buildRegistry } from '../src/engine/loader'
 import { containersFor, store, withInside } from '../src/engine/moveItems'
+import { settingsOf } from '../src/engine/settings'
+import { kindOf } from '../src/engine/standard'
 import { outOnOffer } from '../src/online/gifts'
 import { merge } from '../src/online/merge'
 import type { Character, InventoryEntry } from '../src/engine/types'
@@ -14,6 +16,12 @@ const heavy: InventoryEntry = { uid: 'h', itemId: 'plate_armor', qty: 1 }
 const char = (gifts: Partial<GiftPrefs> = {}, options = {}): Character => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, ownDisplay: true,
   settings: { gifts: { ...DEFAULT_GIFTS, ...gifts }, options: { encumbrance: 'graded', ...options } } as Character['settings'] })
 const item = (...items: InventoryEntry[]) => ({ items, coins: null }), gp = (n: number) => ({ items: null, coins: { gp: n } })
+
+it('keeps the main inventory colour with the character, whatever settings it follows', () => {
+  expect(kindOf('inventoryTint')).toBe('character')
+  const c = char()
+  expect(settingsOf({ ...c, ownDisplay: false, ownRules: false, settings: { ...c.settings, inventoryTint: '#9a5cd6' } }, reg).inventoryTint).toBe('#9a5cd6')
+})
 
 it('the items used here exist', () => { for (const e of [potion, sword, heavy]) expect(reg.items[e.itemId!], e.itemId).toBeDefined() })
 

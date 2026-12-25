@@ -609,6 +609,8 @@ export interface InventoryEntry {
   chargesMax?: number
   /** The container (inventory uid) this item is stored in. */
   in?: string
+  /** Containers: the colour of their section in the inventory. */
+  tint?: string
   /** Left out when food is picked automatically for a rest. */
   noAutoFood?: boolean
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
@@ -786,6 +788,8 @@ export interface CharacterSettings {
   themeColors: Record<string, string>
   /** Other colour overrides by id: hit points, rolls, rarity and so on (UI_COLOURS in src/ui/uiColours.ts) */
   uiColors: Record<string, string>
+  /** The inventory's colour for everything that isn't in a container (each container keeps its own) */
+  inventoryTint?: string
   /** A picture behind the whole app */
   sheetBackground: SheetBackground
   /** Where the sheet's sections go, once they've been moved; missing = the usual layout */
