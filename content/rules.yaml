@@ -540,6 +540,26 @@ options:
     type: number
     default: 100
     showIf: { trainRule: custom }
+  - id: trainExpertise
+    group: projectTraining
+    name: "Expertise can be trained"
+    description: "Homebrew: in a skill or tool the character is already proficient in. Neither book has it."
+    default: false
+    showIf: { trainRule: custom }
+  - id: trainHoursExpertise
+    group: projectTraining
+    name: "Expertise: hours"
+    description: "Neither book has it."
+    type: number
+    default: 800
+    showIf: { trainRule: custom, trainExpertise: true }
+  - id: trainGpExpertise
+    group: projectTraining
+    name: "Expertise: cost (GP)"
+    description: "Neither book has it."
+    type: number
+    default: 500
+    showIf: { trainRule: custom, trainExpertise: true }
   - id: trainIntPct
     group: projectTraining
     name: "Intelligence: change for each point (%)"
