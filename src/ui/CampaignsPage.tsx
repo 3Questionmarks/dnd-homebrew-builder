@@ -46,6 +46,7 @@ import { Face, initials, useMemberPicture } from './Face'
 import { useTask } from './useTask'
 import { GroupPrompts } from './PartyGroups'
 import { RestBars } from './Rest'
+import { RollAsks } from './RollAsks'
 import { ViewBanner, ViewSwitch } from './ViewAs'
 
 const PARTS = ['party', 'inventory', 'time', 'combat', 'quests', 'notes', 'roles', 'settings', 'rules', 'homebrew', 'history', 'manage'] as const
@@ -183,6 +184,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
     <>
       <nav className="seg camp-parts">{parts.map(([id, name, n]) => <button key={id} className={part === id ? 'on' : ''} onClick={() => setPart(id)}>{name}{n > 0 && <span className="badge">{n}</span>}</button>)}</nav>
       <FightBars campaign={c} roller={roller} />
+      {c.is_dm && c.checks && c.members.length > 0 && <RollAsks campaign={c} roller={roller} />}
       <GroupPrompts campaign={c} />
       <RestBars campaign={c} openSheet={(character) => { const local = Object.keys(links).find((k) => links[k].id === character); if (local) openOwn(local) }} />
       {part === 'party' && <>

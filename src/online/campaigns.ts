@@ -69,6 +69,24 @@ export interface PartyRestNow {
   answers: { character: string; state: 'asked' | 'yes' | 'no'; ready: boolean; /** only for the player's own characters */ plan?: SentPlan | DowntimePlan | null
     /** in downtime: the day their food or money runs out, if it does before the end */ lasts?: number | null }[]
 }
+/** A check or save the DM asks for. Players only get their own characters' answers. */
+export interface RollAsk {
+  id: string; kind: 'save' | 'check'; /** what can be rolled for it, by roll key ('save.dex', 'skill.stealth') */ what: { key: string; name: string }[]
+  note: string; mode: 'normal' | 'advantage' | 'disadvantage'
+  /** left out for players while it's hidden */ dc?: number | null; show_dc: boolean
+  /** the DM only: what those who fail take, and whether a success takes half */ damage?: RollDamage[] | null; half?: boolean
+  /** the DM only: what a failure gives */ conditions?: RollCondition[] | null
+  answers: RollAnswer[]
+}
+export interface RollDamage { amount: number; type?: string }
+/** `id` without 'condition:' */
+export interface RollCondition { id: string; name: string }
+export interface RollAnswer {
+  character: string; state: 'asked' | 'rolled' | 'skipped'; what: string | null; total: number | null; natural: number | null
+  /** once rolled, when the player may know */ passed?: boolean
+  /** the damage it brings, before half and the sheet's own reductions, and whether a success halves it */ due?: RollDamage[]; half?: boolean; /** the conditions it brings */ conditions?: RollCondition[]
+  /** what they took in the end; null until that's settled */ took: number | null; /** the conditions they got, in words */ got: string | null
+}
 /** What a player picked, and what the panel needs to show it again. */
 export interface SentPlan extends RestPlan { form?: unknown }
 /** A party quest as it's saved. Its own tags' colours come with it. */
@@ -102,6 +120,8 @@ export interface Campaign {
     /** who gets a player's new main and side quests */ questShare?: 'party' | 'own' }
   /** turn-based mode, one for each group that's in it. Missing while the database hasn't got it yet */
   fights?: Fight[]
+  /** rolls the DM has asked for. Missing while the database hasn't got them yet */
+  checks?: RollAsk[]
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }

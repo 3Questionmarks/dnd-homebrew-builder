@@ -79,6 +79,8 @@ export interface Computed {
   /** this turn's action economy: the normal three plus extras from effects */
   /** extras you can add to an attack (see Effect.rider) */
   riders: (NonNullable<Effect['rider']> & { source: string })[]
+  /** what can change one of your D20 Tests (see Effect.rollHelp) */
+  rollHelp: (NonNullable<Effect['rollHelp']> & { name: string; source: string })[]
   /** what can lower damage you take (see Effect.lessDamage) */
   lessDamage: (NonNullable<Effect['lessDamage']> & { name: string; source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
@@ -797,6 +799,10 @@ export function compute(char: Character, reg: Registry): Computed {
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes,
     riders: effects.filter(({ effect, source }) => effect.rider && active(effect, source)).map(({ effect, source }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add), note: effect.rider!.note && interp(effect.rider!.note), source })),
+    rollHelp: effects.filter(({ effect, source }) => effect.rollHelp && active(effect, source)).map(({ effect, source }) => {
+      const h = effect.rollHelp!
+      return { ...h, name: h.name ?? source.split(': ').at(-1)!, add: h.add === undefined ? undefined : interp(String(h.add)), source }
+    }),
     lessDamage: effects.filter(({ effect, source }) => effect.lessDamage && active(effect, source)).map(({ effect, source }) => {
       const l = effect.lessDamage!
       return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce)), note: l.note && interp(l.note), source }

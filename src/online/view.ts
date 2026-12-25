@@ -58,6 +58,10 @@ export function seenBy(c: Campaign, v: View): Campaign {
     fights: c.fights?.map((f) => ({ ...f, runs: false, undo: false, entries: f.entries.filter((e) => !e.hidden).map(({ hp: _h, max: _m, ac: _a, undo, ...e }) => ({ ...e, ...(own && undo ? { undo } : {}) })) })),
     // what waits for another player is theirs to know, and what they've looked at isn't known here
     casts: own ? c.casts?.filter((x) => !x.mine || x.from) : undefined, gifts: own ? c.gifts : undefined, over: own ? c.over : undefined,
+    checks: own ? c.checks?.flatMap(({ damage: _d, half: _h, conditions: _c, dc, ...k }) => {
+      const answers = k.answers.filter((a) => theirs.has(a.character))
+      return answers.length ? [{ ...k, ...(k.show_dc ? { dc } : {}), answers }] : []
+    }) : undefined,
     seen: own ? c.seen : events[0]?.id ?? 0,
   }
 }

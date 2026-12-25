@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { Roller } from '../App'
+import { settingsOf } from '../engine/settings'
+import { damageTemp, tempModeOf } from '../engine/temphp'
+import type { useChangeLog } from './changeLog'
+import type { TabProps } from './common'
+import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
+import { K } from './rolls'
+
+export type SheetHistory = Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end'>
+
+/** Damage to a character: temporary hit points first, then whatever it calls for (a feature at 0 HP, the Concentration save). */
+export function useDamage({ char, update, comp, reg, roller, history }: TabProps & { roller: Roller; history: SheetHistory }) {
+  const mode = tempModeOf(settingsOf(char, reg).options), maxHp = comp.stat('hp'), cur = char.hp.current ?? maxHp
+  // a feature that reacts to this damage (Relentless Endurance) waits for your answer
+  const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
+  const damage = (d: number) => {
+    if (!d) return
+    // already down: it's a failed death save
+    if (cur <= 0) { update((c) => ({ ...c, deathSaves: { success: c.deathSaves?.success ?? 0, fail: Math.min(3, (c.deathSaves?.fail ?? 0) + 1) } })); return }
+    const r = damageTemp(char.hp, mode, d)
+    const after = cur - r.left
+    // reduced to 0 but not killed outright (damage left over is less than your HP maximum)
+    if (after <= 0 && r.left - cur < maxHp && settingsOf(char, reg).featurePrompts) {
+      const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
+        const res = comp.resources.find((x) => x.feature?.key === f.key)
+        if (res && res.max - (char.resourcesUsed[res.name] ?? 0) <= 0) return []
+        return [{ name: f.feature.name, setHp: f.feature.trigger!.setHp ?? 1, resource: res?.name }]
+      })
+      if (options.length) { setPending({ d, r, options }); return }
+    }
+    finish(d, r)
+  }
+  // the Concentration save this damage calls for; there's nothing to save once it has ended some other way
+  const [check, setCheck] = useState<Check | null>(null), concentrating = comp.activeEffects.includes('concentrating')
+  useEffect(() => { if (!concentrating) setCheck(null) }, [concentrating])
+  const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
+  const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
+    const after = saved ? saved.setHp : Math.max(0, cur - r.left)
+    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves,
+      resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
+    setPending(null)
+    // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)
+    const opts = settingsOf(char, reg).options
+    const prompt = String(opts.concentrationPrompt ?? 'prepare')
+    const counted = opts.concentrationDamage === 'hp' ? r.left : d
+    if (opts.concentrationBreaks !== false && prompt !== 'off' && counted > 0 && after > 0 && comp.activeEffects.includes('concentrating')) {
+      const def = String(reg.rules.formulas.concentrationDC ?? 'min(30, max(10, floor(damage / 2)))')
+      const dcOf = (f: string) => { try { const v = comp.evalF(f.replace(/\bdamage\b/g, `(${counted})`)); return Number.isFinite(v) ? Math.floor(v) : null } catch { return null } }
+      const dc = (typeof opts.concentrationDC === 'string' && opts.concentrationDC.trim() ? dcOf(opts.concentrationDC) : null) ?? dcOf(def) ?? 10
+      const rolled = prompt === 'roll' ? rollConcentration(comp, roller.mode, dc) : undefined
+      if (rolled) { roller.push(rolled); saveRolled() }
+      setCheck({ dc, damage: counted, rolled })
+    }
+  }
+  const dialogs = <>
+      {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
+        onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
+      {pending && createPortal(
+        <div className="trig-back" onClick={(e) => e.stopPropagation()}>
+          <div className="trig-card" role="dialog" aria-label="Feature prompt">
+            <h3>Dropping to 0 Hit Points</h3>
+            <p>You'd take {pending.d} damage and drop to 0 HP. You can use:</p>
+            {pending.options.map((o) => (
+              <div key={o.name} className="trig-opt">
+                <button className="primary" onClick={() => finish(pending.d, pending.r, o)}>Use {o.name}: drop to {o.setHp} HP instead</button>
+                <label className="muted small"><input type="checkbox" checked={(char.promptsOff ?? []).includes(o.name)}
+                  onChange={(e) => update((c) => ({ ...c, promptsOff: e.target.checked ? [...(c.promptsOff ?? []), o.name] : (c.promptsOff ?? []).filter((x) => x !== o.name) }))} /> Don't ask again for {o.name}</label>
+              </div>
+            ))}
+            <button onClick={() => finish(pending.d, pending.r)}>Take the damage (0 HP)</button>
+          </div>
+        </div>, document.body)}
+  </>
+  return { damage, dialogs }
+}

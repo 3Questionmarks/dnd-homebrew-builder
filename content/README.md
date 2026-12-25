@@ -52,6 +52,16 @@ effects:
 
 `from` is `attack` or `save` (leave it out for any damage), `name` defaults to the feature's or item's, and `note` shows beside it.
 
+**Changing a roll** with `rollHelp`: what the player can use on a check or save the DM asks for, or on a Concentration save. `on` takes the same keys as `advantage`.
+
+```yaml
+- rollHelp: { on: [check], failed: true, add: 1d10, resource: Second Wind, keepIfFailed: true }   # add to a failed check; not spent if it still fails
+- rollHelp: { on: [save], failed: true, reroll: true, add: "{level}", resource: Indomitable }     # reroll a failed save with a bonus
+- rollHelp: { on: [skill.stealth], ability: str }                                                 # can make the check with Strength instead
+```
+
+`name` defaults to the feature's or item's.
+
 **Choice**: a decision the player makes on the Build tab.
 
 ```yaml
