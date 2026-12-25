@@ -12,6 +12,7 @@ import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/rest
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
+import { knownProfs } from '../src/ui/tools'
 
 const H = 3600, DAY = 24 * H, base = buildRegistry()
 const reg = (options: Record<string, unknown> = {}): Registry => ({ ...base, campaign: { name: 'C', values: { options } as never, required: base.rules.options!.map((o) => optionRule(o.id)) } })
@@ -252,4 +253,7 @@ describe("items' own crafting times", () => {
     for (const x of g) { if (!ITEM_TIMES.find((s) => s.name === x.name)!.items.some((i) => i.startsWith('potion:') || i.endsWith('Slaying'))) expect(x.keys).toHaveLength(ITEM_TIMES.find((s) => s.name === x.name)!.items.length)
       for (const k of x.keys) { const it = itemOfKey(base, k)!; expect([it.name, craftPlan(char(), R, it, it.bundle || 1)!.hours > x.hours]).toEqual([it.name, true]) } }
   })
+it('every proficiency that can be picked has a key of its own', () => {
+  for (const kind of ['tool', 'language', 'weapon', 'armor']) { const keys = knownProfs(kind, base).map((x) => x.key); expect(new Set(keys).size).toBe(keys.length); expect(keys.join()).not.toMatch(/undefined/) }
+  expect(knownProfs('language', base).find((x) => x.name === 'Dwarvish')?.key).toBe('language.dwarvish')
 })
