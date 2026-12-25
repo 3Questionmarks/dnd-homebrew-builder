@@ -19,7 +19,7 @@ import { partOf, restWith, type PartyStep } from '../engine/partyTime'
 import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../engine/restPlan'
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
-import { openProjects, restWorkHours, workHours } from '../engine/projects'
+import { openProjects, projectsOf, restWorkHours, workHours } from '../engine/projects'
 import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
 
@@ -538,7 +538,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         {error && <p className="err small" role="alert">{error}</p>}
         <div className="row mt">
           <button className="primary" disabled={busy} onClick={() => void take()}>{busy ? 'One moment…' : together ? (blocked.length ? 'Ready anyway' : 'Ready') : blocked.length ? 'Rest anyway' : hourly ? (party ? `Take ${t.title}` : `Start ${t.title}`) : `Take ${t.title}`}</button>
-          <button onClick={() => { const s = start.current; update((c) => (c.projects === s.projects ? s : { ...s, projects: c.projects, currency: c.currency, inventory: c.inventory })); setRolls([]); setSkip(defaultOff()); setWork([]); setAwake(false); setFed(together?.fed ?? false); const e = autoPick(); setEat(e); refill(e, together?.fed ?? false) }}>Reset</button>
+          <button onClick={() => { const s = start.current; update((c) => (JSON.stringify(projectsOf(c)) === JSON.stringify(projectsOf(s)) ? s : { ...s, projects: c.projects, currency: c.currency, inventory: c.inventory })); setRolls([]); setSkip(defaultOff()); setWork([]); setAwake(false); setFed(together?.fed ?? false); const e = autoPick(); setEat(e); refill(e, together?.fed ?? false) }}>Reset</button>
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
       </aside>

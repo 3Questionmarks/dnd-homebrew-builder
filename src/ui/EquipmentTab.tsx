@@ -1,3 +1,4 @@
+import { ask } from './Ask'
 import { offered } from '../engine/sources'
 import { OffTag } from './OffTag'
 import { die } from '../engine/random'
@@ -51,6 +52,8 @@ function allVersions(reg: Registry): ItemDef[] {
 
 type Inv = TabProps['char']['inventory']
 /** Weight of one piece (ammunition weight is per bundle). */
+/** Asking before something unfinished is thrown away. */
+export const dropProject = (name = 'this') => ({ title: `Remove ${name}?`, yes: 'Remove', danger: true, body: <p>Its project and the work done on it go too.</p> })
 export const pieceWeight = (it?: ItemDef) => (it?.weight ?? 0) / (it?.bundle || 1)
 
 /**
@@ -279,14 +282,14 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                   </td>
                   <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                   <td className="qty">
-                    <button onClick={() => patch(e.uid, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
+                    {e.project ? e.qty : <><button onClick={() => patch(e.uid, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
                     <input type="number" min={1} className="qty-in" value={e.qty}
                       onChange={(ev) => { const v = Math.max(1, Math.floor(+ev.target.value || 1)); patch(e.uid, (x) => { x.qty = v }) }} />
-                    <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button>
+                    <button onClick={() => patch(e.uid, (x) => { x.qty += 1 })}>+</button></>}
                     <Offered item={e.uid} reg={reg} />
                   </td>
                   <td className="row-actions">
-                    <button className="danger" onClick={() => update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) }))}>✕</button>
+                    <button className="danger" onClick={async () => { if (!e.project || await ask(dropProject(it?.name))) update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== e.uid) })) }}>✕</button>
                   </td>
                 </tr>
                 {it && open.has(e.uid) && <tr className="details-row"><td colSpan={5}><ItemDetails item={it}>

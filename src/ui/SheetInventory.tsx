@@ -6,6 +6,8 @@ import { fitsIn } from '../engine/items'
 import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
+import { ask } from './Ask'
+import { Progress } from './Projects'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
@@ -19,7 +21,7 @@ import { Tint, TintDot } from './Tint'
 import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
-import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord } from './EquipmentTab'
+import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord, dropProject } from './EquipmentTab'
 
 import { isConfigurable, isContainer, needsBase, typeLine } from '../engine/items'
 
@@ -32,7 +34,7 @@ const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning
 const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
-export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: CarryId) => void }) {
+export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: CarryId) => void; onProject?: (id: string) => void }) {
   const { char, update, reg, comp } = props
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -181,6 +183,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
                     : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
+                  {e.project && <Progress p={e.project} />}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                 <td className="num">{e.qty}<Offered item={e.uid} reg={reg} /></td>
@@ -214,7 +217,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
             {panel.kind === 'coins' && <Coins {...props} onClose={() => setPanel(null)} />}
             {panel.kind === 'possessions' && <><PanelHead title="Other possessions" onClose={() => setPanel(null)} />
               <PossessionsEditor char={char} update={update} /></>}
-            {panel.kind === 'item' && <ItemPanel {...props} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
+            {panel.kind === 'item' && <ItemPanel {...props} onProject={props.onProject && ((id) => { setPanel(null); props.onProject!(id) })} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
           </aside>
         </div>, document.body)}
     </div>
@@ -457,8 +460,8 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
 }
 
 /** One item: its details, quantity, equip, remove, and everything about it you can change for this character. */
-function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: TabProps & {
-  u: string; patch: (u: string, fn: (e: Inv) => void) => void; toggleEquip: (u: string) => void; onClose: () => void
+function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, onProject }: TabProps & {
+  onProject?: (id: string) => void; u: string; patch: (u: string, fn: (e: Inv) => void) => void; toggleEquip: (u: string) => void; onClose: () => void
 }) {
   const e = char.inventory.find((x) => x.uid === u)
   if (!e) return <PanelHead title="Item removed" onClose={onClose} />
@@ -481,18 +484,20 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose }: 
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
           : <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>}
         {(it?.food ?? 0) > 0 && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
-        <span className="qty">
+        {e.project && onProject && <button className="good" onClick={() => onProject(e.project!.id)}>Open the project</button>}
+        {!e.project && <span className="qty">
           <button onClick={() => patch(u, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>
           <input type="number" className="qty-in" min={1} value={e.qty} onChange={(ev) => patch(u, (x) => { x.qty = Math.max(1, Math.floor(+ev.target.value || 1)) })} />
           <button onClick={() => patch(u, (x) => { x.qty += 1 })}>+</button>
-        </span>
-        <button className="danger" onClick={() => { update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u).map((x) => (x.in === u ? { ...x, in: undefined } : x)) })); onClose() }}>Remove</button>
+        </span>}
+        <button className="danger" onClick={async () => { if (e.project && !await ask(dropProject(it?.name))) return; update((c) => ({ ...c, inventory: c.inventory.filter((x) => x.uid !== u).map((x) => (x.in === u ? { ...x, in: undefined } : x)) })); onClose() }}>Remove</button>
       </div>
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
       {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
+      {e.project && <Progress p={e.project} />}
       {it && <ItemDetails item={it} />}
 
       <details className="feat-custom" open={!!e.edits}>

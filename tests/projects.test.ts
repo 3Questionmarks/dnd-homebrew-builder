@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { nowOf } from '../src/engine/clock'
 import { optionRule } from '../src/engine/campaignRules'
-import { compute } from '../src/engine/compute'
+import { compute, itemOf, weightOf } from '../src/engine/compute'
 import { resolveItem } from '../src/engine/items'
 import { ITEM_TIMES, itemOfKey, itemTimes, timeKey } from '../src/engine/craftTimes'
 import { goDays, planDays } from '../src/engine/downtime'
 import { buildRegistry } from '../src/engine/loader'
 import { catchUp, type PartyClock, type PartyStep, type RestAnswer } from '../src/engine/partyTime'
-import { bookCraft, bookNeeds, bookTraining, canTrainExpertise, canWork, carried, craftPlan, downtimeHours, dueCp, helping, isDone, lacking, learn, needs, ownSpeed, putBack, reach, restWorkHours, setAside, setProject, speedOf, timeLeft, useCarried, workOn, workWithin } from '../src/engine/projects'
+import { bookCraft, bookNeeds, bookTraining, canTrainExpertise, canWork, craftPlan, downtimeHours, dueCp, helping, isDone, lacking, learn, linkMaterial, makeItem, needs, ownSpeed, projectsOf, reach, removeProject, restWorkHours, setProject, speedOf, supply, tidyProjects, timeLeft, unlinkMaterial, unused, workOn, workWithin } from '../src/engine/projects'
 import { dropMods, startRest, takeRest, type RestPlan } from '../src/engine/restPlan'
 import { restHours } from '../src/engine/restProgress'
 import type { Character, Project, Registry } from '../src/engine/types'
@@ -21,7 +21,7 @@ const sword: Project = { id: 'p', name: 'Sword', kind: 'craft', hours: 40, done:
 const char = (p: Partial<Character> = {}, project: Partial<Project> = {}): Character => ({ ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), clock: { day: 2, sec: 36000 }, lastRestEnd: 2 * DAY + 8 * H, projects: [{ ...sword, ...project }], ...p })
 const gives = (effect: object) => ({ customFeatures: [{ id: 'x', name: 'X', effects: [effect] } as never] })
 const elf = gives({ set: { 'restHours.long': 4 } })
-const done = (c: Character) => c.projects![0].done
+const done = (c: Character) => projectsOf(c)[0].done
 const work = (hours: number) => [{ id: 'p', hours }]
 
 describe('how fast it goes', () => {
@@ -99,12 +99,6 @@ describe('what it costs', () => {
     const p: Project = { ...sword, cost: 1000, materials: [{ id: 'a', name: 'Steel', qty: 2, cost: 200, have: 1 }, { id: 'b', name: 'Moon fruit', qty: 1, special: true }] }
     expect(dueCp(p)).toBe(800); expect(dueCp({ ...p, paid: 600 })).toBe(200); expect(dueCp({ ...p, cost: undefined })).toBe(200); expect(needs(p)).toEqual(['Steel', 'Moon fruit'])
   })
-  it('can take materials the character carries', () => {
-    const c = char({ inventory: [{ uid: 't', itemId: 'torch', qty: 5 }] }, { materials: [{ id: 'm', name: 'torch', qty: 3, have: 1 }] }), x = useCarried(c, 'p', 'm', R)
-    expect(carried(c, R, c.projects![0].materials![0])).toHaveLength(1)
-    expect(x.inventory[0].qty).toBe(3); expect(x.projects![0].materials![0].have).toBe(3); expect(useCarried(x, 'p', 'm', R)).toBe(x)
-    expect(setProject(c, 'no', (p) => ({ ...p, done: 9 })).projects).toEqual(c.projects)
-  })
   it('follows D&D 2024 for items in the list', () => {
     const it = (id: string, variant?: string) => resolveItem(base, id, { variant })!
     expect(bookCraft(it('plate_armor') ?? it('plate'))).toEqual({ days: 150, cp: 75000 })
@@ -119,7 +113,7 @@ describe('what it costs', () => {
 describe('what it takes', () => {
   const smith: Partial<Project> = { requires: [['tool.smiths_tools']] }, knows = (...keys: string[]) => ({ customProfs: keys.map((key) => ({ key, name: key })) }), tools = { inventory: [{ uid: 't', itemId: 'smiths_tools', qty: 1 }] }
   it('is proficiency, and the tools or a place that has them', () => {
-    const at = (c: Partial<Character>, p: Partial<Project> = {}, r = R) => { const x = char(c, { ...smith, ...p }); return [lacking(x, r, x.projects![0]), done(workOn(x, work(4), r))] }
+    const at = (c: Partial<Character>, p: Partial<Project> = {}, r = R) => { const x = char(c, { ...smith, ...p }); return [lacking(x, r, projectsOf(x)[0]), done(workOn(x, work(4), r))] }
     expect(at(tools)).toEqual([{ profs: ["Smith's Tools"], tools: [] }, 0])
     expect(at(knows('tool.smiths_tools'))).toEqual([{ profs: [], tools: ["Smith's Tools"] }, 0])
     expect(at({ ...tools, ...knows('tool.smiths_tools') })[1]).toBe(4); expect(at(knows('tool.smiths_tools'), { tools: true })[1]).toBe(4)
@@ -198,7 +192,7 @@ describe('rules for projects', () => {
     expect(go(steel)).toBe(20); expect(go({ ...steel, noMaterials: true })).toBe(30); expect(go(steel, { materialRule: 'off' })).toBe(30); expect(go(steel, { materialRule: 'all' })).toBe(0)
     expect(go({ cost: 400, paid: 100 })).toBe(10); expect(go({ ...steel, materials: [{ ...steel.materials[0], have: 2 }] })).toBe(30)
     const c = workOn(char({}, steel), work(30), R)
-    expect(canWork(c, R, c.projects![0])).toBe(false); expect(c.projects![0].spent).toBe(20); expect(reach(c, R, { ...sword, materials: [{ id: 'f', name: 'Fruit', qty: 1, special: true }] })).toBe(0)
+    expect(canWork(c, R, projectsOf(c)[0])).toBe(false); expect(projectsOf(c)[0].spent).toBe(20); expect(reach(c, R, { ...sword, materials: [{ id: 'f', name: 'Fruit', qty: 1, special: true }] })).toBe(0)
   })
   it('let some of the work be done before a special material is found', () => {
     const fruit = { id: 'f', name: 'Fruit', qty: 1, special: true as const, without: 60 }, at = (m: object, o = {}, p = {}) => reach(char(), reg(o), { ...sword, materials: [{ ...fruit, ...m }], ...p })
@@ -206,8 +200,8 @@ describe('rules for projects', () => {
     expect(at({}, { materialRule: 'all' })).toBe(24); expect(at({}, {}, { cost: 100, paid: 50 })).toBe(20)
     expect(done(workOn(char({}, { materials: [fruit] }), work(30), R))).toBe(24)
     // it isn't used up until the work gets to it
-    const c = char({ inventory: [] }, { done: 24, materials: [{ ...fruit, have: 1, item: { uid: 'f', custom: { id: 'c', name: 'Fruit', type: 'gear' }, qty: 1 } }] })
-    expect(putBack(c, 'p', 'f', () => 'n').inventory).toHaveLength(1); expect(putBack(setProject(c, 'p', (p) => ({ ...p, done: 25 })), 'p', 'f', () => 'n').inventory).toHaveLength(0)
+    const f = { ...fruit, have: 1 }
+    expect(unused({ ...sword, done: 24 }, f)).toBe(1); expect(unused({ ...sword, done: 25 }, f)).toBe(0)
   })
   it('change times, costs and proficiencies', () => {
     const it = (x: object) => ({ id: 'x', name: 'X', type: 'gear', ...x })
@@ -219,29 +213,85 @@ describe('rules for projects', () => {
   })
   it('bring complications, the same ones however the time goes by', () => {
     const always = reg({ complications: true, complicationPct: 100 }), long = { hours: 1000 }, all = workOn(char({}, long), work(450), always)
-    expect(all.projects![0].complications).toHaveLength(2)
+    expect(projectsOf(all)[0].complications).toHaveLength(2)
     let c = char({}, long); for (let i = 0; i < 45; i++) c = workOn(c, work(10), always)
-    expect(c.projects).toEqual(all.projects)
-    expect(workOn(char({}, long), work(450), R).projects![0].complications).toBeUndefined(); expect(workOn(char({}, { ...long, kind: 'other' }), work(450), always).projects![0].complications).toBeUndefined()
+    expect(projectsOf(c)).toEqual(projectsOf(all))
+    expect(projectsOf(workOn(char({}, long), work(450), R))[0].complications).toBeUndefined(); expect(projectsOf(workOn(char({}, { ...long, kind: 'other' }), work(450), always))[0].complications).toBeUndefined()
     // about one in ten
-    const some = Array.from({ length: 400 }, (_, i) => workOn(char({ projects: [{ ...sword, hours: 1000, id: `w${i}x` }] }), [{ id: `w${i}x`, hours: 200 }], reg({ complications: true }))).filter((x) => x.projects![0].complications).length
+    const some = Array.from({ length: 400 }, (_, i) => workOn(char({ projects: [{ ...sword, hours: 1000, id: `w${i}x` }] }), [{ id: `w${i}x`, hours: 200 }], reg({ complications: true }))).filter((x) => projectsOf(x)[0].complications).length
     expect(some).toBeGreaterThan(20); expect(some).toBeLessThan(65)
   })
 })
 
 describe('materials that are items', () => {
-  const fruit = { uid: 'f', custom: { id: 'custom_f', name: 'Moonfruit', type: 'gear', weight: 3 }, qty: 5 }, uids = () => { let n = 0; return () => `n${n++}` }
-  it('come out of the inventory, and what is not used goes back as it was', () => {
-    const c = char({ inventory: [fruit] }, { materials: [{ id: 'm', name: 'Glowing fruit', qty: 4 }] })
-    const x = setAside(c, 'p', 'm', (e) => e.uid === 'f', 4), m = x.projects![0].materials![0]
-    expect(x.inventory[0].qty).toBe(1); expect(m.have).toBe(4); expect(isDone(x.projects![0])).toBe(false)
-    const half = setProject(x, 'p', (p) => ({ ...p, done: 15 })), back = putBack(half, 'p', 'm', uids())
-    // 15 of 40 hours has used 1.5 of 4
-    expect(back.projects![0].materials![0].have).toBe(2); expect(back.inventory).toEqual([{ ...fruit, qty: 3 }])
+  const fruit = { uid: 'f', custom: { id: 'custom_f', name: 'Moonfruit', type: 'gear', weight: 3 }, qty: 5 }, mat = { id: 'm', name: 'Glowing fruit', qty: 4 }
+  const p = (c: Character) => projectsOf(c)[0], fruits = (c: Character) => c.inventory.filter((e) => e.custom?.name === 'Moonfruit').reduce((n, e) => n + e.qty, 0)
+  const linked = () => linkMaterial(char({ inventory: [fruit] }, { materials: [mat] }), 'p', 'm', fruit, R), kg = (c: Character) => weightOf(R, c.inventory)
+  it('stay in the inventory, and are used as the work goes', () => {
+    const c = linked()
+    expect(c.inventory).toEqual([fruit]); expect(reach(c, R, p(c))).toBe(40)
+    // 15 of 40 hours takes 1.5 of 4, and one that's been started on is used
+    const x = workOn(c, work(15), R)
+    expect(fruits(x)).toBe(3); expect(p(x).materials![0].have).toBe(2); expect(kg(x)).toBe(kg(c))
+    const end = workOn(x, work(25), R)
+    expect(fruits(end)).toBe(1); expect(p(end).done).toBe(40)
+    // hours typed in by mistake give them back
+    const back = setProject(end, 'p', (y) => ({ ...y, done: 5 }), R)
+    expect(fruits(back)).toBe(4); expect(back.inventory).toHaveLength(2)
   })
-  it('bought or found ones become the item, with its weight', () => {
-    const c = char({ inventory: [] }, { materials: [{ id: 'm', name: 'Moonfruit', qty: 1, have: 1, item: { ...fruit, qty: 1 } }, { id: 'n', name: 'Plain', qty: 1, have: 1 }] })
-    expect(putBack(c, 'p', 'm', uids()).inventory).toEqual([{ ...fruit, uid: 'n0', qty: 1 }]); expect(putBack(c, 'p', 'n', uids())).toBe(c)
+  it('hold the work up when they run out, and are counted once for two materials', () => {
+    const few = { ...fruit, qty: 1 }, c = linkMaterial(char({ inventory: [few] }, { materials: [mat] }), 'p', 'm', few, R), x = workOn(c, work(40), R)
+    expect(p(x).done).toBe(10); expect(fruits(x)).toBe(0); expect(canWork(x, R, p(x))).toBe(false); expect(p(supply(x, 'p', 'm', 2, R)).done).toBe(10)
+    expect(p(workOn(supply(x, 'p', 'm', 2, R), work(40), R)).done).toBe(30)
+    const two = linkMaterial(setProject(linked(), 'p', (y) => ({ ...y, materials: [...y.materials!, { id: 'n', name: '', qty: 4 }] }), R), 'p', 'n', fruit, R)
+    expect(reach(two, R, p(two))).toBe(10); expect(p(two).materials![1].name).toBe('Moonfruit')
+  })
+  it('can be made an item from what was typed in, and unlinked again', () => {
+    const c = char({ inventory: [] }, { done: 0, materials: [{ ...mat, have: 3 }] }), x = makeItem(c, 'p', 'm', R)
+    expect(c.inventory).toEqual([]); expect(x.inventory).toMatchObject([{ qty: 3, custom: { name: 'Glowing fruit' } }]); expect(p(x).materials![0].have).toBeUndefined()
+    expect(unlinkMaterial(x, 'p', 'm', R).inventory).toEqual(x.inventory)
+    const some = makeItem(setProject(c, 'p', (y) => ({ ...y, done: 10 }), R), 'p', 'm', R)
+    expect(some.inventory.find((e) => e.custom)!.qty).toBe(2); expect(p(some).materials![0].have).toBe(1)
+  })
+  it('only count what is typed in while they are not linked', () => {
+    const c = workOn(char({ inventory: [fruit] }, { materials: [{ ...mat, name: 'Moonfruit', have: 4 }] }), work(20), R)
+    expect(fruits(c)).toBe(5); expect(unused(p(c), p(c).materials![0])).toBe(2)
+  })
+})
+
+describe('what is being made', () => {
+  const steel = { id: 'a', name: 'Steel', qty: 4, have: 4, item: { uid: 'a', custom: { id: 'c', name: 'Steel', type: 'gear', weight: 2 }, qty: 1 } }
+  const thing = (c: Character) => c.inventory.find((e) => e.project), made = { uid: 'l', itemId: 'longsword', qty: 1 }
+  it('is an item once there is something of it, with the project on it', () => {
+    const c = char({ inventory: [] }, { makes: made }), x = workOn(c, work(10), R), it = itemOf(R, thing(x)!)!
+    expect(thing(c)).toBeUndefined(); expect(x.projects).toBeUndefined(); expect(projectsOf(x)).toHaveLength(1)
+    expect(it.name).toBe('Longsword (in progress)'); expect(it.description).toContain('25% done: 10 of 40 hours')
+    // no material has a weight: a part of the sword's
+    expect(it.weight).toBe(0.75); expect(workOn(x, work(10), R).inventory).toHaveLength(1)
+    expect(removeProject(x, 'p').inventory).toEqual([])
+  })
+  it('weighs what has gone into it', () => {
+    const at = (h: number) => itemOf(R, thing(workOn(char({ inventory: [] }, { makes: made, materials: [steel] }), work(h), R))!)!.weight
+    expect([at(10), at(15), at(40)]).toEqual([2, 4, 8])
+  })
+  it('goes on with whoever has it, without the last one\'s workshop', () => {
+    const from = workOn(char({ inventory: [] }, { makes: made, conditions: 'optimal', speed: 3, pinned: true, tools: true, helpers: [{ id: 'h', name: 'H', speed: 1 }] }), work(1), R), e = thing(from)!
+    expect(projectsOf(from)[0]).toMatchObject({ conditions: 'optimal', speed: 3, pinned: true })
+    const to = { ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), inventory: [{ ...e, uid: 'new' }] }, p = projectsOf(to)[0]
+    expect(p.done).toBe(8); expect([p.conditions, p.speed, p.pinned, p.tools, p.helpers![0].away]).toEqual([undefined, undefined, undefined, undefined, true])
+    const on = workOn(setProject(to, 'p', (x) => ({ ...x, conditions: 'optimal' }), R), work(5), R)
+    expect(projectsOf(on)[0]).toMatchObject({ done: 18, conditions: 'optimal' })
+  })
+  it('leaves the inventory when it is finished, and training never gets there', () => {
+    const x = setProject(workOn(char({ inventory: [] }), work(40), R), 'p', (p) => ({ ...p, finished: true }), R)
+    expect(x.inventory).toEqual([]); expect(x.projects).toHaveLength(1)
+    expect(workOn(char({ inventory: [] }, { kind: 'train' }), work(5), R).inventory).toEqual([])
+  })
+  it('carries over projects from before', () => {
+    const fruit = { uid: 'f', custom: { id: 'f', name: 'Fruit', type: 'gear' }, qty: 4, notes: 'ripe' }
+    const c = char({ inventory: [] }, { done: 10, materials: [{ id: 'm', name: 'Glowing fruit', qty: 4, have: 4, from: [fruit] }] }), x = tidyProjects(c, R)
+    expect(x.inventory.find((e) => e.custom)).toMatchObject({ qty: 3, notes: 'ripe' }); expect(projectsOf(x)[0].materials![0]).toMatchObject({ have: 1, link: true }); expect(projectsOf(x)[0].materials![0].from).toBeUndefined()
+    expect(tidyProjects(x, R)).toBe(x); const plan = char({}, {}); expect(tidyProjects(plan, R)).toBe(plan)
   })
 })
 

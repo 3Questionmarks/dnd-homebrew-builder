@@ -4,10 +4,11 @@ import { effectDef } from './effects'
 import { exhRestLevels } from './exhaustion'
 import { compute, itemOf } from './compute'
 import { dayOpts, type RestKind } from './needs'
-import { hoursOf, workHours, workOn, workWithin } from './projects'
+import { hoursOf, projectsOf, workHours, workOn, workWithin } from './projects'
 import { restHours, stopRest, type RestItem, type RestProgress } from './restProgress'
 import { setSources } from './temphp'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
+import { usedUp } from './unfinished'
 import type { Character, Registry, Work } from './types'
 
 // What a player picked for a rest, and taking it. In a campaign the plan is sent with the rest, so it can happen to the
@@ -171,6 +172,11 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   if (ended.length) out.push(`Ended: ${ended.join(', ')}`)
   const ate = was.inventory.flatMap((e) => { const n = e.qty - (now.inventory.find((x) => x.uid === e.uid)?.qty ?? 0), it = itemOf(reg, e); return n > 0 && it?.food ? [`${n} × ${it.name}`] : [] })
   if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
-  for (const x of now.projects ?? []) { const a = was.projects?.find((y) => y.id === x.id)?.done; if (a !== undefined && x.done > a) out.push(`${x.name || 'Project'}: ${hoursOf(a)} → ${hoursOf(x.done)} of ${hoursOf(x.hours)} hours`) }
+  for (const x of projectsOf(now)) {
+    const a = projectsOf(was).find((y) => y.id === x.id)
+    if (!a || x.done <= a.done) continue
+    const used = (x.materials ?? []).flatMap((m) => { const y = a.materials?.find((z) => z.id === m.id), n = usedUp(x, m) - (y ? usedUp(a, y) : 0); return n > 0 && m.name ? [`${n} × ${m.name}`] : [] })
+    out.push(`${x.name || 'Project'}: ${hoursOf(a.done)} → ${hoursOf(x.done)} of ${hoursOf(x.hours)} hours${used.length ? `, using ${used.join(', ')}` : ''}`)
+  }
   return out
 }

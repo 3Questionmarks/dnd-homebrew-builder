@@ -39,6 +39,19 @@ beforeEach(async () => {
   await call(ann, 'join_campaign', { p_code: code, p_character: annChar }); await call(bob, 'join_campaign', { p_code: code, p_character: bobChar })
 })
 
+it('something unfinished goes with its project', async () => {
+  const project = { id: 'w', name: 'Blade', kind: 'craft', hours: 40, done: 10, by: 'iw', materials: [{ id: 'm', name: 'Steel', qty: 4, have: 1 }] }, thing = { uid: 'iw', itemId: 'unfinished', qty: 1, project }
+  await save(ann, annChar, (d) => ({ inventory: [...d.inventory, thing] }))
+  // work done on it after it was offered calls the offer off
+  const early = await offer({ uid: 'iw' })
+  await save(ann, annChar, (d) => ({ inventory: d.inventory.map((e: any) => (e.uid === 'iw' ? { ...e, project: { ...project, done: 15 } } : e)) }))
+  expect(await answer(bob, early)).toBe('gone')
+  expect(await answer(bob, await offer({ uid: 'iw' }))).toBe('done')
+  const got = (await data(bob, bobChar)).inventory.find((e: any) => e.project)
+  expect(got.project).toEqual({ ...project, done: 15 }); expect(got.uid).not.toBe('iw')
+  expect((await data(ann, annChar)).inventory.some((e: any) => e.project)).toBe(false)
+})
+
 describe('offering', () => {
   it("leaves it with the giver until it's accepted, and only the two of them are told", async () => {
     await offer({ uid: 'rope', qty: 2 })

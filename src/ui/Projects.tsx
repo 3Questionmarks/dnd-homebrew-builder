@@ -3,9 +3,10 @@ import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/c
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookNeeds, bookTraining, canTrainExpertise, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, expertiseIn, expertiseKey, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, materialsCp, missing, mySpeed, needs, openProjects, otherDue, putBack, reach, required, setAside, setProject, spareItems, speedOf, starved, timeLeft, totalCp, TRAINERS, unused, useCarried as takeCarried, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canTrainExpertise, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, expertiseIn, expertiseKey, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, linkMaterial, makeItem, materialsCp, missing, mySpeed, needs, openProjects, otherDue, projectsOf, reach, removeProject, required, setProject, spareItems, speedOf, starved, supply, timeLeft, totalCp, TRAINERS, unlinkMaterial, unused, withStock, workHours, workLeft, workOn } from '../engine/projects'
 import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
+import { usedUp } from '../engine/unfinished'
 import { getStandard, setStandardKind } from '../engine/standard'
 import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from '../engine/types'
 import { campaignOf, useCampaigns } from '../online/campaigns'
@@ -32,7 +33,8 @@ const days = (n: number) => `${n.toLocaleString()} day${n === 1 ? '' : 's'}`
 const hours = (n: number) => `${hoursOf(n)} hour${Math.round(n * 100) === 100 ? '' : 's'}`
 
 /** What a pinned project shows. */
-export function ProjectCard({ char, reg, project: p }: { char: Character; reg: Registry; project: Project }) {
+export function ProjectCard({ char, reg, project }: { char: Character; reg: Registry; project: Project }) {
+  const p = withStock(char, reg, project)
   return <><Progress p={p} /><span className="small muted">{leftText(char, reg, p)}</span>{needs(p).length > 0 && <span className="small warn-text">Still needed: {needs(p).join(', ')}</span>}{wrongNow(p).map((x) => <span key={x.id} className="small warn-text">{x.text}</span>)}</>
 }
 /** Why the character can't work on it, if they can't. */
@@ -46,15 +48,15 @@ function leftText(char: Character, reg: Registry, p: Project) {
   if (h && lack) return lack
   return !h ? 'Done' : !Number.isFinite(h) ? 'Nobody is working on it' : `${hours(h)} of work left${h > a ? `, ${days(Math.ceil(h / a - 1e-6))}` : ''}`
 }
-function Progress({ p }: { p: Project }) {
-  return <span className="proj-bar" role="progressbar" aria-label={`${p.name || 'Project'}: work done`} aria-valuemin={0} aria-valuemax={p.hours} aria-valuenow={p.done}><i style={{ width: `${p.hours ? Math.min(100, (p.done / p.hours) * 100) : 0}%` }} /><span>{hoursOf(p.done)} of {hours(p.hours)}</span></span>
+export function Progress({ p }: { p: Project }) {
+  return <span className="proj-bar" role="progressbar" aria-label={`${p.name || 'Project'}: work done`} aria-valuemin={0} aria-valuemax={p.hours} aria-valuenow={p.done}><i style={{ width: `${p.hours ? Math.min(100, (p.done / p.hours) * 100) : 0}%` }} /><span>{hoursOf(p.done)} of {hours(p.hours)}{p.hours > 0 && ` · ${Math.floor(Math.min(1, p.done / p.hours) * 100)}%`}</span></span>
 }
 
 const start = (char: Character, reg: Registry): Project => ({ id: `w${uid()}`, name: '', kind: 'craft', hours: dayHours(char, reg), done: 0 })
 
 /** Notes → Projects: the list, and the one that's open. */
 export function ProjectsTab({ char, update, reg, openId, setOpen }: { char: Character; update: Update; reg: Registry; openId?: string; setOpen: (id?: string) => void }) {
-  const [old, setOld] = useState(false), all = char.projects ?? [], list = all.filter((p) => !!p.finished === old), open = all.find((p) => p.id === openId)
+  const [old, setOld] = useState(false), all = projectsOf(char).map((p) => withStock(char, reg, p)), list = all.filter((p) => !!p.finished === old), open = all.find((p) => p.id === openId)
   const add = () => { const p = start(char, reg); update((c) => ({ ...c, projects: [p, ...(c.projects ?? [])] })); setOld(false); setOpen(p.id) }
   return (
     <div className="quests projects">
@@ -71,7 +73,7 @@ export function ProjectsTab({ char, update, reg, openId, setOpen }: { char: Char
           {wrongNow(p).map((x) => <small key={x.id} className="warn-text">Complication: {x.text}</small>)}
         </button>)}
       </div>
-      {open && <ProjectEditor key={open.id} {...{ char, update, reg }} project={open} onGone={() => setOpen(undefined)} />}
+      {open && <ProjectEditor key={open.id} {...{ char, update, reg }} project={projectsOf(char).find((p) => p.id === open.id)!} onGone={() => setOpen(undefined)} />}
     </div>
   )
 }
@@ -83,7 +85,7 @@ function usePartyItems(reg: Registry) {
   return { campaign: c, items: c ? stashOf(c).items.filter((i) => i.items.length === 1 && inReach(c, i) && (isOurs(c, i.carrier) || isMine(c, i.carrier) || may(c, 'items_take'))) : [] }
 }
 type PartyItems = ReturnType<typeof usePartyItems>
-/** Pick something the character or the party has, for a material or as a new one. */
+/** Pick something the character or the party has, for a material or as a new one. Their own is linked where it is; the party's comes out of the party inventory first. */
 function HavePicker({ char, reg, party, material: m, use, onClose }: { char: Character; reg: Registry; party: PartyItems; material?: ProjectMaterial; use: (from: InventoryEntry | PartyItem, n: number, m?: ProjectMaterial) => Promise<void>; onClose: () => void }) {
   const [q, setQ] = useState(''), [many, setMany] = useState<Record<string, number>>({}), t = useTask()
   const rows = [...spareItems(char).map((e) => ({ key: e.uid, e, from: e as InventoryEntry | PartyItem, where: '' })), ...party.items.map((i) => ({ key: i.id, e: i.items[0], from: i as InventoryEntry | PartyItem, where: `Party · ${whereText(party.campaign!, i)}` }))]
@@ -92,10 +94,10 @@ function HavePicker({ char, reg, party, material: m, use, onClose }: { char: Cha
     <SidePanel title={m ? `Use as ${m.name || 'the material'}` : 'Add a material'} onClose={onClose}>
       <input type="search" aria-label="Search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
       {!rows.length && <p className="muted small">Nothing here.</p>}
-      {rows.map((r) => { const max = m ? Math.min(r.e.qty, missing(m)) : r.e.qty, n = Math.min(max, many[r.key] ?? max); return <div key={r.key} className="work-row have-row">
+      {rows.map((r) => { const own = r.from === r.e, max = m && !own ? Math.min(r.e.qty, missing(m)) : r.e.qty, n = Math.min(max, many[r.key] ?? max); return <div key={r.key} className="work-row have-row">
         <span className="work-name"><b className={rarityClass(itemOf(reg, r.e)?.rarity)}>{r.name}</b>{r.where && <small className="muted">{r.where}</small>}</span>
-        <label className="row tight"><input type="number" aria-label={`How many ${r.name}`} min={1} max={max} value={n} onChange={(e) => setMany({ ...many, [r.key]: Math.max(1, Math.floor(num(e.target.value))) })} /> of {r.e.qty}</label>
-        <button className="good" disabled={t.busy || max < 1} onClick={() => void t.run(() => use(r.from, n, m))}>Use</button></div> })}
+        {own && m ? <span className="muted small">×{r.e.qty}</span> : <label className="row tight"><input type="number" aria-label={`How many ${r.name}`} min={1} max={max} value={n} onChange={(e) => setMany({ ...many, [r.key]: Math.max(1, Math.floor(num(e.target.value))) })} /> of {r.e.qty}</label>}
+        <button className="good" disabled={t.busy || max < 1} onClick={() => void t.run(() => use(r.from, n, m))}>{own ? 'Link' : 'Take and link'}</button></div> })}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </SidePanel>
   )
@@ -105,15 +107,17 @@ function HavePicker({ char, reg, party, material: m, use, onClose }: { char: Cha
 export function ProjectEditor({ char, update, reg, project: p, onGone }: { char: Character; update: Update; reg: Registry; project: Project; onGone: () => void }) {
   const day = dayHours(char, reg), [unit, setUnit] = useState<'days' | 'hours'>(p.hours % day ? 'hours' : 'days'), per = unit === 'days' ? day : 1
   const [pick, setPick] = useState<'item' | 'material' | { use?: string } | null>(null), [work, setWork] = useState(day), list = useCampaigns(), campaign = campaignOf(char.id, list)
-  const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x })))
+  const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x }), reg))
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
   const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && (!expertiseIn(p.learns.key) || canTrainExpertise(char, reg)) && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
   const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
   const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
-  const buy = (cp: number, fn: (x: Project) => Project) => update((c) => { const left = pay(c.currency, cp); return left ? setProject({ ...c, currency: left }, p.id, fn) : c })
-  const all = (x: Project): Project => ({ ...x, paid: (x.paid ?? 0) + otherDue(x), materials: x.materials?.map((m) => (m.cost ? { ...m, have: Math.max(m.qty, m.have ?? 0) } : m)) })
+  /** with what's linked in the inventory counted */
+  const full = withStock(char, reg, p)
+  const buy = (cp: number, fn: (c: Character) => Character) => update((c) => { const left = pay(c.currency, cp); return left ? fn({ ...c, currency: left }) : c })
+  const all = (c: Character) => (full.materials ?? []).filter((m) => m.cost && missing(m)).reduce((x, m) => supply(x, p.id, m.id, missing(m), reg), setProject(c, p.id, (x) => ({ ...x, paid: (x.paid ?? 0) + otherDue(x) }), reg))
   const cant = (cp: number) => (purse < cp ? `You have ${formatCp(purse)}` : undefined)
   const choose = (it: ItemDef, qty: number, custom?: boolean) => {
     const made: Character['inventory'] = []
@@ -134,20 +138,16 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
     const adds = counted.find((x) => x.id === h.id)?.adds, able = !h.away && (h.skilled || !required(char, reg, p).length)
     return adds === undefined ? able && <small className="warn-text">Over the limit of {helperLimit(char, reg)}</small> : adds !== h.speed && <small className="muted">adds ×{hoursOf(adds)}</small>
   }
-  /** Set aside some of what the character has. Without a material, it becomes a new one. */
-  const holdAside = (e: InventoryEntry, n: number, m: ProjectMaterial | undefined, mine: (x: InventoryEntry) => boolean, id = m?.id ?? uid()) => update((c) => {
-    const { in: _in, equipped: _e, attuned: _a, ...item } = e
-    const had = m ? c : setProject(c, p.id, (x) => ({ ...x, materials: [...(x.materials ?? []).filter((y) => y.id !== id), { id, name: itemOf(reg, e)?.name ?? '', qty: n, item: { ...item, qty: 1 } }] }))
-    return setAside(had, p.id, id, mine, n)
-  })
-  /** From the party: into the character's own inventory first, as when they take it, then set aside. */
+  /** Link a material to something the character has. Without a material, it becomes a new one. */
+  const link = (e: InventoryEntry, n: number, m?: ProjectMaterial, id = m?.id ?? uid()) => update((c) =>
+    linkMaterial(m ? c : setProject(c, p.id, (x) => ({ ...x, materials: [...(x.materials ?? []).filter((y) => y.id !== id), { id, name: itemOf(reg, e)?.name ?? '', qty: n }] }), reg), p.id, id, e, reg))
+  /** From the party: into the character's own inventory first, as when they take it, then linked. */
   const fromParty = async (i: PartyItem, n: number, m?: ProjectMaterial) => {
-    const e = i.items[0], name = itemOf(reg, e)?.name
-    await takeItem(i.id, reg.party!.character, n >= e.qty ? null : n, thing(reg, i.items))
-    holdAside(e, n, m, (x) => itemOf(reg, x)?.name === name && x.itemId === e.itemId)
+    await takeItem(i.id, reg.party!.character, n >= i.items[0].qty ? null : n, thing(reg, i.items))
+    link(i.items[0], n, m)
   }
   const assign = async (from: InventoryEntry | PartyItem, n: number, m?: ProjectMaterial) => {
-    if ('items' in from) await fromParty(from, n, m); else holdAside(from, n, m, (x) => x.uid === from.uid)
+    if ('items' in from) await fromParty(from, n, m); else link(from, n, m)
     setPick(null)
   }
   /** The time it takes here becomes the rule for this item. */
@@ -157,21 +157,23 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
     else setStandardKind('rules', { ...getStandard(), craftTimes: add(getStandard()?.craftTimes) })
   }
   const finish = async () => {
-    const lack = needs(p), due = dueCp(p)
+    const lack = needs(full), due = dueCp(full)
     if ((lack.length || due) && !await ask({ title: 'Finish it anyway?', yes: 'Finish', body: <>{lack.length > 0 && <p>Still needed: {lack.join(', ')}.</p>}{due > 0 && <p>Still to pay: {formatCp(due)}.</p>}</> })) return
     update((c) => {
-      const x = c.projects?.find((y) => y.id === p.id)
+      const x = projectsOf(c).find((y) => y.id === p.id)
       if (!x || x.finished) return c
-      const inventory = structuredClone(c.inventory), it = x.kind !== 'train' && x.makes && itemOf(reg, x.makes)
+      // what's made goes where the unfinished one was
+      const box = c.inventory.find((e) => e.project?.id === p.id)?.in, before = new Set(c.inventory.map((e) => e.uid)), inventory = structuredClone(c.inventory), it = x.kind !== 'train' && x.makes && itemOf(reg, x.makes)
       if (it && x.makes?.custom) inventory.push({ ...x.makes, uid: uid() })
       else if (it) addToInventory(reg, inventory, it, x.makes!.qty)
-      const next = setProject({ ...c, inventory }, p.id, (y) => ({ ...y, finished: true, pinned: undefined }))
+      if (box) for (const e of inventory) if (!before.has(e.uid)) e.in = box
+      const next = setProject({ ...c, inventory }, p.id, (y) => ({ ...y, finished: true, pinned: undefined }), reg)
       return x.kind === 'train' && x.learns ? learn(next, reg, x.learns) : next
     })
   }
   const remove = async () => {
-    if ((p.done || p.materials?.length || p.name) && !await ask({ title: `Delete ${p.name || 'this project'}?`, yes: 'Delete', danger: true, body: <p>Materials you set aside and haven't used go back in your inventory. What you've paid isn't given back.</p> })) return
-    update((c0) => { const c = p.finished ? c0 : materials.filter((m) => m.from).reduce((x, m) => putBack(x, p.id, m.id, uid), c0), left = (c.projects ?? []).filter((x) => x.id !== p.id); return { ...c, projects: left.length ? left : undefined } }); onGone()
+    if ((p.done || p.materials?.length || p.name) && !await ask({ title: `Delete ${p.name || 'this project'}?`, yes: 'Delete', danger: true, body: <p>{projectsOf(char).some((x) => x.id === p.id) && char.inventory.some((e) => e.project?.id === p.id) ? 'The unfinished item goes too. ' : ''}The materials it has used and what you've paid aren't given back.</p> })) return
+    update((c) => removeProject(c, p.id)); onGone()
   }
   if (p.finished) return (
     <div className="q-edit">
@@ -230,28 +232,30 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
 
       <h4>Cost</h4>
       <div className="proj-fields"><label>Total ({gold.short})<input type="number" min={0} step="any" placeholder={`${materialsCp(p) / gold.cp}`} value={p.cost === undefined ? '' : +(p.cost / gold.cp).toFixed(2)} onChange={(e) => set({ cost: e.target.value === '' ? undefined : Math.round(num(e.target.value, 1e8) * gold.cp) })} /></label>
-        <div><span className="field-label">Still to pay</span><span className="row wrap"><Cp cp={dueCp(p)} />{dueCp(p) > 0 && <button disabled={!!cant(dueCp(p))} title={cant(dueCp(p))} onClick={() => buy(dueCp(p), all)}>Pay it all</button>}
-          {dayShare(char, reg, p) > 0 && dayShare(char, reg, p) < otherDue(p) && <button disabled={!!cant(dayShare(char, reg, p))} title={cant(dayShare(char, reg, p))} onClick={() => { const cp = dayShare(char, reg, p); buy(cp, (x) => ({ ...x, paid: (x.paid ?? 0) + cp })) }}>Pay for the next day: {formatCp(dayShare(char, reg, p))}</button>}</span></div></div>
-      {(stuck || p.noMaterials) && rules.materialRule !== 'off' && <div className="row wrap">{stuck && <span className="warn-text small">The work can't go on without {[...needs(p), ...(otherDue(p) ? ['more money'] : [])].join(', ')}.</span>}
+        <div><span className="field-label">Still to pay</span><span className="row wrap"><Cp cp={dueCp(full)} />{dueCp(full) > 0 && <button disabled={!!cant(dueCp(full))} title={cant(dueCp(full))} onClick={() => buy(dueCp(full), all)}>Pay it all</button>}
+          {dayShare(char, reg, p) > 0 && dayShare(char, reg, p) < otherDue(p) && <button disabled={!!cant(dayShare(char, reg, p))} title={cant(dayShare(char, reg, p))} onClick={() => { const cp = dayShare(char, reg, p); buy(cp, (c) => setProject(c, p.id, (x) => ({ ...x, paid: (x.paid ?? 0) + cp }), reg)) }}>Pay for the next day: {formatCp(dayShare(char, reg, p))}</button>}</span></div></div>
+      {(stuck || p.noMaterials) && rules.materialRule !== 'off' && <div className="row wrap">{stuck && <span className="warn-text small">The work can't go on without {[...needs(full), ...(otherDue(p) ? ['more money'] : [])].join(', ')}.</span>}
         <button className={p.noMaterials ? 'on' : ''} aria-pressed={!!p.noMaterials} onClick={() => set({ noMaterials: p.noMaterials ? undefined : true })}>Work without them</button></div>}
       {p.cost !== undefined && materialsCp(p) > p.cost && <p className="warn-text small">The materials alone come to {formatCp(materialsCp(p))}.</p>}
-      {materials.length > 0 && <div className="proj-mats">{materials.map((m) => {
-        const lack = missing(m), cost = lack * (m.cost ?? 0), bag = lack ? carried(char, reg, m).reduce((n, e) => n + e.qty, 0) : 0, near = lack && !bag ? party.items.find((i) => isMaterial(reg, m, i.items[0])) : undefined
+      {materials.length > 0 && <div className="proj-mats">{materials.map((m, i) => {
+        const all = full.materials![i], lack = missing(all), cost = lack * (m.cost ?? 0), used = usedUp(p, m), same = carried(char, reg, m), bag = same.reduce((n, e) => n + e.qty, 0), near = lack && !bag ? party.items.find((i) => isMaterial(reg, m, i.items[0])) : undefined
         return <div key={m.id} className={`proj-mat ${lack ? '' : 'got'}`}>
-          <div className="row wrap"><input className="proj-mat-name" aria-label="Material" placeholder="Material" maxLength={80} value={m.name} onChange={(e) => setMat(m.id, { name: e.target.value, ...(m.item?.custom ? { item: { ...m.item, custom: { ...m.item.custom, name: e.target.value } } } : {}) })} />
+          <div className="row wrap"><input className="proj-mat-name" aria-label="Material" placeholder="Material" maxLength={80} value={m.name} onChange={(e) => setMat(m.id, { name: e.target.value, ...(m.item?.custom && !m.link ? { item: { ...m.item, custom: { ...m.item.custom, name: e.target.value } } } : {}) })} />
             <button className={m.special ? 'on' : ''} aria-pressed={!!m.special} title="It has to be found" onClick={() => setMat(m.id, m.special ? { special: undefined } : { special: true, without: m.without ?? 50 })}>Special</button>
-            <button className="linkish" aria-label={`Remove ${m.name || 'material'}`} onClick={() => update((c0) => { const c = m.from ? putBack(c0, p.id, m.id, uid) : c0; return setProject(c, p.id, (x) => ({ ...x, materials: x.materials?.filter((y) => y.id !== m.id) })) })}>✕</button></div>
+            <button className="linkish" aria-label={`Remove ${m.name || 'material'}`} onClick={() => set({ materials: materials.filter((y) => y.id !== m.id) })}>✕</button></div>
           <div className="row wrap">
-            <label>Have<input type="number" min={0} value={m.have ?? 0} onChange={(e) => setMat(m.id, { have: Math.floor(num(e.target.value)) || undefined })} /></label>
-            <label>of<input type="number" min={1} value={m.qty} onChange={(e) => setMat(m.id, { qty: Math.max(1, Math.floor(num(e.target.value))) })} /></label>
+            {m.link ? <span className="small"><b>{bag}</b> in your inventory</span> : <label>Have<input type="number" min={used} value={m.have ?? 0} onChange={(e) => setMat(m.id, { have: Math.floor(num(e.target.value)) || undefined })} /></label>}
+            <label>{m.link ? 'needs' : 'of'}<input type="number" min={1} value={m.qty} onChange={(e) => setMat(m.id, { qty: Math.max(1, Math.floor(num(e.target.value))) })} /></label>
             <label>{gold.short} each<input type="number" min={0} step="any" value={m.cost === undefined ? '' : +(m.cost / gold.cp).toFixed(2)} onChange={(e) => setMat(m.id, { cost: e.target.value === '' ? undefined : Math.round(num(e.target.value, 1e8) * gold.cp) })} /></label>
-            {m.item && !m.item.custom ? weight(m) > 0 && <span className="muted small">{comp.units.weight(weight(m))} each</span>
+            {p.done > 0 && <span className="small"><b>{used}</b> of {m.qty} used</span>}
+            {m.link || (m.item && !m.item.custom) ? weight(m) > 0 && <span className="muted small">{comp.units.weight(weight(m))} each</span>
               : <label>{comp.units.weightUnit} each<input type="number" min={0} step="any" value={m.item?.custom?.weight === undefined ? '' : Math.round(comp.units.weightValue(m.item.custom.weight) * 100) / 100} onChange={(e) => setMat(m.id, { item: e.target.value === '' && !m.item?.custom?.description ? undefined : { uid: m.id, qty: 1, custom: { type: 'gear', ...m.item?.custom, id: m.item?.custom?.id ?? `custom_${m.id}`, name: m.name, weight: e.target.value === '' ? undefined : num(e.target.value) / (comp.units.weightValue(1) || 1) } } })} /></label>}
-            {lack > 0 && <button onClick={() => setPick({ use: m.id })}>Choose from what you have</button>}
-            {near && <button disabled={t.busy} onClick={() => void t.run(() => fromParty(near, Math.min(near.items[0].qty, lack), m))}>Use {Math.min(near.items[0].qty, lack)} from the party ({whereText(party.campaign!, near)})</button>}
-            {unused(p, m) > 0 && <button onClick={() => update((c) => putBack(c, p.id, m.id, uid))}>Put {unused(p, m)} in your inventory</button>}
-            {bag > 0 && <button onClick={() => update((c) => takeCarried(c, p.id, m.id, reg))}>Use {Math.min(bag, lack)} from your inventory</button>}
-            {cost > 0 && <button disabled={!!cant(cost)} title={cant(cost)} onClick={() => buy(cost, (x) => ({ ...x, materials: x.materials!.map((y) => (y.id === m.id ? { ...y, have: y.qty } : y)) }))}>Buy for {formatCp(cost)}</button>}</div>
+            {near && <button disabled={t.busy} onClick={() => void t.run(() => fromParty(near, Math.min(near.items[0].qty, lack), m))}>Take {Math.min(near.items[0].qty, lack)} from the party ({whereText(party.campaign!, near)})</button>}
+            {!m.link && bag > 0 && <button onClick={() => link(same[0], bag, m)}>Link to the {bag} in your inventory</button>}
+            {!m.link && !bag && <button onClick={() => setPick({ use: m.id })}>Link to an item</button>}
+            {unused(p, m) > 0 && <button title="It gets its weight, and the work uses it from there" onClick={() => update((c) => makeItem(c, p.id, m.id, reg))}>Put {unused(p, m)} in your inventory as an item</button>}
+            {m.link && <button onClick={() => update((c) => unlinkMaterial(c, p.id, m.id, reg))}>Unlink</button>}
+            {cost > 0 && <button disabled={!!cant(cost)} title={cant(cost)} onClick={() => buy(cost, (c) => supply(c, p.id, m.id, lack, reg))}>Buy for {formatCp(cost)}</button>}</div>
           {m.special && <div className="row wrap"><input className="proj-mat-name" aria-label="Where to find it" placeholder="Where to find it" maxLength={300} value={m.where ?? ''} onChange={(e) => setMat(m.id, { where: e.target.value || undefined })} />
             {rules.materialRule !== 'off' && !p.noMaterials && <label title="How much of the project can be done before you have it">Work possible without it<input type="number" min={0} max={100} value={m.without ?? 0} onChange={(e) => setMat(m.id, { without: num(e.target.value, 100) })} />%</label>}</div>}
         </div>
@@ -336,7 +340,7 @@ export function ItemPicker({ char, reg, title, choose, custom, onClose }: { char
  * With `update`, projects can be added and opened from here.
  */
 export function WorkPicker({ char, reg, update, work, set, max, days: n }: { char: Character; reg: Registry; update?: Update; work: Work[]; set: (w: Work[]) => void; max: number; days?: number }) {
-  const [openId, setOpen] = useState<string>(), list = openProjects(char), open = char.projects?.find((p) => p.id === openId), of = (id: string) => work.find((w) => w.id === id)?.hours ?? 0
+  const [openId, setOpen] = useState<string>(), list = openProjects(char), open = projectsOf(char).find((p) => p.id === openId), of = (id: string) => work.find((w) => w.id === id)?.hours ?? 0
   const total = workHours(work.filter((w) => list.some((p) => p.id === w.id && canWork(char, reg, p))))
   const put = (id: string, h: number) => set([...work.filter((w) => w.id !== id && w.hours > 0 && list.some((p) => p.id === w.id)), ...(h > 0 ? [{ id, hours: h }] : [])])
   const add = () => { const p = start(char, reg); update!((c) => ({ ...c, projects: [p, ...(c.projects ?? [])] })); setOpen(p.id) }
@@ -347,7 +351,7 @@ export function WorkPicker({ char, reg, update, work, set, max, days: n }: { cha
         return <div key={p.id} className="work-row">
           <span className="work-name">{update ? <button type="button" onClick={() => setOpen(p.id)}>{p.name || 'Untitled project'}</button> : <b>{p.name || 'Untitled project'}</b>}
             <small className="muted">{h > 0 ? `${hoursOf(p.done)} → ${hoursOf(end)} of ${hours(p.hours)}${day ? `, done on day ${day}` : ''}` : leftText(char, reg, p)}</small>
-            {needs(p).length > 0 && <small className="warn-text">Still needed: {needs(p).join(', ')}</small>}</span>
+            {needs(withStock(char, reg, p)).length > 0 && <small className="warn-text">Still needed: {needs(withStock(char, reg, p)).join(', ')}</small>}</span>
           <label className="row tight"><input type="number" aria-label={`Hours on ${p.name || 'project'}${n ? ' each day' : ''}`} min={0} max={free} value={h} onChange={(e) => put(p.id, Math.min(free, num(e.target.value, 24)))} /> h{n ? ' a day' : ''}</label>
           <button type="button" disabled={h >= free} onClick={() => put(p.id, free)}>Max</button>
         </div>
