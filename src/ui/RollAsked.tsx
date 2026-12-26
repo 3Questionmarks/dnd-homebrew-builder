@@ -1,3 +1,5 @@
+import type { Part } from '../engine/explain'
+import { partsTip } from './calcTip'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
@@ -34,13 +36,13 @@ export const DamageText = ({ damage, half }: { damage: { amount: number; type?: 
   <>{damage.map((d, i) => <span key={i}>{i > 0 && ' + '}{d.amount}{d.type && <> <span className={`dmg-${d.type}`}>{d.type}</span></>}</span>)}{half && ', halved'}</>
 
 /** What a character rolls for a key: the bonus, the roll keys effects look at, and Advantage of its own. */
-export function testFor(key: string, char: Character, comp: Computed, reg: Registry, /** for a skill: another ability than its own */ ability?: string): { mod: number; keys: string[]; adv: string[] } {
+export function testFor(key: string, char: Character, comp: Computed, reg: Registry, /** for a skill: another ability than its own */ ability?: string): { mod: number; parts: Part[]; keys: string[]; adv: string[] } {
   const kind = key.slice(0, key.indexOf('.')), id = key.slice(kind.length + 1)
-  if (kind === 'save') return { mod: comp.stat(key), keys: K.save(id), adv: [] }
-  if (kind === 'check') return { mod: comp.stat(id), keys: K.check(id), adv: [] }
-  if (kind === 'skill') { const s = comp.skills.find((x) => x.id === id); return { mod: comp.stat(ability ? `${key}.${ability}` : key), keys: s ? K.skill(id, ability ?? s.ability) : ['d20', 'check', key], adv: [] } }
+  if (kind === 'save') return { mod: comp.stat(key), parts: comp.explain(key), keys: K.save(id), adv: [] }
+  if (kind === 'check') return { mod: comp.stat(id), parts: comp.explain(id), keys: K.check(id), adv: [] }
+  if (kind === 'skill') { const s = comp.skills.find((x) => x.id === id), k = ability ? `${key}.${ability}` : key; return { mod: comp.stat(k), parts: comp.explain(k), keys: s ? K.skill(id, ability ?? s.ability) : ['d20', 'check', key], adv: [] } }
   const t = toolInfo(id, char, reg, comp)
-  return { mod: t.bonus, keys: K.tool(id, t.ability), adv: t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : [] }
+  return { mod: t.bonus, parts: t.parts, keys: K.tool(id, t.ability), adv: t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : [] }
 }
 
 /** The abilities a skill check can be made with: its own first, then others the rules or a feature allow. */
@@ -159,7 +161,7 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
           {(dc || k.note) && <div className="conc-dc">{dc && <b>DC {dc}</b>}{k.note && <span className="muted">{k.note}</span>}</div>}
           {k.what.length > 1 && seg('Roll', what.key, k.what.map((w) => [w.key, w.name.replace(/ (check|save)$/, '')]), setPicked)}
           {abilities.length > 1 && seg('Ability', ab ?? abilities[0], abilities.map((y) => [y, abilityName(y)]), setAbility)}
-          <div className="atk-opt"><span className="atk-opt-name">Bonus</span><span className="conc-mods">{signed(x.mod)}</span></div>
+          <div className="atk-opt"><span className="atk-opt-name">Bonus</span><span className="conc-mods" {...partsTip(what.name, x.mod, x.parts, { bonus: true })}>{signed(x.mod)}</span></div>
           {m.adv.length + m.dis.length + m.bonus.length + m.autoFail.length + adv.length + dis.length > 0 && <div className="atk-opt"><span className="atk-opt-name">Applied</span><span className="roll-counts">
             {m.bonus.map((b, i) => <span key={`b${i}`}><b className="adv-tag bonus">{signedDice(b.expr)}</b> {short(b.source)}</span>)}
             {[...m.adv.map(short), ...adv].map((s) => <span key={`a${s}`}><b className="adv-tag">ADV</b> {s}</span>)}

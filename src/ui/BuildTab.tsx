@@ -1,3 +1,4 @@
+import { statTip } from './calcTip'
 import { offered } from '../engine/sources'
 import { OffTag } from './OffTag'
 import { Portrait } from './Portrait'
@@ -490,7 +491,7 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
       {collapsed ? (
         <div className="hp-summary">
           <span><span className="muted small">Hit die</span> <strong className="hit-die">{dice}</strong></span>
-          <span><span className="muted small">Max HP</span> <strong className="hp-max">{comp.stat('hp')}</strong></span>
+          <span><span className="muted small">Max HP</span> <strong className="hp-max" {...statTip(comp, 'hp', 'Hit Point maximum')}>{comp.stat('hp')}</strong></span>
           {rolledMode && missing.length > 0 && <span className="muted small">{missing.length} level{missing.length > 1 ? 's' : ''} not rolled yet</span>}
         </div>
       ) : (<>
@@ -584,7 +585,7 @@ function HitPointsCard({ char, update, reg, comp }: TabProps) {
                 </label>
               </div>
             </td>
-            <td className="num" colSpan={2}><span className="muted small">Max HP </span><strong className="hp-max">{comp.stat('hp')}</strong></td>
+            <td className="num" colSpan={2}><span className="muted small">Max HP </span><strong className="hp-max" {...statTip(comp, 'hp', 'Hit Point maximum')}>{comp.stat('hp')}</strong></td>
           </tr>
         </tfoot>
       </table>
@@ -653,7 +654,7 @@ function AbilitiesPage({ char, update, reg, comp }: TabProps) {
               )}
               {method === 'pointbuy' && <span className="muted small">cost {cost(base)}</span>}
               {total !== base && <span className="muted small">{signed(total - base)} from bonuses</span>}
-              <span className="final">{total} <small>({signed(comp.stat(a.id))})</small></span>
+              <span className="final"><span {...statTip(comp, `score.${a.id}`, `${a.name} score`)}>{total}</span> <small {...statTip(comp, a.id, `${a.name} modifier`, { bonus: true })}>({signed(comp.stat(a.id))})</small></span>
             </div>
           )
         })}

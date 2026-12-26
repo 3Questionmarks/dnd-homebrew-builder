@@ -1,4 +1,5 @@
 import { colorDamage } from './DmgText'
+import { partsTip } from './calcTip'
 // Renders content text with:
 //   {formula} or {formula|label}  -> calculated value (raw view shows the label/formula)
 //   1d10 + {level|fighter level}  -> highlighted dice; hover for the breakdown, click to roll
@@ -136,7 +137,11 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       const { f, label, tpl } = splitFormula(m[5])
       const v = ev(f)
       const filled = tpl ? tpl.replace(/#/g, String(v)) : String(v)
-      out.push(
+      const parts = comp && !isNaN(v) ? comp.explainF(f) : []
+      if (parts.length) out.push(
+        <span key={key} className={`calc ${raw ? 'book' : ''}`} tabIndex={0} {...partsTip(label && /[a-z]/i.test(label) ? label.charAt(0).toUpperCase() + label.slice(1) : 'Worked out', v, parts)}>{raw ? (label ?? f) : filled}</span>,
+      )
+      else out.push(
         <span key={key} className={`calc ${raw ? 'book' : ''}`} tabIndex={0}>
           {raw || isNaN(v) ? (label ?? f) : filled}
           <span className="tip" role="tooltip">

@@ -1,6 +1,8 @@
 // Inline tooltips (keywords, dice, calculations) are CSS-hover popups. Inside a scrolling box or another
 // tooltip they would be clipped, so when one opens we pin it with position: fixed next to its anchor,
 // which takes it out of every overflow container. Flips above / left when there isn't room.
+import type { CalcRow, CalcTip } from './calcTip'
+
 const SEL = '.kw, .dice, .calc, .rtip'
 
 function place(anchor: Element) {
@@ -36,6 +38,7 @@ export function installFloatingTips() {
 // to data-tip (so the browser doesn't show its own) and laid out: first line as a heading ("Name · detail"
 // splits into name + muted detail), "From …" lines as sources, "ADV<tab>Rage" as a roll tag and where it's from,
 // the rest as body paragraphs.
+// A worked-out number has its parts in data-calc instead (calcTip.ts): they're listed under it like a sum.
 let box: HTMLDivElement | null = null
 let current: Element | null = null
 let timer = 0
@@ -69,12 +72,25 @@ function render(text: string) {
   })
 }
 
+function renderCalc(t: CalcTip) {
+  const el = (cls: string, ...inside: (Node | string)[]) => { const d = document.createElement('div'); d.className = cls; d.append(...inside); return d }
+  const row = (r: CalcRow) => {
+    const what = el('calc-what', r.label)
+    if (r.sub) { const s = document.createElement('small'); s.textContent = r.sub; what.append(s) }
+    return [el(`calc-n ${r.cls ?? ''}`, r.n), what]
+  }
+  box!.replaceChildren(el('calc-head', el('calc-name', t.head), el('calc-total', t.total)), el('calc-rows', ...t.rows.flatMap(row)))
+  if (t.rolled?.length) box!.append(el('calc-rows calc-rolled', ...t.rolled.flatMap(row)))
+  if (t.note) box!.append(el('ttip-src', t.note))
+}
+
 function show(anchor: Element) {
-  const text = anchor.getAttribute('data-tip')
-  if (!text) return
+  const calc = anchor.getAttribute('data-calc'), text = anchor.getAttribute('data-tip')
+  if (!calc && !text) return
   box ??= Object.assign(document.createElement('div'), { className: 'ttip', role: 'tooltip' })
   if (!box.isConnected) document.body.append(box)
-  render(text)
+  box.classList.toggle('calc-tip', !!calc)
+  if (calc) renderCalc(JSON.parse(calc)); else render(text!)
   // data-tip-href: a "read more" link (the tip stays open while the pointer is on it, so it can be clicked)
   const href = anchor.getAttribute('data-tip-href')
   box.classList.toggle('has-link', !!href)
@@ -104,7 +120,7 @@ let hideTimer = 0
 function onOver(e: Event) {
   const tgt = e.target as Element | null
   if (box && tgt && box.contains(tgt)) { clearTimeout(hideTimer); return }   // on the tip itself: keep it open
-  const a = tgt?.closest?.('[title], [data-tip]') ?? null
+  const a = tgt?.closest?.('[title], [data-tip], [data-calc]') ?? null
   if (a && a === current) { clearTimeout(hideTimer); return }
   // a tip with a link stays a moment so the pointer can travel from its anchor onto it, even across other
   // elements that have tips of their own; reaching the tip keeps it open
@@ -122,7 +138,7 @@ function onOver(e: Event) {
     if (t) a.setAttribute('data-tip', t); else a.removeAttribute('data-tip')
     if (t && !a.hasAttribute('aria-label') && !a.textContent?.trim()) a.setAttribute('aria-label', t.split('\n')[0])
   }
-  if (!a.getAttribute('data-tip')) return
+  if (!a.getAttribute('data-tip') && !a.getAttribute('data-calc')) return
   current = a
   timer = window.setTimeout(() => current === a && a.isConnected && show(a), 220)
 }
@@ -134,6 +150,9 @@ export function installTitleTips() {
   document.addEventListener('click', (e) => {
     if ((e as PointerEvent).pointerType !== 'mouse' && (e.target as Element | null)?.closest?.('.roll-tags')) onOver(e)
   }, true)
+  // numbers explain themselves to the keyboard too
+  document.addEventListener('focusin', (e) => { if ((e.target as Element).matches?.('[data-calc]:focus-visible')) onOver(e) }, true)
+  document.addEventListener('focusout', (e) => { if (e.target === current) hide() }, true)
   document.addEventListener('scroll', hide, true)
   window.addEventListener('blur', hide)
 }
