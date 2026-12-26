@@ -22,7 +22,7 @@ import { onQuestsChanged, rebase, sendQuests } from './quests'
 import { audience, rollToOf, type RollAs, type RollTo } from './rollTo'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
-import type { Perm, Place, Stash, StorageData } from './stash'
+import type { Perm, Place, RoleIcon, Stash, StorageData } from './stash'
 import { shareDice } from '../dice3d'
 import { catchUpAll, isBehind, takeStarted } from './time'
 import { setView, viewOf, type View } from './view'
@@ -457,6 +457,7 @@ export const identifyItem = (campaign: string, character: string | null, uid: st
   withSheet(() => act<void>('identify_item', { p_campaign: campaign, p_character: character, p_uid: uid, p_name: name, p_format: FORMAT }))
 
 export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
+export const setRoleIcon = (campaign: string, id: string, icon: RoleIcon | null) => act<void>('set_role_icon', { p_campaign: campaign, p_id: id, p_icon: icon })
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })
 export const assignRole = (role: string, character: string, on: boolean) => act<void>('assign_role', { p_role: role, p_character: character, p_on: on })
 /** Everyone and the starting roles allow again what they do in a new campaign. */

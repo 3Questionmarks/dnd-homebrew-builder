@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { fileToDataUrl, imageIdsIn, newImageId, putImage, shrinkImage } from '../engine/images'
 import type { Campaign } from '../online/campaigns'
 import { setBaseHp } from '../online/party'
-import { sendPictures, showPicture, showPictures, storagePictures } from '../online/pictures'
+import { sendPictures, showPicture, showPictures, stashPictures } from '../online/pictures'
 import { may, storageData, type Base, type Picture, type StorageData, type StorageSheet } from '../online/stash'
 import { uid } from '../state'
 import { AccessCtx } from './access'
@@ -81,7 +81,7 @@ export async function sheetToSave(c: Campaign, d: StorageData, base?: Base): Pro
   if (!('notes' in c)) return {} // the database has no place for them yet
   const was = base && storageData(base), ids = d.sheet?.html ? imageIdsIn(d.sheet.html) : [], had = { ...d.sheet?.pictures, ...(d.pic?.file && { [d.pic.img]: d.pic.file }) }
   // notes keep pictures in the same folder, so the DM's are only cleared up from there
-  const sent = d.pic || ids.length ? await sendPictures(c.id, [...ids, ...(d.pic ? [d.pic.img] : [])], had, c.is_dm ? undefined : storagePictures(c)) : {}
+  const sent = d.pic || ids.length ? await sendPictures(c.id, [...ids, ...(d.pic ? [d.pic.img] : [])], had, c.is_dm ? undefined : stashPictures(c)) : {}
   const pic = d.pic && sent[d.pic.img] ? { img: d.pic.img, file: sent[d.pic.img] } : null, { pictures: _p, ...rest } = d.sheet ?? { type: 'location' as const }
   void _p
   const inText = Object.fromEntries(ids.filter((id) => sent[id]).map((id) => [id, sent[id]]))

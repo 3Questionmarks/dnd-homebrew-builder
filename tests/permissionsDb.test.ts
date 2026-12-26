@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { everyoneMay, makeDb, migrate, PERMS, rpc, signUp } from './support/db'
+import { as, everyoneMay, makeDb, migrate, PERMS, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, camp: string, annChar: string, bobChar: string
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -64,6 +64,21 @@ describe('roles', () => {
     const now = await roles(), by = (x: string) => now.find((r) => r.name === x)!
     expect(by('Everyone').perms).toEqual(rs[0].perms); expect(by('gold keeper')).toMatchObject({ holders: [bobChar], perms: keeper.perms })
     expect(by('Test')).toMatchObject({ holders: [annChar], perms: ['casts'] }); expect(by('Timekeeper').perms).toEqual(rs[4].perms); expect(now).toHaveLength(7)
+  })
+  it('can each have an icon, which the DM picks or uploads and the whole campaign sees', async () => {
+    const [all, lead] = await roles(), set = (who: string, id: string, icon: object | null) => call(who, 'set_role_icon', { p_campaign: camp, p_id: id, p_icon: icon })
+    const icon = async () => (await call(ann, 'get_party_stash', { p_campaign: camp })).roles[1].icon
+    const folder = `${dm}/${camp}`, pic = { img: 'imgabc123', file: `${folder}/imgabc123-ff` }, before = (await stash()).version
+    expect(await icon()).toBeNull()
+    await set(dm, lead.id, { icon: 'roleFlag' }); expect(await icon()).toEqual({ icon: 'roleFlag' }); expect((await stash()).version).toBeGreaterThan(before)
+    await call(dm, 'save_role', { p_campaign: camp, p_id: lead.id, p_name: 'Boss', p_perms: [] }); expect(await icon()).toEqual({ icon: 'roleFlag' })
+    await expect(set(ann, lead.id, { icon: 'dm' })).rejects.toThrow('not_found'); await expect(set(dm, all.id, { icon: 'dm' })).rejects.toThrow('not_found')
+    for (const bad of [{}, [], { icon: '<b>' }, { icon: 5 }, { icon: 'dm', x: 1 }, { img: 'imgabc123' }, { ...pic, file: `${ann}/${camp}/imgabc123-ff` }]) await expect(set(dm, lead.id, bad), JSON.stringify(bad)).rejects.toThrow('bad_data')
+    for (const f of [pic.file, `${folder}/imgother-ff`]) await as(db, dm, `insert into storage.objects (bucket_id, name, metadata) values ('pictures', $1, '{"size": 10}')`, [f])
+    const sees = async (who: string) => (await as<{ name: string }>(db, who, `select name from storage.objects where name like $1`, [`${folder}/%`])).map((x) => x.name)
+    expect(await sees(ann)).toEqual([]); await set(dm, lead.id, pic); expect(await icon()).toEqual(pic); expect(await sees(ann)).toEqual([pic.file])
+    expect(await sees(await signUp(db, `out${n}r`, 'long-enough'))).toEqual([])
+    await set(dm, lead.id, null); expect(await icon()).toBeNull(); expect(await sees(ann)).toEqual([])
   })
 })
 
