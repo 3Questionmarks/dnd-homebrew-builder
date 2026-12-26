@@ -1858,7 +1858,7 @@ button.reset:disabled { opacity: .4; }
 .q-ended label { margin-top: .3rem; }
 /* quest overlay, top left */
 .q-overlay { position: fixed; top: calc(.6rem + var(--nav, 0px)); left: .6rem; z-index: 60; width: 13.4rem; display: flex; flex-direction: column; gap: .35rem; max-height: calc(100vh - 1.2rem - var(--nav, 0px)); overflow: auto; }
-.q-badge { align-self: flex-start; background: var(--panel); box-shadow: 0 2px 10px #0006; }
+.q-badge { align-self: flex-start; background: var(--panel); box-shadow: 0 2px 10px #0006; position: sticky; top: 0; z-index: 1; }
 .q-pop { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5rem; display: flex; flex-direction: column; gap: .3rem; box-shadow: 0 6px 20px #0008; }
 .q-pop-row { display: flex; align-items: center; gap: .3rem; }
 .q-pop-row .linkish { flex: 1; text-align: left; }
