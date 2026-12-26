@@ -1,5 +1,8 @@
 import { die, karmaHelps } from './random'
 
+/** One die as it was rolled: what it shows, and whether the roll counts it. */
+export interface RolledDie { sides: number; value: number; /** its faces, when they aren't 1 to `sides` */ faces?: number[]; dropped?: boolean }
+
 export interface RollResult {
   id: number
   label: string
@@ -11,6 +14,8 @@ export interface RollResult {
   time: number
   /** totals per damage type, when the formula names types ("2d6 + 3 slashing + 1d6 fire") */
   split?: { type: string; total: number }[]
+  /** the dice rolled for it just now, to show them rolling. A reroll has only what was rolled again. */
+  dice?: RolledDie[]
 }
 
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
@@ -67,11 +72,12 @@ const rnd = die
  *   [treat 2 or below as 3 on 2d6]
  * The older shorthand still works: 2d20kh1, 2d20kl1.
  */
-interface Pool { dice: number[]; sides: number | number[]; shown: string }
+interface Pool { dice: number[]; sides: number | number[]; shown: string; /** the die behind each number in `dice` */ from: RolledDie[] }
 
 class DiceParser {
   i = 0
   natural: number[] = []
+  rolled: RolledDie[] = []
   s: string
   constructor(s: string) { this.s = s }
   peek() { this.ws(); return this.s[this.i] }
@@ -128,15 +134,19 @@ class DiceParser {
     // old shorthand: 2d20kh1 / 2d20kl1
     const k = this.s.slice(this.i).match(/^(kh|kl)(\d+)/i)
     const dice = Array.from({ length: Math.min(count, 200) }, () => (faces ? faces[rnd(faces.length) - 1] : rnd(sides)))
+    const from = dice.map((value): RolledDie => (faces ? { sides: faces.length, value, faces } : { sides, value }))
+    this.rolled.push(...from)
     if (k) {
       this.i += k[0].length
       const keep = parseInt(k[2], 10)
-      const sorted = [...dice].sort((a, b) => (k[1].toLowerCase() === 'kh' ? b - a : a - b)).slice(0, keep)
+      const order = dice.map((_, i) => i).sort((a, b) => (k[1].toLowerCase() === 'kh' ? dice[b] - dice[a] : dice[a] - dice[b]))
+      const sorted = order.slice(0, keep).map((i) => dice[i])
+      for (const i of order.slice(keep)) from[i].dropped = true
       if (sides === 20 && keep === 1) this.natural.push(sorted[0])
-      return { dice: sorted, sides, shown: `${label}${k[0]}[${dice.join(', ')} → ${sorted.join(', ')}]` }
+      return { dice: sorted, from: order.slice(0, keep).map((i) => from[i]), sides, shown: `${label}${k[0]}[${dice.join(', ')} → ${sorted.join(', ')}]` }
     }
     if (sides === 20 && count === 1) this.natural.push(dice[0])
-    return { dice, sides: faces ?? sides, shown: `${label}[${dice.join(', ')}]` }
+    return { dice, from, sides: faces ?? sides, shown: `${label}[${dice.join(', ')}]` }
   }
   /** after "[": highest / lowest / middle / explode / reroll / treat */
   func(): Pool {
@@ -145,13 +155,15 @@ class DiceParser {
       this.word('of')
       const inner = this.pool()
       this.expect(']')
-      const sorted = [...inner.dice].sort((a, b) => b - a)
-      let keep: number[]
-      if (pick === 'highest') keep = sorted.slice(0, k)
-      else if (pick === 'lowest') keep = sorted.slice(-k)
-      else { const drop = Math.max(0, sorted.length - k); keep = sorted.slice(Math.floor(drop / 2), Math.floor(drop / 2) + k) }
+      const sorted = inner.dice.map((_, i) => i).sort((a, b) => inner.dice[b] - inner.dice[a])
+      let stay: number[]
+      if (pick === 'highest') stay = sorted.slice(0, k)
+      else if (pick === 'lowest') stay = sorted.slice(-k)
+      else { const drop = Math.max(0, sorted.length - k); stay = sorted.slice(Math.floor(drop / 2), Math.floor(drop / 2) + k) }
+      for (const i of sorted) if (!stay.includes(i)) inner.from[i].dropped = true
+      const keep = stay.map((i) => inner.dice[i])
       if (inner.sides === 20 && k === 1) this.natural.push(keep[0])
-      return { dice: keep, sides: inner.sides, shown: `[${pick} ${k} of ${inner.shown} → ${keep.join(', ')}]` }
+      return { dice: keep, from: stay.map((i) => inner.from[i]), sides: inner.sides, shown: `[${pick} ${k} of ${inner.shown} → ${keep.join(', ')}]` }
     }
     if (this.word('highest')) return kept('highest')
     if (this.word('lowest')) return kept('lowest')
@@ -162,10 +174,10 @@ class DiceParser {
       const out: number[] = [], extra: string[] = []
       for (const d0 of inner.dice) {
         let d = d0, total = d0, depth = 0
-        while (d === max && depth < 2 && typeof inner.sides === 'number') { d = rnd(inner.sides); total += d; extra.push(String(d)); depth++ }
+        while (d === max && depth < 2 && typeof inner.sides === 'number') { d = rnd(inner.sides); total += d; extra.push(String(d)); this.rolled.push({ sides: inner.sides, value: d }); depth++ }
         out.push(total)
       }
-      return { dice: out, sides: inner.sides, shown: `[explode ${inner.shown}${extra.length ? ` +${extra.join(', +')}` : ''} → ${out.join(', ')}]` }
+      return { dice: out, from: inner.from, sides: inner.sides, shown: `[explode ${inner.shown}${extra.length ? ` +${extra.join(', +')}` : ''} → ${out.join(', ')}]` }
     }
     if (this.word('reroll')) {
       const below = this.num() ?? 1
@@ -176,15 +188,15 @@ class DiceParser {
       this.expect(']')
       const limit = times === 0 ? 100 : times
       const notes: string[] = []
-      const out = inner.dice.map((d0) => {
+      const out = inner.dice.map((d0, i) => {
         let d = d0, n = 0
         const seq = [d0]
         while (d <= below && n < limit) { d = typeof inner.sides === 'number' ? rnd(inner.sides) : inner.sides[rnd(inner.sides.length) - 1]; seq.push(d); n++ }
-        if (seq.length > 1) notes.push(seq.join('→'))
+        if (seq.length > 1) { notes.push(seq.join('→')); inner.from[i].value = d }
         return d
       })
       if (inner.sides === 20 && out.length === 1) { this.natural.pop(); this.natural.push(out[0]) }
-      return { dice: out, sides: inner.sides, shown: `[reroll ≤${below}${times === 1 ? '' : ` ×${times || '∞'}`} on ${inner.shown}${notes.length ? ` (${notes.join(', ')})` : ''} → ${out.join(', ')}]` }
+      return { dice: out, from: inner.from, sides: inner.sides, shown: `[reroll ≤${below}${times === 1 ? '' : ` ×${times || '∞'}`} on ${inner.shown}${notes.length ? ` (${notes.join(', ')})` : ''} → ${out.join(', ')}]` }
     }
     if (this.word('treat')) {
       const below = this.num() ?? 1
@@ -193,7 +205,7 @@ class DiceParser {
       this.word('on')
       const inner = this.pool(); this.expect(']')
       const out = inner.dice.map((d) => (d <= below ? as : d))
-      return { dice: out, sides: inner.sides, shown: `[treat ≤${below} as ${as} on ${inner.shown} → ${out.join(', ')}]` }
+      return { dice: out, from: inner.from, sides: inner.sides, shown: `[treat ≤${below} as ${as} on ${inner.shown} → ${out.join(', ')}]` }
     }
     throw new Error(`Unknown function "[${this.s.slice(this.i, this.i + 10)}"`)
   }
@@ -211,14 +223,14 @@ export function rollStrict(expr: string, label = ''): RollResult {
     if (typed.some((p) => !p.expr)) throw new Error('A damage type needs dice before it')
     const rs = typed.map((p) => rollStrict(p.expr))
     const split = mergeSplit(rs.map((r, i) => ({ type: typed[i].type ?? 'other', total: r.total })))
-    return { id: nextId++, label, expr: expr.trim(), total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
+    return { id: nextId++, label, expr: expr.trim(), total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, dice: rs.flatMap((r) => r.dice ?? []), time: Date.now() }
   }
   const before = karmaHelps()
   const p = new DiceParser(expr.trim())
   const r = p.expr()
   p.ws()
   if (p.i < expr.trim().length) throw new Error(`Unexpected "${expr.trim().slice(p.i, p.i + 8)}"`)
-  return { id: nextId++, label, expr: expr.trim(), total: r.v, detail: karmaHelps() > before ? `${r.d} · karmic dice` : r.d, natural: p.natural.length === 1 ? p.natural[0] : undefined, time: Date.now() }
+  return { id: nextId++, label, expr: expr.trim(), total: r.v, detail: karmaHelps() > before ? `${r.d} · karmic dice` : r.d, natural: p.natural.length === 1 ? p.natural[0] : undefined, dice: p.rolled, time: Date.now() }
 }
 
 /** Roll, never throwing: a bad expression gives total 0 and the error as its detail. */
@@ -261,11 +273,12 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
   if (typed) {
     const rs = typed.map((p) => critRoll(p.expr, '', rule, floorPerDie))
     const split = mergeSplit(rs.map((r, i) => ({ type: typed[i].type ?? 'other', total: r.total })))
-    return { id: nextId++, label, expr: `${expr.trim()} (crit)`, total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, time: Date.now() }
+    return { id: nextId++, label, expr: `${expr.trim()} (crit)`, total: rs.reduce((a, r) => a + r.total, 0), detail: rs.map((r, i) => `${r.detail}${typed[i].type ? ` ${typed[i].type}` : ''}`).join(' + '), split, dice: rs.flatMap((r) => r.dice ?? []), time: Date.now() }
   }
   if (rule === 'normal') return roll(critDice(expr), label)
   const base = roll(expr, label)
   let extra = 0
+  const more: RolledDie[] = []
   const notes: string[] = []
   for (const m of expr.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)/g)) {
     const sign = m[1] === '-' ? -1 : 1
@@ -275,6 +288,7 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
     else if (rule === 'crunchyAvg') { extra += sign * avg; notes.push(`${n}d${sides} avg ${avg}`) }
     else {
       const dice = Array.from({ length: Math.min(n, 100) }, () => rnd(sides))
+      more.push(...dice.map((value) => ({ sides, value })))
       const rolled = dice.reduce((a, b) => a + b, 0)
       const floor = floorPerDie == null ? avg : Math.floor(n * floorPerDie)
       const used = Math.max(rolled, floor)
@@ -282,7 +296,7 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
       notes.push(`${n}d${sides}[${dice.join(', ')}]${used > rolled ? ` → floor ${floor}` : ''}`)
     }
   }
-  return { ...base, expr: `${base.expr} (crit)`, total: base.total + extra, detail: `${base.detail} + crit ${notes.join(' + ')}` }
+  return { ...base, dice: [...(base.dice ?? []), ...more], expr: `${base.expr} (crit)`, total: base.total + extra, detail: `${base.detail} + crit ${notes.join(' + ')}` }
 }
 
 /** Double the dice on a crit: "1d8+3" -> "2d8+3" */
@@ -350,10 +364,10 @@ export function rerollD20(r: RollResult): RollResult | null {
     const i = diceOf(r).findIndex((d) => d.sides === 20), out = i < 0 ? null : rerollDie(r, i)
     return out && { ...out, label, natural: out.total - r.total + diceOf(r)[i].value }
   }
-  const a = +pair[2], b = +pair[3], low = Math.min(a, b), high = Math.max(a, b), nv = rollStrict('1d20').total
+  const a = +pair[2], b = +pair[3], low = Math.min(a, b), high = Math.max(a, b), rolled = rollStrict('1d20'), nv = rolled.total
   const kept = pair[1] === 'highest' ? Math.max(high, nv) : Math.min(high, nv)
   const dice = a <= b ? [nv, b] : [a, nv]
-  return { ...r, id: nextId++, time: Date.now(), label, natural: kept, total: r.total + kept - +pair[4],
+  return { ...r, id: nextId++, time: Date.now(), label, natural: kept, dice: rolled.dice, total: r.total + kept - +pair[4],
     detail: `${r.detail.replace(pair[0], () => `[${pair[1]} 1 of 2d20[${dice.join(', ')}] → ${kept}]`)} · rerolled a d20: ${low} → ${nv}` }
 }
 
@@ -375,7 +389,7 @@ export function diceOf(r: RollResult): { sides: number; value: number; type?: st
 export function rerollDie(r: RollResult, n: number): RollResult | null {
   const dice = diceOf(r), d = dice[n]
   if (!d) return null
-  const nv = rollStrict(`1d${d.sides}`).total
+  const rolled = rollStrict(`1d${d.sides}`), nv = rolled.total
   // rewrite that die's value in the detail
   let k = -1, done = false
   const detail = r.detail.replace(/(\d*d\d+)\[([^\]]*)\]/g, (all, g, vals: string) => {
@@ -386,5 +400,5 @@ export function rerollDie(r: RollResult, n: number): RollResult | null {
   })
   const diff = nv - d.value
   const split = r.split?.map((s) => (s.type === (d.type ?? 'other') ? { ...s, total: s.total + diff } : s))
-  return { ...r, id: Date.now() + n, time: Date.now(), total: r.total + diff, detail: `${detail} · rerolled a d${d.sides}: ${d.value} → ${nv}`, split, natural: undefined, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
+  return { ...r, id: Date.now() + n, time: Date.now(), total: r.total + diff, detail: `${detail} · rerolled a d${d.sides}: ${d.value} → ${nv}`, split, dice: rolled.dice, natural: undefined, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
 }

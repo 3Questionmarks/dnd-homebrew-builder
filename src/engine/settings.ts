@@ -5,6 +5,7 @@ import { takeRules } from './campaignRules'
 import { bookPrefix, buildRegistry, isOff } from './loader'
 import { fromBooks, isHomebrewKey, usedBy } from './sources'
 import { getStandard, pick, setStandard, type SettingsKind } from './standard'
+import { diceLook } from './diceLook'
 import { DEFAULT_GIFTS } from './giftPrefs'
 import { DEFAULT_RNG, die } from './random'
 import type { Character, CharacterSettings, Registry, RolledArray, RolledValue } from './types'
@@ -55,6 +56,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rollClick: s.rollClick ?? 'roll',
     autoCrit: s.autoCrit ?? true,
     quickDice: s.quickDice ?? [...DEFAULT_QUICK_DICE],
+    dice: diceLook(s.dice),
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     craftTimes: s.craftTimes ?? {},

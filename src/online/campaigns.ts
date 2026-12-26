@@ -39,7 +39,7 @@ export interface Member { character: string; player: string; mine: boolean; name
   portrait?: { img: string; file: string } | null }
 export interface PartyEvent {
   id: number; character: string | null; who: string; mine: boolean; about_me: boolean; name: string | null; kind: string; text: string
-  data: { result?: number; detail?: string; /** what the d20 shows */ natural?: number } | null; private: boolean; at: string
+  data: { result?: number; detail?: string; /** what the d20 shows */ natural?: number; /** a roll's dice and how they look (engine/diceShare.ts) */ dice?: unknown } | null; private: boolean; at: string
   /** a private roll: the other players who see it too, by their id */ shown_to?: string[] | null
 }
 export interface CampaignHomebrew {

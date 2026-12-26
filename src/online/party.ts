@@ -23,6 +23,7 @@ import { audience, rollToOf, type RollAs, type RollTo } from './rollTo'
 import type { Who } from './sections'
 import { connection, onlineState, onOnline, syncNow } from './session'
 import type { Perm, Place, Stash, StorageData } from './stash'
+import { shareDice } from '../dice3d'
 import { catchUpAll, isBehind, takeStarted } from './time'
 import { setView, viewOf, type View } from './view'
 
@@ -32,16 +33,24 @@ import { setView, viewOf, type View } from './view'
 // ---------- this browser's choices ----------
 
 const PREFS = 'dndb.party.prefs'
-export interface PartyPrefs { /** kinds of news that don't pop up */ quiet: string[]; /** who rolls are sent to (rollTo.ts) */ rollTo: Record<string, RollTo> }
-let prefs: PartyPrefs = { quiet: [], rollTo: {} }
+export interface PartyPrefs { /** kinds of news that don't pop up */ quiet: string[]; /** who rolls are sent to (rollTo.ts) */ rollTo: Record<string, RollTo>; /** players whose dice aren't shown rolling, as diceKey */ noDice: string[] }
+let prefs: PartyPrefs = { quiet: [], rollTo: {}, noDice: [] }
 try {
   const { shareRolls, ...had } = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<PartyPrefs> & { shareRolls?: string[] }
   prefs = { ...prefs, ...had }
   // saved before rolls popped up: they were quiet without anyone choosing it, and the DM shared with everyone or nobody
-  if (!had.rollTo) prefs = { quiet: prefs.quiet.filter((k) => k !== 'roll'), rollTo: Object.fromEntries((shareRolls ?? []).map((id) => [id, 'all'])) }
+  if (!had.rollTo) prefs = { ...prefs, quiet: prefs.quiet.filter((k) => k !== 'roll'), rollTo: Object.fromEntries((shareRolls ?? []).map((id) => [id, 'all'])) }
 } catch { /* the defaults */ }
 
 // ---------- what the pages watch ----------
+
+/** Someone else's roll in a campaign, for showing their dice. */
+export interface OthersRoll { campaign: string; who: string; data: NonNullable<PartyEvent['data']> }
+/** A player in a campaign, by their `folder`, or its DM without one. */
+export const diceKey = (campaign: string, folder?: string) => `${campaign}/${folder ?? 'dm'}`
+/** The rolls to show from what's new, oldest first. One kept to some people isn't shown rolling, even to them, and nor is one from a while ago. */
+export const rollsToShow = (c: Campaign, fresh: PartyEvent[], noDice: string[], now = Date.now()): OthersRoll[] => fresh.toReversed().flatMap((e) =>
+  e.kind === 'roll' && !e.mine && !e.private && e.data && now - Date.parse(e.at) < 60000 && !noDice.includes(diceKey(c.id, c.members.find((m) => m.character === e.character)?.folder)) ? [{ campaign: c.id, who: subject(e), data: e.data }] : [])
 
 export interface PartyState { prefs: PartyPrefs; error: string; /** this Supabase project hasn't got campaigns yet */ missing: boolean }
 let state: PartyState = { prefs, error: '', missing: false }
@@ -155,7 +164,7 @@ async function once() {
   if (campaigns().user !== user) setCampaigns({ user, campaigns: [], byChar: {}, ids: {} })
   const had = campaigns().campaigns
   const rows = await call<Campaign[]>('party_state', { p_since: Object.fromEntries(had.map((c) => [c.id, c.events[0]?.id ?? 0])) })
-  const news: PartyEvent[] = [], next: Campaign[] = []
+  const news: PartyEvent[] = [], next: Campaign[] = [], rolls: OthersRoll[] = []
   for (const r of rows) {
     const old = had.find((c) => c.id === r.id)
     let full = old?.full
@@ -169,7 +178,11 @@ async function once() {
     if (r.stash !== undefined && things?.version !== r.stash) things = (await call<Stash | null>('get_party_stash', { p_campaign: r.id })) ?? undefined
     let board = old?.board
     if (r.quests !== undefined && board?.version !== r.quests) { board = (await call<Campaign['board'] | null>('get_party_quests', { p_campaign: r.id })) ?? undefined; if (board) rebase(r.id, board) }
-    if (old) news.push(...r.events.filter((e) => !e.mine))
+    if (old) {
+      const fresh = r.events.filter((e) => !e.mine)
+      news.push(...fresh)
+      rolls.push(...rollsToShow(r, fresh, prefs.noDice))
+    }
     const events = [...r.events, ...(old?.events ?? [])].slice(0, 300)
     // someone who has just joined starts from now
     // the time left to answer a rest is by this computer's clock from when it was first seen
@@ -183,6 +196,7 @@ async function once() {
   // what was looked at while this was being fetched stays looked at
   for (const c of next) c.seen = Math.max(c.seen, now.campaigns.find((x) => x.id === c.id)?.seen ?? 0)
   if (JSON.stringify([next, byChar, ids]) !== JSON.stringify([now.campaigns, now.byChar, now.ids])) setCampaigns({ user, campaigns: next, byChar, ids })
+  if (rolls.length) window.dispatchEvent(new CustomEvent('dnd-others-roll', { detail: rolls }))
   const show = news.filter((e) => !prefs.quiet.includes(newsOf(e.kind)))
   notify(show.map((e) => { const kind = newsOf(e.kind), who = subject(e); return { id: `e${e.id}`, tray: 'party', kind, who, text: e.text, result: e.data?.result, event: e, group: kind === 'roll' ? `roll:${who}` : kind } }))
   // someone changed the player's character: fetch it now rather than at the next save
@@ -242,7 +256,7 @@ async function publishCards() {
 
 // ---------- the party's history ----------
 
-interface Queued { campaign: string; /** null = the DM's own */ character: string | null; entry: Pick<LogEntry, 'kind' | 'text' | 'time' | 'result' | 'detail'> & { natural?: number; /** only these players, and the DM */ to?: string[] } }
+interface Queued { campaign: string; /** null = the DM's own */ character: string | null; entry: Pick<LogEntry, 'kind' | 'text' | 'time' | 'result' | 'detail'> & { natural?: number; /** the dice and their look (engine/diceShare.ts) */ dice?: unknown; /** only these players, and the DM */ to?: string[] } }
 const QUEUE = 'dndb.party.queue'
 const queue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]') } catch { return [] } }
 const setQueue = (q: Queued[]) => { if (q.length) localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QUEUE) }
@@ -323,7 +337,7 @@ export function startParty() {
     const as = rollAs, c = as && campaigns().campaigns.find((x) => x.id === as.campaign), to = c && audience(c, rollToOf(prefs.rollTo, as!))
     if (!as || !to) return
     const r = (e as CustomEvent<RollResult>).detail
-    record([{ ...as, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}`, natural: r.natural, ...to } }], 200)
+    record([{ ...as, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}`, natural: r.natural, dice: 'to' in to ? undefined : shareDice(r), ...to } }], 200)
   })
   window.addEventListener('focus', () => soon(0))
   window.addEventListener('online', () => soon(500))
