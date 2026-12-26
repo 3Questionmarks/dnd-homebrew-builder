@@ -9,7 +9,7 @@ export const MATERIAL: Record<DiceFinish, DiceMaterial> = { matte: 'resin', glos
 /** Each file has four different knocks, this far apart. */
 const EVERY = 0.3, KNOCKS = 4
 /** How hard a hit has to be to hear it, and one as loud as they get. */
-const SOFTEST = 1.5, HARDEST = 20, MOST = 28
+const SOFTEST = 1.5, HARDEST = 20, MOST = 28, /** in this many seconds, so a long roll has more */ IN = 3
 /** Someone else's dice are quieter than your own. */
 const THEIRS = 0.35
 
@@ -18,7 +18,8 @@ const knock = (at: number, gain: number): Note => ({ at, gain, rate: 0.94 + Math
 /** When and how loud each knock is, from the hits of a throw. Only the loudest are kept when there are many. */
 export function knocks(hits: Hit[], secondsPerStep: number, dice: number, theirs = false): { die: number; at: number; gain: number }[] {
   const scale = (theirs ? THEIRS : 1) / Math.max(1, dice) ** 0.3
-  return hits.filter((h) => h.force >= SOFTEST).toSorted((a, b) => b.force - a.force).slice(0, theirs ? MOST / 2 : MOST)
+  const most = (theirs ? MOST / 2 : MOST) * Math.max(1, ((hits.at(-1)?.step ?? 0) * secondsPerStep) / IN)
+  return hits.filter((h) => h.force >= SOFTEST).toSorted((a, b) => b.force - a.force).slice(0, most)
     .map((h) => ({ die: h.die, at: h.step * secondsPerStep, gain: scale * Math.min(1, h.force / HARDEST) ** 0.8 })).toSorted((a, b) => a.at - b.at)
 }
 

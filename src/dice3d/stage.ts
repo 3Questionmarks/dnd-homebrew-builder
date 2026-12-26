@@ -1,6 +1,6 @@
-import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, Mesh as ThreeMesh } from 'three'
-import { effectColour, type DiceLook, type TableDie } from '../engine/diceLook'
-import { CALM, EFFECT_TIME, setOff } from './effects'
+import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, ReplaceStencilOp, Scene, ShadowMaterial, Vector3, WebGLRenderer, Mesh as ThreeMesh } from 'three'
+import { effectColour, layersOf, SPEED, type DiceLook, type TableDie } from '../engine/diceLook'
+import { CALM, DIE_MARK, EFFECT_TIME, setOff } from './effects'
 import { effectSound, throwSound, type ThrowSound } from '../sound/dice'
 import type { Playing as Sounding } from '../sound'
 import { DiceMaker, surroundings } from './mesh'
@@ -10,10 +10,9 @@ import { STEP, tumble, type Throw } from './tumble'
 
 // The table the dice roll on: a see-through sheet over the whole page, which clicks go through.
 
-const SPEED = { quick: 2.1, normal: 1.35, slow: 0.85 }
 /** Pixels to a unit; a die is about two and a half units across. */
 const SIZE = { small: 30, medium: 42, large: 60 }
-const HOLD = 1900, FADE = 350, TILT = 0.22, FOV = 22
+const HOLD = 1900, FADE = 350, TILT = 0.22, FOV = 22, EDGE_AT = 2
 
 interface Playing { made: Throw; dice: Mesh[]; faint: { m: MeshStandardMaterial; from: number }[]; speed: number; at: number; settled: number | null; hold: number; done: () => void; effect?: ReturnType<typeof setOff>; name: V3; sound: ThrowSound; /** the effects', which start once the dice have stopped */ boom: () => Sounding; booming?: Sounding }
 
@@ -46,12 +45,12 @@ export class Stage {
     this.canvas.className = 'dice-table'
     this.canvas.setAttribute('aria-hidden', 'true')
     this.canvas.popover = 'manual'
-    this.renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true })
+    this.renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, stencil: true })
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = PCFShadowMap
     this.canvas.addEventListener('webglcontextlost', () => { this.broken = true; this.stop() })
     this.scene.environment = surroundings(this.renderer)
     this.sun.position.set(-9, 11, 26); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.radius = 5
-    const s = this.sun.shadow.camera; s.left = -20; s.right = 20; s.top = 14; s.bottom = -14; s.near = 1; s.far = 70
+    const s = this.sun.shadow.camera; s.near = 1
     const felt = new ThreeMesh(new PlaneGeometry(200, 200), new ShadowMaterial({ opacity: 0.38 })); felt.receiveShadow = true
     this.scene.add(this.sun, new AmbientLight('#ffffff', 0.5), felt, this.table)
     this.label.className = 'dice-who'; this.label.setAttribute('aria-hidden', 'true'); this.label.popover = 'manual'
@@ -80,24 +79,28 @@ export class Stage {
     const far = h / unit / 2 / Math.tan((FOV * Math.PI) / 360)
     this.camera.aspect = w / h; this.camera.far = far * 2
     this.camera.position.set(0, -far * Math.sin(TILT), far * Math.cos(TILT)); this.camera.up.set(0, 1, 0); this.camera.lookAt(0, 0, 0); this.camera.updateProjectionMatrix()
-    const wide = Math.max(1, Math.sqrt(dice.length / 14))
-    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), { x: Math.max(2.8, Math.min(12 * wide, w / unit / 2 - 0.6)), y: Math.max(2.8, Math.min(6.5 * wide, h / unit / 2 - 1)) }, look.physics)
-    meshes.forEach((m) => { m.castShadow = m.receiveShadow = true; this.table.add(m) })
+    // the table ends where the screen does, at about a die's height. It's seen at an angle, so its middle isn't the screen's
+    this.camera.updateMatrixWorld()
+    const seen = (x: number, y: number) => { const v = new Vector3(x, y, 0.5).unproject(this.camera).sub(this.camera.position); return v.multiplyScalar((EDGE_AT - this.camera.position.z) / v.z).add(this.camera.position) }
+    const near = seen(1, -1), top = seen(0, 1).y, half = { x: Math.max(2.8, near.x), y: Math.max(2.8, (top - near.y) / 2) }, middle = (top + near.y) / 2
+    this.table.position.y = middle
+    const s = this.sun.shadow.camera, across = Math.max(half.x, half.y) + 6; s.left = -across; s.right = across; s.top = across; s.bottom = -across; s.far = 40 + across * 2; s.updateProjectionMatrix()
+    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), half, look.physics)
+    meshes.forEach((m) => { m.castShadow = m.receiveShadow = true; m.material.stencilWrite = true; m.material.stencilRef = DIE_MARK; m.material.stencilZPass = ReplaceStencilOp; this.table.add(m) })
     const place = (i: number): V3 => { const o = made.steps * 7, p = made.dice[i].path; return [p[o], p[o + 1], p[o + 2]] }
     // the effect waits for the dice to stop
-    const at = dice.findIndex((d) => d.special), special = at < 0 ? undefined : dice[at].special, wanted = special ? look[special].effects.filter((e) => !still || CALM.includes(e)) : []
-    const effect = special && wanted.length ? setOff(wanted, place(at), (e) => effectColour(look[special], special, e), this.camera.fov) : undefined
+    const at = dice.findIndex((d) => d.special), special = at < 0 ? undefined : dice[at].special, layers = special ? layersOf(look[special]).filter((e) => e === 'die' || !still || CALM.includes(e)) : [], wanted = layers.filter((e) => e !== 'die')
+    const effect = special && wanted.length ? setOff(layers, place(at), (e) => effectColour(look[special], special, e), this.camera.fov) : undefined
     // the name goes under the lowest of them
     const lowest = dice.map((_, i) => place(i)).reduce((a, b) => (b[1] < a[1] ? b : a))
     const sound = throwSound(dice.map((d) => skinOf(look, d.kind, theme).finish), made.hits, STEP / SPEED[look.speed], !!who)
-    this.now = { sound, boom: () => effectSound(wanted, !!who), effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
+    this.now = { sound, boom: () => effectSound(wanted, !!who), effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5 + middle, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
     this.canvas.style.opacity = '1'
     // again each time, so that it's over any popup opened since
     if (this.canvas.matches(':popover-open')) this.canvas.hidePopover()
     this.canvas.showPopover?.()
     this.label.textContent = who ?? ''
     if (who) {
-      this.camera.updateMatrixWorld()
       const v = new Vector3(...this.now.name).project(this.camera)
       this.label.style.left = `${Math.max(70, Math.min(w - 70, ((v.x + 1) / 2) * w))}px`; this.label.style.top = `${Math.min(h - 34, ((1 - v.y) / 2) * h)}px`
     }

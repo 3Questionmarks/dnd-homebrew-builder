@@ -61,8 +61,8 @@ it('has styles that name real colours, and lets every kind of die share one', ()
 it('lands on its results whatever the physics, and in time', () => {
   const ends = [0, 100], all = ends.flatMap((force) => ends.flatMap((bounce) => ends.flatMap((spin) => ends.flatMap((weight) => ends.map((time) => ({ force, bounce, spin, weight, time }))))))
   for (const [n, physics] of all.entries()) {
-    const dice = SHAPES.map((sides, i) => ({ sides, spot: (n * 7 + i) % sides })), half = n % 2 ? { x: 13, y: 7 } : { x: 4, y: 7 }, t = tumble(dice, half, physics)
-    expect(t.steps).toBeLessThanOrEqual(300); expect(t.hits.every((h) => h.step <= t.steps)).toBe(true)
+    const dice = SHAPES.map((sides, i) => ({ sides, spot: (n * 7 + i) % sides })), half = [{ x: 4, y: 7 }, { x: 13, y: 7 }, { x: 42, y: 23 }][n % 3], t = tumble(dice, half, physics)
+    expect(t.steps).toBeLessThanOrEqual(900); expect(t.hits.every((h) => h.step <= t.steps)).toBe(true)
     for (const d of t.dice) {
       for (let s = 0; s <= t.steps; s++) expect(d.path[s * 7 + 2]).toBeLessThan(10)
       // it's down before it's laid flat
@@ -99,10 +99,17 @@ it('moves as its physics say', () => {
     }
     return out
   }
-  expect(run({ time: 100 }).steps).toBeGreaterThan(run({ time: 0 }).steps * 1.5)
+  expect(run({ time: 100 }).steps).toBeGreaterThan(600); expect(run({ time: 75 }).steps).toBeGreaterThan(250); expect(run({ time: 0 }).steps).toBeLessThan(60)
   expect(run({ bounce: 100 }).high).toBeGreaterThan(run({ bounce: 0 }).high * 1.2)
   expect(run({ force: 100 }).far).toBeGreaterThan(run({ force: 0 }).far * 1.5)
   expect(run({ spin: 100 }).turn).toBeGreaterThan(run({ spin: 0 }).turn * 2)
   expect(run({ weight: 0 }).high).toBeGreaterThan(run({ weight: 100 }).high)
 })
 it('fills in physics from before there were any', () => { expect(diceLook({ speed: 'slow' }).physics).toEqual(DEFAULT_PHYSICS); expect(diceLook({ physics: { bounce: 90 } as never }).physics).toEqual({ ...DEFAULT_PHYSICS, bounce: 90 }) })
+it('throws hard enough to reach the edges, however wide the screen', () => {
+  for (const x of [5, 12, 22, 42]) {
+    let far = 0
+    for (let k = 0; k < 20; k++) { const p = tumble([{ sides: 20, spot: k }], { x, y: 9 }).dice[0].path; far += Math.abs(p[p.length - 7] - p[0]) / 20 }
+    expect(far).toBeGreaterThan(x * 0.9)
+  }
+})

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { DICE_STYLES, diceLook, effectColour, EFFECTS, tableDice, withEffect } from '../src/engine/diceLook'
+import { DICE_STYLES, diceLook, effectColour, EFFECTS, layersOf, tableDice, toggleEffect, withLayers, type DiceEffect } from '../src/engine/diceLook'
 import { packDice, readDice } from '../src/engine/diceShare'
 import { roll } from '../src/engine/dice'
 import { skinOf } from '../src/dice3d/skin'
@@ -54,5 +54,17 @@ it('effects keep the order they are layered in', () => {
   const look = diceLook({ crit: { effects: ['cracks', 'stars', 'glow'] } })
   expect(readDice({ dice: send(packDice([{ sides: 20, value: 20 }], look, 'crit', (k) => skinOf(look, k, {}))) })!.look.crit.effects).toEqual(['cracks', 'stars', 'glow'])
   expect(readDice({ dice: { dice: [[20, 20, 0]], look: { crit: { effects: ['glow', 'x', 'glow', 'cracks'] } } } })!.look.crit.effects).toEqual(['glow', 'cracks'])
-  expect(withEffect(['glow'], 'cracks')).toEqual(['cracks', 'glow']); expect(withEffect(['cracks'], 'frost')).toEqual(['cracks', 'frost'])
+})
+it('the dice are a layer too', () => {
+  // from before they were: what's on the table is under them
+  const old = { effects: ['sparks', 'cracks', 'beam', 'glow'] as DiceEffect[] }
+  expect(layersOf(old)).toEqual(['cracks', 'glow', 'die', 'sparks', 'beam'])
+  expect(layersOf(toggleEffect(toggleEffect(old, 'sparks'), 'frost'))).toEqual(['cracks', 'glow', 'frost', 'die', 'beam'])
+  expect(layersOf(toggleEffect({ effects: ['glow'] }, 'cracks'))).toEqual(['cracks', 'glow', 'die'])
+  const mine = withLayers(old, ['sparks', 'die', 'cracks', 'glow']), look = diceLook({ crit: mine })
+  expect(layersOf(mine)).toEqual(['sparks', 'die', 'cracks', 'glow'])
+  const got = readDice({ dice: send(packDice([{ sides: 20, value: 20 }], look, 'crit', (k) => skinOf(look, k, {}))) })!.look.crit
+  expect(layersOf(got)).toEqual(['sparks', 'die', 'cracks', 'glow'])
+  expect(readDice({ dice: { dice: [[20, 20, 0]], look: { crit: { effects: ['glow'], over: ['lava', 'glow', 'glow'] } } } })!.look.crit).toEqual({ effects: ['glow'], over: ['glow'] })
+  expect(layersOf(withLayers(old, ['cracks', 'glow', 'die']))).toEqual(['cracks', 'glow', 'die'])
 })
