@@ -18,11 +18,11 @@ import { UpNext } from './UpNext'
 import { useTask } from './useTask'
 
 /** Music: an icon in the top left corner of every page, beside the sheet's quests. It has the campaign's, which plays on when the player goes from a campaign to other pages, and their own. */
-export function Jukebox({ campaign: id }: { /** the one whose pages or character are open */ campaign?: string }) {
+export function Jukebox({ campaign: id, on }: { /** the one whose pages or character are open */ campaign?: string; /** the setting to have one at all */ on: boolean }) {
   const [last, setLast] = useState(id), { campaigns } = useCampaigns()
   if (id && id !== last) setLast(id)
   const c = campaigns.find((x) => x.id === (id ?? last)), real = useCampaignShelf(c), seen = useCampaignShelf(useSeen(c)), own = useOwnShelf()
-  const [pop, setPop] = useState<PopOut | null>(null), shown = !!real || !!own
+  const [pop, setPop] = useState<PopOut | null>(null), shown = on && (!!real || !!own)
   useEffect(() => () => pop?.close(), [pop])
   useEffect(() => { if (!shown) pop?.close() }, [shown, pop])
   const out = async () => setPop(await popOut(() => setPop(null)))
@@ -39,7 +39,11 @@ function Box({ real, seen, own, pop, out }: { real: Shelf | null; seen: Shelf | 
   const theirs = prefs.on && real?.now?.song ? real.now : null, mineOn = own?.now?.song ? own.now : null, way = !theirs ? 'none' : theirs.playing ? 'playing' : 'paused'
   useEffect(() => makeWay(way), [way])
   const ours = !theirs || (!theirs.playing && !!mineOn?.playing), now = ours ? mineOn : theirs, from = ours ? own : real, song = now?.song ?? null
-  const hushed = useHushed(), { mine, take } = useOnlyTab(sound.on && !!song), tiny = useTiny(pop) && song?.kind === 'youtube', here = sound.on && mine && !hushed && !!song
+  // their own waits where it was when the jukebox is turned off, or isn't there for the character that's opened
+  const quit = useRef(() => {}), { mine, take } = useOnlyTab(sound.on && !!song)
+  useEffect(() => { quit.current = () => { if (ours && mine && now?.playing) void own?.set(now.play, { paused: true }) } })
+  useEffect(() => () => quit.current(), [])
+  const hushed = useHushed(), tiny = useTiny(pop) && song?.kind === 'youtube', here = sound.on && mine && !hushed && !!song
   const [box, setBox] = useState<HTMLDivElement | null>(null), { state, press, place, leaving } = useDeck(from, box, here && !tiny ? now : null, loudness(prefs, song))
   const t = useTask(), [open, setOpen] = useState(false), [tab, setTab] = useState<'theirs' | 'own'>()
   // what's open is what was picked, and at first whichever is on

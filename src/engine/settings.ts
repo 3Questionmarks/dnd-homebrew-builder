@@ -68,6 +68,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     durationUnits: s.durationUnits ?? 2,
     conditionLook: s.conditionLook ?? 'word',
     actionBar: s.actionBar ?? 'pinned',
+    jukebox: s.jukebox ?? true,
     xp: s.xp ?? 0,
     startingLevel: s.startingLevel ?? 1,
     levelClasses: s.levelClasses ?? [],

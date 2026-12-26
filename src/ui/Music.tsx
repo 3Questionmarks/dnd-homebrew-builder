@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { setStandard, useStandard } from '../engine/standard'
 import { useCampaigns, type Campaign } from '../online/campaigns'
 import { copySongs, mb, musicUse, SOUND_FILES, uploadSong, type Change, type Playlist, type Song, type Sort } from '../online/music'
 import { useOnline } from '../online/session'
@@ -19,12 +20,19 @@ import { useTask } from './useTask'
 /** The campaign's playlists, for those who may change them. */
 export function CampaignMusic({ campaign: c }: { campaign: Campaign }) {
   const s = useCampaignShelf(c)
-  return s?.lists ? <Playlists s={s} lists={s.lists} /> : <section className="card"><p className="muted">Loading…</p></section>
+  return s?.lists ? <><JukeboxOff /><Playlists s={s} lists={s.lists} /></> : <section className="card"><p className="muted">Loading…</p></section>
 }
 /** The player's own, which only they see and hear. */
 export function MyMusic() {
-  const s = useOwnShelf(), { phase } = useOnline()
-  return <><h1>My music</h1>{s?.lists ? <Playlists s={s} lists={s.lists} /> : <section className="card"><p className="muted">{phase === 'in' ? 'Loading…' : 'Log in to have playlists of your own.'}</p></section>}</>
+  const own = useOwnShelf(), { phase } = useOnline(), off = useStandard()?.jukebox === false
+  const s = own && off ? { ...own, may: { ...own.may, play: false, skip: false, pick: false, queue: false } } : own
+  return <><h1>My music</h1><JukeboxOff />{s?.lists ? <Playlists s={s} lists={s.lists} /> : <section className="card"><p className="muted">{phase === 'in' ? 'Loading…' : 'Log in to have playlists of your own.'}</p></section>}</>
+}
+
+/** Why nothing is heard here. */
+function JukeboxOff() {
+  const std = useStandard()
+  return std?.jukebox === false ? <p className="row wrap mu-off"><span>Your jukebox is off, so you won't hear any music.</span><button className="small" onClick={() => setStandard({ ...std, jukebox: true })}>Turn it on</button></p> : null
 }
 
 function Playlists({ s, lists }: { s: Shelf; lists: Playlist[] }) {
