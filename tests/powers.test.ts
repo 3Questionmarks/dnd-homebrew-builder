@@ -7,7 +7,7 @@ import { buildRegistry } from '../src/engine/loader'
 import { coat, coatable, costOf, isSwitch, lastCharge, entriesOf, entryFor, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
 import { applyCast, asksFirst, gain } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
-import { pickUp, shotsFor, fire } from '../src/engine/ammo'
+import { mustPick, noAmmo, pickUp, shotsFor, fire } from '../src/engine/ammo'
 import { markUse } from '../src/engine/marks'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
@@ -281,7 +281,8 @@ describe('things that get used up', () => {
 
 describe('magic ammunition', () => {
   const arrows = item('Ammunition, +1, +2, or +3', { uid: 'a', variant: 'ammunition_2', baseId: Object.values(reg.items).find((i) => i.name === 'Arrows')!.id, qty: 1, equipped: false })
-  const c = make(item('Longbow'), arrows, item('Arrows', { qty: 20 }))
+  const loose = (x: Character): Character => ({ ...x, settings: { options: { equipSlots: 'rules', ammunition: false } } as unknown as Character['settings'] })
+  const c = loose(make(item('Longbow'), arrows, item('Arrows', { qty: 20 })))
   it('is offered for the weapon that fires it, and gone once fired', () => {
     expect(shotsFor(c, reg, comp(c).attacks[0].ammo).map((x) => [x.it.name, x.it.bonus])).toEqual([['+2 Arrow', 2]])
     expect(shotsFor(c, reg, 'Bolts')).toEqual([])
@@ -289,7 +290,32 @@ describe('magic ammunition', () => {
     expect(pickUp(out, arrows).inventory).toHaveLength(3)
   })
   it('of Slaying brings its extra damage', () => {
-    const slay = make({ ...arrows, itemId: 'ammunition_of_slaying', variant: 'ammunition_of_slaying_dragons' })
+    const slay = make({ ...arrows,  itemId: 'ammunition_of_slaying', variant: 'ammunition_of_slaying_dragons' })
     expect(shotsFor(slay, reg, 'Arrows')[0].it.onHit).toMatchObject({ name: 'Slay Dragons', dice: '6d10 force' })
+  })
+})
+
+describe('the ammunition rule', () => {
+  const ammo = (more: Partial<InventoryEntry> = {}) => item('Arrows', { equipped: false, qty: 2, ...more }), names = (c: Character) => shotsFor(c, reg, 'Arrows').map((s) => s.it.name)
+  const box = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { uid: 'box', equipped: false, ...more })
+  it('uses up ordinary pieces and stops the attack without any', () => {
+    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, 'Arrows')).toBe('')
+    expect(noAmmo(fire(c, 'Arrows'), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
+  })
+  it('takes them from a Quiver or loose, not from other containers', () => {
+    for (const q of ['Quiver', 'Quiver of Ehlonna']) expect(names(make(box(q), ammo({ in: 'box' }))), q).toEqual(['Arrows'])
+    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, 'Arrows')).toBe(`no Arrows at hand (2 put away in ${q})`)
+    expect(names(make(item('Bag of Holding', { uid: 'bag' }), box('Quiver', { in: 'bag' }), ammo({ in: 'box' })))).toEqual([])
+    expect(shotsFor(make(box('Pouch'), item('Sling Bullets', { in: 'box' })), reg, 'Sling Bullets')).toHaveLength(1)
+  })
+  it('asks which when there are kinds to choose from, or only magic ones', () => {
+    const magic = item('Ammunition, +1, +2, or +3', { uid: 'a', variant: 'ammunition_1', baseId: reg.items[ammo().itemId!].id, equipped: false })
+    const both = shotsFor(make(magic, ammo()), reg, 'Arrows'); expect(both.map((s) => s.it.name)).toEqual(['Arrows', '+1 Arrow'])
+    expect(mustPick(both)).toBe(true); expect(mustPick(both.slice(1))).toBe(true); expect(mustPick(both.slice(0, 1))).toBe(false)
+  })
+  it('knows renamed ones, and weapons that need none', () => {
+    expect(names(make(ammo({ edits: { name: 'Black arrows' } })))).toEqual(['Black arrows'])
+    expect(comp(make(item('Energy Bow', { baseId: 'longbow' }))).attacks[0].ammo).toBeFalsy()
+    expect(comp(make(item('Longbow'))).attacks[0].ammo).toBe('Arrows')
   })
 })

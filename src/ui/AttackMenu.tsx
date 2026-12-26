@@ -7,7 +7,7 @@ import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
 import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { attacked } from '../engine/equipment'
-import { fire, pickUp, shotsFor, type Shot } from '../engine/ammo'
+import { ammoCounts, fire, isSpecial, noAmmo, pickUp, shotsFor, type Shot } from '../engine/ammo'
 import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
@@ -24,12 +24,12 @@ const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, initialUses = 'action' }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, initialUses = 'action', initialAttack }: {
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
-  onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'
+  onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string
 }) {
   const attacks = comp.attacks.filter((a) => a.toHit !== null)
-  const [pick, setPick] = useState((attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
+  const [pick, setPick] = useState((attacks.find((x) => x.name === initialAttack) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
   const a = attacks.find((x) => x.name === pick) ?? attacks[0]
   // the grip picked for this attack, or else how it's held
   const [grip, setTwo] = useState<boolean | null>(null), held2 = a?.itemUid ? gripOf(a.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
@@ -43,8 +43,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const [note, setNote] = useState('')
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding(), gear = useGear({ char, update, comp, reg })
-  // magic ammunition picked for this weapon, by its place in the inventory
-  const [ammo, setAmmo] = useState(''), shots = shotsFor(char, reg, a?.ammo), shot = shots.find((x) => x.e.uid === ammo)
+  // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
+  const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, a?.ammo), shot = shots.find((x) => x.e.uid === ammo) ?? (counted && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
+  const none = noAmmo(char, reg, a?.ammo) || (counted && shots.length && !shot ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; found?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
@@ -87,6 +88,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
   const go = async (force = false) => {
+    if (none && !force) { setNote(none); return }
     const action = uses === 'action', ready = await gear.drawn(a.itemUid, action)
     if (!ready) return
     // the attack uses your action (Extra Attack: several attacks per action)
@@ -99,7 +101,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
     const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability))
-    const hit = roll(t.expr, `${a.name} attack${shot ? ` with ${shot.it.name}` : ''}${t.suffix}`)
+    const hit = roll(t.expr, `${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
     roller.push(hit)
     forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
@@ -142,7 +144,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         <div className="atk-weapons">
           {attacks.map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
-              onClick={() => { setPick(w.name); setTwo(null); setRes(null) }}>
+              onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
               <strong><ItemText text={w.name} /></strong>
               <small><span {...hitTip(comp, w)}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
@@ -160,8 +162,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         {shots.length > 0 && (
           <label className="atk-opt">
             <span className="atk-opt-name">Ammunition</span>
-            <select value={shot?.e.uid ?? ''} onChange={(e) => setAmmo(e.target.value)}>
-              <option value="">Ordinary {a.ammo}</option>
+            <select value={shot?.e.uid ?? ''} onChange={(e) => { setAmmo(e.target.value); setNote('') }}>
+              {(!counted || !shot) && <option value="">{counted ? 'Choose one…' : `Ordinary ${a.ammo}`}</option>}
               {shots.map(({ it, e }) => <option key={e.uid} value={e.uid}>{it.name} ({e.qty})</option>)}
             </select>
           </label>
@@ -253,7 +255,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               </span>}
             </div>
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
-            {res.shot && <div className="atk-after">
+            {res.shot && isSpecial(res.shot) && <div className="atk-after">
               {!miss && res.shot.it.onHit && (res.shot.it.onHit.dice
                 ? <button disabled={res.added.some((x) => x.name === res.shot!.it.onHit!.name)} onClick={() => {
                     const h = res.shot!.it.onHit!, out = roll(h.dice!, `${res.shot!.it.name}: ${h.name}`)

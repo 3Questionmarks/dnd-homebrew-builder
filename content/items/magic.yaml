@@ -2207,6 +2207,7 @@
   description: This spellbook, along with anything written on its pages, can't be damaged by fire or water. In addition, the spellbook doesn't deteriorate with age.
 - name: Energy Bow
   id: energy_bow
+  ammo: ""
   type: magic weapon
   rarity: very rare
   tags:
@@ -4873,6 +4874,7 @@
     - { name: Pole form, under: Change Form, action: bonus, off: bonus, group: form }
 - name: Quiver of Ehlonna
   id: quiver_of_ehlonna
+  atHand: true
   weightless: true
   weight: 2
   type: wondrous

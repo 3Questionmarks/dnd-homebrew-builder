@@ -633,6 +633,7 @@
   description: An Iron Pot holds up to 1 gallon.
 - name: Pouch
   id: pouch
+  atHand: true
   capacity: 6
   type: gear
   weight: 1
