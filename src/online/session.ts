@@ -285,6 +285,8 @@ export async function deleteAccount() {
   if (!user) return
   need(await during(async (e) => {
     for (const f of await m.cloud.folders(user.id)) await e.clearFolder(f)
+    // songs belong to the campaigns, which go with their DM's account
+    for (const c of await m.cloud.rpc<{ id: string; is_dm: boolean; music?: number }[]>('party_state')) if (c.is_dm && c.music !== undefined) await m.cloud.music.remove((await m.cloud.music.list(c.id)).map((f) => `${c.id}/${f.name}`))
     await m.cloud.rpc('delete_my_account')
   }))
   dropLocal(false)

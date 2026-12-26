@@ -36,6 +36,7 @@ import { CharacterFace, CharactersPage } from './ui/CharactersPage'
 import { NewCharacter } from './ui/NewCharacter'
 import { HomePage } from './ui/HomePage'
 import { HostPage } from './ui/HostPage'
+import { Jukebox } from './ui/Jukebox'
 import { Link } from './ui/Link'
 import { ReportsPage } from './ui/ReportsPage'
 import { RulesPage } from './ui/RulesPage'
@@ -230,6 +231,7 @@ export default function App() {
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
       <NoticeTray tray="party"><GiftNotice /><RollCards open={tab === 'sheet' ? char?.id : undefined} openSheet={(id) => go('characters', id, 'sheet')} /></NoticeTray>
       <GiftMenu />
+      <Jukebox campaign={rollCampaign?.id} />
       <RestAsked openSheet={(id) => go('characters', id, 'sheet')} />
       {char && (
         <header className="charbar">
