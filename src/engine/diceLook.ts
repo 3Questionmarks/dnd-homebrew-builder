@@ -6,12 +6,17 @@ export const DICE_KINDS = ['4', '6', '8', '10', '12', '20', '100'] as const
 export type DiceKind = (typeof DICE_KINDS)[number]
 export const FINISHES = ['matte', 'glossy', 'metal', 'hammered', 'wood', 'stone', 'gem', 'glass', 'pearl', 'glitter'] as const
 export type DiceFinish = (typeof FINISHES)[number]
-export const EFFECTS = ['sparks', 'confetti', 'shockwave', 'lightning', 'flames', 'smoke', 'glow'] as const
+export const EFFECTS = ['sparks', 'confetti', 'shockwave', 'lightning', 'flames', 'smoke', 'glow', 'frost', 'stars', 'runes', 'beam', 'bubbles', 'cracks'] as const
 export type DiceEffect = (typeof EFFECTS)[number]
 /** A d20 that came up a critical hit, or a natural 1. */
 export type Special = 'crit' | 'fumble'
-export interface DiceEffects { effects: DiceEffect[]; colour?: string }
-export const EFFECT_COLOUR: Record<Special, string> = { crit: '#ffc93d', fumble: '#8a6bb0' }
+/** `colour`: one for all of them, from before each had its own */
+export interface DiceEffects { effects: DiceEffect[]; colours?: Partial<Record<DiceEffect, string>>; colour?: string }
+const EFFECT_COLOUR: Record<Special, string> = { crit: '#ffc93d', fumble: '#8a6bb0' }
+/** Effects that look odd in just any colour. */
+const OWN_COLOUR: Partial<Record<DiceEffect, string>> = { frost: '#8fd4ff', runes: '#b18cff', beam: '#ffe9a8', bubbles: '#7fd650', cracks: '#cfd6e4' }
+/** An effect's colour: the one picked, or else what suits it. */
+export const effectColour = (d: DiceEffects, special: Special, effect: DiceEffect) => d.colours?.[effect] ?? d.colour ?? OWN_COLOUR[effect] ?? EFFECT_COLOUR[special]
 export type DicePattern = 'plain' | 'marble' | 'swirl' | 'speckle'
 export type DiceLetters = 'plain' | 'serif'
 export type DiceEdges = 'sharp' | 'rounded' | 'soft'

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { rollDice } from '../dice3d'
 import type { Preview } from '../dice3d/preview'
 import { skinOf } from '../dice3d/skin'
-import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, EFFECT_COLOUR, faceName, facesOf, markOn, tableDice, type DiceEdges, type DiceEffect, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
+import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, effectColour, faceName, facesOf, markOn, tableDice, type DiceEdges, type DiceEffect, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { ColorInput } from './ColorInput'
 import { Crop, cropImage, type CropBox } from './Crop'
@@ -19,7 +19,7 @@ const MATERIALS: [DiceFinish, string][] = [['matte', 'Matte'], ['glossy', 'Gloss
 const PATTERNS: [DicePattern, string][] = [['plain', 'None'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['speckle', 'Speckle']]
 const LETTERS: [DiceLetters, string][] = [['plain', 'Plain'], ['serif', 'Serif']]
 const EDGES: [DiceEdges, string][] = [['sharp', 'Sharp'], ['rounded', 'Rounded'], ['soft', 'Soft']]
-const EFFECT_NAMES: [DiceEffect, string][] = [['sparks', 'Sparks'], ['shockwave', 'Shockwave'], ['lightning', 'Lightning'], ['flames', 'Flames'], ['confetti', 'Confetti'], ['smoke', 'Smoke'], ['glow', 'Glow']]
+const EFFECT_NAMES: [DiceEffect, string][] = [['sparks', 'Sparks'], ['shockwave', 'Shockwave'], ['lightning', 'Lightning'], ['flames', 'Flames'], ['confetti', 'Confetti'], ['smoke', 'Smoke'], ['glow', 'Glow'], ['frost', 'Frost'], ['stars', 'Falling stars'], ['runes', 'Runes'], ['beam', 'Light beam'], ['bubbles', 'Bubbles'], ['cracks', 'Cracks']]
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function Seg<T extends string>({ value, options, onPick }: { value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
@@ -65,8 +65,11 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
         <div key={id} className="setting-row dice-effects">
           <strong>{name}</strong>
           <div className="filter-chips">{EFFECT_NAMES.map(([e, label]) => { const on = d[id].effects.includes(e); return <button key={e} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ [id]: { ...d[id], effects: on ? d[id].effects.filter((x) => x !== e) : [...d[id].effects, e] } })}>{label}</button> })}</div>
-          <ColorInput aria-label={`${name} colour`} value={d[id].colour ?? EFFECT_COLOUR[id]} onChange={(color) => set({ [id]: { ...d[id], colour: color } })} />
           <button aria-label={`Try ${name.toLowerCase()}`} onClick={() => rollDice({ dice: [{ sides: 20, value: n }], natural: n })}>Try it</button>
+          {d[id].effects.length > 0 && <div className="effect-colours">{EFFECT_NAMES.filter(([e]) => d[id].effects.includes(e)).map(([e, label]) => (
+            <label key={e} className="color-pick" style={{ '--ab': effectColour(d[id], id, e) } as React.CSSProperties}>
+              <ColorInput aria-label={`${label} colour, ${name.toLowerCase()}`} value={effectColour(d[id], id, e)} onChange={(c) => set({ [id]: { ...d[id], colours: { ...d[id].colours, [e]: c } } })} /><span>{label}</span></label>
+          ))}</div>}
         </div>
       ))}
     </section>}

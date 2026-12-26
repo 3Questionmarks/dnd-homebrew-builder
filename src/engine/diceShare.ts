@@ -1,5 +1,5 @@
 import type { RolledDie } from './dice'
-import { DICE_KINDS, diceLook, EFFECTS, FINISHES, tableDice, type DiceKind, type DiceLook, type DiceSkin, type DieFace, type Special } from './diceLook'
+import { DICE_KINDS, diceLook, EFFECTS, FINISHES, tableDice, type DiceEffect, type DiceEffects, type DiceKind, type DiceLook, type DiceSkin, type DieFace, type Special } from './diceLook'
 
 // A roll's dice as they're sent to other players, with as much of their look as it takes to show them. Pictures aren't
 // sent, so faces with one show their number. What arrives was made by someone else's browser, so nothing in it is trusted.
@@ -15,7 +15,8 @@ export function packDice(dice: RolledDie[], look: DiceLook, special: Special | u
     look: {
       own: only(colours), pips: look.pips,
       faces: only((k) => (look.faces[k] ?? []).filter((f) => f.icon && !f.img).map(({ from, to, icon, number }) => ({ from, to, icon, ...(number && { number }) }))),
-      ...(special && { [special]: look[special] }),
+      // only the colours of the effects that are on
+      ...(special && { [special]: { ...look[special], colours: Object.fromEntries(Object.entries(look[special].colours ?? {}).filter(([e]) => look[special].effects.includes(e as DiceEffect))) } }),
     },
     ...(special && { special }),
   }
@@ -33,7 +34,10 @@ const skin = (v: unknown): DiceSkin => {
   const s = obj(v)
   return clean({ body: colour(s.body), ink: colour(s.ink), edge: colour(s.edge), second: colour(s.second), finish: oneOf(s.finish, FINISHES), pattern: oneOf(s.pattern, ['plain', 'marble', 'swirl', 'speckle']), letters: oneOf(s.letters, ['plain', 'serif']), edges: oneOf(s.edges, ['sharp', 'rounded', 'soft']) })
 }
-const effects = (v: unknown) => { const e = obj(v); return { effects: EFFECTS.filter((x) => list(e.effects, 10).includes(x)), ...clean({ colour: colour(e.colour) }) } }
+const effects = (v: unknown): DiceEffects => {
+  const e = obj(v), sent = obj(e.colours), colours = clean(Object.fromEntries(EFFECTS.map((x) => [x, colour(sent[x])])))
+  return { effects: EFFECTS.filter((x) => list(e.effects, 50).includes(x)), ...(Object.keys(colours).length && { colours }), ...clean({ colour: colour(e.colour) }) }
+}
 
 const some = <T,>(from: Any, f: (v: unknown) => T) => Object.fromEntries(DICE_KINDS.flatMap((k) => (from[k] ? [[k, f(from[k])]] : [])))
 /** A look someone else made, with anything that isn't a known setting left out. `pictures`: faces can have one, by its id. */
