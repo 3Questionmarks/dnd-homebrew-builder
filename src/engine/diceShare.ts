@@ -36,7 +36,7 @@ const skin = (v: unknown): DiceSkin => {
 }
 const effects = (v: unknown): DiceEffects => {
   const e = obj(v), sent = obj(e.colours), colours = clean(Object.fromEntries(EFFECTS.map((x) => [x, colour(sent[x])])))
-  return { effects: EFFECTS.filter((x) => list(e.effects, 50).includes(x)), ...(Object.keys(colours).length && { colours }), ...clean({ colour: colour(e.colour) }) }
+  return { effects: [...new Set(list(e.effects, 50))].flatMap((x) => EFFECTS.find((y) => y === x) ?? []), ...(Object.keys(colours).length && { colours }), ...clean({ colour: colour(e.colour) }) }
 }
 
 const some = <T,>(from: Any, f: (v: unknown) => T) => Object.fromEntries(DICE_KINDS.flatMap((k) => (from[k] ? [[k, f(from[k])]] : [])))

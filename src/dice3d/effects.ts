@@ -89,7 +89,7 @@ const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
   confetti: (at, c) => {
     const add = new Group(), hues = [c, tint(c, 0.6), ...['#e5484d', '#4a90e2', '#46b36b', '#f0c84a', '#b26be0'].map((x) => new Color(x))], shape = new PlaneGeometry(0.34, 0.2)
     const all = many(110, (i) => { const a = rnd(0, 7), out = rnd(2, 13); return { p: at, v: [Math.cos(a) * out, Math.sin(a) * out, rnd(8, 18)], born: rnd(0, 0.12), life: rnd(1.6, 2.3), colour: hues[i % hues.length] } })
-    const papers = all.map((b) => { const m = new Mesh(shape, new MeshBasicMaterial({ color: b.colour, side: DoubleSide, transparent: true })); m.userData = { x: rnd(-9, 9), y: rnd(-9, 9), z: rnd(-4, 4) }; add.add(m); return m })
+    const papers = all.map((b) => { const m = new Mesh(shape, new MeshBasicMaterial({ color: b.colour, side: DoubleSide, transparent: true, depthWrite: false })); m.userData = { x: rnd(-9, 9), y: rnd(-9, 9), z: rnd(-4, 4) }; add.add(m); return m })
     return { add, at: (t) => all.forEach((b, i) => {
       const s = Math.max(0, t - b.born), far = (1 - Math.exp(-2.2 * s)) / 2.2, z = b.p[2] + b.v[2] * far - 3.2 * s * s, down = z <= 0.05, m = papers[i]
       m.position.set(b.p[0] + b.v[0] * far, b.p[1] + b.v[1] * far, Math.max(0.05, z))
@@ -247,10 +247,11 @@ const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
   },
 }
 
-/** Set some off around a die that has landed at `at`. */
+/** Set some off around a die that has landed at `at`, each drawn over the ones before it. */
 export function setOff(kinds: DiceEffect[], at: V3, colour: (effect: DiceEffect) => string, fov: number): Effect & { close: () => void } {
   zoom = 1 / Math.tan((fov * Math.PI) / 360)
   const all = kinds.map((k) => MAKE[k](at, new Color(colour(k)))), add = new Group()
-  for (const e of all) { add.add(e.add); e.at(0) }
+  // three goes by the nearest group's order, so every group in an effect needs it
+  all.forEach((e, i) => { e.add.traverse((o) => { if (o instanceof Group) o.renderOrder = i + 1 }); add.add(e.add); e.at(0) })
   return { add, at: (t) => all.forEach((e) => e.at(t)), close: () => add.traverse((o) => { if (o instanceof Mesh || o instanceof Points) { o.geometry.dispose(); o.material.dispose() } }) }
 }

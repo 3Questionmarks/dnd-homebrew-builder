@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { DICE_STYLES, diceLook, effectColour, EFFECTS, tableDice } from '../src/engine/diceLook'
+import { DICE_STYLES, diceLook, effectColour, EFFECTS, tableDice, withEffect } from '../src/engine/diceLook'
 import { packDice, readDice } from '../src/engine/diceShare'
 import { roll } from '../src/engine/dice'
 import { skinOf } from '../src/dice3d/skin'
@@ -49,4 +49,10 @@ it('each effect has its own colour, which goes along', () => {
   // the one colour picked before each had its own still counts
   expect(effectColour({ effects: [], colour: '#123456', colours: { frost: '#00ff00' } }, 'crit', 'runes')).toBe('#123456')
   expect(readDice({ dice: { dice: [[20, 20, 0]], look: { crit: { effects: ['lava', ...EFFECTS], colours: { frost: 'red', x: '#ffffff' } } } } })!.look.crit).toEqual({ effects: [...EFFECTS] })
+})
+it('effects keep the order they are layered in', () => {
+  const look = diceLook({ crit: { effects: ['cracks', 'stars', 'glow'] } })
+  expect(readDice({ dice: send(packDice([{ sides: 20, value: 20 }], look, 'crit', (k) => skinOf(look, k, {}))) })!.look.crit.effects).toEqual(['cracks', 'stars', 'glow'])
+  expect(readDice({ dice: { dice: [[20, 20, 0]], look: { crit: { effects: ['glow', 'x', 'glow', 'cracks'] } } } })!.look.crit.effects).toEqual(['glow', 'cracks'])
+  expect(withEffect(['glow'], 'cracks')).toEqual(['cracks', 'glow']); expect(withEffect(['cracks'], 'frost')).toEqual(['cracks', 'frost'])
 })
