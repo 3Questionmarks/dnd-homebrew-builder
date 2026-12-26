@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import type { CampaignRules } from '../engine/campaignRules'
 import type { CastWhat } from '../engine/casts'
 import type { RollResult } from '../engine/dice'
+import { itemOf } from '../engine/compute'
 import { effectDef } from '../engine/effects'
+import { drawn } from '../engine/odd'
 import type { GiftFrom } from '../engine/giftPrefs'
 import type { RestKind } from '../engine/needs'
 import type { HomebrewEntry } from '../engine/homebrew'
@@ -463,6 +465,19 @@ export const setUnidentified = (campaign: string, id: string, real: RealItem | n
 /** The DM only: turn it into what it is, at once. `character` by its online id, or null for the party's things and loot. */
 export const identifyItem = (campaign: string, character: string | null, uid: string, name: string) =>
   withSheet(() => act<void>('identify_item', { p_campaign: campaign, p_character: character, p_uid: uid, p_name: name, p_format: FORMAT }))
+
+/** What the pieces of this with this mark really are (engine/odd.ts), and the entry they are now. Null when they're what they look like. */
+export async function revealItem(campaign: string, character: string | null, uid: string, mark: string, one: boolean, name: string): Promise<InventoryEntry | null> {
+  let now: InventoryEntry | null = null
+  await withSheet(async () => { now = await act<InventoryEntry | null>('reveal_item', { p_campaign: campaign, p_character: character, p_uid: uid, p_tag: mark, p_one: one, p_name: name, p_format: FORMAT }) })
+  return now
+}
+/** Before a piece of something on a sheet is used: whether the one that comes to hand is really something else. `reg` is the sheet's. */
+export async function findOut(reg: Registry, e: InventoryEntry): Promise<InventoryEntry | null> {
+  const at = reg.party, mark = drawn(e), c = at && campaigns().campaigns.find((x) => x.id === at.campaign)
+  // a database without the update has nothing to say
+  return mark && c?.things ? revealItem(c.id, at!.character, e.uid, mark, true, itemOf(reg, e)?.name ?? '').catch((err: Error) => { if (/hasn't had the update|could not find the function|PGRST202/i.test(err.message)) return null; throw err }) : null
+}
 
 export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
 export const setRoleIcon = (campaign: string, id: string, icon: RoleIcon | null) => act<void>('set_role_icon', { p_campaign: campaign, p_id: id, p_icon: icon })

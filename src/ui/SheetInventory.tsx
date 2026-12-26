@@ -4,6 +4,7 @@ import { OffTag } from './OffTag'
 import { Section } from './access'
 import { carryCalc, type CarryId } from './SheetDetail'
 import { eatNow } from '../engine/daily'
+import { splitStack } from '../engine/odd'
 import { fitsIn, isTreasure } from '../engine/items'
 import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
@@ -22,7 +23,7 @@ import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
-import { AddUnidentified, Identify, IdentifyTag } from './Identify'
+import { AddUnidentified, Identify, IdentifyTag, SheetDisguise } from './Identify'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { useGear } from './useGear'
@@ -341,7 +342,7 @@ function SellView({ char, reg, comp, update, barter }: Pick<TabProps, 'char' | '
     for (const e of c.inventory) {
       const k = picks[e.uid] ?? 0
       if (!k) continue
-      e.qty -= k
+      Object.assign(e, { odd: undefined }, splitStack(e, k)[1])
       if (e.qty <= 0) gone.add(e.uid)
     }
     const cur = receive(c.currency, total)
@@ -506,6 +507,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
       {e.unid && <Identify key={`id${u}`} {...{ char, reg, comp, update }} e={e} />}
+      {e.odd && <SheetDisguise key={`odd${u}`} {...{ reg, comp }} e={e} />}
       {comp.attunement && offersAttunement(char, reg, e) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}

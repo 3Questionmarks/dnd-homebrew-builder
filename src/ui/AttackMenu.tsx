@@ -8,17 +8,29 @@ import type { Roller } from '../App'
 import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { attacked } from '../engine/equipment'
 import { ammoCounts, fire, isSpecial, noAmmo, pickUp, shotsFor, type Shot } from '../engine/ammo'
+import { findOut } from '../online/party'
 import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
 import { ItemText } from './ItemText'
 import { damageTip, hitTip } from './calcTip'
+import { itemOf } from '../engine/compute'
+import { tell } from './Ask'
+import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
 
 type Rider = Computed['riders'][number]
 /** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
 const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? ls.slice(1) : ls }
+
+/** The piece that's fired, as what it really is if it only looked like that. */
+export const trueShot = async <T extends Shot | undefined>(reg: Registry, comp: Computed, s: T): Promise<T | Shot> => {
+  const now = s && await findOut(reg, s.e).catch(() => null), it = now && itemOf(reg, now)
+  if (!it) return s
+  tell(`It was really ${it.name}`, <RichCtx.Provider value={{ reg, comp }}><RichDoc text={it.description ?? ''} /></RichCtx.Provider>)
+  return { it, e: now }
+}
 
 /**
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
@@ -44,8 +56,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding(), gear = useGear({ char, update, comp, reg })
   // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
-  const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, a?.ammo), shot = shots.find((x) => x.e.uid === ammo) ?? (counted && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
-  const none = noAmmo(char, reg, a?.ammo) || (counted && shots.length && !shot ? 'no ammunition picked' : '')
+  const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, a?.ammo), picked = shots.find((x) => x.e.uid === ammo) ?? (counted && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
+  const none = noAmmo(char, reg, a?.ammo) || (counted && shots.length && !picked ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; found?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
@@ -98,6 +110,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     update(put(comp.gear && action && !ready.note ? attacked(now) : now))
     setNote([take.ok ? take.note : `rolled without an action (${take.note})`, ready.note].filter(Boolean).join(' · '))
     onAct('attack', `your ${a.name} attack roll`)
+    const shot = await trueShot(reg, comp, picked)
     const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
     const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability))
@@ -162,8 +175,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         {shots.length > 0 && (
           <label className="atk-opt">
             <span className="atk-opt-name">Ammunition</span>
-            <select value={shot?.e.uid ?? ''} onChange={(e) => { setAmmo(e.target.value); setNote('') }}>
-              {(!counted || !shot) && <option value="">{counted ? 'Choose one…' : `Ordinary ${a.ammo}`}</option>}
+            <select value={picked?.e.uid ?? ''} onChange={(e) => { setAmmo(e.target.value); setNote('') }}>
+              {(!counted || !picked) && <option value="">{counted ? 'Choose one…' : `Ordinary ${a.ammo}`}</option>}
               {shots.map(({ it, e }) => <option key={e.uid} value={e.uid}>{it.name} ({e.qty})</option>)}
             </select>
           </label>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { CastWhat } from '../engine/casts'
@@ -56,22 +56,23 @@ export function PickTargets({ members, me, to, setTo, limit, everyone }: { membe
 /** How long it lasts on someone, in words, when it isn't a plain number of rounds. */
 export const untilText = (d: EffectDef | undefined, by: string) => (d?.untilCasterTurn ? `until the start of ${by} next turn` : '')
 
+export interface Instead { name: string; use?: TargetUse; done?: (on: string) => void }
 /** Using an action or feature on others: which way, on whom, or on nobody. `onUse` spends what it takes, and puts `self` on the user. */
-export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, onUse, onClose }: {
+export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, before, onUse, onClose }: {
   campaign?: Campaign; reg: Registry; char: Character; comp: Computed; roller: Roller
-  name: string; uses: TargetUse[]; /** what it takes, such as "action" */ spends?: string; onUse: (on?: string, self?: string) => void; onClose: () => void
+  name: string; uses: TargetUse[]; /** what it takes, such as "action" */ spends?: string; /** asked before it's used on others: what's used instead, when it wasn't what it looked like. Without a `use`, that's done with already */ before?: (on: string) => Promise<Instead | null>; onUse: (on?: string, self?: string) => void; onClose: () => void
 }) {
-  const [way, setWay] = useState(0), [skill, setSkill] = useState(''), [to, setTo] = useState<string[]>([]), [rolled, setRolled] = useState<Record<string, number>>({})
+  const [way, setWay] = useState(0), [skill, setSkill] = useState(''), [to, setTo] = useState<string[]>([]), [rolled, setRolled] = useState<Record<string, number>>({}), instead = useRef<Instead | null>(null)
   const [id] = useState(() => crypto.randomUUID()), t = useTask()
   const u = uses[way], def = u.effect || u.applies ? effectDef(reg, (u.effect ?? u.applies)!) : undefined
   const members = (campaign?.members ?? []).filter((m) => u.self || m.character !== reg.party?.character)
   const limit = Math.max(1, Math.floor(u.targets === undefined ? 1 : comp.evalF(u.targets)))
   const blocked = u.concentration ? blockedEffects(comp, reg).get('concentrating') : undefined, now = u.concentration ? char.concentratingOn?.name : undefined
   const picked = to.filter((x) => members.some((m) => m.character === x)), ready = !!u.applies || (picked.length > 0 && picked.length <= limit && !blocked && (!def?.pick || !!skill))
-  const amount = (k: 'heal' | 'temp') => {
+  const amount = (k: 'heal' | 'temp', u: TargetUse, name: string) => {
     const f = u[k]
     if (f === undefined) return undefined
-    const key = `${way}:${k}`
+    const key = `${way}:${name}:${k}`
     if (rolled[key] !== undefined) return rolled[key] // trying again doesn't roll again
     const r = roll(comp.interp(String(f)), `${name}: ${k === 'heal' ? 'healing' : 'temporary hit points'}`)
     roller.push(r)
@@ -79,14 +80,20 @@ export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, o
     setRolled((x) => ({ ...x, [key]: n }))
     return n
   }
+  const names = members.filter((m) => picked.includes(m.character)).map((m) => m.name).join(', '), chosen = u, called = name
+  const lasts = untilText(def, 'your')
   const send = () => u.applies ? (onUse(undefined, u.applies), onClose()) : t.run(async () => {
-    const heal = amount('heal'), temp = amount('temp'), rounds = u.rounds === undefined ? def?.duration : Math.floor(comp.evalF(u.rounds))
+    // trying again doesn't ask again
+    instead.current ??= await before?.(names) ?? null
+    if (instead.current && !instead.current.use) return
+    const u = instead.current?.use ?? chosen, name = instead.current?.name ?? called, def = u.effect || u.applies ? effectDef(reg, (u.effect ?? u.applies)!) : undefined
+    const heal = amount('heal', u, name), temp = amount('temp', u, name), rounds = u.rounds === undefined ? def?.duration : Math.floor(comp.evalF(u.rounds))
     const what: CastWhat = { name: name.slice(0, 80), ...(u.effect ? { effect: withPick(u.effect, def?.pick && skill) } : {}), ...(u.condition ? { condition: u.condition } : {}),
       ...(u.effect && rounds ? { rounds } : {}), ...(heal ? { heal } : {}), ...(temp ? { temp } : {}), ...(u.die !== undefined ? { die: Math.floor(comp.evalF(u.die)) } : {}) }
     if (!what.effect && !what.condition && !what.heal && !what.temp) throw new Error('That comes to nothing.')
     await castOn(campaign!.id, char.id, picked, what, !!u.concentration, id)
-  }).then((ok) => { if (ok) { onUse(members.filter((m) => picked.includes(m.character)).map((m) => m.name).join(', ')); onClose() } })
-  const lasts = untilText(def, 'your')
+  }).then((ok) => { if (ok) { if (!instead.current) onUse(names); else instead.current.done?.(names); onClose() } })
+
   return createPortal(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-label={name} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void send() }}>

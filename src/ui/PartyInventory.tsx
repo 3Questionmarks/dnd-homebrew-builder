@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { setCurrencies, walletCp } from '../engine/coins'
-import { weightOf } from '../engine/compute'
+import { itemOf, weightOf } from '../engine/compute'
+import { markMagic } from '../engine/odd'
 import type { InventoryEntry, ItemDef } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { addPartyItems, saveBase, setUnidentified, type Thing } from '../online/party'
@@ -8,7 +9,7 @@ import { addCoins, awayWith, coinsAt, kindName, may, placeKey, samePlace, stashO
 import { uid } from '../state'
 import { Cp } from './Coin'
 import { CustomForm } from './CustomItem'
-import { dmKnows, realName, UnidentifiedForm } from './Identify'
+import { dmKnows, realName, secretOf, UnidentifiedForm } from './Identify'
 import { addToInventory, ItemCatalog, type ItemStart } from './EquipmentTab'
 import { PartyLoot } from './PartyLoot'
 import { Asked, CoinList, GoldPanel, mustFit, PartyItemPanel, PlaceSelect, roomAt, SidePanel, startPlace, thing, useCampaignView, weigh } from './PartyStash'
@@ -87,7 +88,7 @@ function AddToParty({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
 export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd, onClose, say = 'Add', start }: { /** on its buttons */ say?: string; /** what to look for to begin with */ start?: ItemStart; campaign: Campaign; title: string; head?: ReactNode; catalog: boolean; custom: boolean; onAdd: (e: InventoryEntry, what: Thing) => Promise<void>; onClose: () => void }) {
   const { reg, comp, st } = useCampaignView(c), [mode, setMode] = useState<'items' | 'custom' | 'unid'>(catalog ? 'items' : 'custom'), unid = catalog && !start && st.options.unidentified !== false, [added, setAdded] = useState<string[]>([]), t = useTask()
   const add = (entries: InventoryEntry[], say: string) => t.run(async () => {
-    for (const e of entries) await onAdd(e, thing(reg, [e]))
+    for (const e of entries) await onAdd(dmKnows(c) ? markMagic(e, itemOf(reg, e)) : e, thing(reg, [e]))
     setAdded((a) => [say, ...a].slice(0, 5))
   })
   return (
@@ -98,7 +99,7 @@ export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd
       {t.error && <p className="err" role="alert">{t.error}</p>}
       {mode === 'unid' ? <UnidentifiedForm reg={reg} comp={comp} dm={dmKnows(c)} busy={t.busy} label={say} onAdd={(e, real) => t.run(async () => {
         // first what it is, so there's never one the DM thinks is set and isn't
-        if (real) await setUnidentified(c.id, e.unid!.id, real.item, real.name)
+        if (real) await setUnidentified(c.id, secretOf(e), real.item, real.name)
         const what = thing(reg, [e]); await onAdd(e, what)
         setAdded((a) => [real?.name ?? what.name, ...a].slice(0, 5))
       })} /> : mode === 'custom' ? custom && <CustomForm comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
