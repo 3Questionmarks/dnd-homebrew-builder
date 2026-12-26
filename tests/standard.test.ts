@@ -27,6 +27,12 @@ describe('standard settings', () => {
     expect(settingsOf(own, reg).hpMode).toBe('manual')
     expect(settingsOf(on, reg).units).toBe('metric') // display part kept
   })
+  it('turns the jukebox off for every character but those with settings of their own', () => {
+    const on = { ...newCharacter(ids), ownDisplay: false }, own = { ...newCharacter(ids), ownDisplay: true, settings: { jukebox: true } }
+    expect(settingsOf(on, reg).jukebox).toBe(true)
+    setStandardKind('display', { ...getStandard(), jukebox: false })
+    expect([settingsOf(on, reg).jukebox, settingsOf(own, reg).jukebox]).toEqual([false, true])
+  })
 })
 
 it('starts on the 2024 rules as written, with house rules off', () => {

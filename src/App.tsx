@@ -232,7 +232,7 @@ export default function App() {
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
       <NoticeTray tray="party"><GiftNotice /><RollCards open={tab === 'sheet' ? char?.id : undefined} openSheet={(id) => go('characters', id, 'sheet')} /></NoticeTray>
       <GiftMenu />
-      <Jukebox campaign={rollCampaign?.id} />
+      <Jukebox campaign={rollCampaign?.id} on={look.jukebox} />
       <RestAsked openSheet={(id) => go('characters', id, 'sheet')} />
       {char && (
         <header className="charbar">
