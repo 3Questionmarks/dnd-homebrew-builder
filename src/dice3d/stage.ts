@@ -1,5 +1,5 @@
 import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, Mesh as ThreeMesh } from 'three'
-import { EFFECT_COLOUR, type DiceLook, type TableDie } from '../engine/diceLook'
+import { effectColour, type DiceLook, type TableDie } from '../engine/diceLook'
 import { CALM, EFFECT_TIME, setOff } from './effects'
 import { DiceMaker, surroundings } from './mesh'
 import { shapeOf, type V3 } from './shapes'
@@ -83,7 +83,7 @@ export class Stage {
     const place = (i: number): V3 => { const o = made.steps * 7, p = made.dice[i].path; return [p[o], p[o + 1], p[o + 2]] }
     // the effect waits for the dice to stop
     const at = dice.findIndex((d) => d.special), special = at < 0 ? undefined : dice[at].special, wanted = special ? look[special].effects.filter((e) => !still || CALM.includes(e)) : []
-    const effect = special && wanted.length ? setOff(wanted, place(at), look[special].colour ?? EFFECT_COLOUR[special], this.camera.fov) : undefined
+    const effect = special && wanted.length ? setOff(wanted, place(at), (e) => effectColour(look[special], special, e), this.camera.fov) : undefined
     // the name goes under the lowest of them
     const lowest = dice.map((_, i) => place(i)).reduce((a, b) => (b[1] < a[1] ? b : a))
     this.now = { effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }

@@ -2801,5 +2801,6 @@ tr.side-arm > td { opacity: .75; }
 .dice-rolling-others .roll-news :is(.notice-result, small) { visibility: hidden; }
 .dice-who { position: fixed; inset: auto; margin: 0; transform: translateX(-50%); padding: .15rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font-size: .85rem; font-weight: 600; pointer-events: none; white-space: nowrap; }
 .dice-effects .filter-chips { flex: 1; justify-content: flex-end; }
-.dice-effects input[type=color] { flex: none; }
+.dice-effects { flex-wrap: wrap; } .dice-effects .filter-chips { flex: 1 1 18rem; }
+.effect-colours { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem; } .effect-colours .color-pick span { color: var(--text); }
 .dice-skin .color-pick span { color: var(--text); }

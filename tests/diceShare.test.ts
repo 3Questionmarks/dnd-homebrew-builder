@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { DICE_STYLES, diceLook, tableDice } from '../src/engine/diceLook'
+import { DICE_STYLES, diceLook, effectColour, EFFECTS, tableDice } from '../src/engine/diceLook'
 import { packDice, readDice } from '../src/engine/diceShare'
 import { roll } from '../src/engine/dice'
 import { skinOf } from '../src/dice3d/skin'
@@ -22,7 +22,7 @@ it('leaves pictures out and keeps icons', () => {
   expect(readDice({ dice: send(sent) })!.look.faces[20]).toEqual([{ from: 20, to: 20, icon: 'dieDragon' }])
 })
 it('is small enough for the database, however many dice there are', () => {
-  const look = diceLook({ all: DICE_STYLES.at(-1)![1] })
+  const look = diceLook({ all: DICE_STYLES.at(-1)![1], crit: { effects: [...EFFECTS], colours: Object.fromEntries(EFFECTS.map((e) => [e, '#abcdef'])) } })
   const dice = [4, 6, 8, 10, 12, 20, 100].flatMap((sides) => Array.from({ length: 40 }, () => ({ sides, value: sides })))
   expect(JSON.stringify(packDice(dice, look, 'crit', (k) => skinOf(look, k, {}))).length).toBeLessThan(5000)
 })
@@ -40,4 +40,13 @@ it('reads the dice out of the text when none were sent', () => {
 it('puts the effect on the d20 that counts', () => {
   const t = tableDice([{ sides: 20, value: 4, dropped: true }, { sides: 20, value: 20 }, { sides: 6, value: 6 }], 'crit')
   expect(t.map((d) => d.special)).toEqual([undefined, 'crit', undefined])
+})
+it('each effect has its own colour, which goes along', () => {
+  const look = diceLook({ crit: { effects: ['sparks', 'frost'], colours: { frost: '#00ff00', smoke: '#111111' } } })
+  const c = readDice({ dice: send(packDice([{ sides: 20, value: 20 }], look, 'crit', (k) => skinOf(look, k, {}))) })!.look.crit
+  expect(c).toEqual({ effects: ['sparks', 'frost'], colours: { frost: '#00ff00' } })
+  expect([effectColour(c, 'crit', 'frost'), effectColour(c, 'crit', 'sparks'), effectColour({ effects: [] }, 'fumble', 'bubbles')]).toEqual(['#00ff00', '#ffc93d', '#7fd650'])
+  // the one colour picked before each had its own still counts
+  expect(effectColour({ effects: [], colour: '#123456', colours: { frost: '#00ff00' } }, 'crit', 'runes')).toBe('#123456')
+  expect(readDice({ dice: { dice: [[20, 20, 0]], look: { crit: { effects: ['lava', ...EFFECTS], colours: { frost: 'red', x: '#ffffff' } } } } })!.look.crit).toEqual({ effects: [...EFFECTS] })
 })
