@@ -2151,6 +2151,9 @@ button.reset:disabled { opacity: .4; }
 .nav-drop > a { padding-right: .35rem; }
 .nav-drop > button { background: none; border: 0; padding: 0 .5rem 0 .2rem; color: var(--muted); }
 .nav-drop > button:hover, .nav-drop > button[aria-expanded=true] { color: var(--accent2); }
+.topnav .nav-word { padding: 0 .85rem; color: var(--text); font: inherit; font-weight: 600; white-space: nowrap; }
+.topnav .nav-word span { color: var(--muted); }
+.nav-word[aria-current] { box-shadow: inset 0 -4px 0 var(--accent); }
 .nav-menu { position: absolute; left: 0; top: 100%; z-index: 960; display: flex; flex-direction: column; min-width: 15rem; padding: .6rem 0; background: var(--bg); border: 1px solid var(--line); border-radius: 0 0 10px 10px; box-shadow: 0 12px 30px #0008; }
 .nav-menu small { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: .1rem .95rem .3rem; }
 .topnav .nav-menu a { padding: .45rem .95rem; }
@@ -2252,15 +2255,18 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .rules-choice { margin-top: .5rem; }
 .rules-formulas code { overflow-wrap: anywhere; }
 .file-has { display: flex; flex-wrap: wrap; gap: .1rem .7rem; }
+/* so the bar stays one row on a narrow window */
+@media (max-width: 1080px) { .topnav .brand span, .who { display: none; } }
 @media (max-width: 760px) {
-  .topnav .brand span, .who { display: none; }
   .topnav .brand { margin-right: 0; }
   .topnav nav { min-height: 3rem; }
   .topnav nav a { padding: 0 .55rem; }
-  .topnav nav:not(.nav-you) { order: 3; width: 100%; justify-content: space-between; font-size: .88rem; }
+  .topnav nav:not(.nav-you) { order: 3; width: 100%; justify-content: space-between; font-size: min(.88rem, 6vw - 9.4px); }
   .topnav nav:not(.nav-you) a { padding: 0 .2rem; }
+  .topnav .nav-word { padding: 0 .2rem; }
   .nav-menu { left: auto; right: -4rem; }
-  .topnav .nav-menu a { padding: .55rem .95rem; }
+  .nav-word + .nav-menu { right: 0; }
+  .topnav nav:not(.nav-you) .nav-menu a { padding: .55rem .95rem; font-size: .92rem; }
   .hero { padding: 2rem 1.3rem; }
   .rules-page { grid-template-columns: minmax(0, 1fr); }
   .rules-page aside nav { flex-direction: row; flex-wrap: wrap; gap: .3rem; }
