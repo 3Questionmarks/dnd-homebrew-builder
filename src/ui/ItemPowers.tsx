@@ -2,42 +2,84 @@ import { useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { sunIn, timeText } from '../engine/calendar'
 import { roll as rollDice } from '../engine/dice'
+import { gain } from '../engine/casts'
+import { itemOf } from '../engine/compute'
 import { chargesOf } from '../engine/items'
-import { chargesLeft, costOf, dawnCharges, entriesOf, isSwitch, lastCharge, poolLeft, powerStop, RESET, setUses, usesOf, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesLeft, coat, coatable, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powerStop, RESET, setUses, unitsOf, usesOf, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
+import { eatNow } from '../engine/daily'
+import { tempModeOf } from '../engine/temphp'
+import type { DamagePart } from '../engine/damageTaken'
+import type { TargetUse } from '../engine/types'
+import type { Campaign } from '../online/campaigns'
+import { uid as newUid } from '../state'
 import type { TabProps } from './common'
 import { calOf } from './CalendarView'
 import { anchorOf, RichDoc, SourceSuffix } from './RichText'
 import type { Roller } from '../App'
+import { d20Test, K } from './rolls'
+import { UseOn, waysFor } from './UseOn'
 import { roundsText } from './SheetTab'
 
 /** What the character's items can be used for that takes this kind of action, item by item. */
 export const powersFor = (comp: TabProps['comp'], kind: PowerOf['p']['action']): PowerOf[][] => {
-  const shown = comp.powers.filter((x) => x.p.action === kind && (x.works || x.on) && (!x.p.during || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on)))
+  const shown = comp.powers.filter((x) => x.p.action === kind && (x.works || x.on) && (!x.p.during || x.uid.startsWith('used:') || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on)))
   return [...new Set(shown.map((x) => x.uid))].map((u) => shown.filter((x) => x.uid === u))
 }
 
+/** "Drink Potion" for a Potion of Healing is "Drink Potion of Healing", to tell several apart. */
+const fullName = (name: string, it: PowerOf['it']) => { const last = name.split(' ').at(-1)!; return it.name.startsWith(`${last} `) ? name.slice(0, -last.length) + it.name : name }
+
+/** Who it can be used on besides you, as the menu for that offers it. */
+const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf): TargetUse[] => {
+  const others = p.others ?? (it.type === 'potion' && !!p.consumes && (isSwitch(p) || !!p.heal || !!p.cures)), lasts = lastsFor(char, { uid, p })
+  // the most an effect's name can be online
+  if (!others || id.length > 60) return []
+  const gives: TargetUse = { ...(isSwitch(p) || p.cures ? { effect: id, rounds: lasts ?? (isSwitch(p) ? undefined : 1) } : {}), ...(p.heal ? { heal: p.roll } : {}), ...(p.temp ? { temp: p.temp } : {}) }
+  return typeof others === 'number' ? [{ label: 'You and others', targets: others, ...gives }, { label: 'Only you', applies: 'self' }] : [{ label: 'Yourself', applies: 'self' }, { label: 'Someone else', ...gives }]
+}
+
 /** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
-export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem }: TabProps & { list: PowerOf[]; roller: Roller; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
-  const { it, uid } = list[0], e = char.inventory.find((x) => x.uid === uid)
-  const [spend, setSpend] = useState<Record<string, number>>({})
+export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem, onRoll, hurt, campaign }: TabProps & { list: PowerOf[]; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
+  const { it, uid } = list[0], e = entryFor(char, list[0]), gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
+  const [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
   if (!e) return null
   const max = chargesOf(it)?.max ?? e.chargesMax, left = chargesLeft(it, e)
-  const use = (x: PowerOf, n: number) => {
+  const diceFor = (p: PowerOf['p'], n: number) => comp.interp(p.roll!.replace(/\bcharges\b/g, String(n)))
+  // what an oil can coat
+  const coats = list.some((x) => x.p.coats) ? char.inventory.flatMap((x) => { const w = x.unid ? undefined : itemOf(reg, x); return w && coatable(reg, w) ? [{ uid: x.uid, name: w.name }] : [] }) : [], coated = coats.find((x) => x.uid === onto) ?? coats[0]
+  const press = (x: PowerOf, n: number) => {
+    const uses = x.on ? [] : ways(char, x), open = waysFor(campaign, reg, uses)
+    if (open.length > 1) setAsking({ x, n, uses: open }); else use(x, n)
+  }
+  /** `who`: those it's used on. `spent`: it does nothing to you. */
+  const use = (x: PowerOf, n: number, who?: string, spent?: boolean) => {
     const { p } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
     if (kind && !slotLeft(char, comp, kind)) { say(`${it.name}: ${p.name}: you had no ${KIND_NAME[kind]}s left this turn`, true); return }
-    const out = p.roll && !x.on ? rollDice(comp.interp(p.roll), `${it.name}: ${p.name}`) : null
+    const title = p.consumes ? it.name : `${it.name}: ${p.name}`
+    const out = p.roll && !x.on && !(spent && p.heal) ? rollDice(diceFor(p, n), title) : null
     if (out) roller.push(out)
-    const next = spendPower(char, comp, x, n)
-    if (!isSwitch(p)) say(`${it.name}: ${p.name}${n ? ` (${n} charge${n === 1 ? '' : 's'})` : ''}`)
+    let safe = !!spent
+    if (p.save && !x.on && !spent) {
+      const { ability, dc } = p.save, keys = K.save(ability), t = d20Test(comp, roller.mode, comp.stat(`save.${ability}`), keys), save = rollDice(t.expr, '')
+      safe = !t.autoFail && save.total >= dc
+      save.label = `${it.name}: ${reg.rules.abilities.find((a) => a.id === ability)?.name} save (DC ${dc}, ${safe ? 'success' : 'failed'})${t.suffix}`
+      roller.push(save)
+      onRoll(keys, `your ${it.name} save`)
+    }
+    const next = spendPower(char, comp, x, n, safe), made = newUid()
+    if (!isSwitch(p) || spent || who) say(`${title}${n ? ` (${n} ${unitsOf(it, n)})` : ''}${who ? ` on ${who}` : ''}`)
     if (lastCharge(it, char, next, uid)) roller.push(rollDice('1d20', `${it.name}: last charge`))
     update((c) => {
-      const done = spendPower(c, comp, x, n), full = comp.stat('hp')
-      return p.heal && out ? { ...done, hp: { ...done.hp, current: Math.min(full, (done.hp.current ?? full) + out.total) } } : done
+      const done = spendPower(c, comp, x, n, safe)
+      if (x.on || spent) return done
+      if (p.consumes && it.food) return eatNow(done, it.food)
+      return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
     })
+    if (p.hurts && out && !spent) hurt(out.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: out.total }])
   }
   const { cal, dateOf } = calOf(char, reg)
-  const units = settingsOf(char, reg).durationUnits, dawn = `Dawn is at ${timeText(sunIn(cal, dateOf(char.clock?.day ?? 0).month).dawn)}`
+  const timeUnits = settingsOf(char, reg).durationUnits, dawn = `Dawn is at ${timeText(sunIn(cal, dateOf(char.clock?.day ?? 0).month).dawn)}`
   /** boxes to spend and get back by hand, as features have */
   const pips = (total: number, used: number, what: string, set: (used: number) => void) => <span className="pips">{Array.from({ length: total }, (_, i) => {
     const has = i < total - used
@@ -49,44 +91,52 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem 
   const limits = (own: PowerOf[]) => {
     const counted = own.flatMap((x) => { const u = usesOf(x, e); return u ? [{ x, u }] : [] }), resets = [...new Set(counted.map((k) => k.u.reset))]
     const pools = own.filter((x) => x.p.pool)
+    if (own.some((x) => x.p.consumes)) return <div className="act-uses"><small className="muted">{e.qty} left</small></div>
+    const rolled = chargesOf(it)?.dice
+    if (own.some((x) => costOf(x.p)[1]) && left === undefined && rolled) return <div className="act-uses"><button className="small" onClick={() => {
+      const r = rollDice(rolled, `${it.name}: ${units}`)
+      roller.push(r)
+      update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === uid ? { ...x, chargesMax: r.total, chargesUsed: undefined } : x)) }))
+    }}>Roll {rolled} for its {units}</button></div>
     if (own.some((x) => costOf(x.p)[1]) && left !== undefined && max !== undefined) return <div className="act-uses">
-      {max <= 20 ? pips(max, max - left, 'Charge', setCharges) : <small>{left} of {max}</small>}<small className="muted">charges</small>{resetText(regain ? `dawn${regain === 'all' ? '' : ` (${regain})`}` : 'never')}</div>
+      {max <= 20 ? pips(max, max - left, Unit, setCharges) : <small>{left} of {max}</small>}<small className="muted">{units}</small>{resetText(regain ? `dawn${regain === 'all' ? '' : ` (${regain})`}` : 'never')}</div>
     if (counted.length) return <div className="act-uses">
       {counted.map(({ x, u }, i) => <span key={x.p.id} className="act-uses">{own.length > 1 && <small>{x.p.name}</small>}{pips(u.max, u.used, x.p.name, (n) => update((c) => setUses(c, x, n)))}{(resets.length > 1 || i === counted.length - 1) && resetText(u.reset)}</span>)}</div>
-    return pools.map(({ p }) => <div key={p.id} className="act-uses"><small>{roundsText(poolLeft(p, e), units)} left</small>{resetText(p.burnsUp ? 'never' : RESET[p.per ?? 'long'])}</div>)
+    return pools.map(({ p }) => <div key={p.id} className="act-uses"><small>{roundsText(poolLeft(p, e), timeUnits)} left</small>{resetText(p.burnsUp ? 'never' : RESET[p.per ?? 'long'])}</div>)
   }
   /** what a power's button shows and does now */
   const state = (x: PowerOf) => {
     const { p, on } = x, [least, most] = costOf(p), n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, left ?? most)))
-    const kind = on ? p.off : p.action === 'other' ? undefined : p.action, why = powerStop(char, comp, x)
-    const rounds = on ? char.effectRounds?.[x.id] ?? 0 : 0, uses = p.uses && p.during ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
-    const tip = why || [on ? `End ${p.name}` : p.roll ? `Roll ${comp.interp(p.roll)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) ? 'Switch it on' : 'Use it', p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
-    const time = rounds > 0 && <small> · {roundsText(rounds, units)}</small>, count = uses > 0 && <small> · {uses} left</small>
-    const pick = most > least && !on && <select aria-label={`Charges for ${p.name}`} value={n} disabled={!!why} onChange={(ev) => setSpend({ ...spend, [p.id]: +ev.target.value })}>
+    const kind = on ? p.off : p.action === 'other' ? undefined : p.action, why = powerStop(char, comp, x) || (p.coats && !coated ? 'you have nothing it can coat' : '')
+    const rounds = on ? char.effectRounds?.[x.id] ?? 0 : 0, uses = p.uses && p.during && !gone ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
+    const tip = why || [on ? `End ${p.name}` : p.roll ? `Roll ${diceFor(p, n)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) && !p.consumes ? 'Switch it on' : 'Use it', !on && p.consumes && 'It is used up', p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
+    const time = rounds > 0 && <small> · {roundsText(rounds, timeUnits)}</small>, count = uses > 0 && <small> · {uses} left</small>
+    const pick = p.coats && coats.length > 0 ? <select aria-label="What to coat" value={coated?.uid} onChange={(ev) => setOnto(ev.target.value)}>{coats.map((w) => <option key={w.uid} value={w.uid}>{w.name}</option>)}</select>
+      : most > least && !on && <select aria-label={`${units} for ${p.name}`} value={n} disabled={!!why} onChange={(ev) => setSpend({ ...spend, [p.id]: +ev.target.value })}>
       {Array.from({ length: Math.max(1, Math.min(most, left ?? most) - least + 1) }, (_, i) => <option key={i} value={least + i}>{least + i}</option>)}</select>
-    return { p, on, n: on ? 0 : n, least, most, why, tip, time, count, pick, pressed: isSwitch(p) ? on : undefined }
+    return { p, on, n: on ? 0 : n, least, most, why, tip, time, count, pick, pressed: isSwitch(p) && !p.consumes ? on : undefined }
   }
   const link = it.book === "Dungeon Master's Guide (2024)" && it.link === 'magic-items-a-z' ? `${it.link}#${anchorOf(it.name)}` : it.link
   return <>{entriesOf(it, list.map((x) => x.p)).map((en) => {
-    const own = en.ids.map((id) => list.find((x) => x.p.id === id)!), one = own.length === 1 ? state(own[0]) : undefined
+    const own = en.ids.map((id) => list.find((x) => x.p.id === id)!), one = own.length === 1 ? state(own[0]) : undefined, name = own[0].p.consumes ? fullName(en.name, it) : en.name
     return (
       <article key={en.name} className="act-entry item-entry">
         <header>
-          <button className="linkish act-name" onClick={() => onItem(uid)}>{en.name}</button>
+          {gone ? <strong className="act-name">{name}</strong> : <button className="linkish act-name" onClick={() => onItem(uid)}>{name}</button>}
           {one ? <>
             {one.why && <small className="act-blocked">Can't: {one.why}</small>}
             <span className={`act-chip split act-use ${one.on ? 'on' : ''} ${one.why ? 'blocked' : ''}`}>
-              <button title={one.tip} aria-pressed={one.pressed} disabled={!!one.why} onClick={() => use(own[0], one.n)}>{one.on ? '✓ On' : 'Use'}{one.time}{one.count}</button>{one.pick}
+              <button title={one.tip} aria-pressed={one.pressed} disabled={!!one.why} onClick={() => press(own[0], one.n)}>{one.on ? '✓ On' : 'Use'}{one.time}{one.count}</button>{one.pick}
             </span>
           </> : <span className="spacer" />}
-          {one && !one.on && one.most > 0 && <small className="muted">uses {one.least}{one.most > one.least ? `–${one.most}` : ''} charge{one.most === 1 ? '' : 's'}</small>}
-          <small className="muted"><button className="linkish" onClick={() => onItem(uid)}>{it.name}</button>{it.book && ' · '}<SourceSuffix book={it.book} page={it.page} link={link} /></small>
+          {one && !one.on && one.most > 0 && <small className="muted">uses {one.least}{one.most > one.least ? `–${one.most}` : ''} {unitsOf(it, one.most)}</small>}
+          <small className="muted">{gone ? it.name : <button className="linkish" onClick={() => onItem(uid)}>{it.name}</button>}{it.book && ' · '}<SourceSuffix book={it.book} page={it.page} link={link} /></small>
         </header>
         {!one && <div className="act-chips">{own.map((x) => {
           const s = state(x)
           return (
             <span key={x.p.id} className={`act-chip split ${s.on ? 'on' : ''} ${s.why ? 'blocked' : ''}`}>
-              <button title={s.tip} aria-pressed={s.pressed} disabled={!!s.why} onClick={() => use(x, s.n)}>{s.on ? '✓ ' : ''}{s.p.name}{s.most > 0 && s.least === s.most && !s.on ? <small> · {s.least}</small> : null}{s.time}{s.count}</button>{s.pick}
+              <button title={s.tip} aria-pressed={s.pressed} disabled={!!s.why} onClick={() => press(x, s.n)}>{s.on ? '✓ ' : ''}{s.p.name}{s.most > 0 && s.least === s.most && !s.on ? <small> · {s.least}</small> : null}{s.time}{s.count}</button>{s.pick}
             </span>
           )
         })}</div>}
@@ -94,5 +144,8 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem 
         {limits(own)}
       </article>
     )
-  })}</>
+  })}
+    {asking && <UseOn {...{ campaign, reg, char, comp, roller }} name={it.name} uses={asking.uses} spends={asking.x.p.action === 'other' ? undefined : KIND_NAME[asking.x.p.action]} onClose={() => setAsking(null)}
+      onUse={(who, self) => use(asking.x, asking.n, who, !self && !(who && typeof asking.x.p.others === 'number'))} />}
+  </>
 }

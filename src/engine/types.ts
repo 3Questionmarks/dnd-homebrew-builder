@@ -41,6 +41,10 @@ export interface Effect {
   resource?: { name: string; max: Formula; reset?: string }
   /** Changes your Unarmed Strikes, e.g. { damage: 1d8, damageType: slashing } */
   unarmed?: { damage?: string; damageType?: string }
+  /** Dice every hit of yours deals on top, with a weapon and an Unarmed Strike alike or only one of them; without a type, the attack's own. */
+  hitDice?: { dice: string; type?: string; only?: 'weapon' | 'unarmed' }
+  /** Hit Point Dice you spend heal as much as they can (Potion of Vitality) */
+  maxHitDice?: boolean
   /** Effects (rules.yaml ids) that can't change your Speed, e.g. [encumbered, overCapacity] */
   keepsSpeed?: string[]
   /** An extra attack shown in the attack list. */
@@ -359,7 +363,9 @@ export interface ItemDef {
   /** Name colour set on the sheet (overrides the rarity colour). */
   color?: string
   /** Extra damage dice of other types, e.g. [{ dice: '1d6', type: 'fire' }] (weapons). */
-  extraDamage?: { dice: string; type: string }[]
+  extraDamage?: { dice: string; type: string; /** what adds them, when it isn't the item itself */ from?: string }[]
+  /** Ammunition: what more happens to what it hits. dice: rolled when the player says it applies; save: what the target does about it. */
+  onHit?: { name: string; dice?: string; save?: string }
   /** DMG guideline value in GP (magic items): a suggestion for the DM, not a shop price. */
   value?: number
   /** e.g. "Requires Attunement by a Spellcaster" */
@@ -434,6 +440,8 @@ export interface ItemDef {
   uses?: Record<string, string>
   /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
   charges?: number | string
+  /** What its charges are called: bead, dose, ounce. */
+  unit?: string
   /** What it does when it's used or switched on (engine/powers.ts). */
   powers?: ItemPower[]
   /** Spells cast from it, with the charges each takes: 2, "1-3" for up to the player, 0 for as often as you like, or `dawn` for once a day. */
@@ -465,8 +473,22 @@ export interface ItemPower {
   per?: 'dawn' | 'short' | 'long'
   /** how long before it works again once it's over: "1d12 hours", "10 days" */
   wait?: string
-  /** rounds it stays on (10 = 1 minute); without it, until it's switched off */
-  lasts?: number
+  /** rounds it stays on (10 = 1 minute), or a time to roll ("2d4 minutes"); without it, until it's switched off */
+  lasts?: number | string
+  /** using it uses the item up. What it does stays on whoever drank it, without the item */
+  consumes?: boolean
+  /** who else it can be used on: nobody (false), someone else instead of you (true: potions, unless they say otherwise), or you and up to this many others */
+  others?: boolean | number
+  /** another player is asked before it goes on their character */
+  harmful?: boolean
+  /** a saving throw of yours: only a failed one switches it on */
+  save?: { ability: string; dc: number }
+  /** conditions it ends (exhaustion: every level) */
+  cures?: string[]
+  /** Temporary Hit Points it gives */
+  temp?: number
+  /** an oil: a nonmagical melee weapon, or up to 20 pieces of ammunition, that deals Piercing or Slashing damage becomes this version of one */
+  coats?: { weapon: string; ammunition: string }
   /** rounds it can be on for in all, however often it's switched, until a Long Rest (or `per`). burnsUp: for good, and then the item is gone */
   pool?: number
   burnsUp?: boolean
@@ -492,9 +514,10 @@ export interface ItemPower {
   starts?: number
   /** works while the item is only carried, not worn or held */
   carried?: boolean
-  /** dice it rolls, and whether they're Hit Points you regain */
+  /** dice it rolls, where `charges` is how many are spent, and whether they're Hit Points you regain or damage you take */
   roll?: string
   heal?: boolean
+  hurts?: boolean
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }

@@ -159,7 +159,7 @@ export function RestUses({ char, update, reg }: { char: Character; update: (fn: 
   )
 }
 
-const hdRoll = (hd: number, con: number) => roll(`1d${hd}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
+const hdRoll = (hd: number, con: number, most?: boolean) => roll(`${most ? hd : `1d${hd}`}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
 
 /** The Hit Dice button on the sheet: see them, spend one to heal now, or mark them spent / recovered by hand. */
 export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void }) {
@@ -176,7 +176,7 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
         <HitDiceBlock pools={pools} con={con} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
           canRoll onBox={(die, i) => setSpent(die, i < pools.find((p) => p.die === die)!.spent ? i : i + 1)}
           onRoll={(hd) => {
-            const r = hdRoll(hd, con), heal = Math.max(1, r.total)
+            const r = hdRoll(hd, con, comp.maxHitDice), heal = Math.max(1, r.total)
             roller.push(r); setRolls((x) => [...x, { id: r.id, total: heal, detail: r.detail }])
             update((c) => {
               const now = c.hp.current ?? maxHp, hp = Math.min(maxHp, now + (autoHeal ? heal : 0))
@@ -359,7 +359,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
 
   const diceNow = giveBack(dice, back)
   const spendHitDie = (hd: number) => {
-    const r = hdRoll(hd, con)
+    const r = hdRoll(hd, con, comp.maxHitDice)
     roller.push(r)
     setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail, die: hd }])
   }

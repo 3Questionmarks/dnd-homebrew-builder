@@ -7,6 +7,7 @@ import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
 import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { attacked } from '../engine/equipment'
+import { fire, pickUp, shotsFor, type Shot } from '../engine/ammo'
 import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
@@ -42,7 +43,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const [note, setNote] = useState('')
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding(), gear = useGear({ char, update, comp, reg })
-  const [res, setRes] = useState<{ a: ComputedAttack; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  // magic ammunition picked for this weapon, by its place in the inventory
+  const [ammo, setAmmo] = useState(''), shots = shotsFor(char, reg, a?.ammo), shot = shots.find((x) => x.e.uid === ammo)
+  const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; found?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
@@ -93,20 +96,21 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     update(put(comp.gear && action && !ready.note ? attacked(now) : now))
     setNote([take.ok ? take.note : `rolled without an action (${take.note})`, ready.note].filter(Boolean).join(' · '))
     onAct('attack', `your ${a.name} attack roll`)
-    const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0)
+    const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
     const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability))
-    const hit = roll(t.expr, `${a.name} attack${t.suffix}`)
+    const hit = roll(t.expr, `${a.name} attack${shot ? ` with ${shot.it.name}` : ''}${t.suffix}`)
     roller.push(hit)
     forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
     const extras = before.filter((r) => chosen.has(r.name) && !why(r, a))
     const base = dmgSet.trim() || (two && a.altDamage ? a.altDamage : a.damage)
-    const expr = addDamage([base, dmgAdd, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => r.add!)], mainType(a))
+    const expr = addDamage([base, dmgSet.trim() || !shot?.it.bonus ? '' : String(shot.it.bonus), dmgAdd, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => r.add!)], mainType(a))
     const label = `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}`
     const dmg = hit.natural === 1 && !forceCrit ? null : damageRoll(expr, label, isCrit)
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
-    setRes({ a, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })) })
+    if (shot) update((c) => fire(c, shot.e.uid))
+    setRes({ a, shot, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })) })
     setChosen(new Set()); setForceCrit(false)
   }
   const after = (r: Rider) => {
@@ -152,6 +156,15 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               <button className={two ? 'on' : ''} aria-pressed={two} disabled={!held2.can} title={held2.can ? undefined : 'Your other hand is full'} onClick={() => setTwo(true)}>Two-handed <small><DmgFormula expr={a.altDamage.split(' + ')[0]} /></small></button>
             </div>
           </div>
+        )}
+        {shots.length > 0 && (
+          <label className="atk-opt">
+            <span className="atk-opt-name">Ammunition</span>
+            <select value={shot?.e.uid ?? ''} onChange={(e) => setAmmo(e.target.value)}>
+              <option value="">Ordinary {a.ammo}</option>
+              {shots.map(({ it, e }) => <option key={e.uid} value={e.uid}>{it.name} ({e.qty})</option>)}
+            </select>
+          </label>
         )}
         <div className="atk-opt">
           <span className="atk-opt-name">Uses</span>
@@ -240,6 +253,16 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               </span>}
             </div>
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
+            {res.shot && <div className="atk-after">
+              {!miss && res.shot.it.onHit && (res.shot.it.onHit.dice
+                ? <button disabled={res.added.some((x) => x.name === res.shot!.it.onHit!.name)} onClick={() => {
+                    const h = res.shot!.it.onHit!, out = roll(h.dice!, `${res.shot!.it.name}: ${h.name}`)
+                    roller.push(out)
+                    setRes({ ...res, added: [...res.added, { name: h.name, total: out.total, to: 'damage', split: out.split }] })
+                  }}>Hit? {res.shot.it.onHit.name} (+{res.shot.it.onHit.dice}, {res.shot.it.onHit.save})</button>
+                : <small>Hit? {res.shot.it.onHit.name}: {res.shot.it.onHit.save}</small>)}
+              <button disabled={res.found} onClick={() => { update((c) => pickUp(c, res.shot!.e)); setRes({ ...res, found: true }) }}>Missed? Pick up the {res.shot.it.name}</button>
+            </div>}
             {(laters.length > 0 || inspired) && (
               <div className="atk-after">
                 <h4>After the roll</h4>

@@ -51,6 +51,7 @@ import { put, useGear } from './useGear'
 import { isShield, attacked, grips } from '../engine/equipment'
 import { AttackMenu } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
+import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
 import { RollAsked } from './RollAsked'
 import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
@@ -317,7 +318,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
+        {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
         {tab === 'equipment' && <Equipment {...props} onItem={setWornItem} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
         {tab === 'equipment' && wornItem && <ItemSidePanel {...props} u={wornItem} onClose={() => setWornItem(null)} />}
@@ -646,13 +647,15 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   )
 }
 
-interface Doing { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
+interface Doing { roller: Roller; history: SheetHistory; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
 function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void }) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
   const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
   const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false)
+  // damage something you used does to you
+  const [hurting, setHurting] = useState<DamagePart[] | null>(null), dmg = useDamage(props)
   const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
   const byHands = gear && grips(char, reg, gear.limits)
   const gripOf = (u: string) => (byHands ? byHands.get(u) ?? { two: false, can: false } : { two: !!char.twoHanded?.includes(u), can: true })
@@ -737,12 +740,14 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
+      {dmg.dialogs}
+      {hurting && <DamageMenu {...{ char, comp, reg, roller }} start={hurting} from={{ from: 'other' }} onClose={() => setHurting(null)} onTake={(d, spend) => { setHurting(null); update(spend); dmg.damage(d) }} />}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} {...props} />
-      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} {...props} />
-      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} {...props} />
-      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} {...props} />
+      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
+      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
+      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
 
       {loose.length > 0 && (
         <>
@@ -775,7 +780,8 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem }: TabProps & Doing & {
+function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem, hurt }: TabProps & Omit<Doing, 'history'> & {
+  hurt: (damage: DamagePart[]) => void
   onItem: (uid: string) => void
   onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
@@ -895,7 +901,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
           </article>
         )
       })}
-      {items.map((l) => <ItemPowers key={l[0].uid} {...{ char, update, reg, comp, roller, say, onItem }} list={l} />)}
+      {items.map((l) => <ItemPowers key={l[0].uid} {...{ char, update, reg, comp, roller, say, onItem, onRoll, hurt, campaign }} list={l} />)}
       {asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
     </section>
   )

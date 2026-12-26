@@ -1,5 +1,5 @@
 import { baseEffect, effectDef } from './effects'
-import { outOfHand, powersOn, weaponWith, type PowerOf } from './powers'
+import { outOfHand, powersLeft, powersOn, weaponWith, type PowerOf } from './powers'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn, weaponIds, wieldedAs } from './items'
@@ -48,6 +48,8 @@ export interface ComputedAttack {
   source: string
   /** the inventory entry this attack comes from (weapons) */
   itemUid?: string
+  /** the ammunition its weapon fires */
+  ammo?: string
   /** its weapon is a side arm, so it has to be drawn first */
   sideArm?: boolean
   /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
@@ -93,6 +95,8 @@ export interface Computed {
   riders: (NonNullable<Effect['rider']> & { source: string })[]
   /** what can change one of your D20 Tests (see Effect.rollHelp) */
   rollHelp: (NonNullable<Effect['rollHelp']> & { name: string; source: string })[]
+  /** Hit Point Dice heal as much as they can */
+  maxHitDice: boolean
   /** what can lower damage you take (see Effect.lessDamage) */
   lessDamage: (NonNullable<Effect['lessDamage']> & { name: string; source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
@@ -413,6 +417,7 @@ export function compute(char: Character, reg: Registry): Computed {
     condWhy.set(id, [...(condWhy.get(id) ?? []), why])
     if (!had) for (const imp of condRules[id]?.implies ?? []) addCond(imp, reg.glossary[`condition:${id}`]?.name ?? id)
   }
+  powers.push(...powersLeft(char, reg))
   for (const id of char.conditions ?? []) addCond(id.replace(/^condition:/, ''), 'manual')
   if ((char.exhaustion ?? 0) > 0 && !condWhy.has('exhaustion')) addCond('exhaustion', 'manual')
   if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
@@ -890,6 +895,9 @@ export function compute(char: Character, reg: Registry): Computed {
   const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ` + ${x.dice.trim()}`).join('')
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
+  // dice that something adds to every hit (enlarged, a potion)
+  const onHits = (kind: 'weapon' | 'unarmed') => effects.filter(({ effect, source, at }) => effect.hitDice && (effect.hitDice.only ?? kind) === kind && active(effect, source, at))
+    .map(({ effect, source, at }) => ({ dice: interp(effect.hitDice!.dice, at), type: effect.hitDice!.type ?? '', from: source.split(': ').at(-1)! }))
 
   const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean, at?: Record<string, number>) => {
     const abId = a.ability ?? 'str'
@@ -911,7 +919,8 @@ export function compute(char: Character, reg: Registry): Computed {
     const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
-    const it = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, ids = weaponIds(it)
+    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = onHits('weapon')
+    const it = more.length ? { ...awake, extraDamage: [...(awake.extraDamage ?? []), ...more] } : awake, ids = weaponIds(it)
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
@@ -925,14 +934,14 @@ export function compute(char: Character, reg: Registry): Computed {
     const own: Part[] = [{ amount: it.bonus ?? 0, label: it.rarity ? 'Magic weapon' : 'Weapon bonus' }, ...addedTo('attack')]
     const dmgOf = (dice: string): Part[] => [{ amount: 0, dice, type: it.damageType, label: it.name },
       ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
-      ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type, label: it.name }))]
+      ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type || it.damageType, label: x.from ?? it.name }))]
     attacks.push({
       name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(held.damage), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
       damage: typedDmg(it, fmtDmg(held.damage, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -947,14 +956,15 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (bare ? bonus('attack.unarmed') : 0), dmgB = base.dmgB + (bare ? bonus('damage.unarmed') : 0)
     const hitParts = bare ? [...base.hitParts, ...added('attack.unarmed')] : base.hitParts, dmgParts = bare ? [...base.dmgParts, ...added('damage.unarmed')] : base.dmgParts
+    const more = bare && !o.damage && a.damage ? onHits('unarmed') : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—'),
-      damageType: o.damageType ?? a.damageType, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
+      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
+      damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
       hitParts: a.damageOnly ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
-      damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB)] : [],
+      damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB), ...more.map((x) => ({ amount: 0, dice: x.dice, type: x.type || mainType, label: x.from }))] : [],
     })
   }
   // special containers: only certain items fit, and only so many (a Quiver holds 20 Arrows)
@@ -1054,6 +1064,7 @@ export function compute(char: Character, reg: Registry): Computed {
       const l = effect.lessDamage!
       return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce), at), note: l.note && interp(l.note, at), source }
     }),
+    maxHitDice: effects.some(({ effect, source, at }) => effect.maxHitDice && active(effect, source, at)),
     economy: [
       ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {
         const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f).f === undefined ? 1 : rule(f) })())
