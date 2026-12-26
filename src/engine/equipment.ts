@@ -89,7 +89,7 @@ export function placesFor(reg: Registry, limits: Limits, e: InventoryEntry): Slo
 export interface Gear {
   /** what each hand holds, by inventory uid; a Two-Handed weapon is in two of them */
   hands: (string | undefined)[]
-  /** Versatile weapons held in both hands */
+  /** Versatile weapons held in both hands: whenever the other one is empty, unless the player says one */
   both: Set<string>
   side: string[]
   /** by slot id */
@@ -98,7 +98,7 @@ export interface Gear {
   loose: string[]
 }
 /** Where everything equipped is. */
-export function gearOf(char: Pick<Character, 'inventory' | 'twoHanded'>, reg: Registry, limits: Limits): Gear {
+export function gearOf(char: Pick<Character, 'inventory'>, reg: Registry, limits: Limits): Gear {
   const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), side: string[] = [], worn: Gear['worn'] = {}, loose: string[] = [], unplaced: { e: InventoryEntry; takes: SlotDef[] }[] = []
   const held: { e: InventoryEntry; it: ItemDef }[] = []
   for (const e of char.inventory) {
@@ -129,7 +129,7 @@ export function gearOf(char: Pick<Character, 'inventory' | 'twoHanded'>, reg: Re
     if (at === undefined || !put(e, it, at)) side.push(e.uid)
   }
   const both = new Set<string>()
-  for (const { e, it } of held) if (it.versatile && !needsTwoHands(it) && char.twoHanded?.includes(e.uid) && hands.includes(e.uid) && free().length > both.size) both.add(e.uid)
+  for (const { e, it } of held) if (it.versatile && !needsTwoHands(it) && !e.oneHand && hands.includes(e.uid) && free().length > both.size) both.add(e.uid)
   return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose }
 }
 
@@ -149,6 +149,19 @@ const entry = (char: Character, uid: string) => char.inventory.find((e) => e.uid
 
 /** Take it off, or put it away for good. */
 export const takeOff = (char: Character, reg: Registry, limits: Limits, uid: string): Character => change(settle(char, reg, limits).char, uid, { equipped: false, slot: undefined })
+
+/** Each Versatile weapon's grip, a side arm's as it will be once drawn. `can`: there's a hand for two. */
+export function grips(char: Character, reg: Registry, limits: Limits): Map<string, { two: boolean; can: boolean }> {
+  const out = new Map<string, { two: boolean; can: boolean }>(), { hands } = gearOf(char, reg, limits)
+  for (const e of char.inventory) {
+    const it = e.equipped && !e.in ? itemOf(reg, e) : undefined
+    if (!it?.versatile || needsTwoHands(it)) continue
+    const held = hands.includes(e.uid) ? char : hold(char, reg, limits, e.uid)
+    const can = !!held && gearOf(change(held, e.uid, { oneHand: undefined }), reg, limits).both.has(e.uid)
+    out.set(e.uid, { can, two: can && !e.oneHand })
+  }
+  return out
+}
 
 /** Keep it to hand without holding it. A Shield can't be: it's strapped on or it isn't. */
 export function toSide(char: Character, reg: Registry, limits: Limits, uid: string): Character {

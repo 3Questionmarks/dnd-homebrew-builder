@@ -3,7 +3,7 @@ import { compute, itemOf } from '../src/engine/compute'
 import { attune, attunedTo, attuningTo, endAttunement } from '../src/engine/attunement'
 import { passTime } from '../src/engine/clock'
 import { takeRest, type RestPlan } from '../src/engine/restPlan'
-import { attacked, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
+import { attacked, grips, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
 import { buildRegistry } from '../src/engine/loader'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -95,10 +95,17 @@ describe('hands', () => {
     expect(toSide(next, reg, L(next), 'Longsword')).toBe(next)
     expect(toSide(next, reg, L(next), 'Shield')).toBe(next)
   })
-  it('grips a Versatile weapon with two only while the other hand is empty', () => {
-    const c = has(['+Longsword'], {}, { twoHanded: ['Longsword'] })
-    expect([...gear(c).both]).toEqual(['Longsword'])
-    expect(gear(has(['+Longsword', '+Shield'], {}, { twoHanded: ['Longsword'] })).both.size).toBe(0)
+  it('grips a Versatile weapon with two hands when the other is empty, unless told not to', () => {
+    const grip = (items: string[], one = false) => { const c = has(items); c.inventory[0].oneHand = one || undefined; return grips(c, reg, L(c)).get('Longsword') }
+    expect([...gear(has(['+Longsword'])).both]).toEqual(['Longsword'])
+    expect(grip(['+Longsword'])).toEqual({ two: true, can: true })
+    expect(grip(['+Longsword'], true)).toEqual({ two: false, can: true })
+    expect(grip(['+Longsword', '+Shield'])).toEqual({ two: false, can: false })
+    expect(grip(['+Longsword@hand0', '+Dagger@hand1'])).toEqual({ two: false, can: false })
+    // a side arm: as it will be once drawn
+    expect(grip(['+Longsword@side'])).toEqual({ two: true, can: true })
+    expect(grip(['+Longsword@side', '+Dagger@hand0'])).toEqual({ two: false, can: false })
+    expect(grip(['+Longsword@side', '+Dagger@hand0', '+Shield'])).toEqual({ two: false, can: false })
   })
   it('lists what is held before side arms, each with its own item', () => {
     const a = compute(has(['+Dagger #1@side', '+Dagger #2@hand0']), reg).attacks.filter((x) => x.name === 'Dagger')
