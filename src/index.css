@@ -2926,7 +2926,7 @@ tr.side-arm > td { opacity: .75; }
 .lo-bar .img-size input[type=range] { flex: 1; width: 100%; min-width: 0; }
 .lo-span { position: absolute; top: 0; height: 4px; border-radius: 2px; background: var(--accent2); }
 .lo-at { font-variant-numeric: tabular-nums; min-width: 5rem; text-align: right; }
-.lo-times { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; }
+.lo-times { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1.2rem; }
 .lo-times .row { gap: .4rem; }
 .lo-times input { width: 7rem; color: var(--text); font-size: 14px; }
 .mu-reading { width: 200px; height: 200px; border-radius: 6px; overflow: hidden; background: #000; }
