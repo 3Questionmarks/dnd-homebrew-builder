@@ -239,7 +239,7 @@ function Rights({ shared, children }: { shared?: { edit: boolean; complete: bool
   return <AccessCtx.Provider value={{ readOnly: !shared.edit, hidden: [] }}><div className={`q-shared ${shared.edit ? '' : 'q-looking'} ${shared.complete ? 'q-ticks' : 'q-fixed'}`}>{children}</div></AccessCtx.Provider>
 }
 
-/** Top left: how many quests, the full list when open, and pinned quests underneath. */
+/** Top left: how many quests, with the pinned ones underneath, or all the current ones when open. */
 export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
   char: Character; update: Up; reg: Registry; onOpen: (id?: string, party?: boolean) => void; onProject: (id: string) => void
   /** the party's quests, on a stand-in character */
@@ -248,7 +248,8 @@ export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
   const now = nowOf(char)
   const active = (char.quests ?? []).filter((q) => q.status === 'active')
   const partyActive = (party?.char.quests ?? []).filter((q) => q.status === 'active')
-  const pinned = [...partyActive.filter((q) => q.pinned).map((q) => ({ q, of: party!, shared: true })), ...active.filter((q) => q.pinned).map((q) => ({ q, of: { char, update, time: true }, shared: false }))]
+  const current = [...partyActive.map((q) => ({ q, of: party!, shared: true })), ...active.map((q) => ({ q, of: { char, update, time: true }, shared: false }))]
+  const pinned = current.filter(({ q }) => q.pinned)
   // a deadline passing: say so once (the quest isn't failed for you)
   const due = active.filter((q) => q.deadline != null && q.deadline <= now && !q.overdueNoted).map((q) => q.id).join(',')
   useEffect(() => {
@@ -260,27 +261,28 @@ export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
     }) }))
   }, [due]) // eslint-disable-line react-hooks/exhaustive-deps
   const projects = projectsOf(char).filter((p) => p.pinned && !p.finished), pins = pinned.length + projects.length
-  const [hidePins, setHidePins] = useState(false)
-  const unpin = (id: string, up: Up) => up((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
-  // the jukebox sits to the right of the badge, and opens beside what's pinned
-  const badge = useRef<HTMLButtonElement>(null), pinsShown = pins > 0 && !hidePins
+  const [hidePins, setHidePins] = useState(false), [opened, setOpened] = useState(false), open = opened && current.length > 0
+  const cards = open ? [...pinned, ...current.filter(({ q }) => !q.pinned)] : hidePins ? [] : pinned
+  const pin = (id: string, up: Up, pinned: boolean) => up((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned } : x)) }))
+  // the jukebox sits to the right of the badge, and opens beside the cards
+  const badge = useRef<HTMLButtonElement>(null), cardsShown = open || (pins > 0 && !hidePins)
   useEffect(() => {
     const el = badge.current!, root = document.documentElement.style
-    const set = () => { root.setProperty('--quests', `${el.parentElement!.offsetLeft + el.offsetWidth}px`); if (pinsShown) root.setProperty('--pins', `${el.parentElement!.offsetWidth - el.offsetWidth}px`); else root.removeProperty('--pins') }
+    const set = () => { root.setProperty('--quests', `${el.parentElement!.offsetLeft + el.offsetWidth}px`); if (cardsShown) root.setProperty('--pins', `${el.parentElement!.offsetWidth - el.offsetWidth}px`); else root.removeProperty('--pins') }
     const size = new ResizeObserver(set)
     size.observe(el); set()
     return () => { size.disconnect(); root.removeProperty('--quests'); root.removeProperty('--pins') }
-  }, [pinsShown])
+  }, [cardsShown])
   return (
     <div className="q-overlay">
-      <button ref={badge} className="q-badge" onClick={() => (pins ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
-        title={pins ? (hidePins ? 'Show what you pinned' : 'Hide what you pinned') : 'Open the Quests tab (pin a quest there to see it here)'}>
-        <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pins > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
-      {!hidePins && pinned.map(({ q, of, shared }) => {
+      <button ref={badge} className="q-badge" onClick={() => (current.length ? setOpened(!open) : onOpen())} aria-expanded={current.length ? open : undefined} title={current.length ? undefined : 'Open the Quests tab'}>
+        <Icon name="quests" /> Quests <b>{current.length}</b>{current.length > 0 && <span className="muted"> {open ? '▴' : '▾'}</span>}</button>
+      {pins > 0 && !open && <button className="q-hide" onClick={() => setHidePins(!hidePins)} aria-expanded={!hidePins} aria-label="Pinned" title={hidePins ? 'Show what you pinned' : 'Hide what you pinned'}>📌<span className="muted"> {hidePins ? '▾' : '▴'}</span></button>}
+      {cards.map(({ q, of, shared }) => {
         const nx = nextObjective(q), partys = shared && !q.for
         return (
           <div key={`${shared}${q.id}`} className="q-card" role="button" tabIndex={0} onClick={() => onOpen(q.id, partys)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(q.id, partys) }}>
-            <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); unpin(q.id, of.update) }} title="Unpin" aria-label="Unpin">✕</button>
+            <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); pin(q.id, of.update, !q.pinned) }} title={q.pinned ? 'Unpin' : 'Pin'} aria-label={q.pinned ? 'Unpin' : 'Pin'}>{q.pinned ? '✕' : '📌'}</button>
             <b>{q.name || 'Untitled quest'}</b>{partys && <small className="muted">Party quest</small>}
             <span className="q-item-meta"><TagChips char={of.char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
@@ -290,7 +292,7 @@ export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
           </div>
         )
       })}
-      {!hidePins && projects.map((p) => (
+      {(open || !hidePins) && projects.map((p) => (
         <div key={p.id} className="q-card" role="button" tabIndex={0} onClick={() => onProject(p.id)} onKeyDown={(e) => { if (e.key === 'Enter') onProject(p.id) }}>
           <button className="q-unpin linkish" onClick={(e) => { e.stopPropagation(); update((c) => setProject(c, p.id, (x) => ({ ...x, pinned: undefined }), reg)) }} title="Unpin" aria-label="Unpin">✕</button>
           <b>{p.name || 'Untitled project'}</b><ProjectCard {...{ char, reg }} project={p} />
