@@ -1,3 +1,4 @@
+import { ColorInput } from './ColorInput'
 import { GiftSettings } from './Gifts'
 import { DiceSettings } from './DiceSettings'
 import { Crop, cropImage, type CropBox } from './Crop'
@@ -594,7 +595,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
                     onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, id: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '') } : x)))} /></td>
                   <td><input value={l.name ?? ''} placeholder={base.name} onChange={(e) => look({ name: e.target.value || undefined })} /></td>
                   <td><input className="cur-short" value={l.short ?? ''} placeholder={base.short} onChange={(e) => look({ short: e.target.value || undefined })} /></td>
-                  <td><input type="color" value={l.color || base.color} onChange={(e) => look({ color: e.target.value })} /></td>
+                  <td><ColorInput value={l.color || base.color} onChange={(color) => look({ color })} /></td>
                   <td><input type="number" min={1} value={d.cp} onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, cp: Math.max(1, Math.round(+e.target.value || 1)) } : x)))} /></td>
                   <td><button className={`switch ${(d.change ?? !(d.id === 'ep' || d.id === 'pp')) ? 'on' : ''}`} onClick={() => setList(list.map((x, j) => (j === i ? { ...x, change: !(x.change ?? !(x.id === 'ep' || x.id === 'pp')) } : x)))}><span /></button></td>
                   <td>{list.length > 1 && <button className="link danger" title="Remove this coin" onClick={() => setList(list.filter((_, j) => j !== i))}>✕</button>}</td>
@@ -873,7 +874,7 @@ function ColourCard({ title, note, list, value, onChange }: { title: string; not
           const color = value[c.id] ?? c.color
           return (
             <label key={c.id} className="color-pick" style={{ '--ab': color } as React.CSSProperties} title={c.hint}>
-              <input type="color" value={color} onChange={(e) => onChange({ ...value, [c.id]: e.target.value })} />
+              <ColorInput value={color} onChange={(color) => onChange({ ...value, [c.id]: color })} />
               <span>{c.name}</span>
             </label>
           )
@@ -908,7 +909,7 @@ function ThemeColours({ value, onChange }: { value: Record<string, string>; onCh
       <div className="color-grid mt">
         {THEME_KEYS.map(([k, name]) => (
           <label key={k} className="color-pick theme-pick" style={{ '--ab': cur[k] } as React.CSSProperties}>
-            <input type="color" value={cur[k]} onChange={(e) => onChange({ ...cur, [k]: e.target.value })} />
+            <ColorInput value={cur[k]} onChange={(color) => onChange({ ...cur, [k]: color })} />
             <span>{name}</span>
           </label>
         ))}

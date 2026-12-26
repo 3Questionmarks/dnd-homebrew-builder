@@ -72,7 +72,10 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<Painted>
   }
 
   let box = { x: 0, y: 0, w: 0, h: 0 }
-  shape.faces.forEach((f, i) => {
+  let since = performance.now()
+  for (const [i, f] of shape.faces.entries()) {
+    // a grain takes a while the first time, so let the page carry on in between
+    if (performance.now() - since > 12) { await new Promise((go) => setTimeout(go)); since = performance.now() }
     const [cx, cy] = grid.middle(i), pts = f.at.map((k) => onFace(f, shape.corners[k])).map(([x, y]) => [x * grid.scale, -y * grid.scale])
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
     box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
@@ -80,7 +83,7 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<Painted>
     g.save(); g.translate(cx, cy)
     g.save(); g.clip(outline); g.clearRect(-CELL / 2, -CELL / 2, CELL, CELL); g.globalAlpha = solid
     if (skin.pattern !== 'plain' || grainOf(skin.finish)) {
-      const { look, bumps } = surface(f, skin, grid.scale)
+      const { look, bumps } = surface(die.sides, i, f, skin, grid.scale)
       g.drawImage(look, -CELL / 2, -CELL / 2, CELL, CELL)
       if (relief && bumps) relief.drawImage(bumps, cx - CELL / 2, cy - CELL / 2, CELL, CELL)
     } else { g.fillStyle = skin.body; g.fill(outline) }
@@ -92,7 +95,7 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<Painted>
       g.save(); g.translate(x * 0.45, y * 0.45); g.rotate(Math.atan2(x, -y)); write(shape.numbers[spot], f.inner * grid.scale * 0.7); g.restore()
     })
     g.restore()
-  })
+  }
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace; t.anisotropy = 8
   return { map: t, bump: rough ? new CanvasTexture(rough) : undefined }
@@ -101,14 +104,32 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<Painted>
 /** How solid a die's body is; what's written on it always is. */
 const SOLID: Partial<Record<DiceFinish, number>> = { gem: 0.84, glass: 0.55 }
 
+/** Where the pattern and grain are on a face: for each point how much of the pattern's colour, how much lighter or darker, and how high. */
+interface Marks { n: number; k: Float32Array; shade: Float32Array; height: Float32Array }
+/** These take far longer to work out than to colour in, and stay the same while colours change. */
+const known = new Map<string, Marks>()
+const FACES_KEPT = 210 // three looks for every die
+function marksOn(sides: number, i: number, f: Face, skin: Skin, scale: number): Marks {
+  const key = [sides, i, skin.pattern, skin.finish].join(), had = known.get(key)
+  if (had) { known.delete(key); known.set(key, had); return had }
+  const grain = grainOf(skin.finish), n = grain ? 160 : 112, right = cross(f.up, f.normal), blank = () => new Float32Array(n * n)
+  const m: Marks = { n, k: blank(), shade: blank(), height: blank() }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = ((x + 0.5) / n - 0.5) * CELL / scale, v = (0.5 - (y + 0.5) / n) * CELL / scale, p = add(f.centre, add(times(right, u), times(f.up, v))), o = y * n + x
+    m.k[o] = patternAt(skin.pattern, p); [m.shade[o], m.height[o]] = grain?.(p) ?? [0, 0]
+  }
+  known.set(key, m)
+  if (known.size > FACES_KEPT) known.delete(known.keys().next().value!)
+  return m
+}
+
 /** One face's share of the pattern and the material's grain, a little coarser than the numbers, and how high its surface is. */
-function surface(f: Face, skin: Skin, scale: number) {
-  const grain = grainOf(skin.finish), n = grain ? 160 : 112, right = cross(f.up, f.normal), rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+function surface(sides: number, i: number, f: Face, skin: Skin, scale: number) {
+  const grain = grainOf(skin.finish), { n, ...at } = marksOn(sides, i, f, skin, scale), rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
   const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c }
   const look = sheet(), bumps = grain ? sheet() : null, g = look.getContext('2d')!, h = bumps?.getContext('2d'), px = g.createImageData(n, n), up = h?.createImageData(n, n), a = rgb(skin.body), b = rgb(skin.second)
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = ((x + 0.5) / n - 0.5) * CELL / scale, v = (0.5 - (y + 0.5) / n) * CELL / scale, p = add(f.centre, add(times(right, u), times(f.up, v)))
-    const k = patternAt(skin.pattern, p), [shade, height] = grain?.(p) ?? [0, 0], o = (y * n + x) * 4
+  for (let j = 0; j < n * n; j++) {
+    const k = at.k[j], shade = at.shade[j], height = at.height[j], o = j * 4
     for (let i = 0; i < 3; i++) {
       const c = a[i] + (b[i] - a[i]) * k
       px.data[o + i] = shade > 0 ? c + (255 - c) * Math.min(1, shade) : c * (1 + shade)

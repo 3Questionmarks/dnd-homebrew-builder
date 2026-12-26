@@ -4,6 +4,7 @@ import type { Preview } from '../dice3d/preview'
 import { skinOf } from '../dice3d/skin'
 import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, EFFECT_COLOUR, faceName, facesOf, markOn, tableDice, type DiceEdges, type DiceEffect, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
+import { ColorInput } from './ColorInput'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { Icon, type IconName } from './Icon'
 import { DiceTemplates, isPicture } from './DiceTemplates'
@@ -64,7 +65,7 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
         <div key={id} className="setting-row dice-effects">
           <strong>{name}</strong>
           <div className="filter-chips">{EFFECT_NAMES.map(([e, label]) => { const on = d[id].effects.includes(e); return <button key={e} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ [id]: { ...d[id], effects: on ? d[id].effects.filter((x) => x !== e) : [...d[id].effects, e] } })}>{label}</button> })}</div>
-          <input type="color" aria-label={`${name} colour`} value={d[id].colour ?? EFFECT_COLOUR[id]} onChange={(e) => set({ [id]: { ...d[id], colour: e.target.value } })} />
+          <ColorInput aria-label={`${name} colour`} value={d[id].colour ?? EFFECT_COLOUR[id]} onChange={(color) => set({ [id]: { ...d[id], colour: color } })} />
           <button aria-label={`Try ${name.toLowerCase()}`} onClick={() => rollDice({ dice: [{ sides: 20, value: n }], natural: n })}>Try it</button>
         </div>
       ))}
@@ -111,7 +112,7 @@ function Skin({ value: s, theme, onChange }: { value: DiceSkin; theme: Record<st
           <Swatch skin={c} />{name}</button>
       })}</div>
       <div className="color-grid">{colours.map(([k, name]) => (
-        <label key={k} className="color-pick" style={{ '--ab': now[k] } as React.CSSProperties}><input type="color" value={now[k]} onChange={(e) => onChange({ ...s, [k]: e.target.value })} /><span>{name}</span></label>
+        <label key={k} className="color-pick" style={{ '--ab': now[k] } as React.CSSProperties}><ColorInput value={now[k]} onChange={(color) => onChange({ ...s, [k]: color })} /><span>{name}</span></label>
       ))}</div>
       {row('Material', <Seg value={now.finish} options={MATERIALS} onPick={(finish) => onChange({ ...s, finish })} />)}
       {row('Pattern', <Seg value={now.pattern} options={PATTERNS} onPick={(pattern) => onChange({ ...s, pattern })} />)}

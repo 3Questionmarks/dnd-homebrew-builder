@@ -1,3 +1,4 @@
+import { ColorInput } from './ColorInput'
 import { useAccess } from './access'
 
 /** Picks the colour of one part of the inventory, or clears it. */
@@ -6,7 +7,7 @@ export function Tint({ value, label, onChange }: { value?: string; label: string
   return (
     <span className="tint-pick">
       <label className={`tint-swatch ${value ? 'on' : ''}`} style={{ background: value }} title={label}>
-        <input type="color" aria-label={label} value={value ?? '#8a7ad8'} onChange={(e) => onChange(e.target.value)} /></label>
+        <ColorInput aria-label={label} value={value ?? '#8a7ad8'} onChange={(color) => onChange(color)} /></label>
       {value && <button className="linkish small" title="Remove the colour" aria-label={`Remove: ${label}`} onClick={() => onChange(undefined)}>✕</button>}
     </span>
   )
