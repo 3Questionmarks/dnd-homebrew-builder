@@ -9,11 +9,13 @@ import type { HomebrewEntry } from '../engine/homebrew'
 import { getStandard, onStandard, pick } from '../engine/standard'
 import type { Character, DowntimePlan, InventoryEntry, ItemDef, Registry } from '../engine/types'
 import { notify } from '../notices'
+import type { RealItem } from '../engine/unidentified'
 import { getStored } from '../state'
 import type { LogEntry } from '../ui/changeLog'
 import { campaigns, cardOf, registryFor, setCampaigns, type Campaign, type CampaignHomebrew, type PartyEvent, type PartyRestNow, type RollAsk, type RollCondition, type RollDamage, type SentPlan } from './campaigns'
 import { FORMAT } from './config'
 import { takeGifts } from './gifts'
+import { onIdentified, takeIdentified } from './identify'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
 import { fetchNotes, onNotesChanged, sendNotes } from './notes'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
@@ -82,6 +84,7 @@ const WORDS: [RegExp, string][] = [
   [/not_enough/, "There isn't that much there any more."],
   [/already_offered/, "You've already offered that to someone. Take that offer back first."],
   [/gifts_full/, 'You have 50 offers waiting for an answer. Take some back first.'],
+  [/unidentified_full/, "That's as many unidentified items as can be kept (300)."],
   [/loot_full/, "That's as much loot as can be kept (50 lists, with 200 things in each)."],
   [/party_full/, 'The party inventory is full (500 things). Take something out first.'],
   [/too_many\b/, 'You can have up to 20 of these.'],
@@ -193,6 +196,7 @@ async function once() {
   // not waited for: they look for news themselves, which comes after this
   for (const char of takeStarted()) void turnStarted(char, registryFor(char))
   await takeGifts(call)
+  await takeIdentified(call)
   await sendQuests(call)
   for (const c of next) if (c.is_dm) await fetchNotes(call, c)
   await sendNotes(call)
@@ -299,6 +303,7 @@ function soon(ms: number) {
 export function startParty() {
   onQuestsChanged(() => soon(0))
   onNotesChanged(() => soon(0))
+  onIdentified(() => soon(500))
   let last = ''
   onOnline(() => {
     const o = onlineState(), key = `${o.phase}|${o.user?.id}|${JSON.stringify(o.links?.chars ?? {})}`
@@ -430,6 +435,12 @@ export const editCustom = (campaign: string, custom: string, to: { custom: ItemD
   withSheet(() => act<void>('edit_custom', { p_campaign: campaign, p_custom: custom, p_new: to, p_format: FORMAT }))
 export interface CustomKept { custom: ItemDef; /** who has it, or the loot list it's in */ places: string[] }
 export const listCustoms = async (campaign: string) => { try { return await call<CustomKept[]>('list_customs', { p_campaign: campaign }) } catch (e) { throw new Error(sayError(e)) } }
+
+/** The DM only: what an unidentified item (by its `unid.id`) really is. Null leaves it open. */
+export const setUnidentified = (campaign: string, id: string, real: RealItem | null, name = '') => act<void>('set_unidentified', { p_campaign: campaign, p_id: id, p_item: real, p_name: name })
+/** The DM only: turn it into what it is, at once. `character` by its online id, or null for the party's things and loot. */
+export const identifyItem = (campaign: string, character: string | null, uid: string, name: string) =>
+  withSheet(() => act<void>('identify_item', { p_campaign: campaign, p_character: character, p_uid: uid, p_name: name, p_format: FORMAT }))
 
 export const saveRole = (campaign: string, id: string | null, name: string, perms: Perm[]) => act<void>('save_role', { p_campaign: campaign, p_id: id, p_name: name, p_perms: perms })
 export const deleteRole = (campaign: string, id: string) => act<void>('delete_role', { p_campaign: campaign, p_id: id })

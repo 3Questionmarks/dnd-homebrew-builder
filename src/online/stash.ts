@@ -1,4 +1,5 @@
 import type { InventoryEntry } from '../engine/types'
+import type { RealItem } from '../engine/unidentified'
 import type { Campaign } from './campaigns'
 
 // The party's shared items and gold, the bases they're kept at, and the roles that say who may do what. The database
@@ -65,7 +66,8 @@ export interface Base { id: string; name: string; reachable: boolean; /** missin
 /** What the DM has prepared to give out. Players only get the lists that are shown. */
 export interface LootList { id: string; name: string; /** each thing, then what's inside it */ items: InventoryEntry[][]; coins: Record<string, number>; shown: boolean }
 export interface Role { id: string; name: string; perms: Perm[]; holders: string[]; /** the one every character always has */ everyone?: boolean }
-export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[]; /** missing until the database has loot */ loot?: LootList[] }
+export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[]; /** missing until the database has loot */ loot?: LootList[]
+  /** the DM only: what unidentified items really are, by their `unid.id`. Missing until the database has them */ unidentified?: Record<string, { item: RealItem; name: string }> }
 
 export const NO_STASH: Stash = { version: 0, items: [], purses: [], bases: [], roles: [] }
 export const stashOf = (c: Campaign) => c.things ?? NO_STASH

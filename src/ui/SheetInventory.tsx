@@ -19,6 +19,8 @@ import { uid } from '../state'
 import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
+import { offersAttunement } from '../engine/attunement'
+import { AddUnidentified, Identify, IdentifyTag } from './Identify'
 import { ItemSlot } from './ItemSlot'
 import { Equipment } from './Equipment'
 import { useGear } from './useGear'
@@ -101,7 +103,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     if (!words.every((w) => hay.includes(w))) return false
     if (shownFilter === 'equipment') return !!e.equipped && !parentOf(e)
     if (shownFilter === 'containers') return !!parentOf(e)
-    if (shownFilter === 'attunement') return requiresAttunement(it)
+    if (shownFilter === 'attunement') return requiresAttunement(it) || (!!it?.unidentified && !!e.attuned)
     if (shownFilter === 'other') return false
     return true
   })
@@ -181,13 +183,14 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
-                  {comp.attunement && requiresAttunement(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
+                  {comp.attunement && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
                     : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}{gear && (gear.side.includes(e.uid) ? ' · side arm' : gear.hands.includes(e.uid) ? ` · ${handName(gear.hands.indexOf(e.uid)).toLowerCase()}` : '')}</small>}
                   {e.project && <Progress p={e.project} />}
+                  {e.unid && <IdentifyTag e={e} char={char} />}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
                 <td className="num">{e.qty}<Offered item={e.uid} reg={reg} /></td>
@@ -250,6 +253,7 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
   }
   const [name, setName] = useState('')
   type Mode = 'free' | 'shop' | 'sell'
+  const [unknown, setUnknown] = useState(false)
   const [mode, setMode] = useState<Mode>(() => { const m = localStorage.getItem('dnd.addMode'); return m === 'shop' || m === 'sell' ? m : 'free' })
   const pick = (m: Mode) => { setMode(m); localStorage.setItem('dnd.addMode', m) }
   const [fixed, setFixed] = useState(() => barterOff().includes(char.id))
@@ -274,6 +278,8 @@ function AddItems({ update, reg, comp, char, onClose }: TabProps & { onClose: ()
       {mode === 'sell' && <SellView {...{ char, reg, comp, update, barter }} />}
       {mode === 'shop' && barter.on && <VendorRate b={barter} buying update={update} />}
       {mode === 'shop' && <CartView update={update} shop={shop} />}
+      {mode === 'free' && settingsOf(char, reg).options.unidentified !== false && <button className="unid-open" aria-expanded={unknown} onClick={() => setUnknown(!unknown)}>Unidentified item</button>}
+      {mode === 'free' && unknown && <AddUnidentified {...{ reg, comp, update }} />}
       {mode === 'free' && <div className="temp-add">
         <input placeholder="Or add a custom item by name" value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { const u = uid(); update((c) => { c.inventory.push({ uid: u, custom: { id: `custom_${u}`, name: name.trim(), type: 'gear' }, qty: 1 }); return c }); setName('') } }} />
@@ -498,7 +504,8 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       </div>
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
-      {comp.attunement && requiresAttunement(it) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
+      {e.unid && <Identify key={`id${u}`} {...{ char, reg, comp, update }} e={e} />}
+      {comp.attunement && offersAttunement(char, reg, e) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {e.project && <Progress p={e.project} />}

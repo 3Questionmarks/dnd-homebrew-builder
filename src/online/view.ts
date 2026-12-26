@@ -53,7 +53,7 @@ export function seenBy(c: Campaign, v: View): Campaign {
       return { ...m, mine, visibility: mine ? m.visibility ?? v.sees[m.character] ?? null : null, gift_from: mine ? m.gift_from : null,
         coins: mine || m.coins === undefined || whoSees(v, m.character, 'coins') === 'all' ? m.coins : null }
     }),
-    events, things: c.things && { ...c.things, loot: c.things.loot?.filter((l) => l.shown) },
+    events, things: c.things && { ...c.things, loot: c.things.loot?.filter((l) => l.shown), unidentified: undefined },
     notes: undefined,
     fights: c.fights?.map((f) => ({ ...f, runs: false, undo: false, entries: f.entries.filter((e) => !e.hidden).map(({ hp: _h, max: _m, ac: _a, undo, ...e }) => ({ ...e, ...(own && undo ? { undo } : {}) })) })),
     // what waits for another player is theirs to know, and what they've looked at isn't known here
