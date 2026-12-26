@@ -955,6 +955,8 @@ export interface CharacterSettings {
   conditionLook: 'word' | 'icon'
   /** The Actions tab's action tracker: stays on screen when you scroll (pinned), sits in the page (inline), or isn't shown. */
   actionBar: 'pinned' | 'inline' | 'hidden'
+  /** Off: no music icon, and none of the music is heard. */
+  jukebox: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */
   units: 'imperial' | 'squares' | 'metric'
   xp: number

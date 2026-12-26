@@ -1,5 +1,6 @@
 import { ColorInput } from './ColorInput'
 import { GiftSettings } from './Gifts'
+import { HAS_ACCOUNTS } from '../online/config'
 import { SoundSettings } from './SoundSettings'
 import { DiceSettings } from './DiceSettings'
 import { Crop, cropImage, type CropBox } from './Crop'
@@ -150,6 +151,13 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
         </section>
         {standalone && <SoundSettings />}
+        {HAS_ACCOUNTS && <section className="card">
+          <h2>Music</h2>
+          <div className="setting-row">
+            <div><strong>Jukebox</strong><div className="muted small">Off hides it and plays no music for you, the campaign's included.</div></div>
+            <button className={`switch ${saved.jukebox ? 'on' : ''}`} aria-pressed={saved.jukebox} aria-label="Jukebox" onClick={() => setCosmetic({ jukebox: !saved.jukebox })}><span /></button>
+          </div>
+        </section>}
         <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />
       </div>
     </div>
