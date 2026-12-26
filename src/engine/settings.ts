@@ -58,6 +58,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     craftTimes: s.craftTimes ?? {},
+    attuning: s.attuning,
     equipLayout: s.equipLayout,
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
@@ -326,7 +327,7 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   // rolls made on the Build tab since the draft was started are kept, not overwritten by the draft
   const c: Character = { ...char, settings: {
     ...next, hpRolls: cur.hpRolls, hpRollLog: cur.hpRollLog,
-    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent,
+    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent, attuning: cur.attuning,
     rolledArrays: cur.rolledArrays, chosenArray: cur.chosenArray, rolledAssign: cur.rolledAssign,
   } }
   if (next.startingLevel !== cur.startingLevel) {

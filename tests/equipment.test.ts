@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { compute, itemOf } from '../src/engine/compute'
-import { attacked, attune, attunedTo, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
+import { attune, attunedTo, attuningTo, endAttunement } from '../src/engine/attunement'
+import { passTime } from '../src/engine/clock'
+import { takeRest, type RestPlan } from '../src/engine/restPlan'
+import { attacked, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
 import { buildRegistry } from '../src/engine/loader'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -163,10 +166,34 @@ describe('spell components', () => {
 describe('attunement', () => {
   const ring = (uid: string, attuned = false): InventoryEntry => ({ uid, qty: 1, equipped: true, attuned: attuned || undefined, custom: { id: uid, name: uid, type: 'ring', attunement: 'Requires Attunement', effects: [{ add: { ac: 1 } }] } })
   it('stops at the number of slots, but one can take the place of another', () => {
-    const c = { ...has([]), inventory: [ring('a', true), ring('b', true), ring('c', true), ring('d')] }
+    const c = { ...has([], { attuneHours: 0 }), inventory: [ring('a', true), ring('b', true), ring('c', true), ring('d')] }
     expect(attune(c, reg, 3, 'd')).toBeNull()
     expect(attunedTo(attune(c, reg, 3, 'd', 'b')!, reg).map((e) => e.uid)).toEqual(['a', 'c', 'd'])
     expect(attunedTo(attune(c, reg, 4, 'd')!, reg)).toHaveLength(4)
+  })
+  const names = (c: Character) => [attunedTo(c, reg).map((e) => e.uid).join(), attuningTo(c).map((a) => `${a.uid}:${a.done / 3600}/${a.need / 3600}`).join()]
+  it('takes a Short Rest by default, one item after the other as time passes', () => {
+    let c: Character = { ...has([]), inventory: [ring('a'), ring('b')] }
+    c = attune(attune(c, reg, 3, 'a')!, reg, 3, 'b')!
+    expect(names(c)).toEqual(['', 'a:0/1,b:0/1'])
+    c = passTime(c, 1800, reg); expect(names(c)).toEqual(['', 'a:0.5/1,b:0/1'])
+    c = passTime(c, 5400 - 900, reg); expect(names(c)).toEqual(['a', 'b:0.75/1'])
+    expect(names(endAttunement(c, 'b'))).toEqual(['a', ''])
+  })
+  it('goes by the rule and the item, and holds its slot meanwhile', () => {
+    const c: Character = { ...has([], { attuneHours: 8 }), inventory: [ring('a'), { ...ring('b'), edits: { attuneHours: 2 } }, ring('c')] }
+    const on = attune(attune(c, reg, 2, 'a')!, reg, 2, 'b')!
+    expect(names(on)[1]).toBe('a:0/8,b:0/2'); expect(attune(on, reg, 2, 'c')).toBeNull()
+  })
+  it('refuses a second of the same item', () => {
+    const c: Character = { ...has(['Ring of Protection #1', 'Ring of Protection #2'], { attuneHours: 0 }) }, one = attune(c, reg, 3, 'Ring of Protection #1')!
+    expect(attune(one, reg, 3, 'Ring of Protection #2')).toBeNull()
+    expect(names(attune(one, reg, 3, 'Ring of Protection #2', 'Ring of Protection #1')!)[0]).toBe('Ring of Protection #2')
+  })
+  it('happens over a rest, picked ones first, also when the rest moves no clock', () => {
+    const c: Character = attune({ ...has([]), inventory: [ring('a'), ring('b')] }, reg, 3, 'a')!
+    const plan: RestPlan = { kind: 'short', hours: 1, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp: 10, attune: ['b'] }
+    for (const still of [false, true]) expect(names(takeRest(c, plan, reg, still))).toEqual(['b', 'a:0/1'])
   })
   it('is not needed with the rule off, and what was attuned stays so', () => {
     const at = (attunement: boolean) => compute({ ...has([], { attunement }), inventory: [ring('a', true), ring('b', true), ring('c', true), ring('d', true), ring('e')] }, reg)

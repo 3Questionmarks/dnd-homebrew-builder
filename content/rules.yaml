@@ -738,6 +738,14 @@ options:
     name: Attunement
     description: Off, items that require attunement work without it.
     default: true
+  - id: attuneHours
+    group: equipment
+    name: Hours to attune
+    description: "Blank for as long as a Short Rest, 0 for at once. An item can have its own under Customize."
+    type: number
+    default: null
+    placeholder: "1"
+    showIf: { attunement: true }
   - id: sameNameItems
     group: equipment
     name: Items with the same name stack

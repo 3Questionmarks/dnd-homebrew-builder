@@ -18,6 +18,7 @@ import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
+import { Attunement, AttuneRow } from './Attune'
 import { Equipment } from './Equipment'
 import { useGear } from './useGear'
 import { handName, slotOf, SLOT_NAMES, toggle } from '../engine/equipment'
@@ -496,7 +497,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       </div>
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
-      {comp.attunement && requiresAttunement(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
+      {comp.attunement && requiresAttunement(it) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {e.project && <Progress p={e.project} />}
@@ -527,6 +528,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
           </select>
         </label>}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
+        {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}
         {isWeapon && <>
           <label>Damage {mark('damage')}<input placeholder="e.g. 1d8" value={it?.damage ?? ''} onChange={(ev) => setEdit('damage', ev.target.value)} /></label>
           <label>Damage type {mark('damageType')}
@@ -571,69 +573,6 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {e.edits && <button className="mt" onClick={() => patch(u, (x) => { x.edits = undefined })}>Undo all changes</button>}
       </details>
     </>
-  )
-}
-
-/** Attune / end attunement, with the slot limit. */
-function AttuneToggle({ char, reg, comp, e, patch }: Pick<TabProps, 'char' | 'reg' | 'comp'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
-  const slots = comp.stat('attunementSlots')
-  const used = char.inventory.filter((x) => x.attuned && requiresAttunement(itemOf(reg, x))).length
-  const full = !e.attuned && used >= slots
-  return (
-    <div className="attune-row">
-      <span title={full ? `All ${slots} attunement slots are in use. End attunement with another item first.` : undefined}>
-        <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => patch(e.uid, (x) => { x.attuned = !x.attuned || undefined })} />
-      </span>
-      <span>{e.attuned ? 'Attuned' : 'Attune'} <span className="muted small">· {used} / {slots} slots used</span></span>
-    </div>
-  )
-}
-
-/** The Attunement view: your slots on the left, items that need attunement on the right. */
-function Attunement({ char, reg, comp, update, words, onItem, onSlots }: TabProps & { words: string[]; onItem: (u: string) => void; onSlots?: () => void }) {
-  const slots = Math.max(0, comp.stat('attunementSlots'))
-  const need = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ it }) => requiresAttunement(it))
-  const attuned = need.filter(({ e }) => e.attuned)
-  const used = attuned.length
-  const toggle = (u: string) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === u ? { ...x, attuned: !x.attuned || undefined } : x)) }))
-  const match = ({ it }: { it?: ItemDef }) => words.every((w) => `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''}`.toLowerCase().includes(w))
-  const name = (e: Inv, it?: ItemDef) => (
-    <span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
-  )
-  return (
-    <div className="attune">
-      <section>
-        <h4>Attuned items <button className={`linkish small ${comp.adjusted.attunementSlots?.length || (char.statAdjust?.override?.attunementSlots ?? null) !== null ? 'overridden' : ''}`} onClick={onSlots} title="Change the number of slots">{used} / {slots} slots</button></h4>
-        <ul className="attune-slots">
-          {attuned.map(({ e, it }, i) => (
-            <li key={e.uid} className={`attune-slot filled ${i >= slots ? 'over' : ''}`} onClick={() => onItem(e.uid)}>
-              {name(e, it)}{it && <small className="muted block">{typeLine(it)}{i >= slots ? ' · over the limit' : ''}</small>}
-            </li>
-          ))}
-          {Array.from({ length: Math.max(0, slots - used) }, (_, i) => <li key={`empty${i}`} className="attune-slot empty muted small">Empty slot</li>)}
-        </ul>
-      </section>
-      <section>
-        <h4>Items requiring attunement</h4>
-        {need.length === 0 ? <p className="muted small">None of your items need attunement.</p> : (
-          <ul className="attune-list">
-            {need.filter(match).map(({ e, it }) => {
-              const full = !e.attuned && used >= slots
-              return (
-                <li key={e.uid}>
-                  <span title={full ? `All ${slots} slots are in use. End attunement with another item first.` : e.attuned ? 'End attunement' : 'Attune'}>
-                    <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => toggle(e.uid)} />
-                  </span>
-                  <span className="attune-item" onClick={() => onItem(e.uid)}>
-                    {name(e, it)}{it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-    </div>
   )
 }
 

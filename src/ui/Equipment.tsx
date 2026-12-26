@@ -1,10 +1,12 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { attune, attunedTo, endAttunement, handName, handsStopSpell, isShield, needsTwoHands, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
+import { attune, attunedTo, attuningTo } from '../engine/attunement'
+import { handName, handsStopSpell, isShield, needsTwoHands, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
 import { typeLine } from '../engine/items'
 import type { InventoryEntry } from '../engine/types'
 import type { TabProps } from './common'
+import { AttuneBar, AttuneControls } from './Attune'
 import { canEquip, rarityClass } from './EquipmentTab'
 import { Icon, type IconName } from './Icon'
 import { Portrait } from './Portrait'
@@ -22,12 +24,13 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
   const label = (e: InventoryEntry) => { const it = itemOf(reg, e); return <span className={rarityClass(it?.rarity)} style={it?.color ? { color: it.color } : { color: 'var(--rar, inherit)' }}>{it?.name ?? e.itemId}</span> }
 
+  const slots = Math.max(0, comp.stat('attunementSlots')), attuned = attunedTo(char, reg), going = attuningTo(char), taken = attuned.length + going.length
   const tile = (s: Spot, name: string, icon: IconName, extra?: ReactNode, over?: boolean) => {
-    const e = s.uid ? byUid.get(s.uid) : undefined, it = e && itemOf(reg, e)
+    const e = s.uid ? byUid.get(s.uid) : undefined, it = e && itemOf(reg, e), at = going.find((a) => a.uid === s.uid)
     return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
       <Icon name={isShield(it) ? 'ac' : icon} className="eq-icon" />
-      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && requiresAttunement(it) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
+      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && requiresAttunement(it) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{at && s.slot === 'attune' && <AttuneBar a={at} waits={going[0] !== at} />}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
     </button>
   }
   const nameOfSlot = (s: SlotDef) => s.name || s.accepts.map((k) => SLOT_NAMES[k]).join(', ')
@@ -51,7 +54,6 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   })
   const stuck = handsStopSpell(char, reg, gear, { somatic: true }, comp.somaticHandsFull.length > 0)
 
-  const slots = Math.max(0, comp.stat('attunementSlots')), attuned = attunedTo(char, reg)
   const attuneTo = (uid: string, instead?: string) => update((c) => attune(c, reg, slots, uid, instead) ?? c)
 
   // what can go in the open slot: what's in the inventory for it, in a container or not
@@ -59,7 +61,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const list = spot ? char.inventory.filter((e) => {
     const it = itemOf(reg, e)
     if (e.uid === spot.uid || e.project) return false
-    if (spot.slot === 'attune') return requiresAttunement(it) && !e.attuned
+    if (spot.slot === 'attune') return requiresAttunement(it) && !e.attuned && !going.some((a) => a.uid === e.uid)
     if (!canEquip(it)) return false
     if (held !== (slotOfEntry(reg, e) === 'hand')) return false
     if (spot.slot === 'side') return !gear.side.includes(e.uid) && !isShield(it)
@@ -74,7 +76,8 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const choose = (e: InventoryEntry) => {
     if (spot!.slot === 'hand') void g.hold(e.uid, spot!.at)
     else if (spot!.slot === 'side') void g.side(e.uid)
-    else if (spot!.slot === 'attune') attuneTo(e.uid, spot!.uid)
+    // what it's attuning to now stays open, with its bar
+    else if (spot!.slot === 'attune') { attuneTo(e.uid, spot!.uid); setSpot({ slot: 'attune', uid: e.uid }); return }
     else void g.wear(e.uid, spot!.slot, spot!.uid)
     setSpot(null)
   }
@@ -97,10 +100,11 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
         {(limits.side === null || gear.side.length < limits.side) && tile({ slot: 'side' }, 'Add', 'slotSide')}
       </div>
       {comp.attunement && <>
-        <h4>Attunement <button className="linkish small" disabled={!onSlots} onClick={onSlots} title="Change the number of slots"><span className={attuned.length > slots ? 'bad' : ''}>{attuned.length} / {slots}</span></button></h4>
+        <h4>Attunement <button className="linkish small" disabled={!onSlots} onClick={onSlots} title="Change the number of slots"><span className={taken > slots ? 'bad' : ''}>{taken} / {slots}</span></button></h4>
         <div className="eq-row">
           {attuned.map((e, i) => tile({ slot: 'attune', uid: e.uid }, '', 'attune', null, i >= slots))}
-          {empties(slots - attuned.length, (i, extra) => tile({ slot: 'attune', at: i }, 'Empty', 'attune', extra))}
+          {going.map((a, i) => tile({ slot: 'attune', uid: a.uid }, '', 'attune', null, attuned.length + i >= slots))}
+          {empties(slots - taken, (i, extra) => tile({ slot: 'attune', at: i }, 'Empty', 'attune', extra))}
         </div>
       </>}
       {col('below')}
@@ -114,11 +118,9 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
           {spot.slot === 'side' && <button className="good" onClick={does(g.hold)}>Draw</button>}
           {spot.slot === 'hand' && !isShield(itemOf(reg, cur)) && (limits.side === null || gear.side.length < limits.side) && <button onClick={does(g.side)}>Make it a side arm</button>}
           {spot.slot !== 'attune' && <button onClick={does(g.off)}>{held && !isShield(itemOf(reg, cur)) ? 'Put away' : 'Take off'}</button>}
-          {comp.attunement && requiresAttunement(itemOf(reg, cur)) && (cur.attuned
-            ? <button onClick={() => { update((c) => endAttunement(c, cur.uid)); if (spot.slot === 'attune') setSpot(null) }}>End attunement</button>
-            : <button disabled={attuned.length >= slots} title={attuned.length >= slots ? `All ${slots} attunement slots are in use` : undefined} onClick={() => attuneTo(cur.uid)}>Attune</button>)}
           <button onClick={() => onItem(cur.uid)}>Details</button>
         </div>}
+        {cur && comp.attunement && requiresAttunement(itemOf(reg, cur)) && <AttuneControls {...props} e={cur} onEnd={() => { if (spot.slot === 'attune') setSpot(null) }} />}
         <div className="eq-options">
           {list.map((e) => <button key={e.uid} disabled={!!e.in && spot.slot !== 'attune'} title={e.in && spot.slot !== 'attune' ? 'Take it out of the container to equip it' : undefined} onClick={() => choose(e)}>{label(e)}<small className="muted">{where(e)}</small></button>)}
           {!list.length && <p className="muted small">Nothing {cur ? 'else ' : ''}in the inventory {spot.slot === 'attune' ? 'needs attunement' : 'goes here'}.</p>}

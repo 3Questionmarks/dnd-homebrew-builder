@@ -338,6 +338,8 @@ export interface ItemDef {
   weight?: number
   /** Hours it takes one person to make as many as are sold together. Only used where the rule for it (`itemTimes`) is on. */
   craftHours?: number
+  /** Hours it takes to attune to, instead of what the rules say. */
+  attuneHours?: number
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
@@ -671,6 +673,8 @@ export interface Registry {
 
 // ---- Character save data ----
 
+/** An item being attuned to: seconds of it done, and needed. */
+export interface Attuning { uid: string; name: string; done: number; need: number }
 export interface InventoryEntry {
   uid: string
   itemId?: string
@@ -905,6 +909,8 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
+  /** The character's own, not a rule: magic items it's attuning to, the one it's busy with first (engine/attunement.ts). */
+  attuning?: Attuning[]
   /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
   craftTimes: Record<string, number>
   /** The Custom equipment slots (engine/equipment.ts); missing = the Homebrew ones. */

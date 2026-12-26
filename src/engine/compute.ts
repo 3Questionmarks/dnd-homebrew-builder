@@ -136,7 +136,8 @@ export interface Computed {
 }
 
 /** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
-const sameName = (reg: Registry, e: Character['inventory'][number]) => itemOf(reg, e.edits?.name ? { ...e, edits: { ...e.edits, name: undefined } } : e)?.name ?? e.uid
+/** An item's name before the player renamed it. */
+export const sameName = (reg: Registry, e: Character['inventory'][number]) => itemOf(reg, e.edits?.name ? { ...e, edits: { ...e.edits, name: undefined } } : e)?.name ?? e.uid
 /** How much an item's effects do, to tell two of the same name apart: by the highest bonus, then by how much there is. */
 const potency = ({ entry, works }: { entry: { attuned?: boolean }; works: Effect[] }) => {
   const plus = works.flatMap((e) => Object.values(e.add ?? {}).map((v) => Number(v) || 0))

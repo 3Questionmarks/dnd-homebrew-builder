@@ -1,5 +1,5 @@
 import type { Computed } from './compute'
-import { itemOf, requiresAttunement } from './compute'
+import { itemOf } from './compute'
 import { slotLeft, spendSlot } from './actions'
 import type { Character, Effect, InventoryEntry, ItemDef, Registry } from './types'
 
@@ -255,13 +255,3 @@ export function handsStopSpell(char: Character, reg: Registry, gear: Gear, spell
   if (somaticHandsFull && gear.hands.length && held.some((it) => isShield(it) || it?.type === 'weapon' || it?.type === 'magic weapon')) return ''
   return 'No free hand for its Somatic components'
 }
-
-/** Everything the character is attuned to, in inventory order. */
-export const attunedTo = (char: Character, reg: Registry) => char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e)))
-/** Attuned to this item, in place of `instead` where given. Null when every attunement slot is in use. */
-export function attune(char: Character, reg: Registry, slots: number, uid: string, instead?: string): Character | null {
-  const others = attunedTo(char, reg).filter((e) => e.uid !== uid && e.uid !== instead).length
-  if (others >= slots) return null
-  return { ...char, inventory: char.inventory.map((e) => (e.uid === uid ? { ...e, attuned: true } : e.uid === instead ? { ...e, attuned: undefined } : e)) }
-}
-export const endAttunement = (char: Character, uid: string): Character => ({ ...char, inventory: char.inventory.map((e) => (e.uid === uid ? { ...e, attuned: undefined } : e)) })

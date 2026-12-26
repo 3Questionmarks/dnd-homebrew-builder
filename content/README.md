@@ -189,6 +189,7 @@ features: [ ... ]
   weight: 3
   slot: hand                # optional: where it goes when equipped (head, eyes, neck, cloak, armor, robe, bracers,
                             # gloves, belt, ring, feet, clothes, hand, other); worked out from the type and name when missing
+  attuneHours: 8            # optional: how long attuning to it takes, instead of the rule's time
   craftHours: 12            # optional: how long making it takes, where the rule for items' own times is on
   effects: [ ... ]          # active while equipped
 - name: Half Plate

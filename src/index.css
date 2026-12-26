@@ -1201,6 +1201,11 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .attune-list li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
 .attune-item { cursor: pointer; }
 .attune-row { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
+.attune-going { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.attune-going .proj-bar { width: 14rem; }
+.eq-pick > .attune-going, .eq-pick > .row + button { margin-top: .5rem; }
+.attune-list .attune-item { flex: 1; min-width: 8rem; }
+.eq-text .proj-bar { min-width: 9.5rem; margin-top: .2rem; }
 .attuned-mark { color: var(--accent); }
 @media (max-width: 700px) { .attune { grid-template-columns: 1fr; } }
 

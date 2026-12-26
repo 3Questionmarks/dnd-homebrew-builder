@@ -7,7 +7,7 @@ import type { CharacterSettings } from './types'
 /** Personal settings, which change no rules (the Settings tab: Display and Gameplay). */
 export const DISPLAY_KEYS = ['units', 'abilityColors', 'speedColors', 'historyColors', 'damageColors', 'rollClick', 'autoCrit', 'quickDice', 'splitSkills', 'liveValues', 'featurePrompts', 'durationUnits', 'conditionLook', 'actionBar', 'armorColors', 'themeColors', 'uiColors', 'sheetBackground', 'sheetLayout', 'gifts'] as const
 /** Always the character's own: its numbers, rolls and inventory colour, not rules. */
-export const CHARACTER_KEYS = ['xp', 'startingLevel', 'levelClasses', 'classSubclass', 'hitDiceSpent', 'startDate', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign', 'inventoryTint'] as const
+export const CHARACTER_KEYS = ['xp', 'startingLevel', 'levelClasses', 'classSubclass', 'hitDiceSpent', 'attuning', 'startDate', 'hpRolls', 'hpRollLog', 'hpBonus', 'hpAdjust', 'hpOverride', 'rolledArrays', 'chosenArray', 'rolledAssign', 'inventoryTint'] as const
 
 export type SettingsKind = 'display' | 'rules'
 const display = new Set<string>(DISPLAY_KEYS)
