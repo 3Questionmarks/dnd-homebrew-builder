@@ -1,4 +1,5 @@
 import { applyAdjust, slug, type Computed } from '../engine/compute'
+import { addsUp, type Part } from '../engine/explain'
 import { profName, toolOf } from '../engine/describe'
 import { offered } from '../engine/sources'
 import type { Character, Registry } from '../engine/types'
@@ -22,12 +23,18 @@ export function toolInfo(id: string, char: Character, reg: Registry, comp: Compu
   const prof = comp.stat('prof')
   const profPart = lv === 'expertise' ? 2 * prof : lv === 'prof' ? prof : lv === 'half' ? Math.floor(prof / 2) : 0
   const bonus = applyAdjust(char, key, (ability ? comp.stat(ability) : 0) + profPart)
+  const set = char.statAdjust?.override?.[key]
+  const parts: Part[] = set != null ? [{ amount: bonus, label: 'Set by hand', keep: true }] : addsUp([
+    ...(ability ? [{ amount: comp.stat(ability), label: reg.rules.abilities.find((a) => a.id === ability)?.name ?? ability, keep: true }] : []),
+    { amount: profPart, label: lv === 'half' ? 'Half proficiency' : 'Proficiency', sub: lv === 'expertise' ? 'Expertise, doubled' : undefined },
+    ...(char.statAdjust?.others?.[key] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' })),
+  ], bonus)
   const skills = char.toolSkills?.[id] ?? (item as { skills?: string[] } | undefined)?.skills ?? []
   const advSkills = lv === 'none' || lv === 'half' ? [] : skills.filter((s) => ['prof', 'expertise'].includes(comp.profLevel(`skill.${s}`)))
   return {
     id, key, name, utilize: t?.utilize, ability, defaultAbility, abilityOverridden, level: lv, proficient: lv === 'prof' || lv === 'expertise',
-    profPart, bonus, skills, advantage: advSkills.length > 0, advSkills, profOverridden: char.profOverride?.[key] !== undefined,
-    setOverride: char.statAdjust?.override?.[key] != null,
+    profPart, bonus, parts, skills, advantage: advSkills.length > 0, advSkills, profOverridden: char.profOverride?.[key] !== undefined,
+    setOverride: set != null,
   }
 }
 

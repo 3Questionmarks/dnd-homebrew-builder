@@ -52,7 +52,7 @@ const BIN: Record<string, [number, (a: number, b: number) => number]> = {
   '*': [6, (a, b) => a * b], '/': [6, (a, b) => a / b], '%': [6, (a, b) => a % b],
 }
 
-type Node =
+export type Node =
   | { k: 'num'; v: number }
   | { k: 'var'; v: string }
   | { k: 'un'; op: string; a: Node }
@@ -116,7 +116,7 @@ function parse(src: string): Node {
   return n
 }
 
-function run(n: Node, vars: Vars): number {
+export function run(n: Node, vars: Vars): number {
   switch (n.k) {
     case 'num': return n.v
     case 'var': return vars(n.v) ?? 0
@@ -131,6 +131,17 @@ function run(n: Node, vars: Vars): number {
 }
 
 const cache = new Map<string, Node>()
+
+/** A formula's parts, or null for one that's empty or can't be read. */
+export function parsed(f: string | number | undefined): Node | null {
+  if (f === undefined || f === null || f === '') return null
+  if (typeof f === 'number') return { k: 'num', v: f }
+  try {
+    let node = cache.get(f)
+    if (!node) { node = parse(f); cache.set(f, node) }
+    return node
+  } catch { return null }
+}
 
 /** Evaluate a formula. Numbers pass straight through. Errors evaluate to 0 and are reported via onError. */
 export function evaluate(f: string | number | undefined, vars: Vars, onError?: (e: string) => void): number {

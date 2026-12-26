@@ -6,6 +6,7 @@ import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
 import { evaluate, type Vars } from './formula'
+import { addsUp, explainFormula, onlyVar, type Names, type Part } from './explain'
 import { classesOf, classFeatures, classProblems, givesSaves, levelOrder } from './classes'
 import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
@@ -55,6 +56,10 @@ export interface ComputedAttack {
   overridden?: string[]
   /** weapon properties (finesse, light…), for riders that need them */
   properties?: string[]
+  /** what the attack bonus, the damage and the two-handed damage are made of */
+  hitParts: Part[]
+  damageParts: Part[]
+  altDamageParts?: Part[]
 }
 
 export interface Computed {
@@ -107,6 +112,10 @@ export interface Computed {
   requiresOk: (f?: string | number) => boolean
   /** Evaluate any formula against this character. */
   evalF: (f: string | number) => number
+  /** What a formula comes to, as named amounts that add up to it. */
+  explainF: (f: string | number) => Part[]
+  /** What a stat is made of, as named amounts that add up to it. */
+  explain: (stat: string) => Part[]
   /** The same, with formulas and texts read as the feature with this key reads them: `level` in a class's features is the level in that class. */
   at: (key?: string) => Computed
   /** Feet (or points) a percentage `scale` effect changed each stat by, after rounding. */
@@ -441,14 +450,14 @@ export function compute(char: Character, reg: Registry): Computed {
   const active = (e: Effect, src: string, at?: Record<string, number>) => e.when === undefined || !!ev(e.when, `${src} (when)`, at)
 
   const formula = (name: string) => {
-    let f: string | number | undefined = reg.rules.formulas[name], from: Record<string, number> | undefined
+    let f: string | number | undefined = reg.rules.formulas[name], from: Record<string, number> | undefined, by: string | undefined
     for (const { effect, source, at } of effects) {
       if (!effect.override || !(name in effect.override) || !active(effect, source, at)) continue
       // Extra Attack from more than one class doesn't add up, and the better one counts
       if (name === 'attacksPerAction' && from && at && ev(effect.override[name], source, at) <= ev(f, source, from)) continue
-      f = effect.override[name]; from = at
+      f = effect.override[name]; from = at; by = source
     }
-    return { f, at: from }
+    return { f, at: from, by }
   }
   const rule = (name: string, locals?: Record<string, number>) => { const { f, at } = formula(name); return ev(f, `rule ${name}`, at || locals ? { ...at, ...locals } : undefined) }
 
@@ -459,14 +468,15 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     return t
   }
-  const finalize = (stat: string, base: number) => {
-    if (!isSpeedStat(stat)) return finalizeSetOnly(stat, base + bonus(stat))
+  /** `as`: the name to keep the changes under, when it isn't the stat's own (a skill with one of its other abilities) */
+  const finalize = (stat: string, base: number, as = stat) => {
+    if (!isSpeedStat(stat)) return finalizeSetOnly(stat, base + bonus(stat), as)
     const set = char.statAdjust?.matchWalk?.[stat] ? undefined : char.statAdjust?.baseSet?.[stat]
     return finalizeSetOnly(stat, (set ?? base) + bonus(stat) + othersSum(char, stat))
   }
   const scaled: Record<string, number> = {}
   const adjusted: Record<string, { source: string; delta: number }[]> = {}
-  const finalizeSetOnly = (stat: string, start: number) => {
+  const finalizeSetOnly = (stat: string, start: number, as = stat) => {
     let v = start
     const adj: { source: string; delta: number }[] = []
     const note = (source: string, nv: number) => { if (nv !== v) adj.push({ source, delta: nv - v }); v = nv }
@@ -503,7 +513,7 @@ export function compute(char: Character, reg: Registry): Computed {
     for (const { effect, source, at } of effects) {
       if (effect.atMost && stat in effect.atMost && active(effect, source, at)) note(source, Math.min(v, ev(effect.atMost[stat], source, at)))
     }
-    adjusted[stat] = adj
+    adjusted[as] = adj
     return v
   }
 
@@ -627,7 +637,7 @@ export function compute(char: Character, reg: Registry): Computed {
       if (!ab || !abilityIds.has(ab)) return undefined
       return finalize(key, rule('skill', {
         mod: vars(ab)!, proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: profs().h.has(key) ? 1 : 0,
-      }))
+      }), name)
     }
     if (name.startsWith('sense.') && SENSE_KINDS.includes(name.slice(6))) {
       const k = name.slice(6)
@@ -722,6 +732,133 @@ export function compute(char: Character, reg: Registry): Computed {
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text, at))))
 
+  // ---------- what the numbers are made of ----------
+  const byHand = (amount: number): Part => ({ amount, label: 'Set by hand', keep: true })
+  const abilityName = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id
+  const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  /** "Fighter level 1: Fighting Style: Archery" is Archery, from the rest of it. */
+  const partOf = (source: string, amount: number, first = false): Part => {
+    const feat = source.match(/^(.*) \(feat\)(?:: (.*))?$/), path = feat ? [feat[1], ...(feat[2]?.split(': ') ?? [])] : source.split(': ')
+    const at = first ? 0 : path.length - 1, rest = [...path.slice(first ? 1 : 0, first ? 2 : -1), ...(feat ? ['Feat'] : [])]
+    return { amount, label: path[at], sub: rest.join(' · ') || undefined }
+  }
+  /** What effects add to a stat. Ability scores go by what gave them, since the last thing named is only the ability picked. */
+  const added = (key: string): Part[] => effects.filter(({ effect, source, at }) => effect.add && key in effect.add && active(effect, source, at))
+    .map(({ effect, source, at }) => partOf(source, ev(effect.add![key], source, at), key.startsWith('score.')))
+  const varName = (v: string, at?: Record<string, number>): string => {
+    const [head, ...more] = v.split('.'), id = more.join('.')
+    if (abilityIds.has(v)) return abilityName(v)
+    if (v === 'prof') return 'Proficiency'
+    // `level` in a class's features is the level in that class
+    if (v === 'level') return at?.level !== undefined && at.level !== char.level ? 'Class level' : 'Level'
+    if (v === 'level.total') return 'Level'
+    if (v === 'hitDie') return `${cls?.name ?? 'Class'} Hit Die`
+    if (v === 'laterHitDice') return 'Hit Dice after level 1, average'
+    if (v === 'rolled') return 'Hit Dice after level 1'
+    if (v === 'ac') return 'Armor Class'
+    if (v === 'hp') return 'Hit Points'
+    if (head === 'score') return `${abilityName(id)} score`
+    if (head === 'save') return `${abilityName(id)} save`
+    if (head === 'skill') return allSkills.find((s) => s.id === id.split('.')[0])?.name ?? id
+    if (head === 'passive') return `Passive ${allSkills.find((s) => s.id === id)?.name ?? id}`
+    if (head === 'class') return `${reg.classes[id]?.name ?? capital(id)} level`
+    if (head === 'option') return reg.rules.options?.find((o) => o.id === id)?.name ?? id
+    return capital((id || v).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase())
+  }
+  const namesOf = (at?: Record<string, number>, base?: string): Names => ({
+    vars: at ? (n) => (n in at ? at[n] : vars(n)) : vars, name: (v) => varName(v, at), base, keep: (v) => abilityIds.has(v),
+    expand: (v) => {
+      if (v === 'armor.base' && equippedArmor) return explainFormula(equippedArmor.ac, { ...namesOf(undefined, equippedArmor.name), more: 'Magic armor' })
+      if (v === 'shield.base') return equippedShield ? explainFormula(equippedShield.ac ?? 2, { ...namesOf(undefined, equippedShield.name), more: 'Magic shield' }) : []
+      if (v === 'unarmored') return unarmoredParts()
+      if (v === 'speed.base') return [{ amount: vars(v) ?? 0, label: sp?.name ?? 'Base', sub: sp && 'Base speed' }]
+      if (v.startsWith('bonus.')) return added(v.slice(6))
+      if (v.startsWith('rule.') && !CARRY_STATS.includes(v.slice(5))) return ruleParts(v.slice(5))
+      return undefined
+    },
+  })
+  /** What a rule's formula comes to here. `by`: which ability `mod` is, and the proficiency it was given. */
+  const ruleParts = (name: string, locals?: Record<string, number>, by?: { mod?: string; score?: string; skill?: string; proficient?: number; expertise?: number; half?: number }, from?: Record<string, number>): Part[] => {
+    const { f, at, by: source } = formula(name), all = at || locals ? { ...at, ...locals } : undefined
+    const own = source ? partOf(source, 0) : undefined, names = namesOf(all, own?.label)
+    const one = onlyVar(f)
+    // the Proficiency Bonus and ability modifiers come from one number: say which, not the arithmetic
+    if (one === 'level' || one === 'level.total' || (one === 'score' && by?.score))
+      return [{ amount: ev(f, `rule ${name}`, all), label: `${one === 'score' ? `${abilityName(by!.score!)} score` : names.name(one)} ${names.vars(one) ?? 0}`, sub: own?.label, keep: true }]
+    const parts = explainFormula(f, {
+      ...names, keep: (v) => v === 'mod' || abilityIds.has(v),
+      name: (v) => (v === 'mod' && by?.mod ? varName(by.mod) : names.name(v)),
+      expand: (v) => (v === 'mod' && by?.mod && !abilityIds.has(by.mod) ? explainFormula(by.mod, namesOf(from))
+        : v === 'skill' && by?.skill ? explain(by.skill) : names.expand!(v)),
+    })
+    const prof = varName('prof')
+    return parts.map((p) => (by?.expertise && p.label === `${prof} × 2` ? { ...p, label: prof, sub: 'Expertise, doubled' }
+      : by?.half && p.label === `${prof} ÷ 2, rounded down` ? { ...p, label: `Half ${prof.toLowerCase()}` } : own && p.label === own.label ? { ...p, sub: own.sub } : p))
+  }
+  const unarmoredParts = (): Part[] => {
+    let best = rule('unarmoredAC'), parts = () => ruleParts('unarmoredAC').map((p) => (p.label === 'Base' ? { ...p, label: 'Unarmored' } : p))
+    for (const { effect, source, at } of effects) {
+      if (effect.unarmoredAC === undefined || !active(effect, source, at)) continue
+      const v = ev(effect.unarmoredAC, source, at)
+      if (v <= best) continue
+      const own = partOf(source, 0)
+      best = v; parts = () => explainFormula(effect.unarmoredAC, namesOf(at, own.label)).map((p) => (p.label === own.label ? { ...p, sub: own.sub } : p))
+    }
+    return parts()
+  }
+  const profOf = (key: string) => ({ proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: profs().h.has(key) ? 1 : 0 })
+  /** What a stat starts from, before what effects and the player add. */
+  const baseParts = (name: string): Part[] | undefined => {
+    const [head, id, forced] = name.split('.')
+    if (abilityIds.has(name)) return ruleParts('abilityModifier', { score: vars(`score.${name}`)! }, { score: name })
+    if (head === 'score') return [{ amount: char.baseScores[id] ?? 10, label: 'Base score' }]
+    if (head === 'max') return ruleParts('abilityMax')
+    if (name === 'prof') return ruleParts('proficiencyBonus')
+    if (name === 'ac') return ruleParts('armorClass')
+    if (name === 'speed') return ruleParts('speed')
+    if (head === 'save') return ruleParts('savingThrow', { mod: vars(id) ?? 0, ...profOf(name) }, { mod: id, ...profOf(name) })
+    if (head === 'skill') {
+      const ab = forced ?? skillAbility(id), key = `skill.${id}`
+      return ab && abilityIds.has(ab) ? ruleParts('skill', { mod: vars(ab)!, ...profOf(key) }, { mod: ab, ...profOf(key) }) : undefined
+    }
+    if (head === 'passive') return ruleParts('passive', { skill: vars(`skill.${id}`) ?? 0 }, { skill: `skill.${id}` })
+    if (name === 'initiative') {
+      const lv = char.profOverride?.initiative ?? (profs().x.has(name) ? 'expertise' : profs().p.has(name) ? 'prof' : 'none'), p = vars('prof') ?? 0
+      return [...ruleParts('initiative'), ...(lv === 'expertise' ? [{ amount: 2 * p, label: 'Proficiency', sub: 'Expertise, doubled' }] : lv === 'prof' ? [{ amount: p, label: 'Proficiency' }] : lv === 'half' ? [{ amount: Math.floor(p / 2), label: 'Half proficiency' }] : [])]
+    }
+    if (name === 'hp') {
+      const list = settings.hpMode === 'fixed' && settings.hpFixed.type === 'average' ? ruleParts('hitPoints')
+        : ruleParts('hitPointsManual', { rolled: levelOrder(char).slice(1, char.level).reduce((n, k, i) => n + hpForLevel(settings, reg.classes[k]?.hitDie ?? 0, i), 0) })
+      return [...list, { amount: settings.hpBonus, label: 'Your own bonus' }, ...settings.hpAdjust.map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own bonus' }))]
+    }
+    if (head === 'speed' && SPEED_KINDS.includes(id)) return char.statAdjust?.matchWalk?.[name]
+      ? [{ amount: (vars('speed') ?? 0) - (scaled.speed ?? 0), label: 'Walking speed' }] : [{ amount: ev(sp?.speeds?.[id], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
+    if (head === 'sense') return [{ amount: ev(sp?.senses?.[id] ?? sp?.details?.[capital(id)]?.match(/\d+/)?.[0], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
+    return name in reg.rules.formulas ? ruleParts(name) : undefined
+  }
+  const explain = (name: string): Part[] => {
+    const total = stat(name), adj = char.statAdjust, [head, id] = name.split('.')
+    const set = adj?.override?.[name] ?? (head === 'score' ? char.abilityAdjust?.override?.[id] : head === 'max' ? char.abilityAdjust?.maxOverride?.[id] : name === 'hp' ? settings.hpOverride : null)
+    if (set != null) return [byHand(total)]
+    const base = baseParts(name)
+    if (!base) return addsUp([], total)
+    const key = head === 'skill' ? `skill.${id}` : abilityIds.has(name) ? `mod.${name}` : name
+    const own = (list?: { amount: number; note: string }[]): Part[] => (list ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))
+    const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined
+    const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : base), ...added(key)], mine = own(adj?.others?.[name])
+    if (head === 'score') {
+      parts.push(...own([...(char.abilityAdjust?.other?.[id] ? [{ amount: char.abilityAdjust.other[id], note: '' }] : []), ...(char.abilityAdjust?.others?.[id] ?? [])]))
+      const over = parts.reduce((n, p) => n + p.amount, 0) - (vars(`max.${id}`) ?? 20)
+      if (over > 0) parts.push({ amount: -over, label: `Maximum of ${vars(`max.${id}`)}` })
+    }
+    if (head === 'max') parts.push(...own(char.abilityAdjust?.maxOthers?.[id]))
+    // a speed's own modifiers come before what multiplies it, everything else's after
+    if (isSpeedStat(name)) parts.push(...mine)
+    parts.push(...(adjusted[head === 'skill' ? name : key] ?? []).map((x) => partOf(x.source, x.delta)))
+    if (!isSpeedStat(name)) parts.push(...mine)
+    return addsUp(parts, total)
+  }
+
   // ---------- 3. attacks ----------
   const attacks: ComputedAttack[] = []
   // with extra damage of another type, the formula names each part's type so the roll is split by type
@@ -741,7 +878,10 @@ export function compute(char: Character, reg: Registry): Computed {
     const proficient = profOverride ?? (a.proficient !== false)
     const toHit = rule('attackBonus', { mod, proficient: proficient ? 1 : 0 }) + ev(a.toHit, a.name, at) + extra + bonus('attack')
     const dmgB = (a.addAbilityToDamage === false ? 0 : rule('damageBonus', { mod })) + extra + bonus('damage')
-    return { toHit, dmgB, mod }
+    const by = { mod: abId, proficient: proficient ? 1 : 0 }
+    return { toHit, dmgB, mod,
+      hitParts: [...ruleParts('attackBonus', { mod, proficient: by.proficient }, by, at), ...explainFormula(a.toHit, namesOf(at, a.name)), ...added('attack')],
+      dmgParts: [...(a.addAbilityToDamage === false ? [] : ruleParts('damageBonus', { mod }, by, at)), ...added('damage')] }
   }
 
   // what's in your hands comes before your side arms
@@ -754,10 +894,15 @@ export function compute(char: Character, reg: Registry): Computed {
     if (it.attackAbility) ability = it.attackAbility
     const proficient = it.proficient ?? (p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`))
     const extra = (it.bonus ?? 0) + bonus(`attack.${it.id}`)
-    const { toHit, dmgB } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
+    const { toHit, dmgB, hitParts, dmgParts } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
     const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
+    const kind = it.ranged ? 'ranged' : 'melee', hit = toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee'))
+    const own: Part[] = [{ amount: it.bonus ?? 0, label: it.rarity ? 'Magic weapon' : 'Weapon bonus' }, ...added(`attack.${it.id}`)]
+    const dmgOf = (dice: string): Part[] => [{ amount: 0, dice, type: it.damageType, label: it.name },
+      ...addsUp([...dmgParts, ...own, ...added(`damage.${it.id}`), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
+      ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type, label: it.name }))]
     attacks.push({
-      name: it.name, ranged: !!it.ranged, toHit: toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee')),
+      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
       damage: typedDmg(it, fmtDmg(it.damage, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
@@ -770,13 +915,15 @@ export function compute(char: Character, reg: Registry): Computed {
     if (!effect.attack || !active(effect, source, at)) continue
     const o = char.attackOverrides?.[effect.attack.name] ?? {}
     const a = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
-    const { toHit, dmgB } = attackFrom(a, source, 0, undefined, at)
+    const { toHit, dmgB, hitParts, dmgParts } = attackFrom(a, source, 0, undefined, at)
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
       name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—'),
       damageType: o.damageType ?? a.damageType, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
+      hitParts: a.damageOnly ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
+      damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB)] : [],
     })
   }
   // special containers: only certain items fit, and only so many (a Quiver holds 20 Arrows)
@@ -844,10 +991,10 @@ export function compute(char: Character, reg: Registry): Computed {
   // touch the common stats so errors surface
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
 
-  const evalAt = (at?: Record<string, number>) => ({ interp: (t: string) => interp(t, at), evalF: (f: string | number) => ev(f, 'display', at), requiresOk: (f?: string | number) => requiresOk(f, at) })
+  const evalAt = (at?: Record<string, number>) => ({ interp: (t: string) => interp(t, at), evalF: (f: string | number) => ev(f, 'display', at), explainF: (f: string | number) => addsUp(explainFormula(f, namesOf(at)), ev(f, 'display', at)), requiresOk: (f?: string | number) => requiresOk(f, at) })
   const acKind: Computed['acKind'] = char.statAdjust?.override?.ac != null ? 'other' : equippedArmor ? 'armor' : 'natural'
   const out: Computed = {
-    vars, stat, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
+    vars, stat, explain, features, choices, effects, proficiencies: p, expertise: profs().x, half: profs().h,
     profSources: (k) => profs().src.get(k) ?? [],
     conditions: [...condWhy.entries()].map(([id, why]) => ({ id, manual: why.includes('manual'), from: why.filter((w) => w !== 'manual') })),
     activeEffects: activeEffectIds(),

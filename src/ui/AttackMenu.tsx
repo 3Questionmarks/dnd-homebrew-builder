@@ -12,6 +12,7 @@ import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
 import { ItemText } from './ItemText'
+import { damageTip, hitTip } from './calcTip'
 import { DmgFormula } from './DmgText'
 
 type Rider = Computed['riders'][number]
@@ -138,7 +139,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(w.itemUid ? twoHanded.has(w.itemUid) : false); setRes(null) }}>
               <strong><ItemText text={w.name} /></strong>
-              <small>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus" title={`Added to the roll\n${bt.tip}`}> {bt.text}</span> })()} to hit<RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></small>
+              <small><span {...hitTip(comp, w)}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
           ))}
         </div>

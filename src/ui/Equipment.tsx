@@ -1,3 +1,4 @@
+import { statTip } from './calcTip'
 import { Fragment, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
@@ -90,7 +91,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
       <div className="eq-board">
         <div className="eq-col">{col('left')}</div>
         <div className="eq-who"><Portrait char={char} update={update} /><strong>{char.name}</strong>
-          <span className="muted small">Armor Class <b style={{ color: comp.acColor }}>{comp.stat('ac')}</b></span></div>
+          <span className="muted small">Armor Class <b style={{ color: comp.acColor }} {...statTip(comp, 'ac', 'Armor Class')}>{comp.stat('ac')}</b></span></div>
         <div className="eq-col">{col('right')}</div>
       </div>
       <h4>Hands</h4>

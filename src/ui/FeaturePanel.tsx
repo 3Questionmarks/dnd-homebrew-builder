@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/compute'
 import { DAMAGE_TYPES, signed } from '../engine/dice'
 import type { TabProps } from './common'
+import { damageTip, hitTip } from './calcTip'
 import { DmgFormula } from './DmgText'
 import { AtFeature, RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
 import { ItemText } from './ItemText'
@@ -65,8 +66,8 @@ function AttackBody({ a, char, update, comp, abName, abilities }: Pick<TabProps,
     <>
       <dl className="feat-stats">
         <dt>Attack type</dt><dd><ItemText text={a.source} /></dd>
-        {a.toHit !== null && <><dt>To hit</dt><dd className={'toHit' in o ? 'ovr' : ''}>{signed(a.toHit)}{star('toHit')}</dd></>}
-        <dt>Damage</dt><dd className={'damage' in o || 'damageType' in o ? 'ovr' : ''}><DmgFormula expr={a.damage} type={a.damageType} />{star('damage') || star('damageType')}</dd>
+        {a.toHit !== null && <><dt>To hit</dt><dd className={'toHit' in o ? 'ovr' : ''}><span {...hitTip(comp, a)}>{signed(a.toHit)}{star('toHit')}</span></dd></>}
+        <dt>Damage</dt><dd className={'damage' in o || 'damageType' in o ? 'ovr' : ''}><span {...damageTip(a)}><DmgFormula expr={a.damage} type={a.damageType} /></span>{star('damage') || star('damageType')}</dd>
         {a.ability && <><dt>Stat</dt><dd className={'ability' in o ? 'ovr' : ''}>{abName(a.ability)}{star('ability')}</dd></>}
         <dt>Range</dt><dd className={'range' in o ? 'ovr' : ''}>{a.range ? comp.units.range(a.range) : `${comp.units.distance(5)} reach`}{star('range')}</dd>
         {a.proficient !== undefined && <><dt>Proficient</dt><dd className={'proficient' in o ? 'ovr' : ''}>{a.proficient ? 'Yes' : 'No'}{star('proficient')}</dd></>}

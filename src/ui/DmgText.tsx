@@ -74,12 +74,12 @@ export function combineTyped(expr: string, min = 3): { text: string; types: stri
   return { text, types: [...new Set(parts.map((p) => p.type ?? 'other'))], lines: parts.map((p) => `${p.expr} ${p.type ?? ''}`.trim()) }
 }
 
-/** A damage button's label: combined when long, with the split on hover. */
-export function DmgLabel({ expr, type }: { expr: string; type?: string }) {
+/** A damage button's label: combined when long, with the split on hover unless the button has a tooltip of its own (`bare`). */
+export function DmgLabel({ expr, type, bare }: { expr: string; type?: string; bare?: boolean }) {
   const c = combineTyped(expr)
   if (!c) return <DmgFormula expr={expr} type={type} />
   return (
-    <span className="dmg-combined dmgtip">
+    <span className={`dmg-combined ${bare ? '' : 'dmgtip'}`}>
       {c.text}
       <span className="tip" role="tooltip">
         {splitTyped(expr)!.map((p, i) => <span key={i} className={`tip-line ${p.type ? `dmg-t dmg-${p.type}` : ''}`}>{p.expr}{p.type ? ` ${p.type}` : ''}</span>)}

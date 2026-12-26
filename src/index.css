@@ -927,6 +927,17 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip-link { display: inline-block; margin-top: .45rem; color: var(--accent2); font-size: .76rem; text-decoration: none; border-bottom: 1px dotted; }
 .ttip-link:hover { color: var(--text); }
 
+/* what a number is made of, set out like a sum */
+.calc-tip { min-width: 190px; }
+.calc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1.2rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); }
+.calc-name { color: var(--text); font-weight: 650; font-size: .86rem; }
+.calc-total { color: var(--accent2); font-weight: 700; font-size: 1.1rem; line-height: 1.2; font-variant-numeric: tabular-nums; text-align: right; }
+.calc-rows { display: grid; grid-template-columns: max-content 1fr; gap: .12rem .6rem; align-items: baseline; margin-top: .35rem; }
+.calc-n { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.calc-n.neg { color: var(--bad); } .calc-n.bonus { color: var(--c-bonus); }
+.calc-what small { margin-left: .4rem; color: var(--muted); font-size: .7rem; }
+.calc-rolled { padding-top: .3rem; border-top: 1px dashed var(--line); }
+
 /* reminders: a tab hanging from the top edge of the screen; opens a panel of things the sheet can't do for you */
 .reminders { position: fixed; top: var(--nav, 0px); left: 50%; transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; align-items: center; width: min(560px, 92vw); pointer-events: none; }
 .reminders > * { pointer-events: auto; }

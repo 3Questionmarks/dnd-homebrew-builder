@@ -37,12 +37,14 @@ import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/co
 import { XpBar } from './XpBar'
 import { LevelUp, LevelUpButton } from './LevelUp'
 import { AtFeature, RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
+import { damageTip, hitTip, rollTip, statTip } from './calcTip'
 import { bonusText, d20Test, K, RollTags } from './rolls'
 import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
 import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
+import type { Part } from '../engine/explain'
 import type { TargetUse } from '../engine/types'
 import { EquipmentPanel } from './Equipment'
 import { put, useGear } from './useGear'
@@ -102,8 +104,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
   /** a number you click to roll, with its ADV / DIS tags; `except`: what's already shown for every roll of the kind */
-  const rollBtn = (mod: number, label: string, cls: string, keys: string[], except: string[]) =>
-    <span className="roll-box"><button className={cls} data-d20 onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
+  const rollBtn = (key: string, label: string, cls: string, keys: string[], except: string[], mod = stat(key)) =>
+    <span className="roll-box"><button className={cls} data-d20 {...rollTip(comp, label, mod, comp.explain(key), keys)} onClick={(e) => { e.stopPropagation(); test(mod, label, keys) }}>{signed(mod)}</button>
       <RollTags comp={comp} keys={keys} except={except} corner /></span>
 
   const [leveling, setLeveling] = useState(false)
@@ -118,8 +120,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     .sort((a, b) => Number(b.prof) - Number(a.prof) || a.name.localeCompare(b.name))
   /** tool rolls: Advantage when proficient in the tool and a skill that goes with it (cancels with Disadvantage) */
   const toolAdv = (t: { advantage: boolean; advSkills: string[] }) => t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : []
-  const toolRoll = (t: { id: string; ability?: string; bonus: number; name: string; advantage: boolean; advSkills: string[]; setOverride: boolean }) =>
-    <span className="roll-box"><button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} data-d20 onClick={(e) => {
+  const toolRoll = (t: { id: string; ability?: string; bonus: number; parts: Part[]; name: string; advantage: boolean; advSkills: string[]; setOverride: boolean }) =>
+    <span className="roll-box"><button className={`s2-bonus ${t.setOverride ? 'ovr' : ''}`} data-d20 {...rollTip(comp, `${t.name} check`, t.bonus, t.parts, K.tool(t.id, t.ability))} onClick={(e) => {
       e.stopPropagation()
       test(t.bonus, `${t.name} check`, K.tool(t.id, t.ability), toolAdv(t))
     }}>{signed(t.bonus)}</button>
@@ -181,14 +183,14 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
             onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
             <span className="s2-label">{a.name}</span>
-            {rollBtn(stat(a.id), `${a.name} check`, 's2-mod', K.check(a.id), K.check(''))}
-            <span className="s2-score">{stat(`score.${a.id}`)}</span>
+            {rollBtn(a.id, `${a.name} check`, 's2-mod', K.check(a.id), K.check(''))}
+            <span className="s2-score" {...statTip(comp, `score.${a.id}`, `${a.name} score`)}>{stat(`score.${a.id}`)}</span>
           </div>
         ))}
       </>
     ),
     prof: (
-      <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} onClick={open({ kind: 'stat', id: 'prof' })} />
+      <Box label="Proficiency" foot="Bonus" value={signed(stat('prof'))} tip={statTip(comp, 'prof', 'Proficiency Bonus', { bonus: true })} onClick={open({ kind: 'stat', id: 'prof' })} />
     ),
     speed: (
       <SpeedBox {...props} onClick={open({ kind: 'stat', id: 'speed' })} />
@@ -211,7 +213,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
               onClick={open({ kind: 'save', id: a.id })} onKeyDown={key(open({ kind: 'save', id: a.id }))}>
               {profDot(`save.${a.id}`)}
               <span className="s2-ab">{a.abbr}</span>
-              {rollBtn(stat(`save.${a.id}`), `${a.name} save`, 's2-val', K.save(a.id), K.save(''))}
+              {rollBtn(`save.${a.id}`, `${a.name} save`, 's2-val', K.save(a.id), K.save(''))}
             </div>
           ))}
         </div>
@@ -222,7 +224,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <section className="card">
         <span className="s2-label s2-group-label">Passive scores</span>
         {(['perception', 'investigation', 'insight'] as const).filter((s) => reg.rules.skills.some((x) => x.id === s)).map((s) => (
-          <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval">{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
+          <div key={s} className="s2-passive" role="button" tabIndex={0} onClick={open({ kind: 'passive', id: s })} onKeyDown={key(open({ kind: 'passive', id: s }))}><span className="s2-pval" {...statTip(comp, `passive.${s}`, `Passive ${reg.rules.skills.find((x) => x.id === s)!.name}`)}>{stat(`passive.${s}`)}</span><span>Passive {reg.rules.skills.find((x) => x.id === s)!.name}</span></div>
         ))}
         <div className="s2-senses">
           <span className="s2-label">Special senses</span>
@@ -230,7 +232,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             <div className="s2-sense-grid">
               {senses.map((x) => (
                 <div key={x.k} className="s2-sense" role="button" tabIndex={0} onClick={open({ kind: 'sense', id: x.k })} onKeyDown={key(open({ kind: 'sense', id: x.k }))}>
-                  <span className="s2-sense-v">{comp.units.distance(x.v)}</span><span className="s2-label">{SENSE_NAMES[x.k]}</span>
+                  <span className="s2-sense-v" {...statTip(comp, `sense.${x.k}`, SENSE_NAMES[x.k], { fmt: comp.units.distance })}>{comp.units.distance(x.v)}</span><span className="s2-label">{SENSE_NAMES[x.k]}</span>
                 </div>
               ))}
             </div>
@@ -256,7 +258,6 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           <thead><tr><th>Prof</th><th>Mod</th><th>Skill</th><th className="num">Bonus</th></tr></thead>
           <tbody>
             {skillRows.map(({ s, ab, stat: k, split }) => {
-              const v = stat(k)
               const ovr = !!char.skillAbility?.[s.id] && !s.abilities.includes(char.skillAbility[s.id])
               const picked = !!char.skillAbility?.[s.id] && !ovr && s.abilities.length > 1
               return (
@@ -265,7 +266,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
                   <td className={`s2-ab ${ovr ? 'ovr' : ''}`} title={ovr ? `Ability overridden on the sheet (normally ${s.abilities.map(abbr).join('/')})` : s.abilities.length > 1 ? (split ? `One of ${s.abilities.map(abbr).join('/')}` : picked ? `Chosen from ${s.abilities.map(abbr).join('/')}` : `Highest of ${s.abilities.map(abbr).join('/')}`) : undefined}>
                     {abbr(ab)}{ovr && '*'}{s.abilities.length > 1 && !split && !ovr && <sup>{picked ? '•' : '↑'}</sup>}</td>
                   <td>{s.name}{s.custom && <small className="muted"> · custom</small>}</td>
-                  <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(v, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab), K.check(''))}</td>
+                  <td className={`num ${char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'ovr-num' : ''}`} title={char.statAdjust?.override?.[`skill.${s.id}`] != null ? 'Set by hand on the sheet' : undefined}>{rollBtn(k, split ? `${s.name} (${abbr(ab)})` : s.name, 's2-bonus', K.skill(s.id, ab), K.check(''))}</td>
                 </tr>
               )
             })}
@@ -288,9 +289,9 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     initiative: (
       <div className="s2-box s2-init" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'initiative' })} onKeyDown={key(open({ kind: 'stat', id: 'initiative' }))}>
         <span className="s2-label">Initiative</span>{fight.e && fight.e.init === null
-          ? <span className="roll-box"><button className="s2-big s2-rollnum" data-d20 onClick={(e) => { e.stopPropagation(); void rollInitiative(fight.campaign!, fight.e!, roller).catch(() => {}) }}>{signed(stat('initiative'))}</button>
+          ? <span className="roll-box"><button className="s2-big s2-rollnum" data-d20 {...rollTip(comp, 'Initiative', stat('initiative'), comp.explain('initiative'), K.initiative)} onClick={(e) => { e.stopPropagation(); void rollInitiative(fight.campaign!, fight.e!, roller).catch(() => {}) }}>{signed(stat('initiative'))}</button>
             <RollTags comp={comp} keys={K.initiative} except={K.check('')} corner /></span>
-          : rollBtn(stat('initiative'), 'Initiative', 's2-big s2-rollnum', K.initiative, K.check(''))}
+          : rollBtn('initiative', 'Initiative', 's2-big s2-rollnum', K.initiative, K.check(''))}
         <span className="s2-init-prof">{profDot('initiative')}</span>
         <button className={`s2-tbm ${char.turnBased ? 'on' : ''}`} aria-pressed={!!char.turnBased}
           disabled={turnMode.busy || turnMode.locked || (!fight.e && !!char.fight)} title={turnMode.error || (turnMode.locked ? 'The DM put you in turn-based mode, and lets you out.' : '') || (char.turnBased ? 'In turn-based mode: actions and movement are counted. Click to leave it.' : 'Not in turn-based mode: actions and movement are free. Click to start it.')}
@@ -299,7 +300,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       </div>
     ),
     ac: (
-      <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} title={comp.acKind === 'armor' ? 'From your armour' : comp.acKind === 'other' ? 'Set by hand' : 'Natural: no armour'}>{stat('ac')}</span><span className="s2-label">Class</span></div>
+      <div className="s2-box s2-ac" role="button" tabIndex={0} onClick={open({ kind: 'stat', id: 'ac' })} onKeyDown={key(open({ kind: 'stat', id: 'ac' }))}><span className="s2-label">Armor</span><span className="s2-big" style={{ color: comp.acColor }} {...statTip(comp, 'ac', 'Armor Class')}>{stat('ac')}</span><span className="s2-label">Class</span></div>
     ),
     defenses: (
       <Defenses {...props} onEdit={open({ kind: 'defenses', id: 'all' })} />
@@ -377,8 +378,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   )
 }
 
-function Box({ label, foot, value, onClick }: { label: string; foot?: string; value: React.ReactNode; onClick?: () => void }) {
-  return <div className="s2-box" role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}><span className="s2-label">{label}</span><span className="s2-big">{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
+function Box({ label, foot, value, tip, onClick }: { label: string; foot?: string; value: React.ReactNode; tip?: object; onClick?: () => void }) {
+  return <div className="s2-box" role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}><span className="s2-label">{label}</span><span className="s2-big" {...tip}>{value}</span>{foot && <span className="s2-label">{foot}</span>}</div>
 }
 
 /** Walking speed big; any other speeds as small coloured chips (C/S/F/B) so the box never grows. */
@@ -387,13 +388,12 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
   const num = (ft: number) => comp.units.distance(ft).replace(/\s*[a-z]+\.?$/i, '')
   return (
     <div className="s2-box s2-speed" role="button" tabIndex={0} onClick={onClick}
-      title={[`Walk ${comp.units.distance(comp.stat('speed'))}`, ...others.map((x) => `${SPEED_NAMES[x.k]} ${comp.units.distance(x.v)}`)].join('\n')}
       style={{ '--sp': comp.speedColors.walk } as React.CSSProperties}>
       <span className="s2-label"><Icon name="speed" /> Walking</span>
-      <span className="s2-big">{comp.units.distance(comp.stat('speed'))}</span>
+      <span className="s2-big" {...statTip(comp, 'speed', 'Walking speed', { fmt: comp.units.distance })}>{comp.units.distance(comp.stat('speed'))}</span>
       {others.length === 0 ? <span className="s2-label">Speed</span> : (
         <span className={`sp-chips ${others.length > 1 ? 'two' : ''}`}>
-          {others.map((x) => <span key={x.k} className="sp-chip" style={{ '--sp': comp.speedColors[x.k] } as React.CSSProperties}><b>{SPEED_NAMES[x.k]}</b> {num(x.v)}</span>)}
+          {others.map((x) => <span key={x.k} className="sp-chip" {...statTip(comp, `speed.${x.k}`, `${SPEED_NAMES[x.k]} speed`, { fmt: comp.units.distance })} style={{ '--sp': comp.speedColors[x.k] } as React.CSSProperties}><b>{SPEED_NAMES[x.k]}</b> {num(x.v)}</span>)}
         </span>
       )}
     </div>
@@ -521,7 +521,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
       <div className="s2-hp-vals">
         <div><span className="s2-label">Current</span><span className={`s2-big ${curCls}`}>{cur}</span></div>
         <span className="s2-slash">/</span>
-        <div><span className="s2-label">Max</span><span className="s2-big">{maxHp}</span></div>
+        <div><span className="s2-label">Max</span><span className="s2-big" {...statTip(comp, 'hp', 'Hit Point maximum')}>{maxHp}</span></div>
         <div><span className="s2-label">Temp</span>
           {mode === 'standard'
             ? <input className={`s2-temp ${char.hp.temp ? 'has' : ''}`} onClick={stop} value={char.hp.temp || ''} placeholder="--" inputMode="numeric"
@@ -710,12 +710,12 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <span className="roll-box"><button className="s2-bonus" data-d20 onClick={async () => { const ready = await drawn(a.itemUid, true); if (!ready) return; const take = takeAttack(ready.char, comp), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus" title={`Added to the roll\n${bt.tip}`}>{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
+                <span className="roll-box"><button className="s2-bonus" data-d20 {...hitTip(comp, a)} onClick={async () => { const ready = await drawn(a.itemUid, true); if (!ready) return; const take = takeAttack(ready.char, comp), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">
-                <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} onClick={() => rollDamage(a.name, dmg, `${a.name} damage${two ? ' (two-handed)' : ''}`)}>
-                  <DmgLabel expr={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? dmg) : dmg} type={a.damageType} />{armed.has(a.name) && !critExpr(dmg, crit.rule) && ' crit'}</button>
+                <button className={`s2-dmg ${armed.has(a.name) ? 'crit-on' : ''}`} {...damageTip(a, two, armed.has(a.name) ? critExpr(dmg, crit.rule) ?? undefined : undefined)} onClick={() => rollDamage(a.name, dmg, `${a.name} damage${two ? ' (two-handed)' : ''}`)}>
+                  <DmgLabel expr={armed.has(a.name) ? (critExpr(dmg, crit.rule) ?? dmg) : dmg} type={a.damageType} bare={!!a.damageParts.length} />{armed.has(a.name) && !critExpr(dmg, crit.rule) && ' crit'}</button>
                 <button className={`roll crit dmg-badge ${armed.has(a.name) ? 'on' : ''}`} aria-pressed={armed.has(a.name)}
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
