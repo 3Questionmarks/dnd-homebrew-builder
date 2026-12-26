@@ -30,6 +30,8 @@ export interface Effect {
   expertise?: string[]
   /** Alternative unarmored AC formula; the best one is used (e.g. barbarian "10 + dex + con"). */
   unarmoredAC?: Formula
+  /** Somatic components can be done with weapons or a Shield in every hand (War Caster) */
+  somaticHandsFull?: boolean
   /** Replace a rule formula from rules.yaml entirely, e.g. { proficiencyBonus: "1 + ceil(level / 3)" } */
   override?: Record<string, Formula>
   /** A limited-use resource tracked on the sheet. */
@@ -336,6 +338,8 @@ export interface ItemDef {
   weight?: number
   /** Hours it takes one person to make as many as are sold together. Only used where the rule for it (`itemTimes`) is on. */
   craftHours?: number
+  /** Hours it takes to attune to, instead of what the rules say. */
+  attuneHours?: number
   cost?: string
   /** Magic item rarity: common | uncommon | rare | very rare | legendary | artifact */
   rarity?: string
@@ -389,6 +393,10 @@ export interface ItemDef {
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
   equippable?: boolean
+  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, clothes, hand or other, or the id of one of the Custom slots. Worked out from its type and name when missing. */
+  slot?: string
+  /** Works alongside others of the same name, or doesn't, whatever the rule says. */
+  stacks?: boolean
   /** Food value for the resting food rule (Rations: 10, one day's food). */
   food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
@@ -667,6 +675,8 @@ export interface Registry {
 
 // ---- Character save data ----
 
+/** An item being attuned to: seconds of it done, and needed. */
+export interface Attuning { uid: string; name: string; done: number; need: number }
 export interface InventoryEntry {
   uid: string
   itemId?: string
@@ -677,6 +687,8 @@ export interface InventoryEntry {
   baseId?: string
   qty: number
   equipped?: boolean
+  /** equipped: the slot it's worn in, which hand holds it ("hand0" is the main one), or "side" for a side arm. Worked out when missing (engine/equipment.ts). */
+  slot?: string
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
   notes?: string
@@ -899,8 +911,12 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
+  /** The character's own, not a rule: magic items it's attuning to, the one it's busy with first (engine/attunement.ts). */
+  attuning?: Attuning[]
   /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
   craftTimes: Record<string, number>
+  /** The Custom equipment slots (engine/equipment.ts); missing = the Homebrew ones. */
+  equipLayout?: import('./equipment').EquipLayout
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean
   /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */

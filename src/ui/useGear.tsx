@@ -1,0 +1,56 @@
+import { useState } from 'react'
+import { handling, hold, payFor, takeOff, toggle, toSide, wear } from '../engine/equipment'
+import { itemOf } from '../engine/compute'
+import type { Character } from '../engine/types'
+import { ask } from './Ask'
+import type { TabProps } from './common'
+
+/** What was worked out, over the sheet as it is now: it may have changed while a question was open. */
+export const put = (done: Character) => (c: Character): Character => ({ ...c, inventory: done.inventory, turnUsed: done.turnUsed })
+
+/** Moving equipment about with the equipment slots rule: enforces the limits, and in turn-based mode what drawing and stowing takes. */
+export function useGear({ char, update, reg, comp }: TabProps) {
+  const [note, setNote] = useState('')
+  const limits = comp.gear?.limits
+  /** `next` with what it takes spent, once the player agrees where the turn doesn't have it left. Null = leave it. */
+  const paid = async (next: Character, attack = false): Promise<{ char: Character; note: string } | null> => {
+    if (!limits) return { char: next, note: '' }
+    const pay = payFor(next, comp, handling(char, next, reg, limits), attack)
+    if (pay.ok) return pay
+    return await ask({ title: 'Swap anyway?', yes: 'Swap anyway', body: <p>{pay.note}.</p> }) ? { char: next, note: '' } : null
+  }
+  const go = async (next: Character | null, why = '') => {
+    if (!next || next === char) { setNote(why); return }
+    const p = await paid(next)
+    if (p) { update(put(p.char)); setNote(p.note) }
+  }
+  /** Ready to attack with this item: drawn if it's a side arm. Null when the player decides against it. */
+  const drawn = async (uid: string | undefined, attack: boolean): Promise<{ char: Character; note: string } | null> => {
+    if (!limits || !uid || comp.gear!.hands.includes(uid)) return { char, note: '' }
+    const next = hold(char, reg, limits, uid), e = char.inventory.find((x) => x.uid === uid), name = (e && itemOf(reg, e)?.name) ?? 'it'
+    if (!next) return await ask({ title: `Attack with ${name} anyway?`, yes: 'Attack anyway', body: <p>You don't have enough hands to hold it.</p> }) ? { char, note: '' } : null
+    if (handling(char, next, reg, limits).shields && !await ask({ title: `Take off your Shield for ${name}?`, yes: 'Take it off', body: <p>Your Armor Class goes down without it.</p> })) return null
+    const p = await paid(next, attack)
+    return p && { char: p.char, note: [`Drew ${name}`, p.note].filter(Boolean).join('. ') }
+  }
+  return {
+    note, setNote, drawn,
+    /** The Equip button. Without the rule: one suit of armor and one Shield, and as much else as you like. */
+    toggleEquip: (u: string) => {
+      if (limits) { const t = toggle(char, reg, limits, u); return void go(t.char, t.why) }
+      update((c) => {
+        const e = c.inventory.find((x) => x.uid === u)!, it = itemOf(reg, e), on = !e.equipped
+        if (on && e.in) return c // must be on your person to equip
+        if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
+        e.equipped = on
+        return c
+      })
+    },
+    /** Why the Equip button wouldn't do anything, or ''. */
+    blocked: (u: string) => (limits && !char.inventory.find((e) => e.uid === u)?.equipped ? toggle(char, reg, limits, u).why ?? '' : ''),
+    hold: (u: string, at?: number) => limits && go(hold(char, reg, limits, u, at), "You don't have enough hands to hold it"),
+    side: (u: string) => limits && go(toSide(char, reg, limits, u), 'There is no room for another side arm'),
+    wear: (u: string, at?: string, instead?: string) => limits && go(wear(char, reg, limits, u, at, instead), 'There is no room for it'),
+    off: (u: string) => limits && go(takeOff(char, reg, limits, u)),
+  }
+}

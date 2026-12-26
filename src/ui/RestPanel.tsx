@@ -20,7 +20,9 @@ import { partOf, restWith, type PartyStep } from '../engine/partyTime'
 import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../engine/restPlan'
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
+import { attuningTo } from '../engine/attunement'
 import { openProjects, projectsOf, restWorkHours, workHours } from '../engine/projects'
+import { AttunePicker } from './Attune'
 import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
 
@@ -211,7 +213,7 @@ export function RestPanel(p: RestProps) {
 }
 
 /** What was picked for a rest taken together, so closing the panel, or changing it once ready, keeps it (and the dice rolled). */
-interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: DieRoll[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean }
+interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: DieRoll[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean; attune?: string[] }
 const drafts = new Map<string, Form>()
 
 function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, together }: RestProps) {
@@ -339,10 +341,11 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [counts, setCounts] = useState(had?.counts ?? true) // uses one of the limited rests
   // the hours that aren't slept can go into projects: all of them for someone who stays up while the others rest
   const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
+  const [attuning, setAttuning] = useState<string[]>(had?.attune ?? attuningTo(char).map((a) => a.uid))
   const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
   const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
   const work = fitWork(char, reg, workPicked, workMax)
-  const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed, work: workPicked, awake }
+  const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed, work: workPicked, awake, attune: attuning }
   useEffect(() => { if (together) drafts.set(draft, form) })
   const on = (k: string) => !skip.has(k)
   const toggle = (k: string) => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
@@ -363,12 +366,13 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
 
   // hour by hour (Rules option): recovery comes in as the hours pass
   const plan = (): RestPlan => {
-    if (awake) return { kind, hours: length, awake, work, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp }
+    const attune = attuning.length ? { attune: attuning } : {}
+    if (awake) return { kind, hours: length, awake, work, ...attune, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp }
     const workAfter = withParty ? 0 : Math.max(0, workHours(work) - inside)
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
-      kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, ...(!nothingBack && dice.length > 1 && rolls.length ? { spentBy: Object.fromEntries(dice.map((p) => [p.die, rolled(rolls, p, dice)])) } : {}), exh: nothingBack ? 0 : pick('exh'),
+      ...attune, kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, ...(!nothingBack && dice.length > 1 && rolls.length ? { spentBy: Object.fromEntries(dice.map((p) => [p.die, rolled(rolls, p, dice)])) } : {}), exh: nothingBack ? 0 : pick('exh'),
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
@@ -452,6 +456,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
         {withParty && projects && <div className="seg rest-awake"><button className={awake ? '' : 'on'} aria-pressed={!awake} onClick={() => setAwake(false)}>Rest</button><button className={awake ? 'on' : ''} aria-pressed={awake} onClick={() => setAwake(true)}>Stay up and work</button></div>}
         {projects && workMax > 0 && <><h4>Projects</h4><WorkPicker {...{ char, reg, update }} work={workPicked} set={setWork} max={workMax} /></>}
+        <AttunePicker {...{ char, reg, comp }} picked={attuning} set={setAttuning} />
         {!awake && <>{limited && <>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />

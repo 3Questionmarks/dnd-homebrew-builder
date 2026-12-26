@@ -1,3 +1,4 @@
+import { attuneInRest, attuningTo, tickAttuning } from './attunement'
 import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
 import { effectDef } from './effects'
@@ -39,6 +40,8 @@ export interface RestPlan {
   maxHp: number
   /** work on projects in the hours that aren't slept, at the end of the rest. `after`: hours of it that come after a rest taken alone */
   work?: Work[]; after?: number
+  /** inventory uids of what to attune to meanwhile, in that order */
+  attune?: string[]
   /** stays up the whole time instead of resting */
   awake?: boolean
   /** for a Full Rest that's stopped after a Long Rest's hours */
@@ -75,7 +78,9 @@ function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean
 
 /** The whole rest at once. Its hours go by, unless `still`. */
 export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = false): Character {
-  const o = dayOpts(c0, reg), c = unfinished(c0, o), long = p.kind !== 'short'
+  const o = dayOpts(c0, reg), begun = attuneInRest(unfinished(c0, o), p.attune, reg), long = p.kind !== 'short'
+  // a rest that moves no clock still gives its hours to attuning
+  const c = still ? tickAttuning(begun, p.hours * 3600) : begun
   if (p.awake) return workOn(still ? c : passTime(c, p.hours * 3600, reg), p.work, reg)
   const res = { ...c.resourcesUsed }
   for (const r of p.res) { const left = (res[r.name] ?? 0) - r.n; if (left > 0) res[r.name] = left; else delete res[r.name] }
@@ -106,7 +111,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
 
 /** Start an hour-by-hour rest: the plan is written down, and handed out as the hours pass. `party`: the party rest it belongs to. */
 export function startRest(c0: Character, p: RestPlan, reg: Registry, party?: string): Character {
-  const o = dayOpts(c0, reg), c = unfinished(c0, o), items: RestItem[] = []
+  const o = dayOpts(c0, reg), c = attuneInRest(unfinished(c0, o), p.attune, reg), items: RestItem[] = []
   // Hit Points: 1 point for each quarter of your maximum, coming back a few at a time
   if (p.hp > 0) items.push({ k: 'hp', label: 'Hit Points', units: p.hp, cost: 4 / Math.max(1, p.maxHp), given: 0 })
   if (p.back > 0) items.push({ k: 'hd', label: 'Hit Point Dice', units: p.back, cost: 1, given: 0 })
@@ -146,7 +151,7 @@ export function restStretch(c: Character, seconds: number, part: RestPart | unde
   // work goes into the rest's last hours, also for someone who has finished resting by then
   if (plan) next = { ...next, restWork: part && plan.work?.length ? { rest: part.id, at: Math.max(0, hours - workHours(plan.work)), work: plan.work } : undefined }
   if (!part) { if (plan) next = takeRest(c, plan, reg) } else {
-    if (plan) next = plan.awake ? unfinished(next, dayOpts(next, reg)) : startRest(next, plan, reg, part.id)
+    if (plan) next = plan.awake ? attuneInRest(unfinished(next, dayOpts(next, reg)), plan.attune, reg) : startRest(next, plan, reg, part.id)
     const rp = next.restProgress
     if (rp && rp.party === part.id) {
       next = { ...next, restProgress: { ...rp, total: (rp.base ?? rp.total) + part.extra, interruptions: part.extra } }
@@ -175,6 +180,9 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   if (ended.length) out.push(`Ended: ${ended.join(', ')}`)
   const ate = was.inventory.flatMap((e) => { const n = e.qty - (now.inventory.find((x) => x.uid === e.uid)?.qty ?? 0), it = itemOf(reg, e); return n > 0 && it?.food ? [`${n} × ${it.name}`] : [] })
   if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
+  const bond = now.inventory.filter((e) => e.attuned && was.inventory.some((x) => x.uid === e.uid && !x.attuned)).map((e) => itemOf(reg, e)?.name ?? '')
+  if (bond.length) out.push(`Attuned to: ${bond.join(', ')}`)
+  for (const a of attuningTo(now)) if (a.done > (was.settings?.attuning?.find((x) => x.uid === a.uid)?.done ?? 0)) out.push(`Attuning to ${a.name}: ${hoursOf(a.done / 3600)} of ${hoursOf(a.need / 3600)} hours`)
   for (const x of projectsOf(now)) {
     const a = projectsOf(was).find((y) => y.id === x.id)
     if (!a || x.done <= a.done) continue

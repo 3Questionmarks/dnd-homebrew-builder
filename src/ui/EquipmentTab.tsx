@@ -1,3 +1,4 @@
+import { ItemSlot } from './ItemSlot'
 import { ask } from './Ask'
 import { offered } from '../engine/sources'
 import { OffTag } from './OffTag'
@@ -13,13 +14,18 @@ import { loadAt } from '../engine/load'
 import { settingsOf } from '../engine/settings'
 import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
+import { useGear } from './useGear'
 import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
 export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
-  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
+  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.slot || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
+
+/** Equip or unequip. `why`: what stops it. */
+export const EquipButton = ({ e, why, side, onClick }: { e: { equipped?: boolean }; why: string; side?: boolean; onClick: () => void }) =>
+  <span title={why || undefined}><button className={`equip ${e.equipped ? 'on' : ''}`} disabled={!!why} onClick={onClick}>{e.equipped ? side ? 'Side arm' : 'Equipped' : 'Equip'}</button></span>
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 
@@ -98,18 +104,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
     if (e) fn(e)
     return c
   })
-  const toggleEquip = (u: string) => update((c) => {
-    const e = c.inventory.find((x) => x.uid === u)!
-    const it = itemOf(reg, e)
-    const on = !e.equipped
-    if (on && e.in) return c // must be on your person to equip
-    // only one suit of armor and one shield at a time
-    if (on && it && (it.type === 'armor' || it.type === 'shield')) {
-      for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
-    }
-    e.equipped = on
-    return c
-  })
+  const { toggleEquip, blocked } = useGear({ char, update, reg, comp })
 
   const st = settingsOf(char, reg)
   const enc = String(st.options.encumbrance ?? 'standard')
@@ -268,9 +263,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     {it && canEquip(it) && e.in && !e.equipped ? (
                       <span title="In a container. Take it out to equip it"><button className="equip" disabled>Equip</button></span>
                     ) : it && canEquip(it) ? (
-                      <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(e.uid)}>
-                        {e.equipped ? 'Equipped' : 'Equip'}
-                      </button>
+                      <EquipButton e={e} why={blocked(e.uid)} side={comp.gear?.side.includes(e.uid)} onClick={() => toggleEquip(e.uid)} />
                     ) : null}
                   </td>
                   <td>
@@ -331,6 +324,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             </select>
           </label>
           <label>Weight (lb)<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
+          <ItemSlot it={{ id: '', name: '', type: 'gear', ...custom }} comp={comp} set={(k, v) => setCustom({ ...custom, [k]: v })} />
           <label>Crafting time (hours)<input type="number" min={0} step="any" placeholder="By the rules" value={custom.craftHours ?? ''} onChange={(e) => setCustom({ ...custom, craftHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></label>
           {custom.type === 'weapon' && <>
             <label>Damage<input placeholder="1d8" value={custom.damage ?? ''} onChange={(e) => setCustom({ ...custom, damage: e.target.value })} /></label>

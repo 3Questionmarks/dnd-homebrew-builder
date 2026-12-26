@@ -29,6 +29,7 @@ import { HomebrewCard, HomebrewMenu, SourcesCard } from './Sources'
 import { DistChart } from './DistChart'
 import type { Character, CharacterSettings, Registry, RuleOption } from '../engine/types'
 import { CraftTimes } from './CraftTimes'
+import { EquipSlots } from './EquipSlots'
 import { TemplatesCard } from './Templates'
 import type { TemplateHomebrew } from '../engine/templates'
 import type { TabProps } from './common'
@@ -259,12 +260,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
     // everything the card can change, apart from rules the campaign has locked
     const open = rulesIn(group, reg).filter(([rule]) => !lockedRule(rule)), ids = open.flatMap(([, all]) => all.map((o) => o.id))
     const levels = open.some(([rule]) => rule === 'exhaustion')
+    const slots = open.some(([rule]) => rule === 'equipSlots')
     const timed = open.some(([rule]) => rule === 'itemTimes')
-    const changed = ids.some((id) => !same(st.options[id], defaults.options[id])) || (levels && Object.values(st.exhaustionEdits ?? {}).some((l) => l?.length)) || (timed && !same(st.craftTimes, defaults.craftTimes))
+    const changed = ids.some((id) => !same(st.options[id], defaults.options[id])) || (levels && Object.values(st.exhaustionEdits ?? {}).some((l) => l?.length)) || (timed && !same(st.craftTimes, defaults.craftTimes)) || (slots && !!st.equipLayout)
     const reset = () => setS({
       options: { ...st.options, ...Object.fromEntries(ids.map((id) => [id, defaults.options[id]])) },
       ...(levels && Object.fromEntries(ruleKeys('exhaustion').map((k) => [k, defaults[k]]))),
       ...(timed && { craftTimes: defaults.craftTimes }),
+      ...(slots && { equipLayout: undefined }),
     })
     return (
       <section key={group} className="card">
@@ -276,6 +279,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <RuleGate key={rule} id={rule} gate={gate} row follows={main ? undefined : ruleName(rule, reg)}>
               {list.map((o) => option(o, main))}
               {rule === 'exhaustion' && main && exhaustion()}
+              {rule === 'equipSlots' && st.options.equipSlots === 'custom' && <EquipSlots layout={st.equipLayout} set={(equipLayout) => setS({ equipLayout })} />}
               {rule === 'itemTimes' && st.options.itemTimes && <CraftTimes {...{ char, reg }} options={st.options} times={st.craftTimes} set={(craftTimes) => setS({ craftTimes })} />}
             </RuleGate>
           )

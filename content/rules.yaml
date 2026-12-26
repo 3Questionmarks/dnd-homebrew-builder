@@ -722,6 +722,35 @@ options:
       - { id: tiered, name: "Xanathar's, worse the more you fail (homebrew)", description: "One save a day against every DC so far in a row (10, then 15, then 20…): 1 Exhaustion level for each one you miss. Day 2: a 12 gives 1, a 16 none. Day 3: a 12 gives 2, a 16 gives 1." }
       - { id: flat, name: "1 a day", description: "1 Exhaustion level for each day without a Long Rest." }
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a Long Rest, 2 after the second day in a row, 3 after the third, and so on." }
+  - id: equipSlots
+    group: equipment
+    name: Equipment slots
+    type: select
+    default: rules
+    values:
+      - { id: off, name: "Off", description: "One suit of armor and one Shield. Anything else can be equipped at once, and hands aren't tracked." }
+      - { id: rules, name: As written, description: "D&D 2024: one item of headwear, cloak, suit of armor, pair of bracers, pair of gloves and pair of footwear. No limit on rings, amulets and the rest." }
+      - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor." }
+      - { id: homebrew, name: Homebrew, description: "As intended, with 2 rings, 1 amulet, 1 belt and 1 thing over your eyes." }
+      - { id: custom, name: Custom, description: "Your own slots." }
+  - id: attunement
+    group: equipment
+    name: Attunement
+    description: Off, items that require attunement work without it.
+    default: true
+  - id: attuneHours
+    group: equipment
+    name: Hours to attune
+    description: "Blank for as long as a Short Rest, 0 for at once. An item can have its own under Customize."
+    type: number
+    default: null
+    placeholder: "1"
+    showIf: { attunement: true }
+  - id: sameNameItems
+    group: equipment
+    name: Items with the same name stack
+    description: "Off, only one of them works at a time, such as two Rings of Protection. An item can go its own way under Customize."
+    default: false
   - id: encumbrance
     group: carrying
     name: Encumbrance

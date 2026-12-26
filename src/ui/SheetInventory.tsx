@@ -18,10 +18,15 @@ import type { ItemDef } from '../engine/types'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
+import { Attunement, AttuneRow } from './Attune'
+import { ItemSlot } from './ItemSlot'
+import { Equipment } from './Equipment'
+import { useGear } from './useGear'
+import { handName, toggle } from '../engine/equipment'
 import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
-import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, Configurator, baseWord, dropProject } from './EquipmentTab'
+import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, EquipButton, Configurator, baseWord, dropProject } from './EquipmentTab'
 
 import { isConfigurable, isContainer, needsBase, typeLine } from '../engine/items'
 
@@ -30,8 +35,6 @@ type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' }
 
 const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']
 const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
-
-const needsAttune = requiresAttunement
 
 /** The Sheet's Inventory tab, D&D Beyond style: weight and coins on top, search and filters, a table, and side panels. */
 export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry?: (id: CarryId) => void; onProject?: (id: string) => void }) {
@@ -84,21 +87,21 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
   ].join('\n')
 
-  const { patch, toggleEquip } = invOps(props)
+  const patch = patcher(update), { toggleEquip, blocked } = useGear(props), gear = comp.gear
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
   const parentOf = (e: Inv) => (e.in && byUid.has(e.in) ? e.in : undefined)
   // containers get their own section when worn, or when something is in them
   const containers = char.inventory.filter((e) => isContainer(itemOf(reg, e)) && (e.equipped || char.inventory.some((x) => x.in === e.uid)))
   const contName = containers.length === 1 ? itemOf(reg, containers[0])?.name ?? 'Container' : 'Containers'
-  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ['attunement', 'Attunement'], ['other', 'Other possessions']]
+  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ...(comp.attunement && !gear ? [['attunement', 'Attunement']] as [string, string][] : []), ['other', 'Other possessions']]
   const shownFilter = FILTERS.some(([f]) => f === filter) ? filter : 'all'
   const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ e, it }) => {
     const hay = `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''} ${(it?.tags ?? []).join(' ')} ${e.notes ?? ''}`.toLowerCase()
     if (!words.every((w) => hay.includes(w))) return false
     if (shownFilter === 'equipment') return !!e.equipped && !parentOf(e)
     if (shownFilter === 'containers') return !!parentOf(e)
-    if (shownFilter === 'attunement') return needsAttune(it)
+    if (shownFilter === 'attunement') return requiresAttunement(it)
     if (shownFilter === 'other') return false
     return true
   })
@@ -149,7 +152,8 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
       <div className="filter-chips sinv-filters">
         {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
-      {shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
+      {shownFilter === 'equipment' && gear ? <Equipment {...props} onItem={(u) => setPanel({ kind: 'item', uid: u })} />
+        : shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
       {shownFilter !== 'other' && <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
         {groups.filter((g) => shownFilter !== 'other' || g.list.length).map(({ key, label, list, cont }) => {
@@ -173,16 +177,16 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
               {(cont || key === mainKey) && <Tint value={tint} label={cont ? `Colour of ${label}` : 'Colour of everything not in a container'} onChange={cont ? (v) => patch(cont.uid, (x) => { x.tint = v }) : setMainTint} />}</td></tr>}
             {list.map(({ e, it }) => (
               <tr key={e.uid} className={`sinv-row ${parentOf(e) ? 'inside' : ''}`} onClick={() => setPanel({ kind: 'item', uid: e.uid })}>
-                <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} onClick={() => toggleEquip(e.uid)} />}</td>
+                <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} disabled={!!blocked(e.uid)} title={blocked(e.uid) || undefined} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
                     {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
-                  {needsAttune(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
+                  {comp.attunement && requiresAttunement(it) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
-                    : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
+                    : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}{gear && (gear.side.includes(e.uid) ? ' · side arm' : gear.hands.includes(e.uid) ? ` · ${handName(gear.hands.indexOf(e.uid)).toLowerCase()}` : '')}</small>}
                   {e.project && <Progress p={e.project} />}
                 </td>
                 <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
@@ -482,7 +486,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       <div className="sinv-actions">
         {!canEquip(it) ? null : e.in && !e.equipped
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
-          : <button className={`equip ${e.equipped ? 'on' : ''}`} onClick={() => toggleEquip(u)}>{e.equipped ? 'Equipped' : 'Equip'}</button>}
+          : <EquipButton e={e} side={comp.gear?.side.includes(u)} why={comp.gear ? toggle(char, reg, comp.gear.limits, u).why ?? '' : ''} onClick={() => toggleEquip(u)} />}
         {(it?.food ?? 0) > 0 && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
         {e.project && onProject && <button className="good" onClick={() => onProject(e.project!.id)}>Open the project</button>}
         {!e.project && <span className="qty">
@@ -494,7 +498,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       </div>
       {it?.familyId && isConfigurable(reg.items[it.familyId]) && <div className="sinv-config"><Configurator reg={reg} fam={reg.items[it.familyId]} value={{ variant: it.variantId, baseId: e.baseId }}
         onChange={(cfg) => patch(u, (x) => { x.itemId = it.familyId!; x.variant = cfg.variant; x.baseId = cfg.baseId })} /></div>}
-      {needsAttune(it) && <AttuneToggle {...{ char, reg, comp }} e={e} patch={patch} />}
+      {comp.attunement && requiresAttunement(it) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {e.project && <Progress p={e.project} />}
@@ -518,7 +522,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
+        {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
+        {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}
         {isWeapon && <>
           <label>Damage {mark('damage')}<input placeholder="e.g. 1d8" value={it?.damage ?? ''} onChange={(ev) => setEdit('damage', ev.target.value)} /></label>
           <label>Damage type {mark('damageType')}
@@ -566,87 +572,12 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
   )
 }
 
-/** Attune / end attunement, with the slot limit. */
-function AttuneToggle({ char, reg, comp, e, patch }: Pick<TabProps, 'char' | 'reg' | 'comp'> & { e: Inv; patch: (u: string, fn: (e: Inv) => void) => void }) {
-  const slots = comp.stat('attunementSlots')
-  const used = char.inventory.filter((x) => x.attuned && requiresAttunement(itemOf(reg, x))).length
-  const full = !e.attuned && used >= slots
-  return (
-    <div className="attune-row">
-      <span title={full ? `All ${slots} attunement slots are in use. End attunement with another item first.` : undefined}>
-        <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => patch(e.uid, (x) => { x.attuned = !x.attuned || undefined })} />
-      </span>
-      <span>{e.attuned ? 'Attuned' : 'Attune'} <span className="muted small">· {used} / {slots} slots used</span></span>
-    </div>
-  )
-}
-
-/** The Attunement view: your slots on the left, items that need attunement on the right. */
-function Attunement({ char, reg, comp, update, words, onItem, onSlots }: TabProps & { words: string[]; onItem: (u: string) => void; onSlots?: () => void }) {
-  const slots = Math.max(0, comp.stat('attunementSlots'))
-  const need = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ it }) => requiresAttunement(it))
-  const attuned = need.filter(({ e }) => e.attuned)
-  const used = attuned.length
-  const toggle = (u: string) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === u ? { ...x, attuned: !x.attuned || undefined } : x)) }))
-  const match = ({ it }: { it?: ItemDef }) => words.every((w) => `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''}`.toLowerCase().includes(w))
-  const name = (e: Inv, it?: ItemDef) => (
-    <span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>
-  )
-  return (
-    <div className="attune">
-      <section>
-        <h4>Attuned items <button className={`linkish small ${comp.adjusted.attunementSlots?.length || (char.statAdjust?.override?.attunementSlots ?? null) !== null ? 'overridden' : ''}`} onClick={onSlots} title="Change the number of slots">{used} / {slots} slots</button></h4>
-        <ul className="attune-slots">
-          {attuned.map(({ e, it }, i) => (
-            <li key={e.uid} className={`attune-slot filled ${i >= slots ? 'over' : ''}`} onClick={() => onItem(e.uid)}>
-              {name(e, it)}{it && <small className="muted block">{typeLine(it)}{i >= slots ? ' · over the limit' : ''}</small>}
-            </li>
-          ))}
-          {Array.from({ length: Math.max(0, slots - used) }, (_, i) => <li key={`empty${i}`} className="attune-slot empty muted small">Empty slot</li>)}
-        </ul>
-      </section>
-      <section>
-        <h4>Items requiring attunement</h4>
-        {need.length === 0 ? <p className="muted small">None of your items need attunement.</p> : (
-          <ul className="attune-list">
-            {need.filter(match).map(({ e, it }) => {
-              const full = !e.attuned && used >= slots
-              return (
-                <li key={e.uid}>
-                  <span title={full ? `All ${slots} slots are in use. End attunement with another item first.` : e.attuned ? 'End attunement' : 'Attune'}>
-                    <button className={`act-box ${e.attuned ? 'on' : ''}`} disabled={full} aria-pressed={!!e.attuned} onClick={() => toggle(e.uid)} />
-                  </span>
-                  <span className="attune-item" onClick={() => onItem(e.uid)}>
-                    {name(e, it)}{it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}</small>}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-    </div>
-  )
-}
-
-/** Changing one inventory entry, and equipping (one armor and one shield at a time, never from a container). */
-function invOps({ update, reg }: Pick<TabProps, 'update' | 'reg'>) {
-  const patch = (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
-  const toggleEquip = (u: string) => update((c) => {
-    const e = c.inventory.find((x) => x.uid === u)!
-    const it = itemOf(reg, e)
-    const on = !e.equipped
-    if (on && e.in) return c // must be on your person to equip
-    if (on && it && (it.type === 'armor' || it.type === 'shield')) for (const o of c.inventory) if (o !== e && itemOf(reg, o)?.type === it.type) o.equipped = false
-    e.equipped = on
-    return c
-  })
-  return { patch, toggleEquip }
-}
+/** Changing one inventory entry. */
+const patcher = (update: TabProps['update']) => (u: string, fn: (e: Inv) => void) => update((c) => { const e = c.inventory.find((x) => x.uid === u); if (e) fn(e); return c })
 
 /** An item's side panel (equip, quantity, customize…), opened from elsewhere on the sheet, e.g. a weapon in Actions. */
 export function ItemSidePanel({ u, onClose, ...props }: TabProps & { u: string; onClose: () => void }) {
-  const { patch, toggleEquip } = invOps(props)
+  const patch = patcher(props.update), { toggleEquip } = useGear(props)
   return createPortal(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">

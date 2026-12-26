@@ -270,6 +270,8 @@
 - name: Fine Clothes
   id: fine_clothes
   type: gear
+  equippable: true
+  slot: clothes
   weight: 6
   cost: 15 gp
   page: 373
@@ -277,6 +279,8 @@
 - name: Traveler's Clothes
   id: travelers_clothes
   type: gear
+  equippable: true
+  slot: clothes
   weight: 4
   cost: 2 gp
   page: 373
@@ -293,6 +297,8 @@
 - name: Costume
   id: costume
   type: gear
+  equippable: true
+  slot: clothes
   weight: 4
   cost: 5 gp
   page: 373
@@ -678,6 +684,7 @@
 - name: Robe
   id: robe
   type: gear
+  equippable: true
   weight: 4
   cost: 1 gp
   page: 379

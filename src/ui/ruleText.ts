@@ -11,6 +11,7 @@ export function ruleText(id: string, st: CharacterSettings, reg: Registry): stri
     scores: { manual: 'Manual', rolled: 'Rolled', standard: `Standard array (${st.standardArray.join(', ')})`, pointbuy: `Point buy (${st.pointBuy.budget} points)` }[st.abilityMethod],
     dice: { fair: 'Fair dice', basic: 'Basic dice', karmic: 'Karmic dice' }[st.rng.method], calendar: `${st.calendar.months.length} months`,
     books: offSummary(st.sourcesOff, reg, false), homebrew: offSummary(st.homebrewOff, reg, true),
+    equipSlots: reg.rules.options?.find((x) => x.id === 'equipSlots')?.values?.find((x) => x.id === st.options.equipSlots)?.name ?? '',
     exhaustion: reg.rules.options?.find((x) => x.id === 'exhaustionRule')?.values?.find((x) => x.id === st.options.exhaustionRule)?.name ?? '',
   }
   return names[id]

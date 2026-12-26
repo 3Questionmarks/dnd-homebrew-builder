@@ -45,7 +45,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
           <select aria-label="Who or what has it" value={holder} onChange={(e) => setAt(e.target.value)}><option value="all">Everywhere</option>{used.map(({ place }) => <option key={placeKey(place)} value={placeKey(place)}>{whereText(c, place)}</option>)}</select>
           {(may(c, 'items_add') || may(c, 'custom_add')) && <button className="primary" onClick={() => setPanel('add')}>Add items</button>}
         </div>
-        <div className="filter-chips sinv-filters">{THING_FILTERS.map(([id, name]) => <button key={id} aria-pressed={filter === id} className={`chip ${filter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{name}</button>)}</div>
+        <div className="filter-chips sinv-filters">{THING_FILTERS.filter(([id]) => id !== 'attunement' || comp.attunement).map(([id, name]) => <button key={id} aria-pressed={filter === id} className={`chip ${filter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{name}</button>)}</div>
         {t.error && <p className="err" role="alert">{t.error}</p>}
         {groups.length ? <ThingTable groups={groups} reg={reg} comp={comp} open={setOpen} /> : <p className="muted">{narrowed ? 'Nothing matches.' : 'Nothing here yet.'}</p>}
       </section>

@@ -20,7 +20,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     ...char.settings,
     ...(char.ownDisplay ? {} : pick(std, 'display')),
     // general rules saved before there were level rules don't mention them
-    ...(char.ownRules ? {} : { maxLevel: null, xpTable: null, ...pick(std, 'rules') }),
+    ...(char.ownRules ? {} : { maxLevel: null, xpTable: null, equipLayout: undefined, ...pick(std, 'rules') }),
   }
   if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
   if (reg.campaign?.time) s = { ...s, calendar: reg.campaign.values.calendar, startDate: reg.campaign.time.start }
@@ -58,6 +58,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     craftTimes: s.craftTimes ?? {},
+    attuning: s.attuning,
+    equipLayout: s.equipLayout,
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
     featurePrompts: s.featurePrompts ?? true,
@@ -325,7 +327,7 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   // rolls made on the Build tab since the draft was started are kept, not overwritten by the draft
   const c: Character = { ...char, settings: {
     ...next, hpRolls: cur.hpRolls, hpRollLog: cur.hpRollLog,
-    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent,
+    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent, attuning: cur.attuning,
     rolledArrays: cur.rolledArrays, chosenArray: cur.chosenArray, rolledAssign: cur.rolledAssign,
   } }
   if (next.startingLevel !== cur.startingLevel) {

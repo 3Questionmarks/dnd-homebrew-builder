@@ -12,7 +12,7 @@
 - { id: generic_brooch, name: Brooch (generic), weight: 0, description: "A brooch, pin or small charm." }
 - { id: generic_cloak, name: Cloak (generic), weight: 1, description: "A cloak, cape or mantle." }
 - { id: generic_robe, name: Robe (generic), weight: 4, description: "A robe." } # book: Robe
-- { id: generic_clothes, name: Clothes (generic), weight: 4, description: "A set of clothes." } # book: Traveler's Clothes
+- { id: generic_clothes, name: Clothes (generic), equippable: true, slot: clothes, weight: 4, description: "A set of clothes." } # book: Traveler's Clothes
 - { id: generic_boots, name: Boots (generic), weight: 1, description: "A pair of boots or slippers." }
 - { id: generic_gloves, name: Gloves (generic), weight: 1, description: "Gloves, gauntlets or bracers." }
 - { id: generic_belt, name: Belt (generic), weight: 1, description: "A belt or girdle." }

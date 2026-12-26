@@ -40,6 +40,7 @@ const FIELDS: Record<string, string> = {
 export const fieldName = (path: string) => {
   if (path === 'settings.levelClasses' || path === 'settings.classSubclass') return 'classes'
   if (path === 'settings.hitDiceSpent') return 'Hit Dice'
+  if (path === 'settings.attuning') return 'Attunement'
   if (path.startsWith('settings.')) return path === 'settings.xp' ? 'XP' : /^settings\.hp/.test(path) ? 'hit points' : 'settings'
   const s = sectionOf(path)
   return FIELDS[path] ?? (s ? SECTIONS.find((x) => x.id === s)?.name.toLowerCase() : undefined) ?? path.replace(/([A-Z])/g, ' $1').toLowerCase()

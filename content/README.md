@@ -26,6 +26,7 @@ effects:
   - atLeast: { score.str: 21 }    # raise to at least this
   - proficiency: [skill.athletics, save.wis, armor.heavy, weapon.martial, weapon.rapier, tool.thieves_tools]
   - expertise: [skill.stealth]
+  - somaticHandsFull: true         # Somatic components with weapons or a Shield in every hand (War Caster)
   - unarmoredAC: "10 + dex + con" # alternative unarmored AC, best one wins
   - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
   - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
@@ -40,7 +41,7 @@ effects:
 `skill.<skill>`, `ac`, `hp`, `initiative`, `speed`, `prof`, `passive.<skill>`, `critRange`,
 `workSpeed` (how fast projects go: 1 is usual; `set: { workSpeed: 2 }` = twice as fast), `foodNeed` (food a day; `set: { foodNeed: 0 }` = needs none), `restHours.short`, `restHours.long` and `restHours.full` (hours a rest takes this character),
 `attack` (all attacks), `attack.melee`, `attack.ranged`, `attack.<item id>`, `damage`, `damage.melee`,
-`damage.ranged`, `damage.<item id>`, plus any formula name from `rules.yaml`.
+`damage.ranged`, `damage.<item id>`, `slot.<slot>` (how many can be worn there, e.g. `add: { slot.ring: 1 }`; `slot.hand` takes a plain number only), plus any formula name from `rules.yaml`.
 
 **Lowering damage** with `lessDamage`: what can be used when taking damage by type.
 
@@ -186,6 +187,10 @@ features: [ ... ]
   ranged: false             # true = uses Dex
   bonus: 0                  # magic +X to hit and damage
   weight: 3
+  slot: hand                # optional: where it goes when equipped (head, eyes, neck, cloak, armor, robe, bracers,
+                            # gloves, belt, ring, feet, clothes, hand, other); worked out from the type and name when missing
+  stacks: true              # optional: works alongside others of the same name (false: never), whatever the rule says
+  attuneHours: 8            # optional: how long attuning to it takes, instead of the rule's time
   craftHours: 12            # optional: how long making it takes, where the rule for items' own times is on
   effects: [ ... ]          # active while equipped
 - name: Half Plate
