@@ -22,7 +22,7 @@ describe('links', () => {
   })
   it('get their titles, leaving out what the site refuses but not what could not be asked about', async () => {
     vi.stubGlobal('fetch', async (u: string) => { if (u.includes('offline')) throw new TypeError(); return u.includes('private') ? { ok: false, status: 401 } : { ok: true, status: 200, json: async () => ({ title: 'A song' }) } })
-    const { songs, left } = await songsFrom(['aaaaaaaaaaa', 'private1234', 'offline1234'].map((ref) => ({ kind: 'youtube', ref })))
+    const { songs, left } = await songsFrom(['aaaaaaaaaaa', 'private1234', 'offline1234'].map((ref) => ({ kind: 'youtube', ref })), true)
     expect(songs.map((s) => [s.ref, s.title])).toEqual([['aaaaaaaaaaa', 'A song'], ['offline1234', '']]); expect(left).toBe(1)
     vi.unstubAllGlobals()
   })
@@ -38,7 +38,7 @@ describe('the deck', () => {
   const now = (play: number, x: Partial<NowPlaying> = {}): NowPlaying => ({ play, song: { id: 'a', kind: 'youtube', ref: `v${play}`, title: 'A' }, playing: true, at: 0, from: Date.now(), ...x })
   beforeEach(() => {
     vi.useFakeTimers(); log = []; states = []; ended = []; secs = 200; at = 0
-    deck = new Deck(document.createElement('div'), { state: (s) => states.push(s), ended: (p) => ended.push(p), learnt: () => {} }, async () => undefined, { youtube: fake, file: fake })
+    deck = new Deck(document.createElement('div'), { state: (s) => states.push(s), ended: (n) => ended.push(n.play), learnt: () => {} }, async () => undefined, { youtube: fake, file: fake })
   })
   afterEach(() => { deck.destroy(); vi.useRealTimers() })
   it('joins in where the others are, and follows pausing, moving and the next song', () => {
@@ -67,7 +67,7 @@ describe('the deck', () => {
     let made: F[], d: Deck, left: boolean[]
     const make = (_: HTMLElement, t: Told): Player => { const f: F = { log: [], vol: -1, at: 0, secs: 100, tell: t, gone: false }; made.push(f); return { start: (s, a) => { f.at = a(); f.log.push(`start ${s.ref}`) }, play: (a) => { f.at = a; f.log.push(`play ${a}`) }, pause: () => {}, seek: (a) => { f.at = a; f.log.push(`seek ${a}`) }, volume: (v) => { f.vol = v }, place: () => ({ at: f.at, secs: f.secs }), destroy: () => { f.gone = true } } }
     const on = (play: number, kind: 'file' | 'youtube', x: Partial<NowPlaying> = {}, song: object = {}) => { const n = now(play, { fade: 4, ...x }); return { ...n, song: { ...n.song!, kind, ...song } } }
-    beforeEach(() => { made = []; left = []; d = new Deck(document.createElement('div'), { state: (s) => states.push(s), ended: (p) => ended.push(p), learnt: () => {}, leaving: (v) => left.push(v) }, async () => undefined, { youtube: make, file: make }) })
+    beforeEach(() => { made = []; left = []; d = new Deck(document.createElement('div'), { state: (s) => states.push(s), ended: (n) => ended.push(n.play), learnt: () => {}, leaving: (v) => left.push(v) }, async () => undefined, { youtube: make, file: make }) })
     afterEach(() => d.destroy())
     it('run one uploaded song into the next, which is asked for in time', () => {
       d.set(on(1, 'file'), 80); made[0].tell.playing(); vi.advanceTimersByTime(4200); expect(made[0].vol).toBe(80)

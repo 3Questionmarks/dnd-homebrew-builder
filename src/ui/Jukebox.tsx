@@ -1,79 +1,107 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useCampaigns, type Campaign } from '../online/campaigns'
+import { useCampaigns } from '../online/campaigns'
 import { placeIn, songFile, type NowPlaying, type Repeat, type Song } from '../online/music'
-import { playMusic, queueMusic, savePlaylist, setMusic, songEnded, stepMusic } from '../online/party'
-import { may } from '../online/stash'
 import { useSeen } from '../online/view'
-import { Deck, type DeckState } from '../music/deck'
-import { linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf } from '../music/links'
+import { Deck, type About, type DeckState } from '../music/deck'
+import { byOf, linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf } from '../music/links'
+import { makeWay, useOwn } from '../music/own'
+import { inOrder, matches } from '../music/order'
 import { popOut, type PopOut } from '../music/popout'
 import { loudness, setMusicPrefs, setSongLevel, songLevel, useHushed, useMusicPrefs, useOnlyTab, type Spot } from '../music/prefs'
+import { useCampaignShelf, useOwnShelf, type Shelf } from '../music/shelf'
+import { readTags } from '../music/tags'
 import { setSound, useSound } from '../sound'
 import { Icon } from './Icon'
 import { Link } from './Link'
+import { UpNext } from './UpNext'
 import { useTask } from './useTask'
 
-/** The campaign's music: an icon in the top left corner of every page, beside the sheet's quests. It plays on when the player goes from a campaign to other pages. */
+/** Music: an icon in the top left corner of every page, beside the sheet's quests. It has the campaign's, which plays on when the player goes from a campaign to other pages, and their own. */
 export function Jukebox({ campaign: id }: { /** the one whose pages or character are open */ campaign?: string }) {
   const [last, setLast] = useState(id), { campaigns } = useCampaigns()
   if (id && id !== last) setLast(id)
-  const real = campaigns.find((c) => c.id === (id ?? last)), seen = useSeen(real)
-  const [pop, setPop] = useState<PopOut | null>(null), shown = !!real?.tunes
+  const c = campaigns.find((x) => x.id === (id ?? last)), real = useCampaignShelf(c), seen = useCampaignShelf(useSeen(c)), own = useOwnShelf()
+  const [pop, setPop] = useState<PopOut | null>(null), shown = !!real || !!own
   useEffect(() => () => pop?.close(), [pop])
   useEffect(() => { if (!shown) pop?.close() }, [shown, pop])
   const out = async () => setPop(await popOut(() => setPop(null)))
-  return real?.tunes && seen ? <Box key={real.id} real={real} c={seen} pop={pop} out={out} /> : null
+  return shown ? <Box real={real} seen={seen} own={own} pop={pop} out={out} /> : null
 }
 
 /** YouTube's smallest, with the title above it. */
 const LEAST = { w: 200, h: 245 }
 
-/** `real`: the campaign itself, where `c` is as the DM is viewing it. `pop`: the window it's in, when that's its own. */
-function Box({ real, c, pop, out }: { real: Campaign; c: Campaign; pop: PopOut | null; out: () => Promise<void> }) {
-  const prefs = useMusicPrefs(), sound = useSound(), now = real.tunes!.now, song = now?.song ?? null
-  const hushed = useHushed(), on = prefs.on && sound.on, { mine, take } = useOnlyTab(on && !!song), tiny = useTiny(pop) && song?.kind === 'youtube', here = on && mine && !hushed
-  const [box, setBox] = useState<HTMLDivElement | null>(null), { state, press, place, leaving } = useDeck(real, box, here && !tiny ? now : null, loudness(prefs, song))
-  const plays = may(c, 'music_play'), t = useTask(), [open, setOpen] = useState(false)
+/** `real`: the campaign's music, and `seen`: the same as the DM is viewing it. `pop`: the window it's in, when that's its own. */
+function Box({ real, seen, own, pop, out }: { real: Shelf | null; seen: Shelf | null; own: Shelf | null; pop: PopOut | null; out: () => Promise<void> }) {
+  const prefs = useMusicPrefs(), sound = useSound(), waits = useOwn().wait
+  // the campaign's goes first while it plays, for someone who's listening to it. Otherwise it's whichever is on
+  const theirs = prefs.on && real?.now?.song ? real.now : null, mineOn = own?.now?.song ? own.now : null, way = !theirs ? 'none' : theirs.playing ? 'playing' : 'paused'
+  useEffect(() => makeWay(way), [way])
+  const ours = !theirs || (!theirs.playing && !!mineOn?.playing), now = ours ? mineOn : theirs, from = ours ? own : real, song = now?.song ?? null
+  const hushed = useHushed(), { mine, take } = useOnlyTab(sound.on && !!song), tiny = useTiny(pop) && song?.kind === 'youtube', here = sound.on && mine && !hushed && !!song
+  const [box, setBox] = useState<HTMLDivElement | null>(null), { state, press, place, leaving } = useDeck(from, box, here && !tiny ? now : null, loudness(prefs, song))
+  const t = useTask(), [open, setOpen] = useState(false), [tab, setTab] = useState<'theirs' | 'own'>()
+  // what's open is what was picked, and at first whichever is on
+  const shelf = (tab === 'own' || (!tab && ours && (mineOn || !real?.now?.song)) || !seen ? own : null) ?? seen ?? own!, showing = shelf.now, shown = showing?.song ?? null, sounding = shelf.id === from?.id && here
   const video = here && !tiny && (song?.kind === 'youtube' || leaving), small = !pop && !open && video, full = !!pop || open
   const { style, grab, size } = usePlace(small ? 'small' : 'panel')
-  const listen = () => { if (!sound.on) setSound({ on: true }); setMusicPrefs({ on: true }) }
-  const title = song ? nameOf(song) : 'Nothing playing', say = pop ? 'Bring the jukebox back here' : open ? 'Close the jukebox' : 'Open the jukebox'
+  const top = full ? shown : song, topNow = full ? showing : now, title = top ? nameOf(top) : 'Nothing playing', say = pop ? 'Bring the jukebox back here' : open ? 'Close the jukebox' : 'Open the jukebox'
+  const heard = shelf === own ? sound.on : prefs.on && sound.on
+  const listen = () => { if (!sound.on) setSound({ on: true }); if (shelf !== own) setMusicPrefs({ on: true }) }
   const body = (
     <div className={`jb-body ${pop ? 'popped' : open ? 'open' : small ? 'floats' : 'shut'}`} style={pop || !(open || small) ? undefined : style}>
       <div className="jb-head" {...(pop ? {} : { onPointerDown: grab })}>
-        <span className="jb-title"><span>{title}</span>{song && (!now!.playing ? <small>paused</small> : song.loop && <small>looping</small>)}</span>
-        {song && full && <button className="jb-ear" aria-label={on ? 'Stop the music for me' : 'Listen'} title={on ? 'Stop the music for me' : 'Listen'} onClick={() => (on ? setMusicPrefs({ on: false }) : listen())}><Icon name={on ? 'sound' : 'soundOff'} /></button>}
+        <span className="jb-title"><span title={title}>{title}</span>{top && (!topNow!.playing ? <small>{full && shelf === own && waits ? 'waiting' : 'paused'}</small> : top.loop && <small>looping</small>)}</span>
+        {shown && full && shelf !== own && <button className="jb-ear" aria-label={heard ? 'Stop the music for me' : 'Listen'} title={heard ? 'Stop the music for me' : 'Listen'} onClick={() => (heard ? setMusicPrefs({ on: false }) : listen())}><Icon name={heard ? 'sound' : 'soundOff'} /></button>}
         {!pop && <button className="jb-out" aria-label="Pop out" title="Pop out into its own window" disabled={t.busy} onClick={() => void t.run(out)}>⧉</button>}
         {open && !pop && <button aria-label="Close" title="Close" onClick={() => setOpen(false)}>✕</button>}
       </div>
+      {full && shown && byOf(shown) && <p className="jb-by">{byOf(shown)}</p>}
       {/* YouTube wants the video in sight, and at least 200 by 200, for as long as it plays */}
       <div ref={setBox} className={`jb-video ${video ? 'youtube' : ''}`} hidden={!video} />
       {here && tiny && <p className="jb-say">Make this window bigger to play the video.</p>}
-      {song && on && !mine && <p className="jb-say">Playing in another tab. <button className="small" onClick={take}>Play it here</button></p>}
-      {here && song && state.is === 'blocked' && now!.playing && <p className="jb-say"><button className="on small" onClick={press}><Icon name="play" /> Listen</button></p>}
-      {here && song && state.is === 'failed' && <p className="jb-say err">{state.why}</p>}
+      {song && sound.on && !mine && <p className="jb-say">Playing in another tab. <button className="small" onClick={take}>Play it here</button></p>}
+      {here && state.is === 'blocked' && now!.playing && <p className="jb-say"><button className="on small" onClick={press}><Icon name="play" /> Listen</button></p>}
+      {here && state.is === 'failed' && <p className="jb-say err">{state.why}</p>}
       {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
       {full && <>
-        {song && <Place c={c} now={now!} place={place} moves={plays} run={t.run} />}
-        {song && <SongLink song={song} />}
-        <Controls c={c} now={now} t={t} />
-        <div className="jb-row jb-volume"><span>Your volume</span>
-          <span className="img-size"><input type="range" min={0} max={100} value={prefs.volume} aria-label="Music volume" style={{ '--f': prefs.volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span></div>
-        {song && <SongLevel song={song} />}
-        {may(c, 'music_queue') && <Queue c={c} now={now} />}
-        {may(c, 'music_pick') && <Picker c={c} now={now} t={t} />}
-        {may(c, 'music_edit') && <Link to={['campaigns', c.id, 'music']} className="button small jb-edit" onGo={() => window.focus()}>{c.tunes?.lists?.length ? 'Edit playlists' : 'Add music'}</Link>}
+        {seen && own && <div className="seg jb-tabs">{([['theirs', 'Campaign'], ['own', 'Mine']] as const).map(([id, name]) => <button key={id} className={(id === 'own') === (shelf === own) ? 'on' : ''} aria-pressed={(id === 'own') === (shelf === own)} onClick={() => setTab(id)}>{name}</button>)}</div>}
+        {shelf === own && waits && <p className="jb-say">Yours goes on when the campaign's music stops.</p>}
+        {shelf === own && shown && !sound.on && <p className="jb-say"><button className="small" onClick={listen}>Turn sound on</button></p>}
+        <Panel key={shelf.id} s={shelf} now={showing} place={sounding ? place : null} t={t} waits={shelf === own && waits} volume={prefs.volume} />
       </>}
       {!pop && <div className="jb-grip" onPointerDown={size} />}
     </div>
   )
   return (
     <aside className="jukebox" aria-label="Jukebox">
-      <button className={`jb-icon ${song && on && now!.playing ? 'playing' : ''}`} aria-expanded={open} aria-label={say} title={pop ? say : song ? `Jukebox: ${title}` : 'Jukebox'} onClick={() => { if (pop) { pop.close(); setOpen(true) } else setOpen(!open) }}><Icon name={on ? 'music' : 'soundOff'} /></button>
+      <button className={`jb-icon ${song && sound.on && now!.playing ? 'playing' : ''}`} aria-expanded={open} aria-label={say} title={pop ? say : song ? `Jukebox: ${nameOf(song)}` : 'Jukebox'} onClick={() => { if (pop) { pop.close(); setOpen(true) } else setOpen(!open) }}><Icon name={sound.on && (prefs.on || !real?.now?.song || !!mineOn?.playing) ? 'music' : 'soundOff'} /></button>
       {pop ? createPortal(body, pop.root) : body}
     </aside>
   )
+}
+
+/** Everything about the campaign's music, or the player's own. `place`: where the song is, when it's heard here. */
+function Panel({ s, now, place, t, waits, volume }: { s: Shelf; now: NowPlaying | null; place: (() => { at: number; secs?: number } | null) | null; t: ReturnType<typeof useTask>; waits: boolean; volume: number }) {
+  const song = now?.song, own = !s.campaign
+  return <>
+    {song && <Place s={s} now={now} place={place} run={t.run} />}
+    {song && <div className="jb-row jb-about"><SongLink song={song} /><span className="spacer" />{s.vote && now.vote !== undefined && <Thumbs s={s} now={now} t={t} />}</div>}
+    <Controls s={s} now={now} t={t} waits={waits} />
+    <div className="jb-row jb-volume"><span>Your volume</span>
+      <span className="img-size"><input type="range" min={0} max={100} value={volume} aria-label="Music volume" style={{ '--f': volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span></div>
+    {song && <SongLevel song={song} />}
+    {s.lists && <div className="jb-pick jb-queue"><UpNext s={s} />{s.may.queue && <AddToQueue s={s} now={now} />}</div>}
+    {s.may.pick && <Picker s={s} now={now} t={t} />}
+    {s.may.edit && <Link to={own ? ['music'] : ['campaigns', s.id, 'music']} className="button small jb-edit" onGo={() => window.focus()}>{s.lists?.length ? 'Edit playlists' : 'Add music'}</Link>}
+  </>
+}
+
+/** What this player thinks of the song. The DM only sees how many. */
+function Thumbs({ s, now, t }: { s: Shelf; now: NowPlaying; t: ReturnType<typeof useTask> }) {
+  const one = (up: boolean, say: string) => <button className={now.vote === up ? 'on' : ''} aria-pressed={now.vote === up} aria-label={say} title={`${say}. Nobody sees who said so`} disabled={t.busy} onClick={() => void t.run(() => s.vote!(now.play, now.vote === up ? null : up))}><Icon name={up ? 'thumbUp' : 'thumbDown'} /></button>
+  return <span className="jb-thumbs">{one(true, 'I like this song')}{one(false, "I don't like this song")}</span>
 }
 
 /** Whether its own window has been made too small for a YouTube video. */
@@ -113,20 +141,21 @@ function usePlace(which: 'panel' | 'small') {
   return { grab, size, style }
 }
 
-/** Keeps the player in step with the campaign. `now` null: not here. */
-function useDeck(c: Campaign, box: HTMLElement | null, now: NowPlaying | null, volume: number) {
-  const deck = useRef<Deck | null>(null), at = useRef(c), heard = useRef(false), failed = useRef(0)
+/** Keeps the player in step with what's on. `now` null: nothing, or not here. */
+function useDeck(from: Shelf | null, box: HTMLElement | null, now: NowPlaying | null, volume: number) {
+  const deck = useRef<Deck | null>(null), at = useRef(from), heard = useRef(false), failed = useRef(0)
   const [state, setState] = useState<DeckState>({ is: 'paused' }), [leaving, setLeaving] = useState(false)
-  useEffect(() => { at.current = c }, [c])
+  useEffect(() => { at.current = from }, [from])
   useEffect(() => {
     if (!box) return
     heard.current = false // a new window wants a click of its own
+    const its = (n: NowPlaying) => (at.current?.id === n.of ? at.current : null)
     const d = deck.current = new Deck(box, {
       state: (s) => { setState(s); if (s.is === 'playing') { heard.current = true; failed.current = 0 } },
-      ended: (play, secs) => void songEnded(at.current.id, play, secs),
-      learnt: (song, about) => void learnt(at.current, song, about),
+      ended: (n, secs) => void its(n)?.ended(n.play, secs),
+      learnt: (n, about) => { const s = its(n); if (s) void learnt(s, n, about) },
       leaving: setLeaving,
-    }, (ref) => songFile(at.current.id, ref))
+    }, (ref, of) => songFile(of!, ref))
     return () => { d.destroy(); deck.current = null }
   }, [box])
   useEffect(() => { deck.current?.set(now, volume) }, [now, volume, box])
@@ -138,29 +167,30 @@ function useDeck(c: Campaign, box: HTMLElement | null, now: NowPlaying | null, v
     view.addEventListener('pointerup', go); view.addEventListener('keyup', go)
     return () => { view.removeEventListener('pointerup', go); view.removeEventListener('keyup', go) }
   }, [waits, view])
-  // the DM's page passes over a song that can't be played by anyone, though not for ever if none of them can
-  const gone = state.is === 'failed' && state.gone && c.is_dm && now?.playing ? now.play : null
+  // a song that can't be played by anyone is passed over, by the DM's page for a campaign's, though not for ever if none of them can
+  const gone = state.is === 'failed' && state.gone && (!from?.campaign || from.campaign.is_dm) && now?.playing ? now.play : null
   useEffect(() => {
     if (gone === null || failed.current >= 5) return
-    const wait = setTimeout(() => { failed.current++; void stepMusic(at.current.id, gone, 'next').catch(() => {}) }, 4000)
+    const wait = setTimeout(() => { failed.current++; void at.current?.step(gone, 'next').catch(() => {}) }, 4000)
     return () => clearTimeout(wait)
   }, [gone])
   return { state, leaving, press: () => deck.current?.press(), place: useCallback(() => deck.current?.place() ?? null, []) }
 }
 
-/** Fill in a song's title and length in its playlist, the first time someone who may change it hears it. */
-async function learnt(c: Campaign, song: Song, { title, secs }: { title?: string; secs?: number }) {
-  const list = c.tunes?.lists?.find((l) => l.id === c.tunes!.now?.list), had = list?.songs.find((s) => s.id === song.id)
-  if (!list || !had || !may(c, 'music_edit') || (had.title || !title) && (had.secs || !secs)) return
-  const songs = list.songs.map((s) => (s === had ? { ...s, title: s.title || (title ?? '').slice(0, 200), ...(s.secs || !secs ? {} : { secs: Math.round(secs) }) } : s))
-  try { await savePlaylist(c.id, list.id, list.version, list.name, songs) } catch { /* it's only for show, and is tried again the next time it plays */ }
+/** Fill in what a song's playlist doesn't say about it yet, the first time someone who may change it hears it. */
+async function learnt(s: Shelf, { song, list: at }: NowPlaying, { title, artist, secs }: About) {
+  const list = s.lists?.find((l) => l.id === at), had = list?.songs.find((x) => x.id === song?.id)
+  if (!list || !had || !s.may.edit) return
+  const more: Partial<Song> = { ...(!had.title && title ? { title: title.slice(0, 200) } : {}), ...(!had.secs && secs ? { secs: Math.round(secs) } : {}) }
+  if (s.full && had.artist === undefined) {
+    const tags = had.kind === 'file' ? await songFile(s.id, had.ref).then((b) => (b ? readTags(b) : undefined)).catch(() => undefined) : { artist, album: undefined }
+    if (tags && (had.kind === 'file' || artist)) Object.assign(more, { artist: tags.artist ?? '' }, tags.album && had.album === undefined ? { album: tags.album } : {})
+  }
+  if (!Object.keys(more).length) return
+  try { await s.save(list.id, list.version, { name: list.name, songs: list.songs.map((x) => (x === had ? { ...x, ...more } : x)) }) } catch { /* it's only for show, and is tried again the next time it plays */ }
 }
 
 type Run = ReturnType<typeof useTask>['run']
-function Toggle({ c, now, busy, run }: { c: Campaign; now: NowPlaying; busy: boolean; run: Run }) {
-  const say = now.playing ? 'Pause for everyone' : 'Play for everyone'
-  return <button aria-label={say} title={say} disabled={busy} onClick={() => void run(() => setMusic(c.id, now.play, { paused: now.playing }))}><Icon name={now.playing ? 'pause' : 'play'} /></button>
-}
 
 /** For a song that's louder or quieter than the rest. It's remembered for the next time this person hears it. */
 function SongLevel({ song }: { song: Song }) {
@@ -177,73 +207,70 @@ function SongLink({ song }: { song: Song }) {
   return to ? <a className="jb-link" href={to} target="_blank" rel="noopener">Open in YouTube</a> : null
 }
 
-/** How far in it is. `moves`: this player may change it. */
-function Place({ c, now, place, moves, run }: { c: Campaign; now: NowPlaying; place: () => { at: number; secs?: number } | null; moves: boolean; run: Run }) {
+/** How far in it is. */
+function Place({ s, now, place, run }: { s: Shelf; now: NowPlaying; place: (() => { at: number; secs?: number } | null) | null; run: Run }) {
   const [, tick] = useState(0), [drag, setDrag] = useState<number | null>(null)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t) }, [])
-  const p = place(), secs = p?.secs ?? now.song!.secs, at = Math.min(p?.at ?? placeIn(now), secs ?? Infinity)
+  const p = place?.(), secs = p?.secs ?? now.song!.secs, at = Math.min(p?.at ?? placeIn(now), secs ?? Infinity)
   if (!secs) return null
-  const send = () => { if (drag !== null) void run(() => setMusic(c.id, now.play, { at: drag })).then(() => setDrag(null)) }
+  const send = () => { if (drag !== null) void run(() => s.set(now.play, { at: drag })).then(() => setDrag(null)) }
   const v = drag ?? at
   return (
     <div className="jb-row jb-place"><small>{timeOf(v)}</small>
-      {moves ? <span className="img-size"><input type="range" min={0} max={Math.floor(secs)} value={Math.floor(v)} aria-label="Where in the song" style={{ '--f': v / secs } as CSSProperties} onChange={(e) => setDrag(+e.target.value)} onPointerUp={send} onKeyUp={send} onBlur={send} /></span>
+      {s.may.play ? <span className="img-size"><input type="range" min={0} max={Math.floor(secs)} value={Math.floor(v)} aria-label="Where in the song" style={{ '--f': v / secs } as CSSProperties} onChange={(e) => setDrag(+e.target.value)} onPointerUp={send} onKeyUp={send} onBlur={send} /></span>
         : <span className="jb-bar"><span style={{ width: `${v / secs * 100}%` }} /></span>}
       <small>{timeOf(secs)}</small></div>
   )
 }
 
 const REPEAT: [Repeat, string][] = [['list', 'Repeat the playlist'], ['one', 'Repeat this song'], ['off', "Don't repeat"]]
-function Controls({ c, now, t }: { c: Campaign; now: NowPlaying | null; t: ReturnType<typeof useTask> }) {
-  const go = (what: 'next' | 'prev') => () => void t.run(() => stepMusic(c.id, now!.play, what)), song = now?.song, play = now?.play ?? 0
-  const plays = may(c, 'music_play'), skips = may(c, 'music_skip'), picks = may(c, 'music_pick')
+function Controls({ s, now, t, waits }: { s: Shelf; now: NowPlaying | null; t: ReturnType<typeof useTask>; waits: boolean }) {
+  const go = (what: 'next' | 'prev') => () => void t.run(() => s.step(now!.play, what)), song = now?.song, play = now?.play ?? 0
+  const { play: plays, skip: skips, pick: picks } = s.may, on = !!now?.playing || waits, toggle = `${on ? 'Pause' : 'Play'}${s.campaign ? ' for everyone' : ''}`
   return <>
     {song && (plays || skips || picks) && <div className="jb-row jb-buttons">
       {skips && <button aria-label="Previous song" title="Previous song" disabled={t.busy} onClick={go('prev')}><Icon name="prev" /></button>}
-      {plays && <Toggle c={c} now={now} busy={t.busy} run={t.run} />}
+      {plays && <button aria-label={toggle} title={toggle} disabled={t.busy} onClick={() => void t.run(() => s.set(play, { paused: on }))}><Icon name={on ? 'pause' : 'play'} /></button>}
       {skips && <button aria-label="Next song" title="Next song" disabled={t.busy} onClick={go('next')}><Icon name="next" /></button>}
-      {picks && <button disabled={t.busy} onClick={() => void t.run(() => setMusic(c.id, play, { stop: true }))}>Stop</button>}</div>}
+      {picks && <button disabled={t.busy} onClick={() => void t.run(() => s.set(play, { stop: true }))}>Stop</button>}</div>}
     {picks && <div className="jb-row">
-      <button className={now?.shuffle ? 'on' : ''} aria-pressed={!!now?.shuffle} disabled={t.busy} onClick={() => void t.run(() => setMusic(c.id, play, { shuffle: !now?.shuffle }))}>Shuffle</button>
-      <select aria-label="Repeat" disabled={t.busy} value={now?.repeat ?? 'list'} onChange={(e) => void t.run(() => setMusic(c.id, play, { repeat: e.target.value as Repeat }))}>{REPEAT.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></div>}
+      <button className={now?.shuffle ? 'on' : ''} aria-pressed={!!now?.shuffle} disabled={t.busy} onClick={() => void t.run(() => s.set(play, { shuffle: !now?.shuffle }))}>Shuffle</button>
+      <select aria-label="Repeat" disabled={t.busy} value={now?.repeat ?? 'list'} onChange={(e) => void t.run(() => s.set(play, { repeat: e.target.value as Repeat }))}>{REPEAT.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></div>}
   </>
 }
 
-/** The songs lined up to play before the playlist goes on. */
-function Queue({ c, now }: { c: Campaign; now: NowPlaying | null }) {
-  const t = useTask(), up = now?.up ?? [], lists = (c.tunes?.lists ?? []).filter((l) => l.songs.length), [adding, setAdding] = useState(false), [text, setText] = useState(''), [at, setAt] = useState<string>()
+/** Songs to go before the rest of the playlist, from a link or any playlist. */
+function AddToQueue({ s, now }: { s: Shelf; now: NowPlaying | null }) {
+  const t = useTask(), lists = inOrder((s.lists ?? []).filter((l) => l.songs.length)), [adding, setAdding] = useState(false), [text, setText] = useState(''), [at, setAt] = useState<string>()
   const list = lists.find((l) => l.id === (at ?? now?.list)) ?? lists[0], links = readLinks(text).found.flatMap((f) => (f.song ? [f.song] : []))
   const add = () => void t.run(async () => {
-    const { songs } = await songsFrom(links)
+    const { songs } = await songsFrom(links, s.full)
     if (!songs.length) throw new Error("That can't be played here: it's private, removed, or its owner doesn't let it play on other sites.")
-    await queueMusic(c.id, { add: songs }); setText('')
+    await s.queue({ add: songs }); setText('')
   })
-  return (
-    <div className="jb-pick jb-queue">
-      <div className="jb-row"><strong>Queue</strong><button className={`small ${adding ? 'on' : ''}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add songs</button></div>
-      {up.length > 0 && <ol className="jb-up">{up.map((s, i) => <li key={s.id}><span title={nameOf(s)}>{nameOf(s)}</span>
-        <button className="small" aria-label={`Move ${nameOf(s)} up`} title="Move up" disabled={t.busy || !i} onClick={() => void t.run(() => queueMusic(c.id, { move: s.id, to: i - 1 }))}>↑</button>
-        <button className="small" aria-label={`Move ${nameOf(s)} down`} title="Move down" disabled={t.busy || i === up.length - 1} onClick={() => void t.run(() => queueMusic(c.id, { move: s.id, to: i + 1 }))}>↓</button>
-        <button className="small danger" aria-label={`Take ${nameOf(s)} out of the queue`} title="Remove" disabled={t.busy} onClick={() => void t.run(() => queueMusic(c.id, { remove: s.id }))}>×</button></li>)}</ol>}
-      {adding && <>
-        <form className="jb-row" onSubmit={(e) => { e.preventDefault(); if (links.length) add() }}><input aria-label="YouTube link to queue" placeholder="YouTube link" value={text} disabled={t.busy} onChange={(e) => setText(e.target.value)} /><button className="on small" disabled={t.busy || !links.length}>Add</button></form>
-        {list && <>
-          <div className="jb-row"><select aria-label="Playlist to queue from" value={list.id} onChange={(e) => setAt(e.target.value)}>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
-          <ol className="jb-songs">{list.songs.map((s) => <li key={s.id}><button title="Add to the queue" aria-label={`Queue ${nameOf(s)}`} disabled={t.busy} onClick={() => void t.run(() => queueMusic(c.id, { add: [{ ...s, id: newSongId() }] }))}><span>{nameOf(s)}</span><small>+</small></button></li>)}</ol></>}
-      </>}
-      {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
-    </div>
-  )
+  return <>
+    <button className={`small jb-adds ${adding ? 'on' : ''}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add songs</button>
+    {adding && <>
+      <form className="jb-row" onSubmit={(e) => { e.preventDefault(); if (links.length) add() }}><input aria-label="YouTube link to queue" placeholder="YouTube link" value={text} disabled={t.busy} onChange={(e) => setText(e.target.value)} /><button className="on small" disabled={t.busy || !links.length}>Add</button></form>
+      {list && <>
+        <div className="jb-row"><select aria-label="Playlist to queue from" value={list.id} onChange={(e) => setAt(e.target.value)}>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
+        <ol className="jb-songs">{list.songs.map((x) => <li key={x.id}><button title="Add to the queue" aria-label={`Queue ${nameOf(x)}`} disabled={t.busy} onClick={() => void t.run(() => s.queue({ add: [{ ...x, id: newSongId() }] }))}><span>{nameOf(x)}</span><small>+</small></button></li>)}</ol></>}
+    </>}
+    {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
+  </>
 }
 
 /** Another playlist in one press, or any song of the one that's on. */
-function Picker({ c, now, t }: { c: Campaign; now: NowPlaying | null; t: ReturnType<typeof useTask> }) {
-  const lists = c.tunes?.lists ?? [], cur = now?.song ? lists.find((l) => l.id === now.list) : undefined
-  if (!lists.length) return null
+function Picker({ s, now, t }: { s: Shelf; now: NowPlaying | null; t: ReturnType<typeof useTask> }) {
+  const [find, setFind] = useState(''), all = inOrder(s.lists ?? []), cur = now?.song ? all.find((l) => l.id === now.list) : undefined
+  if (!all.length) return null
+  const lists = all.filter((l) => matches(l, find)), hits = find.trim() ? all.flatMap((l) => l.songs.filter((x) => matches(x, find)).map((x) => ({ l, x }))).slice(0, 50) : cur && cur.songs.length > 1 ? cur.songs.map((x) => ({ l: cur, x })) : []
   return (
     <div className="jb-pick">
-      <div className="jb-lists">{lists.map((l) => <button key={l.id} className={l === cur ? 'on' : ''} disabled={t.busy || !l.songs.length} title={l.songs.length ? `Play ${l.name}` : 'Nothing in it yet'} onClick={() => void t.run(() => playMusic(c.id, l.id))}>{l.name}</button>)}</div>
-      {cur && cur.songs.length > 1 && <ol className="jb-songs">{cur.songs.map((s) => <li key={s.id}><button className={s.id === now!.song!.id ? 'cur' : ''} disabled={t.busy} onClick={() => void t.run(() => playMusic(c.id, cur.id, s.id))}><span>{nameOf(s)}</span>{s.secs ? <small>{timeOf(s.secs)}</small> : null}</button></li>)}</ol>}
+      {(all.length > 1 || all[0].songs.length > 10) && <input type="search" className="jb-find" aria-label="Search playlists and songs" placeholder="Search playlists and songs" value={find} onChange={(e) => setFind(e.target.value)} />}
+      <div className="jb-lists">{lists.map((l) => <button key={l.id} className={l === cur ? 'on' : ''} disabled={t.busy || !l.songs.length} title={l.songs.length ? `Play ${l.name}` : 'Nothing in it yet'} onClick={() => void t.run(() => s.play(l.id))}>{l.pinned && <Icon name="dieStar" />}{l.name}</button>)}</div>
+      {hits.length > 0 && <ol className="jb-songs">{hits.map(({ l, x }) => <li key={l.id + x.id}><button className={x.id === now?.song?.id ? 'cur' : ''} disabled={t.busy} title={[nameOf(x), byOf(x)].filter(Boolean).join(' · ')} onClick={() => void t.run(() => s.play(l.id, x.id))}><span>{nameOf(x)}</span><small>{find.trim() ? l.name : x.secs ? timeOf(x.secs) : ''}</small></button></li>)}</ol>}
+      {find.trim() && !lists.length && !hits.length && <p className="jb-say muted">Nothing found.</p>}
     </div>
   )
 }

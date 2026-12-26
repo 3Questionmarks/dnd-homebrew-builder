@@ -51,7 +51,7 @@ describe('playing', () => {
     expect((await rpc(db, ann, 'party_state'))[0].music).toBeGreaterThan(before)
     await wait(30)
     const { now } = await music(ann)
-    expect(now).toEqual({ play: expect.any(Number), song: song('b'), playing: true, at: expect.any(Number), fade: 0 })
+    expect(now).toEqual({ play: expect.any(Number), song: song('b'), playing: true, at: expect.any(Number), fade: 0, vote: null })
     expect(now.at).toBeGreaterThanOrEqual(30); expect(now.at).toBeLessThan(35)
   })
   it('pauses where it was, goes on from there, and moves to where it is told', async () => {
@@ -235,5 +235,126 @@ describe('fades and loops', () => {
       const { rows } = await db.query<{ at: number }>('select private.looped($1, $2) at', [JSON.stringify({ kind, loop }), at])
       expect(rows[0].at, `${kind} ${at}`).toBeCloseTo(inLoop({ kind, loop }, at), 6)
     }
+  })
+})
+
+const OWN = '33333333-3333-4333-8333-333333333333', SECRET = '44444444-4444-4444-8444-444444444444'
+const mine = async (who: string) => (await rpc(db, who, 'get_my_music')).lists
+const save = (who: string, campaign: string | null, id: string, base: number | null, x: object = {}) => rpc(db, who, 'save_playlist', { p_campaign: campaign, p_id: id, p_base: base, p_name: 'L', p_songs: [song('a')], ...x })
+const names = async (who = dm) => (await music(who)).lists.map((l: { name: string }) => l.name)
+/** Ann may do these. */
+const letAnn = (perms: string[]) => everyoneMay(db, dm, camp, perms)
+
+describe("a player's own playlists", () => {
+  it('are only theirs', async () => {
+    await save(ann, null, OWN, null, { p_name: 'Focus', p_tags: ['calm'], p_songs: [song('a', { artist: 'Someone', album: 'Else' })] })
+    expect(await mine(ann)).toMatchObject([{ id: OWN, name: 'Focus', tags: ['calm'], pinned: false, songs: [{ artist: 'Someone' }] }])
+    expect(await mine(dm)).toEqual([])
+    expect((await music()).lists.map((l: { id: string }) => l.id)).not.toContain(OWN)
+    for (const [who, c] of [[dm, null], [dm, camp], [ann, camp]] as const) await expect(save(who, c, OWN, 1)).rejects.toThrow(/not_found|no_permission/)
+    await rpc(db, dm, 'delete_playlist', { p_campaign: null, p_id: OWN }); await call(dm, 'delete_playlist', { p_id: OWN })
+    await expect(call(dm, 'play_music', { p_list: OWN })).rejects.toThrow('not_found')
+    await expect(rpc(db, dm, 'pin_playlist', { p_id: OWN, p_on: true })).rejects.toThrow('not_found')
+    expect(await mine(ann)).toHaveLength(1)
+    await expect(save(ann, null, OWN, 1, { p_hidden: true })).rejects.toThrow('bad_data')
+    for (const bad of [['a', 'A'], [''], [1], 'x', ['x'.repeat(31)]]) await expect(save(ann, null, OWN, 1, { p_tags: bad })).rejects.toThrow()
+  })
+  it('have files only they can reach, with 50 MB of room', async () => {
+    const put = (who: string, folder: string, n: number, size: number) => as(db, who, `insert into storage.objects (bucket_id, name, metadata) values ('music', $1, $2)`, [`${folder}/00000000-0000-4000-8000-00000000000${n}`, JSON.stringify({ size })])
+    await put(ann, ann, 1, 50 * 1024 * 1024 + 1)
+    await expect(put(ann, ann, 2, 1)).rejects.toThrow(); await expect(put(dm, ann, 3, 1)).rejects.toThrow()
+    const see = (who: string) => as(db, who, `select 1 from storage.objects where name like $1`, [`${ann}/%`])
+    expect(await see(ann)).toHaveLength(1); expect(await see(dm)).toHaveLength(0); expect(await see(out)).toHaveLength(0)
+    await expect(rpc(db, ann, 'delete_my_account')).rejects.toThrow('pictures_left')
+    await as(db, ann, `delete from storage.objects where name like $1`, [`${ann}/%`]); expect(await see(ann)).toHaveLength(0)
+  })
+})
+
+describe('keeping playlists in order', () => {
+  it("hides one from everyone but whoever made it, without losing its files", async () => {
+    await letAnn(['music_edit', 'music_pick'])
+    await save(ann, camp, SECRET, null, { p_name: 'Surprise', p_hidden: true, p_songs: [song('a'), { id: 'f', kind: 'file', ref: FILE, title: 'F' }] })
+    expect(await names(ann)).toContain('Surprise'); expect(await names()).not.toContain('Surprise')
+    expect((await music()).held).toContain(FILE); expect((await music(ann)).held).toEqual([])
+    await expect(save(dm, camp, SECRET, 1)).rejects.toThrow('not_found'); await expect(call(dm, 'play_music', { p_list: SECRET })).rejects.toThrow('not_found')
+    await call(dm, 'delete_playlist', { p_id: SECRET }); expect(await names(ann)).toContain('Surprise')
+    await call(ann, 'play_music', { p_list: SECRET }); expect((await music()).now).not.toHaveProperty('coming'); expect((await music(ann)).now.coming).toEqual(['f'])
+    // someone else's can't be hidden from them, but the DM's older ones are the DM's
+    const l = (await music(ann)).lists.find((x: { id: string }) => x.id === LIST); expect(l.mine).toBe(false)
+    await expect(save(ann, camp, LIST, l.version, { p_hidden: true })).rejects.toThrow('no_permission')
+    await save(ann, camp, SECRET, 1, { p_name: 'Surprise', p_hidden: false }); expect(await names()).toContain('Surprise')
+  })
+  it('takes an order, and leaves what it does not name', async () => {
+    const extra = '55555555-5555-4555-8555-555555555555'; await save(dm, camp, extra, null, { p_name: 'Extra' })
+    const ids = (await music()).lists.map((l: { id: string }) => l.id); await call(dm, 'order_playlists', { p_ids: [...ids].reverse() })
+    expect((await music()).lists.map((l: { id: string }) => l.id)).toEqual([...ids].reverse())
+    await call(dm, 'order_playlists', { p_ids: [ids[0], ids.at(-1)] })
+    expect((await music()).lists.map((l: { id: string }) => l.id)).toEqual([ids[0], ...[...ids].reverse().slice(1, -1), ids.at(-1)])
+    await call(dm, 'delete_playlist', { p_id: extra })
+  })
+  it("keeps each player's favourites to them", async () => {
+    await rpc(db, ann, 'pin_playlist', { p_id: LIST, p_on: true }); const pinned = async (who: string) => (await music(who)).lists.filter((l: { pinned: boolean }) => l.pinned).map((l: { id: string }) => l.id)
+    expect(await pinned(ann)).toEqual([LIST]); expect(await pinned(dm)).toEqual([])
+    await rpc(db, ann, 'pin_playlist', { p_id: LIST, p_on: false }); expect(await pinned(ann)).toEqual([])
+  })
+})
+
+describe('the order of a playlist', () => {
+  const BY = '66666666-6666-4666-8666-666666666666', ids = async () => (await music()).lists.find((l: { id: string }) => l.id === BY).songs.map((x: { id: string }) => x.id).join(''), v = async () => (await music()).lists.find((l: { id: string }) => l.id === BY).version
+  const put = async (x: object) => save(dm, camp, BY, await v(), { p_songs: null, ...x })
+  it('goes by name, artist, length or likes, and back to the one given by hand', async () => {
+    await save(dm, camp, BY, null, { p_songs: [song('c', { title: 'zed', artist: 'Bo', secs: 5 }), song('a', { title: 'Beta', artist: '' }), song('b', { title: 'alpha', artist: 'al', secs: 90 })] })
+    for (const [sort, order] of [['name', 'bac'], ['artist', 'bca'], ['length', 'cba'], ['likes', 'cab'], ['custom', 'cab']]) { await put({ p_sort: sort }); expect(await ids(), sort).toBe(order) }
+    // changed while it's sorted, the order given by hand stays, with what's new last
+    await put({ p_sort: 'name' }); const sorted = (await music()).lists.find((l: { id: string }) => l.id === BY).songs
+    await put({ p_songs: [song('d', { title: 'aaa' }), ...sorted.slice(1)] }); expect(await ids()).toBe('dac'); await put({ p_sort: 'custom' }); expect(await ids()).toBe('cad')
+    await put({ p_sort: 'custom', p_songs: [song('a'), song('d'), song('c')] }); expect(await ids()).toBe('adc')
+    await expect(put({ p_sort: 'odd' })).rejects.toThrow('bad_data'); await expect(save(ann, null, OWN, 1, { p_sort: 'likes' })).rejects.toThrow('bad_data')
+  })
+  it('is the order it plays in, which likes given meanwhile only change the next time round', async () => {
+    await put({ p_songs: [song('a', { title: 'C' }), song('d', { title: 'B' }), song('c', { title: 'A' })], p_sort: 'name' }); await set({ stop: true, shuffle: false, repeat: 'list' })
+    await call(dm, 'play_music', { p_list: BY }); const heard = async (n: number) => { let o = await playing(); while (--n) { await step(dm, 'ended', 0); o += await playing() } return o }
+    expect(await heard(4)).toBe('cdac')
+    await put({ p_sort: 'likes' }); await call(dm, 'play_music', { p_list: BY }); expect(await playing()).toBe('a'); await step(dm, 'next'); expect(await playing()).toBe('d')
+    await call(dm, 'vote_song', { p_play: (await music()).now.play, p_up: true }); expect(await ids()).toBe('dac'); expect(await heard(5)).toBe('dcdac')
+    await call(dm, 'vote_song', { p_play: (await music()).now.play, p_up: null }); await db.query('delete from private.song_votes'); await call(dm, 'delete_playlist', { p_id: BY })
+  })
+})
+
+describe('up next', () => {
+  const next = async () => { const { now } = await music(); return [now.up.map((s: { id: string }) => s.id), now.coming] }
+  it('shows what the playlist plays next, and takes another order without changing the playlist', async () => {
+    const l = (await music()).lists.find((x: { id: string }) => x.id === LIST)
+    await save(dm, camp, LIST, l.version, { p_name: 'Fights', p_songs: ['a', 'b', 'c', 'd'].map((x) => song(x)) }); await set({ stop: true, shuffle: false, repeat: 'list' })
+    await call(dm, 'play_music', { p_list: LIST, p_song: 'a' }); expect(await next()).toEqual([[], ['b', 'c', 'd']])
+    await call(dm, 'queue_music', { p_do: { add: [song('q')] } })
+    await call(dm, 'queue_music', { p_do: { had: ['q'], up: [song('c1'), song('q')], coming: ['d', 'b'] } }); expect(await next()).toEqual([['c1', 'q'], ['d', 'b']])
+    const heard = []; for (let i = 0; i < 6; i++) { await step(dm, 'next'); heard.push(await playing()) }
+    expect(heard).toEqual(['c1', 'q', 'd', 'b', 'a', 'b'])
+    expect((await music()).lists.find((x: { id: string }) => x.id === LIST).songs.map((s: { id: string }) => s.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+  it('goes back through it, and keeps what others add meanwhile', async () => {
+    await call(dm, 'play_music', { p_list: LIST, p_song: 'a' }); await call(dm, 'queue_music', { p_do: { had: [], up: [], coming: ['d', 'c'] } })
+    await step(dm, 'next'); expect(await playing()).toBe('d'); await step(dm, 'prev'); expect(await playing()).toBe('a'); expect(await next()).toEqual([[], ['d', 'c']])
+    await call(dm, 'queue_music', { p_do: { add: [song('x'), song('y')] } }); await call(dm, 'queue_music', { p_do: { had: ['x', 'gone'], up: [song('gone')] } }); expect(await next()).toEqual([['y'], ['d', 'c']])
+    await call(dm, 'queue_music', { p_do: { had: ['y'], up: [], coming: [] } }); await step(dm, 'ended', 0); expect(await playing()).toBe('a')
+  })
+  it('is only for those who may queue', async () => {
+    await letAnn(['music_edit']); await expect(call(ann, 'queue_music', { p_do: { had: [], up: [] } })).rejects.toThrow('no_permission')
+    await letAnn([]); expect((await music(ann)).now).not.toHaveProperty('coming')
+  })
+})
+
+describe('thumbs', () => {
+  it('count once each, and nobody is told who', async () => {
+    await call(dm, 'play_music', { p_list: LIST, p_song: 'a' }); const { play } = (await music()).now, key = `youtube:${song('a').ref}`
+    await call(ann, 'vote_song', { p_play: play, p_up: false }); await call(ann, 'vote_song', { p_play: play, p_up: false }); await call(dm, 'vote_song', { p_play: play, p_up: true })
+    const seen = await music(); expect(seen.votes).toEqual({ [key]: [1, 1] }); expect(seen.now.vote).toBe(true); expect((await music(ann)).now.vote).toBe(false)
+    expect(JSON.stringify(seen)).not.toContain(ann); expect(JSON.stringify(seen)).not.toContain('"ann"')
+    expect(await music(ann)).not.toHaveProperty('votes')
+    await call(ann, 'vote_song', { p_play: play, p_up: null }); expect((await music()).votes).toEqual({ [key]: [1, 0] })
+    await expect(call(out, 'vote_song', { p_play: play, p_up: true })).rejects.toThrow('not_found')
+    await step(dm, 'next'); await expect(call(ann, 'vote_song', { p_play: play, p_up: true })).rejects.toThrow('song_over')
+    await expect(as(db, dm, 'select * from private.song_votes')).rejects.toThrow('permission denied')
   })
 })

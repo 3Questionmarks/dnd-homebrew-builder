@@ -7,7 +7,7 @@ import { loudness, useHush, useMusicPrefs } from '../music/prefs'
 import { Icon } from './Icon'
 
 /** Where a song goes round, found by ear: it plays here, for this person only, while their jukebox is quiet. */
-export function LoopEditor({ campaign, song, busy, save, close }: { campaign: string; song: Song; busy: boolean; save: (loop: Loop | undefined) => void; close: () => void }) {
+export function LoopEditor({ folder, song, busy, save, close }: { /** where its upload is */ folder: string; song: Song; busy: boolean; save: (loop: Loop | undefined) => void; close: () => void }) {
   const volume = loudness(useMusicPrefs(), song), [box, setBox] = useState<HTMLDivElement | null>(null), deck = useRef<Deck | null>(null)
   const [state, setState] = useState<DeckState>({ is: 'paused' }), [now, setNow] = useState<NowPlaying>(() => ({ play: 1, song: bare(song), playing: false, at: song.loop?.start ?? 0, from: 0 }))
   const [place, setPlace] = useState<{ at: number; secs?: number }>({ at: now.at, secs: song.secs })
@@ -15,10 +15,10 @@ export function LoopEditor({ campaign, song, busy, save, close }: { campaign: st
   useHush()
   useEffect(() => {
     if (!box) return
-    const d = deck.current = new Deck(box, { state: setState, ended: () => setNow((n) => ({ ...n, playing: false, at: 0 })), learnt: () => {} }, (ref) => songFile(campaign, ref))
+    const d = deck.current = new Deck(box, { state: setState, ended: () => setNow((n) => ({ ...n, playing: false, at: 0 })), learnt: () => {} }, (ref) => songFile(folder, ref))
     const t = setInterval(() => { const p = d.place(); if (p) setPlace({ at: p.at, secs: p.secs }) }, 100)
     return () => { clearInterval(t); d.destroy(); deck.current = null }
-  }, [box, campaign])
+  }, [box, folder])
   useEffect(() => { deck.current?.set(now, volume) }, [now, volume, box])
 
   const s = readTime(start), e = readTime(end), f = Number(fade.replace(',', '.')), secs = place.secs

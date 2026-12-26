@@ -7,11 +7,12 @@ import { filePlayer, youtubePlayer, type Player, type Told } from './players'
 // the database, and the page is told here when a song has ended, so it can say so there.
 
 export type DeckState = { is: 'loading' | 'playing' | 'paused' | 'blocked' } | { is: 'failed'; why: string; /** for everyone */ gone?: boolean }
+export type About = { title?: string; artist?: string; secs?: number }
 export interface DeckTells {
   state(s: DeckState): void
   /** Said again every so often until another song starts, in case it didn't get through. */
-  ended(play: number, secs?: number): void
-  /** the song's title and length, once its player knows them */ learnt(song: Song, about: { title?: string; secs?: number }): void
+  ended(now: NowPlaying, secs?: number): void
+  /** the song's title and length, once its player knows them */ learnt(now: NowPlaying, about: About): void
   /** A video that's no longer on is still fading out, and has to stay in sight until it's gone. */ leaving?(video: boolean): void
 }
 export type MakePlayer = (box: HTMLElement, tell: Told) => Player
@@ -40,9 +41,9 @@ export class Deck {
   private readonly box: HTMLElement
   private readonly tells: DeckTells
   private readonly make: Record<Song['kind'], MakePlayer>
-  constructor(box: HTMLElement, tells: DeckTells, fetchSong: (ref: string) => Promise<Blob | undefined>, make?: Partial<Record<Song['kind'], MakePlayer>>) {
+  constructor(box: HTMLElement, tells: DeckTells, fetchSong: (ref: string, of?: string) => Promise<Blob | undefined>, make?: Partial<Record<Song['kind'], MakePlayer>>) {
     this.box = box; this.tells = tells
-    this.make = { youtube: youtubePlayer, file: (b, t) => filePlayer(b, t, fetchSong), ...make }
+    this.make = { youtube: youtubePlayer, file: (b, t) => { const of = this.now?.of; return filePlayer(b, t, (ref) => fetchSong(ref, of)) }, ...make }
     this.timer = setInterval(() => this.check(), 2000)
     this.ticker = setInterval(() => this.tick(), 100)
   }
@@ -53,7 +54,7 @@ export class Deck {
     this.now = now; this.volume = volume
     if (now?.fade !== undefined) this.fade = now.fade
     if (!now || !song) { this.part(now ? this.fade : 0, before); return }
-    const next = !was || was.play !== now.play
+    const next = !was || was.play !== now.play || was.of !== now.of
     if (this.kind && (this.kind !== song.kind || (next && this.kind === 'file'))) this.part(this.fade, before)
     if (!this.player) { this.make1(song.kind); this.begin(!!was || playedFor(now) < 5); return }
     if (next) { this.begin(true, before); return }
@@ -113,7 +114,7 @@ export class Deck {
       const p = this.player.place()
       if (p && song.loop && !this.player.loops?.() && p.at >= backAt({ kind: song.kind, loop: song.loop }) - .03 && t - this.moved > 700) { this.moved = t; this.round = true; this.player.seek(song.loop.start) }
       // said a little early, as it takes a moment to reach everyone
-      if (p?.secs && !song.loop && !this.over && this.kind === 'file' && this.fade > 0 && p.at >= p.secs - Math.min(this.fade, p.secs / 3) - .4) { this.over = t; this.tells.ended(now.play, p.secs) }
+      if (p?.secs && !song.loop && !this.over && this.kind === 'file' && this.fade > 0 && p.at >= p.secs - Math.min(this.fade, p.secs / 3) - .4) { this.over = t; this.tells.ended(now, p.secs) }
     }
     this.level()
   }
@@ -149,7 +150,7 @@ export class Deck {
         const loop = this.now.song?.loop
         // the loop was set to end past where the song does
         if (loop) { this.moved = Date.now(); this.round = true; this.player!.play(loop.start); return }
-        if (!this.over) { this.over = Date.now(); this.tells.ended(this.now.play, this.player?.place()?.secs) }
+        if (!this.over) { this.over = Date.now(); this.tells.ended(this.now, this.player?.place()?.secs) }
       },
       failed: (why, gone) => { if (mine()) this.say({ is: 'failed', why, gone }) },
     }
@@ -159,12 +160,12 @@ export class Deck {
     if (!now?.song || !player || !p) return
     if (!this.told && (p.secs || p.title) && this.is.is === 'playing') {
       this.told = true
-      this.tells.learnt(now.song, { title: p.title, secs: p.secs })
+      this.tells.learnt(now, { title: p.title, artist: p.artist, secs: p.secs })
       // it was over before anyone was here to hear it
-      if (p.secs && !now.song.loop && placeIn(now) > p.secs && !this.over) { this.over = Date.now(); this.tells.ended(now.play, p.secs) }
+      if (p.secs && !now.song.loop && placeIn(now) > p.secs && !this.over) { this.over = Date.now(); this.tells.ended(now, p.secs) }
     }
     if (!now.playing || !p.secs) return
-    if (this.over) { if (Date.now() - this.over > 10_000) { this.over = Date.now(); this.tells.ended(now.play, p.secs) } return }
+    if (this.over) { if (Date.now() - this.over > 10_000) { this.over = Date.now(); this.tells.ended(now, p.secs) } return }
     if (this.is.is !== 'playing') return
     const should = placeIn(now), loop = now.song.loop, apart = Math.abs(should - p.at)
     if (loop) {

@@ -1,4 +1,5 @@
 import type { Song } from '../online/music'
+import { channel } from './links'
 import { looper, LOOPABLE, type Looper } from './looper'
 import type { Loop } from './loop'
 
@@ -17,7 +18,7 @@ export interface Player {
   pause(): void
   seek(at: number): void
   /** 0 to 100 */ volume(v: number): void
-  /** Where it is, if that's known. Without `secs` it has no end, such as a live stream */ place(): { at: number; secs?: number; title?: string } | null
+  /** Where it is, if that's known. Without `secs` it has no end, such as a live stream */ place(): { at: number; secs?: number; title?: string; artist?: string } | null
   /** Whether it takes a looping song back by itself. Otherwise the deck does, with less care. */ loops?(): boolean
   destroy(): void
 }
@@ -129,7 +130,7 @@ interface YTPlayer {
   cuePlaylist(o: { listType: 'playlist'; list: string }): void; getPlaylist(): string[] | null
   playVideo(): void; pauseVideo(): void; seekTo(s: number, ahead: boolean): void; setVolume(v: number): void; unMute(): void
   getCurrentTime(): number; getDuration(): number; getPlayerState(): number; destroy(): void
-  /** not in the documentation, so it may go */ getVideoData?(): { title?: string; video_id?: string; isLive?: boolean } | undefined
+  /** not in the documentation, so it may go */ getVideoData?(): { title?: string; author?: string; video_id?: string; isLive?: boolean } | undefined
 }
 const inside = (box: HTMLElement) => { const el = box.ownerDocument.createElement('div'); box.replaceChildren(el); return el }
 const WHY: Record<number, string> = { 2: "That link doesn't lead to a video.", 5: "This browser can't play that video.", 100: 'That video is private or has been removed.', 101: "Its owner doesn't let it play outside YouTube.", 150: "Its owner doesn't let it play outside YouTube.", 153: "YouTube couldn't tell which site is asking. A privacy extension may be hiding it." }
@@ -171,7 +172,7 @@ export function youtubePlayer(box: HTMLElement, tell: Told): Player {
       const d = data()
       if (!p || !d) return null
       const secs = p.getDuration() || 0
-      return { at: p.getCurrentTime() || 0, ...(secs > 0 && !d.isLive ? { secs } : {}), ...(d.title ? { title: d.title } : {}) }
+      return { at: p.getCurrentTime() || 0, ...(secs > 0 && !d.isLive ? { secs } : {}), ...(d.title ? { title: d.title } : {}), ...(d.author ? { artist: channel(d.author) } : {}) }
     },
     destroy() { over = true; try { p?.destroy() } catch { /* its window has gone */ } box.replaceChildren() },
   }
