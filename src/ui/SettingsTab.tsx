@@ -823,7 +823,7 @@ function CalendarCard({ cal, set, head }: { cal: Calendar; set: (c: Calendar) =>
       {head}
       <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : { ...CALENDARS[id], ...(cal.dayHours ? { dayHours: cal.dayHours } : {}) })}>{name}</button>)}</div>
       <h4>Months <small className="muted">{cal.months.length} months, {total} days{cal.leap !== 'none' ? ` (${total + 1} in a leap year)` : ''}</small></h4>
-      <div className="cal-row"><label className="row tight">Hours in a day <DayHours key={hoursIn(cal)} hours={hoursIn(cal)} set={(h) => set(withDayHours(cal, h))} /></label></div>
+      <div className="cal-row"><label className="inline">Hours in a day <DayHours key={hoursIn(cal)} hours={hoursIn(cal)} set={(h) => set(withDayHours(cal, h))} /></label></div>
       <div className="cal-months-wrap"><table className="cal-months"><thead><tr><th /><th>Month</th><th>Days</th><th>Dawn</th><th>Dusk</th><th>Daylight</th><th /></tr></thead><tbody>
         {cal.months.length > 1 && <tr><td /><td colSpan={2} className="muted small">Every month</td><Sun cal={cal} months={cal.months.map((_, i) => i)} set={(months) => ch({ months })} /><td /></tr>}
         {cal.months.map((m, i) => (

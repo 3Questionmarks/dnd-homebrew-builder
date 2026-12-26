@@ -1321,7 +1321,8 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
 .act-text { font-size: .88rem; line-height: 1.45; color: var(--soft); }
 .act-entry > .act-chips + .act-text { margin-top: .4rem; }
-.act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }
+.act-uses { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin-top: .45rem; }
+.act-uses .act-uses { margin-top: 0; gap: .4rem; }
 .act-chip.split { display: inline-flex; padding: 0; overflow: hidden; }
 .act-chip.split > button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: .22rem .55rem .22rem .65rem; }
 .act-chip.split .act-info { padding: .22rem .5rem; border-left: 1px solid var(--line); color: var(--muted); font-style: italic; font-family: Georgia, serif; }
@@ -1675,6 +1676,7 @@ tr.row-off td { opacity: .45; }
 .cal-months td { padding: .1rem .3rem; vertical-align: middle; }
 .cal-months th { padding: .1rem .3rem; text-align: left; font-weight: 400; font-size: .85rem; color: var(--muted); }
 .cal-months-wrap { overflow-x: auto; }
+@media (max-width: 600px) { .cal-months input:not([type]) { width: 6.5rem; } .cal-months input[type=number] { width: 3.6rem; } }
 .clock-text { width: 5.5rem; }
 .cal-wide { width: 100%; }
 .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .25rem 0; }

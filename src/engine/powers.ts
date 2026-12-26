@@ -230,8 +230,19 @@ export function settlePowers(c: Character, comp: Computed): Character {
 
 // ---------- getting them back ----------
 
+/** Mark how many of its uses are spent, by hand. */
+export const setUses = (c: Character, { uid, p }: PowerOf, n: number): Character => change(c, uid, (e) => setSpent(e, p.id, n <= 0 ? undefined
+  : p.wait ? { n: 1, left: waitOf(`${uid}${p.id}${nowOf(c)}`, p.wait, dayOf(c)) } : { n: Math.min(n, p.uses ?? n), per: p.per ?? 'dawn' }))
+/** How many uses it has in all and how many are spent, and when they're back, for those that are counted by themselves. */
+export function usesOf({ p }: PowerOf, e: InventoryEntry): { max: number; used: number; reset: string } | undefined {
+  if (p.during || p.pool || (!p.uses && !p.wait)) return undefined
+  const max = p.uses ?? 1
+  return { max, used: Math.min(max, e.spent?.[p.id]?.n ?? 0), reset: p.wait ?? RESET[p.per ?? 'dawn'] }
+}
+export const RESET = { dawn: 'dawn', short: 'short rest', long: 'long rest' }
+
 /** What it regains at dawn: dice, or everything. */
-function dawnCharges(it: ItemDef): string | 'all' | undefined {
+export function dawnCharges(it: ItemDef): string | 'all' | undefined {
   const m = chargesOf(it)?.regain?.match(/^Regains (.+?) charges? .*\bdawn\b/i)?.[1]
   if (!m) return undefined
   return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?\+ ?\d+)?)$/.test(m) ? m : undefined
