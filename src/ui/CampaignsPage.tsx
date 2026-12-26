@@ -4,7 +4,7 @@ import { bundled } from './Sources'
 import { KIND, replacesCore } from './homebrewKinds'
 import { useEffect, useMemo, useState } from 'react'
 import type { Roller } from '../App'
-import { allRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
+import { allRules, isShared, requiredRules, RULE_GROUPS, ruleName, rulesUnder, type CampaignRules } from '../engine/campaignRules'
 import { setCurrencies } from '../engine/coins'
 import { compute } from '../engine/compute'
 import { signed } from '../engine/dice'
@@ -290,11 +290,12 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
   const rules = c.full?.rules ?? NO_RULES, t = useTask()
   const [draft, setDraft] = useState<CharacterSettings | null>(null)
   // which rules are required, when a template changes that: saved together with its rules
-  const [marks, setMarks] = useState<string[] | null>(null), required = marks ?? rules.required
+  const [marks, setMarks] = useState<string[] | null>(null)
   const reg = useMemo((): Registry => ({ ...campaignRegistry(c), campaign: undefined }), [c])
+  const required = useMemo(() => requiredRules(marks ?? rules.required, reg), [marks, rules, reg])
   const char = useMemo((): Character => ({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), id: `rules-${c.id}`, name: c.name, ownRules: true, settings: rules.values }), [reg, c.id, c.name, rules])
   const view = useMemo(() => viewFor(reg, settingsOf(char, reg)), [char, reg]), comp = useMemo(() => compute(char, view), [char, view])
-  const every = allRules(reg)
+  const open = allRules(reg).filter((id) => !isShared(id, reg)), closed = open.filter((id) => required.includes(id)).length
   const save = (next: CampaignRules) => t.run(() => saveCampaign(c.id, c.name, next))
   const setRequired = (ids: string[]) => { if (marks) setMarks(ids); else void save({ ...rules, required: ids }) }
   return (
@@ -307,9 +308,9 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
             <li><strong>🔒 Required for players:</strong> every character uses the rule as set here.</li>
             <li><strong>🔓 Players choose their own:</strong> each player's own rule applies, and what's set here does nothing.</li>
           </ul>
-          <p className="row wrap"><span>{every.filter((id) => required.includes(id)).length} of {every.length} rules are required.</span>
-            <button onClick={() => setRequired(every)}>Require all</button>
-            <button onClick={() => setRequired([])}>Let players choose all</button></p>
+          <p className="row wrap"><span>{closed} of the {open.length} rules you can leave to players are required.</span>
+            <button onClick={() => setRequired([...required, ...open.filter((id) => !required.includes(id))])}>Require all</button>
+            <button onClick={() => setRequired(required.filter((id) => !open.includes(id)))}>Let players choose all</button></p>
           <p className="muted small">Nothing on a character is reset: if their scores or hit points don't fit, their sheet says so.</p>
           {t.error && <p className="err" role="alert">{t.error}</p>}</section>} />
     </div>
@@ -317,7 +318,7 @@ function Rules({ campaign: c }: { campaign: Campaign }) {
 }
 
 function RulesRead({ campaign: c }: { campaign: Campaign }) {
-  const reg = campaignRegistry(c), req = c.full?.rules.required ?? []
+  const reg = campaignRegistry(c), req = reg.campaign!.required
   const st = settingsOf({ ...newCharacter(reg.rules.abilities.map((a) => a.id)), ownRules: true, settings: {} }, reg)
   const say = (id: string) => ruleText(id, st, reg) ?? 'As set by the DM'
   return (

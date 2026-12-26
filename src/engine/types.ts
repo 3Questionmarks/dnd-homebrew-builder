@@ -489,6 +489,8 @@ export interface RuleOption {
   showIf?: Record<string, string | boolean | (string | boolean)[]>
   /** Which card it's listed in on the rules page (RULE_GROUPS in campaignRules.ts). Without one: Other rules. */
   group?: string
+  /** In a campaign, always the campaign's, so every player uses the same. Otherwise the DM can leave it to the players. */
+  shared?: boolean
   /** For selects: the allowed values. option.<id>.<value> is 1 when chosen. */
   values?: { id: string; name: string; description?: string }[]
   default?: boolean | string | number | null

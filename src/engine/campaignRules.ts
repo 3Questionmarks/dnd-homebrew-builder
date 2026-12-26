@@ -4,24 +4,25 @@ import { usedBy } from './sources'
 import type { Character, CharacterSettings, Registry, RuleOption } from './types'
 
 // A campaign's rules sit on top of a character's own while it's in the campaign, and are never written into the
-// character: leave the campaign and its own rules are back. The DM marks each rule below as required or not.
+// character: leave the campaign and its own rules are back. Shared rules are always
+// the campaign's; the DM marks each of the others as required or not.
 
 export interface CampaignRules { values: Partial<CharacterSettings>; required: string[] }
 
-/** Rules made of whole settings. Each optional rule is its own, as option.<id>. */
-const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }> = {
-  advancement: { name: 'Advancement', keys: ['advancement', 'maxLevel', 'xpTable'] },
-  hp: { name: 'Hit point type', keys: ['hpMode', 'hpFixed', 'hpRoll'] },
-  scores: { name: 'Ability score method', keys: ['abilityMethod', 'pointBuy', 'standardArray', 'abilityRoll'] },
-  skills: { name: 'Skill abilities', keys: ['skillAbilities'] },
-  itemTimes: { name: "Items' own crafting times", keys: ['craftTimes'] },
-  equipSlots: { name: 'Equipment slots', keys: ['equipLayout'] },
-  dice: { name: 'Randomness', keys: ['rng'] },
-  currency: { name: 'Currencies', keys: ['currencyDefs'] },
-  exhaustion: { name: 'Exhaustion', keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
-  calendar: { name: 'Calendar', keys: ['calendar'] },
-  homebrew: { name: 'Homebrew', keys: ['homebrewOff'] },
-  books: { name: 'Sources', keys: ['sourcesOff', 'disabledBooks'] },
+/** Rules made of whole settings. Each optional rule is its own, as option.<id>. `shared` as for options (RuleOption). */
+const PARTS: Record<string, { name: string; shared: boolean; keys: (keyof CharacterSettings)[] }> = {
+  advancement: { name: 'Advancement', shared: true, keys: ['advancement', 'maxLevel', 'xpTable'] },
+  hp: { name: 'Hit point type', shared: false, keys: ['hpMode', 'hpFixed', 'hpRoll'] },
+  scores: { name: 'Ability score method', shared: false, keys: ['abilityMethod', 'pointBuy', 'standardArray', 'abilityRoll'] },
+  skills: { name: 'Skill abilities', shared: true, keys: ['skillAbilities'] },
+  itemTimes: { name: "Items' own crafting times", shared: true, keys: ['craftTimes'] },
+  equipSlots: { name: 'Equipment slots', shared: true, keys: ['equipLayout'] },
+  dice: { name: 'Randomness', shared: false, keys: ['rng'] },
+  currency: { name: 'Currencies', shared: true, keys: ['currencyDefs'] },
+  exhaustion: { name: 'Exhaustion', shared: true, keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
+  calendar: { name: 'Calendar', shared: true, keys: ['calendar'] },
+  homebrew: { name: 'Homebrew', shared: true, keys: ['homebrewOff'] },
+  books: { name: 'Sources', shared: true, keys: ['sourcesOff', 'disabledBooks'] },
 }
 /** The id of the rule an option belongs to: which Exhaustion rule is used decides its levels, items' own crafting times come with the changed ones, and Custom equipment slots with the slots, so they go together. */
 export const optionRule = (id: string) => (id === 'exhaustionRule' ? 'exhaustion' : id === 'itemTimes' || id === 'equipSlots' ? id : `option.${id}`)
@@ -65,6 +66,10 @@ export function rulesIn(group: string, reg: Registry): [rule: string, options: R
 export const rulesUnder = (g: (typeof RULE_GROUPS)[number], reg: Registry) => [...new Set([...g.parts, ...g.cards.flatMap(([id]) => rulesIn(id, reg).map(([rule]) => rule))])]
 /** Every rule a campaign can require. */
 export const allRules = (reg: Registry) => [...new Set(RULE_GROUPS.flatMap((g) => rulesUnder(g, reg)))]
+/** Always the campaign's, so every player uses the same; the DM can leave the others to the players. */
+export const isShared = (id: string, reg: Registry) => PARTS[id]?.shared ?? !!reg.rules.options?.find((o) => optionRule(o.id) === id)?.shared
+/** The rules a campaign sets for its players: those marked as required, and the shared ones whatever was saved. */
+export const requiredRules = (marked: string[], reg: Registry) => [...new Set([...marked, ...allRules(reg).filter((id) => isShared(id, reg))])]
 
 type Some = Partial<CharacterSettings>
 /** `from`'s values for these rules, over the rest of `onto`. */

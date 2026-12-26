@@ -78,11 +78,13 @@ Send players `<site address>/?join=a-long-code` to fill the code in for them.
 
 Each option in `content/rules.yaml` has a `group`, which picks its card on the rules page; `RULE_GROUPS` in `src/engine/campaignRules.ts` lists the cards and headings. Options with `showIf` sit under the rule they depend on, whatever their order in the file. One without a group goes under "Other rules".
 
+`shared` says who decides it in a campaign: `true` is always the campaign's, the same for every player (also in campaigns from before the rule existed), and `false` lets the DM leave it to the players. Rules made of whole settings say it in `PARTS` in the same file. `tests/campaignRules.test.ts` fails for a rule that doesn't say. As a guide, what's decided while making a character, and a player's own dice, are left open; anything the party meets together (time, rests, items, money, combat) is shared.
+
 ## Campaigns
 
 **My Campaigns**. A DM starts a campaign and gives out its invite code; each player joins with a character, which is saved online if it wasn't.
 
-- **Rules:** every rule starts as required, and the DM can leave any to the players. Required rules go over a character's own while it's in the campaign and are never written into it (`src/engine/campaignRules.ts`).
+- **Rules:** shared rules are always the campaign's; every other rule starts as required, and the DM can leave it to the players. The campaign's rules go over a character's own while it's in the campaign and are never written into it (`src/engine/campaignRules.ts`).
 - **Homebrew:** a character in a campaign uses the campaign's approved homebrew instead of its player's own. Players send entries in and the DM approves them.
 - **Who sees what:** the database takes hidden sections out before it sends a sheet to anyone (`private.redact`). A new saved field is hidden from everyone else until it's added to `private.section_of` in a new migration (who sees each section to begin with is `private.section_default`) and, if it can be hidden, to `src/online/sections.ts`. `tests/campaignDb.test.ts` fails until it is.
 - **Party inventory and gold:** each thing is carried by a character (and counts toward their load, through `reg.party`), kept in storage, or with nobody. Storage (`campaign_bases`, `src/ui/PartyStorage.tsx`) is a place, vehicle, mount, magic space, container or a kind of the group's own, with its own reach, and can have a picture and a sheet (`src/ui/StorageSheet.tsx`): a vehicle or creature, which can join a fight, or a location. What things weigh depends on the rules and homebrew, so the app keeps to a weight limit (`roomAt` in `src/ui/PartyStash.tsx`), not the database. Moving something between a character and the party is one step in the database, so it's never in both or in neither. Going back to a backup of a character doesn't undo what it gave or took.

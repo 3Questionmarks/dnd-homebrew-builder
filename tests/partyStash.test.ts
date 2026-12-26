@@ -57,13 +57,14 @@ it('shares coins evenly and keeps what is left', () => {
 
 it('what you carry for the party weighs on you, and only you', () => {
   const reg = buildRegistry(), heavy = Object.values(reg.items).find((i) => (i.weight ?? 0) >= 10 && !i.bundle && !i.familyId)!, bag = Object.values(reg.items).find((i) => i.weightless)!
-  const c = camp({
+  // whether coins weigh anything is the campaign's to say, not the character's
+  const c = (coinWeight: boolean) => camp({
     items: [{ id: '1', carrier: 'a', by: 'x', items: [{ uid: 'h', itemId: heavy.id, qty: 2 }] }, { id: '2', base: 'k', by: 'x', items: [{ uid: 'k', itemId: heavy.id, qty: 9 }] },
       { id: '3', carrier: 'a', by: 'x', items: [{ uid: 'b', itemId: bag.id, qty: 1 }, { uid: 'i', itemId: heavy.id, qty: 5, in: 'b' }] }],
     purses: [{ coins: { gp: 100 }, carrier: 'a' }],
-  })
+  }, { full: { version: 1, rules: { values: { options: { coinWeight } }, required: [] }, homebrew: [] } })
   const char = { ...newCharacter(['str', 'dex', 'con', 'int', 'wis', 'cha']), ownRules: true, inventory: [], currency: {} }
-  const w = (who: string, coinWeight: boolean) => { const ch = { ...char, settings: { options: { coinWeight } } } as typeof char; return compute(ch, sheetRegistry(c, who)).stat('carried') }
+  const w = (who: string, coinWeight: boolean) => { const ch = { ...char, settings: { options: { coinWeight: !coinWeight } } } as typeof char; return compute(ch, sheetRegistry(c(coinWeight), who)).stat('carried') }
   expect(w('a', false)).toBeCloseTo(heavy.weight! * 2 + (bag.weight ?? 0))
   expect(w('a', true)).toBeCloseTo(heavy.weight! * 2 + (bag.weight ?? 0) + 2)
   expect(w('b', true)).toBe(0)
