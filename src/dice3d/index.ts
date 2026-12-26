@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { RollResult } from '../engine/dice'
-import { DICE_KINDS, diceLook, tableDice, type DiceLook, type Special, type TableDie } from '../engine/diceLook'
+import { DICE_KINDS, diceLook, mostSteps, SPEED, tableDice, type DiceLook, type Special, type TableDie } from '../engine/diceLook'
 import { packDice, readDice, type SharedDice } from '../engine/diceShare'
 import { plainRoll, warmKnocks } from '../sound/dice'
 import { skinOf } from './skin'
@@ -40,7 +40,7 @@ export const useDiceRolling = () => useSyncExternalStore((f) => { subs.add(f); r
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How long to wait for the drawing to be ready, and for dice to stop, before showing the result anyway. */
-const WAIT = 1500, LONGEST = 8000
+const WAIT = 1500, longest = () => 3000 + (mostSteps(look.physics.time[1]) / 60 / SPEED[look.speed]) * 1000
 let waiting: TableDie[] = [], turn = 0
 /** Roll these dice on screen. Rolls made together, such as an attack and its damage, are thrown together. */
 export function rollDice(r: Rolled) {
@@ -53,7 +53,7 @@ export function rollDice(r: Rolled) {
 async function go() {
   const dice = waiting.slice(0, 40), mine = ++turn, settled = () => { if (mine === turn) setRolling(false) }
   waiting = []
-  setTimeout(settled, LONGEST)
+  setTimeout(settled, longest())
   try {
     const s = await Promise.race([load(), new Promise<null>((r) => setTimeout(() => r(null), WAIT))])
     if (!s || s.broken) { plainRoll(); return settled() }
@@ -85,7 +85,7 @@ async function next() {
     const s = await (theirs ??= import('./stage').then(({ Stage }) => new Stage()))
     await new Promise<void>((done) => {
       if (s.broken) { done(); return }
-      setTimeout(done, LONGEST)
+      setTimeout(done, longest())
       s.throw(roll.dice, { look: { ...roll.look, speed: look.speed, size: look.size, physics: look.physics }, theme, still: calm(), who: roll.who, settled: done }).catch(() => done())
     })
   } catch { queue = [] }

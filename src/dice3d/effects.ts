@@ -1,5 +1,5 @@
-import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, Points, PointsMaterial, RingGeometry, type Texture } from 'three'
-import type { DiceEffect } from '../engine/diceLook'
+import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, NormalBlending, NotEqualStencilFunc, PlaneGeometry, Points, PointsMaterial, RingGeometry, type Texture } from 'three'
+import { ON_TABLE, type DiceEffect } from '../engine/diceLook'
 import type { V3 } from './shapes'
 
 // What goes off around a d20 on a critical hit or a natural 1. Each is worked out from how long ago it started, so a
@@ -84,7 +84,7 @@ const circle = (r: number, wide: number): Line[] => Array.from({ length: 72 }, (
 /** Letters of the oldest runic alphabet as straight strokes, in a box 2 wide and 4 high. */
 const RUNES = ['0004 0422 0321', '0004 0424 2420', '0004 0322 2201', '1014 1422 1402', '2002 0224', '0004 2024 0223', '1014 0321', '1014 1304 1121', '0004 0413 1324 2420', '1014 1402 1422 1002 1022', '0004 0413 1304 1120 0211', '0024 0420 0004 2420'].map((r) => r.split(' ').map((s) => [...s].map(Number)))
 
-const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
+const MAKE: Record<DiceEffect, (at: V3, colour: Color, over: boolean) => Effect> = {
   sparks: (at, c) => bits(many(170, () => { const a = rnd(0, 7), out = rnd(3, 17); return { p: at, v: [Math.cos(a) * out, Math.sin(a) * out, rnd(4, 15)], born: rnd(0, 0.1), life: rnd(0.6, 1.5), colour: tint(c, rnd(0, 0.7)) } }), 0.55, 16, 1.9, true, (k) => 1 - k * k),
   confetti: (at, c) => {
     const add = new Group(), hues = [c, tint(c, 0.6), ...['#e5484d', '#4a90e2', '#46b36b', '#f0c84a', '#b26be0'].map((x) => new Color(x))], shape = new PlaneGeometry(0.34, 0.2)
@@ -191,8 +191,11 @@ const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
       outer.rotation.z = -t * 0.35; inner.rotation.z = t * 0.6; light.material.opacity = fade(t / 0.7) * a * flash * 0.5
     } }
   },
-  beam: (at, c) => {
+  beam: (at, c, over) => {
     const add = new Group(), high = 15, base = flat(6.5, c)
+    // its pool of light stays around the dice, and the beam lets the result show through
+    base.userData.around = true
+    const thin = over ? 0.45 : 1
     const beams = [[3.6, 0, 0.45], [2, 0.35, 0.6], [1, 0, 0.9]].map(([wide, white, strong]) => {
       const m = new Mesh(new PlaneGeometry(wide, high), new MeshBasicMaterial({ color: tint(c, white), map: ray(), transparent: true, depthWrite: false, blending: AdditiveBlending }))
       m.position.set(at[0], at[1] + high / 2 - 1.1, 0.08); add.add(m)
@@ -203,7 +206,7 @@ const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
     add.add(base, motes.add)
     return { add, at: (t) => {
       const open = 1 - (1 - fade(t / 0.35)) ** 3, a = fade((EFFECT_TIME - t) / 0.6)
-      beams.forEach(({ m, strong }, i) => { m.scale.x = Math.max(0.01, open * (0.94 + 0.06 * Math.sin(t * (5 + i * 2) + i))); m.material.opacity = a * strong * open })
+      beams.forEach(({ m, strong }, i) => { m.scale.x = Math.max(0.01, open * (0.94 + 0.06 * Math.sin(t * (5 + i * 2) + i))); m.material.opacity = a * strong * open * thin })
       base.material.opacity = open * a * 0.9; motes.at(t)
     } }
   },
@@ -247,11 +250,24 @@ const MAKE: Record<DiceEffect, (at: V3, colour: Color) => Effect> = {
   },
 }
 
-/** Set some off around a die that has landed at `at`, each drawn over the ones before it. */
-export function setOff(kinds: DiceEffect[], at: V3, colour: (effect: DiceEffect) => string, fov: number): Effect & { close: () => void } {
+/** What the dice leave in the stencil wherever they're drawn. */
+export const DIE_MARK = 1
+/** Set some off around a die that has landed at `at`, each drawn over the ones before it, and over the dice or only around them. */
+export function setOff(layers: (DiceEffect | 'die')[], at: V3, colour: (effect: DiceEffect) => string, fov: number): Effect & { close: () => void } {
   zoom = 1 / Math.tan((fov * Math.PI) / 360)
-  const all = kinds.map((k) => MAKE[k](at, new Color(colour(k)))), add = new Group()
+  const die = layers.indexOf('die'), kinds = layers.filter((k) => k !== 'die')
+  const all = kinds.map((k, i) => MAKE[k](at, new Color(colour(k)), i >= die)), add = new Group()
   // three goes by the nearest group's order, so every group in an effect needs it
-  all.forEach((e, i) => { e.add.traverse((o) => { if (o instanceof Group) o.renderOrder = i + 1 }); add.add(e.add); e.at(0) })
+  all.forEach((e, i) => {
+    e.add.traverse((o) => {
+      if (o instanceof Group) { o.renderOrder = i + 1; return }
+      if (!(o instanceof Mesh || o instanceof Points)) return
+      // what flies about goes behind the dice as well as in front, but the rest is all drawn over them, or not at all
+      const under = i < die || o.userData.around === true
+      if (under || kinds[i] === 'beam' || ON_TABLE.includes(kinds[i])) o.material.depthTest = false
+      if (under) { o.material.stencilWrite = true; o.material.stencilFunc = NotEqualStencilFunc; o.material.stencilRef = DIE_MARK }
+    })
+    add.add(e.add); e.at(0)
+  })
   return { add, at: (t) => all.forEach((e) => e.at(t)), close: () => add.traverse((o) => { if (o instanceof Mesh || o instanceof Points) { o.geometry.dispose(); o.material.dispose() } }) }
 }
