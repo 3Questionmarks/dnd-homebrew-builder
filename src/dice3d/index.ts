@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import type { RollResult } from '../engine/dice'
-import { diceLook, tableDice, type DiceLook, type Special, type TableDie } from '../engine/diceLook'
+import { DICE_KINDS, diceLook, tableDice, type DiceLook, type Special, type TableDie } from '../engine/diceLook'
 import { packDice, readDice, type SharedDice } from '../engine/diceShare'
+import { plainRoll, warmKnocks } from '../sound/dice'
 import { skinOf } from './skin'
 import type { Stage } from './stage'
 
@@ -20,7 +21,11 @@ export const shareDice = (r: Rolled): SharedDice | undefined => (r.dice?.length 
 let stage: Promise<Stage> | null = null
 const load = () => (stage ??= import('./stage').then(({ Stage }) => new Stage()))
 /** Fetch what's needed before the first roll. */
-export function warmDice() { if (look.on) void load().then((s) => s.warm(look, theme)).catch(() => {}) }
+export function warmDice() {
+  if (!look.on) return
+  void load().then((s) => s.warm(look, theme)).catch(() => {})
+  warmKnocks(DICE_KINDS.map((k) => skinOf(look, k, theme).finish))
+}
 
 // while dice are rolling, their result isn't given away (html.dice-rolling in index.css)
 let rolling = false
@@ -39,7 +44,8 @@ const WAIT = 1500, LONGEST = 6000
 let waiting: TableDie[] = [], turn = 0
 /** Roll these dice on screen. Rolls made together, such as an attack and its damage, are thrown together. */
 export function rollDice(r: Rolled) {
-  if (!look.on || !r.dice?.length || document.hidden) return
+  if (!r.dice?.length || document.hidden) return
+  if (!look.on) { plainRoll(); return }
   if (!waiting.length) setTimeout(() => void go())
   waiting.push(...tableDice(r.dice, specialOf(r)))
   setRolling(true)
@@ -50,7 +56,7 @@ async function go() {
   setTimeout(settled, LONGEST)
   try {
     const s = await Promise.race([load(), new Promise<null>((r) => setTimeout(() => r(null), WAIT))])
-    if (!s || s.broken) return settled()
+    if (!s || s.broken) { plainRoll(); return settled() }
     if (mine === turn) await s.throw(dice, { look, theme, still: calm(), settled })
   } catch { settled() }
 }

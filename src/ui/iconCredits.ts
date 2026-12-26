@@ -150,4 +150,6 @@ export const ICON_CREDITS: Record<IconName, { by: Artist; title: string; page: s
   dieImp: { by: 'lorc', title: 'Imp laugh', page: 'imp-laugh' },
   dieBat: { by: 'lorc', title: 'Evil bat', page: 'evil-bat' },
   dieMimic: { by: 'delapouite', title: 'Mimic chest', page: 'mimic-chest' },
+  sound: { by: 'delapouite', title: 'Speaker', page: 'speaker' },
+  soundOff: { by: 'delapouite', title: 'Speaker off', page: 'speaker-off' },
 }

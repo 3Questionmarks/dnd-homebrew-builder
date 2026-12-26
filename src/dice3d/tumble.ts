@@ -1,4 +1,4 @@
-import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Sphere, Vec3, World } from 'cannon-es'
+import { Body, type ContactEquation, ContactMaterial, ConvexPolyhedron, Material, Plane, Sphere, Vec3, World } from 'cannon-es'
 import { qAxis, qBetween, qMul, qTurn, readUp, shapeOf, turnsOnto, upSpot, type Q4, type Sides } from './shapes'
 
 // Works out a whole throw before any of it is shown. The app has already decided every result, so each die is thrown for
@@ -11,7 +11,9 @@ export interface Thrown {
   /** the step it has come to rest by */
   rest: number
 }
-export interface Throw { dice: Thrown[]; steps: number }
+/** A die hitting the table, its edge or another die. `force`: how fast it was going into it. */
+export interface Hit { die: number; step: number; force: number }
+export interface Throw { dice: Thrown[]; steps: number; hits: Hit[] }
 export const STEP = 1 / 60
 const MOST = 170, SETTLED = 9, SIZE = 7, ALL = 1, DIE = 2, EDGE = 4
 
@@ -66,12 +68,18 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
   const paths = dice.map(() => new Float32Array((MOST + 1) * SIZE)), rest = dice.map(() => 0)
   const note = (step: number) => bodies.forEach((b, i) => paths[i].set([b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], step * SIZE))
   note(0)
-  let steps = MOST
+  let steps = MOST, now = 0
+  const hits: Hit[] = []
+  bodies.forEach((b, i) => b.addEventListener('collide', ({ body, contact }: { body: Body; contact: ContactEquation }) => {
+    // two dice are both told
+    if (bodies.indexOf(body) < i) hits.push({ die: i, step: now, force: Math.abs(contact.getImpactVelocityAlongNormal()) })
+  }))
   const still = dice.map(() => 0)
   for (let s = 1; s <= MOST; s++) {
     // round dice would roll on for a long time
     const drag = s < 30 ? 0.15 : Math.min(0.85, 0.15 + (s - 30) * 0.016)
     bodies.forEach((b) => { b.angularDamping = drag; b.linearDamping = drag })
+    now = s
     world.step(STEP)
     note(s)
     bodies.forEach((b, i) => {
@@ -86,7 +94,7 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
     if (still.every((n) => n >= SETTLED)) { steps = s; break }
   }
 
-  return { steps, dice: dice.map(({ sides, spot }, i) => {
+  return { steps, hits, dice: dice.map(({ sides, spot }, i) => {
     const shape = shapeOf(sides), path = paths[i].slice(0, (steps + 1) * SIZE), end = [...path.slice(steps * SIZE + 3)] as Q4
     const landed = upSpot(shape, end).spot
     // flat on the table, whatever's left of its wobble

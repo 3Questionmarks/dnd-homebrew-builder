@@ -5,6 +5,7 @@ import type { Character, Registry } from '../engine/types'
 import { cantAdd, classesOf, levelOrder, mostClasses, toLevel } from '../engine/classes'
 import { levelsWaiting, settingsOf } from '../engine/settings'
 import { offered } from '../engine/sources'
+import { alertSound } from '../sound'
 
 /** Take one level, in a class picked here. With XP it goes on until every level that's been earned is taken. */
 export function LevelUp({ char, update, reg, comp, onClose }: {
@@ -23,6 +24,7 @@ export function LevelUp({ char, update, reg, comp, onClose }: {
   const take = (id?: string) => {
     // a second click before the page has caught up doesn't take another level
     update((c) => (c.level === char.level ? toLevel(c, level, reg, id) : c))
+    alertSound('level')
     if (waiting <= 1) onClose()
   }
   return createPortal(

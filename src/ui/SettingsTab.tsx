@@ -1,5 +1,6 @@
 import { ColorInput } from './ColorInput'
 import { GiftSettings } from './Gifts'
+import { SoundSettings } from './SoundSettings'
 import { DiceSettings } from './DiceSettings'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { DateInputs, type GameDate } from './DateInputs'
@@ -148,6 +149,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           </div>
           <QuickDiceOrder value={saved.quickDice} onChange={(quickDice) => setCosmetic({ quickDice })} />
         </section>
+        {standalone && <SoundSettings />}
         <GiftSettings value={saved.gifts} onChange={(gifts) => setCosmetic({ gifts })} />
       </div>
     </div>

@@ -10,6 +10,7 @@ import { Feedback } from './Feedback'
 import { Flip } from './Flip'
 import { Link } from './Link'
 import { SECTIONS } from './RulesPage'
+import { MuteButton } from './SoundSettings'
 
 /** A twenty-sided die, the app's mark. */
 export function D20({ className }: { className?: string }) {
@@ -62,6 +63,7 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
         <nav aria-label="You" className="nav-you">
           {reports !== null && tab('reports', 'Reports', reports)}
           {HAS_ACCOUNTS && <Feedback />}
+          <MuteButton />
           {tab('settings', 'Settings')}
           {HAS_ACCOUNTS && <Link to={['profile']} className="nav-profile" current={page === 'profile'} title={bad ? "Your characters aren't being saved online" : 'Profile and online saves'}>
             {online.user && online.phase === 'in' ? <><span className="face">{online.user.name[0].toUpperCase()}</span><span className="who">{online.user.name}</span></> : online.phase === 'starting' ? 'Signing in…' : 'Sign in'}{bad && <span className="badge">!</span>}

@@ -1,3 +1,4 @@
+import { alertSound } from '../sound'
 import { ItemSlot } from './ItemSlot'
 import { ask } from './Ask'
 import { offered } from '../engine/sources'
@@ -786,7 +787,7 @@ export function useCart({ char, update, reg, pct = 100 }: Pick<TabProps, 'char' 
   const subtotal = cart.reduce((n, l) => n + unitCp(l) * l.qty, 0)
   const adjust = char.cartAdjust ?? 0
   const cartTotal = Math.max(0, Math.round(subtotal * (1 + adjust / 100)))
-  const checkout = () => update((c) => {
+  const checkout = () => { if (pay(char.currency, cartTotal)) alertSound('coins'); update((c) => {
     const next = pay(c.currency, cartTotal)
     if (!next) return c
     c.currency = next
@@ -797,7 +798,7 @@ export function useCart({ char, update, reg, pct = 100 }: Pick<TabProps, 'char' 
     c.cart = []
     c.cartAdjust = 0
     return c
-  })
+  }) }
   const purse = walletCp(char.currency)
   // lines with no list price and no price set yet
   const unpriced = cart.filter((l) => l.priceCp === undefined && priceCp(lineItem(l)) === undefined)

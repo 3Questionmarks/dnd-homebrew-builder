@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { PartyEvent } from './online/campaigns'
+import { alertSound } from './sound'
 
 // Every pop-up notice, whatever it's about: what others in the party did, gifts just taken, and what the sheet changed
 // by itself. ui/Notices.tsx draws them, and puts several about the same thing in one card.
@@ -16,6 +17,8 @@ export interface Notice {
 }
 type New = Omit<Notice, 'id' | 'group'> & { id?: string; group?: string }
 
+/** The kinds that are heard as well. The rest would go off all through a fight, or are the player's own doing. */
+const HEARD = new Set(['gift', 'items', 'time', 'quest', 'dm', 'party'])
 const MOST = 30, SHORTEST = 2500
 let list: Notice[] = [], next = 0
 const subs = new Set<() => void>(), set = (l: Notice[]) => { list = l; subs.forEach((f) => f()) }
@@ -32,6 +35,7 @@ export const notices = () => list
 export function notify(some: New[], ms = 8000) {
   const fresh = some.map((n): Notice => ({ ...n, id: n.id ?? `n${++next}`, group: n.group ?? n.kind })).filter((n) => !list.some((x) => x.id === n.id))
   if (!fresh.length) return
+  if (fresh.some((n) => HEARD.has(n.kind))) alertSound('notice')
   const all = [...fresh, ...list]
   for (const n of all.slice(MOST)) forget(n.id)
   set(all.slice(0, MOST))

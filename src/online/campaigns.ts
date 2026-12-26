@@ -149,6 +149,8 @@ let state = typeof localStorage === 'undefined' ? none : read()
 const subs = new Set<() => void>()
 const tell = () => subs.forEach((f) => f())
 export const campaigns = () => state
+/** Told of every change. */
+export const onCampaigns = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export function setCampaigns(p: Partial<CampaignState>) {
   state = { ...state, ...p }
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* full: it's fetched again next time */ }
