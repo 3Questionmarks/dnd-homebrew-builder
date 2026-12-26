@@ -35,6 +35,18 @@ const skin = (v: unknown): DiceSkin => {
 }
 const effects = (v: unknown) => { const e = obj(v); return { effects: EFFECTS.filter((x) => list(e.effects, 10).includes(x)), ...clean({ colour: colour(e.colour) }) } }
 
+const some = <T,>(from: Any, f: (v: unknown) => T) => Object.fromEntries(DICE_KINDS.flatMap((k) => (from[k] ? [[k, f(from[k])]] : [])))
+/** A look someone else made, with anything that isn't a known setting left out. `pictures`: faces can have one, by its id. */
+export function readLook(v: unknown, pictures = false): DiceLook {
+  const l = obj(v)
+  const marks = (v: unknown): DieFace[] => list(v, 20).flatMap((x) => {
+    const m = obj(x), from = whole(m.from, 0, 100), to = whole(m.to, 0, 100), img = pictures && typeof m.img === 'string' && m.img ? m.img.slice(0, 80) : undefined
+    if (from === undefined || to === undefined || (!img && typeof m.icon !== 'string')) return []
+    return [{ from, to, ...(img ? { img } : { icon: (m.icon as string).slice(0, 30) }), ...(m.number === true && { number: true }) }]
+  })
+  return diceLook({ all: skin(l.all), own: some(obj(l.own), skin), faces: { 20: [], ...some(obj(l.faces), marks) }, pips: l.pips === true, ...(l.crit !== undefined && { crit: effects(l.crit) }), ...(l.fumble !== undefined && { fumble: effects(l.fumble) }) })
+}
+
 /** What arrived with someone's roll, or what its text says was rolled when no dice came with it. Null when there's nothing to show. */
 export function readDice(data: { detail?: string; dice?: unknown; natural?: number } | null | undefined): { dice: RolledDie[]; look: DiceLook; special?: Special } | null {
   const sent = obj(data?.dice)
@@ -44,11 +56,8 @@ export function readDice(data: { detail?: string; dice?: unknown; natural?: numb
     return [{ sides, value, ...(dropped === 1 && { dropped: true }), ...(faces && { faces }) }]
   })
   if (dice.length) {
-    const l = obj(sent.look), own = obj(l.own), faces = obj(l.faces)
-    const marks = (v: unknown): DieFace[] => list(v, 20).flatMap((x) => { const m = obj(x), from = whole(m.from, 0, 100), to = whole(m.to, 0, 100); return from !== undefined && to !== undefined && typeof m.icon === 'string' ? [{ from, to, icon: m.icon.slice(0, 30), ...(m.number === true && { number: true }) }] : [] })
-    const some = <T,>(from: Any, f: (v: unknown) => T) => Object.fromEntries(DICE_KINDS.flatMap((k) => (from[k] ? [[k, f(from[k])]] : [])))
-    const special = oneOf(sent.special, ['crit', 'fumble'] as const)
-    return { dice, special, look: diceLook({ own: some(own, skin), faces: { 20: [], ...some(faces, marks) }, pips: l.pips === true, ...(special && { [special]: effects(l[special]) }) }) }
+    const special = oneOf(sent.special, ['crit', 'fumble'] as const), look = readLook(sent.look)
+    return { dice, special, look }
   }
   // the line after the formula has the dice as rolled, e.g. 2d6[3, 5]
   const out: RolledDie[] = []

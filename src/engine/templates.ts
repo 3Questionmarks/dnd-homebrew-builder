@@ -98,12 +98,12 @@ export const applyRequired = (t: RuleTemplate, required: string[], rules: string
   [...required.filter((r) => !rules.includes(r)), ...rules.filter((r) => t.required?.includes(r))]
 
 /**
- * Two computers' templates. One changed on both keeps the later change, and one deleted on one but changed on the other is kept.
+ * Two computers' templates, of rules or dice. One changed on both keeps the later change, and one deleted on one but changed on the other is kept.
  * No list online means an older version of the app saved it, not that they were deleted.
  */
-export function mergeTemplates(base: RuleTemplate[] | undefined, here: RuleTemplate[] | undefined, online: RuleTemplate[] | undefined): RuleTemplate[] {
+export function mergeTemplates<T extends { id: string; saved: number }>(base: T[] | undefined, here: T[] | undefined, online: T[] | undefined): T[] {
   if (!online) return here ?? []
-  const at = (l: RuleTemplate[] | undefined, id: string) => l?.find((t) => t.id === id)
+  const at = (l: T[] | undefined, id: string) => l?.find((t) => t.id === id)
   return [...new Set([...(here ?? []), ...online].map((t) => t.id))].flatMap((id) => {
     const b = at(base, id), h = at(here, id), o = at(online, id)
     if (h && o) return [o.saved > h.saved ? o : h]

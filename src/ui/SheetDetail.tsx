@@ -1,4 +1,5 @@
 import { effectDef, withPick } from '../engine/effects'
+import { ColorInput } from './ColorInput'
 import { PickSkill } from './UseOn'
 import { Icon } from './Icon'
 import { clampExh } from '../engine/exhaustion'
@@ -301,7 +302,7 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
             {list.map((s, i) => (
               <tr key={i} className={`mod-row ${i === act ? 'temp-active' : ''}`} style={{ '--src': sourceColor(list, i) } as React.CSSProperties}>
                 <td className="temp-src">
-                  <input type="color" className="temp-color" value={sourceColor(list, i)} onChange={(e) => edit(i, { color: e.target.value })} />
+                  <ColorInput className="temp-color" value={sourceColor(list, i)} onChange={(color) => edit(i, { color })} />
                   <input className="mod-note" value={s.name} onChange={(e) => edit(i, { name: e.target.value })} />
                 </td>
                 <td className="num">

@@ -1,3 +1,4 @@
+import { ColorInput } from './ColorInput'
 import { OffTag } from './OffTag'
 import { Section } from './access'
 import { carryCalc, type CarryId } from './SheetDetail'
@@ -516,7 +517,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       <div className="sinv-edit">
         <label>Name {mark('name')}<input value={it?.name ?? ''} onChange={(ev) => setEdit('name', ev.target.value)} /></label>
         <label>Colour {mark('color')}
-          <span className="row tight"><input type="color" value={it?.color ?? '#d8dbe0'} onChange={(ev) => setEdit('color', ev.target.value)} />
+          <span className="row tight"><ColorInput value={it?.color ?? '#d8dbe0'} onChange={(color) => setEdit('color', color)} />
             {'color' in ed && <button className="linkish small" onClick={() => setEdit('color', undefined)}>use rarity colour</button>}</span>
         </label>
         <label>Rarity {mark('rarity')}

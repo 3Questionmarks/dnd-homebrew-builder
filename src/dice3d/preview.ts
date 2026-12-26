@@ -23,9 +23,26 @@ export class Preview {
     this.scene.add(sun, new AmbientLight('#ffffff', 0.5))
   }
 
-  /** `reset`: turn them back to face you. */
+  private next: (() => Promise<void>) | null = null
+  private busy = false
+  /** `reset`: turn them back to face you. Asked again before they're ready, it goes on to the latest when they are, so they keep changing while a colour does. */
   async show(dice: TableDie[], look: DiceLook, theme: Record<string, string>, reset: boolean) {
-    const seq = ++this.seq, made = await Promise.all(dice.map((d) => this.maker.make(d, look, theme)))
+    const again = reset || this.resets
+    this.resets = again
+    this.next = () => { this.resets = false; return this.make(dice, look, theme, again) }
+    if (this.busy) return
+    this.busy = true
+    try { while (this.next) { const go = this.next; this.next = null; await go() } } finally { this.busy = false }
+  }
+  /** a turn back that's still to be done */
+  private resets = false
+
+  private async make(dice: TableDie[], look: DiceLook, theme: Record<string, string>, reset: boolean) {
+    const seq = this.seq, made: Awaited<ReturnType<DiceMaker['make']>>[] = []
+    for (const d of dice) {
+      made.push(await this.maker.make(d, look, theme))
+      await new Promise((go) => setTimeout(go))
+    }
     if (seq !== this.seq) { made.forEach((m) => m.material.dispose()); return }
     this.empty()
     if (reset) this.turned.identity()
@@ -70,5 +87,5 @@ export class Preview {
     for (const g of this.dice) { this.scene.remove(g); ((g.children[0] as Mesh).material as MeshStandardMaterial).dispose() }
     this.dice = []
   }
-  close() { this.seq++; this.empty(); this.maker.clear(); this.renderer.dispose(); this.renderer.forceContextLoss() }
+  close() { this.seq++; this.next = null; this.empty(); this.maker.clear(); this.renderer.dispose(); this.renderer.forceContextLoss() }
 }
