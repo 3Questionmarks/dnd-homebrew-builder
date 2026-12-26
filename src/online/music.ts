@@ -1,3 +1,4 @@
+import { inLoop, type Loop } from '../music/loop'
 import type { Campaign } from './campaigns'
 import { connection } from './session'
 import { may } from './stash'
@@ -6,18 +7,21 @@ import { may } from './stash'
 // browser plays them from there (src/music).
 
 export type SongKind = 'youtube' | 'file'
-export interface Song { id: string; kind: SongKind; /** a video's id, or an uploaded file's name */ ref: string; title: string; /** how long it is, once known */ secs?: number }
-export interface Playlist { id: string; name: string; songs: Song[]; version: number }
+export interface Song { id: string; kind: SongKind; /** a video's id, or an uploaded file's name */ ref: string; title: string; /** how long it is, once known */ secs?: number; /** goes round until it's skipped */ loop?: Loop }
+export interface Playlist { id: string; name: string; songs: Song[]; version: number; /** seconds one song runs into the next. Missing until the database has fades and loops */ fade?: number }
 export type Repeat = 'list' | 'one' | 'off'
 export interface NowPlaying {
   /** goes up whenever a song starts */ play: number; song: Song | null; playing: boolean
   /** seconds in, where it's paused */ at: number; /** while it plays: when it began, or would have, by this computer's clock */ from: number
+  /** seconds one song runs into the next */ fade?: number
   /** these only for those who see the playlists */ list?: string | null; repeat?: Repeat; shuffle?: boolean; /** lined up by hand, to go before the rest of the playlist */ up?: Song[]
 }
 export interface Tunes { version: number; now: NowPlaying | null; /** only for those who see them */ lists?: Playlist[] }
 
+/** Seconds it has played for, which is more than its length once it has gone round. */
+export const playedFor = (n: NowPlaying, now = Date.now()) => (n.playing ? Math.max(0, (now - n.from) / 1000) : n.at)
 /** Seconds into the song everyone should be. */
-export const placeIn = (n: NowPlaying, now = Date.now()) => (n.playing ? Math.max(0, (now - n.from) / 1000) : n.at)
+export const placeIn = (n: NowPlaying, now = Date.now()) => (n.song ? inLoop(n.song, playedFor(n, now)) : 0)
 
 /** Whether this player sees the playlists and the queue. */
 export const seesLists = (c: Campaign) => may(c, 'music_pick') || may(c, 'music_queue') || may(c, 'music_edit')

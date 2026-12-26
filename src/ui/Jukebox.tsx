@@ -8,7 +8,7 @@ import { useSeen } from '../online/view'
 import { Deck, type DeckState } from '../music/deck'
 import { linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf } from '../music/links'
 import { popOut, type PopOut } from '../music/popout'
-import { setMusicPrefs, useMusicPrefs, useOnlyTab, type Spot } from '../music/prefs'
+import { loudness, setMusicPrefs, setSongLevel, songLevel, useHushed, useMusicPrefs, useOnlyTab, type Spot } from '../music/prefs'
 import { setSound, useSound } from '../sound'
 import { Icon } from './Icon'
 import { Link } from './Link'
@@ -32,17 +32,17 @@ const LEAST = { w: 200, h: 245 }
 /** `real`: the campaign itself, where `c` is as the DM is viewing it. `pop`: the window it's in, when that's its own. */
 function Box({ real, c, pop, out }: { real: Campaign; c: Campaign; pop: PopOut | null; out: () => Promise<void> }) {
   const prefs = useMusicPrefs(), sound = useSound(), now = real.tunes!.now, song = now?.song ?? null
-  const on = prefs.on && sound.on, { mine, take } = useOnlyTab(on && !!song), tiny = useTiny(pop) && song?.kind === 'youtube', here = on && mine
-  const [box, setBox] = useState<HTMLDivElement | null>(null), { state, press, place } = useDeck(real, box, here && !tiny ? now : null, prefs.volume)
+  const hushed = useHushed(), on = prefs.on && sound.on, { mine, take } = useOnlyTab(on && !!song), tiny = useTiny(pop) && song?.kind === 'youtube', here = on && mine && !hushed
+  const [box, setBox] = useState<HTMLDivElement | null>(null), { state, press, place, leaving } = useDeck(real, box, here && !tiny ? now : null, loudness(prefs, song))
   const plays = may(c, 'music_play'), t = useTask(), [open, setOpen] = useState(false)
-  const video = here && !tiny && song?.kind === 'youtube', small = !pop && !open && video, full = !!pop || open
+  const video = here && !tiny && (song?.kind === 'youtube' || leaving), small = !pop && !open && video, full = !!pop || open
   const { style, grab, size } = usePlace(small ? 'small' : 'panel')
   const listen = () => { if (!sound.on) setSound({ on: true }); setMusicPrefs({ on: true }) }
   const title = song ? nameOf(song) : 'Nothing playing', say = pop ? 'Bring the jukebox back here' : open ? 'Close the jukebox' : 'Open the jukebox'
   const body = (
     <div className={`jb-body ${pop ? 'popped' : open ? 'open' : small ? 'floats' : 'shut'}`} style={pop || !(open || small) ? undefined : style}>
       <div className="jb-head" {...(pop ? {} : { onPointerDown: grab })}>
-        <span className="jb-title"><span>{title}</span>{song && !now!.playing && <small>paused</small>}</span>
+        <span className="jb-title"><span>{title}</span>{song && (!now!.playing ? <small>paused</small> : song.loop && <small>looping</small>)}</span>
         {song && full && <button className="jb-ear" aria-label={on ? 'Stop the music for me' : 'Listen'} title={on ? 'Stop the music for me' : 'Listen'} onClick={() => (on ? setMusicPrefs({ on: false }) : listen())}><Icon name={on ? 'sound' : 'soundOff'} /></button>}
         {!pop && <button className="jb-out" aria-label="Pop out" title="Pop out into its own window" disabled={t.busy} onClick={() => void t.run(out)}>⧉</button>}
         {open && !pop && <button aria-label="Close" title="Close" onClick={() => setOpen(false)}>✕</button>}
@@ -60,6 +60,7 @@ function Box({ real, c, pop, out }: { real: Campaign; c: Campaign; pop: PopOut |
         <Controls c={c} now={now} t={t} />
         <div className="jb-row jb-volume"><span>Your volume</span>
           <span className="img-size"><input type="range" min={0} max={100} value={prefs.volume} aria-label="Music volume" style={{ '--f': prefs.volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span></div>
+        {song && <SongLevel song={song} />}
         {may(c, 'music_queue') && <Queue c={c} now={now} />}
         {may(c, 'music_pick') && <Picker c={c} now={now} t={t} />}
         {may(c, 'music_edit') && <Link to={['campaigns', c.id, 'music']} className="button small jb-edit" onGo={() => window.focus()}>{c.tunes?.lists?.length ? 'Edit playlists' : 'Add music'}</Link>}
@@ -115,7 +116,7 @@ function usePlace(which: 'panel' | 'small') {
 /** Keeps the player in step with the campaign. `now` null: not here. */
 function useDeck(c: Campaign, box: HTMLElement | null, now: NowPlaying | null, volume: number) {
   const deck = useRef<Deck | null>(null), at = useRef(c), heard = useRef(false), failed = useRef(0)
-  const [state, setState] = useState<DeckState>({ is: 'paused' })
+  const [state, setState] = useState<DeckState>({ is: 'paused' }), [leaving, setLeaving] = useState(false)
   useEffect(() => { at.current = c }, [c])
   useEffect(() => {
     if (!box) return
@@ -124,6 +125,7 @@ function useDeck(c: Campaign, box: HTMLElement | null, now: NowPlaying | null, v
       state: (s) => { setState(s); if (s.is === 'playing') { heard.current = true; failed.current = 0 } },
       ended: (play, secs) => void songEnded(at.current.id, play, secs),
       learnt: (song, about) => void learnt(at.current, song, about),
+      leaving: setLeaving,
     }, (ref) => songFile(at.current.id, ref))
     return () => { d.destroy(); deck.current = null }
   }, [box])
@@ -143,7 +145,7 @@ function useDeck(c: Campaign, box: HTMLElement | null, now: NowPlaying | null, v
     const wait = setTimeout(() => { failed.current++; void stepMusic(at.current.id, gone, 'next').catch(() => {}) }, 4000)
     return () => clearTimeout(wait)
   }, [gone])
-  return { state, press: () => deck.current?.press(), place: useCallback(() => deck.current?.place() ?? null, []) }
+  return { state, leaving, press: () => deck.current?.press(), place: useCallback(() => deck.current?.place() ?? null, []) }
 }
 
 /** Fill in a song's title and length in its playlist, the first time someone who may change it hears it. */
@@ -158,6 +160,16 @@ type Run = ReturnType<typeof useTask>['run']
 function Toggle({ c, now, busy, run }: { c: Campaign; now: NowPlaying; busy: boolean; run: Run }) {
   const say = now.playing ? 'Pause for everyone' : 'Play for everyone'
   return <button aria-label={say} title={say} disabled={busy} onClick={() => void run(() => setMusic(c.id, now.play, { paused: now.playing }))}><Icon name={now.playing ? 'pause' : 'play'} /></button>
+}
+
+/** For a song that's louder or quieter than the rest. It's remembered for the next time this person hears it. */
+function SongLevel({ song }: { song: Song }) {
+  const level = songLevel(useMusicPrefs(), song)
+  return (
+    <div className="jb-row jb-volume"><span>This song</span>
+      <span className="img-size"><input type="range" min={0} max={200} step={5} value={level} aria-label="Volume of this song" style={{ '--f': level / 200 } as CSSProperties} onChange={(e) => setSongLevel(song, +e.target.value)} /></span>
+      <button className="small" disabled={level === 100} title="Back to 100%" onClick={() => setSongLevel(song, 100)}>{level}%</button></div>
+  )
 }
 
 function SongLink({ song }: { song: Song }) {

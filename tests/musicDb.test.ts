@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
+import { inLoop } from '../src/music/loop'
 import { newCharacter } from '../src/state'
 import { Computer } from './support/computer'
 import { as, everyoneMay, makeDb, rpc, signUp } from './support/db'
@@ -50,7 +51,7 @@ describe('playing', () => {
     expect((await rpc(db, ann, 'party_state'))[0].music).toBeGreaterThan(before)
     await wait(30)
     const { now } = await music(ann)
-    expect(now).toEqual({ play: expect.any(Number), song: song('b'), playing: true, at: expect.any(Number) })
+    expect(now).toEqual({ play: expect.any(Number), song: song('b'), playing: true, at: expect.any(Number), fade: 0 })
     expect(now.at).toBeGreaterThanOrEqual(30); expect(now.at).toBeLessThan(35)
   })
   it('pauses where it was, goes on from there, and moves to where it is told', async () => {
@@ -204,5 +205,35 @@ describe('the queue', () => {
     await q({ add: [song('x'), song('y')] }); expect(await playing()).toBe('x'); expect(await up()).toEqual(['y'])
     await step(dm, 'prev'); expect(await playing()).toBe('x')
     await step(dm, 'ended'); expect(await playing()).toBe('y'); await step(dm, 'ended'); expect((await music()).now.song).toBeNull()
+  })
+})
+
+describe('fades and loops', () => {
+  const lists = async () => (await music()).lists[0], save = async (songs: object[], x: object = {}) => call(dm, 'save_playlist', { p_id: LIST, p_base: (await lists()).version, p_name: 'Fights', p_songs: songs, ...x })
+  const loop = { start: 10, end: 40.5, fade: 2 }
+  it('a fade is kept when nothing is said about it, and told to everyone', async () => {
+    await save([song('a'), song('b')], { p_fade: 3 }); await save([song('a', { secs: 100 }), song('b')])
+    expect((await lists()).fade).toBe(3)
+    await call(dm, 'play_music', { p_list: LIST, p_song: 'a' }); expect((await music(ann)).now.fade).toBe(3)
+    await expect(save([], { p_fade: 16 })).rejects.toThrow('bad_data')
+    // it may end the length of the fade early
+    await everyoneMay(db, dm, camp, []); await wait(90); expect(await step(ann, 'ended', 100)).toBe(false)
+    await wait(3); expect(await step(ann, 'ended', 100)).toBe(true); expect(await playing()).toBe('b')
+  })
+  it('a loop has to make sense', async () => {
+    for (const bad of [{ ...loop, end: 10.5 }, { ...loop, start: -1 }, { ...loop, fade: 15 }, { ...loop, fade: '2' }, { start: 1, end: 9 }, { ...loop, x: 1 }, 5]) await expect(save([song('a', { loop: bad })]), JSON.stringify(bad)).rejects.toThrow('bad_data')
+  })
+  it('a looping song never ends by itself, and goes on from where it is when its loop changes', async () => {
+    await save([song('a', { secs: 100, loop }), song('b')]); await call(dm, 'play_music', { p_list: LIST, p_song: 'a' })
+    await wait(500); expect(await step(dm, 'ended', 100)).toBe(false); expect(await playing()).toBe('a')
+    await save([song('a', { secs: 100 }), song('b')]) // 500 s in: 10 + (500 - 40.5) mod 30.5
+    const { at } = (await music()).now; expect(at).toBeGreaterThan(12); expect(at).toBeLessThan(14)
+    await step(dm, 'next'); expect(await playing()).toBe('b')
+  })
+  it('the app and the database agree on where a loop is', async () => {
+    for (const kind of ['file', 'youtube'] as const) for (const at of [0, 9, 38.4, 38.5, 40.5, 77, 1234.5]) {
+      const { rows } = await db.query<{ at: number }>('select private.looped($1, $2) at', [JSON.stringify({ kind, loop }), at])
+      expect(rows[0].at, `${kind} ${at}`).toBeCloseTo(inLoop({ kind, loop }, at), 6)
+    }
   })
 })
