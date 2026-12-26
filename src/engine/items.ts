@@ -25,8 +25,9 @@ export function applyBase(it: ItemDef, b: ItemDef, many: boolean): ItemDef {
   const out: ItemDef = {
     ...b, ...it, name: !many && !/, \+\d$/.test(it.name) ? it.name : specificName(it.name, b, many), type: b.type, base: b.name, baseId: b.id,
     // stats come from the base item (magic ammunition is single pieces)
-    category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties,
-    range: b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
+    // unless the magic item has its own (Sun Blade: Radiant and Finesse, Dwarven Thrower: Thrown)
+    category: b.category, damage: b.damage, damageType: it.damageType ?? b.damageType, versatile: b.versatile,
+    properties: it.properties ? [...new Set([...(b.properties ?? []), ...it.properties])] : b.properties, range: it.range ?? b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
     weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: it.cost, switchedOff: it.switchedOff,
   }
   if (bonus && (b.type === 'weapon' || b.type === 'ammunition')) out.bonus = bonus
@@ -71,6 +72,13 @@ export function resolveItem(reg: Registry, id: string, cfg: ItemConfig = {}): It
   byKey.set(key, it)
   return it
 }
+
+/** What makes a rod, staff or wand something to fight with: the weapon's stats, while it stays a rod, staff or wand. */
+export const wieldedAs = (it: ItemDef, b: ItemDef): ItemDef => ({
+  ...it, baseId: b.id, category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties, range: b.range, mastery: b.mastery,
+})
+/** The ids a weapon goes by in effects and proficiencies: its own, and those of the weapon it's made from. */
+export const weaponIds = (it: ItemDef) => (it.baseId && it.baseId !== it.id ? [it.id, it.baseId] : [it.id])
 
 /** Every concrete version of an entry (bases left unchosen), for name lookups and rarity lists. */
 export function versionsOf(reg: Registry, it: ItemDef): ItemDef[] {

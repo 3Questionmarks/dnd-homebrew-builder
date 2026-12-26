@@ -51,7 +51,7 @@
     | Vinegar | 2 gallons
     | Water, fresh | 8 gallons
     | Water, salt | 12 gallons
-    | Wine | 1 gallon Artist: Conceptopolis
+    | Wine | 1 gallon
 - name: Ammunition, +1, +2, or +3
   id: ammunition_1_2_or_3
   type: magic weapon
@@ -164,6 +164,8 @@
   page: 409
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { atLeast: { score.con: 19 } }
   description: Your Constitution is 19 while you wear this amulet. It has no effect on you if your Constitution is 19 or higher without it.
 - name: Amulet of Proof against Detection and Location
   id: amulet_of_proof_against_detection_and_location
@@ -281,6 +283,8 @@
   base: Plate Armor
   attunement: Requires Attunement
   value: 200000
+  effects:
+    - { defense: [resist.bludgeoning, resist.piercing, resist.slashing] }
   description: |-
     You have [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage while you wear this armor.
 
@@ -429,6 +433,12 @@
   page: 413
   base: Battleaxe
   attunement: Requires Attunement
+  bonus: 3
+  properties: [thrown]
+  range: "20/60"
+  effects:
+    - { add: { score.con: 2, sense.darkvision: 60 }, carried: true }
+    - { proficiency: [tool.brewers_supplies, tool.masons_tools, tool.smiths_tools], defense: [immune.poison, resist.fire], carried: true }
   description: |-
     A young dwarf prince set out to forge a weapon that would be regarded as a symbol of unity among his people. Venturing deep under the mountains, deeper than any dwarf had ever delved, the prince came to the blazing heart of a great volcano. With the aid of Moradin, a god of creation, he first crafted four mighty tools: the Starmetal Pick, the Earthheart Forge, the Anvil of Songs, and the Shaping Hammer. With these tools, he forged the Axe of the Dwarvish Lords.
 
@@ -640,6 +650,9 @@
   page: 421
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { add: { score.con: 2 }, proficiency: [language.dwarvish], note: "Advantage on Persuasion checks with dwarves and duergar" }
+    - { when: "!species.dwarf", atLeast: { sense.darkvision: 60 }, defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }
   description: |-
     While wearing this belt, you gain the following benefits:
 
@@ -730,6 +743,9 @@
   base: Battleaxe, Greataxe, or Halberd
   attunement: Requires Attunement
   value: 4000
+  bonus: 1
+  effects:
+    - { add: { hp: level }, carried: true }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.
 
@@ -747,6 +763,9 @@
   page: 423
   base: Greatsword
   attunement: Requires Attunement
+  bonus: 3
+  effects:
+    - { atLeast: { sense.blindsight: 30 }, defense: [conditionImmune.charmed, conditionImmune.frightened] }
   description: |-
     Hidden in the dungeon of White Plume Mountain, Blackrazor shines like a piece of night sky filled with stars. Its black scabbard is decorated with pieces of cut obsidian.
 
@@ -782,6 +801,8 @@
     - magic
   page: 424
   attunement: Requires Attunement
+  effects:
+    - { defense: [conditionImmune.charmed, conditionImmune.frightened, resist.psychic], carried: true }
   description: |-
     The definitive treatise on all that is good in the multiverse, the Book of Exalted Deeds figures prominently in many religions. Rather than being a scripture devoted to a particular faith, the book's authors filled the pages with their own visions of true virtue, providing guidance for defeating evil.
 
@@ -868,6 +889,8 @@
     - magic
   page: 428
   value: 400
+  effects:
+    - { advantage: [skill.stealth] }
   description: While you wear these boots, your steps make no sound, regardless of the surface you are moving across. You also have [r]Advantage[/r] on Dexterity (Stealth) checks.
 - name: Boots of False Tracks
   id: boots_of_false_tracks
@@ -915,6 +938,8 @@
   page: 429
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { speed: 30 }, keepsSpeed: [overCapacity, encumbered, heavilyEncumbered, loadEncumbered, loadHeavy, loadOver] }
   description: |-
     While you wear these boots, your Speed becomes 30 feet unless your Speed is higher, and your Speed isn't reduced by you carrying weight in excess of your carrying capacity or wearing Heavy Armor.
 
@@ -929,6 +954,8 @@
   page: 429
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { defense: [resist.cold] }
   description: |-
     These furred boots are snug and feel warm. While wearing them, you gain the following benefits.
 
@@ -958,6 +985,8 @@
   page: 430
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { proficiency: [weapon.longbow, weapon.shortbow], add: { damage.longbow: 2, damage.shortbow: 2 } }
   description: While wearing these bracers, you have proficiency with the Longbow and Shortbow, and you gain a +2 bonus to damage rolls made with such weapons.
 - name: Bracers of Defense
   id: bracers_of_defense
@@ -969,6 +998,8 @@
   page: 430
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { when: "!armored && !shield", add: { ac: 2 } }
   description: While wearing these bracers, you gain a +2 bonus to Armor Class if you are wearing no armor and using no Shield.
 - name: Brazier of Commanding Fire Elementals
   id: brazier_of_commanding_fire_elementals
@@ -990,6 +1021,8 @@
   page: 431
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { defense: [resist.force], note: "Immune to damage from Magic Missile" }
   description: While wearing this brooch, you have [r]Resistance[/r] to Force damage, and you have [r]Immunity[/r] to damage from the Magic Missile spell.
 - name: Broom of Flying
   id: broom_of_flying
@@ -1229,6 +1262,8 @@
   page: 436
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { atLeast: { speed.climb: speed.walk }, defense: [resist.poison] }
   description: |-
     This fine garment is made of black silk interwoven with faint, silvery threads. While wearing it, you gain the following benefits.
 
@@ -1270,6 +1305,8 @@
   page: 437
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { advantage: [skill.stealth], note: "Perception checks to perceive you have Disadvantage" }
   description: While you wear this cloak, Wisdom (Perception) checks made to perceive you have [r]Disadvantage[/r], and you have [r]Advantage[/r] on Dexterity (Stealth) checks.
 - name: Cloak of Invisibility
   id: cloak_of_invisibility
@@ -1302,6 +1339,8 @@
   page: 438
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 } }
   description: You gain a +1 bonus to Armor Class and saving throws while you wear this cloak.
 - name: Cloak of the Bat
   id: cloak_of_the_bat
@@ -1313,6 +1352,8 @@
   page: 438
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { advantage: [skill.stealth] }
   description: |-
     While wearing this cloak, you have [r]Advantage[/r] on Dexterity (Stealth) checks. In an area of Dim Light or Darkness, you can grip the edges of the cloak and use it to gain a Fly Speed of 40 feet. If you ever fail to grip the cloak's edges while flying in this way, or if you are no longer in Dim Light or Darkness, you lose this Fly Speed.
 
@@ -1327,6 +1368,8 @@
   page: 438
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { speed.swim: 60 }, note: "You can breathe underwater" }
   description: While wearing this cloak, you can breathe underwater, and you have a Swim Speed of 60 feet.
 - name: Clockwork Amulet
   id: clockwork_amulet
@@ -1475,6 +1518,7 @@
   page: 442
   base: Dagger
   value: 4000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -1676,6 +1720,7 @@
   base: Any Melee Weapon
   attunement: Requires Attunement
   value: 200000
+  bonus: 3
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -1690,6 +1735,8 @@
   base: Any Light, Medium, or Heavy
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { add: { ac: 1, attack.unarmed: 1, damage.unarmed: 1 }, unarmed: { damage: 1d8, damageType: slashing }, proficiency: [language.abyssal] }
   description: |-
     While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor's clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
 
@@ -1764,42 +1811,62 @@
     - id: dragon_scale_mail_black
       label: Black
       name: Dragon Scale Mail (Black)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.acid], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Black · **Resistance:** Acid."
     - id: dragon_scale_mail_blue
       label: Blue
       name: Dragon Scale Mail (Blue)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.lightning], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Blue · **Resistance:** Lightning."
     - id: dragon_scale_mail_brass
       label: Brass
       name: Dragon Scale Mail (Brass)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Brass · **Resistance:** Fire."
     - id: dragon_scale_mail_bronze
       label: Bronze
       name: Dragon Scale Mail (Bronze)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.lightning], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Bronze · **Resistance:** Lightning."
     - id: dragon_scale_mail_copper
       label: Copper
       name: Dragon Scale Mail (Copper)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.acid], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Copper · **Resistance:** Acid."
     - id: dragon_scale_mail_gold
       label: Gold
       name: Dragon Scale Mail (Gold)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Gold · **Resistance:** Fire."
     - id: dragon_scale_mail_green
       label: Green
       name: Dragon Scale Mail (Green)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.poison], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Green · **Resistance:** Poison."
     - id: dragon_scale_mail_red
       label: Red
       name: Dragon Scale Mail (Red)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Red · **Resistance:** Fire."
     - id: dragon_scale_mail_silver
       label: Silver
       name: Dragon Scale Mail (Silver)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.cold], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** Silver · **Resistance:** Cold."
     - id: dragon_scale_mail_white
       label: White
       name: Dragon Scale Mail (White)
+      effects:
+        - { add: { ac: 1 }, defense: [resist.cold], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** White · **Resistance:** Cold."
 - name: Dragon Slayer
   id: dragon_slayer
@@ -1810,6 +1877,7 @@
   page: 455
   base: Any Simple or Martial
   value: 4000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -1886,6 +1954,8 @@
   page: 457
   base: Half-Plate Armor or Plate Armor
   value: 40000
+  effects:
+    - { add: { ac: 2 } }
   description: While wearing this armor, you gain a +2 bonus to Armor Class. In addition, if an effect moves you against your will along the ground, you can take a [r]Reaction[/r] to reduce the distance you are moved by up to 10 feet.
 - name: Dwarven Thrower
   id: dwarven_thrower
@@ -1897,6 +1967,9 @@
   base: Warhammer
   attunement: Requires Attunement by a Dwarf or a Creature Attuned to a Belt of Dwarvenkind
   value: 40000
+  bonus: 3
+  properties: [thrown]
+  range: "20/60"
   description: You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. It has the Thrown property with a normal range of 20 feet and a long range of 60 feet. When you hit with a ranged attack using this weapon, it deals an extra 1d8 Force damage, or an extra 2d8 Force damage if the target is a Giant. Immediately after hitting or missing, the weapon flies back to your hand.
 - name: Ear Horn of Hearing
   id: ear_horn_of_hearing
@@ -1906,6 +1979,8 @@
     - magic
   page: 458
   value: 100
+  effects:
+    - { note: "The horn suppresses the Deafened condition while it's held to your ear" }
   description: While held up to your ear, this horn suppresses the effects of the [c]Deafened[/c] condition on you.
 - name: Efreeti Bottle
   id: efreeti_bottle
@@ -1934,6 +2009,8 @@
   base: Chain Mail or Chain Shirt
   attunement: Requires Attunement
   value: 200000
+  effects:
+    - { add: { ac: 3 }, defense: [immune.fire], proficiency: [language.primordial] }
   description: While wearing this armor, you gain a +3 bonus to Armor Class, you have [r]Immunity[/r] to Fire damage, and you know Primordial. In addition, you can stand on and move across molten rock as if it were solid ground.
 - name: Elemental Gem
   id: elemental_gem
@@ -1988,6 +2065,9 @@
   page: 460
   base: Chain Mail or Chain Shirt
   value: 4000
+  proficient: true
+  effects:
+    - { add: { ac: 1 } }
   description: You gain a +1 bonus to Armor Class while you wear this armor. You are considered trained with this armor even if you lack training with Medium or Heavy armor.
 - name: Enduring Spellbook
   id: enduring_spellbook
@@ -2009,6 +2089,8 @@
   base: Longbow or Shortbow
   attunement: Requires Attunement
   value: 40000
+  bonus: 1
+  damageType: force
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. This weapon has the following additional properties.
 
@@ -2251,6 +2333,7 @@
   page: 463
   base: Battleaxe, Greataxe, Halberd, or Handaxe
   value: 40000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2310,6 +2393,25 @@
     **Wish.** You can cast Wish. Once used, this property can't be used again until 30 days have passed.
 
     **Destroying the Eye and Hand.** If the Eye of Vecna and the Hand of Vecna are both attached to the same creature and that creature is slain by the Sword of Kas, both the eye and the hand burst into flame, turn to ash, and are destroyed. Any other attempt to destroy the eye or hand seems to work, but the Artifact reappears in one of Vecna's many hidden vaults, where it waits to be rediscovered.
+  variants:
+    - id: eye_and_hand_of_vecna
+      label: Both
+      name: Eye and Hand of Vecna
+      effects:
+        - { atLeast: { sense.truesight: 240 } }
+        - { atLeast: { score.str: 20 } }
+        - { advantage: [initiative] }
+        - { defense: [immune.poison, conditionImmune.poisoned] }
+    - id: eye_of_vecna
+      label: Eye
+      name: Eye of Vecna
+      effects:
+        - { atLeast: { sense.truesight: 240 } }
+    - id: hand_of_vecna
+      label: Hand
+      name: Hand of Vecna
+      effects:
+        - { atLeast: { score.str: 20 } }
 - name: Eyes of Charming
   id: eyes_of_charming
   type: wondrous
@@ -2330,6 +2432,8 @@
     - magic
   page: 466
   value: 400
+  effects:
+    - { note: "Advantage on Investigation checks, and Darkvision, within 1 foot" }
   description: These crystal lenses fit over the eyes. While wearing them, your vision improves significantly out to a range of 1 foot, granting you [r]Darkvision[/r] within that range and [r]Advantage[/r] on Intelligence (Investigation) checks made to examine something within that range.
 - name: Eyes of the Eagle
   id: eyes_of_the_eagle
@@ -2340,6 +2444,8 @@
     - magic
   page: 466
   value: 400
+  effects:
+    - { note: "Advantage on Perception checks that rely on sight" }
   description: These crystal lenses fit over the eyes. While wearing them, you have [r]Advantage[/r] on Wisdom (Perception) checks that rely on sight. In conditions of clear visibility, you can make out details of even extremely distant creatures and objects as small as 2 feet across.
 - name: Figurine of Wondrous Power
   id: figurine_of_wondrous_power
@@ -2396,6 +2502,14 @@
       name: Figurine of Wondrous Power (Ivory Goats)
       rarity: rare
       value: 4000
+      description: |-
+        These ivory statuettes of goats are always created in sets of three. Each goat looks unique and functions differently from the others. Their properties are as follows:
+
+        **Goat of Terror.** This figurine can become a Giant Goat for up to 3 hours. The goat can't attack, but you can (harmlessly) remove its horns and use them as weapons. One horn becomes a +1 Lance, and the other becomes a +2 Longsword. Removing a horn requires a [a]Magic[/a] action, and the weapons disappear and the horns return when the goat reverts to figurine form. While you ride the goat, any [r]Hostile[/r] creature that starts its turn within a 30-foot Emanation originating from the goat must succeed on a DC 15 Wisdom saving throw or have the [c]Frightened[/c] condition for 1 minute, until you are no longer riding the goat, or until the goat reverts to figurine form. The Frightened creature repeats the save at the end of each of its turns, ending the effect on itself on a success. Once it succeeds on the save, a creature is immune to this effect for the next 24 hours. Once the figurine has been used, it can't be used again until 15 days have passed.
+
+        **Goat of Traveling.** This figurine can become a Large goat with the same statistics as a Riding Horse. It has 24 charges, and each hour or portion thereof it spends in goat form costs 1 charge. While it has charges, you can use it as often as you wish. When it runs out of charges, it reverts to a figurine and can't be used again until 7 days have passed, when it regains all expended charges.
+
+        **Goat of Travail.** This figurine can become a Giant Goat for up to 3 hours. Once it has been used, it can't be used again until 30 days have passed.
     - id: figurine_of_wondrous_power_marble_elephant
       label: Marble Elephant
       name: Figurine of Wondrous Power (Marble Elephant)
@@ -2469,6 +2583,9 @@
   base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   attunement: Requires Attunement
   value: 40000
+  extraDamage: [{ dice: 1d6, type: cold }]
+  effects:
+    - { defense: [resist.fire] }
   description: |-
     When you hit with an attack roll using this magic weapon, the target takes an extra 1d6 Cold damage. In addition, while you hold the weapon, you have [r]Resistance[/r] to Fire damage.
 
@@ -2483,6 +2600,8 @@
   page: 471
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { score.str: 19 } }
   description: Your Strength is 19 while you wear these gauntlets. They have no effect on you if your Strength is 19 or higher without them.
 - name: Gem of Brightness
   id: gem_of_brightness
@@ -2495,6 +2614,12 @@
   value: 400
   description: |-
     This prism has 50 charges. While you are holding it, you can take a [a]Magic[/a] action and use one of three command words to cause one of the following effects:
+
+    **First Command Word.** The gem sheds [r]Bright Light[/r] in a 30-foot radius and [r]Dim Light[/r] for an additional 30 feet. This effect doesn't expend a charge. It lasts until you take a [r]Bonus Action[/r] to repeat the command word or until you use another function of the gem.
+
+    **Second Command Word.** You expend 1 charge and cause the gem to fire a brilliant beam of light at one creature you can see within 60 feet of yourself. The creature must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success.
+
+    **Third Command Word.** You expend 5 charges and cause the gem to flare with intense light in a 30-foot Cone. Each creature in the Cone makes a saving throw as if struck by the beam created with the second command word.
 
     When all of the gem's charges are expended, the gem becomes a nonmagical jewel worth 50 GP.
 - name: Gem of Seeing
@@ -2520,6 +2645,7 @@
   page: 471
   base: Any Simple or Martial
   value: 4000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2533,6 +2659,8 @@
   page: 472
   base: Studded Leather Armor
   value: 4000
+  effects:
+    - { add: { ac: 1 } }
   description: While wearing this armor, you gain a +1 bonus to Armor Class. You can also take a [r]Bonus Action[/r] to cause the armor to assume the appearance of a normal set of clothing or some other kind of armor. You decide what it looks like—including color, style, and accessories—but the armor retains its normal bulk and weight. The illusory appearance lasts until you use this property again or doff the armor.
 - name: Gloves of Missile Snaring
   id: gloves_of_missile_snaring
@@ -2557,6 +2685,8 @@
   page: 472
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { speed.climb: speed.walk, speed.swim: speed.walk }, note: "+5 to Athletics checks to climb or swim" }
   description: While wearing these gloves, you have a Climb Speed and a Swim Speed equal to your Speed, and you gain a +5 bonus to Strength (Athletics) checks made to climb or swim.
 - name: Gloves of Thievery
   id: gloves_of_thievery
@@ -2567,6 +2697,8 @@
     - magic
   page: 473
   value: 400
+  effects:
+    - { add: { skill.sleight_of_hand: 5 } }
   description: These gloves are imperceptible while worn. While wearing them, you gain a +5 bonus to Dexterity (Sleight of Hand) checks.
 - name: Goggles of Night
   id: goggles_of_night
@@ -2577,6 +2709,8 @@
     - magic
   page: 473
   value: 400
+  effects:
+    - { add: { sense.darkvision: 60 } }
   description: While wearing these dark lenses, you have [r]Darkvision[/r] out to 60 feet. If you already have [r]Darkvision[/r], wearing the goggles increases its range by 60 feet.
 - name: Hag Eye
   id: hag_eye
@@ -2603,6 +2737,7 @@
   base: Maul or Warhammer
   attunement: Requires Attunement
   value: 200000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2694,6 +2829,8 @@
   page: 478
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { score.int: 19 } }
   description: Your Intelligence is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it.
 - name: Helm of Brilliance
   id: helm_of_brilliance
@@ -2705,6 +2842,8 @@
   page: 478
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { defense: [resist.fire] }
   description: |-
     This helm is set with 1d10 diamonds, 2d10 rubies, 3d10 fire opals, and 4d10 opals. Any gem pried from the helm crumbles to dust. When all the gems are removed or destroyed, the helm loses its magic.
 
@@ -2739,6 +2878,8 @@
   page: 478
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { note: "Telepathy with a range of 30 feet" }
   description: While wearing this helm, you have telepathy with a range of 30 feet, and you can cast Detect Thoughts or Suggestion (save DC 13) from the helm. Once either spell is cast from the helm, that spell can't be cast from it again until the next dawn.
 - name: Helm of Teleportation
   id: helm_of_teleportation
@@ -2791,6 +2932,9 @@
   base: Any Simple or Martial
   attunement: Requires Attunement by a Paladin
   value: 200000
+  bonus: 3
+  effects:
+    - { note: "You and friendly creatures within {class.paladin >= 17 ? 30 : 10} feet have Advantage on saves vs. spells and other magical effects" }
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
 
@@ -3005,18 +3149,24 @@
       name: Ioun Stone (Agility)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.dex: 2 } }
       description: Your Dexterity increases by 2, to a maximum of 20, while this deep-red sphere orbits your head.
     - id: ioun_stone_awareness
       label: Awareness
       name: Ioun Stone (Awareness)
       rarity: rare
       value: 4000
+      effects:
+        - { advantage: [initiative, skill.perception] }
       description: While this dark-blue rhomboid orbits your head, you have [r]Advantage[/r] on Initiative rolls and Wisdom (Perception) checks.
     - id: ioun_stone_fortitude
       label: Fortitude
       name: Ioun Stone (Fortitude)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.con: 2 } }
       description: Your Constitution increases by 2, to a maximum of 20, while this pink rhomboid orbits your head.
     - id: ioun_stone_greater_absorption
       label: Greater Absorption
@@ -3029,30 +3179,40 @@
       name: Ioun Stone (Insight)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.wis: 2 } }
       description: Your Wisdom increases by 2, to a maximum of 20, while this incandescent blue sphere orbits your head.
     - id: ioun_stone_intellect
       label: Intellect
       name: Ioun Stone (Intellect)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.int: 2 } }
       description: Your Intelligence increases by 2, to a maximum of 20, while this marbled scarlet and blue sphere orbits your head.
     - id: ioun_stone_leadership
       label: Leadership
       name: Ioun Stone (Leadership)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.cha: 2 } }
       description: Your Charisma increases by 2, to a maximum of 20, while this marbled pink and green sphere orbits your head.
     - id: ioun_stone_mastery
       label: Mastery
       name: Ioun Stone (Mastery)
       rarity: legendary
       value: 200000
+      effects:
+        - { add: { prof: 1 } }
       description: Your [r]Proficiency Bonus[/r] increases by 1 while this pale green prism orbits your head.
     - id: ioun_stone_protection
       label: Protection
       name: Ioun Stone (Protection)
       rarity: rare
       value: 4000
+      effects:
+        - { add: { ac: 1 } }
       description: You gain a +1 bonus to Armor Class while this dusty-rose prism orbits your head.
     - id: ioun_stone_regeneration
       label: Regeneration
@@ -3076,6 +3236,8 @@
       name: Ioun Stone (Strength)
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { score.str: 2 } }
       description: Your Strength increases by 2, to a maximum of 20, while this pale blue rhomboid orbits your head.
     - id: ioun_stone_sustenance
       label: Sustenance
@@ -3203,6 +3365,9 @@
   base: Glaive, Greatsword, Longsword, Rapier, Scimitar, Sickle, or Shortsword
   attunement: Requires Attunement
   value: 200000
+  bonus: 1
+  effects:
+    - { add: { save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }, carried: true }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. While the weapon is on your person, you also gain a +1 bonus to saving throws.
 
@@ -3218,6 +3383,7 @@
   page: 492
   base: Club
   value: 40000
+  extraDamage: [{ dice: 2d8, type: thunder }]
   description: |-
     This reinforced lute can be wielded as a magic Club that deals an extra 2d8 Thunder damage on a hit.
 
@@ -3245,6 +3411,7 @@
   page: 493
   base: Mace
   value: 4000
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. The bonus increases to +3 when you use the weapon to attack a Construct.
 
@@ -3270,6 +3437,8 @@
   page: 494
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { note: "Advantage on saves vs. spells" }
   description: You have [r]Advantage[/r] on saving throws against spells while you wear this cloak.
 - name: Manual of Bodily Health
   id: manual_of_bodily_health
@@ -3342,6 +3511,8 @@
   page: 496
   base: Any Light, Medium, or Heavy
   value: 400
+  effects:
+    - { atLeast: { speed.swim: speed.walk } }
   description: |-
     While wearing this armor, you have a Swim Speed equal to your Speed. In addition, if you start your turn underwater with 0 Hit Points, you immediately regain 1d4 Hit Points. The armor can't heal anyone again until the next dawn.
 
@@ -3397,8 +3568,9 @@
   page: 498
   base: Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   value: 200000
+  bonus: 1
   description: |-
-    Weapon's Choice) Of all the magic items created by elves, one of the most prized and jealously guarded is a Moonblade. In ancient times, nearly all elven noble houses claimed one such weapon. Over the centuries, some of these weapons have faded from the world, their magic lost as family lines have become extinct. Others have vanished with their bearers during great quests. Thus, only a few of these weapons remain.
+    Of all the magic items created by elves, one of the most prized and jealously guarded is a Moonblade. In ancient times, nearly all elven noble houses claimed one such weapon. Over the centuries, some of these weapons have faded from the world, their magic lost as family lines have become extinct. Others have vanished with their bearers during great quests. Thus, only a few of these weapons remain.
 
     Every Moonblade longs for a bearer whose disposition and goals are compatible with its own. If you try to attune to a Moonblade that doesn't want you as its bearer, the weapon not only rejects you but also places a curse on you, causing you to make D20 Tests with [r]Disadvantage[/r] for 24 hours or until the curse is ended by a Remove Curse spell or similar magic. If you're accepted by the weapon and try to attune to it, you become attuned to it instantly, and a new rune appears on it. You remain attuned to the weapon until you die or the weapon is destroyed. A Moonblade functions like a nonmagical weapon of its kind for anyone other than its chosen bearer.
 
@@ -3462,6 +3634,8 @@
   page: 501
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { note: "Advantage on saves vs. Poisoned, and you can breathe in any environment" }
   description: While wearing this necklace, you can breathe normally in any environment, and you have [r]Advantage[/r] on saving throws made to avoid or end the [c]Poisoned[/c] condition.
 - name: Necklace of Fireballs
   id: necklace_of_fireballs
@@ -3507,6 +3681,7 @@
   base: Any Simple or Martial
   attunement: Requires Attunement
   value: 40000
+  bonus: 2
   description: |-
     You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -3687,6 +3862,8 @@
   page: 508
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { note: "Advantage on saves vs. Poisoned" }
   description: |-
     While wearing this pendant, you can take a [a]Magic[/a] action to regain 2d4 + 2 Hit Points. Once used, this property can't be used again until the next dawn.
 
@@ -3701,6 +3878,8 @@
   page: 508
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { defense: [immune.poison, conditionImmune.poisoned] }
   description: This delicate silver chain has a brilliant-cut black gem pendant. While you wear it, you have [r]Immunity[/r] to the [c]Poisoned[/c] condition and Poison damage.
 - name: Periapt of Wound Closure
   id: periapt_of_wound_closure
@@ -4321,6 +4500,11 @@
   base: Quarterstaff
   attunement: Requires Attunement
   value: 40000
+  bonus: 2
+  properties: [thrown]
+  range: "30/120"
+  effects:
+    - { advantage: [skill.acrobatics] }
   description: |-
     You have a +2 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -4413,6 +4597,35 @@
     | Earth | Earthquake (5 charges), Stone Shape (2 charges), Stoneskin (3 charges), Wall of Stone (3 charges)
     | Fire | Burning Hands (1 charge), Fireball (2 charges), Fire Storm (4 charges), Wall of Fire (3 charges)
     | Water | Create or Destroy Water (1 charge), Ice Storm (2 charges), Tsunami (5 charges), Wall of Ice (3 charges), Water Walk (2 charges)
+  variants:
+    - id: ring_of_elemental_command_air
+      label: Air
+      name: Ring of Elemental Command (Air)
+      effects:
+        - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
+        - { proficiency: [language.auran], defense: [resist.lightning], atLeast: { speed.fly: speed.walk } }
+      description: "**Elemental Plane:** Air."
+    - id: ring_of_elemental_command_earth
+      label: Earth
+      name: Ring of Elemental Command (Earth)
+      effects:
+        - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
+        - { proficiency: [language.terran], defense: [resist.acid], note: "Rubble, rocks and dirt aren't Difficult Terrain for you" }
+      description: "**Elemental Plane:** Earth."
+    - id: ring_of_elemental_command_fire
+      label: Fire
+      name: Ring of Elemental Command (Fire)
+      effects:
+        - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
+        - { proficiency: [language.ignan], defense: [immune.fire] }
+      description: "**Elemental Plane:** Fire."
+    - id: ring_of_elemental_command_water
+      label: Water
+      name: Ring of Elemental Command (Water)
+      effects:
+        - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
+        - { proficiency: [language.aquan], atLeast: { speed.swim: 60 }, note: "You can breathe underwater" }
+      description: "**Elemental Plane:** Water."
 - name: Ring of Evasion
   id: ring_of_evasion
   type: ring
@@ -4445,6 +4658,8 @@
   page: 523
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { note: "Difficult Terrain costs no extra movement, and magic can't lower your Speed, Paralyze or Restrain you" }
   description: While you wear this ring, [r]Difficult Terrain[/r] doesn't cost you extra movement. In addition, magic can neither reduce any of your Speeds nor cause you to have the [c]Paralyzed[/c] or [c]Restrained[/c] condition.
 - name: Ring of Invisibility
   id: ring_of_invisibility
@@ -4649,6 +4864,8 @@
   page: 526
   attunement: Requires Attunement
   value: 200000
+  effects:
+    - { note: "Advantage on saves vs. spells" }
   description: While wearing this ring, you have [r]Advantage[/r] on saving throws against spells. If you succeed on the save for a spell of level 7 or lower, the spell has no effect on you. If that spell targeted only you and didn't create an area of effect, you can take a [r]Reaction[/r] to deflect the spell back at the spell's caster; the caster must make a saving throw against the spell using their own spell save DC.
 - name: Ring of Swimming
   id: ring_of_swimming
@@ -4659,6 +4876,8 @@
     - magic
   page: 526
   value: 400
+  effects:
+    - { atLeast: { speed.swim: 40 } }
   description: You have a Swim Speed of 40 feet while wearing this ring.
 - name: Ring of Telekinesis
   id: ring_of_telekinesis
@@ -4762,6 +4981,8 @@
   page: 528
   attunement: Requires Attunement
   value: 4000
+  effects:
+    - { atLeast: { sense.darkvision: 120, sense.truesight: 120 }, note: "Advantage on Perception checks that rely on sight" }
   description: |-
     This robe is adorned with eyelike patterns. While you wear the robe, you gain the following benefits:
 
@@ -4791,6 +5012,8 @@
   page: 529
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { add: { save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 } }
   description: |-
     This black or dark-blue robe is embroidered with small white or silver stars. You gain a +1 bonus to saving throws while you wear it.
 
@@ -4807,6 +5030,8 @@
   page: 530
   attunement: Requires Attunement by a Sorcerer, Warlock, or Wizard
   value: 200000
+  effects:
+    - { unarmoredAC: "15 + dex", note: "Advantage on saves vs. spells and other magical effects" }
   description: |-
     This elegant garment is made from exquisite cloth and adorned with runes.
 
@@ -4878,6 +5103,8 @@
   page: 532
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { advantage: [skill.perception, initiative] }
   description: |-
     This rod has the following properties.
 
@@ -4900,6 +5127,8 @@
   page: 532
   attunement: Requires Attunement
   value: 200000
+  bonus: 3
+  wieldAs: Mace
   description: |-
     This rod has a flanged head, and it functions as a magic Mace that grants a +3 bonus to attack rolls and damage rolls made with it. The rod has properties associated with six different buttons that are set in a row along the haft. It has three other properties as well, detailed below.
 
@@ -5068,6 +5297,8 @@
   page: 537
   attunement: Requires Attunement
   value: 200000
+  effects:
+    - { add: { ac: 1 }, note: "Advantage on saves vs. spells", carried: true }
   description: |-
     This beetle-shaped medallion provides three benefits while it is on your person.
 
@@ -5086,6 +5317,7 @@
   base: Scimitar
   attunement: Requires Attunement
   value: 40000
+  bonus: 2
   description: You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a [r]Bonus Action[/r] on each of your turns.
 - name: Scroll of Protection
   id: scroll_of_protection
@@ -5225,6 +5457,8 @@
   page: 539
   base: Shield
   value: 400
+  effects:
+    - { advantage: [initiative, skill.perception] }
   description: While holding this Shield, you have [r]Advantage[/r] on Initiative rolls and Wisdom (Perception) checks. The Shield is emblazoned with a symbol of an eye.
 - name: Shield, +1, +2, or +3
   id: shield_1_2_or_3
@@ -5287,6 +5521,9 @@
   base: Shield
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { add: { ac: 2 } }
+    - { attack: { name: Forceful Bash, damage: 2d6+2, damageType: force, range: 5 ft., notes: "Push 10 ft., or Prone if your size or smaller" } }
   description: |-
     While holding this Shield, you have a +2 bonus to Armor Class. This bonus is in addition to the Shield's normal bonus to AC. The Shield has the following additional properties that you can use while holding it.
 
@@ -5313,6 +5550,8 @@
   page: 541
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { atLeast: { speed.climb: speed.walk } }
   description: While you wear these light shoes, you can move up, down, and across vertical surfaces and along ceilings, while leaving your hands free. You have a Climb Speed equal to your Speed. However, the slippers don't allow you to move this way on a slippery surface, such as one covered by ice or oil.
 - name: Smoldering Armor
   id: smoldering_armor
@@ -5344,6 +5583,8 @@
   base: Shield
   attunement: Requires Attunement
   value: 40000
+  effects:
+    - { note: "Advantage on saves vs. spells and other magical effects; spell attacks against you have Disadvantage" }
   description: While holding this Shield, you have [r]Advantage[/r] on saving throws against spells and other magical effects, and spell attack rolls have [r]Disadvantage[/r] against you.
 - name: Spell Scroll (Level 2)
   id: spell_scroll_level_2
@@ -5596,6 +5837,8 @@
   page: 546
   attunement: Requires Attunement by a Druid, Sorcerer, Warlock, or Wizard
   value: 40000
+  effects:
+    - { defense: [resist.fire] }
   description: |-
     You have [r]Resistance[/r] to Fire damage while you hold this staff.
 
@@ -5629,6 +5872,8 @@
   page: 546
   attunement: Requires Attunement by a Druid, Sorcerer, Warlock, or Wizard
   value: 40000
+  effects:
+    - { defense: [resist.cold] }
   description: |-
     You have [r]Resistance[/r] to Cold damage while you hold this staff.
 
@@ -5668,6 +5913,9 @@
   page: 547
   attunement: Requires Attunement by a Sorcerer, Warlock, or Wizard
   value: 40000
+  bonus: 2
+  effects:
+    - { add: { ac: 2, save.str: 2, save.dex: 2, save.con: 2, save.int: 2, save.wis: 2, save.cha: 2 } }
   description: |-
     This staff has 20 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it. While holding it, you gain a +2 bonus to Armor Class, saving throws, and spell attack rolls.
 
@@ -5696,6 +5944,7 @@
   page: 549
   attunement: Requires Attunement
   value: 40000
+  bonus: 3
   description: |-
     This staff can be wielded as a magic Quarterstaff that grants a +3 bonus to attack rolls and damage rolls made with it.
 
@@ -5751,6 +6000,9 @@
   page: 550
   attunement: Requires Attunement by a Sorcerer, Warlock, or Wizard
   value: 200000
+  bonus: 2
+  effects:
+    - { note: "Advantage on saves vs. spells" }
   description: |-
     This staff has 50 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it.
 
@@ -5809,6 +6061,7 @@
   page: 552
   attunement: Requires Attunement by a Druid
   value: 4000
+  bonus: 2
   description: |-
     This staff has 6 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it. While holding it, you have a +2 bonus to spell attack rolls.
 
@@ -5836,6 +6089,7 @@
   page: 552
   attunement: Requires Attunement
   value: 40000
+  bonus: 2
   description: |-
     This staff can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it. It also has the following additional properties. Once one of these properties is used, it can't be used again until the next dawn.
 
@@ -5882,6 +6136,8 @@
   page: 554
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { add: { save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }, rollBonus: { check: 1 }, carried: true }
   description: While this polished agate is on your person, you gain a +1 bonus to ability checks and saving throws.
 - name: Sun Blade
   id: sun_blade
@@ -5893,6 +6149,11 @@
   base: Longsword
   attunement: Requires Attunement
   value: 4000
+  bonus: 2
+  damageType: radiant
+  properties: [finesse]
+  effects:
+    - { when: has.weapon.shortsword, proficiency: [weapon.sun_blade], carried: true }
   description: |-
     This item appears to be a sword hilt.
 
@@ -5909,6 +6170,7 @@
   base: Longsword
   attunement: Requires Attunement
   value: 200000
+  bonus: 3
   description: You gain a +3 bonus to attack rolls and damage rolls made with this sword. In addition, while you hold the sword, you can take a [r]Reaction[/r] to make one melee attack with it against any creature in your reach that deals damage to you. You have [r]Advantage[/r] on the attack roll, and any damage dealt with this special attack ignores any [r]Immunity[/r] or [r]Resistance[/r] the target has to that damage.
 - name: Sword of Kas
   id: sword_of_kas
@@ -5919,6 +6181,9 @@
   page: 555
   base: Longsword
   attunement: Requires Attunement
+  bonus: 3
+  effects:
+    - { rollBonus: { initiative: 1d10 }, defense: [resist.necrotic], carried: true }
   description: |-
     Kas was a powerful warrior who served Vecna and whose loyalty was rewarded with this sword. As Kas's power grew, so did his hubris. The sword urged Kas to destroy Vecna and usurp his throne. Legend says Vecna's destruction came at Kas's hand, but Vecna also wrought his rebellious lieutenant's doom, leaving only Kas's sword behind.
 
@@ -5988,6 +6253,7 @@
   base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   attunement: Requires Attunement
   value: 400
+  bonus: 1
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -6006,6 +6272,7 @@
   base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   attunement: Requires Attunement
   value: 4000
+  extraDamage: [{ dice: 2d6, type: necrotic }]
   description: When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.
 - name: Sylvan Talon
   id: sylvan_talon
@@ -6106,6 +6373,9 @@
   base: Greatclub
   attunement: Requires Attunement
   value: 40000
+  extraDamage: [{ dice: 1d8, type: thunder }]
+  effects:
+    - { atLeast: { score.str: 20 }, carried: true }
   description: |-
     While you are attuned to this magic weapon, your Strength is 20 unless your Strength is already equal to or greater than that score. The weapon deals an extra 1d8 Thunder damage to any creature it hits and an extra 3d8 Thunder damage to objects it hits that aren't being worn or carried.
 
@@ -6203,6 +6473,7 @@
   page: 564
   base: Any Simple or Martial
   value: 4000
+  extraDamage: [{ dice: 2d6, type: "" }]
   description: This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon's normal damage.
 - name: Vorpal Sword
   id: vorpal_sword
@@ -6214,6 +6485,7 @@
   base: Glaive, Greatsword, Longsword, or Scimitar
   attunement: Requires Attunement
   value: 200000
+  bonus: 3
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores [r]Resistance[/r] to Slashing damage.
 
@@ -6353,6 +6625,11 @@
     - magic
   page: 568
   attunement: Requires Attunement
+  bonus: 3
+  extraDamage: [{ dice: 2d12, type: necrotic }]
+  wieldAs: Mace
+  effects:
+    - { add: { ac: 3 } }
   description: |-
     Crafted and wielded by Orcus, this ghastly wand slips from the demon lord's grasp from time to time. When it does, it magically appears wherever the demon lord senses an opportunity to achieve some fell goal.
 
@@ -6533,6 +6810,9 @@
   page: 572
   base: Trident
   attunement: Requires Attunement
+  bonus: 3
+  effects:
+    - { advantage: [initiative], note: "You can breathe underwater" }
   description: |-
     Held in the dungeon of White Plume Mountain, Wave is engraved with images of waves, shells, and sea creatures. You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you roll a 20 on the d20 for an attack roll with this weapon, the target takes an extra 21 Necrotic damage.
 
@@ -6590,6 +6870,8 @@
   base: Any Simple or Martial
   attunement: Requires Attunement
   value: 400
+  effects:
+    - { advantage: [initiative], note: "Allies within 30 feet have Advantage on Initiative rolls too", carried: true }
   description: |-
     As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits.
 
@@ -6619,6 +6901,9 @@
   page: 574
   base: Warhammer
   attunement: Requires Attunement by a Dwarf or a Creature Attuned to a Belt of Dwarvenkind
+  bonus: 3
+  properties: [thrown]
+  range: "60/180"
   description: |-
     Whelm is a powerful weapon forged by dwarves and lost in the dungeon of White Plume Mountain.
 
@@ -6681,16 +6966,22 @@
       name: Wraps of Unarmed Power, +1
       rarity: uncommon
       value: 400
+      effects:
+        - { add: { attack.unarmed: 1, damage.unarmed: 1 }, note: "Your Unarmed Strikes can deal Force damage" }
       description: "**This version:** +1."
     - id: wraps_of_unarmed_power_2
       label: "+2"
       name: Wraps of Unarmed Power, +2
       rarity: rare
       value: 4000
+      effects:
+        - { add: { attack.unarmed: 2, damage.unarmed: 2 }, note: "Your Unarmed Strikes can deal Force damage" }
       description: "**This version:** +2."
     - id: wraps_of_unarmed_power_3
       label: "+3"
       name: Wraps of Unarmed Power, +3
       rarity: very rare
       value: 40000
+      effects:
+        - { add: { attack.unarmed: 3, damage.unarmed: 3 }, note: "Your Unarmed Strikes can deal Force damage" }
       description: "**This version:** +3."

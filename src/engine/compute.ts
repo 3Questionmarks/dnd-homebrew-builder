@@ -1,7 +1,7 @@
 import { baseEffect, effectDef } from './effects'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
-import { fitsIn } from './items'
+import { fitsIn, weaponIds } from './items'
 import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
@@ -154,6 +154,9 @@ const potency = ({ entry, works }: { entry: { attuned?: boolean }; works: Effect
   const plus = works.flatMap((e) => Object.values(e.add ?? {}).map((v) => Number(v) || 0))
   return Math.max(0, ...plus) * 1000 + works.length + plus.length + (entry.attuned ? .5 : 0)
 }
+/** What a dice expression comes to on average, to tell which is bigger. */
+const avgOf = (s: string) => [...s.matchAll(/(\d*)d(\d+)|(\d+)/g)].reduce((n, m) => n + (m[2] ? (+(m[1] || 1) * (+m[2] + 1)) / 2 : +m[3]), 0)
+const notSpeed = (x?: Record<string, string | number>) => x && Object.fromEntries(Object.entries(x).filter(([k]) => !isSpeedStat(k)))
 export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
 /** What needs it, and what might: nobody knows with an unidentified item. */
 export const canAttune = (it?: ItemDef) => !!it?.unidentified || requiresAttunement(it)
@@ -367,19 +370,23 @@ export function compute(char: Character, reg: Registry): Computed {
   const equippedItems: { it: ItemDef; uid: string }[] = [], worked: { entry: Character['inventory'][number]; name: string; works: Effect[] }[] = []
   const attunement = settings.options.attunement !== false
   const limits = limitsOf(settings, effects), gear = limits && gearOf(char, reg, limits)
+  // items that require attunement only work while you're attuned to them
+  // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
+  const asleep = (it: ItemDef, entry: Character['inventory'][number]) => attunement && requiresAttunement(it) && !entry.attuned
+  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => !asleep(it, entry) || e.withoutAttunement)
   for (const entry of char.inventory) {
-    if (!entry.equipped || entry.in) continue // items in containers can't be equipped
     const it = itemOf(reg, entry)
     if (!it) continue
-    equippedItems.push({ it, uid: entry.uid })
-    if (gear?.side.includes(entry.uid)) continue // to hand, but not in it
+    const on = entry.equipped && !entry.in // items in containers can't be equipped
+    if (on) equippedItems.push({ it, uid: entry.uid })
+    if (!on || gear?.side.includes(entry.uid)) { // to hand or carried, but not in use
+      const works = working(it, entry).filter((e) => e.carried)
+      if (works.length) worked.push({ entry, name: sameName(reg, entry), works })
+      continue
+    }
     if (it.type === 'armor') equippedArmor = it
     if (it.type === 'shield') equippedShield = it
-    // items that require attunement only work while you're attuned to them
-    // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
-    const needs = attunement && requiresAttunement(it) && !entry.attuned
-    const works = (it.effects ?? []).filter((e) => !needs || e.withoutAttunement)
-    worked.push({ entry, name: sameName(reg, entry), works })
+    worked.push({ entry, name: sameName(reg, entry), works: working(it, entry) })
   }
 
   // of several with the same name, only the one that does the most works (renaming one doesn't change that)
@@ -436,7 +443,9 @@ export function compute(char: Character, reg: Registry): Computed {
   // automatic effects (e.g. encumbrance) apply their mechanics while their formula holds
   for (const d of effectDefs) {
     if (!d.auto || !d.effects?.length || (char.activeEffects ?? []).includes(d.id) || (char.effectsOff ?? []).includes(d.id)) continue
-    for (const e of d.effects) effects.push({ effect: { ...e, when: e.when ? `(${d.auto}) && (${e.when})` : String(d.auto) }, source: `Effect: ${d.name}` })
+    // Boots of Striding and Springing: what you carry doesn't slow you
+    const keeps = effects.some(({ effect }) => effect.keepsSpeed?.includes(d.id))
+    for (const e of d.effects) effects.push({ effect: { ...(keeps ? { ...e, scale: notSpeed(e.scale), atMost: notSpeed(e.atMost) } : e), when: e.when ? `(${d.auto}) && (${e.when})` : String(d.auto) }, source: `Effect: ${d.name}` })
   }
 
   // ---------- 2. lazy, memoised stat resolver ----------
@@ -600,6 +609,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name === 'restHours.short' || name === 'restHours.long' || name === 'restHours.full') return finalize(name, restLength(name.slice(10) as 'short', settings.options))
     if (name.startsWith('class.')) return levelIn(name.slice(6))
     if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
+    if (name.startsWith('species.')) return char.speciesId === name.slice(8) ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
     // the carrying limits can be changed on the sheet, so effects see the changed values
@@ -664,6 +674,8 @@ export function compute(char: Character, reg: Registry): Computed {
       return finalize('initiative', rule('initiative') + (lv === 'expertise' ? 2 * p : lv === 'prof' ? p : lv === 'half' ? Math.floor(p / 2) : 0))
     }
     if (name === 'speed') return finalize('speed', rule('speed'))
+    // before its multipliers, for another speed that equals it: Haste and Dash change that one themselves
+    if (name === 'speed.walk') { const w = vars('speed') ?? 0; return Math.max(0, w - (scaled.speed ?? 0)) }
     if (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6))) {
       // walking speed before its multipliers, so Haste or Dash isn't applied twice
       if (char.statAdjust?.matchWalk?.[name]) { const w = vars('speed') ?? 0; return finalize(name, w - (scaled.speed ?? 0)) }
@@ -886,26 +898,29 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // what's in your hands comes before your side arms
   const inHand = gear ? [...equippedItems].sort((a, b) => Number(gear.side.includes(a.uid)) - Number(gear.side.includes(b.uid))) : equippedItems
-  for (const { it, uid } of inHand) {
-    if (it.type !== 'weapon' || !it.damage) continue
+  for (const { it: held, uid } of inHand) {
+    if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
+    // without the attunement it needs, a magic weapon is an ordinary one
+    const it = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, ids = weaponIds(it)
+    const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
     if (props.includes('finesse')) ability = stat('dex') > stat('str') ? 'dex' : 'str'
     if (it.attackAbility) ability = it.attackAbility
-    const proficient = it.proficient ?? (p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`))
-    const extra = (it.bonus ?? 0) + bonus(`attack.${it.id}`)
+    const proficient = it.proficient ?? (p.has(`weapon.${it.category}`) || ids.some((id) => p.has(`weapon.${id}`)))
+    const extra = (it.bonus ?? 0) + sum('attack')
     const { toHit, dmgB, hitParts, dmgParts } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
-    const dmgExtra = bonus(`damage.${it.id}`) + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
+    const dmgExtra = sum('damage') + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
     const kind = it.ranged ? 'ranged' : 'melee', hit = toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee'))
-    const own: Part[] = [{ amount: it.bonus ?? 0, label: it.rarity ? 'Magic weapon' : 'Weapon bonus' }, ...added(`attack.${it.id}`)]
+    const own: Part[] = [{ amount: it.bonus ?? 0, label: it.rarity ? 'Magic weapon' : 'Weapon bonus' }, ...addedTo('attack')]
     const dmgOf = (dice: string): Part[] => [{ amount: 0, dice, type: it.damageType, label: it.name },
-      ...addsUp([...dmgParts, ...own, ...added(`damage.${it.id}`), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
+      ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
       ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type, label: it.name }))]
     attacks.push({
-      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
-      damage: typedDmg(it, fmtDmg(it.damage, dmgB + dmgExtra)),
+      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(held.damage), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
+      damage: typedDmg(it, fmtDmg(held.damage, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
-      damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
+      damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
       source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
     })
@@ -914,8 +929,14 @@ export function compute(char: Character, reg: Registry): Computed {
   for (const { effect, source, key, at } of effects) {
     if (!effect.attack || !active(effect, source, at)) continue
     const o = char.attackOverrides?.[effect.attack.name] ?? {}
-    const a = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
-    const { toHit, dmgB, hitParts, dmgParts } = attackFrom(a, source, 0, undefined, at)
+    const a: AttackDef = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
+    const bare = a.name === 'Unarmed Strike'
+    if (bare) for (const { effect: e, source: from, at: t } of effects) {
+      // the biggest die, as with more than one feature that changes it
+      if (e.unarmed?.damage && active(e, from, t) && avgOf(interp(e.unarmed.damage, t)) > avgOf(interp(a.damage ?? '0', at))) { a.damage = interp(e.unarmed.damage, t); a.damageType = e.unarmed.damageType ?? a.damageType }
+    }
+    const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (bare ? bonus('attack.unarmed') : 0), dmgB = base.dmgB + (bare ? bonus('damage.unarmed') : 0)
+    const hitParts = bare ? [...base.hitParts, ...added('attack.unarmed')] : base.hitParts, dmgParts = bare ? [...base.dmgParts, ...added('damage.unarmed')] : base.dmgParts
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
       name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? (a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—'),
@@ -941,7 +962,7 @@ export function compute(char: Character, reg: Registry): Computed {
   warnings.push(...classProblems(char, settings, reg, (a) => stat(`score.${a}`)))
   if (char.level > maxLevelOf(settings, reg)) warnings.push(`Level ${char.level} is above the highest the rules allow, ${maxLevelOf(settings, reg)}`)
   if (attunement && attunedCount > stat('attunementSlots')) warnings.push(`Attuned to ${attunedCount} items, but you have only ${stat('attunementSlots')} attunement slots`)
-  if (equippedArmor?.armorType && !p.has(`armor.${equippedArmor.armorType}`)) {
+  if (equippedArmor?.armorType && !equippedArmor.proficient && !p.has(`armor.${equippedArmor.armorType}`)) {
     warnings.push(`Not proficient with ${equippedArmor.armorType} armor (${equippedArmor.name})`)
   }
 

@@ -13,6 +13,8 @@ export type ProfLevel = 'none' | 'half' | 'prof' | 'expertise'
 export interface Effect {
   /** On an item that requires attunement: this effect works even while you aren't attuned. */
   withoutAttunement?: boolean
+  /** On an item: also works while it's only carried, as with "while it's on your person" (a Luckstone). */
+  carried?: boolean
   /** Only applies when this formula is truthy, e.g. "armored", "!shield", "level >= 5". */
   when?: Formula
   /** Add to any stat, e.g. { ac: 1, "skill.stealth": "prof" , "score.str": 2 } */
@@ -37,6 +39,10 @@ export interface Effect {
   override?: Record<string, Formula>
   /** A limited-use resource tracked on the sheet. */
   resource?: { name: string; max: Formula; reset?: string }
+  /** Changes your Unarmed Strikes, e.g. { damage: 1d8, damageType: slashing } */
+  unarmed?: { damage?: string; damageType?: string }
+  /** Effects (rules.yaml ids) that can't change your Speed, e.g. [encumbered, overCapacity] */
+  keepsSpeed?: string[]
   /** An extra attack shown in the attack list. */
   attack?: AttackDef
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
@@ -358,6 +364,8 @@ export interface ItemDef {
   value?: number
   /** e.g. "Requires Attunement by a Spellcaster" */
   attunement?: string
+  /** Not a weapon by its type, but can be fought with as this one, e.g. Mace for a rod. Magic staffs are Quarterstaffs unless this is false. */
+  wieldAs?: string | false
   /** What a magic weapon/armor is made from, e.g. "Any Simple or Martial" */
   base?: string
   /** a generic form (content/items/generic.yaml) it takes unset stats from, e.g. weight */
@@ -404,7 +412,7 @@ export interface ItemDef {
   food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */
   attackAbility?: string
-  /** Set on the sheet: proficient or not with this weapon, whatever your proficiencies say. */
+  /** Proficient or not with this weapon or armor, whatever your proficiencies say (Elven Chain, or set on the sheet). */
   proficient?: boolean
   // armor
   /** light | medium | heavy */
