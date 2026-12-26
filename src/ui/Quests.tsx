@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { clockOf, nowOf } from '../engine/clock'
 import { dateText, monthLength, SECONDS_PER_DAY, timeText } from '../engine/calendar'
 import { endNotices } from '../engine/timed'
@@ -262,9 +262,18 @@ export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
   const projects = projectsOf(char).filter((p) => p.pinned && !p.finished), pins = pinned.length + projects.length
   const [hidePins, setHidePins] = useState(false)
   const unpin = (id: string, up: Up) => up((c) => ({ ...c, quests: (c.quests ?? []).map((x) => (x.id === id ? { ...x, pinned: false } : x)) }))
+  // the jukebox sits to the right of the badge, and opens beside what's pinned
+  const badge = useRef<HTMLButtonElement>(null), pinsShown = pins > 0 && !hidePins
+  useEffect(() => {
+    const el = badge.current!, root = document.documentElement.style
+    const set = () => { root.setProperty('--quests', `${el.parentElement!.offsetLeft + el.offsetWidth}px`); if (pinsShown) root.setProperty('--pins', `${el.parentElement!.offsetWidth - el.offsetWidth}px`); else root.removeProperty('--pins') }
+    const size = new ResizeObserver(set)
+    size.observe(el); set()
+    return () => { size.disconnect(); root.removeProperty('--quests'); root.removeProperty('--pins') }
+  }, [pinsShown])
   return (
     <div className="q-overlay">
-      <button className="q-badge" onClick={() => (pins ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
+      <button ref={badge} className="q-badge" onClick={() => (pins ? setHidePins(!hidePins) : onOpen())} aria-expanded={!hidePins}
         title={pins ? (hidePins ? 'Show what you pinned' : 'Hide what you pinned') : 'Open the Quests tab (pin a quest there to see it here)'}>
         <Icon name="quests" /> Quests <b>{active.length + partyActive.length}</b>{pins > 0 && <span className="muted"> {hidePins ? '▾' : '▴'}</span>}</button>
       {!hidePins && pinned.map(({ q, of, shared }) => {

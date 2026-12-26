@@ -2,8 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 
 // How the jukebox is on this device: a phone and a computer want it different.
 
-export interface MusicPrefs { /** play it here at all */ on: boolean; /** 0 to 100 */ volume: number; /** the whole panel, or just what's playing */ open: boolean }
-const KEY = 'dndb.jukebox', DEFAULT: MusicPrefs = { on: true, volume: 40, open: false }
+export interface MusicPrefs { /** play it here at all */ on: boolean; /** 0 to 100 */ volume: number; /** where the small video was put, as parts of the window's width and height */ spot?: { x: number; y: number } }
+const KEY = 'dndb.jukebox', DEFAULT: MusicPrefs = { on: true, volume: 40 }
 const read = (): MusicPrefs => { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULT } }
 let prefs = typeof localStorage === 'undefined' ? DEFAULT : read()
 const subs = new Set<() => void>()
