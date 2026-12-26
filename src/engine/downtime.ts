@@ -1,5 +1,5 @@
-import { SECONDS_PER_DAY } from './calendar'
-import { nowOf, passTime } from './clock'
+import { dayOf } from './calendar'
+import { fitRules, nowOf, passTime } from './clock'
 import { costCp, pay } from './coins'
 import { eatFood, markRest } from './daily'
 import { workOn } from './projects'
@@ -53,18 +53,18 @@ export function lastsFor(c0: Character, plan: DowntimePlan, reg: Registry, days:
   }
 }
 
-/** When a night's rest that starts in the 24 hours from `now` is over: 8 in the morning, or as soon as it can be after that. */
-const wakeAt = (now: number, hours: number) => {
-  const day = Math.floor(now / SECONDS_PER_DAY) * SECONDS_PER_DAY, slept = now + Math.min(24, hours) * 3600
-  return [day, day + SECONDS_PER_DAY].map((d) => d + 8 * 3600).find((t) => t >= slept && t <= now + SECONDS_PER_DAY) ?? slept
+/** When a night's rest that starts in the day (`len` seconds) from `now` is over: 8 in the morning (a third of the way through), or as soon as it can be after that. */
+const wakeAt = (now: number, hours: number, len: number) => {
+  const day = Math.floor(now / len) * len, slept = now + Math.min(len, hours * 3600)
+  return [day, day + len].map((d) => d + len / 3).find((t) => t >= slept && t <= now + len) ?? slept
 }
 
 /** Whole days go by. `from`: how many of the same downtime went before them. `counted`: see passTime. */
-export function liveDays(c0: Character, days: number, plan: DowntimePlan, reg: Registry, from = 0, counted = 0): Character {
-  if (days <= 0) return c0
-  const o = dayOpts(c0, reg), need = needOf(o), hours = ownRestHours(c0, reg, 'long')
+export function liveDays(was: Character, days: number, plan: DowntimePlan, reg: Registry, from = 0, counted = 0): Character {
+  if (days <= 0) return was
+  const c0 = fitRules(was, reg), len = dayOf(c0), o = dayOpts(c0, reg), need = needOf(o), hours = ownRestHours(c0, reg, 'long')
   // where a Long Rest takes longer than a day, so many nights make one
-  const nights = Math.max(1, Math.ceil(hours / 24))
+  const nights = Math.max(1, Math.ceil((hours * 3600) / len))
   let c = c0, short = 0
   for (let d = 1; d <= days; d++) {
     c = feed(c, plan, reg, need, d)
@@ -72,8 +72,8 @@ export function liveDays(c0: Character, days: number, plan: DowntimePlan, reg: R
     if (share < 1 && !short && plan.food !== 'none') short = d
     // the night's rest: a Long Rest's recovery (a share of it when short on food), and the day counts as rested
     if (rested) c = nightRecovery(c, reg, share)
-    if (plan.rest) c = markRest(c, wakeAt(nowOf(c), hours))
-    c = workOn(passTime(c, SECONDS_PER_DAY, reg, d === 1 ? counted : 0), plan.work, reg)
+    if (plan.rest) c = markRest(c, wakeAt(nowOf(c), hours, len))
+    c = workOn(passTime(c, len, reg, d === 1 ? counted : 0), plan.work, reg)
     // and, with the day's food, it lowers Exhaustion as a Long Rest does
     if (rested && share >= 1 && (c.exhaustion ?? 0) > 0) c = { ...c, exhaustion: Math.max(0, c.exhaustion! - exhRestLevels(o, 'long')) || undefined }
   }

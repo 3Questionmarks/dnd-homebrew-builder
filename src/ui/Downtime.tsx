@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { absDay, dateText, fromAbs, SECONDS_PER_DAY, type Calendar } from '../engine/calendar'
-import { nowOf } from '../engine/clock'
+import { absDay, dateText, dayOf, fromAbs, type Calendar } from '../engine/calendar'
+import { clockOf } from '../engine/clock'
 import { coinsFor, formatCp, walletCp } from '../engine/coins'
 import { dayCost, dropLog, endDays, goDays, lastPage, lastsFor, logOf, noteDay, planDays, rationsOf } from '../engine/downtime'
 import { autoPickFood } from '../engine/foods'
@@ -48,11 +48,11 @@ export const daysOk = (n: number) => n >= 1 && n <= MAX
 /** The date of one of a character's days, counted from the adventure's first. */
 export function whenOf(char: Character, reg: Registry) {
   const st = settingsOf(char, reg)
-  return { cal: st.calendar, first: absDay(st.calendar, st.startDate.year, st.startDate.month, st.startDate.day), day: Math.floor(nowOf(char) / SECONDS_PER_DAY) }
+  return { cal: st.calendar, first: absDay(st.calendar, st.startDate.year, st.startDate.month, st.startDate.day), day: clockOf(char).day }
 }
 function dayText(char: Character, reg: Registry, log: DowntimeLog, day: number) {
   const w = whenOf(char, reg)
-  return dateText(w.cal, fromAbs(w.cal, w.first + Math.floor(log.from / SECONDS_PER_DAY) + day - 1))
+  return dateText(w.cal, fromAbs(w.cal, w.first + Math.floor(log.from / dayOf(char)) + day - 1))
 }
 
 /** Resting each night, where food comes from, and what's worked on. `left`: days still to go. */

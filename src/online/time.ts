@@ -20,7 +20,8 @@ const following = () => {
   return charsHere().flatMap((char) => {
     const c = cs.find((x) => x.id === byChar[char.id]), m = c?.members.find((x) => x.character === ids[char.id])
     const t = c && restsOf(c, m?.character)
-    return c && t && m?.time ? [{ char, c, t, m, key: m.time }] : []
+    // the clock and the rules that say how long its days are have to be from the same moment
+    return c && t && m?.time && (!c.full || c.full.version === c.version) ? [{ char, c, t, m, key: m.time }] : []
   })
 }
 /** Take a character to where the fight it's in has got to, once it has been through the time before that. */

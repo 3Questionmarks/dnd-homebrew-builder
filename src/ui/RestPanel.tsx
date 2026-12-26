@@ -1,7 +1,7 @@
 import { effectDef } from '../engine/effects'
 import { exhRestLevels } from '../engine/exhaustion'
 import { clockOf, nowOf, passTime, putClock } from '../engine/clock'
-import { SECONDS_PER_DAY, timeText } from '../engine/calendar'
+import { dayOf } from '../engine/calendar'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
@@ -23,6 +23,7 @@ import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type 
 import { busyWith, pickOf } from '../engine/attunement'
 import { openProjects, projectsOf, restWorkHours, workHours } from '../engine/projects'
 import { AttunePicker } from './Attune'
+import { ClockInput } from './ClockInput'
 import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
 
@@ -231,18 +232,17 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const long = kind !== 'short'
   const start = useRef(char) // for Reset: the sheet as it was when the panel opened
   // when the rest started: players rarely keep the clock exact, so they can say "it's actually 10 PM"
-  const clockSec = clockOf(char).sec
-  const [startAt, setStartAt] = useState(() => timeText(clockSec))
+  const clockSec = clockOf(char).sec, dayLen = dayOf(char)
+  const [startSec, setStartSec] = useState(() => clockSec - (clockSec % 60))
   const [earlierIs, setEarlierIs] = useState<'today' | 'tomorrow'>('today')
-  const startSec = (() => { const [h, m] = startAt.split(':').map(Number); return Number.isFinite(h) ? (h * 60 + (m || 0)) * 60 : clockSec })()
   const sameMinute = Math.floor(startSec / 60) === Math.floor(clockSec / 60)
   const earlier = !withParty && !still && !sameMinute && startSec < clockSec
-  const lead = sameMinute || withParty || still ? 0 : earlier ? (earlierIs === 'tomorrow' ? startSec + SECONDS_PER_DAY - clockSec : 0) : startSec - clockSec
+  const lead = sameMinute || withParty || still ? 0 : earlier ? (earlierIs === 'tomorrow' ? startSec + dayLen - clockSec : 0) : startSec - clockSec
   /** Put the clock at the rest's start: later times let the time pass (durations count down); an earlier time today just corrects the clock. */
   const begin = (c: Character): Character => {
     if (sameMinute || withParty || still) return c
     if (lead > 0) return passTime(c, lead, reg)
-    return putClock(c, clockOf(c).day * SECONDS_PER_DAY + startSec)
+    return putClock(c, clockOf(c).day * dayOf(c) + startSec)
   }
   const maxHp = comp.stat('hp')
   const cur = char.hp.current ?? maxHp
@@ -545,7 +545,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         {still && <p className="muted small">Party time doesn't move for this rest.</p>}
         {!withParty && !still && <div className="rest-start">
           <label className="row tight"><span>Rest starts at</span>
-            <input type="time" value={startAt} onChange={(e) => setStartAt(e.target.value || timeText(clockSec))} /></label>
+            <ClockInput value={startSec} len={dayLen} set={setStartSec} /></label>
           {earlier && <span className="row tight">
             <button className={earlierIs === 'today' ? 'on' : ''} onClick={() => setEarlierIs('today')}>Earlier today</button>
             <button className={earlierIs === 'tomorrow' ? 'on' : ''} onClick={() => setEarlierIs('tomorrow')}>Tomorrow</button></span>}

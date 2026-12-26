@@ -1657,8 +1657,7 @@ tr.row-off td { opacity: .45; }
 .tl-strip:hover, .timeline.open .tl-strip { border-color: var(--accent2); }
 .tl-day, .tl-date { font-size: .62rem; line-height: 1.1; text-align: center; color: var(--muted); max-width: 3rem; overflow-wrap: anywhere; }
 .tl-day { color: var(--text); font-weight: 700; }
-.tl-track { position: relative; width: .55rem; height: 22vh; border-radius: 999px;
-  background: linear-gradient(to bottom, #1a2140 0%, #2b3566 18%, #d9875a 26%, #8fc3ef 36%, #bfe3ff 50%, #8fc3ef 64%, #e08a5a 76%, #2b3566 84%, #1a2140 100%); }
+.tl-track { position: relative; width: .55rem; height: 22vh; border-radius: 999px; }
 .tl-tick { position: absolute; left: -.2rem; right: -.2rem; height: 1px; background: #fff5; }
 .tl-now { position: absolute; left: 50%; transform: translate(-50%, -50%); }
 .tl-now::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.1rem; height: .28rem; transform: translate(-50%, -50%); background: var(--accent); border-radius: 3px; box-shadow: 0 0 0 2px var(--panel); }
@@ -1673,7 +1672,10 @@ tr.row-off td { opacity: .45; }
 
 .cal-card h4 { margin: .8rem 0 .3rem; }
 .cal-months input[type=number] { width: 4.5rem; }
-.cal-months td { padding: .1rem .3rem; }
+.cal-months td { padding: .1rem .3rem; vertical-align: middle; }
+.cal-months th { padding: .1rem .3rem; text-align: left; font-weight: 400; font-size: .85rem; color: var(--muted); }
+.cal-months-wrap { overflow-x: auto; }
+.clock-text { width: 5.5rem; }
 .cal-wide { width: 100%; }
 .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .25rem 0; }
 .cal-row input[type=number] { width: 5rem; }

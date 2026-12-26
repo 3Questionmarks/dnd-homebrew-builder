@@ -14,6 +14,9 @@ import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 
+/** What the character's clock says, for an entry. */
+const gameNow = (c: Character): Pick<LogEntry, 'game' | 'day'> => ({ game: nowOf(c), ...(c.clock?.len ? { day: c.clock.len } : {}) })
+
 /** One condition/effect change: added or removed, by you or by the sheet. */
 /** One entry in the history: a condition/effect change (by you or the sheet), damage, healing, temp HP, a death save, or a roll. */
 /** a roll's detail is the formula, then the dice as rolled: show just the rolled line(s) */
@@ -24,6 +27,8 @@ export interface LogEntry {
   kind: 'add' | 'remove' | 'damage' | 'heal' | 'temp' | 'death' | 'roll'
   /** in-game time (seconds since day 1 began), shown when the entry is opened */
   game?: number
+  /** how many seconds the days it's counted in had, when that isn't 24 hours */
+  day?: number
   /** roll total, shown on the right */
   result?: number
   /** full calculation, shown on hover */
@@ -187,8 +192,8 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       const byYou = !by && (prev.manual ?? []).includes(k) && !now.manual.includes(k)
       entries.push({ time: t, kind: 'remove', auto: !byYou, text: by ? `${nameOf(k)} ended by ${by}` : `${nameOf(k)} off${byYou ? '' : ' (automatically)'}` })
     }
-    const g = nowOf(char)
-    for (const e of entries) e.game = g
+    const g = gameNow(char)
+    for (const e of entries) Object.assign(e, g)
     const next = { ...now, log: [...entries.reverse(), ...(prev.log ?? [])] }
     save(char.id, next)
     announce(char.id, entries)
@@ -203,7 +208,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     const on = (e: Event) => {
       const r = (e as CustomEvent<{ label: string; total: number; detail: string; expr: string; split?: { type: string; total: number }[] }>).detail
       const cur = load(char.id)
-      const entry: LogEntry = { time: Date.now(), game: nowOf(charRef.current), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
+      const entry: LogEntry = { time: Date.now(), ...gameNow(charRef.current), kind: 'roll', auto: false, text: r.label || r.expr, result: r.total, detail: `${r.expr}\n${r.detail}`, split: r.split }
       const next = { ...cur, log: [entry, ...(cur.log ?? [])] }
       save(char.id, next); announce(char.id, [entry]); setStored(next)
     }
@@ -226,7 +231,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
   }
   /** Something you did that changes nothing else, such as taking the Search action. `quiet`: only say it, it didn't happen. */
   const say = (text: string, quiet = false) => {
-    const entry: LogEntry = { time: Date.now(), game: nowOf(char), kind: 'add', auto: false, text }
+    const entry: LogEntry = { time: Date.now(), ...gameNow(char), kind: 'add', auto: false, text }
     notify([{ tray: 'sheet', kind: 'on', text, group: 'sheet' }], 5000)
     if (quiet || off) return
     const cur = load(char.id), next = { ...cur, log: [entry, ...(cur.log ?? [])] }
@@ -255,7 +260,7 @@ const FILTERS: { id: string; name: string; kinds: LogEntry['kind'][] }[] = [
 ]
 
 /** History widget (top right, opens and closes like the Rolls one): every roll, hit point change, death save and condition change. */
-export function HistoryWidget({ log, clear, colors, gameText, campaign }: { campaign?: Campaign; log: LogEntry[]; clear: () => void; colors: Record<string, string>; gameText?: (sec: number) => string }) {
+export function HistoryWidget({ log, clear, colors, gameText, campaign }: { campaign?: Campaign; log: LogEntry[]; clear: () => void; colors: Record<string, string>; gameText?: (sec: number, len?: number) => string }) {
   const [open, setOpenState] = useState(() => localStorage.getItem('dnd.historyOpen') === '1')
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.historyOpen', v ? '1' : '0') }
   const [off, setOff] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('dnd.historyFilters') ?? '[]') } catch { return [] } })
@@ -296,7 +301,7 @@ export function HistoryWidget({ log, clear, colors, gameText, campaign }: { camp
                 {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
                 {isOpen && (e.detail || e.game !== undefined) && <span className="ch-detail">
                   {e.detail && rolledLines(e.detail).map((l, j) => <span key={j}><DiceDetail text={l} /></span>)}
-                  {e.game !== undefined && gameText && <span className="ch-game muted small">In game: {gameText(e.game)}</span>}</span>}
+                  {e.game !== undefined && gameText && <span className="ch-game muted small">In game: {gameText(e.game, e.day)}</span>}</span>}
                 {e.detail && !isOpen && (
                   <span className="tip"><strong><ItemText text={e.text} /></strong>
                     {rolledLines(e.detail).map((l, j) => <span key={j} className="tip-body"><DiceDetail text={l} /></span>)}</span>

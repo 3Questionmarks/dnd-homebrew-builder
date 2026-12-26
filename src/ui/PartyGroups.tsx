@@ -4,7 +4,7 @@ import type { PartyGroup } from '../engine/partyTime'
 import type { Campaign, Member } from '../online/campaigns'
 import { answerAlong, askAlong, askRejoin, rejoinParty, splitOff } from '../online/party'
 import { may } from '../online/stash'
-import { clockText, spanText, useClockInput } from './PartyTime'
+import { clockText, dayIn, spanText, useClockInput } from './PartyTime'
 import { useTask } from './useTask'
 
 const names = (ms: Member[]) => ms.map((m) => m.name).join(', ')
@@ -22,7 +22,7 @@ export function GroupPrompts({ campaign: c }: { campaign: Campaign }) {
   return (
     <div className="party-casts">
       {asks.map((a) => { const by = a.g.clock - (groups.find((g) => g.id === a.m.group)?.clock ?? c.time!.clock); return (
-        <div key={a.id} className="cast-row cast-ask" role="alert"><span><b>{a.by}</b> asks {a.m.name} to split off with <b>{a.g.name}</b> ({names(inGroup(c, a.group))}).{by > 0 && ` Their clock is ${spanText(by)} further on, and that time goes by for you too.`}{by < 0 && ` Your clock is ${spanText(-by)} further on than theirs, so you can't yet.`}</span>
+        <div key={a.id} className="cast-row cast-ask" role="alert"><span><b>{a.by}</b> asks {a.m.name} to split off with <b>{a.g.name}</b> ({names(inGroup(c, a.group))}).{by > 0 && ` Their clock is ${spanText(by, dayIn(c))} further on, and that time goes by for you too.`}{by < 0 && ` Your clock is ${spanText(-by, dayIn(c))} further on than theirs, so you can't yet.`}</span>
           <button className="on" disabled={t.busy || by < 0} onClick={() => void t.run(() => answerAlong(a.id, true))}>Go along</button>
           <button disabled={t.busy} onClick={() => void t.run(() => answerAlong(a.id, false))}>Stay</button></div>) })}
       {back.map((g) => <div key={g.id} className="cast-row cast-ask" role="alert"><span><b>{g.name}</b> ({names(inGroup(c, g.id))}) want to rejoin the main party. What time is it now?</span>
@@ -135,10 +135,10 @@ function AlongDialog({ campaign: c, group: g, onClose }: { campaign: Campaign; g
 
 /** A group comes back: what time it is for everyone now, and what that does to each of them. */
 function RejoinDialog({ campaign: c, group: g, onClose }: { campaign: Campaign; group: PartyGroup; onClose: () => void }) {
-  const main = c.time!.clock, t = useTask(), { value, inputs, set } = useClockInput(c, Math.max(main, g.clock)), [count, setCount] = useState(true)
+  const main = c.time!.clock, len = dayIn(c), t = useTask(), { value, inputs, set } = useClockInput(c, Math.max(main, g.clock)), [count, setCount] = useState(true)
   const go = () => void t.run(() => rejoinParty(c.id, g.id, c.time!.step, value!, count)).then((ok) => { if (ok) onClose() })
   const does = (clock: number) => { const by = (value ?? clock) - clock
-    return !by ? 'No change.' : by < 0 ? `Their clock goes back ${spanText(-by)}. Nothing is undone.` : count ? `${spanText(by)} go${/^1 \w+$/.test(spanText(by)) ? 'es' : ''} by. Effects count down, going without food or rest counts, and they can spend it resting if it's long enough.` : `Their clock goes forward ${spanText(by)}, and nothing counts down.` }
+    return !by ? 'No change.' : by < 0 ? `Their clock goes back ${spanText(-by, len)}. Nothing is undone.` : count ? `${spanText(by, len)} go${/^1 \w+$/.test(spanText(by, len)) ? 'es' : ''} by. Effects count down, going without food or rest counts, and they can spend it resting if it's long enough.` : `Their clock goes forward ${spanText(by, len)}, and nothing counts down.` }
   return (
     <Dialog title={`${g.name} rejoin the main party`} onClose={onClose} onSubmit={() => { if (value !== null) go() }}>
       <p>What time is it now for everyone?</p>

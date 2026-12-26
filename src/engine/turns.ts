@@ -1,4 +1,5 @@
-import { advanceClock, clockOf } from './clock'
+import { advanceClock, clockAt, nowOf } from './clock'
+import { dayOf } from './calendar'
 import { effectDef } from './effects'
 import { settingsOf } from './settings'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
@@ -73,7 +74,7 @@ function unstartTurn(c: Character, f: FightTurn, reg: Registry): Character {
   }
   if (b.rounds) {
     if (reg.campaign?.time && c.partyTime) next = withAhead(next, (c.partyTime.ahead ?? 0) - b.rounds * 6)
-    else { const k = clockOf(c), at = k.day * 86400 + k.sec - b.rounds * 6; next = { ...next, clock: { day: Math.floor(at / 86400), sec: ((at % 86400) + 86400) % 86400 } } }
+    else next = { ...next, clock: clockAt(nowOf(c) - b.rounds * 6, dayOf(c)) }
   }
   return next
 }

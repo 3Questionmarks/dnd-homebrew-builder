@@ -5,24 +5,50 @@ import { tickPowers } from './powers'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { dayOpts } from './needs'
-import { SECONDS_PER_DAY } from './calendar'
+import { dawnsFrom, dayLength, dayOf } from './calendar'
 import { endOfDay, restCheck } from './daily'
+import { settingsOf } from './settings'
 
 // The adventuring-day clock: days since the character's start date, and seconds into the day.
 
 export const clockOf = (c: Character) => c.clock ?? { day: 0, sec: 8 * 3600 }
 /** seconds since the start of day 1 */
-export const nowOf = (c: Character) => { const k = clockOf(c); return k.day * SECONDS_PER_DAY + k.sec }
+export const nowOf = (c: Character) => { const k = clockOf(c); return k.day * dayOf(c) + k.sec }
+/** A clock that says this many seconds since the start of day 1, with days this long. */
+export const clockAt = (seconds: number, len: number): NonNullable<Character['clock']> => {
+  const day = Math.floor(seconds / len)
+  return { day, sec: seconds - day * len, ...(len === 86400 ? {} : { len }) }
+}
+
+/**
+ * Days have another length now (Rules, Calendar). The clock keeps its date and time, and so do deadlines; what's
+ * counted from the last rest stays as far along as it was. The database does the same to party time.
+ */
+export function fitDay(c: Character, len: number): Character {
+  const old = dayOf(c)
+  if (old === len) return c
+  // a time past the end of a shorter day is its last moment
+  const move = (x: number) => { const k = clockAt(x, old); return k.day * len + Math.min(k.sec, len - 1) }
+  const now = nowOf(c), by = move(now) - now, rp = c.restProgress
+  return {
+    ...c, clock: clockAt(move(now), len), ...(c.lastRestEnd !== undefined || by ? { lastRestEnd: (c.lastRestEnd ?? 8 * 3600) + by } : {}),
+    ...(rp?.prevRestEnd !== undefined ? { restProgress: { ...rp, prevRestEnd: rp.prevRestEnd + by } } : {}),
+    ...(c.quests ? { quests: c.quests.map((q) => ({ ...q, ...(q.deadline != null ? { deadline: move(q.deadline) } : {}), ...(q.endedAt != null ? { endedAt: move(q.endedAt) } : {}) })) } : {}),
+    ...(c.downtimes ? { downtimes: c.downtimes.map((l) => ({ ...l, from: move(l.from) })) } : {}),
+  }
+}
+/** The same, to the length the character's rules give a day. */
+export const fitRules = (c: Character, reg: Registry) => fitDay(c, dayLength(settingsOf(c, reg).calendar))
 
 /**
  * Put the clock right. No time goes by, so what's counted from the last rest (the wait for the next one, days without
  * one) stays as far along as it was.
  */
 export function putClock(c: Character, now: number): Character {
-  const by = now - nowOf(c), clock = { day: Math.floor(now / SECONDS_PER_DAY), sec: now - Math.floor(now / SECONDS_PER_DAY) * SECONDS_PER_DAY }
+  const by = now - nowOf(c), clock = clockAt(now, dayOf(c))
   if (!by) return c
   // someone who has never rested has no wait to keep, and until a day is up nothing else is counted either
-  const start = 8 * 3600, last = c.lastRestEnd ?? (now - start >= SECONDS_PER_DAY || c.daysNoRest ? start : undefined)
+  const start = 8 * 3600, last = c.lastRestEnd ?? (now - start >= 86400 || c.daysNoRest ? start : undefined)
   const rp = c.restProgress
   return {
     ...c, clock, ...(last !== undefined ? { lastRestEnd: last + by } : {}),
@@ -34,11 +60,10 @@ export function putClock(c: Character, now: number): Character {
  * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
  * attuning to an item gets further, magic items get charges back at dawn (with `reg`), and each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
  */
-export function advanceClock(c: Character, seconds: number, opts?: Record<string, unknown>, reg?: Registry): Character {
-  const k = clockOf(c)
-  const total = k.sec + Math.max(0, Math.round(seconds))
-  const days = Math.floor(total / SECONDS_PER_DAY)
-  let next: Character = tickAttuning({ ...(reg ? tickPowers(c, Math.round(seconds), (e) => itemOf(reg, e)) : c), clock: { day: k.day + days, sec: total % SECONDS_PER_DAY } }, Math.round(seconds))
+export function advanceClock(c0: Character, seconds: number, opts?: Record<string, unknown>, reg?: Registry): Character {
+  const st = reg && settingsOf(c0, reg), c = st ? fitDay(c0, dayLength(st.calendar)) : c0, by = Math.max(0, Math.round(seconds))
+  const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
+  let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds))
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)
     next = restCheck(next, nowOf(next), opts)

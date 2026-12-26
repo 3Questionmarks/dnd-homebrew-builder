@@ -896,8 +896,8 @@ export interface Character {
   /** Rests taken, for the rest limits: Short Rests since the last Long Rest, Long Rests since the last Full Rest. */
   shortRestsTaken?: number
   longRestsTaken?: number
-  /** the adventuring-day clock: days since the start date, seconds into the day */
-  clock?: { day: number; sec: number }
+  /** the adventuring-day clock: days since the start date, seconds into the day, and how many seconds its days have (24 hours unless set) */
+  clock?: { day: number; sec: number; len?: number }
   /** when the last Long Rest ended (seconds since the start of day 1 on the timeline) */
   lastRestEnd?: number
   /** days in a row without a Long Rest / without enough food */

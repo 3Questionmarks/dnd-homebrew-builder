@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { clockAt } from '../engine/partyTime'
+import { dayLength } from '../engine/calendar'
+import { clockAt } from '../engine/clock'
 import { isPartys, partysToPersonal, tagsAs, withoutPartys } from '../engine/questKinds'
 import type { Character, Quest, Registry } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
@@ -22,8 +23,8 @@ export function usePartyQuests(c: Campaign | undefined): { char: Character; reg:
   const tick = useQuestDrafts()
   const at = useMemo(() => {
     if (!c) return
-    const { reg, char } = campaignRules(c)
-    return { reg, char: { ...char, ...questsFor(c), clock: clockAt(c.time?.clock ?? 0) } }
+    const { reg, char, st } = campaignRules(c)
+    return { reg, char: { ...char, ...questsFor(c), clock: clockAt(c.time?.clock ?? 0, dayLength(st.calendar)) } }
   }, [c, tick]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !at) return
   const looking = !!c.view && !c.view.own, can = (p: Perm) => may(c, p) && !looking

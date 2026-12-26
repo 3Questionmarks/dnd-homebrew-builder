@@ -1,3 +1,4 @@
+import { DAY_HOURS } from './calendar'
 import { ruleKeys, ruleName } from './campaignRules'
 import { compute } from './compute'
 import { homebrewEntries, type HomebrewEntry } from './homebrew'
@@ -74,7 +75,7 @@ const CHECKS: Partial<Record<keyof CharacterSettings, Check>> = {
   exhaustionEdits: map(4, LEVELS, /^(r2024|r2014|homebrew|custom)$/),
   exhaustionLevels: LEVELS,
   exhaustionTable: list(40, shape({ d20: num(-1000, 1000, false), 'speedFt?': num(-1000, 1000, false), speed: num(0, 100, false), hp: num(0, 100, false), dis: list(40, str(40)) })),
-  calendar: shape({ preset: oneOf('gregorian', 'tamriel', 'tamriel13', 'custom'), months: list(100, shape({ name: str(60), days: num(1, 1000) }), 1), weekdays: list(100, str(60)),
+  calendar: shape({ preset: oneOf('gregorian', 'tamriel', 'tamriel13', 'custom'), months: list(100, shape({ name: str(60), days: num(1, 1000), 'dawn?': num(0, DAY_HOURS[1] * 60), 'dusk?': num(0, DAY_HOURS[1] * 60) }), 1), 'dayHours?': num(...DAY_HOURS), weekdays: list(100, str(60)),
     leap: oneOf('every', 'gregorian', 'none'), leapEvery: num(1, 100_000), leapOffset: num(-1e6, 1e6), leapMonth: num(-1, 99), leapDayName: str(60), eraBefore: str(30), eraAfter: str(30), weekdayAnchor: num(-1e9, 1e9) }),
   homebrewOff: OFF, sourcesOff: OFF,
 }
