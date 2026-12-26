@@ -43,7 +43,7 @@ const SOUNDS = {
   // opens over 0.35
   beam: { loud: -21, mix: [...[1, 1.25, 1.5, 2].map((rate, i) => put(impact('Bell_heavy', 0), 0.06 * i + 0.12, 0.6 - i * 0.08, rate)), put('sci-fi-sounds/forceField_002', 0, 0.45, 1.3), put('sci-fi-sounds/forceField_002', 0.5, 0.35, 1.3), put('interface-sounds/glass_004', 0.35, 0.25, 0.7)] },
   bubbles: { loud: -22, mix: [put('sci-fi-sounds/slime_001', 0.1, 1, 0.9, { cut: 2.2, skip: 0.5, fadeIn: 0.4, fadeOut: 0.7 }), ...[0.55, 0.9, 1.4, 1.95].map((at, i) => put('interface-sounds/drop_002', at, 0.35, 0.9 + (i % 3) * 0.25))] },
-  cracks: { loud: -18, mix: [put('opengameart/ground_slam-3', 0, 1, 1), put(impact('Mining', 2), 0, 0.7, 1.1), put('opengameart/twig_snap-1', 0, 0.8, 0.55, { skip: 0.05 }), put(impact('Glass_light', 2), 0.02, 0.35, 1.6)] },
+  cracks: { loud: -18, mix: [put('opengameart/ground_slam-3', 0, 1, 1), put(impact('Mining', 2), 0, 0.7, 1.1), put('opengameart/twig_snap-1', 0, 0.8, 0.55, { skip: 0.05 }), put('opengameart/ice-2', 0.02, 0.3, 1.5, { skip: 0.4, cut: 0.7, fadeOut: 0.5 })] },
 
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
   ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI16')] },
