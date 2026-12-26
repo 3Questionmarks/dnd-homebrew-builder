@@ -62,10 +62,14 @@ export interface DieFace {
   /** show the number as well */
   number?: boolean
 }
+/** How dice move, each from 0 to 100, where 50 is as they were made to. Never what they roll. */
+export interface DicePhysics { force: number; bounce: number; spin: number; weight: number; time: number }
+export const DEFAULT_PHYSICS: DicePhysics = { force: 50, bounce: 50, spin: 50, weight: 50, time: 50 }
 export interface DiceLook {
   on: boolean
   speed: 'quick' | 'normal' | 'slow'
   size: 'small' | 'medium' | 'large'
+  physics: DicePhysics
   all: DiceSkin
   own: Partial<Record<DiceKind, DiceSkin>>
   faces: Partial<Record<DiceKind, DieFace[]>>
@@ -79,9 +83,9 @@ export interface DiceLook {
 }
 
 export const DEFAULT_FACES: DiceLook['faces'] = { 20: [{ from: 20, to: 20, icon: 'dieDragon' }, { from: 1, to: 1, icon: 'dieSkull' }] }
-export const DEFAULT_DICE: DiceLook = { on: true, speed: 'normal', size: 'medium', all: {}, own: {}, faces: DEFAULT_FACES, pips: false, crit: { effects: ['sparks', 'shockwave'] }, fumble: { effects: [] }, others: true }
+export const DEFAULT_DICE: DiceLook = { on: true, speed: 'normal', size: 'medium', physics: DEFAULT_PHYSICS, all: {}, own: {}, faces: DEFAULT_FACES, pips: false, crit: { effects: ['sparks', 'shockwave'] }, fumble: { effects: [] }, others: true }
 /** `faces` is kept per kind of die, so changing the d6 doesn't lose the d20's usual icons. */
-export const diceLook = (d?: Partial<DiceLook>): DiceLook => ({ ...DEFAULT_DICE, ...d, faces: { ...DEFAULT_FACES, ...d?.faces } })
+export const diceLook = (d?: Partial<DiceLook>): DiceLook => ({ ...DEFAULT_DICE, ...d, physics: { ...DEFAULT_PHYSICS, ...d?.physics }, faces: { ...DEFAULT_FACES, ...d?.faces } })
 
 /** What can come up on a kind of die. A d100 is a die of tens rolled with a d10; the faces are the tens. */
 export const facesOf = (kind: DiceKind): number[] => (kind === '100' ? Array.from({ length: 10 }, (_, i) => i * 10) : Array.from({ length: +kind }, (_, i) => i + 1))

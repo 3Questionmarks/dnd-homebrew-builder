@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { rollDice } from '../dice3d'
 import type { Preview } from '../dice3d/preview'
 import { skinOf } from '../dice3d/skin'
-import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, effectColour, faceName, facesOf, markOn, tableDice, withEffect, type DiceEdges, type DiceEffect, type DiceEffects, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
+import { DEFAULT_DICE, DEFAULT_FACES, DEFAULT_PHYSICS, DICE_KINDS, DICE_STYLES, effectColour, faceName, facesOf, markOn, tableDice, withEffect, type DiceEdges, type DiceEffect, type DiceEffects, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DicePhysics, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { ColorInput } from './ColorInput'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { Icon, type IconName } from './Icon'
 import { DiceTemplates, isPicture } from './DiceTemplates'
 import { ICON_CREDITS } from './iconCredits'
+import { useFollowed } from './useFollowed'
 import { usePicture } from './usePicture'
 
 /** What can go on a face, best first. */
@@ -20,6 +21,7 @@ const PATTERNS: [DicePattern, string][] = [['plain', 'None'], ['marble', 'Marble
 const LETTERS: [DiceLetters, string][] = [['plain', 'Plain'], ['serif', 'Serif']]
 const EDGES: [DiceEdges, string][] = [['sharp', 'Sharp'], ['rounded', 'Rounded'], ['soft', 'Soft']]
 const EFFECT_NAMES: [DiceEffect, string][] = [['sparks', 'Sparks'], ['shockwave', 'Shockwave'], ['lightning', 'Lightning'], ['flames', 'Flames'], ['confetti', 'Confetti'], ['smoke', 'Smoke'], ['glow', 'Glow'], ['frost', 'Frost'], ['stars', 'Falling stars'], ['runes', 'Runes'], ['beam', 'Light beam'], ['bubbles', 'Bubbles'], ['cracks', 'Cracks']]
+const PHYSICS: [key: keyof DicePhysics, name: string, low: string, high: string][] = [['force', 'Throw', 'Gentle', 'Hard'], ['bounce', 'Bounce', 'None', 'High'], ['spin', 'Spin', 'None', 'Fast'], ['weight', 'Weight', 'Light', 'Heavy'], ['time', 'Rolling time', 'Short', 'Long']]
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function Seg<T extends string>({ value, options, onPick }: { value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
@@ -60,6 +62,11 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
       </>}
     </section>
     {d.on && <section className="card">
+      <div className="reset-head"><h2>Dice physics</h2><Reset what="the dice physics" changed={PHYSICS.some(([k]) => d.physics[k] !== DEFAULT_PHYSICS[k])} onReset={() => set({ physics: DEFAULT_PHYSICS })} /></div>
+      {PHYSICS.map(([k, name, low, high]) => <div key={k} className="setting-row"><strong>{name}</strong><Slider {...{ name, low, high }} value={d.physics[k]} onChange={(v) => set({ physics: { ...d.physics, [k]: v } })} /></div>)}
+      <button className="mt" onClick={() => rollDice({ dice: [20, 8, 6, 6].map((sides) => ({ sides, value: 1 + Math.floor(Math.random() * sides) })) })}><Icon name="dice" /> Test roll</button>
+    </section>}
+    {d.on && <section className="card">
       <div className="reset-head"><h2>Effects on the d20</h2><Reset what="the effects" changed={!same(d.crit, DEFAULT_DICE.crit) || !same(d.fumble, DEFAULT_DICE.fumble)} onReset={() => set({ crit: DEFAULT_DICE.crit, fumble: DEFAULT_DICE.fumble })} /></div>
       {([['crit', 'Critical hit', 20], ['fumble', 'Natural 1', 1]] as [Special, string, number][]).map(([id, name, n]) => (
         <div key={id} className="setting-row dice-effects">
@@ -96,6 +103,13 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
 }
 
 const sorted = (s: DiceSkin) => Object.entries(s).sort(([a], [b]) => a.localeCompare(b))
+
+function Slider({ name, low, high, value, onChange }: { name: string; low: string; high: string; value: number; onChange: (v: number) => void }) {
+  const [v, set] = useFollowed(value, onChange)
+  return <span className="img-size dice-slider"><span className="muted small">{low}</span>
+    <input type="range" min={0} max={100} step={5} aria-label={`${name}, from ${low.toLowerCase()} to ${high.toLowerCase()}`} value={v} style={{ '--f': v / 100 } as React.CSSProperties} onChange={(e) => set(+e.target.value)} />
+    <span className="muted small">{high}</span></span>
+}
 
 /** The effects that are on, from the bottom layer to the top, each with its colour. */
 function EffectLayers({ id, name, value: v, onChange }: { id: Special; name: string; value: DiceEffects; onChange: (v: DiceEffects) => void }) {

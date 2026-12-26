@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { contrast } from '../src/ui/theme'
 import { skinOf } from '../src/dice3d/skin'
-import { DICE_KINDS, DICE_STYLES, diceLook, markOn, tableDice } from '../src/engine/diceLook'
+import { DICE_KINDS, DEFAULT_PHYSICS, DICE_STYLES, diceLook, markOn, tableDice } from '../src/engine/diceLook'
 import { shownPictures } from '../src/online/engine'
 import { dot, qTurn, SHAPES, shapeOf, upSpot, type Q4 } from '../src/dice3d/shapes'
 import { tumble } from '../src/dice3d/tumble'
@@ -57,3 +57,52 @@ it('has styles that name real colours, and lets every kind of die share one', ()
     expect(s).toEqual(skinOf({ all: skin, own: {} }, '6', {}))
   }
 })
+
+it('lands on its results whatever the physics, and in time', () => {
+  const ends = [0, 100], all = ends.flatMap((force) => ends.flatMap((bounce) => ends.flatMap((spin) => ends.flatMap((weight) => ends.map((time) => ({ force, bounce, spin, weight, time }))))))
+  for (const [n, physics] of all.entries()) {
+    const dice = SHAPES.map((sides, i) => ({ sides, spot: (n * 7 + i) % sides })), half = n % 2 ? { x: 13, y: 7 } : { x: 4, y: 7 }, t = tumble(dice, half, physics)
+    expect(t.steps).toBeLessThanOrEqual(300); expect(t.hits.every((h) => h.step <= t.steps)).toBe(true)
+    for (const d of t.dice) {
+      for (let s = 0; s <= t.steps; s++) expect(d.path[s * 7 + 2]).toBeLessThan(10)
+      // it's down before it's laid flat
+      expect(d.path[(d.rest - 10) * 7 + 2]).toBeLessThan(4)
+    }
+    t.dice.forEach((d, i) => {
+      const o = t.steps * 7, [x, y, z] = d.path.slice(o), q = [...d.path.slice(o + 3)] as Q4, shape = shapeOf(dice[i].sides), up = upSpot(shape, q)
+      expect(up.spot).toBe(dice[i].spot); expect(up.tilt).toBeLessThan(0.01)
+      expect(Math.min(...shape.corners.map((c) => qTurn(q, c)[2] + z))).toBeCloseTo(0, 2)
+      expect(Math.abs(x)).toBeLessThan(half.x + 0.6); expect(Math.abs(y)).toBeLessThan(half.y + 0.6)
+    })
+  }
+})
+it('is heard only when it touches something', () => {
+  for (const physics of [DEFAULT_PHYSICS, { force: 100, bounce: 100, spin: 100, weight: 0, time: 100 }, { force: 0, bounce: 0, spin: 0, weight: 100, time: 0 }]) for (let n = 0; n < 10; n++) {
+    const half = { x: 12, y: 6 }, t = tumble([{ sides: 20, spot: n }], half, physics)
+    expect(t.hits.length).toBeGreaterThan(0)
+    for (const h of t.hits.filter((x) => x.force > 1.5)) {
+      const [x, y, z] = t.dice[0].path.slice(h.step * 7)
+      expect(Math.min(z, half.x - Math.abs(x), half.y - Math.abs(y))).toBeLessThan(2)
+    }
+  }
+})
+it('moves as its physics say', () => {
+  const run = (p: object) => {
+    const out = { steps: 0, high: 0, far: 0, hits: 0, turn: 0 }, n = 24
+    for (let k = 0; k < n; k++) {
+      const t = tumble([{ sides: 20, spot: k % 20 }], { x: 13, y: 7 }, { ...DEFAULT_PHYSICS, ...p }), at = (s: number, j: number) => t.dice[0].path[s * 7 + j]
+      out.steps += t.steps / n; out.hits += t.hits.filter((h) => h.force > 1.5).length / n
+      // the highest it gets after first touching the table
+      let top = 0; for (let s = (t.hits[0]?.step ?? 0) + 3; s < t.steps; s++) top = Math.max(top, at(s, 2)); out.high += top / n
+      for (let s = 1; s <= t.steps; s++) out.far += Math.hypot(at(s, 0) - at(s - 1, 0), at(s, 1) - at(s - 1, 1)) / n
+      for (let s = 1; s <= 8; s++) out.turn += Math.acos(Math.min(1, Math.abs([3, 4, 5, 6].reduce((a, j) => a + at(s, j) * at(s - 1, j), 0)))) / n
+    }
+    return out
+  }
+  expect(run({ time: 100 }).steps).toBeGreaterThan(run({ time: 0 }).steps * 1.5)
+  expect(run({ bounce: 100 }).high).toBeGreaterThan(run({ bounce: 0 }).high * 1.2)
+  expect(run({ force: 100 }).far).toBeGreaterThan(run({ force: 0 }).far * 1.5)
+  expect(run({ spin: 100 }).turn).toBeGreaterThan(run({ spin: 0 }).turn * 2)
+  expect(run({ weight: 0 }).high).toBeGreaterThan(run({ weight: 100 }).high)
+})
+it('fills in physics from before there were any', () => { expect(diceLook({ speed: 'slow' }).physics).toEqual(DEFAULT_PHYSICS); expect(diceLook({ physics: { bounce: 90 } as never }).physics).toEqual({ ...DEFAULT_PHYSICS, bounce: 90 }) })

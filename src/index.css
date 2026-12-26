@@ -2812,3 +2812,4 @@ tr.side-arm > td { opacity: .75; }
 .effect-layer label { display: flex; flex-direction: row; align-items: center; gap: .5rem; color: var(--text); cursor: pointer; } .effect-layer button:disabled { opacity: .25; }
 .effect-layer input[type=color] { width: 2rem; height: 1.6rem; padding: 0; border: none; background: none; cursor: pointer; }
 .dice-skin .color-pick span { color: var(--text); }
+.dice-slider > span { width: 3.2rem; } .dice-slider > span:first-child { text-align: right; }
