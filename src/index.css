@@ -2089,6 +2089,14 @@ button.reset:disabled { opacity: .4; }
 .role-table .role-moot > * { opacity: .4; }
 .role-now { color: var(--text); }
 .pc-roles { color: var(--accent2); font-size: .8rem; }
+.pc-roles > span { display: inline-block; }
+.pc-roles > span:not(:last-child)::after { content: ' · '; white-space: pre; }
+.pc-roles .icon, .role-table .icon, .role-row > .row > .icon { margin-right: .3em; }
+.role-pic { object-fit: contain; }
+.role-icon-pick { width: 2.4rem; height: 2.4rem; padding: .3rem; display: grid; place-items: center; }
+.role-icon-pick .icon { width: 100%; height: 100%; margin: 0; }
+.role-icon-menu { margin: .5rem 0; }
+.role-icon-menu .row { margin-top: .5rem; }
 .pc-group { font-size: .8rem; color: var(--muted); }
 .group-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .sheet-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

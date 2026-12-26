@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { imageIdsIn } from '../engine/images'
 import { campaigns, type Campaign } from './campaigns'
 import { merge, same } from './merge'
-import { sendPictures, storagePictures } from './pictures'
+import { sendPictures, stashPictures } from './pictures'
 
 // The DM's notes on a campaign. They're fetched once a page asks for them, and kept in memory: only what isn't online yet
 // is kept in this browser. Two devices' changes to the same note are put together, as with quests.
@@ -76,7 +76,7 @@ export async function sendNotes(call: Call) {
           const x = drafts[campaign][id], done = (saved?: { version: number; data: DmNote }) => { const k = kept.get(campaign); if (saved) k?.notes.set(id, saved); else k?.notes.delete(id); delete drafts[campaign][id] }
           if (!x) break
           if (!x.mine) { if (x.base) await call('delete_dm_note', { p_campaign: campaign, p_id: id }); done(); break }
-          const ids = imageIdsIn(x.mine.html), pictures = ids.length ? await sendPictures(campaign, ids, x.mine.pictures ?? {}, storagePictures(c) + JSON.stringify([...kept.get(campaign)?.notes.values() ?? []].map((n) => n.data.pictures)) + JSON.stringify(Object.values(drafts[campaign]).map((d) => [d.base?.pictures, d.mine?.pictures]))) : undefined
+          const ids = imageIdsIn(x.mine.html), pictures = ids.length ? await sendPictures(campaign, ids, x.mine.pictures ?? {}, stashPictures(c) + JSON.stringify([...kept.get(campaign)?.notes.values() ?? []].map((n) => n.data.pictures)) + JSON.stringify(Object.values(drafts[campaign]).map((d) => [d.base?.pictures, d.mine?.pictures]))) : undefined
           const { pictures: _was, ...rest } = x.mine, data: DmNote = { ...rest, ...(pictures && { pictures }) }
           void _was
           const r = await call<{ version?: number; conflict?: boolean; gone?: boolean }>('save_dm_note', { p_campaign: campaign, p_id: id, p_base: x.version, p_data: data })

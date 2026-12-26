@@ -72,7 +72,9 @@ export interface StorageSheet {
 export interface Base { id: string; name: string; reachable: boolean; /** missing until the database has storage */ data?: StorageData }
 /** What the DM has prepared to give out. Players only get the lists that are shown. */
 export interface LootList { id: string; name: string; /** each thing, then what's inside it */ items: InventoryEntry[][]; coins: Record<string, number>; shown: boolean }
-export interface Role { id: string; name: string; perms: Perm[]; holders: string[]; /** the one every character always has */ everyone?: boolean }
+export interface Role { id: string; name: string; perms: Perm[]; holders: string[]; /** the one every character always has */ everyone?: boolean; /** null for none, and missing until the database has them */ icon?: RoleIcon | null }
+/** One of the app's icons by name, or a picture. */
+export type RoleIcon = { icon: string } | Picture
 export interface Stash { version: number; items: PartyItem[]; purses: Purse[]; bases: Base[]; roles: Role[]; /** missing until the database has loot */ loot?: LootList[]
   /** the DM only: what unidentified items really are, by their `unid.id`. Missing until the database has them */ unidentified?: Record<string, { item: RealItem; name: string }> }
 

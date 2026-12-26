@@ -4,7 +4,7 @@ import { getPartyPicture } from './party'
 import { connection, hash, onlineState, onOnline } from './session'
 import { stashOf } from './stash'
 
-// Pictures in a campaign's own things: storage and its sheets, and the DM's notes. Each is kept in the folder of whoever
+// Pictures in a campaign's own things: storage and its sheets, roles' icons, and the DM's notes. Each is kept in the folder of whoever
 // added it, <user>/<campaign>/, and named after what's in it.
 
 const HOUR = 3600_000
@@ -44,5 +44,5 @@ function retry() {
   for (const [id, path] of [...waiting]) showPicture(id, path)
 }
 export const showPictures = (files: Record<string, string> | undefined) => { for (const [id, path] of Object.entries(files ?? {})) showPicture(id, path) }
-/** Where the campaign's storage mentions pictures. */
-export const storagePictures = (c: Campaign) => JSON.stringify(stashOf(c).bases.map((b) => [b.data?.pic, b.data?.sheet?.pictures]))
+/** Where the campaign's storage and roles mention pictures. */
+export const stashPictures = (c: Campaign) => JSON.stringify([stashOf(c).bases.map((b) => [b.data?.pic, b.data?.sheet?.pictures]), stashOf(c).roles.map((r) => r.icon)])

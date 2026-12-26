@@ -18,7 +18,7 @@ import { campaignRegistry, useCampaigns, type Campaign, type CampaignHomebrew, t
 import { HAS_ACCOUNTS } from '../online/config'
 import { createCampaign, decideHomebrew, deleteCampaign, findCampaign, joinCampaign, leaveCampaign, markSeen, newInvite, removeHomebrew, saveCampaign, savePartyTime, submitAll, setLooking, setVisibility, submitHomebrew, unread, useParty } from '../online/party'
 import { SECTIONS, type Who } from '../online/sections'
-import { addCoins, coinsAt, may, stashOf, whoMay } from '../online/stash'
+import { addCoins, coinsAt, may, stashOf, whoMay, type Role } from '../online/stash'
 import { onlineState, saveOnline, useOnline } from '../online/session'
 import { homebrewSeen, useSeen } from '../online/view'
 import { go } from '../route'
@@ -36,7 +36,7 @@ import { DmNotes } from './DmNotes'
 import { CampaignMusic } from './Music'
 import { isPartys, withoutPartys } from '../engine/questKinds'
 import { askToRemove, backUpFirst, PartyQuests } from './PartyQuests'
-import { PartyRoles } from './PartyRoles'
+import { PartyRoles, RoleIcon } from './PartyRoles'
 import { PartySheet } from './PartySheet'
 import { PartyInventory } from './PartyInventory'
 import { useCampaignView } from './PartyStash'
@@ -231,11 +231,11 @@ function PartyCards({ campaign: c, open }: { campaign: Campaign; open: (m: Membe
       {hidden.length > 0 && <small className="muted">Not counting {hidden.map((m) => m.name).join(', ')}, whose coins are hidden from you.</small>}
     </div>}
     <div className="party-cards">{c.members.map((m) => <PartyCard key={m.character} m={m} reg={reg} units={comp.units} look={display.conditionLook ?? 'word'} durations={display.durationUnits ?? 2}
-      roles={s.roles.filter((r) => r.holders.includes(m.character)).map((r) => r.name)} group={c.time?.groups?.find((g) => g.id === m.group)?.name} forParty={coinsAt(s, { carrier: m.character })} open={() => open(m)} />)}</div>
+      roles={s.roles.filter((r) => r.holders.includes(m.character))} group={c.time?.groups?.find((g) => g.id === m.group)?.name} forParty={coinsAt(s, { carrier: m.character })} open={() => open(m)} />)}</div>
   </>
 }
 
-function PartyCard({ m, roles, reg, units, look, durations, group, forParty, open }: { m: Member; roles: string[]; /** who it has split off with */ group?: string; reg: Registry; units: Units; look: CharacterSettings['conditionLook']; /** units a duration shows */ durations: number; /** party gold they carry */ forParty: Record<string, number>; open: () => void }) {
+function PartyCard({ m, roles, reg, units, look, durations, group, forParty, open }: { m: Member; roles: Role[]; /** who it has split off with */ group?: string; reg: Registry; units: Units; look: CharacterSettings['conditionLook']; /** units a duration shows */ durations: number; /** party gold they carry */ forParty: Record<string, number>; open: () => void }) {
   const k = m.card, pct = k && k.max > 0 ? Math.max(0, Math.min(1, k.hp / k.max)) : 0, pic = useMemberPicture(m)
   const cls = hpClass(k)
   const gold = m.coins === undefined ? null : m.coins ? <Worth coins={m.coins} carrying={forParty} /> : <small className="muted">Coins hidden</small>
@@ -246,7 +246,7 @@ function PartyCard({ m, roles, reg, units, look, durations, group, forParty, ope
         <span className="pc-who">
           <span className="pc-name"><strong>{m.name}</strong><small className="muted">{m.mine ? 'you' : m.player}</small></span>
           {k && <small className="muted">{k.what || 'No class yet'}, level {k.level}</small>}
-          {roles.length > 0 && <span className="pc-roles">{roles.join(' · ')}</span>}
+          {roles.length > 0 && <span className="pc-roles">{roles.map((r) => <span key={r.id}><RoleIcon icon={r.icon} />{r.name}</span>)}</span>}
           {group && <span className="pc-group">Split off: {group}</span>}
         </span>
       </span>
