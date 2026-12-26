@@ -1,5 +1,5 @@
 import { Body, type ContactEquation, ContactMaterial, ConvexPolyhedron, Material, Plane, Sphere, Vec3, World } from 'cannon-es'
-import { between, DEFAULT_PHYSICS, mostSteps, type DicePhysics } from '../engine/diceLook'
+import { between, mostSteps, USUAL_PHYSICS, type DicePhysics } from '../engine/diceLook'
 import { qAxis, qBetween, qMul, qTurn, readUp, shapeOf, turnsOnto, upSpot, type Q4, type Sides } from './shapes'
 
 // Works out a whole throw before any of it is shown. The app has already decided every result, so each die is thrown for
@@ -16,7 +16,7 @@ export interface Thrown {
 export interface Hit { die: number; step: number; force: number }
 export interface Throw { dice: Thrown[]; steps: number; hits: Hit[] }
 export const STEP = 1 / 60
-const /** how long before that they're brought down, and the highest they can fly */ ENDING = 50, HIGHEST = 9, SETTLED = 9, SIZE = 7, ALL = 1, DIE = 2, EDGE = 4
+const /** how long before that they're brought down, and the highest they can fly */ ENDING = 50, HIGHEST = 9, FASTEST = 150, SETTLED = 9, SIZE = 7, ALL = 1, DIE = 2, EDGE = 4
 
 const solids = new Map<Sides, ConvexPolyhedron>()
 function solid(sides: Sides) {
@@ -31,17 +31,17 @@ function solid(sides: Sides) {
 }
 
 /** `half`: how far the table reaches each way from its middle. `spot`: which of the die's spots ends up on top. */
-export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number; y: number }, physics: DicePhysics = DEFAULT_PHYSICS, random = Math.random): Throw {
-  const force = between(physics.force, 0.35, 1, 2.2), spin = between(physics.spin, 0, 1, 2.6), most = mostSteps(physics), ending = most - Math.min(ENDING, Math.round(most / 2))
+export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number; y: number }, physics: DicePhysics = USUAL_PHYSICS, random = Math.random): Throw {
+  const force = between(physics.force, 0.15, 1, 3.5), spin = between(physics.spin, 0, 1, 5), most = mostSteps(physics.time), ending = most - Math.min(ENDING, Math.round(most / 2))
   // when they start to slow down, and how quickly
   const free = between(physics.time, 5, 30, 110), slowing = between(physics.time, 0.08, 0.016, 0.007)
   // for a longer roll than they'd have by themselves, how long they're kept going
   const going = physics.time > 50 ? between(physics.time, 0, 60, most - ENDING) : 0
-  const pull = between(physics.weight, 20, 55, 120)
+  const pull = between(physics.weight, 9, 55, 250)
   const world = new World({ gravity: new Vec3(0, 0, -pull) })
   world.allowSleep = false
   const felt = new Material('felt'), bone = new Material('bone')
-  const touching = [new ContactMaterial(felt, bone, { friction: 0.28, restitution: between(physics.bounce, 0, 0.42, 0.85) }), new ContactMaterial(bone, bone, { friction: 0.05, restitution: between(physics.bounce, 0.1, 0.6, 0.95) })]
+  const touching = [new ContactMaterial(felt, bone, { friction: 0.28, restitution: between(physics.bounce, 0, 0.42, 0.95) }), new ContactMaterial(bone, bone, { friction: 0.05, restitution: between(physics.bounce, 0, 0.6, 1) })]
   touching.forEach((c) => world.addContactMaterial(c))
   const wall = (x: number, y: number, turn: Q4) => {
     const b = new Body({ mass: 0, material: felt, position: new Vec3(x, y, 0) }), p = new Plane()
@@ -66,7 +66,7 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
     const q = [spread(), spread(), spread(), spread()], n = Math.hypot(...q) || 1
     b.quaternion.set(q[0] / n, q[1] / n, q[2] / n, q[3] / n)
     // hard enough to often reach the far edge, however wide the table is
-    const speed = Math.max(7 + half.x, half.x * 1.85) * (0.85 + random() * 0.3) * force
+    const speed = Math.min(FASTEST, Math.max(7 + half.x, half.x * 1.85) * (0.85 + random() * 0.3) * force)
     b.velocity.set(-from * speed, (spread() * 5 - y * 0.6) * force, -3 * random())
     b.angularVelocity.set(spread() * 14 * spin, -from * (12 + random() * 10) * spin, spread() * 10 * spin)
     world.addBody(b)
@@ -90,7 +90,7 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
     now = s
     if (s < going) bodies.forEach((b) => keepGoing(b, 15 * Math.sqrt(force) * (1 - s / going)))
     // any still bouncing when time is nearly up come down and stay down, rather than being stopped in the air
-    if (s === ending) { world.gravity.z = -Math.max(pull, 90); touching.forEach((c) => { c.restitution = 0 }); bodies.forEach((b) => { b.velocity.z = Math.min(b.velocity.z, (1 - b.position.z) * 3) }) }
+    if (s === ending) { world.gravity.z = -Math.max(pull, 90); touching.forEach((c) => { c.restitution = 0 }); bodies.forEach((b) => { b.velocity.z = Math.min(b.velocity.z, (1 - b.position.z) * Math.max(3, 60 / Math.max(6, most - ending - 14))) }) }
     // and none fly up past the camera, or hop once they're to stay down
     bodies.forEach((b) => { b.velocity.z = Math.min(b.velocity.z, Math.sqrt(2 * -world.gravity.z * Math.max(0, (s < ending ? HIGHEST : 1.3) - b.position.z))) })
     world.step(STEP)

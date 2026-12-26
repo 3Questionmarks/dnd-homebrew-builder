@@ -2812,4 +2812,16 @@ tr.side-arm > td { opacity: .75; }
 .effect-layer label { display: flex; flex-direction: row; align-items: center; gap: .5rem; color: var(--text); cursor: pointer; } .effect-layer button:disabled { opacity: .25; }
 .effect-layer input[type=color] { width: 2rem; height: 1.6rem; padding: 0; border: none; background: none; cursor: pointer; }
 .dice-skin .color-pick span { color: var(--text); }
-.dice-slider > span { width: 3.2rem; } .dice-slider > span:first-child { text-align: right; }
+/* a bar with two handles: each is half a circle, so that they make a whole one where they meet */
+.between { --half: 11px; display: flex; align-items: center; gap: .5rem; flex: 0 1 30rem; min-width: 0; }
+.between > .small { flex: none; width: 3.2rem; } .between > .small:first-child { text-align: right; }
+.between-bar { position: relative; flex: 1; height: 22px; }
+.between-bar::before { content: ''; position: absolute; inset: 8px 0; border-radius: 999px; --w: calc(100% - 2 * var(--half));
+  background: linear-gradient(to right, var(--line) calc(var(--half) + var(--w) * var(--from)), var(--accent2) 0 calc(var(--half) + var(--w) * var(--to)), var(--line) 0); }
+.between-bar input { -webkit-appearance: none; appearance: none; position: absolute; top: 0; left: 0; width: calc(100% - var(--half)); height: 22px; margin: 0; padding: 0; border: none; background: none; pointer-events: none; }
+.between-bar input + input { left: var(--half); }
+.between-bar input::-webkit-slider-runnable-track { height: 22px; background: none; }
+.between-bar input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; box-sizing: border-box; width: var(--half); height: 22px; border: none; border-radius: 11px 0 0 11px; background: var(--text); box-shadow: 0 1px 4px #0008; }
+.between-bar input::-moz-range-thumb { pointer-events: auto; cursor: pointer; box-sizing: border-box; width: var(--half); height: 22px; border: none; border-radius: 11px 0 0 11px; background: var(--text); }
+.between-bar input + input::-webkit-slider-thumb { border-radius: 0 11px 11px 0; } .between-bar input + input::-moz-range-thumb { border-radius: 0 11px 11px 0; }
+@media (max-width: 600px) { .dice-physics { flex-wrap: wrap; } .dice-physics .between { flex-basis: 100%; } }

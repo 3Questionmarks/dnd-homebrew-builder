@@ -62,8 +62,8 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
       </>}
     </section>
     {d.on && <section className="card">
-      <div className="reset-head"><h2>Dice physics</h2><Reset what="the dice physics" changed={PHYSICS.some(([k]) => d.physics[k] !== DEFAULT_PHYSICS[k])} onReset={() => set({ physics: DEFAULT_PHYSICS })} /></div>
-      {PHYSICS.map(([k, name, low, high]) => <div key={k} className="setting-row"><strong>{name}</strong><Slider {...{ name, low, high }} value={d.physics[k]} onChange={(v) => set({ physics: { ...d.physics, [k]: v } })} /></div>)}
+      <div className="reset-head"><h2>Dice physics</h2><Reset what="the dice physics" changed={PHYSICS.some(([k]) => !same(d.physics[k], DEFAULT_PHYSICS[k]))} onReset={() => set({ physics: DEFAULT_PHYSICS })} /></div>
+      {PHYSICS.map(([k, name, low, high]) => <div key={k} className="setting-row dice-physics"><strong>{name}</strong><Between {...{ name, low, high }} value={d.physics[k]} onChange={(v) => set({ physics: { ...d.physics, [k]: v } })} /></div>)}
       <button className="mt" onClick={() => rollDice({ dice: [20, 8, 6, 6].map((sides) => ({ sides, value: 1 + Math.floor(Math.random() * sides) })) })}><Icon name="dice" /> Test roll</button>
     </section>}
     {d.on && <section className="card">
@@ -104,10 +104,14 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
 
 const sorted = (s: DiceSkin) => Object.entries(s).sort(([a], [b]) => a.localeCompare(b))
 
-function Slider({ name, low, high, value, onChange }: { name: string; low: string; high: string; value: number; onChange: (v: number) => void }) {
-  const [v, set] = useFollowed(value, onChange)
-  return <span className="img-size dice-slider"><span className="muted small">{low}</span>
-    <input type="range" min={0} max={100} step={5} aria-label={`${name}, from ${low.toLowerCase()} to ${high.toLowerCase()}`} value={v} style={{ '--f': v / 100 } as React.CSSProperties} onChange={(e) => set(+e.target.value)} />
+/** A bar with two handles, for the lowest and the highest. */
+function Between({ name, low, high, value, onChange }: { name: string; low: string; high: string; value: [number, number]; onChange: (v: [number, number]) => void }) {
+  const [[from, to], set] = useFollowed(value, onChange), what = `${name.toLowerCase()}, from ${low.toLowerCase()} to ${high.toLowerCase()}`
+  return <span className="between"><span className="muted small">{low}</span>
+    <span className="between-bar" style={{ '--from': from / 100, '--to': to / 100 } as React.CSSProperties}>
+      <input type="range" min={0} max={100} aria-label={`Lowest ${what}`} value={from} onChange={(e) => set([Math.min(+e.target.value, to), to])} />
+      <input type="range" min={0} max={100} aria-label={`Highest ${what}`} value={to} onChange={(e) => set([from, Math.max(+e.target.value, from)])} />
+    </span>
     <span className="muted small">{high}</span></span>
 }
 

@@ -40,7 +40,7 @@ export const useDiceRolling = () => useSyncExternalStore((f) => { subs.add(f); r
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How long to wait for the drawing to be ready, and for dice to stop, before showing the result anyway. */
-const WAIT = 1500, longest = () => 3000 + (mostSteps(look.physics) / 60 / SPEED[look.speed]) * 1000
+const WAIT = 1500, longest = () => 3000 + (mostSteps(look.physics.time[1]) / 60 / SPEED[look.speed]) * 1000
 let waiting: TableDie[] = [], turn = 0
 /** Roll these dice on screen. Rolls made together, such as an attack and its damage, are thrown together. */
 export function rollDice(r: Rolled) {

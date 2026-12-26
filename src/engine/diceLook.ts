@@ -78,17 +78,30 @@ export interface DieFace {
 }
 /** How dice move, each from 0 to 100, where 50 is as they were made to. Never what they roll. */
 export interface DicePhysics { force: number; bounce: number; spin: number; weight: number; time: number }
-export const DEFAULT_PHYSICS: DicePhysics = { force: 50, bounce: 50, spin: 50, weight: 50, time: 50 }
+export const USUAL_PHYSICS: DicePhysics = { force: 50, bounce: 50, spin: 50, weight: 50, time: 50 }
+/** The lowest and highest each can be. Every throw is somewhere in between. */
+export type PhysicsRange = Record<keyof DicePhysics, [low: number, high: number]>
+export const DEFAULT_PHYSICS: PhysicsRange = { force: [50, 50], bounce: [50, 50], spin: [50, 50], weight: [50, 50], time: [50, 50] }
+const PHYSICS_KEYS = Object.keys(USUAL_PHYSICS) as (keyof DicePhysics)[]
+/** Saved ones, which were a single number each at first. */
+function physicsRange(saved: Partial<Record<keyof DicePhysics, number | number[]>> | undefined): PhysicsRange {
+  return Object.fromEntries(PHYSICS_KEYS.map((k) => {
+    const v = [saved?.[k] ?? 50].flat(), ok = v.length > 0 && v.every((n) => Number.isFinite(n)), real = ok ? v.map((n) => Math.max(0, Math.min(100, n))) : [50]
+    return [k, [Math.min(...real), Math.max(...real)]]
+  })) as PhysicsRange
+}
+/** One throw's. */
+export const pickPhysics = (r: PhysicsRange, random = Math.random): DicePhysics => Object.fromEntries(PHYSICS_KEYS.map((k) => [k, r[k][0] + (r[k][1] - r[k][0]) * random()])) as unknown as DicePhysics
 /** A setting from 0 to 100 as a number between two others, with 50 giving the middle one. */
 export const between = (v: number, lo: number, mid: number, hi: number) => { const k = Math.max(0, Math.min(100, v)) / 50; return k < 1 ? lo + (mid - lo) * k : mid + (hi - mid) * (k - 1) }
 /** The most steps a throw can take, 60 of them to a second at a speed of 1. */
-export const mostSteps = (p: DicePhysics) => Math.round(between(p.time, 50, 170, 900))
+export const mostSteps = (time: number) => Math.round(between(time, 45, 170, 1350))
 export const SPEED = { quick: 2.1, normal: 1.35, slow: 0.85 }
 export interface DiceLook {
   on: boolean
   speed: 'quick' | 'normal' | 'slow'
   size: 'small' | 'medium' | 'large'
-  physics: DicePhysics
+  physics: PhysicsRange
   all: DiceSkin
   own: Partial<Record<DiceKind, DiceSkin>>
   faces: Partial<Record<DiceKind, DieFace[]>>
@@ -104,7 +117,7 @@ export interface DiceLook {
 export const DEFAULT_FACES: DiceLook['faces'] = { 20: [{ from: 20, to: 20, icon: 'dieDragon' }, { from: 1, to: 1, icon: 'dieSkull' }] }
 export const DEFAULT_DICE: DiceLook = { on: true, speed: 'normal', size: 'medium', physics: DEFAULT_PHYSICS, all: {}, own: {}, faces: DEFAULT_FACES, pips: false, crit: { effects: ['sparks', 'shockwave'] }, fumble: { effects: [] }, others: true }
 /** `faces` is kept per kind of die, so changing the d6 doesn't lose the d20's usual icons. */
-export const diceLook = (d?: Partial<DiceLook>): DiceLook => ({ ...DEFAULT_DICE, ...d, physics: { ...DEFAULT_PHYSICS, ...d?.physics }, faces: { ...DEFAULT_FACES, ...d?.faces } })
+export const diceLook = (d?: Partial<DiceLook>): DiceLook => ({ ...DEFAULT_DICE, ...d, physics: physicsRange(d?.physics), faces: { ...DEFAULT_FACES, ...d?.faces } })
 
 /** What can come up on a kind of die. A d100 is a die of tens rolled with a d10; the faces are the tens. */
 export const facesOf = (kind: DiceKind): number[] => (kind === '100' ? Array.from({ length: 10 }, (_, i) => i * 10) : Array.from({ length: +kind }, (_, i) => i + 1))
