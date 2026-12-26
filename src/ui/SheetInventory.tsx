@@ -1,3 +1,4 @@
+import { alertSound } from '../sound'
 import { ColorInput } from './ColorInput'
 import { OffTag } from './OffTag'
 import { Section } from './access'
@@ -336,7 +337,7 @@ function SellView({ char, reg, comp, update, barter }: Pick<TabProps, 'char' | '
   const picked = mine.filter((r) => (picks[r.e.uid] ?? 0) > 0)
   const count = Object.values(picks).reduce((a, b) => a + b, 0)
   const missing = mine.some((r) => (picks[r.e.uid] ?? 0) > 0 && unitCp(r) === undefined)
-  const sell = () => update((c) => {
+  const sell = () => { alertSound('coins'); update((c) => {
     const gone = new Set<string>()
     for (const e of c.inventory) {
       const k = picks[e.uid] ?? 0
@@ -347,7 +348,7 @@ function SellView({ char, reg, comp, update, barter }: Pick<TabProps, 'char' | '
     const cur = receive(c.currency, total)
     setPicks({}); setSale({})
     return { ...c, currency: cur, inventory: c.inventory.filter((e) => !gone.has(e.uid)).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
-  })
+  }) }
   return (
     <div className="sell">
       <VendorRate b={barter} update={update} />

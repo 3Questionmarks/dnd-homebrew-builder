@@ -2275,6 +2275,8 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .credits h3 { margin: .9rem 0 .3rem; }
 .credits ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .4rem .8rem; }
 .credits li { display: flex; align-items: center; gap: .5rem; }
+.credits .sound-credits { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.credits .sound-credits li { align-items: flex-start; }
 .credits li .icon { flex: none; width: 1.6rem; height: 1.6rem; margin: 0; }
 .host { max-width: 820px; margin: 0 auto; line-height: 1.6; }
 .host ul, .host ol { padding-left: 1.3rem; }
@@ -2622,6 +2624,9 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .conc-card input.bad { border-color: var(--bad); }
 
 /* bug reports and suggestions */
+.topnav .mute { align-self: center; padding: .4rem .5rem; border: 0; background: none; color: var(--text); font-size: 1.35rem; line-height: 1; }
+.topnav .mute:hover { color: var(--accent2); }
+.topnav .mute .icon { margin: 0; }
 .topnav .fb-open { align-self: center; margin: 0 .5rem; padding: .4rem .8rem; font-weight: 600; white-space: nowrap; }
 .fb form { display: flex; flex-direction: column; gap: .8rem; }
 .fb form > *, .fb .ask-acts { margin: 0; }

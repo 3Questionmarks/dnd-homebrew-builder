@@ -1,8 +1,11 @@
 import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, Mesh as ThreeMesh } from 'three'
 import { effectColour, type DiceLook, type TableDie } from '../engine/diceLook'
 import { CALM, EFFECT_TIME, setOff } from './effects'
+import { effectSound, throwSound, type ThrowSound } from '../sound/dice'
+import type { Playing as Sounding } from '../sound'
 import { DiceMaker, surroundings } from './mesh'
 import { shapeOf, type V3 } from './shapes'
+import { skinOf } from './skin'
 import { STEP, tumble, type Throw } from './tumble'
 
 // The table the dice roll on: a see-through sheet over the whole page, which clicks go through.
@@ -12,7 +15,7 @@ const SPEED = { quick: 2.1, normal: 1.35, slow: 0.85 }
 const SIZE = { small: 30, medium: 42, large: 60 }
 const HOLD = 1900, FADE = 350, TILT = 0.22, FOV = 22
 
-interface Playing { made: Throw; dice: Mesh[]; faint: { m: MeshStandardMaterial; from: number }[]; speed: number; at: number; settled: number | null; hold: number; done: () => void; effect?: ReturnType<typeof setOff>; name: V3 }
+interface Playing { made: Throw; dice: Mesh[]; faint: { m: MeshStandardMaterial; from: number }[]; speed: number; at: number; settled: number | null; hold: number; done: () => void; effect?: ReturnType<typeof setOff>; name: V3; sound: ThrowSound; /** the effects', which start once the dice have stopped */ boom: () => Sounding; booming?: Sounding }
 
 export interface ThrowOptions {
   look: DiceLook; theme: Record<string, string>
@@ -86,7 +89,8 @@ export class Stage {
     const effect = special && wanted.length ? setOff(wanted, place(at), (e) => effectColour(look[special], special, e), this.camera.fov) : undefined
     // the name goes under the lowest of them
     const lowest = dice.map((_, i) => place(i)).reduce((a, b) => (b[1] < a[1] ? b : a))
-    this.now = { effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
+    const sound = throwSound(dice.map((d) => skinOf(look, d.kind, theme).finish), made.hits, STEP / SPEED[look.speed], !!who)
+    this.now = { sound, boom: () => effectSound(wanted, !!who), effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
     this.canvas.style.opacity = '1'
     // again each time, so that it's over any popup opened since
     if (this.canvas.matches(':popover-open')) this.canvas.hidePopover()
@@ -102,7 +106,7 @@ export class Stage {
   }
 
   /** Skip to where they land, or will when they're ready to throw. */
-  finish() { this.hurry = true; if (this.now && this.now.settled === null) this.now.at = -1e9 }
+  finish() { this.hurry = true; if (this.now && this.now.settled === null && this.now.at > 0) { this.now.at = -1e9; this.now.sound.land() } }
   /** Take away dice that have stopped. */
   clear() { if (this.now?.settled) this.now.settled = Math.min(this.now.settled, performance.now() - this.now.hold) }
 
@@ -119,7 +123,7 @@ export class Stage {
     })
     if (s >= steps && p.settled === null) {
       p.settled = time; p.done()
-      if (p.effect) this.table.add(p.effect.add)
+      if (p.effect) { this.table.add(p.effect.add); p.booming = p.boom() }
       if (this.label.textContent) this.label.showPopover?.()
     }
     const since = p.settled === null ? 0 : time - p.settled
@@ -137,6 +141,7 @@ export class Stage {
     this.now = null
     if (!p) return
     if (p.settled === null) p.done()
+    p.sound.stop(); p.booming?.stop(0.25)
     p.dice.forEach((m) => { this.table.remove(m); (m.material as MeshStandardMaterial).dispose() })
     if (p.effect) { this.table.remove(p.effect.add); p.effect.close() }
     for (const el of [this.canvas, this.label]) if (el.matches(':popover-open')) el.hidePopover()

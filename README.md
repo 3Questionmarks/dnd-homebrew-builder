@@ -100,7 +100,10 @@ Each option in `content/rules.yaml` has a `group`, which picks its card on the r
 - **Campaign pictures**, in storage and in the DM's notes, are kept under `<user>/<campaign>/` (`src/online/pictures.ts`). Others can only fetch the ones storage mentions (`private.may_see_picture`).
 - **The DM's edits** are sent field by field, keep the version from before, and win over the player's own except for hit points and coins, where changes from both add up.
 - **Live updates:** the database sends an empty "changed" message and each page fetches what it may see. Without live updates, pages check every 15 seconds.
+- **Sounds** (`src/sound`): each file is fetched when it's first needed, and nothing plays before the first click, as browsers don't allow it. Dice knock when the worked-out throw has them hit something (`hits` in `src/dice3d/tumble.ts`). A new effect or alert needs a file and a line in `credits.ts`. Volume and switches are kept in each browser.
 
 ## Credits
 
 The icons are by [Lorc](https://lorcblog.blogspot.com), [Delapouite](https://delapouite.com) and Skoll, from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured. The foot of the homepage lists each icon with its artist and a link to its page, from `src/ui/iconCredits.ts`. Keep the credits if you host your own copy.
+
+The sounds are mixed from recordings by [Kenney](https://kenney.nl), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The homepage lists what each is made from, from `src/sound/credits.ts`; `tools/make-sounds.mjs` makes the files.
