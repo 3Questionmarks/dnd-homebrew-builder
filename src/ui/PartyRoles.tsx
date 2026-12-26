@@ -38,7 +38,7 @@ function Allows({ campaign: c }: { campaign: Campaign }) {
       <p className="muted small">{c.is_dm ? 'You' : c.dm} can always do everything, and whoever carries something for the party can always take it back.</p>
       <div className="role-table"><table>
         <thead><tr><th scope="col">Permission</th>{roles.map((r) => <th key={r.id} scope="col">{r.name}</th>)}</tr></thead>
-        {PERM_GROUPS.map((g) => (
+        {PERM_GROUPS.filter((g) => g.name !== 'Music' || c.music !== undefined).map((g) => (
           <tbody key={g.name}><tr className="role-group"><th colSpan={roles.length + 1} scope="rowgroup">{g.name}</th></tr>
             {g.perms.map((p) => {
               const open = roles.some((r) => r.everyone && r.perms.includes(p.id))

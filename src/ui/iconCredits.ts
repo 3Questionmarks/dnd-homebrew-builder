@@ -12,6 +12,7 @@ export const ARTISTS = {
   skoll: { name: 'Skoll', url: undefined },
   'carl-olsen': { name: 'Carl Olsen', url: 'https://twitter.com/unstoppableCarl' },
   sbed: { name: 'Sbed', url: undefined },
+  guard13007: { name: 'Guard13007', url: 'https://guard13007.com' },
 }
 export type Artist = keyof typeof ARTISTS
 
@@ -152,4 +153,9 @@ export const ICON_CREDITS: Record<IconName, { by: Artist; title: string; page: s
   dieMimic: { by: 'delapouite', title: 'Mimic chest', page: 'mimic-chest' },
   sound: { by: 'delapouite', title: 'Speaker', page: 'speaker' },
   soundOff: { by: 'delapouite', title: 'Speaker off', page: 'speaker-off' },
+  prev: { by: 'delapouite', title: 'Previous button', page: 'previous-button' },
+  next: { by: 'delapouite', title: 'Next button', page: 'next-button' },
+  pause: { by: 'guard13007', title: 'Pause button', page: 'pause-button' },
+  play: { by: 'guard13007', title: 'Play button', page: 'play-button' },
+  music: { by: 'delapouite', title: 'Musical notes', page: 'musical-notes' },
 }

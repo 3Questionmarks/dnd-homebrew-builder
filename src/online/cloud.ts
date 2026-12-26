@@ -7,7 +7,7 @@ import type { Cloud, StoredFile } from './engine'
 
 export const AUTH_KEY = 'dndb.auth'
 const client = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: AUTH_KEY, detectSessionInUrl: false } })
-const pictures = client.storage.from('pictures')
+const pictures = client.storage.from('pictures'), music = client.storage.from('music')
 
 /** Couldn't reach the server at all: nothing is wrong, it just has to wait. */
 export class Offline extends Error { constructor() { super('offline') } }
@@ -24,20 +24,35 @@ function fail(e: { message: string; code?: string; status?: number; statusCode?:
 // The database can't hold these characters, which can come in with pasted text
 const storable = (args: object) => JSON.parse(JSON.stringify(args, (_k, v) => (typeof v === 'string' ? v.replaceAll('\0', '').toWellFormed() : v))) as Record<string, unknown>
 
-async function list(dir: string) {
+async function list(dir: string, from = pictures) {
   const out = []
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await pictures.list(dir, { limit: 1000, offset })
+    const { data, error } = await from.list(dir, { limit: 1000, offset })
     if (error) fail(error)
     out.push(...data)
     if (data.length < 1000) return out
   }
 }
 
+// folders have no id
+const stored = (files: Awaited<ReturnType<typeof list>>): StoredFile[] =>
+  files.filter((f) => f.id).map((f) => ({ name: f.name, size: Number(f.metadata?.size ?? 0), created: Date.parse(f.created_at ?? '') || Date.now() }))
+const refused = (e: { message: string; statusCode?: string | number }) => /row-level security|maximum allowed size|mime type/i.test(e.message) || ['413', '415'].includes(String(e.statusCode ?? ''))
+const gone = (e: { message: string; statusCode?: string | number }) => /not.?found/i.test(e.message) || String(e.statusCode) === '404'
+
 export interface LiveCloud extends Cloud {
   folders(dir: string): Promise<string[]>
   /** Be told whenever something in a campaign changes. `live` says whether that's working. Returns how to stop. */
   listen(campaign: string, changed: () => void, live: (on: boolean) => void): () => void
+  /** Uploaded songs, each at <campaign>/<id>. */
+  music: {
+    list(campaign: string): Promise<StoredFile[]>
+    /** false = refused: it's too big or isn't a sound file, or there's no room left */
+    upload(path: string, file: Blob, type: string): Promise<boolean>
+    /** Undefined if it's not there any more. */
+    download(path: string): Promise<Blob | undefined>
+    remove(paths: string[]): Promise<void>
+  }
 }
 export const cloud: LiveCloud = {
   async rpc<T>(fn: string, args: Record<string, unknown> = {}) {
@@ -45,10 +60,7 @@ export const cloud: LiveCloud = {
     if (error) fail({ ...error, message: error.message, status })
     return data as T
   },
-  // folders have no id
-  async files(dir): Promise<StoredFile[]> {
-    return (await list(dir)).filter((f) => f.id).map((f) => ({ name: f.name, size: Number(f.metadata?.size ?? 0), created: Date.parse(f.created_at ?? '') || Date.now() }))
-  },
+  async files(dir) { return stored(await list(dir)) },
   async folders(dir) { return (await list(dir)).filter((f) => !f.id).map((f) => f.name) },
   async upload(path, dataUrl) {
     const blob = await (await fetch(dataUrl)).blob()
@@ -56,13 +68,13 @@ export const cloud: LiveCloud = {
     if (!error) return true
     const status = String((error as { statusCode?: string | number }).statusCode ?? '')
     if (status === '409' || /already exists/i.test(error.message)) return true // names say what's inside, so it's the same picture
-    if (/row-level security|maximum allowed size|mime type/i.test(error.message) || status === '413' || status === '415') return false
+    if (refused(error)) return false
     return fail(error)
   },
   async download(path) {
     const { data, error } = await pictures.download(path)
     if (!error) return fileToDataUrl(data)
-    if (/not.?found/i.test(error.message) || String((error as { statusCode?: string }).statusCode) === '404') return undefined
+    if (gone(error)) return undefined
     return fail(error)
   },
   listen(campaign, changed, live) {
@@ -76,6 +88,25 @@ export const cloud: LiveCloud = {
       const { error } = await pictures.remove(paths.slice(i, i + 100))
       if (error) fail(error)
     }
+  },
+  music: {
+    async list(campaign) { return stored(await list(campaign, music)) },
+    async upload(path, file, type) {
+      const { error } = await music.upload(path, file, { contentType: type, cacheControl: '31536000' })
+      if (error && !refused(error)) fail(error)
+      return !error
+    },
+    async download(path) {
+      const { data, error } = await music.download(path)
+      if (!error) return data
+      return gone(error) ? undefined : fail(error)
+    },
+    async remove(paths) {
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await music.remove(paths.slice(i, i + 100))
+        if (error) fail(error)
+      }
+    },
   },
 }
 

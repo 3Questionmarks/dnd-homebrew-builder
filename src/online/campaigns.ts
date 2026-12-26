@@ -15,6 +15,7 @@ import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { CardTag } from './cardTags'
 import type { Fight } from './fights'
+import type { Tunes } from './music'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
 import type { Viewing } from './view'
@@ -126,6 +127,9 @@ export interface Campaign {
   /** goes up when a party quest changes, and what they are */
   quests?: number
   board?: { version: number; quests: SharedQuest[] }
+  /** goes up when the jukebox changes, and what's in it. Missing while the database hasn't got it yet */
+  music?: number
+  tunes?: Tunes
   /** the DM only: goes up when their notes change (online/notes.ts). Missing while the database hasn't got notes yet */
   notes?: number | null
   /** only while the DM is viewing it as a player (online/view.ts); never saved */
@@ -153,11 +157,12 @@ export const campaigns = () => state
 export const onCampaigns = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export function setCampaigns(p: Partial<CampaignState>) {
   state = { ...state, ...p }
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* full: it's fetched again next time */ }
+  // the music is fetched again when the app opens: playlists can be long, and what's playing will have moved on
+  try { localStorage.setItem(KEY, JSON.stringify(state, (k, v) => (k === 'tunes' ? undefined : v))) } catch { /* full: it's fetched again next time */ }
   tell()
 }
 export const useCampaigns = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { state = read(); tell() } })
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { const had = state.campaigns; state = read(); state.campaigns = state.campaigns.map((c) => ({ ...c, tunes: had.find((x) => x.id === c.id)?.tunes })); tell() } })
 
 /** Party time as one of its characters (by online id) goes through it. */
 export const timeOf = (c: Campaign, character: string | undefined): PartyClock | null | undefined => c.time && clockFor(c.time, character, c.members.find((m) => m.character === character)?.group)

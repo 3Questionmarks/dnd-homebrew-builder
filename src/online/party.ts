@@ -17,6 +17,7 @@ import { FORMAT } from './config'
 import { takeGifts } from './gifts'
 import { onIdentified, takeIdentified } from './identify'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
+import { clearMusic, fetchMusic, type Repeat, type Song } from './music'
 import { fetchNotes, onNotesChanged, sendNotes } from './notes'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
 import { audience, rollToOf, type RollAs, type RollTo } from './rollTo'
@@ -116,6 +117,11 @@ const WORDS: [RegExp, string][] = [
   [/rest_going/, 'The rest has already started.'],
   [/rest_over/, 'That rest is over, or was called off.'],
   [/nobody_rests/, 'Nobody has accepted the rest yet.'],
+  [/songs_full/, 'A playlist can hold 500 songs.'],
+  [/playlists_full/, 'A campaign can have 50 playlists. Delete one first.'],
+  [/playlist_changed/, 'Someone else just changed that playlist. Look at it again, then make your change.'],
+  [/queue_full/, 'The queue can hold 100 songs.'],
+  [/playlist_empty/, 'That playlist is empty.'],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
   [/notes_full/, "That's as many notes as can be kept (500). Remove one first."],
   [/newer_format/, 'This page is out of date. Refresh it first.'],
@@ -178,6 +184,7 @@ async function once() {
     if (r.stash !== undefined && things?.version !== r.stash) things = (await call<Stash | null>('get_party_stash', { p_campaign: r.id })) ?? undefined
     let board = old?.board
     if (r.quests !== undefined && board?.version !== r.quests) { board = (await call<Campaign['board'] | null>('get_party_quests', { p_campaign: r.id })) ?? undefined; if (board) rebase(r.id, board) }
+    const tunes = r.music === undefined ? undefined : await fetchMusic(call, { ...r, things }, old?.tunes)
     if (old) {
       const fresh = r.events.filter((e) => !e.mine)
       news.push(...fresh)
@@ -187,7 +194,7 @@ async function once() {
     // someone who has just joined starts from now
     // the time left to answer a rest is by this computer's clock from when it was first seen
     const rests = r.rests?.map(({ left, ...x }): PartyRestNow => ({ ...x, left: 0, until: old?.rests?.find((o) => o.id === x.id)?.until ?? Date.now() + left * 1000 }))
-    next.push({ ...r, ...(rests ? { rests } : {}), full, things, board, events, seen: old?.seen ?? events[0]?.id ?? 0 })
+    next.push({ ...r, ...(rests ? { rests } : {}), full, things, board, tunes, events, seen: old?.seen ?? events[0]?.id ?? 0 })
   }
   if (onlineState().user?.id !== user) return
   const links = onlineState().links?.chars ?? {}, byChar: Record<string, string> = {}, ids: Record<string, string> = {}
@@ -354,7 +361,7 @@ export const createCampaign = async (name: string) => {
 }
 export const saveCampaign = (id: string, name: string, rules: CampaignRules) => act<void>('update_campaign', { p_id: id, p_name: name, p_rules: rules })
 export const newInvite = (id: string) => act<string>('new_invite', { p_id: id })
-export const deleteCampaign = (id: string) => act<void>('delete_campaign', { p_id: id })
+export const deleteCampaign = async (id: string) => { if (!looking) await clearMusic(id); await act<void>('delete_campaign', { p_id: id }) }
 export const findCampaign = async (code: string) => {
   let r: { id: string; name: string; dm: string; mine: boolean; /** main and side quests are the party's only */ party_quests?: boolean } | null
   try { r = await call('find_campaign', { p_code: code }) } catch (e) { throw new Error(sayError(e)) }
@@ -553,6 +560,23 @@ export const answerRoll = (ask: string, character: string, a: { state: 'skipped'
 /** The player has dealt with what it brings. `got`: the conditions, in words. False if that was done already, such as on another device. */
 export const settleRoll = (ask: string, character: string, took: number, got = '') => act<boolean>('settle_roll', { p_ask: ask, p_character: character, p_took: took, p_got: got })
 export const clearRoll = (ask: string) => act<void>('clear_roll', { p_ask: ask })
+
+// ---------- the jukebox ----------
+
+/** `base`: the version it was changed from, or null for a new one, whose `id` is made up here. */
+export const savePlaylist = (campaign: string, id: string, base: number | null, name: string, songs: Song[]) => act<void>('save_playlist', { p_campaign: campaign, p_id: id, p_base: base, p_name: name, p_songs: songs })
+export const deletePlaylist = (campaign: string, id: string) => act<void>('delete_playlist', { p_campaign: campaign, p_id: id })
+/** Without a song: from its first one, or any when shuffled. */
+export const playMusic = (campaign: string, list: string, song?: string) => act<void>('play_music', { p_campaign: campaign, p_list: list, p_song: song ?? null })
+/** `play`: the song it's about, so pressing just as it changes doesn't skip another. False if it had changed. */
+export const stepMusic = (campaign: string, play: number, what: 'next' | 'prev') => act<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: what, p_secs: null })
+/** It has played to its end here. Every listener's page says so, even one that's only looking, and the first to is believed. */
+export async function songEnded(campaign: string, play: number, secs?: number) {
+  try { if (await call<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: 'ended', p_secs: secs ?? null })) await refresh() } catch { /* it's said again soon */ }
+}
+/** Songs to add need ids of their own, not the ones they have in a playlist. The first one starts if nothing is playing. */
+export const queueMusic = (campaign: string, what: { add: Song[]; first?: boolean } | { remove: string } | { move: string; to: number }) => act<void>('queue_music', { p_campaign: campaign, p_do: what })
+export const setMusic = (campaign: string, play: number, set: { paused?: boolean; at?: number; stop?: true; repeat?: Repeat; shuffle?: boolean }) => act<void>('set_music', { p_campaign: campaign, p_play: play, p_set: set })
 
 // ---------- turn-based mode together ----------
 
