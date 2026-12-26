@@ -34,6 +34,7 @@ Drop a file in `content/` and it's loaded automatically (on the next dev reload 
 | `content/backgrounds/*.yaml` | Backgrounds |
 | `content/feats/*.yaml` | Feats |
 | `content/items/*.yaml` | Items (weapons, armor, gear, magic items) |
+| `content/loot.yaml` | The loot generator's treasure tables |
 
 A new class is just a new folder: `content/classes/blood_hunter/class.yaml`.
 A file can hold one entry or a YAML list of entries. See [content/README.md](content/README.md) for the full format.

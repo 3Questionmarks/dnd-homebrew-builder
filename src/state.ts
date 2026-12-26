@@ -7,6 +7,7 @@ const HOMEBREW = 'dndb.homebrew.v1'
 const ACTIVE = 'dndb.active.v1'
 const TEMPLATES = 'dndb.templates.v1'
 const DICE_TEMPLATES = 'dndb.diceTemplates.v1'
+const LOOT_TABLES = 'dndb.lootTables.v1'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -27,8 +28,8 @@ export function newCharacter(abilities: string[]): Character {
 }
 
 // What's saved in this browser, shared by every part of the app (and with other tabs through localStorage).
-type Key = 'chars' | 'homebrew' | 'active' | 'templates' | 'diceTemplates'
-const KEYS: Record<Key, string> = { chars: CHARS, homebrew: HOMEBREW, active: ACTIVE, templates: TEMPLATES, diceTemplates: DICE_TEMPLATES }
+type Key = 'chars' | 'homebrew' | 'active' | 'templates' | 'diceTemplates' | 'lootTables'
+const KEYS: Record<Key, string> = { chars: CHARS, homebrew: HOMEBREW, active: ACTIVE, templates: TEMPLATES, diceTemplates: DICE_TEMPLATES, lootTables: LOOT_TABLES }
 const values = new Map<Key, { raw: string | null; value: unknown }>()
 const subs = new Set<(key: Key) => void>()
 /** Characters whose latest change was made in another tab, which records its own history. */

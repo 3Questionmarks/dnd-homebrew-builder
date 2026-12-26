@@ -8,25 +8,27 @@ import { CustomsPanel, CustomTools } from './CustomItem'
 import { ItemDetails, rarityClass } from './EquipmentTab'
 import { DmIdentify, realName } from './Identify'
 import { NotesAbout } from './DmNotes'
+import { LootGenerator } from './LootGenerator'
 import { AddItemsPanel } from './PartyInventory'
 import { CoinInputs, CoinList, nameOf, PlaceSelect, Qty, roomAt, SidePanel, startPlace, thing, useCampaignView } from './PartyStash'
 import { ThingTable } from './ThingTable'
 import { useTask } from './useTask'
 
-type Open = { list: string; what: 'add' | 'coins' | 'all' | { uid: string } } | 'customs' | null
+type Open = { list: string; what: 'add' | 'coins' | 'all' | { uid: string } } | 'customs' | 'generate' | null
 
 /** What the DM has prepared to give out. Players see the lists they've been shown. */
 export function PartyLoot({ campaign: c }: { campaign: Campaign }) {
   const lists = c.things?.loot, [open, setOpen] = useState<Open>(null), [name, setName] = useState(''), t = useTask()
   if (!lists || (!c.is_dm && !lists.length)) return null
-  const at = open && open !== 'customs' ? lists.find((l) => l.id === open.list) : undefined, close = () => setOpen(null), what = open && open !== 'customs' ? open.what : null
+  const at = open && typeof open === 'object' ? lists.find((l) => l.id === open.list) : undefined, close = () => setOpen(null), what = open && typeof open === 'object' ? open.what : null
   return (
     <section className="card">
-      <div className="row wrap party-top"><h2>Loot</h2><span className="spacer" />{c.is_dm && <button onClick={() => setOpen('customs')}>Custom items</button>}</div>
+      <div className="row wrap party-top"><h2>Loot</h2><span className="spacer" />{c.is_dm && <button onClick={() => setOpen('generate')}>Generate loot</button>}{c.is_dm && <button onClick={() => setOpen('customs')}>Custom items</button>}</div>
       {lists.map((l) => <List key={l.id} campaign={c} list={l} open={(what) => setOpen({ list: l.id, what })} />)}
       {c.is_dm && <form className="row wrap" onSubmit={(e) => { e.preventDefault(); void t.run(() => saveLoot(c.id, crypto.randomUUID(), name.trim(), false)).then((ok) => { if (ok) setName('') }) }}>
         <input className="grow" aria-label="New loot list" placeholder="Goblin cave" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /><button disabled={t.busy || !name.trim()}>Add a list</button></form>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
+      {open === 'generate' && c.is_dm && <LootGenerator campaign={c} onClose={close} />}
       {open === 'customs' && <CustomsPanel campaign={c} onClose={close} />}
       {at && what === 'add' && <AddItemsPanel campaign={c} title={`Add to ${at.name}`} catalog custom onAdd={(e, th) => addLoot(at.id, [e], null, th.stack)} onClose={close} />}
       {at && what === 'coins' && <Coins campaign={c} list={at} onClose={close} />}
@@ -36,7 +38,7 @@ export function PartyLoot({ campaign: c }: { campaign: Campaign }) {
   )
 }
 
-function List({ campaign: c, list: l, open }: { campaign: Campaign; list: LootList; open: (what: Exclude<Open, 'customs' | null>['what']) => void }) {
+function List({ campaign: c, list: l, open }: { campaign: Campaign; list: LootList; open: (what: Extract<Open, object>['what']) => void }) {
   const { reg, comp } = useCampaignView(c), t = useTask(), [name, setName] = useState<string>(), gold = Object.values(l.coins).some(Boolean)
   const save = (n: string, shown: boolean) => t.run(() => saveLoot(c.id, l.id, n, shown))
   const remove = async () => {

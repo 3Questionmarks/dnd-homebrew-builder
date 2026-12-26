@@ -199,6 +199,15 @@ features: [ ... ]
   ac: "15 + min(dex, 2)"
 ```
 
+Gems, art objects and trade bars are items tagged `[treasure, gem]`, `[treasure, art]` or `[treasure, bar]` with a `cost`
+(`content/items/treasure.yaml`). They sell for their full value.
+
+### Loot
+
+`content/loot.yaml` is what the DM's loot generator rolls on: treasure by Challenge Rating, how rare magic items are by level, and
+the D&D 2024 tables for each theme and rarity. Homebrew items with a `rarity` turn up beside the book's, and treasure items join the
+others of their kind, without being listed there. Tables a DM makes on the site are kept with their account, not in this file.
+
 ### Items with versions or a choice of base item
 
 One entry can stand for a whole family. Each copy a character owns picks its version and/or base item in

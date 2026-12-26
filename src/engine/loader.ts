@@ -4,7 +4,7 @@ import { applyBase } from './items'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
-const bundled = import.meta.glob('/content/**/*.{yaml,yml,json}', {
+const bundled = import.meta.glob(['/content/**/*.{yaml,yml,json}', '!/content/loot.yaml'], {
   query: '?raw', import: 'default', eager: true,
 }) as Record<string, string>
 

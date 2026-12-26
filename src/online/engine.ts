@@ -1,5 +1,6 @@
 import { mergeTemplates, type RuleTemplate } from '../engine/templates'
 import { dicePictures } from '../engine/diceLook'
+import type { LootTable } from '../engine/loot'
 import type { DiceTemplate } from '../engine/diceTemplates'
 import type { Character, CharacterSettings } from '../engine/types'
 import { FORMAT } from './config'
@@ -13,7 +14,7 @@ export type Pictures = Record<string, string>
 export interface StoredFile { name: string; size: number; created: number }
 type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number; /** the DM's last save */ dm_version?: number }
 interface LogLike { time: number; kind: string; text: string; result?: number }
-export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[]; diceTemplates?: DiceTemplate[] }
+export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[]; diceTemplates?: DiceTemplate[]; lootTables?: LootTable[] }
 type AccountRow = { data: AccountData | null; pictures: Pictures | null; format: number | null; version: number | null }
 
 /** The online side. */
@@ -354,7 +355,7 @@ export class Engine {
         if (row.data) {
           await this.fetchPictures('account', row.pictures ?? {}, base?.pictures ?? {}, true)
           const mine = this.host.account()
-          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew), templates: mergeTemplates([], mine.templates, row.data.templates), diceTemplates: mergeTemplates([], mine.diceTemplates, row.data.diceTemplates) }, !base)
+          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew), templates: mergeTemplates([], mine.templates, row.data.templates), diceTemplates: mergeTemplates([], mine.diceTemplates, row.data.diceTemplates), lootTables: mergeTemplates([], mine.lootTables, row.data.lootTables) }, !base)
           await this.host.setBase('account', { data: row.data, pictures: row.pictures ?? {} })
           this.host.setLinks({ ...structuredClone(this.host.links()), account: row.version ?? 0 })
         }
@@ -380,6 +381,7 @@ const mergeAccount = (base: AccountData, here: AccountData, online: AccountData)
   homebrew: joinFiles(base.homebrew, here.homebrew, online.homebrew),
   templates: mergeTemplates(base.templates, here.templates, online.templates),
   diceTemplates: mergeTemplates(base.diceTemplates, here.diceTemplates, online.diceTemplates),
+  lootTables: mergeTemplates(base.lootTables, here.lootTables, online.lootTables),
 })
 
 /** Give files that share a name their own: "a.yaml", "a (2).yaml"… */

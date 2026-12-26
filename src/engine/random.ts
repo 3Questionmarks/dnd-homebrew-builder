@@ -38,6 +38,13 @@ export const lowLine = (n: number, low: number) => (n === 20 ? low : Math.floor(
 let helped = 0
 export const karmaHelps = () => helped
 
+/** Rolls that aren't a player's: karmic dice neither help with these nor remember them. */
+export function unbiased<T>(fn: () => T): T {
+  const was = cfg
+  if (cfg.method === 'karmic') cfg = { ...cfg, method: 'fair' }
+  try { return fn() } finally { cfg = was }
+}
+
 /** A roll of an n-sided die: 1..n, using the chosen method. */
 export function die(n: number): number {
   if (cfg.method === 'basic') return 1 + Math.floor(Math.random() * n)
