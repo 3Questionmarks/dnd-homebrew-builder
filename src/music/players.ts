@@ -19,19 +19,21 @@ export interface Player {
   destroy(): void
 }
 
-/** Load a script once. A failure is tried again next time. */
-const scripts = new Map<string, Promise<unknown>>()
-function script<T>(src: string, ready: (done: (api: T) => void) => void): Promise<T> {
-  let p = scripts.get(src) as Promise<T> | undefined
+/** YouTube's script, once in each window that has a player, as it only hears from players in its own. A failure is tried again next time. */
+const scripts = new WeakMap<Window, Promise<YT>>()
+function youtube(box: HTMLElement): Promise<YT> {
+  const doc = box.ownerDocument, w = doc.defaultView as (Window & { YT?: YT; onYouTubeIframeAPIReady?: () => void }) | null
+  if (!w) return Promise.reject(new Error('closed'))
+  let p = scripts.get(w)
   if (!p) {
-    p = new Promise<T>((done, fail) => {
-      ready(done)
-      const s = document.createElement('script')
-      s.src = src; s.async = true
-      s.onerror = () => { s.remove(); scripts.delete(src); fail(new Error('unreachable')) }
-      document.head.append(s)
+    p = new Promise<YT>((done, fail) => {
+      w.onYouTubeIframeAPIReady = () => done(w.YT!)
+      const s = doc.createElement('script')
+      s.src = 'https://www.youtube.com/iframe_api'; s.async = true
+      s.onerror = () => { s.remove(); scripts.delete(w); fail(new Error('unreachable')) }
+      doc.head.append(s)
     })
-    scripts.set(src, p)
+    scripts.set(w, p)
   }
   return p
 }
@@ -82,11 +84,7 @@ interface YTPlayer {
   getCurrentTime(): number; getDuration(): number; getPlayerState(): number; destroy(): void
   /** not in the documentation, so it may go */ getVideoData?(): { title?: string; video_id?: string; isLive?: boolean } | undefined
 }
-const youtube = () => script<YT>('https://www.youtube.com/iframe_api', (done) => {
-  const w = window as unknown as { YT?: YT; onYouTubeIframeAPIReady?: () => void }
-  w.onYouTubeIframeAPIReady = () => done(w.YT!)
-})
-const inside = (box: HTMLElement) => { const el = document.createElement('div'); box.replaceChildren(el); return el }
+const inside = (box: HTMLElement) => { const el = box.ownerDocument.createElement('div'); box.replaceChildren(el); return el }
 const WHY: Record<number, string> = { 2: "That link doesn't lead to a video.", 5: "This browser can't play that video.", 100: 'That video is private or has been removed.', 101: "Its owner doesn't let it play outside YouTube.", 150: "Its owner doesn't let it play outside YouTube.", 153: "YouTube couldn't tell which site is asking. A privacy extension may be hiding it." }
 
 export function youtubePlayer(box: HTMLElement, tell: Told): Player {
@@ -98,7 +96,7 @@ export function youtubePlayer(box: HTMLElement, tell: Told): Player {
   }
   // it still answers for the video before this one until the new one has loaded
   const data = () => { const d = p?.getVideoData?.(); return d?.video_id && d.video_id !== song?.ref ? null : d ?? {} }
-  youtube().then((yt) => {
+  youtube(box).then((yt) => {
     if (over) return
     const made = new yt.Player(inside(box), {
       width: '100%', height: '100%', playerVars: { autoplay: 0, controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: location.origin },
@@ -128,13 +126,13 @@ export function youtubePlayer(box: HTMLElement, tell: Told): Player {
       const secs = p.getDuration() || 0
       return { at: p.getCurrentTime() || 0, ...(secs > 0 && !d.isLive ? { secs } : {}), ...(d.title ? { title: d.title } : {}) }
     },
-    destroy() { over = true; p?.destroy(); box.replaceChildren() },
+    destroy() { over = true; try { p?.destroy() } catch { /* its window has gone */ } box.replaceChildren() },
   }
 }
 
 /** The videos in a YouTube playlist (it gives the first 200), read by the player itself, as asking YouTube any other way needs a key. */
 export async function videosIn(box: HTMLElement, list: string): Promise<string[]> {
-  const yt = await youtube().catch(() => { throw new Error("YouTube couldn't be reached.") })
+  const yt = await youtube(box).catch(() => { throw new Error("YouTube couldn't be reached.") })
   let p: YTPlayer | undefined
   try {
     return await new Promise<string[]>((done, fail) => {

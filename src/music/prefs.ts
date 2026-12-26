@@ -2,7 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 
 // How the jukebox is on this device: a phone and a computer want it different.
 
-export interface MusicPrefs { /** play it here at all */ on: boolean; /** 0 to 100 */ volume: number; /** where the small video was put, as parts of the window's width and height */ spot?: { x: number; y: number } }
+export interface MusicPrefs { /** play it here at all */ on: boolean; /** 0 to 100 */ volume: number; /** where they were put, and how big */ panel?: Spot; small?: Spot }
+/** x and y as parts of the page's width and height, w and h in pixels. Missing: as it comes */
+export interface Spot { x?: number; y?: number; w?: number; h?: number }
 const KEY = 'dndb.jukebox', DEFAULT: MusicPrefs = { on: true, volume: 40 }
 const read = (): MusicPrefs => { try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULT } }
 let prefs = typeof localStorage === 'undefined' ? DEFAULT : read()
