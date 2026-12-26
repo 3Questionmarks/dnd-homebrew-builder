@@ -20,7 +20,7 @@ import { partOf, restWith, type PartyStep } from '../engine/partyTime'
 import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../engine/restPlan'
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
-import { attuningTo } from '../engine/attunement'
+import { busyWith, pickOf } from '../engine/attunement'
 import { openProjects, projectsOf, restWorkHours, workHours } from '../engine/projects'
 import { AttunePicker } from './Attune'
 import { fitWork, WorkPicker } from './Projects'
@@ -341,7 +341,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [counts, setCounts] = useState(had?.counts ?? true) // uses one of the limited rests
   // the hours that aren't slept can go into projects: all of them for someone who stays up while the others rest
   const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
-  const [attuning, setAttuning] = useState<string[]>(had?.attune ?? attuningTo(char).map((a) => a.uid))
+  const [attuning, setAttuning] = useState<string[]>(had?.attune ?? busyWith(char).map(pickOf))
   const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
   const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
   const work = fitWork(char, reg, workPicked, workMax)

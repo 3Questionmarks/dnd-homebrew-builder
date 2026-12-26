@@ -6,6 +6,7 @@ import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
 import { ItemDetails, rarityClass } from './EquipmentTab'
+import { DmIdentify, realName } from './Identify'
 import { NotesAbout } from './DmNotes'
 import { AddItemsPanel } from './PartyInventory'
 import { CoinInputs, CoinList, nameOf, PlaceSelect, Qty, roomAt, SidePanel, startPlace, thing, useCampaignView } from './PartyStash'
@@ -53,7 +54,7 @@ function List({ campaign: c, list: l, open }: { campaign: Campaign; list: LootLi
         {!c.is_dm && gold && <button onClick={() => open('coins')}>Take coins</button>}</div>
       {c.is_dm && <NotesAbout campaign={c} link={{ kind: 'loot', id: l.id }} />}
       {gold && <p><CoinList coins={l.coins} /></p>}
-      {l.items.length > 0 ? <ThingTable reg={reg} comp={comp} groups={[{ key: l.id, list: l.items.map((items) => ({ id: items[0].uid, items })) }]} open={(uid) => open({ uid })} /> : !gold && <p className="muted small">Empty.</p>}
+      {l.items.length > 0 ? <ThingTable real={(e) => realName(c, e)} reg={reg} comp={comp} groups={[{ key: l.id, list: l.items.map((items) => ({ id: items[0].uid, items })) }]} open={(uid) => open({ uid })} /> : !gold && <p className="muted small">Empty.</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </div>
   )
@@ -86,6 +87,7 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
       {e.notes && <p>{e.notes}</p>}
       {whole && <><h4>Inside</h4><ul className="join-notes">{items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && <ItemDetails item={it} />}
+      {e.unid && <DmIdentify campaign={c} e={e} />}
       {c.is_dm && e.custom && <CustomTools campaign={c} item={e.custom} />}
     </SidePanel>
   )

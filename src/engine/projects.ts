@@ -169,7 +169,7 @@ export const dueCp = (p: Project) => otherDue(p) + (p.materials ?? []).reduce((n
 export const needs = (p: Project) => (p.materials ?? []).filter((m) => missing(m) > 0).map((m) => `${missing(m) > 1 ? `${missing(m)} × ` : ''}${m.name || 'a material'}`)
 
 const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name.trim().toLowerCase()
-const sameItem = (a: InventoryEntry, b: InventoryEntry) => (a.custom || b.custom ? !!a.custom && a.custom.id === b.custom?.id : a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId)
+const sameItem = (a: InventoryEntry, b: InventoryEntry) => a.unid?.id === b.unid?.id && (a.custom || b.custom ? !!a.custom && a.custom.id === b.custom?.id : a.itemId === b.itemId && a.variant === b.variant && a.baseId === b.baseId)
 /** What could be used for a project: not worn, nothing with things in it, and nothing that's being made itself. */
 export const spareItems = (c: Pick<Character, 'inventory'>) => c.inventory.filter((e) => e.qty > 0 && !e.equipped && !e.project && !c.inventory.some((x) => x.in === e.uid))
 /** Whether this is the material: what it's linked to, or something with its name. */

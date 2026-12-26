@@ -11,6 +11,7 @@ import type { Place } from '../online/stash'
 import { uid } from '../state'
 import { Cp } from './Coin'
 import { ItemDetails, RARITIES } from './EquipmentTab'
+import { realName } from './Identify'
 import { AddItemsPanel } from './PartyInventory'
 import { CoinInputs, CoinList, mustFit, nameOf, PlaceSelect, SidePanel, startPlace, thing, useCampaignView } from './PartyStash'
 import { useTask } from './useTask'
@@ -47,7 +48,7 @@ export function QuestRewardsBox({ campaign: c, quest: q, edit, give, set }: { ca
       {can ? <CoinInputs value={r.coins ?? {}} onChange={(coins) => put({ coins })} /> : walletCp(r.coins ?? {}) > 0 && <p><CoinList coins={r.coins!} /></p>}
       {items.length > 0 && <ul className="q-reward-items">{items.map((i) => (
         <li key={i.id}>
-          {i.item ? <button className="linkish" onClick={() => setPanel({ look: i.item! })}>{name(i)}</button> : <b>{name(i)}</b>}
+          {i.item ? <button className="linkish" onClick={() => setPanel({ look: i.item! })}>{name(i)}</button> : <b>{name(i)}</b>}{i.item && realName(c, i.item) && <small className="tag" title="Only you see this">{realName(c, i.item)}</small>}
           {i.item && i.pick && <small className="muted">{kindText(i.pick)}</small>}
           <span className="spacer" />
           {listed(i) !== undefined ? <Cp cp={listed(i)!} /> : can ? <label className={i.value === undefined ? 'warn-text' : ''}>Worth <input type="number" min={0} step="any" aria-label={`What ${name(i)} is worth, in ${gold.name}`} value={i.value === undefined ? '' : i.value / gold.cp} onChange={(e) => change(i.id, { value: e.target.value === '' ? undefined : Math.max(0, Math.round(+e.target.value * gold.cp) || 0) })} /> {gold.short}</label>
