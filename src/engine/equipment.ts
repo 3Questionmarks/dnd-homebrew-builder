@@ -224,26 +224,42 @@ export function handling(before: Character, after: Character, reg: Registry, lim
 }
 
 /**
- * What it takes, in turn-based mode: one weapon goes in or out of your hands with each attack of the Attack action, one
- * more with the turn's free object interaction, and each after that takes the Utilize action, as a Shield always does
- * (PHB "Interacting with Things", "Attack", and the Armor table). `attack`: it's part of an attack being made now.
+ * What it takes, in turn-based mode: one weapon goes in or out of your hands with each attack of the Attack action,
+ * before or after it, one more with the turn's free object interaction, and each after that takes the Utilize action,
+ * as a Shield always does (PHB "Time-Limited Object Interactions", "Attack", and the Armor table). `attack`: it's part
+ * of an attack being made now. Before one, a second weapon counts as the next attack's, not as a Utilize action.
+ * In turnUsed, `attackSwap` is 1 when an attack made has that to spare and -1 when the next one's is spoken for, and
+ * `objectSwap` says the object interaction went on a weapon, so an attack can take it over.
  */
 export function payFor(char: Character, comp: Computed, work: { items: number; shields: number }, attack = false): { char: Character; ok: boolean; note: string } {
   if (!char.turnBased || !(work.items + work.shields)) return { char, ok: true, note: '' }
   let c = char, items = work.items
-  const used: string[] = [], mark = (k: string, v: number) => { c = { ...c, turnUsed: { ...c.turnUsed, [k]: v } } }
-  if (items && attack) { items--; used.push('part of the attack') }
-  else if (attack) mark('attackSwap', 1)
-  else if (items && c.turnUsed?.attackSwap) { items--; mark('attackSwap', 0); used.push('part of your attack') }
-  if (items && !c.turnUsed?.object) { items--; mark('object', 1); used.push('your free object interaction') }
+  const used: string[] = [], mark = (k: string, v: number) => { c = { ...c, turnUsed: { ...c.turnUsed, [k]: v } } }, swap = () => c.turnUsed?.attackSwap ?? 0
+  const spare = () => { if (items && swap() > 0) { items--; mark('attackSwap', 0); used.push('part of your last attack') } }
+  if (attack) {
+    if (swap() < 0) mark('attackSwap', 0)
+    else if (items) { items--; used.push('part of the attack'); spare() }
+    else mark('attackSwap', 1)
+  } else spare()
+  if (items && !c.turnUsed?.object) { items--; mark('object', 1); if (!attack) mark('objectSwap', 1); used.push('your free object interaction') }
+  const midAction = (c.turnUsed?.attacksLeft ?? 0) > 0
+  if (items && !attack && swap() === 0 && (midAction || slotLeft(c, comp, 'action'))) { items--; mark('attackSwap', -1); used.push('part of your next attack') }
   for (let n = items + work.shields; n > 0; n--) {
-    if (attack || !slotLeft(c, comp, 'action')) return { char, ok: false, note: attack ? 'It takes the Utilize action, on top of the attack' : 'It takes the Utilize action, and you have no action left this turn' }
-    c = spendSlot(c, comp, 'action'); used.push('the Utilize action')
+    if (attack) return { char, ok: false, note: 'It takes the Utilize action, on top of the attack' }
+    const next = spendSlot(c, comp, 'action')
+    // the attack that's spoken for needs an action too
+    if (next === c || (swap() < 0 && !midAction && !slotLeft(next, comp, 'action'))) return { char, ok: false, note: `It takes the Utilize action, and you have no action left ${next === c ? 'this turn' : 'for it before your attack'}` }
+    c = next; used.push('the Utilize action')
   }
   return { char: c, ok: true, note: `Used ${used.join(' and ')}` }
 }
-/** An attack made without drawing or stowing anything leaves that for afterwards. */
-export const attacked = (char: Character): Character => (char.turnBased ? { ...char, turnUsed: { ...char.turnUsed, attackSwap: 1 } } : char)
+/** An attack made without drawing or stowing anything covers what was drawn or stowed before it, or leaves that for afterwards. */
+export function attacked(char: Character): Character {
+  if (!char.turnBased) return char
+  const used = char.turnUsed ?? {}
+  if ((used.attackSwap ?? 0) < 0) return { ...char, turnUsed: { ...used, attackSwap: 0 } }
+  return { ...char, turnUsed: used.object && used.objectSwap ? { ...used, object: 0, objectSwap: 0 } : { ...used, attackSwap: 1 } }
+}
 
 /**
  * Why a spell's components can't be done with what's in your hands, or ''. A Somatic component needs a hand free, and

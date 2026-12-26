@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { blockedKind, KIND_NAME, type Kind } from '../engine/actions'
 import { SPEED_KINDS, SPEED_NAMES, type Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
@@ -7,12 +7,26 @@ import { newTurn } from '../engine/turns'
 import { effectDef, effectName } from '../engine/effects'
 import { turnStarted } from '../online/party'
 import { Icon } from './Icon'
+import { refUrl } from './RichText'
 import { TurnButtons, useFight, useTurnMode } from './Fight'
+
+const PHB = "Player's Handbook (2024)"
+const OBJECT_TIP = `Free object interaction
+
+When time is short, such as in combat, interactions with objects are limited: one free interaction per turn. That interaction must occur during a creature’s movement or action. Any additional interactions require the Utilize action.
+
+Each attack of the Attack action also lets you equip or unequip one weapon, before or after it. That doesn't use your free interaction.`
+
+/** One thing a turn has. Only what's used can be clicked, to get it back. */
+function Pip({ className, label, tip, back, href, source, children }: { className: string; label: string; tip: string; back?: () => void; href?: string; source?: string; children: ReactNode }) {
+  const props = { className: `econ-pip ${className}`, title: back ? `${tip}\n\nUsed. Click to get it back.` : tip, 'aria-label': label, 'data-tip-href': href, 'data-tip-label': source }
+  return back ? <button {...props} onClick={back}>{children}</button> : <span role="img" {...props}>{children}</span>
+}
 
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */
 export function Economy({ char, comp, reg, update }: { char: Character; comp: Computed; reg: Registry; update: (fn: (c: Character) => Character) => void }) {
   const used = char.turnUsed ?? {}
-  const toggle = (id: string) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), [id]: (c.turnUsed ?? {})[id] ? 0 : 1 } }))
+  const back = (id: string) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), [id]: 0 } }))
   const turnly = comp.activeEffects.map((id) => effectDef(reg, id)).filter((d) => d?.untilTurn).map((d) => d!.name)
   const resets = [
     ...comp.economy.filter((x) => used[x.id]).map((x) => `${x.source ? `Extra ${KIND_NAME[x.kind]} (${x.source.replace(/^(Effect|Condition): /, '')})` : KIND_NAME[x.kind]} back`),
@@ -69,27 +83,25 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
             const slots = comp.economy.filter((s) => s.kind === k)
             // up to 4: a 2x2 grid like BG3; 5 or more: one pip with how many are left
             if (slots.length >= 5) {
-              const free = slots.filter((s) => !used[s.id]), next = free[0], last = slots.filter((s) => used[s.id]).pop()
+              const free = slots.filter((s) => !used[s.id]), last = slots.filter((s) => used[s.id]).pop()
               const specials = slots.filter((s) => s.source)
               return (
-                <button disabled={!!blockedKind(comp, k)} className={`econ-pip econ-${k} ${free.length ? '' : 'spent'} ${specials.length ? 'special' : ''}`} aria-label={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left`}
-                  title={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left${specials.length ? `\nExtras: ${specials.map((s) => `${s.source!.replace(/^(Effect|Condition): /, '')}${s.note ? ` (${s.note})` : ''}`).join('; ')}` : ''}\n\nClick to use one; right-click to get one back.`}
-                  onClick={() => next && toggle(next.id)} onContextMenu={(e) => { e.preventDefault(); if (last) toggle(last.id) }}>
+                <Pip className={`econ-${k} ${free.length ? '' : 'spent'} ${specials.length ? 'special' : ''}`} label={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left`}
+                  tip={`${free.length} of ${slots.length} ${KIND_NAME[k]}s left${specials.length ? `\nExtras: ${specials.map((s) => `${s.source!.replace(/^(Effect|Condition): /, '')}${s.note ? ` (${s.note})` : ''}`).join('; ')}` : ''}`}
+                  back={last && !blockedKind(comp, k) ? () => back(last.id) : undefined}>
                   <span className="econ-shape" /><span className="econ-count">{free.length}</span>
-                </button>
+                </Pip>
               )
             }
             return (
               <div className={`econ-stack n${slots.length}`}>
                 {slots.map((s) => {
                   const spent = !!used[s.id]
-                  const tip = s.source
-                    ? `Extra ${KIND_NAME[k]} from ${s.source.replace(/^(Effect|Condition): /, "")}${s.note ? `\n${s.note}` : ''}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
-                    : `${KIND_NAME[k]}\n\n${spent ? 'Used. Click to get it back.' : 'Click to mark it used.'}`
                   return (
-                    <button key={s.id} disabled={!!blockedKind(comp, k)} className={`econ-pip econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} title={tip} aria-pressed={spent} onClick={() => toggle(s.id)}>
+                    <Pip key={s.id} className={`econ-${k} ${s.source ? 'special' : ''} ${spent ? 'spent' : ''}`} label={`${KIND_NAME[k]}${spent ? ', used' : ''}`}
+                      tip={s.source ? `Extra ${KIND_NAME[k]} from ${s.source.replace(/^(Effect|Condition): /, '')}${s.note ? `\n${s.note}` : ''}` : KIND_NAME[k]} back={spent && !blockedKind(comp, k) ? () => back(s.id) : undefined}>
                       <span className="econ-shape" />{s.source && <span className="econ-mark">★</span>}
-                    </button>
+                    </Pip>
                   )
                 })}
               </div>
@@ -99,8 +111,8 @@ export function Economy({ char, comp, reg, update }: { char: Character; comp: Co
         </div>
       ))}
       {comp.gear && <div className="econ-group">
-        <button className={`econ-pip econ-object ${used.object ? 'spent' : ''}`} aria-label="Object interaction" aria-pressed={!!used.object} onClick={() => toggle('object')}
-          title={`Free object interaction: draw or stow a weapon, open a door…\n\n${used.object ? 'Used. Click to get it back.' : 'Click to mark it used.'}`}><Icon name="slotSide" className="econ-shape" /></button></div>}
+        <Pip className={`econ-object ${used.object ? 'spent' : ''}`} label={`Free object interaction${used.object ? ', used' : ''}`} tip={OBJECT_TIP} back={used.object ? () => back('object') : undefined}
+          href={refUrl(reg, PHB, 'playing-the-game#TimeLimitedObjectInteractions')} source="PHB p. 34"><Icon name="slotSide" className="econ-shape" /></Pip></div>}
       <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} moved. Switching to another speed takes off what you've already moved.`}>
         <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
         <div className="econ-move-ctl">
