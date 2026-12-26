@@ -430,6 +430,8 @@ export interface ItemDef {
   page?: number | string
   /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
   link?: string
+  /** The parts of the description marked as an action, by its name: read from [use=Name]…[/use] in it (engine/powers.ts). */
+  uses?: Record<string, string>
   /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
   charges?: number | string
   /** What it does when it's used or switched on (engine/powers.ts). */
@@ -449,8 +451,10 @@ export interface ItemDef {
 export interface ItemPower {
   name: string
   id?: string
-  /** the headings in the description that tell of it, when none has its name; "" is the text before the first heading */
-  passage?: string | string[]
+  /** the entry it's listed in under Actions, where several share one: "Transfer Bonus to Armor Class" for +1, +2 and +3 */
+  under?: string
+  /** what it says under Actions, when that isn't marked in the description */
+  text?: string
   /** what using it takes (other: nothing), and what switching it off does */
   action?: 'action' | 'bonus' | 'reaction' | 'other'
   off?: 'action' | 'bonus' | 'reaction'

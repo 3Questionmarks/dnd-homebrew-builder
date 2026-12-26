@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { homebrewEntries } from '../engine/homebrew'
 import type { LocalFile } from '../engine/loader'
+import { markUse } from '../engine/marks'
 import type { Registry } from '../engine/types'
 import { download } from '../state'
 import { ask } from './Ask'
 import { Link } from './Link'
+import { useSelected } from './useSelected'
 
 const TEMPLATE = `# Browser homebrew: saved in this browser only.
 # For permanent content, put the same YAML in a file under content/ in the repo.
@@ -37,6 +39,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
   const [editing, setEditing] = useState(kept.editing)
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
+  const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, editing !== null), [action, setAction] = useState('')
 
   useEffect(() => { kept = { editing, name, text } }, [editing, name, text])
 
@@ -101,7 +104,11 @@ export function HomebrewTab({ reg, files, setFiles }: {
         ) : (
           <div className="editor">
             <input value={name} onChange={(e) => setName(e.target.value)} />
-            <textarea rows={20} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea ref={area} rows={20} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <form className="row tight" onSubmit={(e) => { e.preventDefault(); setText(markUse(text, picked[0], picked[1], action)); setAction('') }}>
+              <input aria-label="Action name" placeholder="Action name" maxLength={80} value={action} onChange={(e) => setAction(e.target.value.replace(/[[\]]/g, ''))} />
+              <button disabled={!action.trim() || !text.slice(...picked).trim()} title="Select the part of an item's description that says what the action does">Make selection an item action</button>
+            </form>
             <div className="row">
               <button className="good" onClick={save}>Save</button>
               <button onClick={() => setEditing(null)}>Cancel</button>

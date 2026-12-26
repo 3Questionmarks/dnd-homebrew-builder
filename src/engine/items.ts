@@ -63,7 +63,9 @@ export function resolveItem(reg: Registry, id: string, cfg: ItemConfig = {}): It
   let it: ItemDef = { ...fam, familyId: fam.id }
   if (v) {
     const { id: vid, label: _label, description, ...rest } = v
-    it = { ...it, ...rest, variantId: vid, description: [fam.description, description].filter(Boolean).join('\n\n') || undefined }
+    const uses = { ...fam.uses }
+    for (const [name, text] of Object.entries(v.uses ?? {})) uses[name] = [uses[name], text].filter(Boolean).join('\n\n')
+    it = { ...it, ...rest, uses, variantId: vid, description: [fam.description, description].filter(Boolean).join('\n\n') || undefined }
   }
   const opts = fam.baseOptions ?? []
   const baseId = cfg.baseId && opts.includes(cfg.baseId) ? cfg.baseId : opts.length === 1 ? opts[0] : undefined

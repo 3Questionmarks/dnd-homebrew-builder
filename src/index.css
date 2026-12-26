@@ -1320,7 +1320,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-entry header { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .25rem; }
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
 .act-text { font-size: .88rem; line-height: 1.45; color: var(--soft); }
-.item-powers .act-text { margin-top: .4rem; }
+.act-entry > .act-chips + .act-text { margin-top: .4rem; }
 .act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }
 .act-chip.split { display: inline-flex; padding: 0; overflow: hidden; }
 .act-chip.split > button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: .22rem .55rem .22rem .65rem; }
@@ -1335,6 +1335,14 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-chip.blocked { opacity: .5; }
 .act-chip.blocked button:disabled { cursor: not-allowed; }
 .act-blocked + .act-use { margin-left: .4rem; }
+.item-entry header { flex-wrap: wrap; row-gap: .15rem; }
+.act-chip.act-use.split { padding: 0; }
+.act-chip.act-use.split > button { padding: .12rem .6rem; }
+.item-entry small .linkish { font-size: inherit; color: inherit; }
+.act-actions { display: grid; gap: .7rem; margin-top: .4rem; }
+.act-actions fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .7rem; border: 1px solid var(--line); border-radius: 6px; padding: .55rem .7rem .7rem; margin: 0; min-width: 0; }
+.act-actions .wide { grid-column: 1 / -1; }
+.act-actions fieldset input, .act-actions fieldset select, .act-actions fieldset textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; }
 .act-chip.split select { border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: inherit; font: inherit; padding: .1rem .3rem; }
 .act-chip small { opacity: .8; font-weight: 500; }
 

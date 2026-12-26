@@ -233,8 +233,25 @@ while it's on stays on, as an effect; any other is used up at once.
 - `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
   only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
 - `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
-- The Actions tab shows the part of the description headed with the power's name (`**Fly.** …`), or the text before the first heading.
-  `passage: Blade of Defense`, or a list, names other headings to show; `""` is that first text.
+- `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
+
+Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
+rest (other benefits, lore) stays out. The marks don't show anywhere:
+
+```yaml
+- name: Periapt of Health
+  description: |-
+    [use=Regain Hit Points]While wearing this pendant, you can take a [a]Magic[/a] action to regain 2d4 + 2 Hit Points. Once used, this property can't be used again until the next dawn.[/use]
+
+    In addition, you have [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition while you wear this pendant.
+  powers:
+    - { name: Regain Hit Points, action: action, uses: 1, roll: 2d4 + 2, heal: true }
+```
+
+- A part marked with a name no power has makes a simple one: what it takes, its charges and how often are read from the words.
+- The same name can be marked more than once. `[use=Spells]` is for all the `spells`, `[use=Fireball]` for that one.
+- A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
+- Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
 
 ### Loot
 

@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { roll as rollDice } from '../engine/dice'
 import { chargesOf } from '../engine/items'
-import { chargesLeft, costOf, isSwitch, lastCharge, poolLeft, powerStop, powerText, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesLeft, costOf, entriesOf, isSwitch, lastCharge, poolLeft, powerStop, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import type { TabProps } from './common'
-import { rarityClass } from './EquipmentTab'
-import { RichDoc } from './RichText'
+import { anchorOf, RichDoc, SourceSuffix } from './RichText'
 import type { Roller } from '../App'
 import { roundsText } from './SheetTab'
 
@@ -16,7 +15,7 @@ export const powersFor = (comp: TabProps['comp'], kind: PowerOf['p']['action']):
   return [...new Set(shown.map((x) => x.uid))].map((u) => shown.filter((x) => x.uid === u))
 }
 
-/** One item under Actions: its charges, a button for each thing it does, and what its description says of them. */
+/** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
 export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem }: TabProps & { list: PowerOf[]; roller: Roller; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
   const { it, uid } = list[0], e = char.inventory.find((x) => x.uid === uid), units = settingsOf(char, reg).durationUnits
   const [spend, setSpend] = useState<Record<string, number>>({})
@@ -35,27 +34,44 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem 
       return p.heal && out ? { ...done, hp: { ...done.hp, current: Math.min(full, (done.hp.current ?? full) + out.total) } } : done
     })
   }
-  return (
-    <article className="act-entry item-powers">
-      <header>
-        <button className={`linkish act-name ${rarityClass(it.rarity)}`} style={{ color: it.color ?? 'var(--rar, inherit)' }} onClick={() => onItem(uid)}>{it.name}</button>
-        {left !== undefined && list.some((x) => costOf(x.p)[1]) && <small className="muted">{left} / {max} charges</small>}
-      </header>
-      <div className="act-chips">{list.map((x) => {
-        const { p, on } = x, [least, most] = costOf(p), n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, left ?? most)))
-        const why = powerStop(char, comp, x), rounds = on ? char.effectRounds?.[x.id] ?? 0 : p.pool && poolLeft(p, e) < p.pool ? poolLeft(p, e) : 0, uses = p.uses && p.uses > 1 && !on ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
-        const kind = on ? p.off : p.action === 'other' ? undefined : p.action
-        const tip = why || [on ? `End ${p.name}` : p.roll ? `Roll ${comp.interp(p.roll)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) ? 'Switch it on' : 'Use it', p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
-        return (
-          <span key={p.id} className={`act-chip split ${on ? 'on' : ''} ${why ? 'blocked' : ''}`}>
-            <button title={tip} aria-pressed={isSwitch(p) ? on : undefined} disabled={!!why} onClick={() => use(x, on ? 0 : n)}>
-              {on ? '✓ ' : ''}{p.name}{most > 0 && least === most && !on ? <small> · {least}</small> : null}{rounds > 0 && <small> · {roundsText(rounds, units)}{on ? '' : ' left'}</small>}{uses > 0 && <small> · {uses} left</small>}</button>
-            {most > least && !on && <select aria-label={`Charges for ${p.name}`} value={n} disabled={!!why} onChange={(ev) => setSpend({ ...spend, [p.id]: +ev.target.value })}>
-              {Array.from({ length: Math.max(1, Math.min(most, left ?? most) - least + 1) }, (_, i) => <option key={i} value={least + i}>{least + i}</option>)}</select>}
-          </span>
-        )
-      })}</div>
-      <div className="act-text"><RichDoc text={powerText(it, list.map((x) => x.p))} /></div>
-    </article>
-  )
+  /** what a power's button shows and does now */
+  const state = (x: PowerOf) => {
+    const { p, on } = x, [least, most] = costOf(p), n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, left ?? most)))
+    const kind = on ? p.off : p.action === 'other' ? undefined : p.action, why = powerStop(char, comp, x)
+    const rounds = on ? char.effectRounds?.[x.id] ?? 0 : p.pool && poolLeft(p, e) < p.pool ? poolLeft(p, e) : 0, uses = p.uses && p.uses > 1 && !on ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
+    const tip = why || [on ? `End ${p.name}` : p.roll ? `Roll ${comp.interp(p.roll)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) ? 'Switch it on' : 'Use it', p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
+    const time = rounds > 0 && <small> · {roundsText(rounds, units)}{on ? '' : ' left'}</small>, count = uses > 0 && <small> · {uses} left</small>
+    const pick = most > least && !on && <select aria-label={`Charges for ${p.name}`} value={n} disabled={!!why} onChange={(ev) => setSpend({ ...spend, [p.id]: +ev.target.value })}>
+      {Array.from({ length: Math.max(1, Math.min(most, left ?? most) - least + 1) }, (_, i) => <option key={i} value={least + i}>{least + i}</option>)}</select>
+    return { p, on, n: on ? 0 : n, least, most, why, tip, time, count, pick, pressed: isSwitch(p) ? on : undefined }
+  }
+  const link = it.book === "Dungeon Master's Guide (2024)" && it.link === 'magic-items-a-z' ? `${it.link}#${anchorOf(it.name)}` : it.link
+  return <>{entriesOf(it, list.map((x) => x.p)).map((en) => {
+    const own = en.ids.map((id) => list.find((x) => x.p.id === id)!), one = own.length === 1 ? state(own[0]) : undefined
+    const spends = left !== undefined && own.some((x) => costOf(x.p)[1])
+    return (
+      <article key={en.name} className="act-entry item-entry">
+        <header>
+          <button className="linkish act-name" onClick={() => onItem(uid)}>{en.name}</button>
+          {one ? <>
+            {one.why && <small className="act-blocked">Can't: {one.why}</small>}
+            <span className={`act-chip split act-use ${one.on ? 'on' : ''} ${one.why ? 'blocked' : ''}`}>
+              <button title={one.tip} aria-pressed={one.pressed} disabled={!!one.why} onClick={() => use(own[0], one.n)}>{one.on ? '✓ On' : 'Use'}{one.time}{one.count}</button>{one.pick}
+            </span>
+          </> : <span className="spacer" />}
+          {spends && <small className="muted">{one && !one.on && one.least === one.most ? `uses ${one.least} charge${one.least === 1 ? '' : 's'} (${left} left)` : `${left} / ${max} charges`}</small>}
+          <small className="muted"><button className="linkish" onClick={() => onItem(uid)}>{it.name}</button>{it.book && ' · '}<SourceSuffix book={it.book} page={it.page} link={link} /></small>
+        </header>
+        {!one && <div className="act-chips">{own.map((x) => {
+          const s = state(x)
+          return (
+            <span key={x.p.id} className={`act-chip split ${s.on ? 'on' : ''} ${s.why ? 'blocked' : ''}`}>
+              <button title={s.tip} aria-pressed={s.pressed} disabled={!!s.why} onClick={() => use(x, s.n)}>{s.on ? '✓ ' : ''}{s.p.name}{s.most > 0 && s.least === s.most && !s.on ? <small> · {s.least}</small> : null}{s.time}{s.count}</button>{s.pick}
+            </span>
+          )
+        })}</div>}
+        <div className="act-text"><RichDoc text={en.text} /></div>
+      </article>
+    )
+  })}</>
 }

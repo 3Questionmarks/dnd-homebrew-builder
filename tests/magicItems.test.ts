@@ -84,7 +84,7 @@ describe('magic weapons', () => {
     expect(wearing('Vicious Weapon', { baseId: 'longsword' }).attacks[0].damage).toBe('1d8 + 2d6')
     expect(wearing('Frost Brand', { baseId: 'longsword' }).attacks[0].damage).toBe('1d8 slashing + 1d6 cold')
     // its blade is out
-    const sun = wearing('Sun Blade', {}, { activeEffects: ['item:Sun Blade:blade::sun_blade'], baseScores: { str: 8, dex: 18, con: 10, int: 10, wis: 10, cha: 10 } }).attacks[0]
+    const sun = wearing('Sun Blade', {}, { activeEffects: ['item:Sun Blade:conjure_blade::sun_blade'], baseScores: { str: 8, dex: 18, con: 10, int: 10, wis: 10, cha: 10 } }).attacks[0]
     expect(sun).toMatchObject({ damage: '1d8+6', damageType: 'radiant', ability: 'dex' })
     expect(wearing('Dwarven Thrower').attacks[0]).toMatchObject({ range: '20/60', properties: ['versatile', 'thrown'], damage: '1d8+3' })
   })

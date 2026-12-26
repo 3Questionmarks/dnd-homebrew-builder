@@ -3,11 +3,12 @@
 // and conditions end it and the history has it. Its id says which item it belongs to: "item:<inventory uid>:<power>:<version>:<item>".
 import { spendSlot, takeAction, type Kind } from './actions'
 import { chargesOf, resolveItem } from './items'
+import { guessPower } from './marks'
 import { endNotices } from './timed'
 import type { Character, Effect, EffectDef, InventoryEntry, ItemDef, ItemPower, Registry } from './types'
 import type { Computed } from './compute'
 
-export type Power = ItemPower & { id: string; action: NonNullable<ItemPower['action']> }
+export type Power = ItemPower & { id: string; action: NonNullable<ItemPower['action']>; /** a spell it casts */ spell?: boolean }
 /** One of the powers of something the character has, as the sheet offers it. */
 export interface PowerOf { uid: string; it: ItemDef; p: Power; /** its effect's id */ id: string; on: boolean; /** the item is worn, held or carried as it takes, and attuned */ works: boolean }
 
@@ -22,11 +23,14 @@ const CAST: Record<string, 'bonus' | 'reaction' | 'other'> = {
 const all = new WeakMap<ItemDef, Power[]>()
 /** Everything the item can be used for, its spells last. */
 export function powersOf(it?: ItemDef): Power[] {
-  if (!it?.powers && !it?.spells) return []
+  if (!it?.powers && !it?.spells && !it?.uses) return []
   let out = all.get(it)
   if (!out) {
-    const spells = Object.entries(it.spells ?? {}).map(([name, cost]): Power => ({ id: `cast_${idOf(name)}`, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : { charges: cost }) }))
-    out = [...(it.powers ?? []).map((p): Power => ({ ...p, id: p.id ?? idOf(p.name), action: p.action ?? 'other' })), ...spells]
+    const spells = Object.entries(it.spells ?? {}).map(([name, cost]): Power => ({ id: `cast_${idOf(name)}`, spell: true, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : { charges: cost }) }))
+    const own = it.powers ?? [], known = new Set([SPELLS, ...own.flatMap((p) => [p.name, p.under ?? p.name]), ...spells.map((p) => bare(p.name))])
+    // a part marked as an action that has nothing more to it still gets its entry
+    const marked = Object.entries(it.uses ?? {}).filter(([name]) => !known.has(name)).map(([name, text]) => guessPower(name, text))
+    out = [...[...own, ...marked].map((p): Power => ({ ...p, name: p.name || it.name, id: p.id ?? idOf(p.name), action: p.action ?? 'other' })), ...spells]
     all.set(it, out)
   }
   return out
@@ -34,25 +38,39 @@ export function powersOf(it?: ItemDef): Power[] {
 /** Whether it stays on, rather than being over once it's used. */
 export const isSwitch = (p: ItemPower) => !!(p.effects || p.note || p.conditions || p.lasts || p.pool || p.hands || p.weapon || p.becomes || p.untilTurn || p.off)
 
-/** The part of the item's description that tells of these powers: the passages headed with their names, the ones with the
- *  spells they cast, or else what comes before the first heading. */
-export function powerText(it: ItemDef, list: Power[]): string {
-  const parts: { head: string; text: string }[] = [{ head: '', text: '' }]
+/** The mark for the spells it casts that have no part of their own. */
+const SPELLS = 'Spells'
+const bare = (name: string) => name.replace(/ \(.*/, '')
+/** The description by its headings ("**Metal Shell.** …"), without them. What comes first has none. */
+function sections(it: ItemDef) {
+  const out: { head: string; text: string }[] = [{ head: '', text: '' }]
   for (const para of (it.description ?? '').split('\n\n')) {
-    const head = para.match(/^\*\*(.+?)(?: \([^)]*\))?\.\*\*/)?.[1]
-    if (head) parts.push({ head, text: para })
-    else { const last = parts[parts.length - 1]; last.text += (last.text && '\n\n') + para }
+    const m = para.match(/^\*\*(.+?)(?: \([^)]*\))?\.\*\* ?/), last = out[out.length - 1]
+    if (m) out.push({ head: m[1], text: para.slice(m[0].length) })
+    else if (!last.head || !/^\*\*[^*]+:\*\*/.test(para)) last.text += (last.text && '\n\n') + para  // facts of a version ("**Size:** …") come after everything
   }
-  const has = parts.filter((x) => x.text), plain = (t: string) => t.replace(/\[\/?\w[^\]]*\]/g, ''), told = new Set<(typeof parts)[number]>()
+  return out.filter((x) => x.text)
+}
+/** One entry under Actions: a power with its own name and text, or several that share them. */
+export interface PowerEntry { name: string; text: string; ids: string[]; /** nothing says which part of the description it is */ unmarked?: boolean }
+/** These powers of an item as entries. Their text is the part of the description marked for them, or the one under a heading
+ *  with their name; spells without one share an entry. Else it's what comes before the first heading. */
+export function entriesOf(it: ItemDef, list: Power[]): PowerEntry[] {
+  const parts = sections(it), under = (name: string) => it.uses?.[name] ?? parts.find((x) => x.head === name)?.text
+  const out: PowerEntry[] = [], spells: Power[] = [], first = () => parts[0]?.text ?? ''
   for (const p of list) {
-    let found = p.passage === undefined ? has.filter((x) => x.head === p.name) : has.filter((x) => [p.passage].flat().includes(x.head))
-    if (!found.length && p.id.startsWith('cast_')) {
-      const spell = p.name.replace(/ \(.*/, ''), naming = has.filter((x) => plain(x.text).includes(spell)), listed = naming.filter((x) => /^(Spells|Spellcasting)$/.test(x.head))
-      found = listed.length ? listed : naming.length ? naming : has.filter((x) => /^(Spells|Spellcasting)$/.test(x.head))
-    }
-    for (const x of found.length ? found : has.slice(0, 1)) told.add(x)
+    const cast = !!p.spell, key = p.under ?? (cast ? bare(p.name) : p.name), text = p.text ?? under(key)
+    if (cast && !text) { spells.push(p); continue }
+    const name = cast ? `Cast ${p.name}` : key, same = !cast && p.under ? out.find((x) => x.name === name) : undefined
+    if (same) same.ids.push(p.id)
+    else out.push({ name, text: text ?? first(), ids: [p.id], unmarked: text === undefined || undefined })
   }
-  return has.filter((x) => told.has(x)).map((x) => x.text).join('\n\n')
+  if (spells.length) {
+    const naming = parts.filter((x) => x.head && spells.some((p) => x.text.includes(bare(p.name)))), listed = parts.filter((x) => /^(Spells|Spellcasting)$/.test(x.head)), told = listed.length ? listed : naming
+    const text = it.uses?.[SPELLS] ?? (told.map((x) => x.text).join('\n\n') || undefined)
+    out.push({ name: spells.length > 1 ? 'Cast a Spell' : `Cast ${spells[0].name}`, text: text ?? first(), ids: spells.map((p) => p.id), unmarked: text === undefined || undefined })
+  }
+  return out
 }
 
 const powerId = (uid: string, it: ItemDef, p: Power) => `item:${uid}:${p.id}:${it.variantId ?? ''}:${it.familyId ?? it.id}`

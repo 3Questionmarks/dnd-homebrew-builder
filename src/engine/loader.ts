@@ -1,6 +1,7 @@
 import { parseAllDocuments } from 'yaml'
 import type { ItemDef, Registry, RulesDef } from './types'
 import { applyBase, wieldedAs } from './items'
+import { readMarks } from './marks'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
@@ -190,6 +191,9 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
     if (!reg.classes[sc.class]) {
       reg.errors.push({ file: sc.source ?? '?', message: `Subclass "${sc.name}" points at unknown class "${sc.class}"` })
     }
+  }
+  for (const it of Object.values(reg.items)) if (it.description?.includes('[use=') || it.variants?.some((v) => v.description?.includes('[use='))) {
+    reg.items[it.id] = { ...readMarks(it), ...(it.variants && { variants: it.variants.map(readMarks) }) }
   }
   expandMagicBases(reg)
   // generic forms fill in what a magic item leaves out (a ring's weight, a staff's…)

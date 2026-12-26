@@ -23,6 +23,7 @@ import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag } from './Identify'
+import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { useGear } from './useGear'
 import { handName, toggle } from '../engine/equipment'
@@ -530,6 +531,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
         {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
+        {it && e.custom && <ItemActions it={it} set={(p) => { for (const [k, v] of Object.entries(p)) setEdit(k as keyof ItemDef, v) }} />}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
         {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}
         {isWeapon && <>
