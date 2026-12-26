@@ -2,6 +2,7 @@
 // property that works once a day). One that's on is an active effect like any other, so its time counts down, rests
 // and conditions end it and the history has it. Its id says which item it belongs to: "item:<inventory uid>:<power>:<version>:<item>".
 import { spendSlot, takeAction, type Kind } from './actions'
+import { DAWN } from './calendar'
 import { chargesOf, resolveItem } from './items'
 import { guessPower } from './marks'
 import { endNotices } from './timed'
@@ -12,7 +13,7 @@ export type Power = ItemPower & { id: string; action: NonNullable<ItemPower['act
 /** One of the powers of something the character has, as the sheet offers it. */
 export interface PowerOf { uid: string; it: ItemDef; p: Power; /** its effect's id */ id: string; on: boolean; /** the item is worn, held or carried as it takes, and attuned */ works: boolean }
 
-const DAY = 86400, /** 6 in the morning */ DAWN = 6 * 3600
+const DAY = 86400
 const idOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 
 // A spell cast from an item takes its usual casting time. These don't take a Magic action.
@@ -230,15 +231,26 @@ export function settlePowers(c: Character, comp: Computed): Character {
 
 // ---------- getting them back ----------
 
+/** Mark how many of its uses are spent, by hand. */
+export const setUses = (c: Character, { uid, p }: PowerOf, n: number): Character => change(c, uid, (e) => setSpent(e, p.id, n <= 0 ? undefined
+  : p.wait ? { n: 1, left: waitOf(`${uid}${p.id}${nowOf(c)}`, p.wait) } : { n: Math.min(n, p.uses ?? n), per: p.per ?? 'dawn' }))
+/** How many uses it has in all and how many are spent, and when they're back, for those that are counted by themselves. */
+export function usesOf({ p }: PowerOf, e: InventoryEntry): { max: number; used: number; reset: string } | undefined {
+  if (p.during || p.pool || (!p.uses && !p.wait)) return undefined
+  const max = p.uses ?? 1
+  return { max, used: Math.min(max, e.spent?.[p.id]?.n ?? 0), reset: p.wait ?? RESET[p.per ?? 'dawn'] }
+}
+export const RESET = { dawn: 'dawn', short: 'short rest', long: 'long rest' }
+
 /** What it regains at dawn: dice, or everything. */
-function dawnCharges(it: ItemDef): string | 'all' | undefined {
+export function dawnCharges(it: ItemDef): string | 'all' | undefined {
   const m = chargesOf(it)?.regain?.match(/^Regains (.+?) charges? .*\bdawn\b/i)?.[1]
   if (!m) return undefined
   return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?\+ ?\d+)?)$/.test(m) ? m : undefined
 }
 /** Time goes by: waits get shorter, and each dawn gives back charges and what works once a day. */
 export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryEntry) => ItemDef | undefined): Character {
-  if (seconds <= 0) return c
+  if (seconds <= 0 || !c.inventory.some((e) => e.spent || e.chargesUsed)) return c
   const from = nowOf(c), day = (s: number) => Math.floor((s - DAWN) / DAY), first = day(from) + 1, dawns = day(from + seconds) - first + 1
   let any = false
   const inventory = c.inventory.map((e) => {

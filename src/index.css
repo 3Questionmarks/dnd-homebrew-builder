@@ -1321,7 +1321,8 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
 .act-text { font-size: .88rem; line-height: 1.45; color: var(--soft); }
 .act-entry > .act-chips + .act-text { margin-top: .4rem; }
-.act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }
+.act-uses { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin-top: .45rem; }
+.act-uses .act-uses { margin-top: 0; gap: .4rem; }
 .act-chip.split { display: inline-flex; padding: 0; overflow: hidden; }
 .act-chip.split > button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: .22rem .55rem .22rem .65rem; }
 .act-chip.split .act-info { padding: .22rem .5rem; border-left: 1px solid var(--line); color: var(--muted); font-style: italic; font-family: Georgia, serif; }

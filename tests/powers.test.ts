@@ -4,7 +4,7 @@ import { passTime } from '../src/engine/clock'
 import { handsStopSpell, hold } from '../src/engine/equipment'
 import { resolveItem, versionsOf } from '../src/engine/items'
 import { buildRegistry } from '../src/engine/loader'
-import { costOf, isSwitch, lastCharge, entriesOf, overPowers, powersOf, powerStop, restPowers, settlePowers, usePower } from '../src/engine/powers'
+import { costOf, isSwitch, lastCharge, entriesOf, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
 import { markUse } from '../src/engine/marks'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
@@ -165,6 +165,17 @@ describe('charges and daily uses', () => {
     const c = use(make(item('Periapt of Health')), 'Regain Hit Points')
     expect(stop(c, 'Regain Hit Points')).toBe('Used until dawn'); expect(stop(passTime(c, 86400, reg), 'Regain Hit Points')).toBe('')
     expect(stop(use(make(item('Cape of the Mountebank')), 'Dimension Door'), 'Dimension Door')).toBe('Used until dawn')
+  })
+  it('count down and say when they are back', () => {
+    const c = make(item('Periapt of Health'), item('Wings of Flying'), item('Boots of Speed')), uses = (x: Character, name: string) => { const p = get(x, name); return usesOf(p, x.inventory.find((e) => e.uid === p.uid)!) }
+    expect(uses(c, 'Regain Hit Points')).toEqual({ max: 1, used: 0, reset: 'dawn' }); expect(uses(use(c, 'Regain Hit Points'), 'Regain Hit Points')!.used).toBe(1)
+    expect(uses(c, 'Sprout Wings')!.reset).toBe('1d12 hours'); expect(uses(c, 'Click Heels')).toBeUndefined()
+    // by hand
+    const spent = setUses(c, get(c, 'Regain Hit Points'), 1)
+    expect(stop(spent, 'Regain Hit Points')).toBe('Used until dawn'); expect(stop(passTime(spent, 86400, reg), 'Regain Hit Points')).toBe('')
+    expect(stop(setUses(spent, get(spent, 'Regain Hit Points'), 0), 'Regain Hit Points')).toBe('')
+    const wings = setUses(c, get(c, 'Sprout Wings'), 1)
+    expect(stop(wings, 'Sprout Wings')).toMatch(/Ready again/); expect(stop(passTime(wings, 12 * 3600, reg), 'Sprout Wings')).toBe('')
   })
   it('refill for every item that says it regains charges at dawn', () => {
     for (const fam of Object.values(reg.items)) for (const v of versionsOf(reg, fam)) {
