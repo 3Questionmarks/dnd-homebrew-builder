@@ -21,7 +21,7 @@ export function Credits() {
     </section>
     <section className="card credits">
       <h2>Sound credits</h2>
-      <p>All mixed from recordings by <Out href={SOUND_MAKER.url}>{SOUND_MAKER.name}</Out>, released under <Out href={SOUND_LICENCE.url}>{SOUND_LICENCE.name}</Out>.</p>
+      <p>Mixed from recordings by <Out href={SOUND_MAKER.url}>{SOUND_MAKER.name}</Out>, and a few by others on <Out href={packOf('open').url}>{packOf('open').name}</Out>, released under <Out href={SOUND_LICENCE.url}>{SOUND_LICENCE.name}</Out>.</p>
       <ul className="sound-credits">{Object.values(SOUND_CREDITS).map((c) => <li key={c.title}><span><strong>{c.title}</strong><br />{c.from.map((p, i) => { const { name, url } = packOf(p); return <span key={p}>{i > 0 && ', '}<Out href={url}>{name}</Out></span> })}</span></li>)}</ul>
     </section>
   </>

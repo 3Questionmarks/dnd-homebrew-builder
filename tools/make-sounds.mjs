@@ -1,4 +1,4 @@
-// Mixes the site's sounds (src/sound/files) out of Kenney's recordings. Only needed to change them:
+// Mixes the site's sounds (src/sound/files) out of recordings, nearly all Kenney's. Only needed to change them:
 //   npm pack game-sound-effects, unpack it, then: node tools/make-sounds.mjs <its public/sounds folder>
 // Needs ffmpeg. What each sound is made of is also what src/sound/credits.ts credits.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -30,12 +30,12 @@ const SOUNDS = {
   sparks: { loud: -21, mix: [put('rpg-audio/metalLatch', 0, 0.8, 1.2), ...[0.03, 0.09, 0.14, 0.22, 0.29, 0.4, 0.52, 0.68, 0.87, 1.1].map((at, i) => put(impact('Metal_light', i % 5), at, 0.55 * 0.83 ** i, 1.8 + ((i * 7) % 5) * 0.14)), put('sci-fi-sounds/thrusterFire_004', 0, 0.25, 1.6, { cut: 1.1, fadeOut: 1, more: 'highpass=f=2500' })] },
   confetti: { loud: -21, mix: [put('casino-audio/cards-pack-open-1', 0, 0.8, 1.3, { skip: 0.25 }), put(impact('Punch_medium', 0), 0, 0.45, 1.6), put('casino-audio/cards-pack-take-out-2', 0.08, 0.35, 1.25, { fadeOut: 0.3 }), put('casino-audio/card-fan-1', 0.5, 0.22, 1.5), put('casino-audio/card-fan-2', 0.7, 0.2, 1.4)] },
   shockwave: { loud: -18, mix: [put('sci-fi-sounds/lowFrequency_explosion_001', 0, 1, 1.5), ...[0, 0.16, 0.34].map((at, i) => put(impact('Soft_heavy', i), at, 0.8 - i * 0.2, 1.5)), put('sci-fi-sounds/laserLarge_001', 0, 0.35, 0.55, { fadeOut: 0.7 })] },
-  lightning: { loud: -18, mix: [...[0, 0.07, 0.3, 0.38, 0.72].map((at, i) => put(`sci-fi-sounds/laserLarge_00${[4, 3, 0, 4, 3][i]}`, at, [0.9, 0.5, 0.7, 0.5, 0.6][i], 1.5, { cut: 0.3, fadeOut: 0.22, more: 'highpass=f=700' })), put('sci-fi-sounds/explosionCrunch_002', 0, 0.7, 1.1, { fadeOut: 0.6 }), put('sci-fi-sounds/lowFrequency_explosion_000', 0.1, 0.8, 1, { fadeOut: 1.2 })] },
+  lightning: { loud: -18, mix: [put('opengameart/thunder-1', 0, 1.3, 1.15, { skip: 0.53, cut: 2.4, fadeOut: 1.2 }), ...[0, 0.07, 0.3, 0.38, 0.72].map((at, i) => put('opengameart/electric-1', at, [0.6, 0.35, 0.5, 0.35, 0.45][i], 1.1, { skip: 0.3 + i * 0.8, cut: 0.2, fadeOut: 0.13 })), put('sci-fi-sounds/explosionCrunch_002', 0, 0.35, 1.4, { cut: 0.5, fadeOut: 0.4 })] },
   flames: { loud: -21, mix: [put('sci-fi-sounds/thrusterFire_002', 0, 0.8, 0.9, { cut: 2.4, fadeIn: 0.25, fadeOut: 1, more: 'highpass=f=120' }), ...[0.2, 0.33, 0.61, 0.7, 0.98, 1.2, 1.31, 1.62, 1.9].map((at, i) => put(`casino-audio/chips-handle-${[3, 4][i % 2]}`, at, 0.22 + (i % 3) * 0.08, 0.7 + (i % 4) * 0.12, { cut: 0.09, fadeOut: 0.05 }))] },
   smoke: { loud: -24, mix: [put('sci-fi-sounds/thrusterFire_004', 0, 1, 0.7, { cut: 2.2, fadeIn: 0.35, fadeOut: 1.5, more: 'highpass=f=150,lowpass=f=1100' }), put('rpg-audio/cloth3', 0, 0.3, 0.7)] },
   glow: { loud: -23, mix: [put('sci-fi-sounds/forceField_002', 0, 0.6, 0.9), put('sci-fi-sounds/forceField_002', 0.6, 0.4, 0.9, { fadeOut: 0.6 }), put(impact('Bell_heavy', 0), 0, 0.35, 1.5)] },
   // grows for three quarters of a second
-  frost: { loud: -21, mix: [0, 0.09, 0.16, 0.27, 0.35, 0.46, 0.55, 0.64, 0.74].flatMap((at, i) => [put(impact('Glass_light', i % 5), at, 0.35 + (i % 3) * 0.12, 1.9 + ((i * 3) % 5) * 0.17), put(`impact-sounds/footstep_snow_00${i % 5}`, at, 0.35, 1.7, { cut: 0.14, fadeOut: 0.06 })]).concat(put('interface-sounds/glass_004', 0.75, 0.5, 0.8)) },
+  frost: { loud: -21, mix: [put('opengameart/ice-4', 0, 0.8, 1.15), put('opengameart/ice-3', 0.15, 0.8, 1.15), put('interface-sounds/glass_004', 0.75, 0.25, 0.8)] },
   // the first lands at 0.4
   stars: { loud: -22, mix: [put('sci-fi-sounds/thrusterFire_004', 0, 0.25, 1.5, { cut: 0.42, fadeIn: 0.36, fadeOut: 0.06, more: 'highpass=f=2000' }), put(impact('Bell_heavy', 0), 0.4, 0.4, 2), ...[[0.4, 1], [0.62, 1.12], [0.8, 1.5], [0.97, 1.26], [1.15, 1.68], [1.3, 1.12], [1.45, 1.5], [1.6, 2]].map(([at, rate], i) => put('interface-sounds/glass_001', at, 0.7 - i * 0.05, rate))] },
   // drawn in 0.7, then pulsing
@@ -46,7 +46,7 @@ const SOUNDS = {
   cracks: { loud: -18, mix: [put(impact('Mining', 2), 0, 0.9, 1.1), put(impact('Plank_medium', 0), 0, 0.6, 1.2), put(impact('Glass_heavy', 1), 0.02, 0.5, 1.2), ...[0.05, 0.09, 0.13, 0.24, 0.41].map((at, i) => put(impact('Generic_light', i), at, 0.45 - i * 0.05, 1.4 + (i % 3) * 0.25)), put('casino-audio/chip-lay-1', 0.16, 0.3, 0.6)] },
 
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
-  ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI00')] },
+  ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI16')] },
   turn: { loud: -22, mix: [put(impact('Bell_heavy', 0), 0, 0.9, 1), put(impact('Bell_heavy', 0), 0.16, 0.7, 1.5)] },
   // a run up to G, then a G major chord (G, B, D, G) from its last note, with bells tuned to match: they ring a major third
   level: { loud: -22, mix: [put('music-jingles/jingles_PIZZI10'), ...[1, 1.26, 1.498, 2].map((rate, i) => put('music-jingles/jingles_PIZZI10', 0.52, 0.55 - i * 0.05, rate, { skip: 0.345 })), put(impact('Bell_heavy', 0), 0.52, 0.45, 1.034), put(impact('Bell_heavy', 0), 0.52, 0.35, 2.068)] },

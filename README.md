@@ -106,4 +106,4 @@ Each option in `content/rules.yaml` has a `group`, which picks its card on the r
 
 The icons are by [Lorc](https://lorcblog.blogspot.com), [Delapouite](https://delapouite.com) and Skoll, from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured. The foot of the homepage lists each icon with its artist and a link to its page, from `src/ui/iconCredits.ts`. Keep the credits if you host your own copy.
 
-The sounds are mixed from recordings by [Kenney](https://kenney.nl), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The homepage lists what each is made from, from `src/sound/credits.ts`; `tools/make-sounds.mjs` makes the files.
+The sounds are mixed from recordings by [Kenney](https://kenney.nl), and a few by others on [OpenGameArt](https://opengameart.org), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The homepage lists what each is made from, from `src/sound/credits.ts`; `tools/make-sounds.mjs` makes the files.
