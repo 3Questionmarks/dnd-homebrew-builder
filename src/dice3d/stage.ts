@@ -81,7 +81,7 @@ export class Stage {
     this.camera.aspect = w / h; this.camera.far = far * 2
     this.camera.position.set(0, -far * Math.sin(TILT), far * Math.cos(TILT)); this.camera.up.set(0, 1, 0); this.camera.lookAt(0, 0, 0); this.camera.updateProjectionMatrix()
     const wide = Math.max(1, Math.sqrt(dice.length / 14))
-    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), { x: Math.max(2.8, Math.min(12 * wide, w / unit / 2 - 0.6)), y: Math.max(2.8, Math.min(6.5 * wide, h / unit / 2 - 1)) })
+    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), { x: Math.max(2.8, Math.min(12 * wide, w / unit / 2 - 0.6)), y: Math.max(2.8, Math.min(6.5 * wide, h / unit / 2 - 1)) }, look.physics)
     meshes.forEach((m) => { m.castShadow = m.receiveShadow = true; this.table.add(m) })
     const place = (i: number): V3 => { const o = made.steps * 7, p = made.dice[i].path; return [p[o], p[o + 1], p[o + 2]] }
     // the effect waits for the dice to stop

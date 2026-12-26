@@ -40,7 +40,7 @@ export const useDiceRolling = () => useSyncExternalStore((f) => { subs.add(f); r
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How long to wait for the drawing to be ready, and for dice to stop, before showing the result anyway. */
-const WAIT = 1500, LONGEST = 6000
+const WAIT = 1500, LONGEST = 8000
 let waiting: TableDie[] = [], turn = 0
 /** Roll these dice on screen. Rolls made together, such as an attack and its damage, are thrown together. */
 export function rollDice(r: Rolled) {
@@ -86,7 +86,7 @@ async function next() {
     await new Promise<void>((done) => {
       if (s.broken) { done(); return }
       setTimeout(done, LONGEST)
-      s.throw(roll.dice, { look: { ...roll.look, speed: look.speed, size: look.size }, theme, still: calm(), who: roll.who, settled: done }).catch(() => done())
+      s.throw(roll.dice, { look: { ...roll.look, speed: look.speed, size: look.size, physics: look.physics }, theme, still: calm(), who: roll.who, settled: done }).catch(() => done())
     })
   } catch { queue = [] }
   document.documentElement.classList.toggle('dice-rolling-others', queue.length > 0)
