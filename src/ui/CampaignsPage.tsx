@@ -33,7 +33,7 @@ import { OthersDice } from './OthersDice'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { DmNotes } from './DmNotes'
-import { Music } from './Music'
+import { CampaignMusic } from './Music'
 import { isPartys, withoutPartys } from '../engine/questKinds'
 import { askToRemove, backUpFirst, PartyQuests } from './PartyQuests'
 import { PartyRoles, RoleIcon } from './PartyRoles'
@@ -205,7 +205,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
       {part === 'combat' && <FightPage campaign={c} roller={roller} />}
       {part === 'quests' && <PartyQuests key={character} campaign={c} openId={character} />}
       {part === 'notes' && <DmNotes campaign={c} openId={character} />}
-      {part === 'music' && <Music campaign={c} />}
+      {part === 'music' && <CampaignMusic campaign={c} />}
       {part === 'roles' && <PartyRoles campaign={c} />}
       {part === 'settings' && c.is_dm && <CampaignSettings campaign={c} />}
       {part === 'rules' && (c.is_dm ? <Rules campaign={c} /> : <RulesRead campaign={c} />)}

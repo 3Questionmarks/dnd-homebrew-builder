@@ -183,5 +183,7 @@ export const ICON_CREDITS: Record<IconName, { by: Artist; title: string; page: s
   next: { by: 'delapouite', title: 'Next button', page: 'next-button' },
   pause: { by: 'guard13007', title: 'Pause button', page: 'pause-button' },
   play: { by: 'guard13007', title: 'Play button', page: 'play-button' },
+  thumbUp: { by: 'delapouite', title: 'Thumb up', page: 'thumb-up' },
+  thumbDown: { by: 'delapouite', title: 'Thumb down', page: 'thumb-down' },
   music: { by: 'delapouite', title: 'Musical notes', page: 'musical-notes' },
 }
