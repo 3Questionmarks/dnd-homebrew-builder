@@ -4,7 +4,7 @@ import { homebrewEntries, type HomebrewEntry } from '../engine/homebrew'
 import { buildRegistry, isOff, type LocalFile } from '../engine/loader'
 import { viewFor } from '../engine/settings'
 import { asFile, FILE_LIMIT, readTemplate, templateFile } from '../engine/templateFile'
-import { RULE_GROUPS, ruleName, rulesUnder } from '../engine/campaignRules'
+import { requiredRules, RULE_GROUPS, ruleName, rulesUnder } from '../engine/campaignRules'
 import { addEntries, applyRequired, applyTemplate, homebrewUse, makeTemplate, useOf, type RuleTemplate, type TemplateHomebrew } from '../engine/templates'
 import type { CharacterSettings, Registry } from '../engine/types'
 import { download, setStored, uid, useStored } from '../state'
@@ -160,7 +160,7 @@ function Use({ t, reg, st, locked, required, getsOwn, addToCampaign, apply, done
     try { return viewFor({ ...reg, ...buildRegistry([...(reg.local ?? []), ...entries.map(asFile)]) }, st) } catch { return reg }
   }, [reg, st, inCampaign, added]) // eslint-disable-line react-hooks/exhaustive-deps
   const use = useOf(t, st, after, locked), rules = use.changes.filter((r) => !skip.includes(r))
-  const theirs = required && t.required && applyRequired(t, required, use.known.filter((r) => !skip.includes(r)))
+  const theirs = required && t.required && requiredRules(applyRequired(t, required, use.known.filter((r) => !skip.includes(r))), reg)
   const differs = !!theirs && (theirs.length !== required!.length || theirs.some((r) => !required!.includes(r))), marked = differs && marks
   const says = (r: string) => {
     const was = ruleText(r, use.now, after), will = ruleText(r, use.next, after)

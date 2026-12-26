@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
 import { compute } from '../src/engine/compute'
-import { allRules, groupOf, mismatches, ruleName, rulesIn, RULE_GROUPS, takeRules } from '../src/engine/campaignRules'
+import { allRules, groupOf, isShared, mismatches, optionRule, requiredRules, ruleName, rulesIn, RULE_GROUPS, takeRules } from '../src/engine/campaignRules'
 import { applySettings, patchSettings, pointCost, settingsOf } from '../src/engine/settings'
 import type { Character, CharacterSettings, Registry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
+import { campaignRegistry, type Campaign } from '../src/online/campaigns'
 
 const plain = buildRegistry()
 const inCampaign = (values: Partial<CharacterSettings>, required: string[], reg = plain): Registry => ({ ...reg, campaign: { name: 'Curse', values, required } })
@@ -84,4 +85,29 @@ describe('the rules page', () => {
 it('lists sources first, then rules in the order they come up', () => {
   expect(RULE_GROUPS.map((g) => g.name)).toEqual(['Sources', 'Homebrew', 'Making a character', 'Dice and checks', 'Combat', 'Resting, food and Exhaustion', 'Downtime', 'Money and carrying', 'World'])
   expect(rulesIn('resting', plain).map(([id]) => id)).toEqual(['restHoursShort', 'shortRestLimit', 'restHoursLong', 'hitDiceRecovery', 'longRestWait', 'restHourly', 'fullRests'].map((x) => `option.${x}`))
+})
+
+describe('rules that are the same for everyone', () => {
+  it('leaves only making a character and the dice to the DM', () => {
+    expect(allRules(plain).filter((id) => !isShared(id, plain))).toEqual(['scores', 'hp', 'option.multiclass', 'option.originFeats', 'option.feats', 'dice'])
+  })
+  it('every rule says which kind it is', () => {
+    for (const o of plain.rules.options!) if (!o.showIf && optionRule(o.id) === `option.${o.id}`) expect(typeof o.shared, `${o.id} needs shared: true or false in rules.yaml`).toBe('boolean')
+  })
+  const camp = (full?: Campaign['full']) => ({ id: `c${Math.random()}`, name: 'Curse', full }) as Campaign
+  const full = (required: string[]) => camp({ version: 1, homebrew: [], rules: { values: { options: { encumbrance: 'graded', encLightAt: 3, multiclass: false }, hpMode: 'rolled' }, required } })
+  it('come from the campaign even if it had left them to the players, and the others stay theirs', () => {
+    const c = char({ options: { encumbrance: 'none', multiclass: true }, hpMode: 'manual' }), st = settingsOf(c, campaignRegistry(full([])))
+    expect(st.options).toMatchObject({ encumbrance: 'graded', encLightAt: 3, multiclass: true })
+    expect(st.hpMode).toBe('manual')
+    expect(settingsOf(c, campaignRegistry(full(['hp']))).hpMode).toBe('rolled')
+  })
+  it("wait until the campaign's rules have been fetched", () => {
+    expect(settingsOf(char({ options: { encumbrance: 'none' } }), campaignRegistry(camp())).options.encumbrance).toBe('none')
+  })
+  it('homebrew rules can be shared too, and are left to the DM unless they say so', () => {
+    const reg = { ...plain, rules: { ...plain.rules, options: [...plain.rules.options!, { id: 'mine', name: 'Mine', shared: true }, { id: 'odd', name: 'Odd' }] } }
+    expect(requiredRules([], reg)).toContain('option.mine')
+    expect(requiredRules([], reg)).not.toContain('option.odd')
+  })
 })

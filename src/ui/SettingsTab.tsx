@@ -17,7 +17,7 @@ import type React from 'react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ALL_DICE, DEFAULT_QUICK_DICE, LEVEL_LIMIT, applySettings, maxLevelOf, settingsOf, settingsWarnings, standardSettings, withoutCampaign, xpTableOf } from '../engine/settings'
 import { pick, setStandardKind } from '../engine/standard'
-import { optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
+import { isShared, optionRule, RULE_GROUPS, ruleKeys, ruleName, rulesIn } from '../engine/campaignRules'
 import { lowLine } from '../engine/random'
 import { makeUnits } from '../engine/units'
 import { abilityDist, hpDist } from '../engine/distribution'
@@ -97,7 +97,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   }
   // on the standard, this character's page shows the standard values greyed out: they're edited on the Settings page
   const locked = !standalone && !own
-  const gate: Gate = setRequired ? { required: required ?? [], set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
+  const gate: Gate = setRequired ? { required: required ?? [], shared: (id) => isShared(id, reg), set: setRequired } : { required: reg.campaign?.required ?? [], by: reg.campaign?.name }
   const scope = intro ?? (standalone ? (
     <section className="card scope-card">
       <h2>{{ cosmetic: 'General display settings', play: 'General gameplay settings', rules: 'General rules' }[mode]}</h2>
@@ -667,7 +667,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
   )
 }
 
-interface Gate { required: string[]; /** the campaign that requires them */ by?: string; /** the DM choosing which are required */ set?: (ids: string[]) => void }
+interface Gate { required: string[]; /** the campaign that requires them */ by?: string; /** the DM choosing which are required, apart from the shared ones */ shared?: (id: string) => boolean; set?: (ids: string[]) => void }
 /** A rule a campaign can require: locked with the campaign's name for its players, with a labelled lock for its DM. */
 function RuleGate({ id, gate, row, follows, children }: { id: string; gate: Gate; row?: boolean; /** these are details of a rule in another card, which has the lock */ follows?: string; children: React.ReactNode }) {
   const on = gate.required.includes(id)
@@ -676,6 +676,7 @@ function RuleGate({ id, gate, row, follows, children }: { id: string; gate: Gate
     <div className={`rule-gate ${row ? 'row-gate' : ''} ${on ? 'on' : ''} ${gate.set ? 'choosing' : ''}`}>
       <div className="rule-tag">
         {follows ? <span>Goes with the {follows} rule</span>
+          : gate.set && gate.shared?.(id) ? <span>🔒 Same for everyone</span>
           : gate.set ? <button type="button" className="req" aria-pressed={on} title={on ? 'Every player uses this rule as set here. Press to let players choose.' : 'Each player uses their own rule. Press to require this one.'}
             onClick={() => gate.set!(on ? gate.required.filter((x) => x !== id) : [...gate.required, id])}>{on ? '🔒 Required for players' : '🔓 Players choose their own'}</button>
           : <span>🔒 Set by {gate.by}</span>}

@@ -28,20 +28,25 @@ xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100
 
 # Per-character settings shown on the Settings page. Add your own and read them in any
 # formula as option.<id> (1/0 for on/off; for selects option.<id>.<value> is 1 when chosen).
+# `shared` says who decides in a campaign: true = always the campaign's, the same for every player;
+# false = the DM can leave it to the players. Options with `showIf` go with the one they depend on.
 # Hide options or features behind a setting with `requires: option.<id>`.
 # Defaults are the 2024 rules as written; house rules and optional rules start switched off.
 options:
   - id: originFeats
     group: making
+    shared: false
     name: Origin feats
     description: Backgrounds and some species grant an Origin feat at level 1.
     default: true
   - id: feats
     group: making
+    shared: false
     name: Feats at Ability Score Improvement
     default: true
   - id: multiclass
     group: multiclass
+    shared: false
     name: Multiclassing
     default: true
   - id: multiclassRequire
@@ -77,16 +82,19 @@ options:
       - { id: none, name: None, description: "Homebrew: only its Hit Die and features." }
   - id: advStacking
     group: rolls
+    shared: true
     name: Advantage and Disadvantage stack
     description: "Count the sources of each instead of letting any one cancel the other (PHB p. 21 says they cancel). More sources of Advantage than Disadvantage: you roll with Advantage; more Disadvantage: Disadvantage; the same number: they cancel. E.g. Hidden and an ally beside the target, but Poisoned, still gives Advantage."
     default: false
   - id: checkGates
     group: rolls
+    shared: true
     name: An action's effect needs its check to succeed
     description: "Taking Hide rolls the DC 15 Dexterity (Stealth) check; you only become Hidden if you meet the DC (PHB p. 633). Off: the effect comes on whatever you roll."
     default: true
   - id: critRule
     group: combat
+    shared: true
     name: Critical hit damage
     type: select
     default: normal
@@ -117,6 +125,7 @@ options:
       - { id: average, name: Average, description: "Add the dice's average, rounded down: a Greatsword crit is 2d6 + 7 + modifier." }
   - id: tempHp
     group: combat
+    shared: true
     name: Temporary hit points
     type: select
     default: standard
@@ -131,6 +140,7 @@ options:
     showIf: { tempHp: sources }
   - id: speedMultiply
     group: combat
+    shared: true
     name: Speed multipliers
     description: "How effects that multiply your Speed (Haste, Dash, encumbrance tiers) combine."
     type: select
@@ -140,6 +150,7 @@ options:
       - { id: base, name: Multiply the base, description: "Each adds its share of your Speed before multipliers: 30 ft with Haste and Dash is 30 + 30 + 30 = 90 ft." }
   - id: concentrationBreaks
     group: concentration
+    shared: true
     name: Damage can break Concentration
     description: "Taking damage while Concentrating calls for a Constitution save (PHB p. 623). Off: damage never breaks Concentration."
     default: true
@@ -171,12 +182,14 @@ options:
       - { id: off, name: "Off" }
   - id: restHoursShort
     group: resting
+    shared: true
     name: Short Rest length (hours)
     description: 2024 default is 1 hour.
     type: number
     default: 1
   - id: shortRestLimit
     group: resting
+    shared: true
     name: Limited Short Rests
     description: "As in Baldur's Gate 3."
     default: false
@@ -188,12 +201,14 @@ options:
     showIf: { shortRestLimit: true }
   - id: restHoursLong
     group: resting
+    shared: true
     name: Long Rest length (hours)
     description: 2024 default is 8 hours.
     type: number
     default: 8
   - id: hitDiceRecovery
     group: resting
+    shared: true
     name: Hit Point Dice on a Long Rest
     type: select
     default: all
@@ -202,6 +217,7 @@ options:
       - { id: half, name: Half your level, description: "You regain spent Hit Point Dice up to half your level, minimum 1 (the 2014 rule)." }
   - id: longRestWait
     group: resting
+    shared: true
     name: Wait between Long Rests
     description: "16 hours in D&D 2024. Short Rests, Full Rests and resting each night while skipping days aren't affected."
     default: true
@@ -213,6 +229,7 @@ options:
     showIf: { longRestWait: true }
   - id: restHourly
     group: resting
+    shared: true
     name: Hour-by-hour Long and Full Rests
     description: "Homebrew: Long and Full Rests go hour by hour. What the rest gives back is spread over its hours, in an order you choose (Hit Points first to start). You can be interrupted, keep what you've recovered, and resume or stop. A Full Rest stopped after 8 hours counts as a Long Rest if you have one left."
     default: false
@@ -224,6 +241,7 @@ options:
     showIf: { restHourly: true }
   - id: fullRests
     group: resting
+    shared: true
     name: Full Rests
     description: "Homebrew: a Full Rest is about 2 days spent resting (small interruptions allowed). It fully restores Hit Points and Hit Point Dice; a Long Rest then only restores part of them, and you can only take so many Long Rests before you need a Full Rest."
     default: false
@@ -272,6 +290,7 @@ options:
     showIf: { fullRests: true }
   - id: foodRule
     group: food
+    shared: true
     name: Food for resting
     description: "A Long Rest needs food from your supplies (as in Baldur's Gate 3); without enough you don't get its benefits. Items have a food value (Rations: 10). A Full Rest needs twice as much. Lodging that feeds you (an inn) can be ticked on the rest."
     default: false
@@ -313,18 +332,21 @@ options:
       - { id: escalating, name: "Escalating (homebrew)", description: "1 Exhaustion level after the first day without a full day's food, 2 after the second in a row, 3 after the third, and so on." }
   - id: workDayHours
     group: projects
+    shared: true
     name: "Hours of work in a day"
     description: "D&D 2024 and Xanathar's: 8. Someone who needs less sleep than others, or doesn't rest that night, can work those hours too."
     type: number
     default: 8
   - id: workInRest
     group: projects
+    shared: true
     name: "Hours of work during a Long Rest"
     description: "Homebrew: a Long Rest has up to 2 hours of light activity in it. This lets that many of them go into projects."
     type: number
     default: 0
   - id: workConditions
     group: projects
+    shared: true
     name: "Conditions change the speed"
     description: "Homebrew: a project can be worked on in poor or optimal conditions. Neither book has this."
     default: true
@@ -344,6 +366,7 @@ options:
     showIf: { workConditions: true }
   - id: workNeeds
     group: projects
+    shared: true
     name: "Require proficiency"
     description: "D&D 2024 and Xanathar's: on. A project can't be worked on without the proficiencies it takes, and a helper without them doesn't count."
     default: true
@@ -365,6 +388,7 @@ options:
       - { id: either, name: "Arcana or the tool", description: "Xanathar's Guide." }
   - id: helperLimit
     group: projectHelpers
+    shared: true
     name: "Most helpers"
     description: "D&D 2024: 1, unless the DM allows more. Xanathar's: no limit. Blank for no limit."
     type: number
@@ -372,6 +396,7 @@ options:
     placeholder: no limit
   - id: helperFade
     group: projectHelpers
+    shared: true
     name: "Diminishing returns"
     description: "Homebrew: each helper after the first adds less than the one before. A project can be left out of it."
     default: false
@@ -384,6 +409,7 @@ options:
     showIf: { helperFade: true }
   - id: materialRule
     group: projectCosts
+    shared: true
     name: "Materials needed to work"
     description: "Buying them and paying for the project counts the same. A project can be left out of it."
     type: select
@@ -399,48 +425,56 @@ options:
     default: false
   - id: craftPerDay
     group: projectCosts
+    shared: true
     name: "Crafting pace (GP of the price a day)"
     description: "D&D 2024: 10. Xanathar's: 50 a workweek, which is the same."
     type: number
     default: 10
   - id: craftCostPct
     group: projectCosts
+    shared: true
     name: "Materials' cost (% of the price)"
     description: "D&D 2024 and Xanathar's: 50."
     type: number
     default: 50
   - id: magicDaysCommon
     group: projectCosts
+    shared: true
     name: "Common magic item: days"
     description: "D&D 2024: 5. Xanathar's: 1 workweek of 5 days. Half for a potion or another item that's used up."
     type: number
     default: 5
   - id: magicDaysUncommon
     group: projectCosts
+    shared: true
     name: "Uncommon magic item: days"
     description: "D&D 2024: 10. Xanathar's: 2 workweeks of 5 days. Half for a potion or another item that's used up."
     type: number
     default: 10
   - id: magicDaysRare
     group: projectCosts
+    shared: true
     name: "Rare magic item: days"
     description: "D&D 2024: 50. Xanathar's: 10 workweeks of 5 days. Half for a potion or another item that's used up."
     type: number
     default: 50
   - id: magicDaysVeryRare
     group: projectCosts
+    shared: true
     name: "Very Rare magic item: days"
     description: "D&D 2024: 125. Xanathar's: 25 workweeks of 5 days. Half for a potion or another item that's used up."
     type: number
     default: 125
   - id: magicDaysLegendary
     group: projectCosts
+    shared: true
     name: "Legendary magic item: days"
     description: "D&D 2024: 250. Xanathar's: 50 workweeks of 5 days. Half for a potion or another item that's used up."
     type: number
     default: 250
   - id: scrollRule
     group: projectCosts
+    shared: true
     name: "Spell Scrolls"
     description: "Their time and cost."
     type: select
@@ -450,6 +484,7 @@ options:
       - { id: xanathar, name: "Xanathar's Guide", description: "1 day for a cantrip to 48 workweeks and 250,000 GP for level 9." }
   - id: trainRule
     group: projectTraining
+    shared: true
     name: "Training"
     description: "How long it takes to learn something."
     type: select
@@ -611,6 +646,7 @@ options:
     showIf: { trainRule: custom }
   - id: trainerSkill
     group: projectTraining
+    shared: true
     name: "The trainer's skill matters"
     description: "Homebrew: a project says how good its trainer is, which changes the time and the cost."
     default: false
@@ -658,6 +694,7 @@ options:
     showIf: { trainerSkill: true }
   - id: complications
     group: projectComplications
+    shared: true
     name: "Complications"
     description: "Xanathar's: things can go wrong while crafting or training. D&D 2024 has none."
     default: false
@@ -694,11 +731,13 @@ options:
       - { id: custom, name: "Custom", description: "Build your own: add levels and pick what each one adds (everything from earlier levels still applies). Start from any of the other rules." }
   - id: exhShortRest
     group: exhaustion
+    shared: true
     name: "Exhaustion levels a Short Rest removes"
     type: number
     default: 0
   - id: exhLongRest
     group: exhaustion
+    shared: true
     name: "Exhaustion levels a Long Rest removes"
     description: Also used for each skipped night with "Rest each night" on the timeline.
     type: number
@@ -712,6 +751,7 @@ options:
     showIf: { fullRests: true }
   - id: noRestExhaustion
     group: exhaustion
+    shared: true
     name: Going without a Long Rest
     description: "What happens at the end of each day (on the timeline) that you haven't had a Long Rest. A Full Rest or a partial rest counts as resting. The 2024 Player's Handbook has no rule for this."
     type: select
@@ -735,6 +775,7 @@ options:
       - { id: custom, name: Custom, description: "Your own slots." }
   - id: attunement
     group: equipment
+    shared: true
     name: Attunement
     description: Off, items that require attunement work without it.
     default: true
@@ -754,11 +795,13 @@ options:
     default: true
   - id: sameNameItems
     group: equipment
+    shared: true
     name: Items with the same name stack
     description: "Off, only one of them works at a time, such as two Rings of Protection. An item can go its own way under Customize."
     default: false
   - id: encumbrance
     group: carrying
+    shared: true
     name: Encumbrance
     type: select
     default: standard
@@ -815,12 +858,14 @@ options:
     showIf: { encumbrance: graded }
   - id: carryBonusPct
     group: carrying
+    shared: true
     name: "Carrying capacity bonus (%)"
     description: "Makes carrying easier (or harder, if negative) for everyone. Raises carrying capacity, the drag/lift/push limit and the encumbrance thresholds by this share."
     type: number
     default: 0
   - id: carryBonusLb
     group: carrying
+    shared: true
     name: "Carrying capacity bonus (flat)"
     unit: lb
     description: "A flat amount added to carrying capacity. The drag/lift/push limit gets twice this, and the Variant encumbrance thresholds a third and two thirds of it, so they keep their usual proportions."
@@ -828,17 +873,20 @@ options:
     default: 0
   - id: coinWeight
     group: carrying
+    shared: true
     name: Coins have weight
     description: Every 50 coins weigh 1 lb, as in D&D 2024.
     default: true
   - id: sellPct
     group: selling
+    shared: true
     name: "Selling: price as % of an item's value"
     description: "What a vendor pays for things you sell, before any adjustments. 50% is the usual D&D rule (DMG: selling treasure). The sheet's Sell panel uses it."
     type: number
     default: 50
   - id: sellAdjust
     group: selling
+    shared: true
     name: "Bartering: vendor attitude and Persuasion adjust prices"
     description: "Baldur's Gate 3 style, for both buying and selling. The price divisor (2 when vendors pay 50%) goes down by the per-point amounts below for each point of your Persuasion bonus (passive Persuasion − 10) and of the vendor's attitude (−100 hostile to +100 adoring). A negative attitude or bonus raises it. Vendors pay value ÷ divisor, and what they charge changes in the same proportion: a divisor of 1.6 instead of 2 makes things cost 80% of the listed price."
     default: false

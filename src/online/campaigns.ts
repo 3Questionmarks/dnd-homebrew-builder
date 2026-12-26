@@ -2,7 +2,7 @@ import { classText } from '../engine/classes'
 import { effectName } from '../engine/effects'
 import { useSyncExternalStore } from 'react'
 import { compute } from '../engine/compute'
-import type { CampaignRules } from '../engine/campaignRules'
+import { requiredRules, type CampaignRules } from '../engine/campaignRules'
 import { buildRegistry } from '../engine/loader'
 import type { CastWhat } from '../engine/casts'
 import type { GiftFrom } from '../engine/giftPrefs'
@@ -175,8 +175,9 @@ export function campaignRegistry(c: Campaign): Registry {
   const files = (c.full?.homebrew ?? []).filter((h) => h.approved).map((h) => ({ name: `${h.name}.yaml`, text: h.approved! }))
   let content: Registry
   try { content = buildRegistry(files) } catch { content = buildRegistry() } // one broken entry mustn't stop the app opening
-  let reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required: c.full?.rules.required ?? [],
-    ...(c.time ? { required: [...new Set([...(c.full?.rules.required ?? []), 'calendar'])], time: { id: c.time.id, start: c.time.start } } : {}) } }
+  const required = c.full ? requiredRules(c.full.rules.required, content) : [] // nothing to go by until its rules have been fetched
+  let reg: Registry = { ...content, campaign: { name: c.name, values: c.full?.rules.values ?? {}, required,
+    ...(c.time ? { required: [...new Set([...required, 'calendar'])], time: { id: c.time.id, start: c.time.start } } : {}) } }
   // what the DM has switched off for everyone
   if (['books', 'homebrew'].some((r) => reg.campaign!.required.includes(r))) reg = viewFor(reg, settingsOf({ ownRules: true, settings: {} } as Character, reg))
   built.set(c.id, { full: c.full, name: c.name, time, reg })
