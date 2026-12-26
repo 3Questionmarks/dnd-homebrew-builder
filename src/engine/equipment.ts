@@ -20,13 +20,13 @@ export interface SlotDef { id: string; name: string; accepts: WornKind[]; count:
 export interface EquipLayout { hands: number; /** side arms */ side: number | null; slots: SlotDef[] }
 export const MAX_HANDS = 12, MAX_SLOTS = 40, MAX_COUNT = 50
 
-// the order the user picked, after Baldur's Gate 3: the body from head to feet down the left, cloak and jewellery on the right
+// the order the user picked, after Baldur's Gate 3: the body from head to feet down the left, cloak, jewellery and belt on the right
 const one = (id: WornKind, name: string, count: number | null, at: SlotDef['at'] = 'left', accepts: WornKind[] = [id]): SlotDef => ({ id, name, accepts, count, at })
 /** `robe`: one of its own, or it takes the place of armor. `n`: how many of what the book gives no number for. */
 const layout = (robe: boolean, n: { eyes: number | null; belt: number | null; neck: number | null; ring: number | null }): EquipLayout => ({ hands: 2, side: null, slots: [
   one('head', 'Headwear', 1), one('eyes', 'Eyes', n.eyes), ...(robe ? [one('armor', 'Armor', 1), one('robe', 'Robe', null)] : [one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe'])]),
-  one('belt', 'Belt', n.belt), one('gloves', 'Gloves', 1), one('bracers', 'Bracers', 1), one('feet', 'Footwear', 1),
-  one('cloak', 'Cloak', 1, 'right'), one('neck', 'Amulet', n.neck, 'right'), one('ring', 'Ring', n.ring, 'right'), one('clothes', 'Casual wear', 1, 'right'), one('other', 'Other', null, 'below')] })
+  one('gloves', 'Gloves', 1), one('bracers', 'Bracers', 1), one('feet', 'Footwear', 1),
+  one('cloak', 'Cloak', 1, 'right'), one('neck', 'Amulet', n.neck, 'right'), one('belt', 'Belt', n.belt, 'right'), one('ring', 'Ring', n.ring, 'right'), one('clothes', 'Casual wear', 1, 'right'), one('other', 'Other', null, 'below')] })
 const free = { eyes: null, belt: null, neck: null, ring: null }
 // "rules" is PHB "Multiple Items of the Same Kind", which gives no number for the rest
 export const LAYOUTS: Record<string, EquipLayout> = { rules: layout(true, free), rai: layout(false, free), homebrew: layout(false, { eyes: 1, belt: 1, neck: 1, ring: 2 }) }
