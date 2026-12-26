@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Page } from '../route'
 import { SITE_NAME } from '../site'
 import { useCampaigns } from '../online/campaigns'
@@ -22,11 +22,9 @@ export function D20({ className }: { className?: string }) {
   )
 }
 
-/** The bar on top of every page. */
-export function TopNav({ page, errors }: { page: Page; /** mistakes in the homebrew files */ errors: number }) {
+/** A menu under a button in the bar. With `beside`, a link of its own that the button sits next to. */
+function Drop({ beside, label, say, current, children }: { beside?: ReactNode; label: ReactNode; say?: string; /** one of its pages is open */ current?: boolean; children: (close: () => void) => ReactNode }) {
   const [menu, setMenu] = useState(false), box = useRef<HTMLDivElement>(null)
-  const online = useOnline(), { campaigns } = useCampaigns(), reports = useNewReports()
-  const news = online.phase === 'in' ? campaigns.reduce((n, c) => n + unread(c).length + (c.waiting ?? 0), 0) : 0
   useEffect(() => {
     if (!menu) return
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
@@ -34,6 +32,21 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
     window.addEventListener('keydown', key); window.addEventListener('pointerdown', away)
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', away) }
   }, [menu])
+  return (
+    <div className="nav-drop" ref={box}>
+      {beside}
+      <button className={beside ? undefined : 'nav-word'} aria-label={say} aria-expanded={menu} aria-current={current || undefined} onClick={() => setMenu(!menu)}>{label}</button>
+      {menu && <div className="nav-menu">{children(() => setMenu(false))}</div>}
+    </div>
+  )
+}
+/** Go to a part of the page that's just been opened. */
+const showPart = (part: string) => setTimeout(() => document.querySelector(part)?.scrollIntoView(), 50)
+
+/** The bar on top of every page. */
+export function TopNav({ page, errors }: { page: Page; /** mistakes in the homebrew files */ errors: number }) {
+  const online = useOnline(), { campaigns } = useCampaigns(), reports = useNewReports()
+  const news = online.phase === 'in' ? campaigns.reduce((n, c) => n + unread(c).length + (c.waiting ?? 0), 0) : 0
   // the sheet's corner widgets stay clear of the bar while it's on screen: --nav is how much of it is
   const bar = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -51,12 +64,14 @@ export function TopNav({ page, errors }: { page: Page; /** mistakes in the homeb
         <nav aria-label="Main">
           {tab('characters', 'My Characters')}
           {HAS_ACCOUNTS && tab('campaigns', 'My Campaigns', news)}
-          <div className="nav-drop" ref={box}>
-            {tab('rules', 'Rules')}
-            <button aria-label="Browse the rules" aria-expanded={menu} onClick={() => setMenu(!menu)}>▾</button>
-            {menu && <div className="nav-menu"><small>Browse</small>{SECTIONS.map((s) => <Link key={s.id} to={['rules', s.id]} onGo={() => setMenu(false)}>{s.name}</Link>)}</div>}
-          </div>
+          <Drop beside={tab('rules', 'Rules')} label="▾" say="Browse the rules">{(close) => <><small>Browse</small>{SECTIONS.map((s) => <Link key={s.id} to={['rules', s.id]} onGo={close}>{s.name}</Link>)}</>}</Drop>
           {tab('homebrew', 'Homebrew', errors, errors ? 'There are mistakes in your content files' : undefined)}
+          <Drop label={<>Other <span aria-hidden="true">▾</span></>} current={page === 'music' || page === 'host'}>{(close) => <>
+            {HAS_ACCOUNTS && <Link to={['music']} current={page === 'music'} onGo={close}>My music</Link>}
+            <Link to={['settings']} onGo={() => { close(); showPart('.rule-group[aria-label="Dice"]') }}>Dice looks</Link>
+            <Link to={['host']} current={page === 'host'} onGo={close}>Host your own copy</Link>
+            <Link to={['home']} onGo={() => { close(); showPart('.credits') }}>Credits</Link>
+          </>}</Drop>
         </nav>
         <span className="spacer" />
         {HAS_ACCOUNTS && <Flip />}

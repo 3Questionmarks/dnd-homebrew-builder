@@ -49,9 +49,30 @@ describe('the deck', () => {
     expect(log).toEqual(['start v1 30 true', 'pause', 'play 31', 'seek 90', 'start v2 0 true', 'destroy'])
   })
   it('catches up when it falls behind, but leaves small differences and live streams alone', () => {
-    deck.set(now(1), 50); tell.playing()
-    at = 0; vi.advanceTimersByTime(10_000); expect(log.slice(1)).toEqual([expect.stringMatching(/^seek/)])
+    deck.set(now(1, { from: Date.now() - 30_000 }), 50); tell.playing()
+    at = 28; vi.advanceTimersByTime(1000); at = 30; vi.advanceTimersByTime(9000); expect(log.slice(1)).toEqual([expect.stringMatching(/^seek (38|40)/)])
     secs = undefined; log = []; at = 0; vi.advanceTimersByTime(60_000); expect(log).toEqual([])
+  })
+  /** the song plays on for this long */
+  const plays = (s: number) => { for (let i = 0; i < s * 10; i++) { at += .1; vi.advanceTimersByTime(100) } }
+  it('plays a new song from its beginning without a skip, however long it takes to start', () => {
+    const n = now(1, { of: 'slow' })
+    deck.set(n, 50); vi.advanceTimersByTime(6000); tell.playing(); plays(20); expect(log).toEqual(['start v1 0 true'])
+    at -= 12; plays(20); expect(log).toHaveLength(1) // an advert in the first minute
+    // pausing, and moving it to another window, carry on from where it was heard
+    const t = at, stop = (Date.now() - n.from) / 1000; deck.set({ ...n, playing: false, at: stop }, 50); vi.advanceTimersByTime(5000)
+    const on = { ...n, from: Date.now() - stop * 1000 }; deck.set(on, 50); expect(log.at(-1)).toBe(`play ${Math.round(t)}`)
+    plays(30); deck.destroy(); log = []
+    deck = new Deck(document.createElement('div'), { state: () => {}, ended: () => {}, learnt: () => {} }, async () => undefined, { youtube: fake })
+    const u = at; deck.set(on, 50); expect(log).toEqual([`start v1 ${Math.round(u)} true`])
+    // going to a place in the song is exact again
+    deck.set({ ...on, from: Date.now() - 120_000 }, 50); expect(log.at(-1)).toBe('seek 120')
+    tell.playing(); plays(2); at -= 10; plays(12); expect(log.at(-1)).toMatch(/^seek 13/)
+  })
+  it('starts at the beginning when the file or player itself was slow', () => {
+    let ready = () => {}
+    deck.destroy(); deck = new Deck(document.createElement('div'), { state: () => {}, ended: () => {}, learnt: () => {} }, async () => undefined, { file: (b, t) => ({ ...fake(b, t), start: (_, a) => { ready = () => { at = a() } } }) })
+    const n = now(1, { of: 'file' }); at = -1; deck.set({ ...n, song: { ...n.song!, kind: 'file' } }, 50); vi.advanceTimersByTime(7000); ready(); expect(at).toBe(0)
   })
   it('says a song has ended again until another starts, and at once when it was long over', () => {
     deck.set(now(1), 50); tell.playing(); tell.ended(); tell.ended(); expect(ended).toEqual([1])
