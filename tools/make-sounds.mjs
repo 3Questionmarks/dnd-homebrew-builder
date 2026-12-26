@@ -42,7 +42,8 @@ const SOUNDS = {
   runes: { loud: -20, mix: [put('sci-fi-sounds/forceField_003', 0, 0.9, 0.9), put('rpg-audio/creak3', 0.05, 0.12, 0.5), put(impact('Bell_heavy', 1), 0.7, 0.7, 0.75), put('sci-fi-sounds/forceField_001', 0.75, 0.6, 1), put('sci-fi-sounds/forceField_001', 1.35, 0.4, 1, { fadeOut: 0.5 })] },
   // opens over 0.35
   beam: { loud: -21, mix: [...[1, 1.25, 1.5, 2].map((rate, i) => put(impact('Bell_heavy', 0), 0.06 * i + 0.12, 0.6 - i * 0.08, rate)), put('sci-fi-sounds/forceField_002', 0, 0.45, 1.3), put('sci-fi-sounds/forceField_002', 0.5, 0.35, 1.3), put('interface-sounds/glass_004', 0.35, 0.25, 0.7)] },
-  bubbles: { loud: -22, mix: [put('sci-fi-sounds/slime_001', 0.1, 1, 0.9, { cut: 2.2, skip: 0.5, fadeIn: 0.4, fadeOut: 0.7 }), ...[0.55, 0.9, 1.4, 1.95].map((at, i) => put('interface-sounds/drop_002', at, 0.35, 0.9 + (i % 3) * 0.25))] },
+  // single bubbles rising one after another: [when, which recording, how fast]
+  bubbles: { loud: -22, mix: [...[[0.05,2,1],[0.35,3,1.5],[0.5,2,1.35],[0.8,3,1.9],[0.95,2,1.7],[1.25,3,1.3],[1.4,2,1.2],[1.7,3,2.1],[1.8,2,1.9],[2.1,3,2.4]].map(([at,n,r],i) => put(`opengameart/bubbles-${n}`, at, n === 2 ? 0.8 : 0.55, r))] },
   cracks: { loud: -18, mix: [put('opengameart/ground_slam-3', 0, 1, 1), put(impact('Mining', 2), 0, 0.7, 1.1), put('opengameart/twig_snap-1', 0, 0.8, 0.55, { skip: 0.05 }), put('opengameart/ice-2', 0.02, 0.3, 1.5, { skip: 0.4, cut: 0.7, fadeOut: 0.5 })] },
 
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
