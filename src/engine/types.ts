@@ -449,6 +449,8 @@ export interface ItemDef {
 export interface ItemPower {
   name: string
   id?: string
+  /** the headings in the description that tell of it, when none has its name; "" is the text before the first heading */
+  passage?: string | string[]
   /** what using it takes (other: nothing), and what switching it off does */
   action?: 'action' | 'bonus' | 'reaction' | 'other'
   off?: 'action' | 'bonus' | 'reaction'

@@ -233,6 +233,8 @@ while it's on stays on, as an effect; any other is used up at once.
 - `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
   only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
 - `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
+- The Actions tab shows the part of the description headed with the power's name (`**Fly.** …`), or the text before the first heading.
+  `passage: Blade of Defense`, or a list, names other headings to show; `""` is that first text.
 
 ### Loot
 

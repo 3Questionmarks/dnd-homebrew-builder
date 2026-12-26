@@ -2712,9 +2712,9 @@
 
     When all of the gem's charges are expended, the gem becomes a nonmagical jewel worth 50 GP.
   powers:
-    - { name: Light, action: action, off: bonus, group: light }
-    - { name: Beam, action: action, charges: 1 }
-    - { name: Cone, action: action, charges: 5 }
+    - { name: Light, passage: ["", First Command Word], action: action, off: bonus, group: light }
+    - { name: Beam, passage: ["", Second Command Word], action: action, charges: 1 }
+    - { name: Cone, passage: ["", Third Command Word], action: action, charges: 5 }
 - name: Gem of Seeing
   id: gem_of_seeing
   type: wondrous
@@ -5333,12 +5333,12 @@
 
     **Terrify.** While holding the rod, you can take a [a]Magic[/a] action to force each creature you can see within 30 feet of yourself to make a DC 17 Wisdom saving throw. On a failed save, a target has the [c]Frightened[/c] condition for 1 minute. A [c]Frightened[/c] target repeats the save at the end of each of its turns, ending the effect on itself on a success. Once used, this property can't be used again until the next dawn.
   powers:
-    - { name: Flaming Longsword, action: bonus, off: bonus, group: form, becomes: longsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
-    - { name: Flaming Shortsword, action: bonus, off: bonus, group: form, becomes: shortsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
-    - { name: Battleaxe, action: bonus, off: bonus, group: form, becomes: battleaxe, weapon: { bonus: 3 } }
-    - { name: Spear, action: bonus, off: bonus, group: form, becomes: spear, weapon: { bonus: 3 } }
-    - { name: Climbing pole, action: bonus, off: bonus, group: form, becomes: nothing }
-    - { name: Battering ram, action: bonus, off: bonus, group: form, becomes: nothing, note: "+10 to Strength (Athletics) checks to break through doors and barriers" }
+    - { name: Flaming Longsword, passage: [Buttons, Button 1], action: bonus, off: bonus, group: form, becomes: longsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
+    - { name: Flaming Shortsword, passage: [Buttons, Button 1], action: bonus, off: bonus, group: form, becomes: shortsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
+    - { name: Battleaxe, passage: [Buttons, Button 2], action: bonus, off: bonus, group: form, becomes: battleaxe, weapon: { bonus: 3 } }
+    - { name: Spear, passage: [Buttons, Button 3], action: bonus, off: bonus, group: form, becomes: spear, weapon: { bonus: 3 } }
+    - { name: Climbing pole, passage: [Buttons, Button 4], action: bonus, off: bonus, group: form, becomes: nothing }
+    - { name: Battering ram, passage: [Buttons, Button 5], action: bonus, off: bonus, group: form, becomes: nothing, note: "+10 to Strength (Athletics) checks to break through doors and barriers" }
     - { name: Drain Life, uses: 1, roll: "4d6 necrotic" }
     - { name: Paralyze, uses: 1 }
     - { name: Terrify, action: action, uses: 1 }
@@ -6398,7 +6398,7 @@
 
     **Sunlight.** The sword's luminous blade emits Bright Light in a 15-foot radius and Dim Light for an additional 15 feet. The light is sunlight. While the blade persists, you can take a [a]Magic[/a] action to expand or reduce its radius of Bright Light and Dim Light by 5 feet each, to a maximum of 30 feet each or a minimum of 10 feet each.
   powers:
-    - { name: Blade, action: bonus, off: bonus, needed: true }
+    - { name: Blade, passage: [Blade of Radiance, Sunlight], action: bonus, off: bonus, needed: true }
 - name: Sword of Answering
   id: sword_of_answering
   type: magic weapon
@@ -6461,9 +6461,9 @@
 
     **Destroying the Sword.** A creature attuned to both the Eye of Vecna and the Hand of Vecna can use the Wish property of those combined Artifacts to unmake the Sword of Kas, provided the sword is within 30 feet of the spell's caster. Upon casting Wish, the creature makes a DC 18 Charisma saving throw. On a failed save, nothing happens, and the Wish spell is wasted. On a successful save, the Sword of Kas is destroyed.
   powers:
-    - { name: "+1 AC", group: shift, untilTurn: true, weapon: { bonus: 2 }, effects: [{ add: { ac: 1 } }] }
-    - { name: "+2 AC", group: shift, untilTurn: true, weapon: { bonus: 1 }, effects: [{ add: { ac: 2 } }] }
-    - { name: "+3 AC", group: shift, untilTurn: true, weapon: { bonus: 0 }, effects: [{ add: { ac: 3 } }] }
+    - { name: "+1 AC", passage: Blade of Defense, group: shift, untilTurn: true, weapon: { bonus: 2 }, effects: [{ add: { ac: 1 } }] }
+    - { name: "+2 AC", passage: Blade of Defense, group: shift, untilTurn: true, weapon: { bonus: 1 }, effects: [{ add: { ac: 2 } }] }
+    - { name: "+3 AC", passage: Blade of Defense, group: shift, untilTurn: true, weapon: { bonus: 0 }, effects: [{ add: { ac: 3 } }] }
   spells: { Call Lightning: dawn, Divine Word: dawn, Finger of Death: dawn }
 - name: Sword of Life Stealing
   id: sword_of_life_stealing
@@ -7080,7 +7080,7 @@
     | 93–97 | You cast Polymorph, targeting the creature closest to the chosen point of origin. Roll 1d4 to determine the target’s new form. On a 1, the new form is a Black Bear; on a 2, the new form is a Giant Wasp; on a 3–4, the new form is a Frog.
     | 98–00 | The creature closest to the chosen point of origin makes a DC 15 Constitution saving throw. On a failed save, the creature has the [c]Restrained[/c] condition and begins to turn to stone. While [c]Restrained[/c] in this way, the creature repeats the save at the end of its next turn. On a successful save, the effect ends. On a failed save, the creature has the [c]Petrified[/c] condition instead of the [c]Restrained[/c] condition. The petrification lasts until the creature is freed by the Greater Restoration spell or similar magic.
   powers:
-    - { name: Point it, action: action, charges: 1, roll: "1d100" }
+    - { name: Point it, passage: ["", Regaining Charges], action: action, charges: 1, roll: "1d100" }
 - name: Wave
   id: wave
   type: magic weapon

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { roll as rollDice } from '../engine/dice'
 import { chargesOf } from '../engine/items'
-import { chargesLeft, costOf, isSwitch, lastCharge, poolLeft, powerStop, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesLeft, costOf, isSwitch, lastCharge, poolLeft, powerStop, powerText, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import type { TabProps } from './common'
 import { rarityClass } from './EquipmentTab'
+import { RichDoc } from './RichText'
 import type { Roller } from '../App'
 import { roundsText } from './SheetTab'
 
@@ -15,7 +16,7 @@ export const powersFor = (comp: TabProps['comp'], kind: PowerOf['p']['action']):
   return [...new Set(shown.map((x) => x.uid))].map((u) => shown.filter((x) => x.uid === u))
 }
 
-/** One item under Actions: its charges, and a button for each thing it does. */
+/** One item under Actions: its charges, a button for each thing it does, and what its description says of them. */
 export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem }: TabProps & { list: PowerOf[]; roller: Roller; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
   const { it, uid } = list[0], e = char.inventory.find((x) => x.uid === uid), units = settingsOf(char, reg).durationUnits
   const [spend, setSpend] = useState<Record<string, number>>({})
@@ -54,6 +55,7 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem 
           </span>
         )
       })}</div>
+      <div className="act-text"><RichDoc text={powerText(it, list.map((x) => x.p))} /></div>
     </article>
   )
 }

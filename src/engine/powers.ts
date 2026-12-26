@@ -34,6 +34,27 @@ export function powersOf(it?: ItemDef): Power[] {
 /** Whether it stays on, rather than being over once it's used. */
 export const isSwitch = (p: ItemPower) => !!(p.effects || p.note || p.conditions || p.lasts || p.pool || p.hands || p.weapon || p.becomes || p.untilTurn || p.off)
 
+/** The part of the item's description that tells of these powers: the passages headed with their names, the ones with the
+ *  spells they cast, or else what comes before the first heading. */
+export function powerText(it: ItemDef, list: Power[]): string {
+  const parts: { head: string; text: string }[] = [{ head: '', text: '' }]
+  for (const para of (it.description ?? '').split('\n\n')) {
+    const head = para.match(/^\*\*(.+?)(?: \([^)]*\))?\.\*\*/)?.[1]
+    if (head) parts.push({ head, text: para })
+    else { const last = parts[parts.length - 1]; last.text += (last.text && '\n\n') + para }
+  }
+  const has = parts.filter((x) => x.text), plain = (t: string) => t.replace(/\[\/?\w[^\]]*\]/g, ''), told = new Set<(typeof parts)[number]>()
+  for (const p of list) {
+    let found = p.passage === undefined ? has.filter((x) => x.head === p.name) : has.filter((x) => [p.passage].flat().includes(x.head))
+    if (!found.length && p.id.startsWith('cast_')) {
+      const spell = p.name.replace(/ \(.*/, ''), naming = has.filter((x) => plain(x.text).includes(spell)), listed = naming.filter((x) => /^(Spells|Spellcasting)$/.test(x.head))
+      found = listed.length ? listed : naming.length ? naming : has.filter((x) => /^(Spells|Spellcasting)$/.test(x.head))
+    }
+    for (const x of found.length ? found : has.slice(0, 1)) told.add(x)
+  }
+  return has.filter((x) => told.has(x)).map((x) => x.text).join('\n\n')
+}
+
 const powerId = (uid: string, it: ItemDef, p: Power) => `item:${uid}:${p.id}:${it.variantId ?? ''}:${it.familyId ?? it.id}`
 const parts = (id: string) => { const [kind, uid, power, variant, ...item] = id.split(':'); return kind === 'item' && item.length ? { uid, power, variant: variant || undefined, item: item.join(':') } : null }
 const find = (reg: Registry, id: string) => {

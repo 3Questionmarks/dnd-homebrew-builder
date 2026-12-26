@@ -4,7 +4,7 @@ import { passTime } from '../src/engine/clock'
 import { handsStopSpell, hold } from '../src/engine/equipment'
 import { resolveItem, versionsOf } from '../src/engine/items'
 import { buildRegistry } from '../src/engine/loader'
-import { costOf, isSwitch, lastCharge, overPowers, powersOf, powerStop, restPowers, settlePowers, usePower } from '../src/engine/powers'
+import { costOf, isSwitch, lastCharge, overPowers, powersOf, powerStop, powerText, restPowers, settlePowers, usePower } from '../src/engine/powers'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -26,6 +26,19 @@ const entry = (c: Character, i = 0) => c.inventory[i]
 const stop = (c: Character, name: string) => powerStop(c, comp(c), get(c, name))
 
 describe('every power', () => {
+  it('has its part of the description', () => {
+    for (const def of Object.values(reg.items)) for (const it of versionsOf(reg, def)) {
+      const heads = [...(it.description ?? '').matchAll(/^\*\*(.+?)(?: \([^)]*\))?\.\*\*/gm)].map((m) => m[1])
+      for (const p of powersOf(it)) {
+        expect(powerText(it, [p]), `${it.name}: ${p.name}`).not.toBe('')
+        for (const h of [p.passage ?? []].flat()) if (h) expect(heads, `${it.name}: ${p.name}`).toContain(h)
+      }
+    }
+    const rod = Object.values(reg.items).find((i) => i.name === 'Rod of Lordly Might')!, of = (name: string) => powerText(rod, powersOf(rod).filter((p) => p.name === name))
+    expect(of('Climbing pole')).toMatch(/^\*\*Buttons\.[^]*\*\*Button 4\./)
+    expect(of('Climbing pole')).not.toContain('Button 1.')
+    expect(of('Terrify')).toMatch(/^\*\*Terrify\./)
+  })
   it('can be used, and works while it is on', () => {
     let n = 0
     for (const fam of Object.values(reg.items)) for (const v of versionsOf(reg, fam)) {

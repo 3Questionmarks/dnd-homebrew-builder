@@ -1320,6 +1320,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-entry header { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .25rem; }
 .act-name { font-weight: 700; font-size: .98rem; color: var(--text); }
 .act-text { font-size: .88rem; line-height: 1.45; color: var(--soft); }
+.item-powers .act-text { margin-top: .4rem; }
 .act-uses { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; }
 .act-chip.split { display: inline-flex; padding: 0; overflow: hidden; }
 .act-chip.split > button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: .22rem .55rem .22rem .65rem; }
