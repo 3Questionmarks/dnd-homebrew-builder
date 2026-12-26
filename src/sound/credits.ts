@@ -40,6 +40,6 @@ export const SOUND_CREDITS: Record<SoundName, { title: string; from: Pack[] }> =
   notice: { title: 'Notifications', from: ['interface'] },
   ask: { title: 'Waiting for your answer', from: ['jingles'] },
   turn: { title: 'Your turn', from: ['impact'] },
-  level: { title: 'Levelling up', from: ['jingles'] },
+  level: { title: 'Levelling up', from: ['jingles', 'impact'] },
   coins: { title: 'Buying and selling', from: ['rpg'] },
 }

@@ -48,7 +48,8 @@ const SOUNDS = {
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
   ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI00')] },
   turn: { loud: -22, mix: [put(impact('Bell_heavy', 0), 0, 0.9, 1), put(impact('Bell_heavy', 0), 0.16, 0.7, 1.5)] },
-  level: { loud: -22, mix: [put('music-jingles/jingles_PIZZI07')] },
+  // a run up to G, then a G major chord (G, B, D, G) from its last note, with bells tuned to match: they ring a major third
+  level: { loud: -22, mix: [put('music-jingles/jingles_PIZZI10'), ...[1, 1.26, 1.498, 2].map((rate, i) => put('music-jingles/jingles_PIZZI10', 0.52, 0.55 - i * 0.05, rate, { skip: 0.345 })), put(impact('Bell_heavy', 0), 0.52, 0.45, 1.034), put(impact('Bell_heavy', 0), 0.52, 0.35, 2.068)] },
   coins: { loud: -25, mix: [put('rpg-audio/handleCoins2')] },
 }
 
