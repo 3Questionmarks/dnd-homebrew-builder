@@ -18,7 +18,7 @@ import { roll } from '../engine/dice'
 import { useGear } from './useGear'
 import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
-import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, type ItemConfig } from '../engine/items'
+import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, weaponIds, type ItemConfig } from '../engine/items'
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
 export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
@@ -659,8 +659,8 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
   const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
   const proficient = (it: ItemDef) => {
     const p = comp.proficiencies
-    if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || p.has(`weapon.${it.id}`)
-    if (it.type === 'armor') return p.has(`armor.${it.armorType}`)
+    if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || weaponIds(it).some((id) => p.has(`weapon.${id}`))
+    if (it.type === 'armor') return !!it.proficient || p.has(`armor.${it.armorType}`)
     if (it.type === 'shield') return p.has('armor.shield')
     if (it.type === 'tool') return p.has(`tool.${it.id}`)
     return true

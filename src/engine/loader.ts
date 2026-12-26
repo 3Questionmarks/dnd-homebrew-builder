@@ -1,6 +1,6 @@
 import { parseAllDocuments } from 'yaml'
 import type { ItemDef, Registry, RulesDef } from './types'
-import { applyBase } from './items'
+import { applyBase, wieldedAs } from './items'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
@@ -235,6 +235,11 @@ export function basesFor(spec: string, items: ItemDef[]): ItemDef[] {
 }
 
 function expandMagicBases(reg: Registry) {
+  for (const it of Object.values(reg.items)) {
+    const as = it.wieldAs ?? (it.type === 'staff' && it.tags?.includes('magic') ? 'Quarterstaff' : false)
+    const b = as && Object.values(reg.items).find((x) => x.type === 'weapon' && !x.base && x.name === as)
+    if (b) reg.items[it.id] = wieldedAs(it, b)
+  }
   const items = Object.values(reg.items)
   for (const g of items) {
     // versions merged into one entry: their old ids still resolve

@@ -35,13 +35,17 @@ effects:
   - note: "Advantage on saves vs. poison"   # reminder on the sheet, may contain {formula}
   - add: { ac: 1 }                # on an item that requires attunement: effects only work while attuned,
     withoutAttunement: true       # unless marked like this
+  - add: { save.con: 1 }          # on an item: works while it's only carried, not just worn or held
+    carried: true                 # (a Luckstone, "while it's on your person")
+  - unarmed: { damage: 1d8, damageType: slashing }   # what Unarmed Strikes deal
+  - keepsSpeed: [encumbered]      # effects (rules.yaml ids) that can't change your Speed
 ```
 
 **Stats you can target** with `add`/`set`/`atLeast`: `score.<ability>`, `mod.<ability>`, `save.<ability>`,
 `skill.<skill>`, `ac`, `hp`, `initiative`, `speed`, `prof`, `passive.<skill>`, `critRange`,
 `workSpeed` (how fast projects go: 1 is usual; `set: { workSpeed: 2 }` = twice as fast), `foodNeed` (food a day; `set: { foodNeed: 0 }` = needs none), `restHours.short`, `restHours.long` and `restHours.full` (hours a rest takes this character),
 `attack` (all attacks), `attack.melee`, `attack.ranged`, `attack.<item id>`, `damage`, `damage.melee`,
-`damage.ranged`, `damage.<item id>`, `slot.<slot>` (how many can be worn there, e.g. `add: { slot.ring: 1 }`; `slot.hand` takes a plain number only), plus any formula name from `rules.yaml`.
+`damage.ranged`, `damage.<item id>` (a magic Longsword counts as `longsword` too), `attack.unarmed`, `damage.unarmed`, `slot.<slot>` (how many can be worn there, e.g. `add: { slot.ring: 1 }`; `slot.hand` takes a plain number only), plus any formula name from `rules.yaml`.
 
 **Lowering damage** with `lessDamage`: what can be used when taking damage by type.
 
@@ -120,7 +124,7 @@ Any number can be a formula string. Variables: `level` (in a class's or subclass
 after level 1, added up), `str` `dex` `con` `int` `wis` `cha`
 (modifiers), `score.str`, `save.str`, `skill.perception`, `ac`, `hp`, `speed`, `initiative`, `armored`, `shield`,
 `armor.light` / `armor.medium` / `armor.heavy` (1 when wearing), `armor.base`, `shield.base`, `unarmored`,
-`class.<id>` (class level), `subclass.<id>` (1 if chosen), `has.<proficiency>` (e.g. `has.skill.stealth`),
+`speed.walk` (Speed before Haste and the like: `atLeast: { speed.climb: speed.walk }` is a Climb Speed equal to your Speed), `species.<id>` (1 if it's yours), `class.<id>` (class level), `subclass.<id>` (1 if chosen), `has.<proficiency>` (e.g. `has.skill.stealth`),
 `bonus.<stat>` (sum of adds), `rule.<formula>`, and any formula name in `rules.yaml`.
 
 Functions: `floor ceil round min max abs`. Operators: `+ - * / % == != < <= > >= && || !` and `a ? b : c`.
@@ -189,6 +193,8 @@ features: [ ... ]
   weight: 3
   slot: hand                # optional: where it goes when equipped (head, eyes, neck, cloak, armor, robe, bracers,
                             # gloves, belt, ring, feet, clothes, hand, other); worked out from the type and name when missing
+  extraDamage: [{ dice: 1d6, type: cold }]   # optional: more damage on every hit
+  wieldAs: Mace             # optional: a rod, staff or wand you can also fight with (magic staffs are Quarterstaffs; false: not)
   stacks: true              # optional: works alongside others of the same name (false: never), whatever the rule says
   attuneHours: 8            # optional: how long attuning to it takes, instead of the rule's time
   craftHours: 12            # optional: how long making it takes, where the rule for items' own times is on
@@ -232,7 +238,7 @@ the item's panel, and the name, rarity, stats and text follow that choice.
 ```
 
 With `base:` the copy takes the chosen item's damage, AC, properties and weight, and is renamed after it
-("+1 Longsword", "Adamantine Chain Mail"). A `base:` with only one possible item (Sun Blade) needs no choice.
+("+1 Longsword", "Adamantine Chain Mail"). A `base:` with only one possible item (Sun Blade) needs no choice. Its own `damageType` and `range` replace the base's, and its `properties` are added.
 
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
 and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.
