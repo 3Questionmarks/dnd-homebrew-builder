@@ -1,11 +1,12 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { clockOf, nowOf } from '../engine/clock'
-import { dateText, monthLength, SECONDS_PER_DAY, timeText } from '../engine/calendar'
+import { dateText, dayOf, monthLength, timeText } from '../engine/calendar'
 import { endNotices } from '../engine/timed'
 import { projectsOf, setProject } from '../engine/projects'
 import { ProjectCard } from './Projects'
 import type { Character, Quest, Registry } from '../engine/types'
+import { ClockInput } from './ClockInput'
 import { CalendarView, calOf, untilText, type CalMark } from './CalendarView'
 import { Icon } from './Icon'
 import { AccessCtx } from './access'
@@ -31,50 +32,47 @@ function TagChips({ char, tags }: { char: Character; tags?: string[] }) {
 
 /** Deadlines as calendar marks. */
 export function questMarks(char: Character): CalMark[] {
-  const now = nowOf(char)
+  const now = nowOf(char), len = dayOf(char)
   return (char.quests ?? []).filter((q) => q.deadline != null).map((q) => ({
-    day: Math.floor(q.deadline! / SECONDS_PER_DAY), label: `${q.name || 'Quest'}: deadline ${timeText(q.deadline! % SECONDS_PER_DAY)}`,
+    day: Math.floor(q.deadline! / len), label: `${q.name || 'Quest'}: deadline ${timeText(q.deadline! % len)}`,
     kind: q.status !== 'active' ? 'done' : q.deadline! <= now ? 'overdue' : 'deadline',
   }))
 }
 
 export function deadlineText(char: Character, reg: Registry, sec: number) {
-  const { cal, dateOf } = calOf(char, reg)
-  return `${dateText(cal, dateOf(Math.floor(sec / SECONDS_PER_DAY)))}, ${timeText(sec % SECONDS_PER_DAY)}`
+  const { cal, dateOf } = calOf(char, reg), len = dayOf(char)
+  return `${dateText(cal, dateOf(Math.floor(sec / len)))}, ${timeText(sec % len)}`
 }
 
 /** Pick a deadline: quick steps from now, a typed amount, or a day on the calendar with a time. */
 function DeadlinePicker({ char, reg, value, onChange }: { char: Character; reg: Registry; value?: number; onChange: (v?: number) => void }) {
-  const [cal, setCal] = useState(false)
-  const [n, setN] = useState(2), [unit, setUnit] = useState(SECONDS_PER_DAY)
+  const [cal, setCal] = useState(false), len = dayOf(char)
+  const [n, setN] = useState(2), [unit, setUnit] = useState(len)
   const now = nowOf(char)
   const { cal: c, dateOf } = calOf(char, reg)
   const d = dateOf(clockOf(char).day)
-  const week = (c.weekdays.length || 7) * SECONDS_PER_DAY
-  const month = (d.month >= 0 ? monthLength(c, d.year, d.month) : 30) * SECONDS_PER_DAY
-  const steps: [string, number][] = [['+1 day', SECONDS_PER_DAY], ['+3 days', 3 * SECONDS_PER_DAY], ['+1 week', week], ['+1 month', month]]
-  const tod = value != null ? value % SECONDS_PER_DAY : clockOf(char).sec
+  const week = (c.weekdays.length || 7) * len
+  const month = (d.month >= 0 ? monthLength(c, d.year, d.month) : 30) * len
+  const steps: [string, number][] = [['+1 day', len], ['+3 days', 3 * len], ['+1 week', week], ['+1 month', month]]
+  const tod = value != null ? value % len : clockOf(char).sec
   return (
     <div className="q-deadline">
       <div className="row wrap" style={{ alignItems: 'center' }}>
         <b className={value != null && value <= now ? 'bad-text' : ''}>{value != null ? deadlineText(char, reg, value) : 'No deadline'}</b>
-        {value != null && <span className="muted small">{untilText(value - now)}</span>}
+        {value != null && <span className="muted small">{untilText(value - now, len)}</span>}
         {value != null && <button className="linkish small" onClick={() => onChange(undefined)}>Clear</button>}
       </div>
       <div className="row wrap mt" style={{ alignItems: 'center' }}>
         {steps.map(([l, s]) => <button key={l} onClick={() => onChange(now + s)}>{l}</button>)}
         <span className="q-custom">+<input type="number" min={1} value={n} onChange={(e) => setN(Math.max(1, +e.target.value || 1))} />
           <select value={unit} onChange={(e) => setUnit(+e.target.value)}>
-            <option value={3600}>hours</option><option value={SECONDS_PER_DAY}>days</option><option value={week}>weeks</option><option value={month}>months</option>
+            <option value={3600}>hours</option><option value={len}>days</option><option value={week}>weeks</option><option value={month}>months</option>
           </select><button onClick={() => onChange(now + n * unit)}>Set</button></span>
         <button className={cal ? 'on' : ''} onClick={() => setCal(!cal)}>📅 Pick a day</button>
-        {value != null && <label className="q-time">at <input type="time" value={timeText(tod)} onChange={(e) => {
-          const [h, mi] = e.target.value.split(':').map(Number); if (!Number.isFinite(h)) return
-          onChange(Math.floor(value / SECONDS_PER_DAY) * SECONDS_PER_DAY + (h * 60 + (mi || 0)) * 60)
-        }} /></label>}
+        {value != null && <label className="q-time">at <ClockInput value={tod} len={len} set={(sec) => onChange(Math.floor(value / len) * len + sec)} /></label>}
       </div>
-      {cal && <CalendarView char={char} reg={reg} marks={questMarks(char)} selected={value != null ? Math.floor(value / SECONDS_PER_DAY) : undefined}
-        onPick={(gd) => onChange(gd * SECONDS_PER_DAY + tod)} />}
+      {cal && <CalendarView char={char} reg={reg} marks={questMarks(char)} selected={value != null ? Math.floor(value / len) : undefined}
+        onPick={(gd) => onChange(gd * len + tod)} />}
     </div>
   )
 }
@@ -124,7 +122,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, kind }
       <span className="q-item-meta">{shared?.only?.(x) && <small className="q-only">{shared.only(x)}</small>}<TagChips char={char} tags={x.tags} />{objCount(x) && <small className="muted">{objCount(x)}</small>}{progress(x) && <small className="muted">{objCount(x) ? "· " : ""}part quests {progress(x)}</small>}</span>
       {x.status === 'active' && nextObjective(x) && <small className="q-next">▸ {nextObjective(x)!.text}</small>}
       {x.destination && <small className="muted">→ {x.destination}</small>}
-      {timed && x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now)}</small>}
+      {timed && x.deadline != null && x.status === 'active' && <small className={x.deadline <= now ? 'bad-text' : 'muted'}>{untilText(x.deadline - now, dayOf(char))}</small>}
     </button>,
     // a quest that's part of several shows under the first of them in the list
     ...childrenOf(quests, x.id).filter((y) => inList.has(y.id) && !loops.has(`${y.id}>${x.id}`) && reqOf(y).find((p) => inList.has(p) && !loops.has(`${y.id}>${p}`)) === x.id).flatMap((y) => tree(y, depth + 1)),
@@ -201,7 +199,7 @@ export function QuestsTab({ char, update, reg, openId, setOpenId, shared, kind }
           <span className="field-label">Deadline</span>
           {!timed ? <p className="muted small">Party quests can have deadlines while party time is on.</p>
             : edit ? <DeadlinePicker char={char} reg={reg} value={q.deadline} onChange={(deadline) => setQ(q.id, { deadline, overdueNoted: false })} />
-            : <p>{q.deadline != null ? `${deadlineText(char, reg, q.deadline)} (${untilText(q.deadline - now)})` : 'None'}</p>}
+            : <p>{q.deadline != null ? `${deadlineText(char, reg, q.deadline)} (${untilText(q.deadline - now, dayOf(char))})` : 'None'}</p>}
           <span className="field-label mt">Objectives</span>
           <div className="q-objs">
             {q.objectives.map((o, i) => (
@@ -286,7 +284,7 @@ export function QuestOverlay({ char, update, reg, onOpen, onProject, party }: {
             <b>{q.name || 'Untitled quest'}</b>{partys && <small className="muted">Party quest</small>}
             <span className="q-item-meta"><TagChips char={of.char} tags={q.tags} />{objCount(q) && <small className="muted">{objCount(q)}</small>}</span>
             {q.destination && <span className="small">→ {q.destination}</span>}
-            {of.time && q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now)}</span>}
+            {of.time && q.deadline != null && <span className={`small ${q.deadline <= now ? 'bad-text' : 'muted'}`}>⏳ {untilText(q.deadline - now, dayOf(char))}</span>}
             {(of.char.quests ?? []).filter((y) => reqOf(y).includes(q.id) && y.status === 'active').slice(0, 3).map((y) => <span key={y.id} className="small q-next">▸ {y.name || 'Untitled quest'}</span>)}
             {nx && <span className="small q-next">▸ {nx.text}</span>}
           </div>

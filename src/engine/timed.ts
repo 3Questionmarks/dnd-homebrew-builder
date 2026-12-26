@@ -1,19 +1,25 @@
 // Durations on hand-set modifiers and set values. They all follow the clock: a new turn is 1 round, a Short Rest
 // 1 hour, a Long Rest 8 hours. When a duration runs out the modifier or set value goes.
+import { dayOf } from './calendar'
 import type { Character } from './types'
 
 export type DurUnit = 'round' | 'minute' | 'hour' | 'day'
 export interface Dur { n: number; unit: DurUnit; /** what's left: rounds for round/minute/hour, days (part days too) for day */ left: number }
 
-const ROUNDS_PER_DAY = 14400, /** adding up parts of a day isn't exact */ NEARLY = 1e-6
+let dayHours = 24
+/** Hours in a day, by the rules in use (as setCurrencies does for coins). */
+export const setDayHours = (n: number) => { dayHours = n }
+
+const /** adding up parts of a day isn't exact */ NEARLY = 1e-6
 export const ROUNDS: Record<Exclude<DurUnit, 'day'>, number> = { round: 1, minute: 10, hour: 600 }
 export const durOf = (n: number, unit: DurUnit): Dur => ({ n, unit, left: unit === 'day' ? n : n * ROUNDS[unit] })
 
 /** "3 days left", "4 min left", "2 rd left" */
 export function durLeft(d: Dur) {
+  const day = dayHours
   if (d.unit === 'day') {
-    const h = Math.ceil(d.left * 24 - NEARLY), days = Math.floor(h / 24)
-    return `${[days && `${days} day${days === 1 ? '' : 's'}`, h % 24 && `${h % 24} hr`].filter(Boolean).join(' ')} left`
+    const h = Math.ceil(d.left * day - NEARLY), days = Math.floor(h / day)
+    return `${[days && `${days} day${days === 1 ? '' : 's'}`, h % day && `${h % day} hr`].filter(Boolean).join(' ')} left`
   }
   const r = d.left
   if (r >= 600 && d.unit === 'hour') return `${Math.ceil(r / 600)} hr left`
@@ -21,10 +27,10 @@ export function durLeft(d: Dur) {
   return `${r} rd left`
 }
 
-type Tick = { rounds: number }
+type Tick = { rounds: number; /** rounds in a day */ day: number }
 const tick = (d: Dur, t: Tick): Dur | null => {
   if (!t.rounds) return d
-  const left = d.left - (d.unit === 'day' ? t.rounds / ROUNDS_PER_DAY : t.rounds)
+  const left = d.left - (d.unit === 'day' ? t.rounds / t.day : t.rounds)
   return left > NEARLY ? { ...d, left } : null
 }
 
@@ -55,7 +61,8 @@ export const endNotices = { gone: new Set<string>(), ended: new Map<string, stri
 export const noteEnded = (ids: string[], why: string) => { for (const id of ids) endNotices.ended.set(`e:${id}`, why) }
 
 /** Count every timed modifier down; returns the character and what ran out. */
-export function tickTimed(c: Character, t: Tick): { char: Character; gone: string[] } {
+export function tickTimed(c: Character, { rounds }: { rounds: number }): { char: Character; gone: string[] } {
+  const t: Tick = { rounds, day: dayOf(c) / 6 }
   const gone: string[] = []
   const sa = c.statAdjust, aa = c.abilityAdjust
   let next = c

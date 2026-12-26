@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
-import { absDay, SECONDS_PER_DAY } from '../engine/calendar'
+import { absDay, dayLength } from '../engine/calendar'
 import { itemOf, type Computed } from '../engine/compute'
 import { logOf, planDays } from '../engine/downtime'
 import { settingsOf } from '../engine/settings'
@@ -119,7 +119,7 @@ export function RestMenu({ campaign: c, group, character, alone, onClose, downti
 /** What day it is for a group, for picking a date. Without party time there isn't one day for everyone. */
 function whenIn(c: Campaign, group: string | null) {
   const t = c.time, cal = campaignRules(c).st.calendar
-  return t ? { cal, first: absDay(cal, t.start.year, t.start.month, t.start.day), day: Math.floor((groupOf(c, group)?.clock ?? t.clock) / SECONDS_PER_DAY) } : undefined
+  return t ? { cal, first: absDay(cal, t.start.year, t.start.month, t.start.day), day: Math.floor((groupOf(c, group)?.clock ?? t.clock) / dayLength(cal)) } : undefined
 }
 
 /** Longer rests bring split groups back: which ones, and what time it is for everyone then. */

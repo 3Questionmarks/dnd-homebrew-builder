@@ -19,6 +19,9 @@ import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab, settingsPart } from './ui/SettingsTab'
 import { StandardPage } from './ui/StandardPage'
+import { dayOf, hoursIn } from './engine/calendar'
+import { setDayHours } from './engine/timed'
+import { fitRules } from './engine/clock'
 import { seedStandard, settingsOf, standardSettings, viewFor } from './engine/settings'
 import { hasStandard, useStandard } from './engine/standard'
 import { RichCtx } from './ui/RichText'
@@ -114,6 +117,10 @@ export default function App() {
   const update = (fn: (c: Character) => Character) =>
     setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
 
+  // the length of a day may have changed in the rules since this character was last open
+  const fitted = char && (!campaign || campaign.full) ? dayOf(fitRules(char, reg)) : undefined
+  useEffect(() => { if (char && fitted !== undefined && fitted !== dayOf(char)) update((c) => fitRules(c, reg)) }, [char?.id, fitted]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // content from books switched off in this character's settings is hidden everywhere
   const view = useMemo(() => (char ? viewFor(reg, settingsOf(char, reg)) : reg), [char, reg, standard])
   const comp = useMemo(() => (char ? paintSheet(compute(char, view), settingsOf(char, view)) : null), [char, view, standard])
@@ -127,6 +134,7 @@ export default function App() {
   const look = lookOnTheme(char ? settingsOf(char, reg) : standardSettings(pageCampaign?.full ? campaignRegistry(pageCampaign) : ownReg))
   setRng(look.rng)
   setCurrencies(look.currencyDefs, look.currencyLook)
+  setDayHours(hoursIn(look.calendar))
   applyDamageColors(look.damageColors)
   applyTheme(look.themeColors)
   applyUiColours(look.uiColors, look.themeColors)

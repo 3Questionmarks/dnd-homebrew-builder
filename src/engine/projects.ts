@@ -1,3 +1,4 @@
+import { hoursIn } from './calendar'
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { profName } from './describe'
@@ -17,7 +18,7 @@ const opt = (c: Character, reg: Registry, k: string, d: number) => { const v = s
 const round = (n: number) => Math.round(n * 1000) / 1000
 /** Hours, to two places at most. */
 export const hoursOf = (n: number) => (Math.round(n * 100) / 100).toLocaleString()
-export const dayHours = (c: Character, reg: Registry) => Math.max(1, Math.min(24, opt(c, reg, 'workDayHours', 8)))
+export const dayHours = (c: Character, reg: Registry) => Math.max(1, Math.min(hoursIn(settingsOf(c, reg).calendar), opt(c, reg, 'workDayHours', 8)))
 
 /** The speed the sheet gives the character: 1, unless something of theirs changes it. */
 export const ownSpeed = (c: Character, reg: Registry) => Math.max(0, compute(c, reg).stat('workSpeed'))
@@ -153,7 +154,7 @@ export function downtimeHours(c: Character, reg: Registry, rest: boolean): numbe
   // where a Long Rest takes days, it isn't what a night is for
   if (night > 16) return day
   const w = restWorkHours(c, reg, 'long', night)
-  return Math.min(24, day + (rest ? w.inside + w.spare : night))
+  return Math.min(hoursIn(settingsOf(c, reg).calendar), day + (rest ? w.inside + w.spare : night))
 }
 
 // ---------- what it costs ----------

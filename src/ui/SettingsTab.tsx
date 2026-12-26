@@ -10,7 +10,7 @@ import type { SheetBackground } from '../engine/types'
 import { THEMES, THEME_KEYS, DEFAULT_THEME, contrast, onTheme } from './theme'
 import { UI_COLOURS, uiDefault } from './uiColours'
 import { deathLevel, EXH_MOD_NAMES, levelsFor, presetLevels, rowsFromLevels, type ExhLevel, type ExhMod, type ExhModKind, type ExhRow, type ExhRule } from '../engine/exhaustion'
-import { CALENDARS, yearText, type Calendar } from '../engine/calendar'
+import { CALENDARS, DAY_HOURS, dayLength, hoursIn, spanOfDay, sunIn, withDayHours, yearText, type Calendar } from '../engine/calendar'
 import { DEFAULT_CURRENCIES, DEFAULT_LOOK } from '../engine/coins'
 import { ARMOR_COLORS, ARMOR_KINDS } from '../engine/compute'
 import { DAMAGE_COLORS } from './DmgText'
@@ -36,6 +36,7 @@ import { CraftTimes } from './CraftTimes'
 import { EquipSlots } from './EquipSlots'
 import { TemplatesCard } from './Templates'
 import type { TemplateHomebrew } from '../engine/templates'
+import { ClockInput } from './ClockInput'
 import type { TabProps } from './common'
 
 // Only the rules this character is built with. Actual numbers (XP, HP rolls, scores) are entered on Build.
@@ -795,24 +796,46 @@ function ExhaustionLevels({ opts, rule, edited, levels, set, reset }: { opts: Re
   )
 }
 
+/** Typed in full before it counts, as every dawn and dusk moves with it. */
+function DayHours({ hours, set }: { hours: number; set: (h: number) => void }) {
+  const [v, setV] = useState(String(hours)), n = Math.round(+v)
+  const done = () => { if (!+v) { setV(String(hours)); return } const h = Math.min(DAY_HOURS[1], Math.max(DAY_HOURS[0], n)); setV(String(h)); if (h !== hours) set(h) }
+  return <input type="number" min={DAY_HOURS[0]} max={DAY_HOURS[1]} value={v} onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') done() }} />
+}
+/** When it's light in these months: empty where they differ. */
+function Sun({ cal, months, name = 'every month', set }: { cal: Calendar; months: number[]; name?: string; set: (m: Calendar['months']) => void }) {
+  const suns = months.map((i) => sunIn(cal, i)), one = (k: 'dawn' | 'dusk') => (suns.every((s) => s[k] === suns[0][k]) ? suns[0][k] : null), dawn = one('dawn'), dusk = one('dusk')
+  // the sun can't go down before it comes up, so whichever wasn't typed gives way
+  const put = (k: 'dawn' | 'dusk', sec: number) => set(cal.months.map((m, i) => {
+    if (!months.includes(i)) return m
+    const at = { ...sunIn(cal, i), [k]: sec }, both = k === 'dawn' ? { dawn: sec, dusk: Math.max(sec, at.dusk) } : { dawn: Math.min(sec, at.dawn), dusk: sec }
+    return { ...m, dawn: Math.round(both.dawn / 60), dusk: Math.round(both.dusk / 60) }
+  }))
+  const box = (k: 'dawn' | 'dusk', v: number | null) => <td><ClockInput late label={`${k === 'dawn' ? 'Dawn' : 'Dusk'} in ${name}`} value={v} len={dayLength(cal)} set={(sec) => put(k, sec)} /></td>
+  return <>{box('dawn', dawn)}{box('dusk', dusk)}<td className="muted small">{dawn !== null && dusk !== null && spanOfDay(dusk - dawn)}</td></>
+}
+
 function CalendarCard({ cal, set, head }: { cal: Calendar; set: (c: Calendar) => void; head: React.ReactNode }) {
   const ch = (patch: Partial<Calendar>) => set({ ...cal, ...patch })
   const total = cal.months.reduce((n, m) => n + m.days, 0)
   return (
     <section className="card cal-card">
       {head}
-      <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : CALENDARS[id])}>{name}</button>)}</div>
+      <div className="seg">{PRESET_NAMES.map(([id, name]) => <button key={id} className={cal.preset === id ? 'on' : ''} onClick={() => set(id === 'custom' ? { ...cal, preset: 'custom' } : { ...CALENDARS[id], ...(cal.dayHours ? { dayHours: cal.dayHours } : {}) })}>{name}</button>)}</div>
       <h4>Months <small className="muted">{cal.months.length} months, {total} days{cal.leap !== 'none' ? ` (${total + 1} in a leap year)` : ''}</small></h4>
-      <table className="cal-months"><tbody>
+      <div className="cal-row"><label className="inline">Hours in a day <DayHours key={hoursIn(cal)} hours={hoursIn(cal)} set={(h) => set(withDayHours(cal, h))} /></label></div>
+      <div className="cal-months-wrap"><table className="cal-months"><thead><tr><th /><th>Month</th><th>Days</th><th>Dawn</th><th>Dusk</th><th>Daylight</th><th /></tr></thead><tbody>
+        {cal.months.length > 1 && <tr><td /><td colSpan={2} className="muted small">Every month</td><Sun cal={cal} months={cal.months.map((_, i) => i)} set={(months) => ch({ months })} /><td /></tr>}
         {cal.months.map((m, i) => (
           <tr key={i}>
             <td className="muted small">{i + 1}</td>
             <td><input value={m.name} onChange={(e) => ch({ months: cal.months.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} /></td>
-            <td><input type="number" min={1} value={m.days} onChange={(e) => ch({ months: cal.months.map((x, j) => (j === i ? { ...x, days: Math.max(1, Math.round(+e.target.value || 1)) } : x)) })} /> <span className="muted small">days</span></td>
+            <td><input type="number" min={1} value={m.days} onChange={(e) => ch({ months: cal.months.map((x, j) => (j === i ? { ...x, days: Math.max(1, Math.round(+e.target.value || 1)) } : x)) })} /></td>
+            <Sun cal={cal} months={[i]} name={m.name} set={(months) => ch({ months })} />
             <td>{cal.months.length > 1 && <button className="link danger" onClick={() => ch({ months: cal.months.filter((_, j) => j !== i), leapMonth: cal.leapMonth === i ? -1 : cal.leapMonth > i ? cal.leapMonth - 1 : cal.leapMonth })}>✕</button>}</td>
           </tr>
         ))}
-      </tbody></table>
+      </tbody></table></div>
       <button className="link" onClick={() => ch({ months: [...cal.months, { name: `Month ${cal.months.length + 1}`, days: 30 }] })}>+ Add a month</button>
       <h4>Weekdays</h4>
       <input className="cal-wide" value={cal.weekdays.join(', ')} onChange={(e) => ch({ weekdays: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="Comma-separated, first day of the week first" />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { absDay, fromAbs, isLeap, monthLength, SECONDS_PER_DAY, yearText, type Calendar } from '../engine/calendar'
+import { absDay, fromAbs, isLeap, monthLength, spanOfDay, sunIn, timeText, yearText, type Calendar } from '../engine/calendar'
 import { settingsOf } from '../engine/settings'
 import { clockOf } from '../engine/clock'
 import type { Character, Registry } from '../engine/types'
@@ -51,6 +51,7 @@ export function CalendarView({ char, reg, marks = [], selected, onPick }: {
         <button className="linkish" onClick={() => setPage(nextPage(cal, y, m, 1))} aria-label="Next">▶</button>
         <button className="cal-today" onClick={() => { const d = dateOf(today); setPage([d.year, d.month]) }}>Today</button>
       </div>
+      <Daylight cal={cal} month={m} />
       <div className="cal-grid" style={{ gridTemplateColumns: `repeat(${m < 0 ? 1 : Math.max(1, wd.length || 7)}, 1fr)` }}>
         {m >= 0 && wd.length > 0 && wd.map((w) => <span key={w} className="cal-wd" title={w}>{w.slice(0, 2)}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
@@ -70,10 +71,16 @@ export function CalendarView({ char, reg, marks = [], selected, onPick }: {
   )
 }
 
-/** How long until (or since) an in-game moment. */
-export function untilText(sec: number) {
+/** When it's light in a month, and for how long. */
+export function Daylight({ cal, month }: { cal: Calendar; month: number }) {
+  const { dawn, dusk } = sunIn(cal, month)
+  return <div className="muted small">{dusk > dawn ? `Dawn ${timeText(dawn)}, dusk ${timeText(dusk)}: ${spanOfDay(dusk - dawn)} of daylight` : 'No daylight this month'}</div>
+}
+
+/** How long until (or since) an in-game moment. `len`: seconds in a day. */
+export function untilText(sec: number, len: number) {
   const a = Math.abs(sec)
-  const d = Math.floor(a / SECONDS_PER_DAY), h = Math.floor((a % SECONDS_PER_DAY) / 3600), mi = Math.floor((a % 3600) / 60)
+  const d = Math.floor(a / len), h = Math.floor((a % len) / 3600), mi = Math.floor((a % 3600) / 60)
   const t = d ? `${d} d${h ? ` ${h} h` : ''}` : h ? `${h} h${mi ? ` ${mi} min` : ''}` : `${mi} min`
   return sec < 0 ? `overdue by ${t}` : `${t} left`
 }

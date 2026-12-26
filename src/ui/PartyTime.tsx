@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import type { Roller } from '../App'
-import { absDay, dateText, fromAbs, SECONDS_PER_DAY, timeText } from '../engine/calendar'
+import { absDay, dateText, dayLength, dayOf, fromAbs, timeText } from '../engine/calendar'
 import type { Computed } from '../engine/compute'
 import { NO_PLAN } from '../engine/downtime'
-import { clockAt, downtimeWith, restsIn, restToAnswer, sitOut, spendOn, type PartyStep } from '../engine/partyTime'
+import { clockAt } from '../engine/clock'
+import { downtimeWith, restsIn, restToAnswer, sitOut, spendOn, type PartyStep } from '../engine/partyTime'
 import { settingsOf } from '../engine/settings'
 import type { Character, DowntimePlan, Registry } from '../engine/types'
 import { campaignRegistry, restsOf, useCampaigns, type Campaign } from '../online/campaigns'
 import { carryOn, moveTime, readyRest, savePartyTime } from '../online/party'
 import { mayTime, whoMay } from '../online/stash'
 import { newCharacter } from '../state'
+import { ClockInput } from './ClockInput'
 import { DateInputs, type GameDate } from './DateInputs'
 import { daysText, DowntimeChoices } from './Downtime'
 import { restIn, RestMenu } from './Rest'
@@ -21,19 +23,20 @@ import { useTask } from './useTask'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600]]
 /** The most of a unit that time can pass by at once: anything from a day up is downtime. */
-export const mostOf = (unit: number) => Math.ceil(SECONDS_PER_DAY / unit) - 1
+export const mostOf = (unit: number, len: number) => Math.ceil(len / unit) - 1
 export const REST: Record<RestKind | 'downtime', string> = { short: 'Short Rest', long: 'Long Rest', full: 'Full Rest', downtime: 'Downtime' }
 export const hoursText = (h: number) => `${h} hour${h === 1 ? '' : 's'}`
-export const withTime = (v: string) => { const [h, m] = v.split(':').map(Number); return Number.isFinite(h) ? (h * 60 + (m || 0)) * 60 : null }
 
 /** Somebody with no choices of their own, for reading the campaign's rules and calendar. */
 export function campaignRules(c: Campaign) {
   const reg = campaignRegistry(c), char: Character = { ...newCharacter([]), id: `time-${c.id}`, name: c.name, ownRules: true, settings: c.full?.rules.values ?? {} }
   return { reg, char, st: settingsOf(char, reg) }
 }
-/** An amount of time in words. */
-export function spanText(s: number) {
-  const parts = ([[Math.floor(s / SECONDS_PER_DAY), 'day'], [Math.floor((s % SECONDS_PER_DAY) / 3600), 'hour'], [Math.floor((s % 3600) / 60), 'minute'], [s % 60, 'second']] as [number, string][]).filter(([n]) => n > 0).slice(0, 2)
+/** Seconds in one of the campaign's days. */
+export const dayIn = (c: Campaign) => dayLength(campaignRules(c).st.calendar)
+/** An amount of time in words. `len`: seconds in a day. */
+export function spanText(s: number, len: number) {
+  const parts = ([[Math.floor(s / len), 'day'], [Math.floor((s % len) / 3600), 'hour'], [Math.floor((s % 3600) / 60), 'minute'], [s % 60, 'second']] as [number, string][]).filter(([n]) => n > 0).slice(0, 2)
   return parts.map(([n, u]) => `${n} ${u}${n === 1 ? '' : 's'}`).join(' and ') || 'no time'
 }
 /** Who moves party time, in words. */
@@ -41,7 +44,7 @@ export const timekeepers = (c: Campaign) => whoMay(c, 'time_pass')
 
 /** The date and time somewhere in the campaign's time, in words. */
 export function clockText(c: Campaign, clock: number) {
-  const { st } = campaignRules(c), s = c.time!.start, now = clockAt(clock)
+  const { st } = campaignRules(c), s = c.time!.start, now = clockAt(clock, dayLength(st.calendar))
   return `${timeText(now.sec)}, ${dateText(st.calendar, fromAbs(st.calendar, absDay(st.calendar, s.year, s.month, s.day) + now.day))}`
 }
 export const groupOf = (c: Campaign, group: string | null) => c.time?.groups?.find((g) => g.id === group)
@@ -49,7 +52,7 @@ const clockIn = (c: Campaign, group: string | null) => groupOf(c, group)?.clock 
 
 /** Let time pass, or start a rest, for a group or the main party (null). */
 export function PartyClockButtons({ campaign: c, group, character }: { campaign: Campaign; group: string | null; /** on a sheet, whose it is: they can also go off on their own */ character?: string }) {
-  const t = useTask(), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState<'rest' | 'downtime'>()
+  const t = useTask(), len = dayIn(c), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState<'rest' | 'downtime'>()
   const passes = mayTime(c, group, 'time_pass'), rests = mayTime(c, group, 'rest_start'), who = groupOf(c, group)?.name ?? 'the whole party'
   const pass = async (s: number, what: string) => {
     if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for ${who}?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
@@ -61,8 +64,8 @@ export function PartyClockButtons({ campaign: c, group, character }: { campaign:
       {!passes && <p className="muted small">{group ? `Only ${who} can move their own clock, and ${c.dm}.` : `Party time is moved by ${timekeepers(c)}.`}</p>}
       {passes && <><div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} disabled={t.busy} onClick={() => void pass(s, l.replace('hr', 'hours'))}>+{l}</button>)}</div>
       <div className="tl-custom">
-        <input type="number" aria-label="How many" min={1} max={mostOf(custom.unit)} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(mostOf(custom.unit), Math.max(1, Math.floor(+e.target.value || 1))) })} />
-        <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ unit: +e.target.value, n: Math.min(mostOf(+e.target.value), custom.n) })}>
+        <input type="number" aria-label="How many" min={1} max={mostOf(custom.unit, len)} value={custom.n} onChange={(e) => setCustom({ ...custom, n: Math.min(mostOf(custom.unit, len), Math.max(1, Math.floor(+e.target.value || 1))) })} />
+        <select aria-label="Unit" value={custom.unit} onChange={(e) => setCustom({ unit: +e.target.value, n: Math.min(mostOf(+e.target.value, len), custom.n) })}>
           <option value={6}>rounds</option><option value={60}>minutes</option><option value={3600}>hours</option>
         </select>
         <button disabled={t.busy} onClick={() => void pass(custom.n * custom.unit, `${custom.n} ${unit}${custom.n === 1 ? '' : 's'}`)}>Pass</button>
@@ -77,12 +80,12 @@ export function PartyClockButtons({ campaign: c, group, character }: { campaign:
 
 /** A date and time to type in, starting at `clock`. `value` is null while it isn't one the campaign can be at. */
 export function useClockInput(c: Campaign, clock: number) {
-  const t = c.time!, { st } = campaignRules(c), cal = st.calendar, first = absDay(cal, t.start.year, t.start.month, t.start.day)
-  const at = (x: number) => { const k = clockAt(x), d = fromAbs(cal, first + k.day); return { date: { year: d.year, month: d.month, day: d.day } as GameDate, time: timeText(k.sec), exact: x } }
-  const [v, setV] = useState(() => at(clock)), day = absDay(cal, v.date.year, v.date.month, v.date.day) - first, sec = withTime(v.time)
+  const t = c.time!, { st } = campaignRules(c), cal = st.calendar, len = dayLength(cal), first = absDay(cal, t.start.year, t.start.month, t.start.day)
+  const at = (x: number) => { const k = clockAt(x, len), d = fromAbs(cal, first + k.day); return { date: { year: d.year, month: d.month, day: d.day } as GameDate, time: k.sec - (k.sec % 60), exact: x } }
+  const [v, setV] = useState(() => at(clock)), day = absDay(cal, v.date.year, v.date.month, v.date.day) - first
   // the seconds aren't shown, so a clock that wasn't touched keeps them
-  const same = at(v.exact), value = same.time === v.time && JSON.stringify(same.date) === JSON.stringify(v.date) ? v.exact : day < 0 || sec === null ? null : day * SECONDS_PER_DAY + sec
-  const inputs = <><DateInputs cal={cal} date={v.date} set={(date) => setV({ ...v, date })} /><input type="time" aria-label="Time" value={v.time} onChange={(e) => setV({ ...v, time: e.target.value })} /></>
+  const same = at(v.exact), value = same.time === v.time && JSON.stringify(same.date) === JSON.stringify(v.date) ? v.exact : day < 0 ? null : day * len + v.time
+  const inputs = <><DateInputs cal={cal} date={v.date} set={(date) => setV({ ...v, date })} /><ClockInput label="Time" value={v.time} len={len} set={(time) => setV({ ...v, time })} /></>
   return { value, day, inputs, set: (x: number) => setV(at(x)) }
 }
 
@@ -114,7 +117,7 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
   )
   const first = absDay(cal, t.start.year, t.start.month, t.start.day)
   // the player's own clock to begin with; the DM's is the main party's
-  const start = !c.is_dm && mine.length && mine.every((m) => m.group) ? mine[0].group! : null, group = groupOf(c, picked === undefined ? start : picked)?.id ?? null, now = clockAt(clockIn(c, group))
+  const start = !c.is_dm && mine.length && mine.every((m) => m.group) ? mine[0].group! : null, group = groupOf(c, picked === undefined ? start : picked)?.id ?? null, now = clockAt(clockIn(c, group), dayLength(cal))
   const behind = c.members.filter((m) => (m.group ?? null) === group && (m.behind ?? (m.step ?? -1) < t.step))
   return (
     <>
@@ -134,21 +137,21 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
 /** For the DM: what the clock says when party time starts. */
 export function StartTime({ campaign: c }: { campaign: Campaign }) {
   const { st } = campaignRules(c), cal = st.calendar, t = useTask()
-  const [date, setDate] = useState<GameDate>({ year: st.startDate.year, month: st.startDate.month, day: st.startDate.day }), [time, setTime] = useState('08:00'), [day, setDay] = useState(1)
-  const sec = withTime(time)
+  const [date, setDate] = useState<GameDate>({ year: st.startDate.year, month: st.startDate.month, day: st.startDate.day }), [time, setTime] = useState(8 * 3600), [day, setDay] = useState(1)
+  const len = dayLength(cal), sec = Math.min(time, len - 1)
   const start = () => {
     const f = fromAbs(cal, absDay(cal, date.year, date.month, date.day) - (day - 1))
-    return savePartyTime(c.id, true, (day - 1) * SECONDS_PER_DAY + sec!, { year: f.year, month: f.month, day: f.day })
+    return savePartyTime(c.id, true, (day - 1) * len + sec, { year: f.year, month: f.month, day: f.day })
   }
   return (
-    <form className="set-clock" onSubmit={(e) => { e.preventDefault(); if (sec !== null) void t.run(start) }}>
+    <form className="set-clock" onSubmit={(e) => { e.preventDefault(); void t.run(start) }}>
       <strong>What is it now in your game?</strong>
       <DateInputs cal={cal} date={date} set={setDate} />
-      <div className="row wrap"><label className="row tight">Time <input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+      <div className="row wrap"><label className="row tight">Time <ClockInput value={sec} len={len} set={setTime} /></label>
         <label className="row tight">Day of the adventure <input type="number" min={1} max={100000} value={day} onChange={(e) => setDay(Math.min(100000, Math.max(1, Math.floor(+e.target.value || 1))))} /></label></div>
       <p className="muted small">Every character moves to this date. No time passes for them.</p>
       {t.error && <p className="err small" role="alert">{t.error}</p>}
-      <p><button className="on" disabled={t.busy || sec === null}>{t.busy ? 'Starting…' : 'Start party time'}</button></p>
+      <p><button className="on" disabled={t.busy}>{t.busy ? 'Starting…' : 'Start party time'}</button></p>
     </form>
   )
 }
@@ -162,7 +165,7 @@ export function PartyRestPrompt({ campaign: c, char, comp, reg, roller, update }
   const letPass = () => { answer((x, s) => sitOut(x, s, reg, time?.own)); setTimeout(() => void carryOn(), 0) }
   if (!r) return (
     <div className="party-casts">
-      <div className="cast-row cast-ask" role="alert"><span><b>{spanText(step.seconds)}</b> went by for you to catch up with the others. Did you rest in that time?{later && <span className="muted"> More time has passed since. It catches up once you've answered.</span>}</span>
+      <div className="cast-row cast-ask" role="alert"><span><b>{spanText(step.seconds, dayOf(char))}</b> went by for you to catch up with the others. Did you rest in that time?{later && <span className="muted"> More time has passed since. It catches up once you've answered.</span>}</span>
         {restsIn(char, step, reg).map((x) => <button key={x.kind} className="on" onClick={() => { answer((ch, s) => (s.rest ? ch : spendOn(ch, s, x, reg))); setOpen(true) }}>{REST[x.kind]} ({x.kind === 'downtime' ? daysText(x.hours / 24) : hoursText(x.hours)})</button>)}
         <button onClick={letPass}>No, let it pass</button></div>
     </div>

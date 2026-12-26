@@ -2,7 +2,8 @@
 // property that works once a day). One that's on is an active effect like any other, so its time counts down, rests
 // and conditions end it and the history has it. Its id says which item it belongs to: "item:<inventory uid>:<power>:<version>:<item>".
 import { spendSlot, takeAction, type Kind } from './actions'
-import { DAWN } from './calendar'
+import { dayOf } from './calendar'
+import { nowOf } from './clock'
 import { chargesOf, resolveItem } from './items'
 import { guessPower } from './marks'
 import { endNotices } from './timed'
@@ -13,7 +14,6 @@ export type Power = ItemPower & { id: string; action: NonNullable<ItemPower['act
 /** One of the powers of something the character has, as the sheet offers it. */
 export interface PowerOf { uid: string; it: ItemDef; p: Power; /** its effect's id */ id: string; on: boolean; /** the item is worn, held or carried as it takes, and attuned */ works: boolean }
 
-const DAY = 86400
 const idOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 
 // A spell cast from an item takes its usual casting time. These don't take a Magic action.
@@ -115,11 +115,10 @@ function rollFor(seed: string, dice: string): number {
   for (let i = 0; i < +(m[1] ?? 0); i++) n += 1 + Math.floor(next() * +m[2])
   return n
 }
-const nowOf = (c: Character) => { const k = c.clock ?? { day: 0, sec: 8 * 3600 }; return k.day * DAY + k.sec }
 /** "1d12 hours", "10 days", in seconds */
-function waitOf(seed: string, wait: string): number {
+function waitOf(seed: string, wait: string, day: number): number {
   const m = wait.match(/^(.+?) (hour|day)s?$/)
-  return m ? rollFor(seed, m[1]) * (m[2] === 'day' ? DAY : 3600) : 0
+  return m ? rollFor(seed, m[1]) * (m[2] === 'day' ? day : 3600) : 0
 }
 const change = (c: Character, uid: string, fn: (e: InventoryEntry) => InventoryEntry): Character => ({ ...c, inventory: c.inventory.map((e) => (e.uid === uid ? fn(e) : e)) })
 const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEntry['spent']>[string]): InventoryEntry => {
@@ -139,7 +138,7 @@ const PER = { dawn: 'dawn', short: 'a Short or Long Rest', long: 'a Long Rest' }
 export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   const e = c.inventory.find((i) => i.uid === x.uid), { p, it } = x, was = e?.spent?.[p.id]
   if (!e || x.on) return ''
-  if (was?.left) { const h = Math.ceil(was.left / 3600); return `Ready again in ${h >= 48 ? `${Math.ceil(h / 24)} days` : `${h} hr`}` }
+  if (was?.left) { const h = Math.ceil(was.left / 3600), day = dayOf(c) / 3600; return `Ready again in ${h >= 2 * day ? `${Math.ceil(h / day)} days` : `${h} hr`}` }
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
   const need = costOf(p)[0], left = chargesLeft(it, e)
   if (need && left === undefined) return 'Set its charges first'
@@ -164,7 +163,7 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
     if (p.pool) e = setSpent(e, p.id, { n: p.pool, per: p.burnsUp ? undefined : p.per ?? 'long' })
     else if (p.uses) e = setSpent(e, p.id, { n: used, per: p.during ? undefined : p.per ?? 'dawn' })
     // the wait starts once it's over; one that lasts until it's ended starts then (settlePowers)
-    if (p.wait && (p.lasts || !turnsOn)) e = setSpent(e, p.id, { n: 1, left: (p.lasts ?? 0) * 6 + waitOf(seed, p.wait) })
+    if (p.wait && (p.lasts || !turnsOn)) e = setSpent(e, p.id, { n: 1, left: (p.lasts ?? 0) * 6 + waitOf(seed, p.wait, dayOf(c0)) })
     if (turnsOn) {
       e = { ...e, running: [...(e.running ?? []).filter((r) => r !== p.id), p.id], ...(p.hands ? { slot: undefined } : {}) }
       for (const s of siblings) if (s.during === p.id) e = setSpent(e, s.id, s.starts ? { n: s.starts } : undefined)
@@ -217,7 +216,7 @@ export function settlePowers(c: Character, comp: Computed): Character {
       }
       if (p.wait) next = change(next, e.uid, (x) => {
         const was = x.spent?.[p.id]?.left
-        return setSpent(x, p.id, { n: 1, left: p.lasts ? Math.max(1, (was ?? 0) - left * 6) : waitOf(`${x.uid}${p.id}${nowOf(c)}`, p.wait!) })
+        return setSpent(x, p.id, { n: 1, left: p.lasts ? Math.max(1, (was ?? 0) - left * 6) : waitOf(`${x.uid}${p.id}${nowOf(c)}`, p.wait!, dayOf(c)) })
       })
       // back in the hand if there's one free, and if not it falls
       if (p.hands && !e.slot && comp.gear?.side.includes(e.uid)) {
@@ -233,7 +232,7 @@ export function settlePowers(c: Character, comp: Computed): Character {
 
 /** Mark how many of its uses are spent, by hand. */
 export const setUses = (c: Character, { uid, p }: PowerOf, n: number): Character => change(c, uid, (e) => setSpent(e, p.id, n <= 0 ? undefined
-  : p.wait ? { n: 1, left: waitOf(`${uid}${p.id}${nowOf(c)}`, p.wait) } : { n: Math.min(n, p.uses ?? n), per: p.per ?? 'dawn' }))
+  : p.wait ? { n: 1, left: waitOf(`${uid}${p.id}${nowOf(c)}`, p.wait, dayOf(c)) } : { n: Math.min(n, p.uses ?? n), per: p.per ?? 'dawn' }))
 /** How many uses it has in all and how many are spent, and when they're back, for those that are counted by themselves. */
 export function usesOf({ p }: PowerOf, e: InventoryEntry): { max: number; used: number; reset: string } | undefined {
   if (p.during || p.pool || (!p.uses && !p.wait)) return undefined
@@ -248,10 +247,10 @@ export function dawnCharges(it: ItemDef): string | 'all' | undefined {
   if (!m) return undefined
   return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?\+ ?\d+)?)$/.test(m) ? m : undefined
 }
-/** Time goes by: waits get shorter, and each dawn gives back charges and what works once a day. */
-export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryEntry) => ItemDef | undefined): Character {
+/** Time goes by: waits get shorter, and each dawn gives back charges and what works once a day. `dawn`: when it is on each day, in seconds since midnight. */
+export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryEntry) => ItemDef | undefined, dawn: (day: number) => number): Character {
   if (seconds <= 0 || !c.inventory.some((e) => e.spent || e.chargesUsed)) return c
-  const from = nowOf(c), day = (s: number) => Math.floor((s - DAWN) / DAY), first = day(from) + 1, dawns = day(from + seconds) - first + 1
+  const from = nowOf(c), len = dayOf(c), day = (s: number) => { const d = Math.floor(s / len); return s - d * len < dawn(d) ? d - 1 : d }, first = day(from) + 1, dawns = day(from + seconds) - first + 1
   let any = false
   const inventory = c.inventory.map((e) => {
     let next = e

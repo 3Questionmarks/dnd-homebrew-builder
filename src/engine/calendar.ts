@@ -1,10 +1,12 @@
 // Calendars for the adventuring-day timeline. A calendar is months (name, days), weekday names, a leap rule,
 // optional era names. Days are counted from the first day of year 0 ("absolute days"), so negative years work.
 
-export interface CalMonth { name: string; days: number }
+export interface CalMonth { name: string; days: number; /** when the sun comes up and goes down, in minutes since midnight. Unset: a quarter and three quarters through the day */ dawn?: number; dusk?: number }
 export interface Calendar {
   preset: 'gregorian' | 'tamriel' | 'tamriel13' | 'custom'
   months: CalMonth[]
+  /** hours in a day (24 unless set). An hour is always an hour, so only what goes by days follows it */
+  dayHours?: number
   weekdays: string[]
   /** leap years: every N years counted from `leapOffset` (both ways), the Gregorian century rule, or none */
   leap: 'every' | 'gregorian' | 'none'
@@ -149,6 +151,41 @@ export function dateText(c: Calendar, d: CalDate, long = true) {
 }
 
 export const SECONDS_PER_DAY = 86400
-/** When dawn is, in seconds since midnight: magic items get charges and daily uses back then. */
-export const DAWN = 6 * 3600
+/** The shortest and longest a day can be, in hours. The database has the same (private.day_secs). */
+export const DAY_HOURS = [2, 100] as const
+/** Hours in this calendar's day. */
+export const hoursIn = (c: Calendar) => (Number.isInteger(c.dayHours) && c.dayHours! >= DAY_HOURS[0] && c.dayHours! <= DAY_HOURS[1] ? c.dayHours! : 24)
+/** Seconds in this calendar's day. */
+export const dayLength = (c: Calendar) => hoursIn(c) * 3600
+/** Seconds in a day on a character's own clock, which everything it keeps in seconds since day 1 is counted with (fitDay in clock.ts changes it). */
+export const dayOf = (c: { clock?: { len?: number } }) => c.clock?.len ?? SECONDS_PER_DAY
+
+/** Dawn and dusk in a month, in seconds since midnight. A leap day of its own (-1) goes with the last month. */
+export function sunIn(c: Calendar, month: number): { dawn: number; dusk: number } {
+  const len = dayLength(c), m = c.months[month < 0 ? c.months.length - 1 : month]
+  const dawn = Math.min(len, Math.max(0, (m?.dawn ?? len / 240) * 60))
+  return { dawn, dusk: Math.max(dawn, Math.min(len, (m?.dusk ?? len / 80) * 60)) }
+}
+/** When dawn is on each day of an adventure that began on `start`: 0 is its first day. */
+export const dawnsFrom = (c: Calendar, start: { year: number; month: number; day: number }) => {
+  const first = absDay(c, start.year, start.month, start.day)
+  return (day: number) => sunIn(c, fromAbs(c, first + day).month).dawn
+}
+/** What this time of day is called. */
+export function partOfDay(c: Calendar, month: number, sec: number) {
+  const { dawn, dusk } = sunIn(c, month), hour = dayLength(c) / 24, noon = (dawn + dusk) / 2
+  if (dusk <= dawn) return 'Night'
+  if (sec >= dawn - hour && sec < Math.min(noon, dawn + hour)) return 'Dawn'
+  if (sec >= dusk && sec < dusk + 2 * hour) return 'Dusk'
+  return sec < dawn || sec >= dusk ? 'Night' : sec < noon ? 'Morning' : sec < noon + 2 * hour ? 'Midday' : 'Afternoon'
+}
+/** The same calendar with days of another length: dawn and dusk stay as far through the day as they were. */
+export function withDayHours(c: Calendar, hours: number): Calendar {
+  const by = hours / hoursIn(c), { dayHours: _was, ...rest } = c
+  void _was
+  const at = (m: CalMonth, k: 'dawn' | 'dusk') => (m[k] === undefined ? {} : { [k]: Math.round(m[k]! * by) })
+  return { ...rest, ...(hours === 24 ? {} : { dayHours: hours }), months: c.months.map((m) => ({ ...m, ...at(m, 'dawn'), ...at(m, 'dusk') })) }
+}
+/** "9 h 30 min" */
+export const spanOfDay = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') || '0 h' }
 export const timeText = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` }

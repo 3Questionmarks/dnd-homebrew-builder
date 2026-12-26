@@ -356,7 +356,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <Reminders comp={comp} />
       {!others && <>
       <NoticeTray tray="sheet" />
-      <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g) => gameTimeText(char, reg, g)} />
+      <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g, len) => gameTimeText(char, reg, g, len)} />
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} onProject={openProject} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
       <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />

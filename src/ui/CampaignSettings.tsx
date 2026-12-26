@@ -1,5 +1,5 @@
-import { absDay, dateText, fromAbs, timeText } from '../engine/calendar'
-import { clockAt } from '../engine/partyTime'
+import { absDay, dateText, dayLength, fromAbs, timeText } from '../engine/calendar'
+import { clockAt } from '../engine/clock'
 import type { Campaign } from '../online/campaigns'
 import { saveCampaignSettings, savePartyTime } from '../online/party'
 import { useState } from 'react'
@@ -14,7 +14,7 @@ export function CampaignSettings({ campaign: c }: { campaign: Campaign }) {
   const switchOff = async () => {
     if (await ask({ title: 'Switch party time off?', yes: 'Switch it off', danger: true, body: <p>Each character keeps its own clock from there. Anyone who hasn't caught up misses the time they haven't been through, and groups that have split off are back together.</p> })) void t.run(() => savePartyTime(c.id, false, 0, null))
   }
-  const now = time && clockAt(time.clock), first = time && absDay(cal, time.start.year, time.start.month, time.start.day)
+  const now = time && clockAt(time.clock, dayLength(cal)), first = time && absDay(cal, time.start.year, time.start.month, time.start.day)
   return (
     <section className="card"><h2>Campaign settings</h2>
       <div className="setting-row"><div><strong>Party time</strong>

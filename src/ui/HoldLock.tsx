@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 const HOLD_MS = 1000
 
@@ -47,10 +47,13 @@ export function HoldButton({ onHold, children, className = '', ms = 800, disable
 }) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<number | null>(null)
+  // pressing leaves the box that was being typed in, which may only then hand over its value: do what's asked with that in
+  const latest = useRef(onHold)
+  useEffect(() => { latest.current = onHold })
   const start = () => {
     if (disabled || timer.current) return
     setHolding(true)
-    timer.current = window.setTimeout(() => { timer.current = null; setHolding(false); onHold() }, ms)
+    timer.current = window.setTimeout(() => { timer.current = null; setHolding(false); latest.current() }, ms)
   }
   const cancel = () => {
     if (timer.current) window.clearTimeout(timer.current)

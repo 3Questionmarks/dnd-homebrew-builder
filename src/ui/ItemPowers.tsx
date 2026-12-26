@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
-import { DAWN, timeText } from '../engine/calendar'
+import { sunIn, timeText } from '../engine/calendar'
 import { roll as rollDice } from '../engine/dice'
 import { chargesOf } from '../engine/items'
 import { chargesLeft, costOf, dawnCharges, entriesOf, isSwitch, lastCharge, poolLeft, powerStop, RESET, setUses, usesOf, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import type { TabProps } from './common'
+import { calOf } from './CalendarView'
 import { anchorOf, RichDoc, SourceSuffix } from './RichText'
 import type { Roller } from '../App'
 import { roundsText } from './SheetTab'
@@ -35,7 +36,8 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem 
       return p.heal && out ? { ...done, hp: { ...done.hp, current: Math.min(full, (done.hp.current ?? full) + out.total) } } : done
     })
   }
-  const units = settingsOf(char, reg).durationUnits, dawn = `Dawn is at ${timeText(DAWN)}`
+  const { cal, dateOf } = calOf(char, reg)
+  const units = settingsOf(char, reg).durationUnits, dawn = `Dawn is at ${timeText(sunIn(cal, dateOf(char.clock?.day ?? 0).month).dawn)}`
   /** boxes to spend and get back by hand, as features have */
   const pips = (total: number, used: number, what: string, set: (used: number) => void) => <span className="pips">{Array.from({ length: total }, (_, i) => {
     const has = i < total - used
