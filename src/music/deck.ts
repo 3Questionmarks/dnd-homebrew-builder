@@ -1,5 +1,5 @@
-import { placeIn, playedFor, type NowPlaying, type Song } from '../online/music'
-import { backAt, roundOf } from './loop'
+import { playedFor, type NowPlaying, type Song } from '../online/music'
+import { backAt, inLoop, roundOf } from './loop'
 import { swell } from './looper'
 import { filePlayer, youtubePlayer, type Player, type Told } from './players'
 
@@ -18,6 +18,10 @@ export interface DeckTells {
 export type MakePlayer = (box: HTMLElement, tell: Told) => Player
 
 const STEP = 3 // seconds apart from the others before it's worth a jump
+const NEW = 8 // seconds in, when a song still counts as just starting
+const SETTLE = 60_000 // how long a song that's just started may be held up, such as by an advert, without skipping to catch up
+/** How far behind the others this page is in a song it started late, kept for when the song goes to another window or is taken up again. */
+const behind = new Map<string | undefined, { play: number; secs: number }>()
 const CUT = 1.5 // the longest fade for a video that's cut short, as nothing else can start until it's gone
 interface Leaving { player: Player; fade: number; /** when it began to fade. Not until the next song is heard */ since: number; video: boolean; volume: number }
 const sameLoop = (a?: Song | null, b?: Song | null) => JSON.stringify(a?.loop ?? null) === JSON.stringify(b?.loop ?? null)
@@ -29,6 +33,8 @@ export class Deck {
   private over = 0
   private moved = 0
   private told = false
+  /** seconds behind the others, from starting late */ private late = 0
+  /** until when a delay only makes it later. 0: it keeps up */ private settling = 0
   private volume = 0
   private sent = -1
   private fade = 0
@@ -61,15 +67,19 @@ export class Deck {
     if (!sameLoop(was.song, song)) { this.begin(false); return }
     this.level()
     if (was.playing !== now.playing) {
-      if (now.playing) this.player.play(placeIn(now)); else this.player.pause()
+      if (Math.abs(playedFor(now) - playedFor(was)) > STEP) this.lag(0) // moved meanwhile
+      if (now.playing) this.player.play(this.should(now)); else this.player.pause()
       if (this.is.is !== 'failed') this.say({ is: now.playing ? 'loading' : 'paused' })
-    } else if (now.playing ? Math.abs(was.from - now.from) > 1000 : was.at !== now.at) { this.moved = Date.now(); this.over = 0; this.round = false; this.rising = null; this.player.seek(placeIn(now)) }
+    } else if (now.playing ? Math.abs(was.from - now.from) > 1000 : was.at !== now.at) { this.moved = Date.now(); this.over = 0; this.round = false; this.rising = null; this.settling = 0; this.lag(0); this.player.seek(this.should(now)) }
   }
   /** The person pressed to hear it, which the browser may have been waiting for. */
-  press() { if (this.now?.playing && this.is.is === 'blocked') { this.say({ is: 'loading' }); this.player?.play(placeIn(this.now)) } }
+  press() { if (this.now?.playing && this.is.is === 'blocked') { this.settling = 0; this.lag(0); this.say({ is: 'loading' }); this.player?.play(this.should(this.now)) } }
   place() { return this.held ? null : this.player?.place() ?? null }
   destroy() { clearInterval(this.timer); clearInterval(this.ticker); this.now = null; this.part(0); this.gone(() => true) }
 
+  /** Seconds into the song this page should be. */
+  private should(now: NowPlaying) { return now.song ? inLoop(now.song, Math.max(0, playedFor(now) - this.late)) : 0 }
+  private lag(secs: number) { this.late = secs; if (this.now) behind.set(this.now.of, { play: this.now.play, secs }) }
   private make1(kind: Song['kind']) { this.kind = kind; this.sent = -1; const p: Player = this.make[kind](this.box, this.listener(() => this.player === p)); this.player = p }
   /** Let go of what's playing: at once, or fading while the next song starts. */
   private part(fade: number, volume = this.volume) {
@@ -122,7 +132,10 @@ export class Deck {
   /** `fresh`: it's just starting for everyone, so it may fade in. */
   private begin(fresh: boolean, before = this.volume) {
     const now = this.now!, cut = this.kind === 'youtube' && this.is.is === 'playing' && !this.over && this.fade > 0 && fresh
-    this.over = 0; this.told = false; this.moved = Date.now(); this.round = playedFor(now) > placeIn(now) + .5
+    const had = behind.get(now.of)
+    this.late = had?.play === now.play ? had.secs : 0
+    this.settling = playedFor(now) - this.late < NEW ? Date.now() + SETTLE : 0
+    this.over = 0; this.told = false; this.moved = Date.now(); this.round = playedFor(now) - this.late > this.should(now) + .5
     this.rising = fresh && this.fade > 0 && now.playing ? { fade: this.fade, since: 0 } : null
     if (this.kind === 'youtube') this.gone((l) => l.video) // only one at a time
     if (cut) this.held ??= { since: Date.now(), fade: Math.min(this.fade, CUT), volume: before }
@@ -133,7 +146,13 @@ export class Deck {
     const now = this.now
     if (!now?.song || !this.player) return
     this.level()
-    this.player.start(now.song, () => (this.now ? placeIn(this.now) : 0), now.playing)
+    this.player.start(now.song, () => this.from(), now.playing)
+  }
+  /** Where to start, once it has loaded: a new song from its beginning, however long that took. */
+  private from() {
+    if (!this.now) return 0
+    if (this.settling && this.now.playing) this.lag(playedFor(this.now))
+    return this.should(this.now)
   }
   private listener(mine: () => boolean): Told {
     return {
@@ -158,16 +177,23 @@ export class Deck {
   private check() {
     const { now, player } = this, p = this.place()
     if (!now?.song || !player || !p) return
+    if (this.settling && now.playing && this.is.is === 'playing' && !this.over) {
+      const song = now.song, round = song.loop ? roundOf({ kind: song.kind, loop: song.loop }) : 0
+      let more = this.should(now) - p.at
+      if (round && more < -round / 2) more += round
+      if (more > .5) this.lag(this.late + more)
+      if (Date.now() > this.settling) this.settling = 0
+    }
     if (!this.told && (p.secs || p.title) && this.is.is === 'playing') {
       this.told = true
       this.tells.learnt(now, { title: p.title, artist: p.artist, secs: p.secs })
       // it was over before anyone was here to hear it
-      if (p.secs && !now.song.loop && placeIn(now) > p.secs && !this.over) { this.over = Date.now(); this.tells.ended(now, p.secs) }
+      if (p.secs && !now.song.loop && this.should(now) > p.secs && !this.over) { this.over = Date.now(); this.tells.ended(now, p.secs) }
     }
     if (!now.playing || !p.secs) return
     if (this.over) { if (Date.now() - this.over > 10_000) { this.over = Date.now(); this.tells.ended(now, p.secs) } return }
     if (this.is.is !== 'playing') return
-    const should = placeIn(now), loop = now.song.loop, apart = Math.abs(should - p.at)
+    const should = this.should(now), loop = now.song.loop, apart = Math.abs(should - p.at)
     if (loop) {
       // either side of the join is close by. Taking a video back takes it a moment each time, so it's let drift further
       const round = roundOf({ kind: now.song.kind, loop }), off = p.at >= loop.start && should >= loop.start ? Math.min(apart, Math.abs(round - apart)) : apart
