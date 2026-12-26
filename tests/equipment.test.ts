@@ -205,16 +205,22 @@ describe('attunement', () => {
 })
 
 describe('slots of your own', () => {
-  it('robes take the place of armor, and bracers of gloves, as intended', () => {
+  it('robes take the place of armor as intended, and bracers go with gloves', () => {
     const items = ['+Chain Mail', 'Robe of Stars', '+Gauntlets of Ogre Power', 'Bracers of Defense']
     const swap = (equipSlots: string) => { let c = has(items, { equipSlots }); for (const u of ['Robe of Stars', 'Bracers of Defense']) c = toggle(c, reg, L(c), u).char; return on(c) }
-    expect(swap('rai')).toEqual(['Robe of Stars', 'Bracers of Defense'])
+    expect(swap('rai')).toEqual(['Robe of Stars', 'Gauntlets of Ogre Power', 'Bracers of Defense'])
     expect(swap('rules')).toHaveLength(4)
   })
   it('casual wear goes with armor', () => {
     let c = has(['+Chain Mail', 'Fine Clothes', 'Costume'])
     for (const u of ['Fine Clothes', 'Costume']) c = toggle(c, reg, L(c), u).char
     expect(on(c)).toEqual(['Chain Mail', 'Costume'])
+  })
+  it('take an item that names one of them, even a weapon', () => {
+    const c = custom(has(['Greatsword', '+Longsword']), { slots: [...LAYOUTS.homebrew.slots, { id: 's1', name: 'Back', accepts: [], count: 1, at: 'right' }] })
+    c.inventory[0].edits = { slot: 's1' }
+    const next = toggle(c, reg, L(c), 'Greatsword').char
+    expect(gear(next)).toMatchObject({ hands: ['Longsword', undefined], worn: { s1: ['Greatsword'] } })
   })
   it('take what they say, where you put it, and keep what no longer fits', () => {
     const two = { slots: [{ id: 'a', name: 'Left hand', accepts: ['ring' as const], count: 1, at: 'left' as const }, { id: 'b', name: 'Trinkets', accepts: ['ring' as const, 'neck' as const], count: 2, at: 'right' as const }] }
@@ -241,6 +247,13 @@ describe('items with the same name', () => {
     const none = ac([]).stat('ac'), two = ['+Ring of Protection #1', '+Ring of Protection #2']
     expect(ac(two, {}, (c) => { c.inventory[0].attuned = undefined; return c }).stat('ac')).toBe(none + 1)
     expect(ac(two, {}, (c) => { c.inventory[1].edits = { effects: [{ add: { ac: 3 } }] }; return c }).stat('ac')).toBe(none + 3)
+  })
+  it('stack, or not, where the item says so', () => {
+    const none = ac([]).stat('ac'), two = ['+Ring of Protection #1', '+Ring of Protection #2'], say = (stacks: boolean) => (c: Character) => { for (const e of c.inventory) e.edits = { stacks }; return c }
+    expect(ac(two, {}, say(true)).stat('ac')).toBe(none + 2)
+    expect(ac(two, { sameNameItems: true }, say(false)).stat('ac')).toBe(none + 1)
+    const c = say(true)(has(two.map((x) => x.slice(1)), { attuneHours: 0 }))
+    expect(attune(attune(c, reg, 3, 'Ring of Protection #1')!, reg, 3, 'Ring of Protection #2')).not.toBeNull()
   })
   it('leaves different ones alone', () => { expect(ac(['+Ring of Protection', '+Ring of Warmth', '+Dagger #1', '+Dagger #2']).sameNamed.size).toBe(0) })
 })

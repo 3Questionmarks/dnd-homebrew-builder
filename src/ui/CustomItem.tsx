@@ -6,6 +6,7 @@ import { editCustom, listCustoms, type CustomKept } from '../online/party'
 import { may } from '../online/stash'
 import { uid } from '../state'
 import { ItemCatalog, rarityClass } from './EquipmentTab'
+import { ItemSlot } from './ItemSlot'
 import { SidePanel, useCampaignView } from './PartyStash'
 import { useTask } from './useTask'
 
@@ -24,6 +25,7 @@ export function CustomForm({ start, comp, busy, label, onSave, onCancel }: { sta
       <label>Rarity<select value={it.rarity ?? ''} onChange={(e) => put({ rarity: e.target.value || undefined })}><option value="">None</option>{RARITIES.map((r) => <option key={r} value={r}>{cap(r)}</option>)}</select></label>
       <label>Weight ({comp.units.weightUnit})<input type="number" min={0} step="any" value={it.weight === undefined ? '' : Math.round(comp.units.weightValue(it.weight) * 100) / 100} onChange={(e) => put({ weight: e.target.value === '' ? undefined : Math.max(0, +e.target.value) / (comp.units.weightValue(1) || 1) })} /></label>
       <label>Value<input placeholder="15 gp" maxLength={40} value={it.cost ?? ''} onChange={(e) => put({ cost: e.target.value })} /></label>
+      <ItemSlot it={it} comp={comp} set={(k, v) => put({ [k]: v })} />
       <label>Crafting time (hours)<input type="number" min={0} step="any" placeholder="By the rules" title="Used where the rule for items' own crafting times is on" value={it.craftHours ?? ''} onChange={(e) => put({ craftHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value || 0) })} /></label>
       <label className="wide">Description<textarea rows={3} maxLength={4000} value={it.description ?? ''} onChange={(e) => put({ description: e.target.value })} /></label>
       <div className="wide row"><button className="good" disabled={busy || !it.name.trim()}>{label}</button>{onCancel && <button type="button" onClick={onCancel}>Cancel</button>}</div>

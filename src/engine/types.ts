@@ -393,8 +393,10 @@ export interface ItemDef {
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
   equippable?: boolean
-  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, clothes, hand or other. Worked out from its type and name when missing. */
+  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, clothes, hand or other, or the id of one of the Custom slots. Worked out from its type and name when missing. */
   slot?: string
+  /** Works alongside others of the same name, or doesn't, whatever the rule says. */
+  stacks?: boolean
   /** Food value for the resting food rule (Rations: 10, one day's food). */
   food?: number
   /** Set on the sheet: the ability its attacks use (str | dex), instead of working it out. */

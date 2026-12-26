@@ -22,7 +22,8 @@ export function attuneStop(c: Character, reg: Registry, slots: number, uid: stri
   if (instead) busy.delete(instead)
   const e = c.inventory.find((x) => x.uid === uid), others = c.inventory.filter((x) => busy.has(x.uid))
   if (!e) return "You don't have it"
-  if (settingsOf(c, reg).options.sameNameItems !== true && others.some((x) => sameName(reg, x) === sameName(reg, e))) return "You can't attune to two of the same item"
+  const stacks = (x: typeof e) => itemOf(reg, x)?.stacks ?? settingsOf(c, reg).options.sameNameItems === true
+  if (!stacks(e) && others.some((x) => !stacks(x) && sameName(reg, x) === sameName(reg, e))) return "You can't attune to two of the same item"
   return others.length >= slots ? `All ${slots} attunement slots are in use` : ''
 }
 const mark = (c: Character, uid: string, attuned: boolean): Character => ({ ...c, inventory: c.inventory.map((e) => (e.uid === uid ? { ...e, attuned: attuned || undefined } : e)) })

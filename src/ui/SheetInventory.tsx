@@ -19,9 +19,10 @@ import { uid } from '../state'
 import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
+import { ItemSlot } from './ItemSlot'
 import { Equipment } from './Equipment'
 import { useGear } from './useGear'
-import { handName, slotOf, SLOT_NAMES, toggle } from '../engine/equipment'
+import { handName, toggle } from '../engine/equipment'
 import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
@@ -521,12 +522,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
-        {it && comp.gear && !it.food && <label>Slot {mark('slot')}
-          <select value={ed.slot ?? ''} onChange={(ev) => setEdit('slot', ev.target.value || undefined)}>
-            <option value="">{canEquip(base ?? it) ? `Worked out (${SLOT_NAMES[slotOf(base ?? it)]})` : 'Not worn'}</option>
-            {Object.entries(SLOT_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>}
+        {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
         {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}
         {isWeapon && <>

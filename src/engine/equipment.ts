@@ -20,19 +20,16 @@ export interface SlotDef { id: string; name: string; accepts: WornKind[]; count:
 export interface EquipLayout { hands: number; /** side arms */ side: number | null; slots: SlotDef[] }
 export const MAX_HANDS = 12, MAX_SLOTS = 40, MAX_COUNT = 50
 
-// the order follows Baldur's Gate 3: head, cloak, body, hands and feet down one side, jewellery down the other
+// the order the user picked, after Baldur's Gate 3: the body from head to feet down the left, cloak and jewellery on the right
 const one = (id: WornKind, name: string, count: number | null, at: SlotDef['at'] = 'left', accepts: WornKind[] = [id]): SlotDef => ({ id, name, accepts, count, at })
-const layout = (slots: SlotDef[]): EquipLayout => ({ hands: 2, side: null, slots })
-const casual = one('clothes', 'Casual wear', 1, 'right'), other = one('other', 'Other', null, 'below')
-export const LAYOUTS: Record<string, EquipLayout> = {
-  // PHB "Multiple Items of the Same Kind"; it gives no number for the rest
-  rules: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor', 1), one('robe', 'Robe', null), one('gloves', 'Gloves', 1), one('bracers', 'Bracers', 1), one('feet', 'Footwear', 1),
-    one('neck', 'Amulet', null, 'right'), one('ring', 'Ring', null, 'right'), one('eyes', 'Eyes', null, 'right'), one('belt', 'Belt', null, 'right'), casual, other]),
-  rai: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe']), one('gloves', 'Gloves or bracers', 1, 'left', ['gloves', 'bracers']), one('feet', 'Footwear', 1),
-    one('neck', 'Amulet', null, 'right'), one('ring', 'Ring', null, 'right'), one('eyes', 'Eyes', null, 'right'), one('belt', 'Belt', null, 'right'), casual, other]),
-  homebrew: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe']), one('gloves', 'Gloves or bracers', 1, 'left', ['gloves', 'bracers']), one('feet', 'Footwear', 1), one('belt', 'Belt', 1),
-    one('neck', 'Amulet', 1, 'right'), one('ring', 'Ring', 2, 'right'), one('eyes', 'Eyes', 1, 'right'), casual, other]),
-}
+/** `robe`: one of its own, or it takes the place of armor. `n`: how many of what the book gives no number for. */
+const layout = (robe: boolean, n: { eyes: number | null; belt: number | null; neck: number | null; ring: number | null }): EquipLayout => ({ hands: 2, side: null, slots: [
+  one('head', 'Headwear', 1), one('eyes', 'Eyes', n.eyes), ...(robe ? [one('armor', 'Armor', 1), one('robe', 'Robe', null)] : [one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe'])]),
+  one('belt', 'Belt', n.belt), one('gloves', 'Gloves', 1), one('bracers', 'Bracers', 1), one('feet', 'Footwear', 1),
+  one('cloak', 'Cloak', 1, 'right'), one('neck', 'Amulet', n.neck, 'right'), one('ring', 'Ring', n.ring, 'right'), one('clothes', 'Casual wear', 1, 'right'), one('other', 'Other', null, 'below')] })
+const free = { eyes: null, belt: null, neck: null, ring: null }
+// "rules" is PHB "Multiple Items of the Same Kind", which gives no number for the rest
+export const LAYOUTS: Record<string, EquipLayout> = { rules: layout(true, free), rai: layout(false, free), homebrew: layout(false, { eyes: 1, belt: 1, neck: 1, ring: 2 }) }
 
 // what a wondrous item is, by its name: the books don't say it any other way
 const BY_NAME: [SlotId, RegExp][] = [
@@ -81,6 +78,13 @@ export function limitsOf({ options, equipLayout }: { options: Record<string, unk
 }
 /** The slots that take this kind of thing. */
 export const slotsFor = (limits: Limits, kind: SlotId) => limits.slots.filter((s) => (s.accepts as SlotId[]).includes(kind))
+/** The slots this item can go in, or null for the hands. An item can name one of the Custom slots, whatever that takes. */
+export function placesFor(reg: Registry, limits: Limits, e: InventoryEntry): SlotDef[] | null {
+  const said = itemOf(reg, e)?.slot, own = said && !isSlot(said) ? limits.slots.find((s) => s.id === said) : undefined
+  if (own) return [own]
+  const kind = slotOfEntry(reg, e)
+  return kind === 'hand' ? null : slotsFor(limits, kind)
+}
 
 export interface Gear {
   /** what each hand holds, by inventory uid; a Two-Handed weapon is in two of them */
@@ -100,9 +104,9 @@ export function gearOf(char: Pick<Character, 'inventory' | 'twoHanded'>, reg: Re
   for (const e of char.inventory) {
     const it = e.equipped && !e.in ? itemOf(reg, e) : undefined
     if (!it) continue
-    const kind = slotOfEntry(reg, e)
-    if (kind === 'hand') { held.push({ e, it }); continue }
-    const takes = slotsFor(limits, kind), own = takes.find((s) => s.id === e.slot)
+    const takes = placesFor(reg, limits, e)
+    if (!takes) { held.push({ e, it }); continue }
+    const own = takes.find((s) => s.id === e.slot)
     if (own) (worn[own.id] ??= []).push(e.uid)
     else if (takes.length) unplaced.push({ e, takes })
     else loose.push(e.uid)
@@ -179,7 +183,7 @@ export function hold(char: Character, reg: Registry, limits: Limits, uid: string
 export function wear(char: Character, reg: Registry, limits: Limits, uid: string, at?: string, instead?: string): Character | null {
   const { char: c, gear } = settle(char, reg, limits), e = entry(c, uid)
   if (!e || e.in) return null
-  const takes = slotsFor(limits, slotOfEntry(reg, e)).filter((s) => at === undefined || s.id === at)
+  const takes = (placesFor(reg, limits, e) ?? []).filter((s) => at === undefined || s.id === at)
   const on = (s: SlotDef) => (gear.worn[s.id] ?? []).filter((u) => u !== uid)
   const room = (s: SlotDef) => s.count === null || on(s).filter((u) => u !== instead).length < s.count
   const to = takes.find(room) ?? takes.find((s) => s.count === 1)
@@ -194,12 +198,12 @@ export function toggle(char: Character, reg: Registry, limits: Limits, uid: stri
   if (!e || !it) return { char }
   if (e.equipped) return { char: takeOff(char, reg, limits, uid) }
   if (e.in) return { char, why: 'Take it out of the container to equip it' }
-  const slot = slotOfEntry(reg, e)
-  if (slot !== 'hand') {
+  const places = placesFor(reg, limits, e)
+  if (places) {
     const next = wear(char, reg, limits, uid)
     if (next) return { char: next }
-    const full = slotsFor(limits, slot).filter((s) => s.count)
-    return { char, why: full.length ? `Nothing more fits (${full.map((s) => `${s.name}: ${s.count}`).join(', ')}). Take something off first` : `No slot takes this (${SLOT_NAMES[slot].toLowerCase()})` }
+    const full = places.filter((s) => s.count)
+    return { char, why: full.length ? `Nothing more fits (${full.map((s) => `${s.name}: ${s.count}`).join(', ')}). Take something off first` : `No slot takes this (${SLOT_NAMES[slotOfEntry(reg, e)].toLowerCase()})` }
   }
   const gear = gearOf(char, reg, limits), room = gear.hands.filter((h) => h === undefined).length >= (needsTwoHands(it) ? 2 : 1)
   if (!room && !isShield(it)) {

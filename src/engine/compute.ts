@@ -371,8 +371,10 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // of several with the same name, only the one that does the most works (renaming one doesn't change that)
   const sameNamed = new Set<string>()
-  if (!settings.options.sameNameItems) for (const w of worked) {
-    const alike = worked.filter((x) => x.name === w.name), best = alike.reduce((a, b) => (potency(b) > potency(a) ? b : a))
+  const stacks = (e: Character['inventory'][number]) => itemOf(reg, e)?.stacks ?? !!settings.options.sameNameItems
+  for (const w of worked) {
+    if (stacks(w.entry)) continue
+    const alike = worked.filter((x) => x.name === w.name && !stacks(x.entry)), best = alike.reduce((a, b) => (potency(b) > potency(a) ? b : a))
     if (w !== best && (w.works.length || itemOf(reg, w.entry)?.rarity)) sameNamed.add(w.entry.uid)
   }
   for (const { entry, works } of worked) if (!sameNamed.has(entry.uid)) for (const e of works) effects.push({ effect: e, source: itemOf(reg, entry)!.name })

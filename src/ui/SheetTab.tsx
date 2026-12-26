@@ -1,3 +1,4 @@
+import { weaponIcon } from './weaponIcon'
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
@@ -651,6 +652,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
   const twoH = gear?.both ?? new Set(char.twoHanded ?? [])
   const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
+  const iconOf = (uid?: string) => { const e = char.inventory.find((x) => x.uid === uid); return e && weaponIcon(reg, e) }
   const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
@@ -687,8 +689,8 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
       {gear && <div className="eq-strip">
-        <button onClick={() => setEquipping(true)}><Icon name="slotHand" /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
-        {gear.side.map((u) => <span key={u} className="eq-side"><Icon name="slotSide" /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
+        <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
+        {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
       </div>}
       {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onSlots={() => { setEquipping(false); onSlots() }} onClose={() => setEquipping(false)} />}

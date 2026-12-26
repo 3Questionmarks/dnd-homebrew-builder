@@ -730,7 +730,7 @@ options:
     values:
       - { id: off, name: "Off", description: "One suit of armor and one Shield. Anything else can be equipped at once, and hands aren't tracked." }
       - { id: rules, name: As written, description: "D&D 2024: one item of headwear, cloak, suit of armor, pair of bracers, pair of gloves and pair of footwear. No limit on rings, amulets and the rest." }
-      - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor, and bracers and gloves share a slot." }
+      - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor." }
       - { id: homebrew, name: Homebrew, description: "As intended, with 2 rings, 1 amulet, 1 belt and 1 thing over your eyes." }
       - { id: custom, name: Custom, description: "Your own slots." }
   - id: attunement
@@ -749,7 +749,7 @@ options:
   - id: sameNameItems
     group: equipment
     name: Items with the same name stack
-    description: "Off, only one of them works at a time, such as two Rings of Protection."
+    description: "Off, only one of them works at a time, such as two Rings of Protection. An item can go its own way under Customize."
     default: false
   - id: encumbrance
     group: carrying
