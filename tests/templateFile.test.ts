@@ -1,3 +1,4 @@
+import { LAYOUTS } from '../src/engine/equipment'
 import { describe, expect, it } from 'vitest'
 import { allRules } from '../src/engine/campaignRules'
 import { homebrewEntries } from '../src/engine/homebrew'
@@ -13,7 +14,7 @@ const files: LocalFile[] = [
 ]
 const plain = buildRegistry(), own = buildRegistry(files)
 const st = (s: object, r: Registry = own) => settingsOf({ settings: s, ownRules: true, ownDisplay: true } as unknown as Character, r)
-const house = st({ hpMode: 'rolled', options: { gritty: true, encumbrance: 'none', exhaustionRule: 'r2014' }, currencyDefs: [{ id: 'gp', cp: 100 }], currencyLook: { gp: { name: 'Septim', color: '#ffcc00' } }, craftTimes: { rope: 1.5 } })
+const house = st({ hpMode: 'rolled', options: { gritty: true, encumbrance: 'none', exhaustionRule: 'r2014' }, currencyDefs: [{ id: 'gp', cp: 100 }], currencyLook: { gp: { name: 'Septim', color: '#ffcc00' } }, craftTimes: { rope: 1.5 }, equipLayout: LAYOUTS.homebrew })
 const made = makeTemplate('t', 'House', house, allRules(own), own, ['hp'], homebrewEntries(files))
 const back = (change: (f: Record<string, never>) => void, reg = plain) => { const f = JSON.parse(templateFile(made)); change(f); return readTemplate(JSON.stringify(f), reg) }
 const withId = (t: ReturnType<typeof back>['template']): RuleTemplate => ({ ...t, id: 'n', saved: 1 })

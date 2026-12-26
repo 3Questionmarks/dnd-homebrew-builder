@@ -20,7 +20,7 @@ import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, n
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
 export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
-  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
+  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.slot || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
 
 /** Equip or unequip. `why`: what stops it. */
 export const EquipButton = ({ e, why, side, onClick }: { e: { equipped?: boolean }; why: string; side?: boolean; onClick: () => void }) =>

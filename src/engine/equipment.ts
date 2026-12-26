@@ -4,28 +4,35 @@ import { slotLeft, spendSlot } from './actions'
 import type { Character, Effect, InventoryEntry, ItemDef, Registry } from './types'
 
 // Where equipped things are: worn in a slot, held in a hand, or kept to hand as a side arm. An inventory entry says
-// which with `slot` ("hand0", "hand1"… or "side"). Entries from before there were slots don't, and get the first
-// place that fits, so nothing anyone had equipped is taken off. All of it is behind the `equipSlots` rule.
+// which with `slot` (a worn slot's id, "hand0", "hand1"… or "side"). Entries that don't, or whose slot is gone, get the
+// first place that fits, so nothing anyone had equipped is taken off. All of it is behind the `equipSlots` rule.
 
-export type SlotId = 'head' | 'eyes' | 'neck' | 'cloak' | 'armor' | 'robe' | 'bracers' | 'gloves' | 'belt' | 'ring' | 'feet' | 'other' | 'hand'
-/** `book`: how many D&D 2024 lets you wear (PHB "Multiple Items of the Same Kind"); null = it gives no number. `option`: the custom number. */
-export const WORN: { id: Exclude<SlotId, 'hand'>; name: string; one: string; book: number | null; option?: string }[] = [
-  { id: 'head', name: 'Headwear', one: 'item of headwear', book: 1, option: 'slotHead' },
-  { id: 'eyes', name: 'Eyes', one: 'item over your eyes', book: null, option: 'slotEyes' },
-  { id: 'neck', name: 'Amulet', one: 'amulet', book: null, option: 'slotNeck' },
-  { id: 'cloak', name: 'Cloak', one: 'cloak', book: 1, option: 'slotCloak' },
-  { id: 'armor', name: 'Armor', one: 'suit of armor', book: 1 },
-  { id: 'robe', name: 'Robe', one: 'robe', book: null, option: 'slotRobe' },
-  { id: 'bracers', name: 'Bracers', one: 'pair of bracers', book: 1, option: 'slotBracers' },
-  { id: 'gloves', name: 'Gloves', one: 'pair of gloves', book: 1, option: 'slotGloves' },
-  { id: 'belt', name: 'Belt', one: 'belt', book: null, option: 'slotBelt' },
-  { id: 'ring', name: 'Ring', one: 'ring', book: null, option: 'slotRing' },
-  { id: 'feet', name: 'Footwear', one: 'pair of footwear', book: 1, option: 'slotFeet' },
-  { id: 'other', name: 'Other', one: 'other item', book: null },
-]
-export const SLOT_NAMES: Record<SlotId, string> = { ...Object.fromEntries(WORN.map((s) => [s.id, s.name])), hand: 'Hand' } as Record<SlotId, string>
-const isSlot = (s: unknown): s is SlotId => typeof s === 'string' && s in SLOT_NAMES
+/** The kinds of things that go in slots. Which slot takes which is up to the layout. */
+export const KINDS = [['head', 'Headwear'], ['eyes', 'Eyewear'], ['cloak', 'Cloaks'], ['armor', 'Armor'], ['robe', 'Robes'], ['bracers', 'Bracers'], ['gloves', 'Gloves'], ['belt', 'Belts'], ['feet', 'Footwear'], ['neck', 'Amulets'], ['ring', 'Rings'], ['clothes', 'Casual wear'], ['other', 'Anything else']] as const
+export type WornKind = (typeof KINDS)[number][0]
+export type SlotId = WornKind | 'hand'
+export const SLOT_NAMES: Record<SlotId, string> = { ...Object.fromEntries(KINDS), hand: 'Hand' } as Record<SlotId, string>
+const isSlot = (s: unknown): s is SlotId => typeof s === 'string' && Object.hasOwn(SLOT_NAMES, s)
 export const handName = (i: number) => (i === 0 ? 'Main hand' : i === 1 ? 'Off hand' : `Hand ${i + 1}`)
+
+/** A slot for worn things. `count`: how many go in it, null = as many as you like. `at`: where the menu shows it. */
+export interface SlotDef { id: string; name: string; accepts: WornKind[]; count: number | null; at: 'left' | 'right' | 'below' }
+export interface EquipLayout { hands: number; /** side arms */ side: number | null; slots: SlotDef[] }
+export const MAX_HANDS = 12, MAX_SLOTS = 40, MAX_COUNT = 50
+
+// the order follows Baldur's Gate 3: head, cloak, body, hands and feet down one side, jewellery down the other
+const one = (id: WornKind, name: string, count: number | null, at: SlotDef['at'] = 'left', accepts: WornKind[] = [id]): SlotDef => ({ id, name, accepts, count, at })
+const layout = (slots: SlotDef[]): EquipLayout => ({ hands: 2, side: null, slots })
+const casual = one('clothes', 'Casual wear', 1, 'right'), other = one('other', 'Other', null, 'below')
+export const LAYOUTS: Record<string, EquipLayout> = {
+  // PHB "Multiple Items of the Same Kind"; it gives no number for the rest
+  rules: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor', 1), one('robe', 'Robe', null), one('gloves', 'Gloves', 1), one('bracers', 'Bracers', 1), one('feet', 'Footwear', 1),
+    one('neck', 'Amulet', null, 'right'), one('ring', 'Ring', null, 'right'), one('eyes', 'Eyes', null, 'right'), one('belt', 'Belt', null, 'right'), casual, other]),
+  rai: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe']), one('gloves', 'Gloves or bracers', 1, 'left', ['gloves', 'bracers']), one('feet', 'Footwear', 1),
+    one('neck', 'Amulet', null, 'right'), one('ring', 'Ring', null, 'right'), one('eyes', 'Eyes', null, 'right'), one('belt', 'Belt', null, 'right'), casual, other]),
+  homebrew: layout([one('head', 'Headwear', 1), one('cloak', 'Cloak', 1), one('armor', 'Armor or robe', 1, 'left', ['armor', 'robe']), one('gloves', 'Gloves or bracers', 1, 'left', ['gloves', 'bracers']), one('feet', 'Footwear', 1), one('belt', 'Belt', 1),
+    one('neck', 'Amulet', 1, 'right'), one('ring', 'Ring', 2, 'right'), one('eyes', 'Eyes', 1, 'right'), casual, other]),
+}
 
 // what a wondrous item is, by its name: the books don't say it any other way
 const BY_NAME: [SlotId, RegExp][] = [
@@ -37,7 +44,8 @@ const BY_NAME: [SlotId, RegExp][] = [
   ['gloves', /\b(gloves?|gauntlets?)\b/i],
   ['feet', /\b(boots?|slippers?|shoes|sandals)\b/i],
   ['belt', /\b(belt|girdle)\b/i],
-  ['robe', /\b(robes?|clothes|vestments?)\b/i],
+  ['robe', /\b(robes?|vestments?)\b/i],
+  ['clothes', /\b(clothes|clothing|costume|outfit)\b/i],
 ]
 const HELD = new Set(['weapon', 'magic weapon', 'shield', 'rod', 'staff', 'wand'])
 export const isShield = (it?: ItemDef) => it?.type === 'shield' || (it?.type === 'magic armor' && /\bshield\b/i.test(it.name))
@@ -63,20 +71,16 @@ export function slotOfEntry(reg: Registry, e: InventoryEntry): SlotId {
 }
 export const needsTwoHands = (it?: ItemDef) => !!it?.properties?.some((p) => /^two-handed/i.test(p))
 
-/** How many go in each slot; null = as many as you like. */
-export interface Limits { hands: number; side: number | null; worn: Record<string, number | null> }
-/** The limits the rules give, or null with the rule off. A feature's `add: { slot.ring: 1 }` comes on top (compute); its `slot.hand` has to be a plain number. */
-export function limitsOf(options: Record<string, unknown>, effects: { effect: Effect }[] = []): Limits | null {
-  const mode = options.equipSlots
-  if (mode !== 'rules' && mode !== 'custom') return null
-  const own = (id?: string) => { const v = id && options[id]; return typeof v === 'number' ? Math.max(0, Math.floor(v)) : null }
+export type Limits = EquipLayout
+/** The slots the rules give, or null with the rule off. A feature's `add: { slot.ring: 1 }` comes on top (compute); its `slot.hand` has to be a plain number. */
+export function limitsOf({ options, equipLayout }: { options: Record<string, unknown>; equipLayout?: EquipLayout }, effects: { effect: Effect }[] = []): Limits | null {
+  const mode = String(options.equipSlots), l = mode === 'custom' ? equipLayout ?? LAYOUTS.homebrew : Object.hasOwn(LAYOUTS, mode) ? LAYOUTS[mode] : null
+  if (!l) return null
   const more = effects.reduce((n, { effect }) => n + (Number(effect.add?.['slot.hand']) || 0), 0)
-  return {
-    hands: Math.min(12, Math.max(0, (mode === 'custom' ? own('slotHands') ?? 2 : 2) + more)),
-    side: mode === 'custom' ? own('slotSide') : null,
-    worn: Object.fromEntries(WORN.map((s) => [s.id, mode === 'custom' && s.option ? own(s.option) : s.book])),
-  }
+  return { hands: Math.min(MAX_HANDS, Math.max(0, l.hands + more)), side: l.side, slots: l.slots.map((s) => ({ ...s })) }
 }
+/** The slots that take this kind of thing. */
+export const slotsFor = (limits: Limits, kind: SlotId) => limits.slots.filter((s) => (s.accepts as SlotId[]).includes(kind))
 
 export interface Gear {
   /** what each hand holds, by inventory uid; a Two-Handed weapon is in two of them */
@@ -84,19 +88,27 @@ export interface Gear {
   /** Versatile weapons held in both hands */
   both: Set<string>
   side: string[]
+  /** by slot id */
   worn: Record<string, string[]>
+  /** worn, but no slot takes it */
+  loose: string[]
 }
 /** Where everything equipped is. */
 export function gearOf(char: Pick<Character, 'inventory' | 'twoHanded'>, reg: Registry, limits: Limits): Gear {
-  const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), side: string[] = [], worn: Gear['worn'] = {}
+  const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), side: string[] = [], worn: Gear['worn'] = {}, loose: string[] = [], unplaced: { e: InventoryEntry; takes: SlotDef[] }[] = []
   const held: { e: InventoryEntry; it: ItemDef }[] = []
   for (const e of char.inventory) {
     const it = e.equipped && !e.in ? itemOf(reg, e) : undefined
     if (!it) continue
-    const slot = slotOfEntry(reg, e)
-    if (slot === 'hand') held.push({ e, it })
-    else (worn[slot] ??= []).push(e.uid)
+    const kind = slotOfEntry(reg, e)
+    if (kind === 'hand') { held.push({ e, it }); continue }
+    const takes = slotsFor(limits, kind), own = takes.find((s) => s.id === e.slot)
+    if (own) (worn[own.id] ??= []).push(e.uid)
+    else if (takes.length) unplaced.push({ e, takes })
+    else loose.push(e.uid)
   }
+  const roomIn = (s: SlotDef) => s.count === null || (worn[s.id]?.length ?? 0) < s.count
+  for (const { e, takes } of unplaced) (worn[(takes.find(roomIn) ?? takes[0]).id] ??= []).push(e.uid)
   const free = (order = hands.map((_, i) => i)) => order.filter((i) => hands[i] === undefined)
   const put = (e: InventoryEntry, it: ItemDef, first: number) => {
     const need = needsTwoHands(it) ? 2 : 1, at = [first, ...free().filter((i) => i !== first)].slice(0, need)
@@ -114,14 +126,14 @@ export function gearOf(char: Pick<Character, 'inventory' | 'twoHanded'>, reg: Re
   }
   const both = new Set<string>()
   for (const { e, it } of held) if (it.versatile && !needsTwoHands(it) && char.twoHanded?.includes(e.uid) && hands.includes(e.uid) && free().length > both.size) both.add(e.uid)
-  return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn }
+  return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose }
 }
 
 /** Every entry says where it is, so what moves next doesn't shift the rest. */
 function settle(char: Character, reg: Registry, limits: Limits): { char: Character; gear: Gear } {
-  const gear = gearOf(char, reg, limits)
+  const gear = gearOf(char, reg, limits), at = new Map(Object.entries(gear.worn).flatMap(([id, all]) => all.map((u) => [u, id] as const)))
   return { gear, char: { ...char, inventory: char.inventory.map((e) => {
-    const at = gear.hands.indexOf(e.uid), slot = at >= 0 ? `hand${at}` : gear.side.includes(e.uid) ? 'side' : undefined
+    const hand = gear.hands.indexOf(e.uid), slot = hand >= 0 ? `hand${hand}` : gear.side.includes(e.uid) ? 'side' : at.get(e.uid)
     if (e.slot === slot) return e
     const { slot: _was, ...rest } = e
     void _was
@@ -163,14 +175,17 @@ export function hold(char: Character, reg: Registry, limits: Limits, uid: string
   return change(next, uid, { equipped: true, slot: `hand${at !== undefined && take.includes(at) ? at : Math.min(...take)}` })
 }
 
-/** Wear it. With one of its kind allowed it replaces what's worn; `instead` picks which one it replaces. Null when there's no room. */
-export function wear(char: Character, reg: Registry, limits: Limits, uid: string, instead?: string): Character | null {
+/** Wear it, in slot `at` or the first with room. A slot for one thing swaps what's in it; `instead` picks what it replaces. Null when there's no room. */
+export function wear(char: Character, reg: Registry, limits: Limits, uid: string, at?: string, instead?: string): Character | null {
   const { char: c, gear } = settle(char, reg, limits), e = entry(c, uid)
   if (!e || e.in) return null
-  const slot = slotOfEntry(reg, e), max = limits.worn[slot] ?? null, on = (gear.worn[slot] ?? []).filter((u) => u !== uid)
-  const off = instead ? [instead] : max === 1 ? on : []
-  if (max !== null && on.filter((u) => !off.includes(u)).length >= max) return null
-  return change(off.reduce((x, u) => change(x, u, { equipped: false, slot: undefined }), c), uid, { equipped: true, slot: undefined })
+  const takes = slotsFor(limits, slotOfEntry(reg, e)).filter((s) => at === undefined || s.id === at)
+  const on = (s: SlotDef) => (gear.worn[s.id] ?? []).filter((u) => u !== uid)
+  const room = (s: SlotDef) => s.count === null || on(s).filter((u) => u !== instead).length < s.count
+  const to = takes.find(room) ?? takes.find((s) => s.count === 1)
+  if (!to) return null
+  const off = instead ? [instead] : room(to) ? [] : on(to)
+  return change(off.reduce((x, u) => change(x, u, { equipped: false, slot: undefined }), c), uid, { equipped: true, slot: to.id })
 }
 
 /** The Equip button. Something held goes in a free hand, or is a side arm when there isn't one. Says why when it can't. */
@@ -183,8 +198,8 @@ export function toggle(char: Character, reg: Registry, limits: Limits, uid: stri
   if (slot !== 'hand') {
     const next = wear(char, reg, limits, uid)
     if (next) return { char: next }
-    const max = limits.worn[slot] ?? 0, one = WORN.find((s) => s.id === slot)!.one
-    return { char, why: max === 0 ? `The rules don't allow any ${SLOT_NAMES[slot].toLowerCase()} slot` : `You can wear ${max} (${one}). Take one off first` }
+    const full = slotsFor(limits, slot).filter((s) => s.count)
+    return { char, why: full.length ? `Nothing more fits (${full.map((s) => `${s.name}: ${s.count}`).join(', ')}). Take something off first` : `No slot takes this (${SLOT_NAMES[slot].toLowerCase()})` }
   }
   const gear = gearOf(char, reg, limits), room = gear.hands.filter((h) => h === undefined).length >= (needsTwoHands(it) ? 2 : 1)
   if (!room && !isShield(it)) {

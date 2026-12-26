@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compute, itemOf } from '../src/engine/compute'
-import { attacked, attune, attunedTo, handling, handsStopSpell, hold, payFor, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
+import { attacked, attune, attunedTo, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
 import { buildRegistry } from '../src/engine/loader'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -11,6 +11,7 @@ const id = (name: string) => Object.values(reg.items).find((i) => i.name === nam
 /** Items by name; "+Name" is equipped, "+Name@side" somewhere in particular. The uid is the name. */
 const has = (items: string[], options: Record<string, unknown> = {}, more: Partial<Character> = {}): Character => ({ ...newCharacter(ids), ownRules: true, settings: { options } as Character['settings'],
   inventory: items.map((x) => { const [name, slot] = x.replace(/^\+/, '').split('@'); return { uid: name, itemId: id(name.replace(/ #\d$/, '')), qty: 1, ...(x[0] === '+' ? { equipped: true } : {}), ...(slot ? { slot } : {}) } as InventoryEntry }), ...more })
+const custom = (c: Character, l: Partial<EquipLayout>): Character => ({ ...c, settings: { ...c.settings, options: { ...c.settings?.options, equipSlots: 'custom' }, equipLayout: { ...LAYOUTS.homebrew, ...l } } })
 const gear = (c: Character) => compute(c, reg).gear!
 const L = (c: Character) => gear(c).limits
 const on = (c: Character) => c.inventory.filter((e) => e.equipped).map((e) => e.uid)
@@ -55,16 +56,15 @@ describe('wearing', () => {
     c = toggle(c, reg, L(c), 'Ring of Jumping').char
     expect(on(c)).toEqual(['Boots of Elvenkind', 'Ring of Protection', 'Ring of Warmth', 'Ring of Jumping'])
   })
-  it('stops at a custom limit, and can replace a chosen one', () => {
-    const c = has(['+Ring of Protection', '+Ring of Warmth', 'Ring of Jumping'], { equipSlots: 'custom' })
+  it('stops at the limit, and can replace a chosen one', () => {
+    const c = has(['+Ring of Protection', '+Ring of Warmth', 'Ring of Jumping'], { equipSlots: 'homebrew' })
     const t = toggle(c, reg, L(c), 'Ring of Jumping')
-    expect(t.char).toBe(c); expect(t.why).toMatch(/You can wear 2/)
-    expect(on(wear(c, reg, L(c), 'Ring of Jumping', 'Ring of Warmth')!)).toEqual(['Ring of Protection', 'Ring of Jumping'])
-    expect(L(has([], { equipSlots: 'custom', slotRing: null })).worn.ring).toBeNull()
+    expect(t.char).toBe(c); expect(t.why).toMatch(/Ring: 2/)
+    expect(on(wear(c, reg, L(c), 'Ring of Jumping', undefined, 'Ring of Warmth')!)).toEqual(['Ring of Protection', 'Ring of Jumping'])
   })
   it('gives more room to a feature that adds a slot', () => {
-    const c = has([], { equipSlots: 'custom' }, { customFeatures: [{ name: 'Many fingers', effects: [{ add: { 'slot.ring': 3, 'slot.hand': 2 } }] }] })
-    expect(L(c).worn.ring).toBe(5); expect(gear(c).hands).toHaveLength(4)
+    const c = has([], { equipSlots: 'homebrew' }, { customFeatures: [{ name: 'Many fingers', effects: [{ add: { 'slot.ring': 3, 'slot.hand': 2 } }] }] })
+    expect(L(c).slots.find((s) => s.id === 'ring')!.count).toBe(5); expect(LAYOUTS.homebrew.slots.find((s) => s.id === 'ring')!.count).toBe(2); expect(gear(c).hands).toHaveLength(4)
   })
 })
 
@@ -87,7 +87,7 @@ describe('hands', () => {
     expect(gear(hold(next, reg, L(next), 'Shortsword', 1)!)).toMatchObject({ hands: [undefined, 'Shortsword'], side: ['Dagger'] })
   })
   it('equips to the side when hands are full, unless side arms are too', () => {
-    const c = has(['+Longsword', '+Shield', 'Dagger'], { equipSlots: 'custom', slotSide: 1 }), next = toggle(c, reg, L(c), 'Dagger').char
+    const c = custom(has(['+Longsword', '+Shield', 'Dagger']), { side: 1 }), next = toggle(c, reg, L(c), 'Dagger').char
     expect(gear(next).side).toEqual(['Dagger'])
     expect(toSide(next, reg, L(next), 'Longsword')).toBe(next)
     expect(toSide(next, reg, L(next), 'Shield')).toBe(next)
@@ -108,7 +108,7 @@ describe('hands', () => {
     expect(compute(hold(c, reg, L(c), 'Club')!, reg).stat('ac')).toBe(ac + 2)
   })
   it('refuses a Two-Handed weapon with one hand', () => {
-    const c = has(['Greatsword'], { equipSlots: 'custom', slotHands: 1 })
+    const c = custom(has(['Greatsword']), { hands: 1 })
     expect(hold(c, reg, L(c), 'Greatsword')).toBeNull()
   })
 })
@@ -175,4 +175,45 @@ describe('attunement', () => {
     expect(on.warnings.some((w) => w.includes('attunement slots'))).toBe(true)
     expect(off.warnings.some((w) => w.includes('attunement slots'))).toBe(false)
   })
+})
+
+describe('slots of your own', () => {
+  it('robes take the place of armor, and bracers of gloves, as intended', () => {
+    const items = ['+Chain Mail', 'Robe of Stars', '+Gauntlets of Ogre Power', 'Bracers of Defense']
+    const swap = (equipSlots: string) => { let c = has(items, { equipSlots }); for (const u of ['Robe of Stars', 'Bracers of Defense']) c = toggle(c, reg, L(c), u).char; return on(c) }
+    expect(swap('rai')).toEqual(['Robe of Stars', 'Bracers of Defense'])
+    expect(swap('rules')).toHaveLength(4)
+  })
+  it('casual wear goes with armor', () => {
+    let c = has(['+Chain Mail', 'Fine Clothes', 'Costume'])
+    for (const u of ['Fine Clothes', 'Costume']) c = toggle(c, reg, L(c), u).char
+    expect(on(c)).toEqual(['Chain Mail', 'Costume'])
+  })
+  it('take what they say, where you put it, and keep what no longer fits', () => {
+    const two = { slots: [{ id: 'a', name: 'Left hand', accepts: ['ring' as const], count: 1, at: 'left' as const }, { id: 'b', name: 'Trinkets', accepts: ['ring' as const, 'neck' as const], count: 2, at: 'right' as const }] }
+    let c = custom(has(['Ring of Protection', 'Ring of Warmth', 'Amulet of Health', '+Boots of Speed']), two)
+    c = wear(c, reg, L(c), 'Ring of Protection', 'b')!
+    c = toggle(c, reg, L(c), 'Ring of Warmth').char; c = toggle(c, reg, L(c), 'Amulet of Health').char
+    expect(gear(c)).toMatchObject({ worn: { a: ['Ring of Warmth'], b: ['Ring of Protection', 'Amulet of Health'] }, loose: ['Boots of Speed'] })
+    expect(compute(c, reg).warnings).toContain('Boots of Speed: no slot takes it')
+    expect(toggle(custom(has(['Boots of Speed']), two), reg, L(c), 'Boots of Speed').why).toMatch(/No slot takes this/)
+    expect(on({ ...c, settings: { options: {} } as Character['settings'] })).toHaveLength(4)
+  })
+})
+
+describe('items with the same name', () => {
+  const ac = (items: string[], options = {}, change = (c: Character) => c) => compute(change({ ...has(items, options), inventory: has(items, options).inventory.map((e) => ({ ...e, attuned: true })) }), reg)
+  it('work once, whatever they were renamed to, unless the rule lets them stack', () => {
+    const none = ac([]).stat('ac'), two = ['+Ring of Protection #1', '+Ring of Protection #2']
+    expect(ac(two).stat('ac')).toBe(none + 1)
+    expect([...ac(two).sameNamed]).toEqual(['Ring of Protection #2'])
+    expect(ac(two, {}, (c) => { c.inventory[1].edits = { name: 'Bob' }; return c }).stat('ac')).toBe(none + 1)
+    expect(ac(two, { sameNameItems: true }).stat('ac')).toBe(none + 2)
+  })
+  it('use the one that does the most: attuned before not, and the higher bonus', () => {
+    const none = ac([]).stat('ac'), two = ['+Ring of Protection #1', '+Ring of Protection #2']
+    expect(ac(two, {}, (c) => { c.inventory[0].attuned = undefined; return c }).stat('ac')).toBe(none + 1)
+    expect(ac(two, {}, (c) => { c.inventory[1].edits = { effects: [{ add: { ac: 3 } }] }; return c }).stat('ac')).toBe(none + 3)
+  })
+  it('leaves different ones alone', () => { expect(ac(['+Ring of Protection', '+Ring of Warmth', '+Dagger #1', '+Dagger #2']).sameNamed.size).toBe(0) })
 })

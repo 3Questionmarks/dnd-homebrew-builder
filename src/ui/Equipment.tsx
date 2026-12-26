@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { attune, attunedTo, endAttunement, handName, handsStopSpell, isShield, needsTwoHands, slotOfEntry, WORN, type SlotId } from '../engine/equipment'
+import { attune, attunedTo, endAttunement, handName, handsStopSpell, isShield, needsTwoHands, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
 import { typeLine } from '../engine/items'
 import type { InventoryEntry } from '../engine/types'
 import type { TabProps } from './common'
@@ -10,9 +10,9 @@ import { Icon, type IconName } from './Icon'
 import { Portrait } from './Portrait'
 import { useGear } from './useGear'
 
-const ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', other: 'slotOther', hand: 'slotHand' }
-const LEFT: SlotId[] = ['head', 'eyes', 'neck', 'cloak', 'armor', 'robe'], RIGHT: SlotId[] = ['bracers', 'gloves', 'belt', 'ring', 'feet']
-type Spot = { slot: SlotId | 'side' | 'attune'; /** which hand */ at?: number; /** what's there */ uid?: string }
+const ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', clothes: 'slotClothes', other: 'slotOther', hand: 'slotHand' }
+/** `slot`: a worn slot's id, or one of the others */
+type Spot = { slot: string; /** which hand */ at?: number; /** what's there */ uid?: string }
 const same = (a: Spot | null, b: Spot) => !!a && a.slot === b.slot && a.at === b.at && a.uid === b.uid
 
 /** What's worn and held, slot by slot, in the manner of Baldur's Gate 3. Clicking a slot lists what can go there. */
@@ -27,15 +27,24 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
       <Icon name={isShield(it) ? 'ac' : icon} className="eq-icon" />
-      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && requiresAttunement(it) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}</span>
+      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && requiresAttunement(it) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
     </button>
   }
-  const worn = (id: SlotId) => {
-    const info = WORN.find((s) => s.id === id)!, on = gear.worn[id] ?? [], max = limits.worn[id]
-    const empty = max === null ? 1 : Math.max(0, max - on.length)
-    return [...on.map((uid, i) => tile({ slot: id, uid }, id === 'other' ? '' : info.name, ICONS[id], null, max !== null && i >= max)),
-      ...Array.from({ length: empty }, (_, i) => tile({ slot: id, at: i }, id === 'other' ? 'Add' : info.name, ICONS[id]))]
+  const nameOfSlot = (s: SlotDef) => s.name || s.accepts.map((k) => SLOT_NAMES[k]).join(', ')
+  /** Empty places: each its own tile, or one for all of them where there are many. */
+  const empties = (free: number, make: (i: number, extra?: string) => ReactNode) => (free > 2 ? [make(0, ` · ${free} free`)] : Array.from({ length: Math.max(0, free) }, (_, i) => make(i)))
+  /** A slot with a lot in it moves under the board, where there's room to spread out. */
+  const placeOf = (s: SlotDef) => ((gear.worn[s.id]?.length ?? 0) > 4 ? 'below' : s.at)
+  const worn = (s: SlotDef) => {
+    const on = gear.worn[s.id] ?? [], max = s.count, name = nameOfSlot(s), many = placeOf(s) === 'below'
+    const icon = (uid?: string) => ICONS[uid ? slotOfEntry(reg, byUid.get(uid)!) : (s.accepts[0] ?? 'other') as WornKind]
+    const tiles = [...on.map((uid, i) => tile({ slot: s.id, uid }, many ? '' : name, icon(uid), null, max !== null && i >= max)),
+      ...empties(max === null ? 1 : max - on.length, (i, extra) => tile({ slot: s.id, at: i }, many ? 'Add' : name, icon(), extra))]
+    if (!many) return tiles
+    const of = max !== null && <span className={on.length > max ? 'bad' : 'muted'}> {on.length} / {max}</span>
+    return <Fragment key={s.id}><h4>{name}{of}</h4><div className="eq-row">{tiles}</div></Fragment>
   }
+  const col = (at: SlotDef['at']) => limits.slots.filter((s) => placeOf(s) === at).map(worn)
   const hands = gear.hands.map((uid, i) => {
     const it = uid && itemOf(reg, byUid.get(uid)!), first = uid === undefined || gear.hands.indexOf(uid) === i
     return tile({ slot: 'hand', at: i, uid }, handName(i), 'slotHand', uid && it && (needsTwoHands(it) ? ' · both hands' : first && gear.both.has(uid) ? ' · two-handed grip' : null))
@@ -46,7 +55,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const attuneTo = (uid: string, instead?: string) => update((c) => attune(c, reg, slots, uid, instead) ?? c)
 
   // what can go in the open slot: what's in the inventory for it, in a container or not
-  const cur = spot?.uid ? byUid.get(spot.uid) : undefined, held = spot && (spot.slot === 'hand' || spot.slot === 'side')
+  const def = limits.slots.find((s) => s.id === spot?.slot), cur = spot?.uid ? byUid.get(spot.uid) : undefined, held = spot && (spot.slot === 'hand' || spot.slot === 'side')
   const list = spot ? char.inventory.filter((e) => {
     const it = itemOf(reg, e)
     if (e.uid === spot.uid || e.project) return false
@@ -54,18 +63,19 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     if (!canEquip(it)) return false
     if (held !== (slotOfEntry(reg, e) === 'hand')) return false
     if (spot.slot === 'side') return !gear.side.includes(e.uid) && !isShield(it)
-    return spot.slot === 'hand' || (slotOfEntry(reg, e) === spot.slot && !e.equipped)
+    return spot.slot === 'hand' || (!!def && (def.accepts as SlotId[]).includes(slotOfEntry(reg, e)) && !gear.worn[def.id]?.includes(e.uid))
   }) : []
   const where = (e: InventoryEntry) => {
     if (e.in) return `In ${itemOf(reg, byUid.get(e.in) ?? {})?.name ?? 'a container'}`
     const h = gear.hands.indexOf(e.uid)
-    return h >= 0 ? handName(h) : gear.side.includes(e.uid) ? 'Side arm' : typeLine(itemOf(reg, e)!)
+    const on = limits.slots.find((s) => gear.worn[s.id]?.includes(e.uid))
+    return h >= 0 ? handName(h) : gear.side.includes(e.uid) ? 'Side arm' : on ? nameOfSlot(on) : typeLine(itemOf(reg, e)!)
   }
   const choose = (e: InventoryEntry) => {
     if (spot!.slot === 'hand') void g.hold(e.uid, spot!.at)
     else if (spot!.slot === 'side') void g.side(e.uid)
     else if (spot!.slot === 'attune') attuneTo(e.uid, spot!.uid)
-    else void g.wear(e.uid, spot!.uid)
+    else void g.wear(e.uid, spot!.slot, spot!.uid)
     setSpot(null)
   }
   const does = (fn: (u: string) => unknown) => () => { void fn(cur!.uid); setSpot(null) }
@@ -73,10 +83,10 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   return (
     <div className="eq">
       <div className="eq-board">
-        <div className="eq-col">{LEFT.map(worn)}</div>
+        <div className="eq-col">{col('left')}</div>
         <div className="eq-who"><Portrait char={char} update={update} /><strong>{char.name}</strong>
           <span className="muted small">Armor Class <b style={{ color: comp.acColor }}>{comp.stat('ac')}</b></span></div>
-        <div className="eq-col">{RIGHT.map(worn)}</div>
+        <div className="eq-col">{col('right')}</div>
       </div>
       <h4>Hands</h4>
       <div className="eq-row">{hands}{hands.length === 0 && <span className="muted small">No hands to hold anything.</span>}</div>
@@ -90,15 +100,15 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
         <h4>Attunement <button className="linkish small" disabled={!onSlots} onClick={onSlots} title="Change the number of slots"><span className={attuned.length > slots ? 'bad' : ''}>{attuned.length} / {slots}</span></button></h4>
         <div className="eq-row">
           {attuned.map((e, i) => tile({ slot: 'attune', uid: e.uid }, '', 'attune', null, i >= slots))}
-          {Array.from({ length: Math.max(0, slots - attuned.length) }, (_, i) => tile({ slot: 'attune', at: i }, 'Empty', 'attune'))}
+          {empties(slots - attuned.length, (i, extra) => tile({ slot: 'attune', at: i }, 'Empty', 'attune', extra))}
         </div>
       </>}
-      <h4>Other</h4>
-      <div className="eq-row">{worn('other')}</div>
+      {col('below')}
+      {gear.loose.length > 0 && <><h4>No slot for these</h4><div className="eq-row">{gear.loose.map((uid) => tile({ slot: 'loose', uid }, '', ICONS[slotOfEntry(reg, byUid.get(uid)!)], null, true))}</div></>}
 
       {g.note && <p className="small eq-note" role="status">{g.note}</p>}
       {spot && <section className="eq-pick" aria-label="Choose what goes here">
-        <header><strong>{cur ? label(cur) : spot.slot === 'attune' ? 'Attune to' : spot.slot === 'side' ? 'Side arm' : spot.slot === 'hand' ? handName(spot.at!) : WORN.find((s) => s.id === spot.slot)!.name}</strong>
+        <header><strong>{cur ? label(cur) : spot.slot === 'attune' ? 'Attune to' : spot.slot === 'side' ? 'Side arm' : spot.slot === 'hand' ? handName(spot.at!) : def && nameOfSlot(def)}</strong>
           <button className="linkish" aria-label="Close" onClick={() => setSpot(null)}>✕</button></header>
         {cur && <div className="row">
           {spot.slot === 'side' && <button className="good" onClick={does(g.hold)}>Draw</button>}

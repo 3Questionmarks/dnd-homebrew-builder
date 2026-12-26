@@ -391,7 +391,7 @@ export interface ItemDef {
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
   equippable?: boolean
-  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, hand or other. Worked out from its type and name when missing. */
+  /** Where it goes when equipped: head, eyes, neck, cloak, armor, robe, bracers, gloves, belt, ring, feet, clothes, hand or other. Worked out from its type and name when missing. */
   slot?: string
   /** Food value for the resting food rule (Rations: 10, one day's food). */
   food?: number
@@ -681,7 +681,7 @@ export interface InventoryEntry {
   baseId?: string
   qty: number
   equipped?: boolean
-  /** equipped and held: which hand ("hand0" is the main one), or "side" for a side arm. Worked out when missing (engine/equipment.ts). */
+  /** equipped: the slot it's worn in, which hand holds it ("hand0" is the main one), or "side" for a side arm. Worked out when missing (engine/equipment.ts). */
   slot?: string
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
@@ -907,6 +907,8 @@ export interface CharacterSettings {
   skillAbilities: Record<string, string[]>
   /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
   craftTimes: Record<string, number>
+  /** The Custom equipment slots (engine/equipment.ts); missing = the Homebrew ones. */
+  equipLayout?: import('./equipment').EquipLayout
   /** Show a skill with several abilities as one row per ability. */
   splitSkills: boolean
   /** Fill this character's numbers into rule text (Rage Damage, uses…); the book wording shows on hover. */

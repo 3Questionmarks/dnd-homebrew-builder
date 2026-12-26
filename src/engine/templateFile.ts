@@ -3,6 +3,7 @@ import { compute } from './compute'
 import { homebrewEntries, type HomebrewEntry } from './homebrew'
 import { buildRegistry, entryKey, parseDocs, type LocalFile } from './loader'
 import { LEVEL_LIMIT } from './settings'
+import { KINDS, MAX_COUNT, MAX_HANDS, MAX_SLOTS } from './equipment'
 import type { RuleTemplate, TemplateHomebrew } from './templates'
 import type { Character, CharacterSettings, Registry } from './types'
 
@@ -66,6 +67,7 @@ const CHECKS: Partial<Record<keyof CharacterSettings, Check>> = {
     arrays: num(1, 10), rollsPerArray: num(1, 12), limitTotals: bool, totalOf: oneOf('best', 'all'), validMin: num(-100_000, 100_000), validMax: num(-100_000, 100_000) }),
   skillAbilities: map(300, list(30, ID)),
   craftTimes: map(3000, num(0, 1_000_000, false)),
+  equipLayout: shape({ hands: num(0, MAX_HANDS), side: orNull(num(0, MAX_COUNT)), slots: list(MAX_SLOTS, shape({ id: str(40, /^(?!(side|hand\d*)$)[\w-]+$/), name: str(40), accepts: list(KINDS.length, oneOf(...KINDS.map(([k]) => k))), count: orNull(num(0, MAX_COUNT)), at: oneOf('left', 'right', 'below') })) }),
   rng: shape({ method: oneOf('fair', 'basic', 'karmic'), low: num(0, 20), streak: num(0, 1000), extra: num(0, 1000) }),
   currencyDefs: list(50, shape({ id: str(30, /^[a-z0-9]*$/), cp: num(1, 1e9), 'change?': bool })),
   currencyLook: map(50, shape({ 'name?': str(60), 'short?': str(20), 'color?': COLOUR }), /^[a-z0-9]*$/),

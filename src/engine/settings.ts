@@ -20,7 +20,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     ...char.settings,
     ...(char.ownDisplay ? {} : pick(std, 'display')),
     // general rules saved before there were level rules don't mention them
-    ...(char.ownRules ? {} : { maxLevel: null, xpTable: null, ...pick(std, 'rules') }),
+    ...(char.ownRules ? {} : { maxLevel: null, xpTable: null, equipLayout: undefined, ...pick(std, 'rules') }),
   }
   if (reg.campaign) s = takeRules(s, reg.campaign.values, reg.campaign.required, reg)
   if (reg.campaign?.time) s = { ...s, calendar: reg.campaign.values.calendar, startDate: reg.campaign.time.start }
@@ -58,6 +58,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     rng: { ...DEFAULT_RNG, ...s.rng },
     skillAbilities: s.skillAbilities ?? {},
     craftTimes: s.craftTimes ?? {},
+    equipLayout: s.equipLayout,
     splitSkills: s.splitSkills ?? false,
     liveValues: s.liveValues ?? true,
     featurePrompts: s.featurePrompts ?? true,

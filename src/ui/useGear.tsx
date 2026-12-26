@@ -50,7 +50,7 @@ export function useGear({ char, update, reg, comp }: TabProps) {
     blocked: (u: string) => (limits && !char.inventory.find((e) => e.uid === u)?.equipped ? toggle(char, reg, limits, u).why ?? '' : ''),
     hold: (u: string, at?: number) => limits && go(hold(char, reg, limits, u, at), "You don't have enough hands to hold it"),
     side: (u: string) => limits && go(toSide(char, reg, limits, u), 'There is no room for another side arm'),
-    wear: (u: string, instead?: string) => limits && go(wear(char, reg, limits, u, instead), 'There is no room for it'),
+    wear: (u: string, at?: string, instead?: string) => limits && go(wear(char, reg, limits, u, at, instead), 'There is no room for it'),
     off: (u: string) => limits && go(takeOff(char, reg, limits, u)),
   }
 }

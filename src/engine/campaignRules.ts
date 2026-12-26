@@ -15,6 +15,7 @@ const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }>
   scores: { name: 'Ability score method', keys: ['abilityMethod', 'pointBuy', 'standardArray', 'abilityRoll'] },
   skills: { name: 'Skill abilities', keys: ['skillAbilities'] },
   itemTimes: { name: "Items' own crafting times", keys: ['craftTimes'] },
+  equipSlots: { name: 'Equipment slots', keys: ['equipLayout'] },
   dice: { name: 'Randomness', keys: ['rng'] },
   currency: { name: 'Currencies', keys: ['currencyDefs'] },
   exhaustion: { name: 'Exhaustion', keys: ['exhaustionEdits', 'exhaustionLevels', 'exhaustionTable'] },
@@ -22,8 +23,8 @@ const PARTS: Record<string, { name: string; keys: (keyof CharacterSettings)[] }>
   homebrew: { name: 'Homebrew', keys: ['homebrewOff'] },
   books: { name: 'Sources', keys: ['sourcesOff', 'disabledBooks'] },
 }
-/** The id of the rule an option belongs to: which Exhaustion rule is used decides its levels, and items' own crafting times come with the changed ones, so they go together. */
-export const optionRule = (id: string) => (id === 'exhaustionRule' ? 'exhaustion' : id === 'itemTimes' ? id : `option.${id}`)
+/** The id of the rule an option belongs to: which Exhaustion rule is used decides its levels, items' own crafting times come with the changed ones, and Custom equipment slots with the slots, so they go together. */
+export const optionRule = (id: string) => (id === 'exhaustionRule' ? 'exhaustion' : id === 'itemTimes' || id === 'equipSlots' ? id : `option.${id}`)
 /** The settings a rule is made of (none for a rule that's only an option). */
 export const ruleKeys = (id: string) => PARTS[id]?.keys ?? []
 export const ruleName = (id: string, reg: Registry) => PARTS[id]?.name ?? reg.rules.options?.find((o) => optionRule(o.id) === id)?.name ?? id.replace(/^option\./, '')

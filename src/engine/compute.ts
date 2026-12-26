@@ -1,5 +1,5 @@
 import { baseEffect, effectDef } from './effects'
-import { gearOf, limitsOf, WORN, type Gear, type Limits } from './equipment'
+import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn } from './items'
 import { setCurrencies } from './coins'
@@ -129,11 +129,19 @@ export interface Computed {
   gear: (Gear & { limits: Limits }) | null
   /** Whether items that require attunement need it here: the attunement rule. */
   attunement: boolean
+  /** Equipped items (by uid) that do nothing because another with the same name does. */
+  sameNamed: Set<string>
   /** What lets Somatic components be done with full hands (War Caster). */
   somaticHandsFull: string[]
 }
 
 /** The sheet's own other modifiers and set value for a stat (not used for ability scores, which have their own). */
+const sameName = (reg: Registry, e: Character['inventory'][number]) => itemOf(reg, e.edits?.name ? { ...e, edits: { ...e.edits, name: undefined } } : e)?.name ?? e.uid
+/** How much an item's effects do, to tell two of the same name apart: by the highest bonus, then by how much there is. */
+const potency = ({ entry, works }: { entry: { attuned?: boolean }; works: Effect[] }) => {
+  const plus = works.flatMap((e) => Object.values(e.add ?? {}).map((v) => Number(v) || 0))
+  return Math.max(0, ...plus) * 1000 + works.length + plus.length + (entry.attuned ? .5 : 0)
+}
 export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
 
 /** Speeds take the sheet's own modifiers (and a set base) before multipliers like Haste and Dash, so those scale them too. */
@@ -342,9 +350,9 @@ export function compute(char: Character, reg: Registry): Computed {
 
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined
-  const equippedItems: { it: ItemDef; uid: string }[] = []
+  const equippedItems: { it: ItemDef; uid: string }[] = [], worked: { entry: Character['inventory'][number]; name: string; works: Effect[] }[] = []
   const attunement = settings.options.attunement !== false
-  const limits = limitsOf(settings.options, effects), gear = limits && gearOf(char, reg, limits)
+  const limits = limitsOf(settings, effects), gear = limits && gearOf(char, reg, limits)
   for (const entry of char.inventory) {
     if (!entry.equipped || entry.in) continue // items in containers can't be equipped
     const it = itemOf(reg, entry)
@@ -356,8 +364,17 @@ export function compute(char: Character, reg: Registry): Computed {
     // items that require attunement only work while you're attuned to them
     // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
     const needs = attunement && requiresAttunement(it) && !entry.attuned
-    for (const e of it.effects ?? []) if (!needs || e.withoutAttunement) effects.push({ effect: e, source: it.name })
+    const works = (it.effects ?? []).filter((e) => !needs || e.withoutAttunement)
+    worked.push({ entry, name: sameName(reg, entry), works })
   }
+
+  // of several with the same name, only the one that does the most works (renaming one doesn't change that)
+  const sameNamed = new Set<string>()
+  if (!settings.options.sameNameItems) for (const w of worked) {
+    const alike = worked.filter((x) => x.name === w.name), best = alike.reduce((a, b) => (potency(b) > potency(a) ? b : a))
+    if (w !== best && (w.works.length || itemOf(reg, w.entry)?.rarity)) sameNamed.add(w.entry.uid)
+  }
+  for (const { entry, works } of worked) if (!sameNamed.has(entry.uid)) for (const e of works) effects.push({ effect: e, source: itemOf(reg, entry)!.name })
 
   // ---------- conditions & effects ----------
   // manual conditions (+ Unconscious at 0 HP), then everything they bring with them; each remembers why it's on
@@ -775,13 +792,14 @@ export function compute(char: Character, reg: Registry): Computed {
   }
 
   if (limits && gear) {
-    for (const s of WORN) {
-      const max = limits.worn[s.id]
-      if (max === null) continue
-      limits.worn[s.id] = Math.max(0, max + bonus(`slot.${s.id}`))
+    // a feature's extra ring goes to the first slot that takes rings
+    for (const [k] of KINDS) { const s = slotsFor(limits, k)[0]; if (s && s.count !== null) s.count = Math.max(0, s.count + bonus(`slot.${k}`)) }
+    for (const s of limits.slots) {
+      if (s.count === null) continue
       const n = gear.worn[s.id]?.length ?? 0
-      if (n > limits.worn[s.id]!) warnings.push(`${s.name}: ${n} worn, but you can only wear ${limits.worn[s.id]}`)
+      if (n > s.count) warnings.push(`${s.name}: ${n} worn, but you can only wear ${s.count}`)
     }
+    for (const u of gear.loose) { const e = char.inventory.find((x) => x.uid === u)!; warnings.push(`${itemOf(reg, e)?.name}: no slot takes it`) }
     if (limits.side !== null && gear.side.length > limits.side) warnings.push(`${gear.side.length} side arms, but you can only have ${limits.side}`)
   }
 
@@ -873,7 +891,7 @@ export function compute(char: Character, reg: Registry): Computed {
       .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
       .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
     gear: limits && gear && { ...gear, limits },
-    attunement,
+    attunement, sameNamed,
     somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }
   return out

@@ -729,97 +729,20 @@ options:
     default: rules
     values:
       - { id: off, name: "Off", description: "One suit of armor and one Shield. Anything else can be equipped at once, and hands aren't tracked." }
-      - { id: rules, name: "D&D 2024", description: "One item of headwear, cloak, suit of armor, pair of bracers, pair of gloves and pair of footwear, and two hands. No limit on rings, amulets and the rest." }
-      - { id: custom, name: Custom, description: "Set how many of each below. Blank for no limit." }
-  - id: slotHands
-    group: equipment
-    name: Hands
-    type: number
-    default: 2
-    placeholder: "2"
-    showIf: { equipSlots: custom }
-  - id: slotSide
-    group: equipment
-    name: Side arms
-    type: number
-    default: null
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotHead
-    group: equipment
-    name: Headwear
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotEyes
-    group: equipment
-    name: Eyewear
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotNeck
-    group: equipment
-    name: Amulets
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotCloak
-    group: equipment
-    name: Cloaks
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotRobe
-    group: equipment
-    name: Robes
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotBracers
-    group: equipment
-    name: Pairs of bracers
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotGloves
-    group: equipment
-    name: Pairs of gloves
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotBelt
-    group: equipment
-    name: Belts
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotRing
-    group: equipment
-    name: Rings
-    type: number
-    default: 2
-    placeholder: no limit
-    showIf: { equipSlots: custom }
-  - id: slotFeet
-    group: equipment
-    name: Pairs of footwear
-    type: number
-    default: 1
-    placeholder: no limit
-    showIf: { equipSlots: custom }
+      - { id: rules, name: As written, description: "D&D 2024: one item of headwear, cloak, suit of armor, pair of bracers, pair of gloves and pair of footwear. No limit on rings, amulets and the rest." }
+      - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor, and bracers and gloves share a slot." }
+      - { id: homebrew, name: Homebrew, description: "As intended, with 2 rings, 1 amulet, 1 belt and 1 thing over your eyes." }
+      - { id: custom, name: Custom, description: "Your own slots." }
   - id: attunement
     group: equipment
     name: Attunement
     description: Off, items that require attunement work without it.
     default: true
+  - id: sameNameItems
+    group: equipment
+    name: Items with the same name stack
+    description: "Off, only one of them works at a time, such as two Rings of Protection."
+    default: false
   - id: encumbrance
     group: carrying
     name: Encumbrance

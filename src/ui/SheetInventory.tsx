@@ -520,9 +520,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
-        {it && comp.gear && canEquip(it) && <label>Slot {mark('slot')}
+        {it && comp.gear && !it.food && <label>Slot {mark('slot')}
           <select value={ed.slot ?? ''} onChange={(ev) => setEdit('slot', ev.target.value || undefined)}>
-            <option value="">Worked out ({SLOT_NAMES[slotOf(base ?? it)]})</option>
+            <option value="">{canEquip(base ?? it) ? `Worked out (${SLOT_NAMES[slotOf(base ?? it)]})` : 'Not worn'}</option>
             {Object.entries(SLOT_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>}
