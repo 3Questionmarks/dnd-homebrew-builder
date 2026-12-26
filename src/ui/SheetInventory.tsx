@@ -4,7 +4,7 @@ import { OffTag } from './OffTag'
 import { Section } from './access'
 import { carryCalc, type CarryId } from './SheetDetail'
 import { eatNow } from '../engine/daily'
-import { fitsIn } from '../engine/items'
+import { fitsIn, isTreasure } from '../engine/items'
 import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
@@ -329,7 +329,7 @@ function SellView({ char, reg, comp, update, barter }: Pick<TabProps, 'char' | '
   const unitCp = (r: { e: Inv; it?: ItemDef }) => {
     const v = prices[r.e.uid] ?? valueCp(r.it)
     if (sale[r.e.uid] !== undefined) return sale[r.e.uid]
-    return v === undefined ? undefined : paidFor(v, pct)
+    return v === undefined ? undefined : paidFor(v, isTreasure(r.it) ? Math.max(100, pct) : pct)
   }
   const subtotal = mine.reduce((t, r) => t + (unitCp(r) ?? 0) * (picks[r.e.uid] ?? 0), 0)
   const modCp = (m: (typeof mods)[number]) => Math.round(m.unit === '%' ? (subtotal * m.amount) / 100 : m.amount * 100)

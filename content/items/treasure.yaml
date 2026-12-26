@@ -1,0 +1,587 @@
+# Gemstones, art objects and trade bars from the DMG 2024, chapter 7. The loot generator turns part of a hoard's coins
+# into these. It uses anything tagged [treasure] with a second tag of gem, art or bar and a cost, homebrew too.
+- defaults:
+    book: Dungeon Master's Guide (2024)
+- name: Azurite
+  id: gem_azurite
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Mottled deep blue.
+- name: Banded agate
+  id: gem_banded_agate
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: "Striped brown, blue, white, or red."
+- name: Blue quartz
+  id: gem_blue_quartz
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Pale blue.
+- name: Eye agate
+  id: gem_eye_agate
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: "Circles of gray, white, brown, blue, or green."
+- name: Hematite
+  id: gem_hematite
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Gray black.
+- name: Lapis lazuli
+  id: gem_lapis_lazuli
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Light and dark blue with yellow flecks.
+- name: Malachite
+  id: gem_malachite
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Striated light and dark green.
+- name: Moss agate
+  id: gem_moss_agate
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Pink or yellow white with mossy gray or green markings.
+- name: Obsidian
+  id: gem_obsidian
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Black.
+- name: Rhodochrosite
+  id: gem_rhodochrosite
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Light pink.
+- name: Tiger eye
+  id: gem_tiger_eye
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Brown with golden center.
+- name: Turquoise
+  id: gem_turquoise
+  type: gear
+  cost: 10 gp
+  tags: [treasure, gem]
+  description: Light blue green.
+- name: Bloodstone
+  id: gem_bloodstone
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Dark gray with red flecks.
+- name: Carnelian
+  id: gem_carnelian
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Orange to red brown.
+- name: Chalcedony
+  id: gem_chalcedony
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: White.
+- name: Chrysoprase
+  id: gem_chrysoprase
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Green.
+- name: Citrine
+  id: gem_citrine
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Pale yellow brown.
+- name: Jasper
+  id: gem_jasper
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: "Blue, black, or brown."
+- name: Moonstone
+  id: gem_moonstone
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: White with pale-blue glow.
+- name: Onyx
+  id: gem_onyx
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: "Bands of black and white, or pure black or white."
+- name: Quartz
+  id: gem_quartz
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: "White, smoky gray, or yellow."
+- name: Sardonyx
+  id: gem_sardonyx
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Bands of red and white.
+- name: Star rose quartz
+  id: gem_star_rose_quartz
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Rosy stone with white star-shaped center.
+- name: Zircon
+  id: gem_zircon
+  type: gear
+  cost: 50 gp
+  tags: [treasure, gem]
+  description: Pale blue green.
+- name: Amber
+  id: gem_amber
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: Watery gold to rich gold.
+- name: Amethyst
+  id: gem_amethyst
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: Deep purple.
+- name: Chrysoberyl
+  id: gem_chrysoberyl
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: Yellow green to pale green.
+- name: Coral
+  id: gem_coral
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: Crimson.
+- name: Garnet
+  id: gem_garnet
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: "Red, brown green, or violet."
+- name: Jade
+  id: gem_jade
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: "Light green, deep green, or white."
+- name: Jet
+  id: gem_jet
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: Deep black.
+- name: Pearl
+  id: gem_pearl
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: "Lustrous white, yellow, or pink."
+- name: Spinel
+  id: gem_spinel
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: "Red, red brown, or deep green."
+- name: Tourmaline
+  id: gem_tourmaline
+  type: gear
+  cost: 100 gp
+  tags: [treasure, gem]
+  description: "Pale green, blue, brown, or red."
+- name: Alexandrite
+  id: gem_alexandrite
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Dark green.
+- name: Aquamarine
+  id: gem_aquamarine
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Pale blue green.
+- name: Black pearl
+  id: gem_black_pearl
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Pure black.
+- name: Blue spinel
+  id: gem_blue_spinel
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Deep blue.
+- name: Peridot
+  id: gem_peridot
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Rich olive green.
+- name: Topaz
+  id: gem_topaz
+  type: gear
+  cost: 500 gp
+  tags: [treasure, gem]
+  description: Golden yellow.
+- name: Black opal
+  id: gem_black_opal
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Dark green with black mottling and golden flecks.
+- name: Blue sapphire
+  id: gem_blue_sapphire
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Medium blue.
+- name: Emerald
+  id: gem_emerald
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Deep bright green.
+- name: Fire opal
+  id: gem_fire_opal
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Fiery red.
+- name: Opal
+  id: gem_opal
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Pale blue with green and golden mottling.
+- name: Star ruby
+  id: gem_star_ruby
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Ruby with white star-shaped center.
+- name: Star sapphire
+  id: gem_star_sapphire
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Blue sapphire with white star-shaped center.
+- name: Yellow sapphire
+  id: gem_yellow_sapphire
+  type: gear
+  cost: 1,000 gp
+  tags: [treasure, gem]
+  description: Fiery yellow or yellow green.
+- name: Black sapphire
+  id: gem_black_sapphire
+  type: gear
+  cost: 5,000 gp
+  tags: [treasure, gem]
+  description: Lustrous black with glowing highlights.
+- name: Diamond
+  id: gem_diamond
+  type: gear
+  cost: 5,000 gp
+  tags: [treasure, gem]
+  description: "Blue white, canary, pink, brown, or blue."
+- name: Jacinth
+  id: gem_jacinth
+  type: gear
+  cost: 5,000 gp
+  tags: [treasure, gem]
+  description: Fiery orange.
+- name: Ruby
+  id: gem_ruby
+  type: gear
+  cost: 5,000 gp
+  tags: [treasure, gem]
+  description: Clear red to deep crimson.
+- name: Silver ewer
+  id: art_silver_ewer
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Carved bone statuette
+  id: art_carved_bone_statuette
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Gold bracelet
+  id: art_gold_bracelet
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Cloth-of-gold vestments
+  id: art_cloth_of_gold_vestments
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Black velvet mask stitched with silver thread
+  id: art_black_velvet_mask_stitched_with_silver_thread
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Copper chalice with silver filigree
+  id: art_copper_chalice_with_silver_filigree
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Pair of engraved bone dice
+  id: art_pair_of_engraved_bone_dice
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Handheld mirror set in a painted wooden frame
+  id: art_handheld_mirror_set_in_a_painted_wooden_frame
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Embroidered silk handkerchief
+  id: art_embroidered_silk_handkerchief
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Gold locket with a painted portrait inside
+  id: art_gold_locket_with_a_painted_portrait_inside
+  type: gear
+  cost: 25 gp
+  tags: [treasure, art]
+- name: Gold ring set with bloodstones
+  id: art_gold_ring_set_with_bloodstones
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Carved ivory statuette
+  id: art_carved_ivory_statuette
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Bejeweled gold bracelet
+  id: art_bejeweled_gold_bracelet
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Silver necklace with a gemstone pendant
+  id: art_silver_necklace_with_a_gemstone_pendant
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Bronze crown
+  id: art_bronze_crown
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Silk vestments with gold embroidery
+  id: art_silk_vestments_with_gold_embroidery
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Well-made tapestry that is 10 feet by 10 feet
+  id: art_well_made_tapestry_that_is_10_feet_by_10_feet
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Brass mug with jade inlay
+  id: art_brass_mug_with_jade_inlay
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Box of turquoise animal figurines
+  id: art_box_of_turquoise_animal_figurines
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Gold birdcage with electrum filigree
+  id: art_gold_birdcage_with_electrum_filigree
+  type: gear
+  cost: 250 gp
+  tags: [treasure, art]
+- name: Silver chalice set with moonstones
+  id: art_silver_chalice_set_with_moonstones
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Bundle of sheet music representing the lost dirges of a famous composer
+  id: art_bundle_of_sheet_music_representing_the_lost_dirges_of_a_famous_composer
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Carved wooden harp with ivory inlay and zircon gems
+  id: art_carved_wooden_harp_with_ivory_inlay_and_zircon_gems
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Gold idol
+  id: art_gold_idol
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Gold comb shaped like a dragon with red garnets as eyes
+  id: art_gold_comb_shaped_like_a_dragon_with_red_garnets_as_eyes
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Bottle stopper cork embossed with gold leaf and set with amethysts
+  id: art_bottle_stopper_cork_embossed_with_gold_leaf_and_set_with_amethysts
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: "Detailed, life-sized dragonborn skull cast in electrum"
+  id: art_detailed_life_sized_dragonborn_skull_cast_in_electrum
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Silver and gold brooch
+  id: art_silver_and_gold_brooch
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Obsidian statuette with gold fittings and inlay
+  id: art_obsidian_statuette_with_gold_fittings_and_inlay
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Painted gold war mask
+  id: art_painted_gold_war_mask
+  type: gear
+  cost: 750 gp
+  tags: [treasure, art]
+- name: Fine gold chain set with a fire opal
+  id: art_fine_gold_chain_set_with_a_fire_opal
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Old masterpiece painting
+  id: art_old_masterpiece_painting
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Embroidered silk and velvet mantle set with numerous moonstones
+  id: art_embroidered_silk_and_velvet_mantle_set_with_numerous_moonstones
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Platinum bracelet set with an emerald
+  id: art_platinum_bracelet_set_with_an_emerald
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Embroidered glove set with jewel chips
+  id: art_embroidered_glove_set_with_jewel_chips
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Jeweled anklet
+  id: art_jeweled_anklet
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Gold music box
+  id: art_gold_music_box
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Gold circlet set with four aquamarines
+  id: art_gold_circlet_set_with_four_aquamarines
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Eye patch decorated with tiny blue sapphires and moonstones
+  id: art_eye_patch_decorated_with_tiny_blue_sapphires_and_moonstones
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Necklace string of small pink pearls
+  id: art_necklace_string_of_small_pink_pearls
+  type: gear
+  cost: 2,500 gp
+  tags: [treasure, art]
+- name: Jeweled gold crown
+  id: art_jeweled_gold_crown
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Jeweled platinum ring
+  id: art_jeweled_platinum_ring
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Gold statuette set with rubies
+  id: art_gold_statuette_set_with_rubies
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Gold cup set with emeralds
+  id: art_gold_cup_set_with_emeralds
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Gold jewelry box with platinum filigree
+  id: art_gold_jewelry_box_with_platinum_filigree
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Set of gold nesting dolls
+  id: art_set_of_gold_nesting_dolls
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Jade game board with gold playing pieces
+  id: art_jade_game_board_with_gold_playing_pieces
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Bejeweled ivory drinking horn with gold filigree
+  id: art_bejeweled_ivory_drinking_horn_with_gold_filigree
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Gilded royal coach or funeral barge
+  id: art_gilded_royal_coach_or_funeral_barge
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: Ceremonial gold armor with black pearls
+  id: art_ceremonial_gold_armor_with_black_pearls
+  type: gear
+  cost: 7,500 gp
+  tags: [treasure, art]
+- name: "Silver bar, 2-pound"
+  id: bar_silver_bar_2_pound
+  type: gear
+  weight: 2
+  cost: 10 gp
+  tags: [treasure, bar]
+  description: 5 in. long × 2 in. wide × 1/2 in. thick.
+- name: "Silver bar, 5-pound"
+  id: bar_silver_bar_5_pound
+  type: gear
+  weight: 5
+  cost: 25 gp
+  tags: [treasure, bar]
+  description: 6 in. long × 2 in. wide × 1 in. thick.
+- name: "Gold bar, 5-pound"
+  id: bar_gold_bar_5_pound
+  type: gear
+  weight: 5
+  cost: 250 gp
+  tags: [treasure, bar]
+  description: 5 in. long × 2 in. wide × 3/4 in. thick.

@@ -37,7 +37,7 @@ export function looksLike(it: ItemDef, reg: Registry): { base?: string; kind?: s
 }
 
 /** Pick the item it really is, or make one up. */
-function PickReal({ reg, comp, busy = false, onPick }: { reg: Registry; comp: Computed; busy?: boolean; onPick: (r: Real, it: ItemDef) => Promise<boolean> | void }) {
+export function PickReal({ reg, comp, busy = false, onPick }: { reg: Registry; comp: Computed; busy?: boolean; onPick: (r: Real, it: ItemDef) => Promise<boolean> | void }) {
   const [made, setMade] = useState(false)
   return <div className="unid-pick">
     <div className="seg add-mode"><button type="button" className={made ? '' : 'on'} onClick={() => setMade(false)}>Items</button><button type="button" className={made ? 'on' : ''} onClick={() => setMade(true)}>Custom item</button></div>

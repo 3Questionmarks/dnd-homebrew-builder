@@ -119,7 +119,10 @@ export const EQUIPPABLE = new Set(['weapon', 'armor', 'shield', 'wondrous', 'rin
 /** Whether identical ones go in one stack. */
 export const stacks = (it?: ItemDef) => !it || !EQUIPPABLE.has(it.type)
 
-export const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Generic forms', 'Other gear']
+/** Gems, art objects and trade bars: as good as money, so they sell for all they're worth. */
+export const isTreasure = (it?: ItemDef) => !!it?.tags?.includes('treasure')
+
+export const ITEM_CATS = ['Armor', 'Potion', 'Ring', 'Rod', 'Scroll', 'Staff', 'Wand', 'Weapon', 'Wondrous', 'Food & drink', 'Treasure', 'Generic forms', 'Other gear']
 /** D&D Beyond-style item category. An item's `type` wins; otherwise the name decides ("Potion of…", "Ring of…"). */
 export function catOf(it: ItemDef) {
   const t = it.type.toLowerCase(), n = it.name.toLowerCase()
@@ -129,6 +132,7 @@ export function catOf(it: ItemDef) {
   for (const c of ['potion', 'ring', 'rod', 'scroll', 'staff', 'wand']) {
     if (t === c || n.startsWith(`${c} `)) return c[0].toUpperCase() + c.slice(1)
   }
+  if (isTreasure(it)) return 'Treasure'
   if (t === 'wondrous') return 'Wondrous'
   if (t === 'food' || (it.food ?? 0) > 0) return 'Food & drink'
   return 'Other gear'

@@ -2521,6 +2521,9 @@ button.cta { background: var(--accent); border-color: var(--accent); color: var(
 .sinv-edit textarea { font: inherit; }
 .custom-tools { margin-top: 1rem; } .custom-item { margin-top: .6rem; }
 .custom-row { padding: .6rem 0; border-bottom: 1px solid var(--line2); }
+.loot-go { margin: .8rem 0; } .loot-row + button { margin-top: .6rem; } .loot-made { border-top: 1px solid var(--line); }
+.loot-row { padding: .5rem 0; border-bottom: 1px solid var(--line2); } .loot-row .row { margin-top: 0; } .loot-row .linkish { text-align: left; color: inherit; } .loot-row .sinv-name.rar, .loot-chances .rar { color: var(--rar); }
+.loot-table .sinv-edit input { width: 100%; box-sizing: border-box; min-width: 0; } .loot-table .loot-chances { grid-template-columns: repeat(3, 1fr); margin-top: .5rem; }
 
 /* quests: who sees them, and what they pay */
 .q-only { border: 1px dashed var(--line); border-radius: 999px; padding: 0 .4rem; color: var(--accent2); }

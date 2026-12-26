@@ -4,6 +4,7 @@ import { getImage, putImage } from '../engine/images'
 import { getStandard, onStandard, pick, setStandard, type SettingsKind } from '../engine/standard'
 import { settingsOf } from '../engine/settings'
 import type { RuleTemplate } from '../engine/templates'
+import type { LootTable } from '../engine/loot'
 import type { DiceTemplate } from '../engine/diceTemplates'
 import type { Character, CharacterSettings } from '../engine/types'
 import { getStored, onStored, setStored, type LocalFile } from '../state'
@@ -89,11 +90,12 @@ function hostFor(user: string): Host {
     },
     log: readLog,
     setLog: (id, log) => { if (!same(log, readLog(id))) replaceLog(id, log as LogEntry[]) },
-    account: (): AccountData => ({ standard: getStandard() as Record<string, unknown> | null, homebrew: getStored<LocalFile[]>('homebrew', []).map(({ name, text }) => ({ name, text })), templates: getStored<RuleTemplate[]>('templates', []), diceTemplates: getStored<DiceTemplate[]>('diceTemplates', []) }),
+    account: (): AccountData => ({ standard: getStandard() as Record<string, unknown> | null, homebrew: getStored<LocalFile[]>('homebrew', []).map(({ name, text }) => ({ name, text })), templates: getStored<RuleTemplate[]>('templates', []), diceTemplates: getStored<DiceTemplate[]>('diceTemplates', []), lootTables: getStored<LootTable[]>('lootTables', []) }),
     setAccount(d, firstTime) {
       if (!same(d.homebrew, this.account().homebrew) && !setStored('homebrew', d.homebrew, [])) throw new Error("this browser's storage is full")
       if (d.templates && !same(d.templates, getStored('templates', [])) && !setStored('templates', d.templates, [])) throw new Error("this browser's storage is full")
       if (d.diceTemplates && !same(d.diceTemplates, getStored('diceTemplates', [])) && !setStored('diceTemplates', d.diceTemplates, [])) throw new Error("this browser's storage is full")
+      if (d.lootTables && !same(d.lootTables, getStored('lootTables', [])) && !setStored('lootTables', d.lootTables, [])) throw new Error("this browser's storage is full")
       if (d.standard && !same(d.standard, getStandard())) {
         if (firstTime) keepOldStandard(d.standard)
         else setStandard(d.standard)
