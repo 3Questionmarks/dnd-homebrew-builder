@@ -2792,6 +2792,7 @@ tr.side-arm > td { opacity: .75; }
 .die-icons button { padding: .4rem; aspect-ratio: 1; }
 .die-icons svg { width: 100%; height: 100%; }
 .die-icons button.on { border-color: var(--accent2); color: var(--accent2); }
+.dice-template { flex-wrap: wrap; } .dice-template .dice-swatch { flex: none; }
 .dice-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .4rem; }
 .dice-styles button { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .5rem .3rem; font-size: .85rem; }
 .dice-styles button.on { outline: 2px solid var(--accent2); }

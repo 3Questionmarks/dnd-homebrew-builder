@@ -6,13 +6,14 @@ import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, EFFECT_COLOUR, fa
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { Icon, type IconName } from './Icon'
+import { DiceTemplates, isPicture } from './DiceTemplates'
 import { ICON_CREDITS } from './iconCredits'
 import { usePicture } from './usePicture'
 
 /** What can go on a face, best first. */
-const FACE_ICONS: IconName[] = ['dieDragon', 'dieStar', 'dm', 'dieLaurel', 'dieTrophy', 'dieDiamond', 'dieSun', 'dieMoon', 'dieFlame', 'dieLightning', 'attack', 'ac', 'hp', 'dieShamrock', 'dieRose', 'diePentacle', 'dieEye', 'dieWolf', 'dieUnicorn', 'dieRaven', 'dieCat', 'dieFrog', 'dieSnake', 'dieBat', 'dieMushroom', 'dieBeer', 'dieMimic', 'dieSkull', 'dieBones', 'dieKing', 'dieBurning', 'dieHeart', 'dieTomb', 'dieGhost', 'dieImp']
+export const FACE_ICONS: IconName[] = ['dieDragon', 'dieStar', 'dm', 'dieLaurel', 'dieTrophy', 'dieDiamond', 'dieSun', 'dieMoon', 'dieFlame', 'dieLightning', 'attack', 'ac', 'hp', 'dieShamrock', 'dieRose', 'diePentacle', 'dieEye', 'dieWolf', 'dieUnicorn', 'dieRaven', 'dieCat', 'dieFrog', 'dieSnake', 'dieBat', 'dieMushroom', 'dieBeer', 'dieMimic', 'dieSkull', 'dieBones', 'dieKing', 'dieBurning', 'dieHeart', 'dieTomb', 'dieGhost', 'dieImp']
 /** Pictures on a die are small on screen, so they're kept small: they count towards what can be saved online. */
-const PICTURE = 320
+export const PICTURE = 320
 const MATERIALS: [DiceFinish, string][] = [['matte', 'Matte'], ['glossy', 'Glossy'], ['metal', 'Metal'], ['hammered', 'Hammered metal'], ['wood', 'Wood'], ['stone', 'Stone'], ['gem', 'Gem'], ['glass', 'Glass'], ['pearl', 'Pearl'], ['glitter', 'Glitter']]
 const PATTERNS: [DicePattern, string][] = [['plain', 'None'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['speckle', 'Speckle']]
 const LETTERS: [DiceLetters, string][] = [['plain', 'Plain'], ['serif', 'Serif']]
@@ -89,10 +90,15 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
         }}>+ Add an icon or picture</button>
       </>}
     </section>
+    <DiceTemplates {...{ value: d, theme, onChange }} />
   </>
 }
 
 const sorted = (s: DiceSkin) => Object.entries(s).sort(([a], [b]) => a.localeCompare(b))
+
+/** A small die in a style's colours. */
+export const Swatch = ({ skin: c, text = '20' }: { skin: DiceSkin; text?: string }) =>
+  <span className="dice-swatch" style={{ background: c.pattern === 'plain' ? c.body : `linear-gradient(135deg, ${c.body} 35%, ${c.second})`, color: c.ink, borderColor: c.edge, fontFamily: c.letters === 'serif' ? 'Georgia, serif' : undefined }}>{text}</span>
 
 function Skin({ value: s, theme, onChange }: { value: DiceSkin; theme: Record<string, string>; onChange: (s: DiceSkin) => void }) {
   const now = skinOf({ all: s, own: {} }, '20', theme), colours = [['body', 'Die'], ['ink', 'Numbers, pips and icons'], ['edge', 'Edges'], ...(now.pattern !== 'plain' ? [['second', 'Pattern'] as const] : [])] as const
@@ -102,7 +108,7 @@ function Skin({ value: s, theme, onChange }: { value: DiceSkin; theme: Record<st
       <div className="dice-styles">{DICE_STYLES.map(([name, skin]) => {
         const c = skinOf({ all: skin, own: {} }, '20', theme), on = same(sorted(skin), sorted(s))
         return <button key={name} className={on ? 'on' : ''} aria-pressed={on} onClick={() => onChange(skin)}>
-          <span className="dice-swatch" style={{ background: c.pattern === 'plain' ? c.body : `linear-gradient(135deg, ${c.body} 35%, ${c.second})`, color: c.ink, borderColor: c.edge, fontFamily: c.letters === 'serif' ? 'Georgia, serif' : undefined }}>20</span>{name}</button>
+          <Swatch skin={c} />{name}</button>
       })}</div>
       <div className="color-grid">{colours.map(([k, name]) => (
         <label key={k} className="color-pick" style={{ '--ab': now[k] } as React.CSSProperties}><input type="color" value={now[k]} onChange={(e) => onChange({ ...s, [k]: e.target.value })} /><span>{name}</span></label>
@@ -123,7 +129,7 @@ function FaceRow({ kind, value: f, show, onChange, onRemove }: { kind: DiceKind;
     if (!file) return
     setError('')
     const src = await fileToDataUrl(file)
-    try { await new Promise((yes, no) => { const i = new Image(); i.onload = yes; i.onerror = no; i.src = src }) } catch { setError("That file can't be read as a picture."); return }
+    if (!await isPicture(src)) { setError("That file can't be read as a picture."); return }
     const whole = await shrinkImage(src, 1200), orig = newImageId(), img = newImageId()
     await putImage(orig, whole); await putImage(img, await shrinkImage(whole, PICTURE))
     // one picture over several faces hides which came up, so those keep their numbers
