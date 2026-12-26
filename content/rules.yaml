@@ -746,6 +746,12 @@ options:
     default: null
     placeholder: "1"
     showIf: { attunement: true }
+  - id: unidentified
+    group: equipment
+    name: Unidentified magic items
+    shared: true
+    description: "A magic item's powers can be unknown until someone studies it for as long as a Short Rest, or attunes to it."
+    default: true
   - id: sameNameItems
     group: equipment
     name: Items with the same name stack

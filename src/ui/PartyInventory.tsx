@@ -3,11 +3,12 @@ import { setCurrencies, walletCp } from '../engine/coins'
 import { weightOf } from '../engine/compute'
 import type { InventoryEntry, ItemDef } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
-import { addPartyItems, saveBase, type Thing } from '../online/party'
+import { addPartyItems, saveBase, setUnidentified, type Thing } from '../online/party'
 import { addCoins, awayWith, coinsAt, kindName, may, placeKey, samePlace, stashOf, storageData, whereText, type Base, type Place } from '../online/stash'
 import { uid } from '../state'
 import { Cp } from './Coin'
 import { CustomForm } from './CustomItem'
+import { dmKnows, realName, UnidentifiedForm } from './Identify'
 import { addToInventory, ItemCatalog, type ItemStart } from './EquipmentTab'
 import { PartyLoot } from './PartyLoot'
 import { Asked, CoinList, GoldPanel, mustFit, PartyItemPanel, PlaceSelect, roomAt, SidePanel, startPlace, thing, useCampaignView, weigh } from './PartyStash'
@@ -47,7 +48,7 @@ export function PartyInventory({ campaign: c }: { campaign: Campaign }) {
         </div>
         <div className="filter-chips sinv-filters">{THING_FILTERS.filter(([id]) => id !== 'attunement' || comp.attunement).map(([id, name]) => <button key={id} aria-pressed={filter === id} className={`chip ${filter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{name}</button>)}</div>
         {t.error && <p className="err" role="alert">{t.error}</p>}
-        {groups.length ? <ThingTable groups={groups} reg={reg} comp={comp} open={setOpen} /> : <p className="muted">{narrowed ? 'Nothing matches.' : 'Nothing here yet.'}</p>}
+        {groups.length ? <ThingTable real={(e) => realName(c, e)} groups={groups} reg={reg} comp={comp} open={setOpen} /> : <p className="muted">{narrowed ? 'Nothing matches.' : 'Nothing here yet.'}</p>}
       </section>
       {c.is_dm && loot}
       {open && <PartyItemPanel campaign={c} item={s.items.find((i) => i.id === open)} reg={reg} onClose={() => setOpen(undefined)} />}
@@ -84,7 +85,7 @@ function AddToParty({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
 
 /** Pick from the catalogue, or make something up. `onAdd` gets one thing at a time. */
 export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd, onClose, say = 'Add', start }: { /** on its buttons */ say?: string; /** what to look for to begin with */ start?: ItemStart; campaign: Campaign; title: string; head?: ReactNode; catalog: boolean; custom: boolean; onAdd: (e: InventoryEntry, what: Thing) => Promise<void>; onClose: () => void }) {
-  const { reg, comp } = useCampaignView(c), [made, setMade] = useState(!catalog), [added, setAdded] = useState<string[]>([]), t = useTask()
+  const { reg, comp, st } = useCampaignView(c), [mode, setMode] = useState<'items' | 'custom' | 'unid'>(catalog ? 'items' : 'custom'), unid = catalog && !start && st.options.unidentified !== false, [added, setAdded] = useState<string[]>([]), t = useTask()
   const add = (entries: InventoryEntry[], say: string) => t.run(async () => {
     for (const e of entries) await onAdd(e, thing(reg, [e]))
     setAdded((a) => [say, ...a].slice(0, 5))
@@ -92,10 +93,15 @@ export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd
   return (
     <SidePanel title={title} onClose={onClose}>
       {head}
-      {catalog && custom && <div className="seg add-mode"><button className={made ? '' : 'on'} onClick={() => setMade(false)}>Items</button><button className={made ? 'on' : ''} onClick={() => setMade(true)}>Custom item</button></div>}
+      {catalog && (custom || unid) && <div className="seg add-mode">{([['items', 'Items'], ...(custom ? [['custom', 'Custom item']] : []), ...(unid ? [['unid', 'Unidentified']] : [])] as [typeof mode, string][]).map(([id, name]) => <button key={id} className={mode === id ? 'on' : ''} onClick={() => setMode(id)}>{name}</button>)}</div>}
       {added.length > 0 && <p className="good small" role="status">Added {added.join(', ')}</p>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
-      {made ? custom && <CustomForm comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
+      {mode === 'unid' ? <UnidentifiedForm reg={reg} comp={comp} dm={dmKnows(c)} busy={t.busy} label={say} onAdd={(e, real) => t.run(async () => {
+        // first what it is, so there's never one the DM thinks is set and isn't
+        if (real) await setUnidentified(c.id, e.unid!.id, real.item, real.name)
+        const what = thing(reg, [e]); await onAdd(e, what)
+        setAdded((a) => [real?.name ?? what.name, ...a].slice(0, 5))
+      })} /> : mode === 'custom' ? custom && <CustomForm comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
         : <ItemCatalog reg={reg} comp={comp} start={start} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose</button>
           : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); void add(list, pv.name) }}>{say}{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
     </SidePanel>

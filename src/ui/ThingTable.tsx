@@ -20,7 +20,7 @@ export function thingMatches(reg: Registry, t: Thing, q: string, filter: string)
 }
 
 /** The sheet's inventory table, for things that belong to nobody in particular. */
-export function ThingTable({ groups, reg, comp, open }: { groups: ThingGroup[]; reg: Registry; comp: Computed; open: (id: string) => void }) {
+export function ThingTable({ groups, reg, comp, open, real }: { /** what the DM knows an unidentified item to be */ real?: (e: InventoryEntry) => string | undefined; groups: ThingGroup[]; reg: Registry; comp: Computed; open: (id: string) => void }) {
   return (
     <table className="inv sinv-table thing-table">
       <thead><tr><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
@@ -29,7 +29,7 @@ export function ThingTable({ groups, reg, comp, open }: { groups: ThingGroup[]; 
         {g.list.map(({ id, items }) => {
           const e = items[0], it = itemOf(reg, e), lb = weightOf(reg, items), stats = [it?.damage && `${it.damage} ${it.damageType ?? ''}`.trim(), it?.ac && `AC ${it.ac}`].filter(Boolean).join(', ')
           return <tr key={id} className="sinv-row" tabIndex={0} onClick={() => open(id)} onKeyDown={(x) => { if (x.key === 'Enter') open(id) }}>
-            <td><span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{it?.name ?? e.itemId ?? 'Item'}</span>
+            <td><span className={`sinv-name ${rarityClass(it?.rarity)}`} style={it?.color ? { color: it.color } : undefined}>{it?.name ?? e.itemId ?? 'Item'}</span>{real?.(e) && <small className="tag" title="Only you see this">{real(e)}</small>}
               {it && <small className="muted block">{[typeLine(it), it.rarity, items.length > 1 && `${items.length - 1} thing${items.length > 2 ? 's' : ''} inside`].filter(Boolean).join(' · ')}</small>}</td>
             <td className="num muted">{lb ? comp.units.weight(Math.round(lb * 100) / 100) : '—'}</td><td className="num">{e.qty}</td>
             <td className="num muted">{it?.cost ? <Cost cost={it.cost} /> : '—'}</td>

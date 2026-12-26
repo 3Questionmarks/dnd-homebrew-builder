@@ -11,8 +11,10 @@ import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
 import type {
   AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Project, Registry,
+  Unidentified,
 } from './types'
 import { unfinishedItem } from './unfinished'
+import { unidentifiedItem } from './unidentified'
 
 export interface ResolvedChoice {
   key: string
@@ -144,6 +146,8 @@ const potency = ({ entry, works }: { entry: { attuned?: boolean }; works: Effect
   return Math.max(0, ...plus) * 1000 + works.length + plus.length + (entry.attuned ? .5 : 0)
 }
 export const requiresAttunement = (it?: ItemDef) => !!it?.attunement && /requires attunement/i.test(it.attunement)
+/** What needs it, and what might: nobody knows with an unidentified item. */
+export const canAttune = (it?: ItemDef) => !!it?.unidentified || requiresAttunement(it)
 
 /** Speeds take the sheet's own modifiers (and a set base) before multipliers like Haste and Dash, so those scale them too. */
 export const isSpeedStat = (name: string) => name === 'speed' || (name.startsWith('speed.') && SPEED_KINDS.includes(name.slice(6)))
@@ -185,8 +189,8 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project }): ItemDef | undefined {
-  const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified }): ItemDef | undefined {
+  const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.unid ? unidentifiedItem(e.unid, (id) => resolveItem(reg, id)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (!it || !e.edits) return it
   const ed = Object.fromEntries(Object.entries(e.edits).filter(([, v]) => v !== undefined && v !== ''))
   return { ...it, ...ed }
@@ -785,7 +789,7 @@ export function compute(char: Character, reg: Registry): Computed {
     const n = inside.filter((x) => fitsIn(bit, itemOf(reg, x))).reduce((k, x) => k + x.qty, 0)
     if (bit.holds.count !== undefined && n > bit.holds.count) warnings.push(`${bit.name} holds ${bit.holds.count} ${bit.holds.label}, but has ${n} in it`)
   }
-  const attunedCount = char.inventory.filter((e) => e.attuned && requiresAttunement(itemOf(reg, e))).length
+  const attunedCount = char.inventory.filter((e) => e.attuned && canAttune(itemOf(reg, e))).length
   { const max = exhMax(settings.options); if ((char.exhaustion ?? 0) >= max) warnings.push(`Exhaustion level ${char.exhaustion}: by your Exhaustion rule, the character dies`) }
   warnings.push(...classProblems(char, settings, reg, (a) => stat(`score.${a}`)))
   if (char.level > maxLevelOf(settings, reg)) warnings.push(`Level ${char.level} is above the highest the rules allow, ${maxLevelOf(settings, reg)}`)

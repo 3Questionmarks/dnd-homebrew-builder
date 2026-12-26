@@ -1,4 +1,4 @@
-import { attuneInRest, attuningTo, tickAttuning } from './attunement'
+import { attuneInRest, busyWith, tickAttuning } from './attunement'
 import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
 import { effectDef } from './effects'
@@ -182,7 +182,9 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
   const bond = now.inventory.filter((e) => e.attuned && was.inventory.some((x) => x.uid === e.uid && !x.attuned)).map((e) => itemOf(reg, e)?.name ?? '')
   if (bond.length) out.push(`Attuned to: ${bond.join(', ')}`)
-  for (const a of attuningTo(now)) if (a.done > (was.settings?.attuning?.find((x) => x.uid === a.uid)?.done ?? 0)) out.push(`Attuning to ${a.name}: ${hoursOf(a.done / 3600)} of ${hoursOf(a.need / 3600)} hours`)
+  const learnt = was.inventory.filter((e) => e.unid && !e.unid.done && now.inventory.some((x) => x.uid === e.uid && (!x.unid || x.unid.done)))
+  if (learnt.length) out.push(`Identified: ${learnt.map((e) => itemOf(reg, e)?.name).join(', ')}`)
+  for (const a of busyWith(now)) if (a.done > (was.settings?.attuning?.find((x) => x.uid === a.uid)?.done ?? 0)) out.push(`${a.identify ? 'Identifying' : 'Attuning to'} ${a.name}: ${hoursOf(a.done / 3600)} of ${hoursOf(a.need / 3600)} hours`)
   for (const x of projectsOf(now)) {
     const a = projectsOf(was).find((y) => y.id === x.id)
     if (!a || x.done <= a.done) continue

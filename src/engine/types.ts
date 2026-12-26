@@ -389,6 +389,8 @@ export interface ItemDef {
   /** Ranged weapons use dex. */
   ranged?: boolean
   range?: string
+  /** Nobody knows what it does yet: made up by engine/unidentified.ts, never written in content. */
+  unidentified?: true
   /** Magic bonus to hit and damage. */
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
@@ -676,7 +678,14 @@ export interface Registry {
 // ---- Character save data ----
 
 /** An item being attuned to: seconds of it done, and needed. */
-export interface Attuning { uid: string; name: string; done: number; need: number }
+export interface Attuning { uid: string; name: string; done: number; need: number; /** studying it to find out what it is, not attuning */ identify?: true }
+/** What's known of a magic item that isn't identified (engine/unidentified.ts). */
+export interface Unidentified {
+  /** its own: what the DM says it is goes by this */ id: string
+  /** the ordinary item it looks like and works as, or else the kind of magic item */ base?: string; kind?: string
+  /** in place of the name of either */ look?: string
+  /** studied or attuned to, so it's time to say what it is */ done?: true
+}
 export interface InventoryEntry {
   uid: string
   itemId?: string
@@ -703,6 +712,8 @@ export interface InventoryEntry {
   noAutoFood?: boolean
   /** Something still being made: its project is kept here rather than in the character's list (engine/unfinished.ts). */
   project?: Project
+  /** A magic item nobody has identified yet. */
+  unid?: Unidentified
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
   edits?: Partial<ItemDef>
 }
