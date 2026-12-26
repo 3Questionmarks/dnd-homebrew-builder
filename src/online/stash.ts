@@ -6,7 +6,7 @@ import type { Campaign } from './campaigns'
 // decides (private.may and private.place); this is the same thing for the pages, so they only offer what will work.
 
 export type Perm = 'gold_add' | 'gold_take' | 'gold_manage' | 'items_add' | 'items_take' | 'items_move' | 'items_remove' | 'custom_add' | 'custom_edit' | 'food' | 'storage'
-  | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles'
+  | 'time_pass' | 'time_set' | 'rest_start' | 'downtime_start' | 'split' | 'turns_start' | 'fights_run' | 'quests_add' | 'quests_complete' | 'quests_edit' | 'rewards' | 'casts' | 'homebrew' | 'roles' | 'music'
 export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what: string }[] }[] = [
   { name: 'Gold', perms: [
     { id: 'gold_add', name: 'Add', what: "Put their own or found gold in the party's" },
@@ -37,6 +37,7 @@ export const PERM_GROUPS: { name: string; perms: { id: Perm; name: string; what:
     { id: 'rewards', name: 'Hand out rewards', what: 'Set shares, pick items, and hand rewards out' }] },
   { name: 'Other', perms: [
     { id: 'casts', name: 'Cast on others', what: 'Offer effects and healing to other characters' },
+    { id: 'music', name: 'Choose the music', what: "Play, change and add to the jukebox's playlists" },
     { id: 'homebrew', name: 'Send in homebrew', what: 'Send homebrew to the DM for approval' },
     { id: 'roles', name: 'Hand out roles', what: 'Give and take away the other roles' }] },
 ]

@@ -40,7 +40,7 @@ function Allows({ campaign: c }: { campaign: Campaign }) {
         <thead><tr><th scope="col">Permission</th>{roles.map((r) => <th key={r.id} scope="col">{r.name}</th>)}</tr></thead>
         {PERM_GROUPS.map((g) => (
           <tbody key={g.name}><tr className="role-group"><th colSpan={roles.length + 1} scope="rowgroup">{g.name}</th></tr>
-            {g.perms.map((p) => {
+            {g.perms.filter((p) => p.id !== 'music' || c.music !== undefined).map((p) => {
               const open = roles.some((r) => r.everyone && r.perms.includes(p.id))
               return (
                 <tr key={p.id}><th scope="row"><strong>{p.name}</strong><small className="muted block">{p.what}. <span className="role-now">Now: {whoMay(c, p.id)}</span></small></th>
