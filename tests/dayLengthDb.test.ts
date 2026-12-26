@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
 import { everyoneMay, makeDb, migrate, rpc, signUp } from './support/db'
 
-const FILE = '20261226204500_day_length.sql', H = 3600, START = { year: 1492, month: 2, day: 5 }
+const FILE = '20261226225737_day_length.sql', H = 3600, START = { year: 1492, month: 2, day: 5 }
 let db: PGlite, dm: string, ann: string, camp: string, annChar: string
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const call = (who: string, fn: string, args = {}) => rpc(db, who, fn, args) as Promise<any>
