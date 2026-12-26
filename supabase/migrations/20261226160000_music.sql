@@ -7,7 +7,7 @@ create table private.playlists (
   id uuid primary key,                           -- made up by the app, so sending a new one again after a lost reply does nothing
   campaign_id uuid not null references private.campaigns (id) on delete cascade,
   name text not null check (length(name) between 1 and 80),
-  songs jsonb not null default '[]',             -- [{"id", "kind": "youtube" | "spotify" | "file", "ref", "title", "secs"}]
+  songs jsonb not null default '[]',             -- [{"id", "kind": "youtube" | "file", "ref", "title", "secs"}]
   version bigint not null default 1,             -- goes up on every change; a save must name the version it started from
   created_at timestamptz not null default clock_timestamp()
 );
@@ -59,7 +59,6 @@ begin
       or coalesce(v ->> 'id', '') !~ '^[A-Za-z0-9_-]{1,40}$' or jsonb_typeof(v -> 'title') is distinct from 'string' or length(v ->> 'title') > 200
       or (v ? 'secs' and (jsonb_typeof(v -> 'secs') <> 'number' or (v ->> 'secs')::numeric not between 0 and 1000000))
       or not (case v ->> 'kind' when 'youtube' then coalesce(v ->> 'ref', '') ~ '^[A-Za-z0-9_-]{11}$'
-        when 'spotify' then coalesce(v ->> 'ref', '') ~ '^(track|album|playlist|episode|show):[A-Za-z0-9]{10,40}$'
         when 'file' then coalesce(v ->> 'ref', '') ~ '^[0-9a-f-]{36}$' else false end) then raise exception 'bad_data'; end if;
   end loop;
   if (select count(distinct s ->> 'id') from jsonb_array_elements(p_songs) s) <> jsonb_array_length(p_songs) then raise exception 'bad_data'; end if;
@@ -144,7 +143,7 @@ begin
   if not found or v_n.play <> p_play or v_n.song is null then return false; end if;
   if not private.may(p_campaign, v_me, 'music') then
     if p_do <> 'ended' then raise exception 'no_permission'; end if;
-    if v_n.since is null or v_n.song ->> 'kind' = 'spotify' or p_secs is null or p_secs < greatest(1, coalesce((v_n.song ->> 'secs')::double precision, 0) - 5)
+    if v_n.since is null or p_secs is null or p_secs < greatest(1, coalesce((v_n.song ->> 'secs')::double precision, 0) - 5)
       or v_n.at + extract(epoch from clock_timestamp() - v_n.since) < p_secs - 5 then return false; end if;
   end if;
   if p_do = 'ended' and v_n.repeat = 'one' then perform private.start_song(p_campaign, v_n.list_id, v_n.song, v_n.queue, v_n.past); return true; end if;

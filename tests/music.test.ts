@@ -1,23 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isWhole, linkTo, readLink, readLinks, songsFrom, timeOf } from '../src/music/links'
+import { linkTo, readLink, readLinks, songsFrom, timeOf } from '../src/music/links'
 import { Deck, type DeckState } from '../src/music/deck'
 import type { Player, Told } from '../src/music/players'
 import { soundType, type NowPlaying } from '../src/online/music'
 
 describe('links', () => {
-  const yt = { kind: 'youtube', ref: 'dQw4w9WgXcQ' }, id = '11dFghVXANMlKmJXsNCbNl'
+  const yt = { kind: 'youtube', ref: 'dQw4w9WgXcQ' }
   it('are read however they were copied', () => {
     for (const l of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s', 'youtu.be/dQw4w9WgXcQ?si=abc', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube.com/live/dQw4w9WgXcQ?x=1'])
       expect(readLink(l), l).toEqual({ song: yt })
     expect(readLink('https://www.youtube.com/playlist?list=PLabcdefghijkl')).toEqual({ list: 'PLabcdefghijkl' })
     expect(readLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghijkl&index=2')).toEqual({ song: yt, list: 'PLabcdefghijkl' })
-    for (const l of [`https://open.spotify.com/track/${id}?si=1`, `https://open.spotify.com/intl-de/track/${id}`, `spotify:track:${id}`]) expect(readLink(l), l).toEqual({ song: { kind: 'spotify', ref: `track:${id}` } })
-    expect(isWhole(readLink(`https://open.spotify.com/playlist/${id}`)!.song!)).toBe(true)
-    expect(linkTo({ kind: 'spotify', ref: `track:${id}` })).toBe(`https://open.spotify.com/track/${id}`)
+    expect(linkTo(yt as Parameters<typeof linkTo>[0])).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
   })
   it("aren't taken from anywhere else", () => {
-    for (const l of ['hello', 'https://example.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/@someone', 'https://open.spotify.com/artist/11dFghVXANMlKmJXsNCbNl', 'javascript:alert(1)', '']) expect(readLink(l), l).toBeNull()
+    for (const l of ['hello', 'https://example.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/@someone', 'https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl', 'javascript:alert(1)', '']) expect(readLink(l), l).toBeNull()
     expect(readLinks('youtu.be/dQw4w9WgXcQ\nhuh, youtu.be/dQw4w9WgXcQ')).toMatchObject({ found: [{}, {}], bad: ['huh'] })
   })
   it('get their titles, leaving out what the site refuses but not what could not be asked about', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Campaign } from '../online/campaigns'
 import { MAX_MUSIC, mb, musicUse, SOUND_FILES, uploadSong, type Playlist, type Song } from '../online/music'
 import { deletePlaylist, playMusic, savePlaylist } from '../online/party'
-import { isWhole, linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf, titleOf, type Found } from '../music/links'
+import { nameOf, newSongId, readLinks, songsFrom, timeOf, titleOf, type Found } from '../music/links'
 import { videosIn } from '../music/players'
 import { ask } from './Ask'
 import { Icon } from './Icon'
@@ -58,12 +58,12 @@ function useGather() {
 
 function NewList({ c, made }: { c: Campaign; made: (id: string) => void }) {
   const [text, setText] = useState(''), t = useTask(), { gather, status } = useGather()
-  const f = readLinks(text).found[0], whole = f && (f.list || (f.song && isWhole(f.song))) ? f : null
+  const f = readLinks(text).found[0], whole = f?.list ? f : null
   const create = async () => {
     const id = crypto.randomUUID()
     if (!whole) await savePlaylist(c.id, id, null, text.trim().slice(0, 80), [])
     else {
-      const name = await (whole.list ? titleOf('youtube', `https://www.youtube.com/playlist?list=${whole.list}`) : titleOf('spotify', linkTo(whole.song!)!))
+      const name = await titleOf(`https://www.youtube.com/playlist?list=${whole.list}`)
       const songs = await gather([whole], true)
       if (!songs.length) return
       await savePlaylist(c.id, id, null, (name || 'New playlist').slice(0, 80), songs)
@@ -72,7 +72,7 @@ function NewList({ c, made }: { c: Campaign; made: (id: string) => void }) {
   }
   return (
     <form className="mu-new" onSubmit={(e) => { e.preventDefault(); void t.run(create) }}>
-      <label>New playlist<input value={text} disabled={t.busy} placeholder="A name, or a playlist link to import" onChange={(e) => setText(e.target.value)} /></label>
+      <label>New playlist<input value={text} disabled={t.busy} placeholder="A name, or a YouTube playlist link to import" onChange={(e) => setText(e.target.value)} /></label>
       <button className="on" disabled={t.busy || !text.trim()}>{t.busy ? 'One moment…' : whole ? 'Import' : 'Create'}</button>
       {status}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
@@ -106,7 +106,7 @@ function OneList({ c, list }: { c: Campaign; list: Playlist }) {
   )
 }
 
-const FROM = { youtube: 'YouTube', spotify: 'Spotify', file: 'Upload' }
+const FROM = { youtube: 'YouTube', file: 'Upload' }
 function SongRow({ s, cur, busy, play, up, down, rename, remove }: { s: Song; cur: boolean; busy: boolean; play: () => void; up?: () => void; down?: () => void; rename: (title: string) => Promise<boolean>; remove: () => void }) {
   const [title, setTitle] = useState<string>()
   if (title !== undefined) return (
@@ -151,12 +151,12 @@ function AddSongs({ c, list }: { c: Campaign; list: Playlist }) {
   return (
     <form className="mu-add" onSubmit={(e) => { e.preventDefault(); if (found.length) links(false) }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const fs = [...e.dataTransfer.files]; if (fs.length) { e.preventDefault(); if (!t.busy) upload(fs) } }}>
-      <label>Add songs<input value={text} disabled={t.busy} placeholder="YouTube or Spotify links" onChange={(e) => setText(e.target.value)} /></label>
+      <label>Add songs<input value={text} disabled={t.busy} placeholder="YouTube links" onChange={(e) => setText(e.target.value)} /></label>
       <button className="on" disabled={t.busy || !found.length}>{only ? 'Import playlist' : 'Add'}</button>
       {both && <button type="button" className="on" disabled={t.busy} onClick={() => links(true)}>Add the whole playlist</button>}
       <button type="button" disabled={t.busy} onClick={() => file.current!.click()}>Upload files</button>
       <input ref={file} type="file" accept={SOUND_FILES} multiple hidden onChange={(e) => { const fs = [...e.target.files ?? []]; e.target.value = ''; if (fs.length) upload(fs) }} />
-      {text.trim() && !!bad.length && <p className="warn-text small">{/spotify\.link|spoti\.fi/.test(text) ? "Open that short link first, then copy the full one from Spotify's page." : `Not a YouTube or Spotify link: ${bad.slice(0, 3).join(', ')}`}</p>}
+      {text.trim() && !!bad.length && <p className="warn-text small">Not a YouTube link: {bad.slice(0, 3).join(', ')}</p>}
       {status}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </form>

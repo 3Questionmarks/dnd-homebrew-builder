@@ -1,12 +1,12 @@
 import { placeIn, type NowPlaying, type Song } from '../online/music'
-import { filePlayer, spotifyPlayer, youtubePlayer, type Player, type Told } from './players'
+import { filePlayer, youtubePlayer, type Player, type Told } from './players'
 
 // Plays what the campaign's jukebox says, keeping in step with everyone else. It only follows: what plays is decided in
 // the database, and the page is told here when a song has ended, so it can say so there.
 
 export type DeckState = { is: 'loading' | 'playing' | 'paused' | 'blocked' } | { is: 'failed'; why: string; /** for everyone */ gone?: boolean }
 export interface DeckTells {
-  state(s: DeckState, preview: boolean): void
+  state(s: DeckState): void
   /** Said again every so often until another song starts, in case it didn't get through. */
   ended(play: number, secs?: number): void
   /** the song's title and length, once its player knows them */ learnt(song: Song, about: { title?: string; secs?: number }): void
@@ -19,7 +19,6 @@ export class Deck {
   private kind = ''
   private now: NowPlaying | null = null
   private is: DeckState = { is: 'paused' }
-  private preview = false
   private over = 0
   private moved = 0
   private told = false
@@ -29,7 +28,7 @@ export class Deck {
   private readonly make: Record<Song['kind'], MakePlayer>
   constructor(box: HTMLElement, tells: DeckTells, fetchSong: (ref: string) => Promise<Blob | undefined>, make?: Partial<Record<Song['kind'], MakePlayer>>) {
     this.box = box; this.tells = tells
-    this.make = { youtube: youtubePlayer, spotify: spotifyPlayer, file: (b, t) => filePlayer(b, t, fetchSong), ...make }
+    this.make = { youtube: youtubePlayer, file: (b, t) => filePlayer(b, t, fetchSong), ...make }
     this.timer = setInterval(() => this.check(), 2000)
   }
 
@@ -53,10 +52,10 @@ export class Deck {
   destroy() { clearInterval(this.timer); this.now = null; this.drop() }
 
   private drop() { this.player?.destroy(); this.player = null; this.kind = '' }
-  private say(s: DeckState) { this.is = s; this.tells.state(s, this.preview) }
+  private say(s: DeckState) { this.is = s; this.tells.state(s) }
   private begin() {
     const now = this.now!
-    this.over = 0; this.preview = false; this.told = false; this.moved = Date.now()
+    this.over = 0; this.told = false; this.moved = Date.now()
     this.say({ is: now.playing ? 'loading' : 'paused' })
     this.player!.start(now.song!, () => (this.now ? placeIn(this.now) : 0), now.playing)
   }
@@ -66,7 +65,6 @@ export class Deck {
       blocked: () => { if (this.now?.playing && !this.over && this.is.is !== 'failed') this.say({ is: 'blocked' }) },
       ended: () => { if (this.now?.playing && !this.over) { this.over = Date.now(); this.tells.ended(this.now.play, this.player?.place()?.secs) } },
       failed: (why, gone) => this.say({ is: 'failed', why, gone }),
-      preview: (on) => { this.preview = on },
     }
   }
   private check() {

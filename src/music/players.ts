@@ -1,14 +1,12 @@
 import type { Song } from '../online/music'
-import { isWhole } from './links'
 
-// The three things that can play a song, all driven the same way by the deck (deck.ts).
+// The two things that can play a song, all driven the same way by the deck (deck.ts).
 
 export interface Told {
   /** it's really playing now */ playing(): void
   /** it isn't, and only the person can start it: the browser wants a click first, or they paused it in the player */ blocked(): void
   ended(): void
   /** `gone`: nobody else can play it either */ failed(why: string, gone?: boolean): void
-  /** Spotify only plays the first half minute to someone who isn't signed in there */ preview(on: boolean): void
 }
 export interface Player {
   /** `at`: asked when it's ready, as the song plays on meanwhile */
@@ -16,7 +14,7 @@ export interface Player {
   play(at: number): void
   pause(): void
   seek(at: number): void
-  /** 0 to 100. Spotify's can't be set */ volume(v: number): void
+  /** 0 to 100 */ volume(v: number): void
   /** Where it is, if that's known. Without `secs` it has no end, such as a live stream */ place(): { at: number; secs?: number; title?: string } | null
   destroy(): void
 }
@@ -151,57 +149,4 @@ export async function videosIn(box: HTMLElement, list: string): Promise<string[]
       })
     })
   } finally { p?.destroy(); box.replaceChildren() }
-}
-
-// ---------- Spotify ----------
-// https://developer.spotify.com/documentation/embeds/references/iframe-api. It has no volume, and doesn't say why it won't play.
-
-interface SpotifyApi { createController(el: HTMLElement, o: object, made: (c: Controller) => void): void }
-interface Controller {
-  loadEntity?(uri: string): void; loadUri(uri: string): void; play(): void; pause(): void; resume(): void; seek(s: number): void; destroy(): void
-  addListener(event: string, f: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void): void
-}
-const spotify = () => script<SpotifyApi>('https://open.spotify.com/embed/iframe-api/v1', (done) => { (window as unknown as { onSpotifyIframeApiReady: (api: SpotifyApi) => void }).onSpotifyIframeApiReady = done })
-
-export function spotifyPlayer(box: HTMLElement, tell: Told): Player {
-  let c: Controller | null = null, over = false, song: Song | null = null, at = () => 0, wanted = false
-  let last: { at: number; secs: number } | null = null, heard = false, late: ReturnType<typeof setTimeout> | undefined
-  const begin = () => {
-    clearTimeout(late)
-    if (!c || !wanted) return
-    // it says nothing when the browser stops it, so: no sound after a while means the person has to press
-    late = setTimeout(() => { if (wanted && !heard) tell.blocked() }, 5000)
-  }
-  const fresh = () => { last = null; heard = false }
-  spotify().then((api) => {
-    if (over || !song) return
-    const first = song
-    api.createController(inside(box), { uri: `spotify:${first.ref}`, width: '100%', height: 152 }, (made) => {
-      if (over) { made.destroy(); return }
-      c = made
-      made.addListener('ready', () => { if (over) return; if (song !== first) load(); else if (wanted) { made.play(); begin() } })
-      made.addListener('playback_update', ({ data: d }) => {
-        if (over || !song) return
-        const was = last, short = d.duration > 0 && d.duration <= 31_000
-        last = { at: d.position / 1000, secs: d.duration / 1000 }
-        if (!d.isPaused && d.position > 0) {
-          if (!wanted) { made.pause(); return }
-          if (!heard) { heard = true; clearTimeout(late); tell.preview(short); tell.playing(); const a = at(); if (!short && !isWhole(song) && a > 4 && a < last.secs - 2) made.seek(a) }
-        } else if (heard && wanted && d.isPaused) {
-          // a song that's over is paused at one of its ends
-          if (was && was.secs - was.at < 2.5) { heard = false; if (!short && !isWhole(song)) tell.ended() } else { heard = false; tell.blocked() }
-        }
-      })
-    })
-  }).catch(() => { if (!over) tell.failed("Spotify couldn't be reached.") })
-  const load = () => { if (!c || !song) return; fresh(); const uri = `spotify:${song.ref}`; if (c.loadEntity) c.loadEntity(uri); else c.loadUri(uri); if (wanted) { c.play(); begin() } }
-  return {
-    start(s, a, playing) { song = s; at = a; wanted = playing; load() },
-    play() { wanted = true; heard = false; if (last?.at) c?.resume(); else c?.play(); begin() },
-    pause() { wanted = false; clearTimeout(late); c?.pause() },
-    seek(a) { if (song && !isWhole(song)) c?.seek(a) },
-    volume() { /* Spotify doesn't let a page set it */ },
-    place: () => (last && last.secs > 31 && song && !isWhole(song) ? last : null),
-    destroy() { over = true; clearTimeout(late); c?.destroy(); box.replaceChildren() },
-  }
 }

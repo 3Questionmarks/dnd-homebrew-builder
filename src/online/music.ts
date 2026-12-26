@@ -2,11 +2,11 @@ import type { Campaign } from './campaigns'
 import { connection } from './session'
 import { may } from './stash'
 
-// What the campaign's jukebox plays, and its uploaded songs. Songs from YouTube and Spotify are only links: each player's
-// own browser plays them from there (src/music).
+// What the campaign's jukebox plays, and its uploaded songs. Songs from YouTube are only links: each player's own
+// browser plays them from there (src/music).
 
-export type SongKind = 'youtube' | 'spotify' | 'file'
-export interface Song { id: string; kind: SongKind; /** a video's id, 'track:…' and the like on Spotify, or an uploaded file's name */ ref: string; title: string; /** how long it is, once known */ secs?: number }
+export type SongKind = 'youtube' | 'file'
+export interface Song { id: string; kind: SongKind; /** a video's id, or an uploaded file's name */ ref: string; title: string; /** how long it is, once known */ secs?: number }
 export interface Playlist { id: string; name: string; songs: Song[]; version: number }
 export type Repeat = 'list' | 'one' | 'off'
 export interface NowPlaying {

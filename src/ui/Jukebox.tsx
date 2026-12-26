@@ -5,7 +5,7 @@ import { playMusic, savePlaylist, setMusic, songEnded, stepMusic } from '../onli
 import { may } from '../online/stash'
 import { useSeen } from '../online/view'
 import { Deck, type DeckState } from '../music/deck'
-import { isWhole, linkTo, nameOf, timeOf } from '../music/links'
+import { linkTo, nameOf, timeOf } from '../music/links'
 import { setMusicPrefs, useMusicPrefs, useOnlyTab } from '../music/prefs'
 import { useRoute } from '../route'
 import { setSound, useSound } from '../sound'
@@ -25,7 +25,7 @@ export function Jukebox({ campaign: id }: { /** the one whose pages or character
 function Box({ real, c }: { real: Campaign; c: Campaign }) {
   const prefs = useMusicPrefs(), sound = useSound(), now = real.tunes!.now, song = now?.song ?? null
   const on = prefs.on && sound.on, { mine, take } = useOnlyTab(on && !!song), here = on && mine
-  const { box, state, preview, press, place } = useDeck(real, here ? now : null, prefs.volume)
+  const { box, state, press, place } = useDeck(real, here ? now : null, prefs.volume)
   const chooses = may(c, 'music'), t = useTask()
   // the Music page has the playlists on it already
   const { page, parts } = useRoute(), editing = page === 'campaigns' && parts[0] === c.id && parts[1] === 'music'
@@ -42,16 +42,14 @@ function Box({ real, c }: { real: Campaign; c: Campaign }) {
       {/* YouTube wants its video in sight, and at least this big, for as long as it plays */}
       <div ref={box} className={`jb-video ${video ? song.kind : ''}`} hidden={!video} />
       {song && on && !mine && <p className="jb-say">Playing in another tab. <button className="small" onClick={take}>Play it here</button></p>}
-      {here && song && state.is === 'blocked' && now!.playing && <p className="jb-say">{song.kind === 'spotify' ? <>Press here, or play in Spotify's player above. </> : null}<button className="on small" onClick={press}><Icon name="play" /> Listen</button></p>}
+      {here && song && state.is === 'blocked' && now!.playing && <p className="jb-say"><button className="on small" onClick={press}><Icon name="play" /> Listen</button></p>}
       {here && song && state.is === 'failed' && <p className="jb-say err">{state.why}</p>}
-      {here && song && preview && <p className="jb-say">Spotify is only playing a preview. Sign in to Spotify in this browser for whole songs.</p>}
       {open && <>
         {song && <Place c={c} now={now!} place={place} chooses={chooses} run={t.run} />}
         {song && <SongLink song={song} />}
         {chooses && <Controls c={c} now={now} t={t} />}
         <div className="jb-row jb-volume"><span>Your volume</span>
-          {song?.kind === 'spotify' ? <small className="muted">Spotify doesn't let other sites change its volume. Use your device's.</small>
-            : <span className="img-size"><input type="range" min={0} max={100} value={prefs.volume} aria-label="Music volume" style={{ '--f': prefs.volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span>}</div>
+          <span className="img-size"><input type="range" min={0} max={100} value={prefs.volume} aria-label="Music volume" style={{ '--f': prefs.volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span></div>
         {chooses && !editing && <Picker c={c} now={now} t={t} />}
       </>}
       {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
@@ -62,11 +60,11 @@ function Box({ real, c }: { real: Campaign; c: Campaign }) {
 /** Keeps the player in step with the campaign. `now` null: not here. */
 function useDeck(c: Campaign, now: NowPlaying | null, volume: number) {
   const box = useRef<HTMLDivElement>(null), deck = useRef<Deck | null>(null), at = useRef(c), heard = useRef(false), failed = useRef(0)
-  const [state, setState] = useState<DeckState>({ is: 'paused' }), [preview, setPreview] = useState(false)
+  const [state, setState] = useState<DeckState>({ is: 'paused' })
   useEffect(() => { at.current = c }, [c])
   useEffect(() => {
     const d = deck.current = new Deck(box.current!, {
-      state: (s, short) => { setState(s); setPreview(short); if (s.is === 'playing') { heard.current = true; failed.current = 0 } },
+      state: (s) => { setState(s); if (s.is === 'playing') { heard.current = true; failed.current = 0 } },
       ended: (play, secs) => void songEnded(at.current.id, play, secs),
       learnt: (song, about) => void learnt(at.current, song, about),
     }, (ref) => songFile(at.current.id, ref))
@@ -88,7 +86,7 @@ function useDeck(c: Campaign, now: NowPlaying | null, volume: number) {
     const wait = setTimeout(() => { failed.current++; void stepMusic(at.current.id, gone, 'next').catch(() => {}) }, 4000)
     return () => clearTimeout(wait)
   }, [gone])
-  return { box, state, preview, press: () => deck.current?.press(), place: () => deck.current?.place() ?? null }
+  return { box, state, press: () => deck.current?.press(), place: () => deck.current?.place() ?? null }
 }
 
 /** Fill in a song's title and length in its playlist, the first time someone who may change it hears it. */
@@ -107,7 +105,7 @@ function Toggle({ c, now, busy, run }: { c: Campaign; now: NowPlaying; busy: boo
 
 function SongLink({ song }: { song: Song }) {
   const to = linkTo(song)
-  return to ? <a className="jb-link" href={to} target="_blank" rel="noopener">Open in {song.kind === 'youtube' ? 'YouTube' : 'Spotify'}</a> : null
+  return to ? <a className="jb-link" href={to} target="_blank" rel="noopener">Open in YouTube</a> : null
 }
 
 /** How far in it is. Those who choose the music can move it. */
@@ -115,7 +113,7 @@ function Place({ c, now, place, chooses, run }: { c: Campaign; now: NowPlaying; 
   const [, tick] = useState(0), [drag, setDrag] = useState<number | null>(null)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t) }, [])
   const p = place(), secs = p?.secs ?? now.song!.secs, at = Math.min(p?.at ?? placeIn(now), secs ?? Infinity)
-  if (!secs || isWhole(now.song!)) return null
+  if (!secs) return null
   const send = () => { if (drag !== null) void run(() => setMusic(c.id, now.play, { at: drag })).then(() => setDrag(null)) }
   const v = drag ?? at
   return (
