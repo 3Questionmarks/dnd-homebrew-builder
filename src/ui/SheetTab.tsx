@@ -46,9 +46,9 @@ import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { Part } from '../engine/explain'
 import type { TargetUse } from '../engine/types'
-import { EquipmentPanel } from './Equipment'
+import { Equipment, EquipmentPanel } from './Equipment'
 import { put, useGear } from './useGear'
-import { attacked } from '../engine/equipment'
+import { attacked, grips } from '../engine/equipment'
 import { AttackMenu } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
@@ -65,7 +65,7 @@ import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
 
-type SheetTabId = 'actions' | 'inventory' | 'features' | 'background' | 'notes'
+type SheetTabId = 'actions' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
 
 // Laid out like D&D Beyond's sheet: abilities and vitals across the top, saves/senses/proficiencies on the
 // left, skills and tools in the middle, combat and tabs on the right. Everything with a bonus rolls on click.
@@ -82,7 +82,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     history.onRoll(keys, `your ${label} roll`)
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
-  const [tab, setTab] = useState<SheetTabId>('actions')
+  const [picked, setTab] = useState<SheetTabId>('actions'), tab = picked === 'equipment' && !comp.gear ? 'actions' : picked
+  const [wornItem, setWornItem] = useState<string | null>(null)
   const [notesSub, setNotesSub] = useState<'notes' | 'quests' | 'projects'>('notes')
   const [questId, setQuestId] = useState<string>()
   const [projectId, setProjectId] = useState<string>()
@@ -311,12 +312,14 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     tabs: (
       <section className="card s2-tabs">
         <nav>
-          {([['actions', 'Actions'], ['inventory', 'Inventory'], ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+          {([['actions', 'Actions'], ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
         {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
+        {tab === 'equipment' && <Equipment {...props} onItem={setWornItem} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
+        {tab === 'equipment' && wornItem && <ItemSidePanel {...props} u={wornItem} onClose={() => setWornItem(null)} />}
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
         {tab === 'notes' && <>
@@ -650,10 +653,11 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   const [featPanel, setFeatPanel] = useState<FeatureTarget | null>(null)
   const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false)
   const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
-  const twoH = gear?.both ?? new Set(char.twoHanded ?? [])
+  const byHands = gear && grips(char, reg, gear.limits)
+  const gripOf = (u: string) => (byHands ? byHands.get(u) ?? { two: false, can: false } : { two: !!char.twoHanded?.includes(u), can: true })
   const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
   const iconOf = (uid?: string) => { const e = char.inventory.find((x) => x.uid === uid); return e && weaponIcon(reg, e) }
-  const setTwoH = (u: string, on: boolean) => update((c) => ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
+  const setTwoH = (u: string, on: boolean) => update((c) => gear ? { ...c, inventory: c.inventory.map((e) => (e.uid === u ? { ...e, oneHand: on ? undefined : true } : e)) } : ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
@@ -694,12 +698,12 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
       </div>}
       {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onSlots={() => { setEquipping(false); onSlots() }} onClose={() => setEquipping(false)} />}
-      {atkMenu && <AttackMenu {...props} onAct={props.onAct} twoHanded={twoH} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
+      {atkMenu && <AttackMenu {...props} onAct={props.onAct} gripOf={gripOf} initialUses={atkMenu} onClose={() => setAtkMenu(false)} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
           {comp.attacks.map((a, i) => {
-            const two = !!a.altDamage && !!a.itemUid && twoH.has(a.itemUid)
+            const grip = a.altDamage && a.itemUid ? gripOf(a.itemUid) : undefined, two = !!grip?.two
             const dmg = two ? a.altDamage! : a.damage
             return (
             <tr key={i} className={a.sideArm ? 'side-arm' : undefined}>
@@ -720,8 +724,8 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                   title={`Critical hit: the next damage roll for this attack is a crit (${crit.rule === "normal" ? "double dice" : crit.rule === "floor" ? "double dice, extra dice floored" : crit.rule === "crunchy" ? "dice + their maximum" : "dice + their average"})`}
                   onClick={() => arm(a.name, !armed.has(a.name))}>crit</button>
                 {a.altDamage && a.itemUid && <span className="seg hands dmg-hands">
-                  <button className={!two ? 'on' : ''} onClick={() => setTwoH(a.itemUid!, false)}>1H</button>
-                  <button className={two ? 'on' : ''} disabled={!!gear && !two && (a.sideArm || !gear.hands.includes(undefined))} title={gear && !two && !a.sideArm && !gear.hands.includes(undefined) ? 'Your other hand is full' : undefined} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
+                  <button className={!two ? 'on' : ''} onClick={() => { if (two) setTwoH(a.itemUid!, false) }}>1H</button>
+                  <button className={two ? 'on' : ''} disabled={!grip?.can} title={grip?.can ? undefined : 'Your other hand is full'} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
                 </span>
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small></td>

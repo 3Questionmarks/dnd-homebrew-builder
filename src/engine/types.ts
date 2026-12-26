@@ -701,6 +701,8 @@ export interface InventoryEntry {
   equipped?: boolean
   /** equipped: the slot it's worn in, which hand holds it ("hand0" is the main one), or "side" for a side arm. Worked out when missing (engine/equipment.ts). */
   slot?: string
+  /** a Versatile weapon the player holds in one hand though the other is empty (with equipment slots on) */
+  oneHand?: boolean
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
   notes?: string
@@ -866,7 +868,7 @@ export interface Character {
   attackOverrides?: Record<string, { toHit?: number | null; damage?: string; damageType?: string; range?: string; notes?: string; critRange?: number; proficient?: boolean; ability?: string }>
   /** sheet overrides for limited-use maximums, by resource name */
   resourceMax?: Record<string, number>
-  /** versatile weapons (inventory uids) held in two hands */
+  /** versatile weapons (inventory uids) held in two hands, with equipment slots off: on, it goes by the hands */
   twoHanded?: string[]
   /** Roleplay details: alignment, faith, hair, ideals, backstory... keyed by field id. */
   details?: Record<string, string>

@@ -23,14 +23,15 @@ const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, twoHanded, initialUses = 'action' }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, initialUses = 'action' }: {
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
-  onAct: (event: string, what: string) => void; onClose: () => void; twoHanded: Set<string>; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'
+  onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'
 }) {
   const attacks = comp.attacks.filter((a) => a.toHit !== null)
   const [pick, setPick] = useState((attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
   const a = attacks.find((x) => x.name === pick) ?? attacks[0]
-  const [two, setTwo] = useState(() => (a?.itemUid ? twoHanded.has(a.itemUid) : false))
+  // the grip picked for this attack, or else how it's held
+  const [grip, setTwo] = useState<boolean | null>(null), held2 = a?.itemUid ? gripOf(a.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
   const [mode, setMode] = useState<'auto' | RollMode>('auto')
@@ -137,7 +138,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
         <div className="atk-weapons">
           {attacks.map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
-              onClick={() => { setPick(w.name); setTwo(w.itemUid ? twoHanded.has(w.itemUid) : false); setRes(null) }}>
+              onClick={() => { setPick(w.name); setTwo(null); setRes(null) }}>
               <strong><ItemText text={w.name} /></strong>
               <small><span {...hitTip(comp, w)}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
@@ -148,7 +149,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, tw
             <span className="atk-opt-name">Grip <small className="muted">(versatile)</small></span>
             <div className="seg">
               <button className={!two ? 'on' : ''} aria-pressed={!two} onClick={() => setTwo(false)}>One-handed <small><DmgFormula expr={a.damage.split(' + ')[0]} /></small></button>
-              <button className={two ? 'on' : ''} aria-pressed={two} onClick={() => setTwo(true)}>Two-handed <small><DmgFormula expr={a.altDamage.split(' + ')[0]} /></small></button>
+              <button className={two ? 'on' : ''} aria-pressed={two} disabled={!held2.can} title={held2.can ? undefined : 'Your other hand is full'} onClick={() => setTwo(true)}>Two-handed <small><DmgFormula expr={a.altDamage.split(' + ')[0]} /></small></button>
             </div>
           </div>
         )}

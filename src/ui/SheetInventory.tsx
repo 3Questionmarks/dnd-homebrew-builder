@@ -24,7 +24,6 @@ import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag } from './Identify'
 import { ItemSlot } from './ItemSlot'
-import { Equipment } from './Equipment'
 import { useGear } from './useGear'
 import { handName, toggle } from '../engine/equipment'
 import { VendorRate } from './VendorRate'
@@ -98,7 +97,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
   // containers get their own section when worn, or when something is in them
   const containers = char.inventory.filter((e) => isContainer(itemOf(reg, e)) && (e.equipped || char.inventory.some((x) => x.in === e.uid)))
   const contName = containers.length === 1 ? itemOf(reg, containers[0])?.name ?? 'Container' : 'Containers'
-  const FILTERS: [string, string][] = [['all', 'All'], ['equipment', 'Equipment'], ...(containers.length ? [['containers', contName]] as [string, string][] : []), ...(comp.attunement && !gear ? [['attunement', 'Attunement']] as [string, string][] : []), ['other', 'Other possessions']]
+  const FILTERS: [string, string][] = [['all', 'All'], ...(gear ? [] : [['equipment', 'Equipment']] as [string, string][]), ...(containers.length ? [['containers', contName]] as [string, string][] : []), ...(comp.attunement && !gear ? [['attunement', 'Attunement']] as [string, string][] : []), ['other', 'Other possessions']]
   const shownFilter = FILTERS.some(([f]) => f === filter) ? filter : 'all'
   const rows = char.inventory.map((e) => ({ e, it: itemOf(reg, e) })).filter(({ e, it }) => {
     const hay = `${it?.name ?? ''} ${it?.type ?? ''} ${it?.rarity ?? ''} ${(it?.tags ?? []).join(' ')} ${e.notes ?? ''}`.toLowerCase()
@@ -156,8 +155,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
       <div className="filter-chips sinv-filters">
         {FILTERS.map(([id, label]) => <button key={id} className={`chip ${shownFilter === id ? 'on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
-      {shownFilter === 'equipment' && gear ? <Equipment {...props} onItem={(u) => setPanel({ kind: 'item', uid: u })} />
-        : shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
+      {shownFilter === 'attunement' ? <Attunement {...props} words={words} onItem={(u) => setPanel({ kind: 'item', uid: u })} /> : <>
       {shownFilter !== 'other' && <table className="inv sinv-table">
         <thead><tr><th>Active</th><th>Name</th><th className="num">Weight</th><th className="num">Qty</th><th className="num">Cost</th><th>Notes</th></tr></thead>
         {groups.filter((g) => shownFilter !== 'other' || g.list.length).map(({ key, label, list, cont }) => {
