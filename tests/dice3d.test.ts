@@ -62,7 +62,7 @@ it('lands on its results whatever the physics, and in time', () => {
   const ends = [0, 100], all = ends.flatMap((force) => ends.flatMap((bounce) => ends.flatMap((spin) => ends.flatMap((weight) => ends.map((time) => ({ force, bounce, spin, weight, time }))))))
   let high = 0
   for (const [n, physics] of all.entries()) {
-    const dice = SHAPES.map((sides, i) => ({ sides, spot: (n * 7 + i) % sides })), half = [{ x: 4, y: 7 }, { x: 13, y: 7 }, { x: 42, y: 23 }][n % 3], t = tumble(dice, half, physics)
+    const dice = SHAPES.map((sides, i) => ({ sides, spot: (n * 7 + i) % sides })), half = [{ x: 4, y: 7 }, { x: 13, y: 7 }, { x: 42, y: 23 }][n % 3], t = tumble(dice, half, physics, n % 4 > 1)
     expect(t.steps).toBeLessThanOrEqual(1350); expect(t.hits.every((h) => h.step <= t.steps)).toBe(true)
     for (const d of t.dice) {
       for (let s = 0; s <= t.steps; s++) expect(d.path[s * 7 + 2]).toBeLessThan(10)
@@ -114,6 +114,24 @@ it('reads physics from before there were any, or only one number each, and keeps
   const r = diceLook({ physics: { ...DEFAULT_PHYSICS, force: [10, 30] } }).physics, all = Array.from({ length: 200 }, () => pickPhysics(r))
   expect(all.every((p) => p.force >= 10 && p.force <= 30 && p.bounce === 50)).toBe(true)
   expect(Math.max(...all.map((p) => p.force)) - Math.min(...all.map((p) => p.force))).toBeGreaterThan(10)
+})
+it('dice left to themselves stop when they run out of speed', () => {
+  const run = (p: object, count = 1) => { const all = Array.from({ length: 16 }, () => tumble(Array.from({ length: count }, (_, i) => ({ sides: SHAPES[i % 6], spot: 0 })), { x: 19, y: 10 }, { ...USUAL_PHYSICS, ...p }, true).steps); return all.reduce((a, b) => a + b) / all.length }
+  expect(run({ force: 100 })).toBeGreaterThan(run({ force: 0 }) * 1.2)
+  expect(run({ weight: 0 })).toBeGreaterThan(run({ weight: 100 }) * 2)
+  expect(run({ bounce: 100 })).toBeGreaterThan(run({ bounce: 0 }) * 1.3)
+  // the time that's set makes no difference, and a crowd of dice doesn't get stuck on itself
+  expect(Math.abs(run({ time: 0 }) / run({ time: 100 }) - 1)).toBeLessThan(0.35)
+  expect(run({}, 40)).toBeLessThan(500)
+})
+it('gives each die in a throw its own physics', () => {
+  const at = (force: number) => ({ ...USUAL_PHYSICS, force }), far = [0, 0]
+  for (let k = 0; k < 20; k++) { const t = tumble([{ sides: 20, spot: 0 }, { sides: 20, spot: 1 }], { x: 30, y: 12 }, [at(0), at(80)]); t.dice.forEach((d, i) => { far[i] += Math.abs(d.path[d.path.length - 7] - d.path[0]) }) }
+  expect(far[1]).toBeGreaterThan(far[0] * 2)
+  // one can stop long before another
+  const t = tumble([{ sides: 20, spot: 0 }, { sides: 20, spot: 1 }], { x: 30, y: 12 }, [{ ...USUAL_PHYSICS, time: 0 }, { ...USUAL_PHYSICS, time: 100 }])
+  expect(t.dice[0].rest).toBeLessThan(80); expect(t.dice[1].rest).toBeGreaterThan(400)
+  expect(upSpot(shapeOf(20), [...t.dice[0].path.slice(-4)] as Q4).spot).toBe(0)
 })
 it('throws hard enough to reach the edges, however wide the screen', () => {
   for (const x of [5, 12, 22, 42]) {

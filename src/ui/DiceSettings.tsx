@@ -62,8 +62,9 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
       </>}
     </section>
     {d.on && <section className="card">
-      <div className="reset-head"><h2>Dice physics</h2><Reset what="the dice physics" changed={PHYSICS.some(([k]) => !same(d.physics[k], DEFAULT_PHYSICS[k]))} onReset={() => set({ physics: DEFAULT_PHYSICS })} /></div>
-      {PHYSICS.map(([k, name, low, high]) => <div key={k} className="setting-row dice-physics"><strong>{name}</strong><Between {...{ name, low, high }} value={d.physics[k]} onChange={(v) => set({ physics: { ...d.physics, [k]: v } })} /></div>)}
+      <div className="reset-head"><h2>Dice physics</h2><Reset what="the dice physics" changed={d.natural || PHYSICS.some(([k]) => !same(d.physics[k], DEFAULT_PHYSICS[k]))} onReset={() => set({ physics: DEFAULT_PHYSICS, natural: false })} /></div>
+      <div className="setting-row"><strong>Let physics decide the rolling time</strong><Switch label="Let physics decide the rolling time" on={d.natural} set={(natural) => set({ natural })} /></div>
+      {PHYSICS.filter(([k]) => k !== 'time' || !d.natural).map(([k, name, low, high]) => <div key={k} className="setting-row dice-physics"><strong>{name}</strong><Between {...{ name, low, high }} value={d.physics[k]} onChange={(v) => set({ physics: { ...d.physics, [k]: v } })} /></div>)}
       <button className="mt" onClick={() => rollDice({ dice: [20, 8, 6, 6].map((sides) => ({ sides, value: 1 + Math.floor(Math.random() * sides) })) })}><Icon name="dice" /> Test roll</button>
     </section>}
     {d.on && <section className="card">

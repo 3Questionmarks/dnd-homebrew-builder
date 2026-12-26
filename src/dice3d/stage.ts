@@ -85,7 +85,7 @@ export class Stage {
     const near = seen(1, -1), top = seen(0, 1).y, half = { x: Math.max(2.8, near.x), y: Math.max(2.8, (top - near.y) / 2) }, middle = (top + near.y) / 2
     this.table.position.y = middle
     const s = this.sun.shadow.camera, across = Math.max(half.x, half.y) + 6; s.left = -across; s.right = across; s.top = across; s.bottom = -across; s.far = 40 + across * 2; s.updateProjectionMatrix()
-    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), half, pickPhysics(look.physics))
+    const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), half, dice.map(() => pickPhysics(look.physics)), look.natural)
     meshes.forEach((m) => { m.castShadow = m.receiveShadow = true; m.material.stencilWrite = true; m.material.stencilRef = DIE_MARK; m.material.stencilZPass = ReplaceStencilOp; this.table.add(m) })
     const place = (i: number): V3 => { const o = made.steps * 7, p = made.dice[i].path; return [p[o], p[o + 1], p[o + 2]] }
     // the effect waits for the dice to stop
