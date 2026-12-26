@@ -1,5 +1,5 @@
 import { Icon, type IconName } from './Icon'
-import { packOf, SOUND_CREDITS, SOUND_LICENCE, SOUND_MAKER } from '../sound/credits'
+import { LICENCES, SOUND_CREDITS, SOUND_MAKER, sourceOf } from '../sound/credits'
 import { ARTISTS, ICON_CREDITS, ICON_LICENCE, ICON_SITE, type Artist } from './iconCredits'
 
 const Out = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
@@ -21,8 +21,11 @@ export function Credits() {
     </section>
     <section className="card credits">
       <h2>Sound credits</h2>
-      <p>Mixed from recordings by <Out href={SOUND_MAKER.url}>{SOUND_MAKER.name}</Out>, and a few by others on <Out href={packOf('open').url}>{packOf('open').name}</Out>, released under <Out href={SOUND_LICENCE.url}>{SOUND_LICENCE.name}</Out>.</p>
-      <ul className="sound-credits">{Object.values(SOUND_CREDITS).map((c) => <li key={c.title}><span><strong>{c.title}</strong><br />{c.from.map((p, i) => { const { name, url } = packOf(p); return <span key={p}>{i > 0 && ', '}<Out href={url}>{name}</Out></span> })}</span></li>)}</ul>
+      <p>Mixed and edited from recordings by <Out href={SOUND_MAKER.url}>{SOUND_MAKER.name}</Out> and others, released under <Out href={LICENCES.cc0.url}>{LICENCES.cc0.name}</Out> unless marked.</p>
+      <ul className="sound-credits">{Object.values(SOUND_CREDITS).map((c) => <li key={c.title}><span><strong>{c.title}</strong><br />{c.from.map((id, i) => {
+        const { name, by, url, licence } = sourceOf(id)
+        return <span key={id}>{i > 0 && ', '}<Out href={url}>{name}</Out>{by && by !== SOUND_MAKER.name && ` by ${by}`}{licence && <> (<Out href={LICENCES[licence].url}>{LICENCES[licence].name}</Out>)</>}</span>
+      })}</span></li>)}</ul>
     </section>
   </>
 }

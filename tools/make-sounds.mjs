@@ -28,14 +28,14 @@ const SOUNDS = {
   'dice-roll': { loud: -20, mix: [put('casino-audio/dice-throw-1')] },
 
   sparks: { loud: -21, mix: [put('rpg-audio/metalLatch', 0, 0.8, 1.2), ...[0.03, 0.09, 0.14, 0.22, 0.29, 0.4, 0.52, 0.68, 0.87, 1.1].map((at, i) => put(impact('Metal_light', i % 5), at, 0.55 * 0.83 ** i, 1.8 + ((i * 7) % 5) * 0.14)), put('sci-fi-sounds/thrusterFire_004', 0, 0.25, 1.6, { cut: 1.1, fadeOut: 1, more: 'highpass=f=2500' })] },
-  confetti: { loud: -21, mix: [put('casino-audio/cards-pack-open-1', 0, 0.8, 1.3, { skip: 0.25 }), put(impact('Punch_medium', 0), 0, 0.45, 1.6), put('casino-audio/cards-pack-take-out-2', 0.08, 0.35, 1.25, { fadeOut: 0.3 }), put('casino-audio/card-fan-1', 0.5, 0.22, 1.5), put('casino-audio/card-fan-2', 0.7, 0.2, 1.4)] },
+  confetti: { loud: -21, mix: [put('opengameart/pop-5', 0, 1, 1), put('opengameart/leaves-3', 0.05, 0.4, 1), put('opengameart/leaves-2', 0.4, 0.3, 1.1, { cut: 1.4, fadeOut: 0.8 }), put('opengameart/applause-1', 0.1, 0.4, 1, { skip: 1, cut: 2.1, fadeIn: 0.2, fadeOut: 1.2 })] },
   shockwave: { loud: -18, mix: [put('sci-fi-sounds/lowFrequency_explosion_001', 0, 1, 1.5), ...[0, 0.16, 0.34].map((at, i) => put(impact('Soft_heavy', i), at, 0.8 - i * 0.2, 1.5)), put('sci-fi-sounds/laserLarge_001', 0, 0.35, 0.55, { fadeOut: 0.7 })] },
-  lightning: { loud: -18, mix: [put('opengameart/thunder-1', 0, 1.3, 1.15, { skip: 0.53, cut: 2.4, fadeOut: 1.2 }), ...[0, 0.07, 0.3, 0.38, 0.72].map((at, i) => put('opengameart/electric-1', at, [0.6, 0.35, 0.5, 0.35, 0.45][i], 1.1, { skip: 0.3 + i * 0.8, cut: 0.2, fadeOut: 0.13 })), put('sci-fi-sounds/explosionCrunch_002', 0, 0.35, 1.4, { cut: 0.5, fadeOut: 0.4 })] },
-  flames: { loud: -21, mix: [put('sci-fi-sounds/thrusterFire_002', 0, 0.8, 0.9, { cut: 2.4, fadeIn: 0.25, fadeOut: 1, more: 'highpass=f=120' }), ...[0.2, 0.33, 0.61, 0.7, 0.98, 1.2, 1.31, 1.62, 1.9].map((at, i) => put(`casino-audio/chips-handle-${[3, 4][i % 2]}`, at, 0.22 + (i % 3) * 0.08, 0.7 + (i % 4) * 0.12, { cut: 0.09, fadeOut: 0.05 }))] },
-  smoke: { loud: -24, mix: [put('sci-fi-sounds/thrusterFire_004', 0, 1, 0.7, { cut: 2.2, fadeIn: 0.35, fadeOut: 1.5, more: 'highpass=f=150,lowpass=f=1100' }), put('rpg-audio/cloth3', 0, 0.3, 0.7)] },
+  lightning: { loud: -18, mix: [put('opengameart/thunder-1', 0, 1.3, 1, { skip: 0.53, cut: 2.6, fadeOut: 1.4 }), put('freesound/firework-1', 0, 0.45, 0.8, { cut: 0.4, fadeOut: 0.3 })] },
+  flames: { loud: -21, mix: [put('freesound/matchstick-3', 0, 0.6, 0.8, { cut: 0.6, fadeOut: 0.3 }), put('opengameart/campfire-2', 0.05, 1, 1.1, { cut: 2.35, fadeIn: 0.15, fadeOut: 0.9 }), put('sci-fi-sounds/thrusterFire_002', 0, 0.25, 0.8, { cut: 2.4, fadeIn: 0.3, fadeOut: 1.4 })] },
+  smoke: { loud: -25, mix: [put('opengameart/hiss-4', 0, 1, 0.45, { fadeIn: 0.15, fadeOut: 1.2, more: 'lowpass=f=2500' })] },
   glow: { loud: -23, mix: [put('sci-fi-sounds/forceField_002', 0, 0.6, 0.9), put('sci-fi-sounds/forceField_002', 0.6, 0.4, 0.9, { fadeOut: 0.6 }), put(impact('Bell_heavy', 0), 0, 0.35, 1.5)] },
   // grows for three quarters of a second
-  frost: { loud: -21, mix: [put('opengameart/ice-4', 0, 0.8, 1.15), put('opengameart/ice-3', 0.15, 0.8, 1.15), put('interface-sounds/glass_004', 0.75, 0.25, 0.8)] },
+  frost: { loud: -21, mix: [put('opengameart/ice-2', 0, 1, 1.05, { skip: 0.35, fadeOut: 0.4 })] },
   // the first lands at 0.4
   stars: { loud: -22, mix: [put('sci-fi-sounds/thrusterFire_004', 0, 0.25, 1.5, { cut: 0.42, fadeIn: 0.36, fadeOut: 0.06, more: 'highpass=f=2000' }), put(impact('Bell_heavy', 0), 0.4, 0.4, 2), ...[[0.4, 1], [0.62, 1.12], [0.8, 1.5], [0.97, 1.26], [1.15, 1.68], [1.3, 1.12], [1.45, 1.5], [1.6, 2]].map(([at, rate], i) => put('interface-sounds/glass_001', at, 0.7 - i * 0.05, rate))] },
   // drawn in 0.7, then pulsing
@@ -43,7 +43,7 @@ const SOUNDS = {
   // opens over 0.35
   beam: { loud: -21, mix: [...[1, 1.25, 1.5, 2].map((rate, i) => put(impact('Bell_heavy', 0), 0.06 * i + 0.12, 0.6 - i * 0.08, rate)), put('sci-fi-sounds/forceField_002', 0, 0.45, 1.3), put('sci-fi-sounds/forceField_002', 0.5, 0.35, 1.3), put('interface-sounds/glass_004', 0.35, 0.25, 0.7)] },
   bubbles: { loud: -22, mix: [put('sci-fi-sounds/slime_001', 0.1, 1, 0.9, { cut: 2.2, skip: 0.5, fadeIn: 0.4, fadeOut: 0.7 }), ...[0.55, 0.9, 1.4, 1.95].map((at, i) => put('interface-sounds/drop_002', at, 0.35, 0.9 + (i % 3) * 0.25))] },
-  cracks: { loud: -18, mix: [put(impact('Mining', 2), 0, 0.9, 1.1), put(impact('Plank_medium', 0), 0, 0.6, 1.2), put(impact('Glass_heavy', 1), 0.02, 0.5, 1.2), ...[0.05, 0.09, 0.13, 0.24, 0.41].map((at, i) => put(impact('Generic_light', i), at, 0.45 - i * 0.05, 1.4 + (i % 3) * 0.25)), put('casino-audio/chip-lay-1', 0.16, 0.3, 0.6)] },
+  cracks: { loud: -18, mix: [put('opengameart/ground_slam-3', 0, 1, 1), put(impact('Mining', 2), 0, 0.7, 1.1), put('opengameart/twig_snap-1', 0, 0.8, 0.55, { skip: 0.05 }), put(impact('Glass_light', 2), 0.02, 0.35, 1.6)] },
 
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
   ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI16')] },
