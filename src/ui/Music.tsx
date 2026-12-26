@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Campaign } from '../online/campaigns'
 import { MAX_MUSIC, mb, musicUse, SOUND_FILES, uploadSong, type Playlist, type Song } from '../online/music'
-import { deletePlaylist, playMusic, savePlaylist } from '../online/party'
+import { deletePlaylist, playMusic, queueMusic, savePlaylist } from '../online/party'
+import { may } from '../online/stash'
 import { nameOf, newSongId, readLinks, songsFrom, timeOf, titleOf, type Found } from '../music/links'
 import { videosIn } from '../music/players'
 import { ask } from './Ask'
 import { Icon } from './Icon'
 import { useTask } from './useTask'
 
-/** The campaign's playlists, for those who choose the music. */
+/** The campaign's playlists, for those who may change them. */
 export function Music({ campaign: c }: { campaign: Campaign }) {
   const lists = c.tunes?.lists, [at, setAt] = useState<string>()
   if (!lists) return <section className="card"><p className="muted">Loading…</p></section>
@@ -27,8 +28,8 @@ export function Music({ campaign: c }: { campaign: Campaign }) {
 
 /** What the uploads take up. */
 function Room({ c, lists }: { c: Campaign; lists: Playlist[] }) {
-  const [used, setUsed] = useState(0), playing = c.tunes?.now?.song
-  useEffect(() => { let over = false; musicUse(c.id, lists, playing).then((n) => { if (!over) setUsed(n) }).catch(() => {}); return () => { over = true } }, [c.id, lists, playing])
+  const [used, setUsed] = useState(0), now = c.tunes?.now
+  useEffect(() => { let over = false; musicUse(c.id, lists, [...(now?.song ? [now.song] : []), ...(now?.up ?? [])]).then((n) => { if (!over) setUsed(n) }).catch(() => {}); return () => { over = true } }, [c.id, lists, now])
   return used > 0 ? <p className="muted small mt">Uploads: {mb(used)} of {mb(MAX_MUSIC)} MB</p> : null
 }
 
@@ -81,7 +82,7 @@ function NewList({ c, made }: { c: Campaign; made: (id: string) => void }) {
 }
 
 function OneList({ c, list }: { c: Campaign; list: Playlist }) {
-  const t = useTask(), [name, setName] = useState<string>(), now = c.tunes?.now
+  const t = useTask(), [name, setName] = useState<string>(), now = c.tunes?.now, picks = may(c, 'music_pick'), queues = may(c, 'music_queue')
   const save = (songs: Song[], as = list.name) => t.run(() => savePlaylist(c.id, list.id, list.version, as, songs))
   const move = (i: number, by: number) => { const s = [...list.songs]; s.splice(i + by, 0, ...s.splice(i, 1)); void save(s) }
   const remove = async () => {
@@ -90,14 +91,14 @@ function OneList({ c, list }: { c: Campaign; list: Playlist }) {
   return (
     <section className="card">
       {name === undefined ? <div className="row wrap mu-head"><h2>{list.name}</h2><span className="spacer" />
-        <button className="on" disabled={t.busy || !list.songs.length} onClick={() => void t.run(() => playMusic(c.id, list.id))}><Icon name="play" /> Play</button>
+        {picks && <button className="on" disabled={t.busy || !list.songs.length} onClick={() => void t.run(() => playMusic(c.id, list.id))}><Icon name="play" /> Play</button>}
         <button onClick={() => setName(list.name)}>Rename</button><button className="danger" disabled={t.busy} onClick={() => void remove()}>Delete</button></div>
         : <form className="row wrap mu-head" onSubmit={(e) => { e.preventDefault(); void save(list.songs, name.trim()).then((ok) => { if (ok) setName(undefined) }) }}>
           <input autoFocus className="grow" aria-label="Playlist name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /><button className="on" disabled={t.busy || !name.trim()}>Save</button><button type="button" onClick={() => setName(undefined)}>Cancel</button></form>}
       {t.error && <p className="err small" role="alert">{t.error}</p>}
       {list.songs.length === 0 && <p className="muted">No songs yet.</p>}
       <ol className="mu-songs">{list.songs.map((s, i) => (
-        <SongRow key={s.id} s={s} cur={now?.song?.id === s.id && now.list === list.id} busy={t.busy} play={() => void t.run(() => playMusic(c.id, list.id, s.id))}
+        <SongRow key={s.id} s={s} cur={now?.song?.id === s.id && now.list === list.id} busy={t.busy} play={picks ? () => void t.run(() => playMusic(c.id, list.id, s.id)) : undefined} queue={queues ? () => void t.run(() => queueMusic(c.id, { add: [{ ...s, id: newSongId() }] })) : undefined}
           up={i > 0 ? () => move(i, -1) : undefined} down={i < list.songs.length - 1 ? () => move(i, 1) : undefined}
           rename={(title) => save(list.songs.map((x) => (x === s ? { ...x, title } : x)))} remove={() => void save(list.songs.filter((x) => x !== s))} />
       ))}</ol>
@@ -107,7 +108,7 @@ function OneList({ c, list }: { c: Campaign; list: Playlist }) {
 }
 
 const FROM = { youtube: 'YouTube', file: 'Upload' }
-function SongRow({ s, cur, busy, play, up, down, rename, remove }: { s: Song; cur: boolean; busy: boolean; play: () => void; up?: () => void; down?: () => void; rename: (title: string) => Promise<boolean>; remove: () => void }) {
+function SongRow({ s, cur, busy, play, queue, up, down, rename, remove }: { s: Song; cur: boolean; busy: boolean; play?: () => void; queue?: () => void; up?: () => void; down?: () => void; rename: (title: string) => Promise<boolean>; remove: () => void }) {
   const [title, setTitle] = useState<string>()
   if (title !== undefined) return (
     <li><form className="row mu-rename" onSubmit={(e) => { e.preventDefault(); void rename(title.trim()).then((ok) => { if (ok) setTitle(undefined) }) }}>
@@ -115,9 +116,10 @@ function SongRow({ s, cur, busy, play, up, down, rename, remove }: { s: Song; cu
   )
   return (
     <li className={cur ? 'cur' : ''}>
-      <button className="mu-play" aria-label={`Play ${nameOf(s)}`} title="Play" disabled={busy} onClick={play}><Icon name="play" /></button>
+      {play && <button className="mu-play" aria-label={`Play ${nameOf(s)}`} title="Play" disabled={busy} onClick={play}><Icon name="play" /></button>}
       <span className="mu-name">{nameOf(s)}</span><small className="muted">{FROM[s.kind]}{s.secs ? ` · ${timeOf(s.secs)}` : ''}</small>
       <span className="mu-acts"><button className="small" aria-label={`Move ${nameOf(s)} up`} title="Move up" disabled={busy || !up} onClick={up}>↑</button><button className="small" aria-label={`Move ${nameOf(s)} down`} title="Move down" disabled={busy || !down} onClick={down}>↓</button>
+        {queue && <button className="small" aria-label={`Queue ${nameOf(s)}`} title="Add to the queue" disabled={busy} onClick={queue}>Queue</button>}
         <button className="small" onClick={() => setTitle(s.title)}>Rename</button><button className="small danger" disabled={busy} onClick={remove}>Remove</button></span>
     </li>
   )

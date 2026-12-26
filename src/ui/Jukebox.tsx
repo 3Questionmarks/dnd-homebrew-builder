@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useCampaigns, type Campaign } from '../online/campaigns'
 import { placeIn, songFile, type NowPlaying, type Repeat, type Song } from '../online/music'
-import { playMusic, savePlaylist, setMusic, songEnded, stepMusic } from '../online/party'
+import { playMusic, queueMusic, savePlaylist, setMusic, songEnded, stepMusic } from '../online/party'
 import { may } from '../online/stash'
 import { useSeen } from '../online/view'
 import { Deck, type DeckState } from '../music/deck'
-import { linkTo, nameOf, timeOf } from '../music/links'
+import { linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf } from '../music/links'
 import { setMusicPrefs, useMusicPrefs, useOnlyTab } from '../music/prefs'
 import { useRoute } from '../route'
 import { setSound, useSound } from '../sound'
@@ -26,7 +26,7 @@ function Box({ real, c }: { real: Campaign; c: Campaign }) {
   const prefs = useMusicPrefs(), sound = useSound(), now = real.tunes!.now, song = now?.song ?? null
   const on = prefs.on && sound.on, { mine, take } = useOnlyTab(on && !!song), here = on && mine
   const { box, state, press, place } = useDeck(real, here ? now : null, prefs.volume)
-  const chooses = may(c, 'music'), t = useTask()
+  const plays = may(c, 'music_play'), picks = may(c, 'music_pick'), t = useTask()
   // the Music page has the playlists on it already
   const { page, parts } = useRoute(), editing = page === 'campaigns' && parts[0] === c.id && parts[1] === 'music'
   const open = prefs.open, video = here && song && song.kind !== 'file'
@@ -36,7 +36,7 @@ function Box({ real, c }: { real: Campaign; c: Campaign }) {
       <div className="jb-head">
         <button className="jb-title" aria-expanded={open} title={open ? 'Make the jukebox smaller' : 'Open the jukebox'} onClick={() => setMusicPrefs({ open: !open })}>
           <Icon name="music" /><span>{song ? nameOf(song) : open ? 'Nothing playing' : ''}</span>{song && !now!.playing && <small>paused</small>}</button>
-        {song && chooses && !open && <Toggle c={c} now={now!} busy={t.busy} run={t.run} />}
+        {song && plays && !open && <Toggle c={c} now={now!} busy={t.busy} run={t.run} />}
         {song && <button className="jb-ear" aria-label={on ? 'Stop the music for me' : 'Listen'} title={on ? 'Stop the music for me' : 'Listen'} onClick={() => (on ? setMusicPrefs({ on: false }) : listen())}><Icon name={on ? 'sound' : 'soundOff'} /></button>}
       </div>
       {/* YouTube wants its video in sight, and at least this big, for as long as it plays */}
@@ -45,12 +45,14 @@ function Box({ real, c }: { real: Campaign; c: Campaign }) {
       {here && song && state.is === 'blocked' && now!.playing && <p className="jb-say"><button className="on small" onClick={press}><Icon name="play" /> Listen</button></p>}
       {here && song && state.is === 'failed' && <p className="jb-say err">{state.why}</p>}
       {open && <>
-        {song && <Place c={c} now={now!} place={place} chooses={chooses} run={t.run} />}
+        {song && <Place c={c} now={now!} place={place} moves={plays} run={t.run} />}
         {song && <SongLink song={song} />}
-        {chooses && <Controls c={c} now={now} t={t} />}
+        <Controls c={c} now={now} t={t} />
         <div className="jb-row jb-volume"><span>Your volume</span>
           <span className="img-size"><input type="range" min={0} max={100} value={prefs.volume} aria-label="Music volume" style={{ '--f': prefs.volume / 100 } as CSSProperties} onChange={(e) => setMusicPrefs({ volume: +e.target.value })} /></span></div>
-        {chooses && !editing && <Picker c={c} now={now} t={t} />}
+        {may(c, 'music_queue') && <Queue c={c} now={now} />}
+        {picks && !editing && <Picker c={c} now={now} t={t} />}
+        {may(c, 'music_edit') && !editing && <Link to={['campaigns', c.id, 'music']} className="button small jb-edit">{c.tunes?.lists?.length ? 'Edit playlists' : 'Add music'}</Link>}
       </>}
       {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
     </aside>
@@ -92,7 +94,7 @@ function useDeck(c: Campaign, now: NowPlaying | null, volume: number) {
 /** Fill in a song's title and length in its playlist, the first time someone who may change it hears it. */
 async function learnt(c: Campaign, song: Song, { title, secs }: { title?: string; secs?: number }) {
   const list = c.tunes?.lists?.find((l) => l.id === c.tunes!.now?.list), had = list?.songs.find((s) => s.id === song.id)
-  if (!list || !had || (had.title || !title) && (had.secs || !secs)) return
+  if (!list || !had || !may(c, 'music_edit') || (had.title || !title) && (had.secs || !secs)) return
   const songs = list.songs.map((s) => (s === had ? { ...s, title: s.title || (title ?? '').slice(0, 200), ...(s.secs || !secs ? {} : { secs: Math.round(secs) }) } : s))
   try { await savePlaylist(c.id, list.id, list.version, list.name, songs) } catch { /* it's only for show, and is tried again the next time it plays */ }
 }
@@ -108,8 +110,8 @@ function SongLink({ song }: { song: Song }) {
   return to ? <a className="jb-link" href={to} target="_blank" rel="noopener">Open in YouTube</a> : null
 }
 
-/** How far in it is. Those who choose the music can move it. */
-function Place({ c, now, place, chooses, run }: { c: Campaign; now: NowPlaying; place: () => { at: number; secs?: number } | null; chooses: boolean; run: Run }) {
+/** How far in it is. `moves`: this player may change it. */
+function Place({ c, now, place, moves, run }: { c: Campaign; now: NowPlaying; place: () => { at: number; secs?: number } | null; moves: boolean; run: Run }) {
   const [, tick] = useState(0), [drag, setDrag] = useState<number | null>(null)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t) }, [])
   const p = place(), secs = p?.secs ?? now.song!.secs, at = Math.min(p?.at ?? placeIn(now), secs ?? Infinity)
@@ -118,7 +120,7 @@ function Place({ c, now, place, chooses, run }: { c: Campaign; now: NowPlaying; 
   const v = drag ?? at
   return (
     <div className="jb-row jb-place"><small>{timeOf(v)}</small>
-      {chooses ? <span className="img-size"><input type="range" min={0} max={Math.floor(secs)} value={Math.floor(v)} aria-label="Where in the song" style={{ '--f': v / secs } as CSSProperties} onChange={(e) => setDrag(+e.target.value)} onPointerUp={send} onKeyUp={send} onBlur={send} /></span>
+      {moves ? <span className="img-size"><input type="range" min={0} max={Math.floor(secs)} value={Math.floor(v)} aria-label="Where in the song" style={{ '--f': v / secs } as CSSProperties} onChange={(e) => setDrag(+e.target.value)} onPointerUp={send} onKeyUp={send} onBlur={send} /></span>
         : <span className="jb-bar"><span style={{ width: `${v / secs * 100}%` }} /></span>}
       <small>{timeOf(secs)}</small></div>
   )
@@ -127,26 +129,54 @@ function Place({ c, now, place, chooses, run }: { c: Campaign; now: NowPlaying; 
 const REPEAT: [Repeat, string][] = [['list', 'Repeat the playlist'], ['one', 'Repeat this song'], ['off', "Don't repeat"]]
 function Controls({ c, now, t }: { c: Campaign; now: NowPlaying | null; t: ReturnType<typeof useTask> }) {
   const go = (what: 'next' | 'prev') => () => void t.run(() => stepMusic(c.id, now!.play, what)), song = now?.song, play = now?.play ?? 0
+  const plays = may(c, 'music_play'), skips = may(c, 'music_skip'), picks = may(c, 'music_pick')
   return <>
-    {song && <div className="jb-row jb-buttons">
-      <button aria-label="Previous song" title="Previous song" disabled={t.busy} onClick={go('prev')}><Icon name="prev" /></button>
-      <Toggle c={c} now={now} busy={t.busy} run={t.run} />
-      <button aria-label="Next song" title="Next song" disabled={t.busy} onClick={go('next')}><Icon name="next" /></button>
-      <button disabled={t.busy} onClick={() => void t.run(() => setMusic(c.id, play, { stop: true }))}>Stop</button></div>}
-    <div className="jb-row">
+    {song && (plays || skips || picks) && <div className="jb-row jb-buttons">
+      {skips && <button aria-label="Previous song" title="Previous song" disabled={t.busy} onClick={go('prev')}><Icon name="prev" /></button>}
+      {plays && <Toggle c={c} now={now} busy={t.busy} run={t.run} />}
+      {skips && <button aria-label="Next song" title="Next song" disabled={t.busy} onClick={go('next')}><Icon name="next" /></button>}
+      {picks && <button disabled={t.busy} onClick={() => void t.run(() => setMusic(c.id, play, { stop: true }))}>Stop</button>}</div>}
+    {picks && <div className="jb-row">
       <button className={now?.shuffle ? 'on' : ''} aria-pressed={!!now?.shuffle} disabled={t.busy} onClick={() => void t.run(() => setMusic(c.id, play, { shuffle: !now?.shuffle }))}>Shuffle</button>
-      <select aria-label="Repeat" disabled={t.busy} value={now?.repeat ?? 'list'} onChange={(e) => void t.run(() => setMusic(c.id, play, { repeat: e.target.value as Repeat }))}>{REPEAT.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></div>
+      <select aria-label="Repeat" disabled={t.busy} value={now?.repeat ?? 'list'} onChange={(e) => void t.run(() => setMusic(c.id, play, { repeat: e.target.value as Repeat }))}>{REPEAT.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></div>}
   </>
+}
+
+/** The songs lined up to play before the playlist goes on. */
+function Queue({ c, now }: { c: Campaign; now: NowPlaying | null }) {
+  const t = useTask(), up = now?.up ?? [], lists = (c.tunes?.lists ?? []).filter((l) => l.songs.length), [adding, setAdding] = useState(false), [text, setText] = useState(''), [at, setAt] = useState<string>()
+  const list = lists.find((l) => l.id === (at ?? now?.list)) ?? lists[0], links = readLinks(text).found.flatMap((f) => (f.song ? [f.song] : []))
+  const add = () => void t.run(async () => {
+    const { songs } = await songsFrom(links)
+    if (!songs.length) throw new Error("That can't be played here: it's private, removed, or its owner doesn't let it play on other sites.")
+    await queueMusic(c.id, { add: songs }); setText('')
+  })
+  return (
+    <div className="jb-pick jb-queue">
+      <div className="jb-row"><strong>Queue</strong><button className={`small ${adding ? 'on' : ''}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add songs</button></div>
+      {up.length > 0 && <ol className="jb-up">{up.map((s, i) => <li key={s.id}><span title={nameOf(s)}>{nameOf(s)}</span>
+        <button className="small" aria-label={`Move ${nameOf(s)} up`} title="Move up" disabled={t.busy || !i} onClick={() => void t.run(() => queueMusic(c.id, { move: s.id, to: i - 1 }))}>↑</button>
+        <button className="small" aria-label={`Move ${nameOf(s)} down`} title="Move down" disabled={t.busy || i === up.length - 1} onClick={() => void t.run(() => queueMusic(c.id, { move: s.id, to: i + 1 }))}>↓</button>
+        <button className="small danger" aria-label={`Take ${nameOf(s)} out of the queue`} title="Remove" disabled={t.busy} onClick={() => void t.run(() => queueMusic(c.id, { remove: s.id }))}>×</button></li>)}</ol>}
+      {adding && <>
+        <form className="jb-row" onSubmit={(e) => { e.preventDefault(); if (links.length) add() }}><input aria-label="YouTube link to queue" placeholder="YouTube link" value={text} disabled={t.busy} onChange={(e) => setText(e.target.value)} /><button className="on small" disabled={t.busy || !links.length}>Add</button></form>
+        {list && <>
+          <div className="jb-row"><select aria-label="Playlist to queue from" value={list.id} onChange={(e) => setAt(e.target.value)}>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
+          <ol className="jb-songs">{list.songs.map((s) => <li key={s.id}><button title="Add to the queue" aria-label={`Queue ${nameOf(s)}`} disabled={t.busy} onClick={() => void t.run(() => queueMusic(c.id, { add: [{ ...s, id: newSongId() }] }))}><span>{nameOf(s)}</span><small>+</small></button></li>)}</ol></>}
+      </>}
+      {t.error && <p className="jb-say err" role="alert">{t.error}</p>}
+    </div>
+  )
 }
 
 /** Another playlist in one press, or any song of the one that's on. */
 function Picker({ c, now, t }: { c: Campaign; now: NowPlaying | null; t: ReturnType<typeof useTask> }) {
   const lists = c.tunes?.lists ?? [], cur = now?.song ? lists.find((l) => l.id === now.list) : undefined
+  if (!lists.length) return null
   return (
     <div className="jb-pick">
       <div className="jb-lists">{lists.map((l) => <button key={l.id} className={l === cur ? 'on' : ''} disabled={t.busy || !l.songs.length} title={l.songs.length ? `Play ${l.name}` : 'Nothing in it yet'} onClick={() => void t.run(() => playMusic(c.id, l.id))}>{l.name}</button>)}</div>
       {cur && cur.songs.length > 1 && <ol className="jb-songs">{cur.songs.map((s) => <li key={s.id}><button className={s.id === now!.song!.id ? 'cur' : ''} disabled={t.busy} onClick={() => void t.run(() => playMusic(c.id, cur.id, s.id))}><span>{nameOf(s)}</span>{s.secs ? <small>{timeOf(s.secs)}</small> : null}</button></li>)}</ol>}
-      <Link to={['campaigns', c.id, 'music']} className="button small">{lists.length ? 'Edit playlists' : 'Add music'}</Link>
     </div>
   )
 }

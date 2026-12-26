@@ -120,6 +120,7 @@ const WORDS: [RegExp, string][] = [
   [/songs_full/, 'A playlist can hold 500 songs.'],
   [/playlists_full/, 'A campaign can have 50 playlists. Delete one first.'],
   [/playlist_changed/, 'Someone else just changed that playlist. Look at it again, then make your change.'],
+  [/queue_full/, 'The queue can hold 100 songs.'],
   [/playlist_empty/, 'That playlist is empty.'],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
   [/notes_full/, "That's as many notes as can be kept (500). Remove one first."],
@@ -573,6 +574,8 @@ export const stepMusic = (campaign: string, play: number, what: 'next' | 'prev')
 export async function songEnded(campaign: string, play: number, secs?: number) {
   try { if (await call<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: 'ended', p_secs: secs ?? null })) await refresh() } catch { /* it's said again soon */ }
 }
+/** Songs to add need ids of their own, not the ones they have in a playlist. The first one starts if nothing is playing. */
+export const queueMusic = (campaign: string, what: { add: Song[]; first?: boolean } | { remove: string } | { move: string; to: number }) => act<void>('queue_music', { p_campaign: campaign, p_do: what })
 export const setMusic = (campaign: string, play: number, set: { paused?: boolean; at?: number; stop?: true; repeat?: Repeat; shuffle?: boolean }) => act<void>('set_music', { p_campaign: campaign, p_play: play, p_set: set })
 
 // ---------- turn-based mode together ----------

@@ -12,17 +12,20 @@ export type Repeat = 'list' | 'one' | 'off'
 export interface NowPlaying {
   /** goes up whenever a song starts */ play: number; song: Song | null; playing: boolean
   /** seconds in, where it's paused */ at: number; /** while it plays: when it began, or would have, by this computer's clock */ from: number
-  /** these only for those who choose the music */ list?: string | null; repeat?: Repeat; shuffle?: boolean
+  /** these only for those who see the playlists */ list?: string | null; repeat?: Repeat; shuffle?: boolean; /** lined up by hand, to go before the rest of the playlist */ up?: Song[]
 }
-export interface Tunes { version: number; now: NowPlaying | null; /** only for those who choose the music */ lists?: Playlist[] }
+export interface Tunes { version: number; now: NowPlaying | null; /** only for those who see them */ lists?: Playlist[] }
 
 /** Seconds into the song everyone should be. */
 export const placeIn = (n: NowPlaying, now = Date.now()) => (n.playing ? Math.max(0, (now - n.from) / 1000) : n.at)
 
+/** Whether this player sees the playlists and the queue. */
+export const seesLists = (c: Campaign) => may(c, 'music_pick') || may(c, 'music_queue') || may(c, 'music_edit')
+
 type Call = <T>(fn: string, args?: Record<string, unknown>) => Promise<T>
-/** The music as it is now, fetched only when it has changed, or when the player's roles now let them choose it or no longer do. */
+/** The music as it is now, fetched only when it has changed, or when the player's roles now show them the playlists or no longer do. */
 export async function fetchMusic(call: Call, c: Campaign, had: Tunes | undefined): Promise<Tunes | undefined> {
-  if (had && had.version === c.music && !!had.lists === may(c, 'music')) return had
+  if (had && had.version === c.music && !!had.lists === seesLists(c)) return had
   const t = await call<(Omit<Tunes, 'now'> & { now: Omit<NowPlaying, 'from'> | null }) | null>('get_music', { p_campaign: c.id })
   if (!t) return undefined
   const was = had?.now
@@ -56,10 +59,10 @@ export async function uploadSong(campaign: string, file: File): Promise<string> 
 }
 export const mb = (bytes: number) => Math.round(bytes / 1024 / 1024 * 10) / 10
 
-/** Bytes used by the campaign's uploads. Those no playlist has any more are taken out, but not ones added in the last hour,
+/** Bytes used by the campaign's uploads. Those that no playlist and nothing in `playing` has any more are taken out, but not ones added in the last hour,
  * which may be in a playlist that hasn't been saved yet. */
-export async function musicUse(campaign: string, lists: Playlist[], playing?: Song | null): Promise<number> {
-  const m = await online(), used = new Set([...lists.flatMap((l) => l.songs), ...(playing ? [playing] : [])].map((s) => s.ref))
+export async function musicUse(campaign: string, lists: Playlist[], playing: Song[]): Promise<number> {
+  const m = await online(), used = new Set([...lists.flatMap((l) => l.songs), ...playing].map((s) => s.ref))
   const files = await m.list(campaign), old = files.filter((f) => !used.has(f.name) && Date.now() - f.created > 3600_000)
   if (old.length) await m.remove(old.map((f) => `${campaign}/${f.name}`))
   return files.filter((f) => !old.includes(f)).reduce((n, f) => n + f.size, 0)

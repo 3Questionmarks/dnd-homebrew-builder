@@ -2865,7 +2865,13 @@ tr.side-arm > td { opacity: .75; }
 .jb-songs button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jb-songs button:hover { background: var(--hover); }
 .jb-songs .cur { color: var(--accent2); font-weight: 600; }
-.jb-pick > .button { display: inline-block; margin-top: .5rem; text-decoration: none; }
+.jb-edit { display: inline-block; margin-top: .5rem; text-decoration: none; }
+.jb-queue .jb-row:first-child { justify-content: space-between; margin-top: 0; }
+.jb-queue .jb-row input { flex: 1; min-width: 0; }
+.jb-up { list-style: none; margin: .35rem 0 0; padding: 0; max-height: 7rem; overflow: auto; }
+.jb-up li { display: flex; align-items: center; gap: .2rem; padding: .1rem 0; font-size: .85rem; }
+.jb-up span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jb-up button { padding: .05rem .35rem; }
 
 .music-page { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 1rem; align-items: start; }
 @media (max-width: 760px) { .music-page { grid-template-columns: 1fr; gap: 0; } }

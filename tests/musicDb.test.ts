@@ -26,7 +26,7 @@ beforeAll(async () => {
 })
 
 describe('playlists', () => {
-  it('are only for those who choose the music', async () => {
+  it('are only for those a role shows them to', async () => {
     expect((await music()).lists).toMatchObject([{ id: LIST, name: 'Combat', version: 1 }])
     expect(await music(ann)).not.toHaveProperty('lists')
     expect(await music(out)).toBeNull()
@@ -120,7 +120,7 @@ describe('playing', () => {
 describe('uploaded songs', () => {
   const add = (who: string, name: string, size = 1000) => as(db, who, `insert into storage.objects (bucket_id, name, metadata) values ('music', $1, $2)`, [name, JSON.stringify({ size })])
   const see = (who: string) => as(db, who, `select name from storage.objects where bucket_id = 'music'`)
-  it('are heard by the party and added by those who choose the music', async () => {
+  it('are heard by the party and added by those who edit playlists', async () => {
     await add(dm, `${camp}/${FILE}`)
     await expect(add(ann, `${camp}/33333333-3333-4333-8333-333333333333`)).rejects.toThrow('row-level security')
     for (const bad of [`${camp}/x`, `${FILE}/${FILE}`, FILE, `${camp}/${FILE}/${FILE}`]) await expect(add(dm, bad)).rejects.toThrow('row-level security')
@@ -134,9 +134,75 @@ describe('uploaded songs', () => {
   })
 })
 
-it('a role can let a player choose the music', async () => {
-  await everyoneMay(db, dm, camp, ['music'])
-  expect((await music(ann)).lists).toHaveLength(1)
-  await call(ann, 'save_playlist', { p_id: LIST, p_base: 1, p_name: 'Hers', p_songs: [song('a')] })
-  await call(ann, 'play_music', { p_list: LIST }); expect(await playing()).toBe('a')
+describe('roles', () => {
+  const allow = (...perms: string[]) => everyoneMay(db, dm, camp, perms)
+  const tries: [string, () => Promise<unknown>][] = [
+    ['music_play', async () => call(ann, 'set_music', { p_play: (await music()).now.play, p_set: { paused: false } })],
+    ['music_skip', () => step(ann, 'next')], ['music_skip', () => step(ann, 'prev')],
+    ['music_queue', () => call(ann, 'queue_music', { p_do: { remove: 'none' } })],
+    ['music_pick', () => call(ann, 'play_music', { p_list: LIST })],
+    ...[{ repeat: 'list' }, { shuffle: false }, { stop: true }].map((p_set): [string, () => Promise<unknown>] => ['music_pick', async () => call(ann, 'set_music', { p_play: (await music()).now.play, p_set })]),
+    ['music_edit', async () => call(ann, 'save_playlist', { p_id: LIST, p_base: (await music()).lists[0].version, p_name: 'Hers', p_songs: [song('a'), song('b')] })],
+    ['music_edit', () => call(ann, 'delete_playlist', { p_id: FILE })],
+    ['music_edit', () => as(db, ann, `insert into storage.objects (bucket_id, name, metadata) values ('music', $1, '{"size":1}')`, [`${camp}/${crypto.randomUUID()}`])],
+  ]
+  it('give each part of the jukebox on its own', async () => {
+    await call(dm, 'save_playlist', { p_id: LIST, p_base: 1, p_name: 'Fights', p_songs: [song('a'), song('b')] })
+    for (const perm of ['', 'music_play', 'music_skip', 'music_queue', 'music_pick', 'music_edit']) {
+      await allow(...(perm ? [perm] : []))
+      await call(dm, 'play_music', { p_list: LIST })
+      expect('lists' in await music(ann), perm).toBe(['music_queue', 'music_pick', 'music_edit'].includes(perm))
+      for (const [needs, go] of tries) {
+        if (needs === perm) await go()
+        else await expect(go(), `${needs} with ${perm}`).rejects.toThrow(needs === 'music_edit' ? /no_permission|row-level security/ : 'no_permission')
+      }
+    }
+  })
+  it("don't let half of a change through", async () => {
+    await allow('music_play'); await call(dm, 'play_music', { p_list: LIST })
+    await expect(call(ann, 'set_music', { p_play: (await music()).now.play, p_set: { paused: true, stop: true } })).rejects.toThrow('no_permission')
+    expect((await music()).now.playing).toBe(true)
+  })
+})
+
+describe('the queue', () => {
+  const q = (p_do: unknown, who = dm) => call(who, 'queue_music', { p_do }), up = async () => (await music()).now.up.map((s: { id: string }) => s.id)
+  beforeAll(async () => {
+    await everyoneMay(db, dm, camp, [])
+    await call(dm, 'save_playlist', { p_id: LIST, p_base: (await music()).lists[0].version, p_name: 'Fights', p_songs: [song('a'), song('b'), song('c')] })
+    await call(dm, 'play_music', { p_list: LIST, p_song: 'a' })
+  })
+  it('is put in order, and kept from players who may not see it', async () => {
+    await q({ add: [song('x'), song('y')] }); await q({ add: [song('x')] }); expect(await up()).toEqual(['x', 'y'])
+    await q({ add: [song('z')], first: true }); expect(await up()).toEqual(['z', 'x', 'y'])
+    await q({ move: 'z', to: 2 }); expect(await up()).toEqual(['x', 'y', 'z'])
+    await q({ move: 'z', to: 0 }); await q({ remove: 'z' }); await q({ move: 'z', to: 1 }); expect(await up()).toEqual(['x', 'y'])
+    expect((await music(ann)).now).not.toHaveProperty('up')
+    for (const bad of [{}, [], { move: 'x' }, { move: 'x', to: -1 }, { add: [song('w', { ref: 'no' })] }]) await expect(q(bad), JSON.stringify(bad)).rejects.toThrow('bad_data')
+    await expect(q({ add: Array.from({ length: 99 }, (_, i) => song(`a${i}`)) })).rejects.toThrow('queue_full')
+  })
+  it('goes before the playlist, which then goes on from where it was', async () => {
+    await step(dm, 'ended'); expect(await playing()).toBe('x')
+    await step(dm, 'prev'); expect(await playing()).toBe('a'); expect(await up()).toEqual(['x', 'y'])
+    await step(dm, 'next'); await step(dm, 'next'); expect(await playing()).toBe('y')
+    await step(dm, 'next'); expect(await playing()).toBe('b')
+    await step(dm, 'prev'); expect(await playing()).toBe('a')
+  })
+  it('does the same when shuffled, and goes back to a song on repeat', async () => {
+    await set({ shuffle: true }); await call(dm, 'play_music', { p_list: LIST })
+    const heard = [await playing()]
+    await q({ add: [song('x')] }); await step(dm, 'ended'); expect(await playing()).toBe('x')
+    for (let i = 0; i < 2; i++) { await step(dm, 'ended'); heard.push(await playing()) }
+    expect(heard.sort()).toEqual(['a', 'b', 'c'])
+    await set({ shuffle: false, repeat: 'one' }); await call(dm, 'play_music', { p_list: LIST, p_song: 'b' })
+    await q({ add: [song('x')] }); await step(dm, 'ended'); expect(await playing()).toBe('x')
+    await step(dm, 'ended'); expect(await playing()).toBe('b'); await step(dm, 'ended'); expect(await playing()).toBe('b')
+    await set({ repeat: 'list' })
+  })
+  it('starts by itself when nothing plays, ends with its last song, and is emptied by Stop', async () => {
+    await q({ add: [song('x')] }); await set({ stop: true }); expect(await up()).toEqual([])
+    await q({ add: [song('x'), song('y')] }); expect(await playing()).toBe('x'); expect(await up()).toEqual(['y'])
+    await step(dm, 'prev'); expect(await playing()).toBe('x')
+    await step(dm, 'ended'); expect(await playing()).toBe('y'); await step(dm, 'ended'); expect((await music()).now.song).toBeNull()
+  })
 })

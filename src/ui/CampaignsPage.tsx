@@ -170,7 +170,7 @@ function Join({ chars, change, onDone }: { chars: Character[]; change: Campaigns
 // ---------- one campaign ----------
 
 function One({ campaign: c, chars, homebrew, roller, part: asked, character }: CampaignsProps & { campaign: Campaign }) {
-  const music = c.music !== undefined && may(c, 'music')
+  const music = c.music !== undefined && may(c, 'music_edit')
   const part: Part = PARTS.find((p) => p === asked && (p !== 'settings' || c.is_dm) && (p !== 'notes' || (c.is_dm && typeof c.notes === 'number')) && (p !== 'music' || music)) ?? 'party'
   const setPart = (p: Part) => go('campaigns', c.id, p), setOpen = (id: string | null) => go('campaigns', c.id, 'party', id ?? undefined)
   const openOwn = (id: string) => go('characters', id, 'sheet')

@@ -23,8 +23,10 @@ create table private.now_playing (
   since timestamptz,                             -- null = paused
   repeat text not null default 'list' check (repeat in ('list', 'one', 'off')),
   shuffle boolean not null default false,
-  queue jsonb not null default '[]',             -- when shuffled: the songs still to come, by id
-  past jsonb not null default '[]'               -- the songs before this one, by id, the last one last
+  queue jsonb not null default '[]',             -- when shuffled: the playlist's songs still to come, by id
+  up jsonb not null default '[]',                -- songs lined up by hand, whole, each with an id of its own. They go before the playlist's
+  spot text,                                     -- the playlist's song that it goes on from. Not the one playing while that's from `up`
+  past jsonb not null default '[]'               -- the playlist's songs before this one, by id, the last one last
 );
 alter table private.now_playing enable row level security;
 
@@ -37,12 +39,13 @@ end $$;
 create trigger music_changed after insert or update or delete on private.playlists for each row execute function private.music_changed();
 create trigger music_changed after insert or update or delete on private.now_playing for each row execute function private.music_changed();
 
--- One more permission: choosing the music. No role has it to begin with.
+-- Five more permissions, for the music. No role has them to begin with.
 create or replace function private.check_perms(p_perms text[]) returns void
 language plpgsql immutable set search_path = '' as $$
 begin
-  if p_perms is null or cardinality(p_perms) > 26 or not p_perms <@ array['gold_add', 'gold_take', 'gold_manage', 'items_add', 'items_take', 'items_move', 'items_remove', 'custom_add', 'custom_edit',
-    'food', 'storage', 'time_pass', 'time_set', 'rest_start', 'downtime_start', 'split', 'turns_start', 'fights_run', 'quests_add', 'quests_complete', 'quests_edit', 'rewards', 'casts', 'homebrew', 'roles', 'music']
+  if p_perms is null or cardinality(p_perms) > 30 or not p_perms <@ array['gold_add', 'gold_take', 'gold_manage', 'items_add', 'items_take', 'items_move', 'items_remove', 'custom_add', 'custom_edit',
+    'food', 'storage', 'time_pass', 'time_set', 'rest_start', 'downtime_start', 'split', 'turns_start', 'fights_run', 'quests_add', 'quests_complete', 'quests_edit', 'rewards', 'casts', 'homebrew', 'roles',
+    'music_play', 'music_skip', 'music_queue', 'music_pick', 'music_edit']
   then raise exception 'bad_data'; end if;
 end $$;
 
@@ -69,7 +72,7 @@ create function public.save_playlist(p_campaign uuid, p_id uuid, p_base bigint, 
 language plpgsql security definer set search_path = '' as $$
 declare v_l private.playlists;
 begin
-  perform private.need(p_campaign, private.hold_party(p_campaign), 'music'); perform private.check_songs(p_songs);
+  perform private.need(p_campaign, private.hold_party(p_campaign), 'music_edit'); perform private.check_songs(p_songs);
   if length(trim(coalesce(p_name, ''))) not between 1 and 80 then raise exception 'bad_data'; end if;
   select * into v_l from private.playlists l where l.id = p_id;
   if p_base is null then
@@ -90,7 +93,7 @@ end $$;
 create function public.delete_playlist(p_campaign uuid, p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.need(p_campaign, private.hold_party(p_campaign), 'music');
+  perform private.need(p_campaign, private.hold_party(p_campaign), 'music_edit');
   delete from private.playlists l where l.id = p_id and l.campaign_id = p_campaign;
 end $$;
 
@@ -103,10 +106,11 @@ language sql volatile set search_path = '' as $$
   select coalesce(jsonb_agg(x.id order by x.r), '[]') from (select s.value -> 'id' id, random() r from jsonb_array_elements(p_songs) s where s.value ->> 'id' is distinct from p_but) x
 $$;
 
--- Start a song from the beginning. Null stops the music.
-create function private.start_song(p_campaign uuid, p_list uuid, p_song jsonb, p_queue jsonb, p_past jsonb) returns void
+-- Start a song from the beginning. Null stops the music, and forgets what was lined up. p_spot: for a song that isn't the playlist's own.
+create function private.start_song(p_campaign uuid, p_list uuid, p_song jsonb, p_queue jsonb, p_past jsonb, p_spot text default null) returns void
 language sql security definer set search_path = '' as $$
   update private.now_playing n set play = n.play + 1, list_id = p_list, song = p_song, at = 0, since = case when p_song is not null then clock_timestamp() end, queue = p_queue,
+    spot = coalesce(p_spot, p_song ->> 'id'), up = case when p_song is null then '[]' else n.up end,
     past = (select coalesce(jsonb_agg(x.value order by x.ordinality), '[]') from jsonb_array_elements(p_past) with ordinality x where x.ordinality > jsonb_array_length(p_past) - 50)
   where n.campaign_id = p_campaign
 $$;
@@ -116,7 +120,7 @@ create function public.play_music(p_campaign uuid, p_list uuid, p_song text defa
 language plpgsql security definer set search_path = '' as $$
 declare v_n private.now_playing; v_songs jsonb; v_song jsonb; v_queue jsonb := '[]';
 begin
-  perform private.need(p_campaign, private.hold_party(p_campaign), 'music');
+  perform private.need(p_campaign, private.hold_party(p_campaign), 'music_pick');
   select l.songs into v_songs from private.playlists l where l.id = p_list and l.campaign_id = p_campaign;
   if not found then raise exception 'not_found'; end if;
   if jsonb_array_length(v_songs) = 0 then raise exception 'playlist_empty'; end if;
@@ -128,29 +132,28 @@ begin
   elsif v_n.shuffle then v_song := private.song_in(v_songs, private.shuffled(v_songs, null) ->> 0);
   else v_song := v_songs -> 0; end if;
   if v_n.shuffle then v_queue := private.shuffled(v_songs, v_song ->> 'id'); end if;
-  perform private.start_song(p_campaign, p_list, v_song, v_queue, case when v_n.list_id = p_list and v_n.song is not null then v_n.past || jsonb_build_array(v_n.song -> 'id') else '[]' end);
+  perform private.start_song(p_campaign, p_list, v_song, v_queue, case when v_n.list_id is distinct from p_list or v_n.song is null then '[]' when v_n.song ->> 'id' = v_n.spot then v_n.past || jsonb_build_array(v_n.spot) else v_n.past end);
 end $$;
 
 -- On to another song: next, prev, or what follows once this one has ended. p_play is the one it's said about, so when
 -- several say it at once, only the first counts. Every listener's app says when a song has ended, as nobody else might be
--- there to; from someone who may not choose the music, it counts once the song has had time to end. False: nothing was done.
+-- there to; from someone who may not skip songs, it counts once the song has had time to end. False: nothing was done.
 create function public.step_music(p_campaign uuid, p_play bigint, p_do text, p_secs double precision default null) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := private.hold_party(p_campaign); v_n private.now_playing; v_songs jsonb; v_song jsonb; v_queue jsonb; v_id text; v_at int; v_count int;
+declare v_me uuid := private.hold_party(p_campaign); v_n private.now_playing; v_songs jsonb; v_song jsonb; v_queue jsonb; v_id text; v_own boolean; v_at int; v_count int;
 begin
   if p_do is null or p_do not in ('next', 'prev', 'ended') then raise exception 'bad_data'; end if;
   select * into v_n from private.now_playing n where n.campaign_id = p_campaign;
   if not found or v_n.play <> p_play or v_n.song is null then return false; end if;
-  if not private.may(p_campaign, v_me, 'music') then
+  if not private.may(p_campaign, v_me, 'music_skip') then
     if p_do <> 'ended' then raise exception 'no_permission'; end if;
     if v_n.since is null or p_secs is null or p_secs < greatest(1, coalesce((v_n.song ->> 'secs')::double precision, 0) - 5)
       or v_n.at + extract(epoch from clock_timestamp() - v_n.since) < p_secs - 5 then return false; end if;
   end if;
-  if p_do = 'ended' and v_n.repeat = 'one' then perform private.start_song(p_campaign, v_n.list_id, v_n.song, v_n.queue, v_n.past); return true; end if;
   select l.songs into v_songs from private.playlists l where l.id = v_n.list_id;
-  v_count := coalesce(jsonb_array_length(v_songs), 0); v_queue := v_n.queue; v_id := v_n.song ->> 'id';
-  if v_count = 0 then perform private.start_song(p_campaign, null, null, '[]', '[]'); return true; end if;
+  v_count := coalesce(jsonb_array_length(v_songs), 0); v_queue := v_n.queue; v_id := v_n.spot; v_own := v_n.song ->> 'id' = v_id;
   if p_do = 'prev' then
+    if v_count = 0 then perform private.start_song(p_campaign, v_n.list_id, v_n.song, v_queue, v_n.past, v_id); return true; end if;
     while v_song is null and jsonb_array_length(v_n.past) > 0 loop
       v_song := private.song_in(v_songs, v_n.past ->> -1); v_n.past := v_n.past - -1;
     end loop;
@@ -158,10 +161,24 @@ begin
       select greatest(s.ordinality - 2, 0) into v_at from jsonb_array_elements(v_songs) with ordinality s where s.value ->> 'id' = v_id;
       v_song := v_songs -> coalesce(v_at, 0);
     end if;
-    if v_n.shuffle then v_queue := jsonb_build_array(v_id) || v_queue; end if;
+    -- so that Next comes back to this one
+    if not v_own then update private.now_playing n set up = jsonb_build_array(v_n.song) || n.up where n.campaign_id = p_campaign;
+    elsif v_n.shuffle then v_queue := jsonb_build_array(v_id) || v_queue; end if;
     perform private.start_song(p_campaign, v_n.list_id, v_song, v_queue, v_n.past);
     return true;
   end if;
+  if v_own then v_n.past := v_n.past || jsonb_build_array(v_id); end if;
+  if jsonb_array_length(v_n.up) > 0 then
+    update private.now_playing n set up = n.up - 0 where n.campaign_id = p_campaign;
+    perform private.start_song(p_campaign, v_n.list_id, v_n.up -> 0, v_queue, v_n.past, v_id);
+    return true;
+  end if;
+  if p_do = 'ended' and v_n.repeat = 'one' then -- after one that was lined up: back to the one being repeated
+    v_song := case when not v_own then private.song_in(v_songs, v_id) end;
+    perform private.start_song(p_campaign, v_n.list_id, coalesce(v_song, v_n.song), v_queue, v_n.past - -1, v_id);
+    return true;
+  end if;
+  if v_count = 0 then perform private.start_song(p_campaign, null, null, '[]', '[]'); return true; end if;
   if v_n.shuffle then
     for i in 1..2 loop
       while v_song is null and jsonb_array_length(v_queue) > 0 loop
@@ -176,24 +193,25 @@ begin
     if v_at < v_count then v_song := v_songs -> v_at;
     elsif p_do = 'next' or v_n.repeat = 'list' then v_song := v_songs -> 0; end if;
   end if;
-  perform private.start_song(p_campaign, v_n.list_id, v_song, v_queue, v_n.past || jsonb_build_array(v_id));
+  perform private.start_song(p_campaign, v_n.list_id, v_song, v_queue, v_n.past);
   return true;
 end $$;
 
 -- p_set: any of {paused, at, stop} for the song p_play, and {repeat, shuffle} for whatever plays.
 create function public.set_music(p_campaign uuid, p_play bigint, p_set jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_n private.now_playing; v_now timestamptz := clock_timestamp(); v_at double precision; v_songs jsonb;
+declare v_me uuid := private.hold_party(p_campaign); v_n private.now_playing; v_now timestamptz := clock_timestamp(); v_at double precision; v_songs jsonb;
 begin
-  perform private.need(p_campaign, private.hold_party(p_campaign), 'music');
   if jsonb_typeof(p_set) is distinct from 'object' or exists (select 1 from jsonb_each(p_set) x where not case x.key when 'at' then jsonb_typeof(x.value) = 'number' and (x.value #>> '{}')::numeric between 0 and 1000000
     when 'repeat' then x.value in ('"list"', '"one"', '"off"') when 'paused' then jsonb_typeof(x.value) = 'boolean' when 'stop' then x.value = 'true' when 'shuffle' then jsonb_typeof(x.value) = 'boolean' else false end) then raise exception 'bad_data'; end if;
+  if p_set ?| array['paused', 'at'] then perform private.need(p_campaign, v_me, 'music_play'); end if;
+  if p_set ?| array['stop', 'repeat', 'shuffle'] then perform private.need(p_campaign, v_me, 'music_pick'); end if;
   insert into private.now_playing (campaign_id) values (p_campaign) on conflict do nothing;
   select * into v_n from private.now_playing n where n.campaign_id = p_campaign;
   if p_set ? 'repeat' then update private.now_playing n set repeat = p_set ->> 'repeat' where n.campaign_id = p_campaign; end if;
   if p_set ? 'shuffle' and (p_set -> 'shuffle')::boolean <> v_n.shuffle then
     select l.songs into v_songs from private.playlists l where l.id = v_n.list_id;
-    update private.now_playing n set shuffle = not v_n.shuffle, queue = case when not v_n.shuffle and v_songs is not null then private.shuffled(v_songs, v_n.song ->> 'id') else '[]' end where n.campaign_id = p_campaign;
+    update private.now_playing n set shuffle = not v_n.shuffle, queue = case when not v_n.shuffle and v_songs is not null then private.shuffled(v_songs, v_n.spot) else '[]' end where n.campaign_id = p_campaign;
   end if;
   if v_n.play is distinct from p_play or v_n.song is null then return; end if;
   if p_set ? 'stop' then perform private.start_song(p_campaign, v_n.list_id, null, '[]', '[]'); return; end if;
@@ -203,13 +221,45 @@ begin
   end if;
 end $$;
 
--- What's playing and how far in it is now, with the playlists for those who may choose the music.
+-- What's lined up. p_do is one of {add: songs, first: true to put them at the front}, {remove: id} and {move: id, to: place, from 0}.
+-- With nothing playing, the first one added starts.
+create function public.queue_music(p_campaign uuid, p_do jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_n private.now_playing; v_up jsonb; v_new jsonb; v_song jsonb;
+begin
+  perform private.need(p_campaign, private.hold_party(p_campaign), 'music_queue');
+  if jsonb_typeof(p_do) is distinct from 'object' then raise exception 'bad_data'; end if;
+  insert into private.now_playing (campaign_id) values (p_campaign) on conflict do nothing;
+  select * into v_n from private.now_playing n where n.campaign_id = p_campaign;
+  if p_do ? 'add' then
+    perform private.check_songs(p_do -> 'add');
+    -- not the ones it has already, when it's sent again after a lost reply
+    select coalesce(jsonb_agg(s.value order by s.ordinality), '[]') into v_new from jsonb_array_elements(p_do -> 'add') with ordinality s
+      where private.song_in(v_n.up, s.value ->> 'id') is null and s.value ->> 'id' is distinct from v_n.song ->> 'id';
+    v_up := case when p_do -> 'first' = 'true' then v_new || v_n.up else v_n.up || v_new end;
+    if jsonb_array_length(v_up) > 100 then raise exception 'queue_full'; end if;
+    if v_n.song is null and jsonb_array_length(v_up) > 0 then v_song := v_up -> 0; v_up := v_up - 0; end if;
+  else
+    select coalesce(jsonb_agg(s.value order by s.ordinality), '[]') into v_up from jsonb_array_elements(v_n.up) with ordinality s
+      where s.value ->> 'id' is distinct from coalesce(p_do ->> 'remove', p_do ->> 'move');
+    if p_do ? 'move' then
+      if jsonb_typeof(p_do -> 'to') is distinct from 'number' or (p_do ->> 'to') !~ '^[0-9]{1,3}$' then raise exception 'bad_data'; end if;
+      v_new := private.song_in(v_n.up, p_do ->> 'move');
+      if v_new is null then return; end if; -- it has started, or been taken out
+      v_up := jsonb_insert(v_up, array[least((p_do ->> 'to')::int, jsonb_array_length(v_up))::text], v_new);
+    elsif not p_do ? 'remove' then raise exception 'bad_data'; end if;
+  end if;
+  if v_up <> v_n.up then update private.now_playing n set up = v_up where n.campaign_id = p_campaign; end if;
+  if v_song is not null then perform private.start_song(p_campaign, null, v_song, '[]', '[]'); end if;
+end $$;
+
+-- What's playing and how far in it is now, with the playlists and what's lined up for those who may use them.
 create function public.get_music(p_campaign uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('version', c.music, 'now', (select jsonb_build_object('play', n.play, 'song', n.song, 'playing', n.since is not null, 'at', n.at + coalesce(extract(epoch from clock_timestamp() - n.since), 0))
-      || case when m.may then jsonb_build_object('list', n.list_id, 'repeat', n.repeat, 'shuffle', n.shuffle) else '{}' end from private.now_playing n where n.campaign_id = c.id))
+      || case when m.may then jsonb_build_object('list', n.list_id, 'repeat', n.repeat, 'shuffle', n.shuffle, 'up', n.up) else '{}' end from private.now_playing n where n.campaign_id = c.id))
     || case when m.may then jsonb_build_object('lists', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'songs', l.songs, 'version', l.version) order by l.created_at, l.id), '[]') from private.playlists l where l.campaign_id = c.id)) else '{}' end
-  from private.campaigns c cross join lateral (select private.may(c.id, private.me(), 'music') may) m where c.id = p_campaign and private.in_campaign(c.id, private.me())
+  from private.campaigns c cross join lateral (select private.may(c.id, private.me(), 'music_pick') or private.may(c.id, private.me(), 'music_queue') or private.may(c.id, private.me(), 'music_edit') may) m where c.id = p_campaign and private.in_campaign(c.id, private.me())
 $$;
 
 -- ---------- uploaded songs ----------
@@ -222,7 +272,7 @@ language sql immutable set search_path = '' as $$ select case when p_name ~ '^[0
 create function private.may_hear_music(p_name text) returns boolean
 language sql stable security definer set search_path = '' as $$ select coalesce(private.in_campaign(private.music_folder(p_name), auth.uid()), false) $$;
 create function private.may_remove_music(p_name text) returns boolean
-language sql stable security definer set search_path = '' as $$ select coalesce(private.may(private.music_folder(p_name), auth.uid(), 'music'), false) $$;
+language sql stable security definer set search_path = '' as $$ select coalesce(private.may(private.music_folder(p_name), auth.uid(), 'music_edit'), false) $$;
 -- 100 MB in each campaign, and 400 MB in all, so music never takes the space that characters' pictures need. Sizes are the
 -- ones storage recorded, so either can go over by part of one file.
 create function private.may_add_music(p_name text) returns boolean
@@ -305,7 +355,7 @@ grant execute on function private.may_add_picture(text), private.may_see_picture
   private.may_hear_music(text), private.may_add_music(text), private.may_remove_music(text) to authenticated;
 do $$ declare f regprocedure; begin
   foreach f in array array['public.save_playlist(uuid, uuid, bigint, text, jsonb)', 'public.delete_playlist(uuid, uuid)', 'public.play_music(uuid, uuid, text)',
-    'public.step_music(uuid, bigint, text, double precision)', 'public.set_music(uuid, bigint, jsonb)', 'public.get_music(uuid)']::regprocedure[]
+    'public.step_music(uuid, bigint, text, double precision)', 'public.set_music(uuid, bigint, jsonb)', 'public.queue_music(uuid, jsonb)', 'public.get_music(uuid)']::regprocedure[]
   loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
