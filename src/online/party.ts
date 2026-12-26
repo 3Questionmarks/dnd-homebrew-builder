@@ -17,7 +17,7 @@ import { FORMAT } from './config'
 import { takeGifts } from './gifts'
 import { onIdentified, takeIdentified } from './identify'
 import { castLocally, stopLocally, takeCasts, takeBack } from './casts'
-import { clearMusic, fetchMusic, type Repeat, type Song } from './music'
+import { clearMusic, fetchMusic, type QueueChange, type Repeat } from './music'
 import { fetchNotes, onNotesChanged, sendNotes } from './notes'
 import { onQuestsChanged, rebase, sendQuests } from './quests'
 import { audience, rollToOf, type RollAs, type RollTo } from './rollTo'
@@ -118,8 +118,9 @@ const WORDS: [RegExp, string][] = [
   [/rest_over/, 'That rest is over, or was called off.'],
   [/nobody_rests/, 'Nobody has accepted the rest yet.'],
   [/songs_full/, 'A playlist can hold 500 songs.'],
-  [/playlists_full/, 'A campaign can have 50 playlists. Delete one first.'],
+  [/playlists_full/, 'There can be up to 50 playlists. Delete one first.'],
   [/playlist_changed/, 'Someone else just changed that playlist. Look at it again, then make your change.'],
+  [/song_over/, 'That song has just ended.'],
   [/queue_full/, 'The queue can hold 100 songs.'],
   [/playlist_empty/, 'That playlist is empty.'],
   [/quests_full/, 'The party has as many quests as it can hold (200). Remove an old one first.'],
@@ -138,7 +139,7 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   return c.rpc<T>(fn, args)
 }
 /** Something the player asked for: errors are shown to them, and the result is fetched straight away. */
-async function act<T>(fn: string, args: Record<string, unknown>, changes?: string): Promise<T> {
+export async function act<T>(fn: string, args: Record<string, unknown>, changes?: string): Promise<T> {
   if (looking) throw new Error(sayError(new Error('only_looking')))
   try { const r = await call<T>(fn, args); if (changes) refetch.add(changes); await refresh(); return r } catch (e) {
     void refresh() // it may have been refused because something changed meanwhile
@@ -563,19 +564,19 @@ export const clearRoll = (ask: string) => act<void>('clear_roll', { p_ask: ask }
 
 // ---------- the jukebox ----------
 
-/** `base`: the version it was changed from, or null for a new one, whose `id` is made up here. */
-export const savePlaylist = (campaign: string, id: string, base: number | null, name: string, songs: Song[]) => act<void>('save_playlist', { p_campaign: campaign, p_id: id, p_base: base, p_name: name, p_songs: songs })
-export const deletePlaylist = (campaign: string, id: string) => act<void>('delete_playlist', { p_campaign: campaign, p_id: id })
+/** For a player's own playlists, which aren't part of any campaign (music/own.ts). */
+export const askMusic = <T,>(fn: string, args: Record<string, unknown> = {}) => call<T>(fn, args)
 /** Without a song: from its first one, or any when shuffled. */
 export const playMusic = (campaign: string, list: string, song?: string) => act<void>('play_music', { p_campaign: campaign, p_list: list, p_song: song ?? null })
 /** `play`: the song it's about, so pressing just as it changes doesn't skip another. False if it had changed. */
 export const stepMusic = (campaign: string, play: number, what: 'next' | 'prev') => act<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: what, p_secs: null })
 /** It has played to its end here. Every listener's page says so, even one that's only looking, and the first to is believed. */
 export async function songEnded(campaign: string, play: number, secs?: number) {
-  try { if (await call<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: 'ended', p_secs: secs ?? null })) await refresh() } catch { /* it's said again soon */ }
+  // false when someone else said so first, and then there's a new song to fetch as well
+  try { await call<boolean>('step_music', { p_campaign: campaign, p_play: play, p_do: 'ended', p_secs: secs ?? null }); await refresh() } catch { /* it's said again soon */ }
 }
-/** Songs to add need ids of their own, not the ones they have in a playlist. The first one starts if nothing is playing. */
-export const queueMusic = (campaign: string, what: { add: Song[]; first?: boolean } | { remove: string } | { move: string; to: number }) => act<void>('queue_music', { p_campaign: campaign, p_do: what })
+export const queueMusic = (campaign: string, q: QueueChange) => act<void>('queue_music', { p_campaign: campaign, p_do: q })
+export const voteSong = (campaign: string, play: number, up: boolean | null) => act<void>('vote_song', { p_campaign: campaign, p_play: play, p_up: up })
 export const setMusic = (campaign: string, play: number, set: { paused?: boolean; at?: number; stop?: true; repeat?: Repeat; shuffle?: boolean }) => act<void>('set_music', { p_campaign: campaign, p_play: play, p_set: set })
 
 // ---------- turn-based mode together ----------

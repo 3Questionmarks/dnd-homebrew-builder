@@ -44,11 +44,13 @@ export interface LiveCloud extends Cloud {
   folders(dir: string): Promise<string[]>
   /** Be told whenever something in a campaign changes. `live` says whether that's working. Returns how to stop. */
   listen(campaign: string, changed: () => void, live: (on: boolean) => void): () => void
-  /** Uploaded songs, each at <campaign>/<id>. */
+  /** Uploaded songs, each at <campaign>/<id>, or <player>/<id> for a player's own. */
   music: {
     list(campaign: string): Promise<StoredFile[]>
     /** false = refused: it's too big or isn't a sound file, or there's no room left */
     upload(path: string, file: Blob, type: string): Promise<boolean>
+    /** false = refused: there's no room left */
+    copy(from: string, to: string): Promise<boolean>
     /** Undefined if it's not there any more. */
     download(path: string): Promise<Blob | undefined>
     remove(paths: string[]): Promise<void>
@@ -95,6 +97,11 @@ export const cloud: LiveCloud = {
       const { error } = await music.upload(path, file, { contentType: type, cacheControl: '31536000' })
       if (error && !refused(error)) fail(error)
       return !error
+    },
+    async copy(from, to) {
+      const { error } = await music.copy(from, to)
+      if (error && !refused(error) && !/exists/i.test(error.message)) fail(error)
+      return !error || /exists/i.test(error.message)
     },
     async download(path) {
       const { data, error } = await music.download(path)

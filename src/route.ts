@@ -4,7 +4,7 @@ import { joinCode } from './online/join'
 // Which page is open is kept after the # in the address (…/#/characters/abc/sheet), so Back, Forward, reload and
 // bookmarks work on a static site. Join links (#join=code, ?join=code) open the profile page.
 
-export const PAGES = ['home', 'characters', 'campaigns', 'rules', 'homebrew', 'settings', 'profile', 'host', 'reports'] as const
+export const PAGES = ['home', 'characters', 'campaigns', 'rules', 'homebrew', 'settings', 'profile', 'host', 'reports', 'music'] as const
 export type Page = (typeof PAGES)[number]
 export interface Route { page: Page; /** what follows the page: a character's id and tab, a campaign's id and part… */ parts: string[] }
 

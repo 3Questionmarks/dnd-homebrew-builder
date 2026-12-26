@@ -1,4 +1,7 @@
 import type { Song } from '../online/music'
+import { channel } from './links'
+import { looper, LOOPABLE, type Looper } from './looper'
+import type { Loop } from './loop'
 
 // The two things that can play a song, all driven the same way by the deck (deck.ts).
 
@@ -15,7 +18,8 @@ export interface Player {
   pause(): void
   seek(at: number): void
   /** 0 to 100 */ volume(v: number): void
-  /** Where it is, if that's known. Without `secs` it has no end, such as a live stream */ place(): { at: number; secs?: number; title?: string } | null
+  /** Where it is, if that's known. Without `secs` it has no end, such as a live stream */ place(): { at: number; secs?: number; title?: string; artist?: string } | null
+  /** Whether it takes a looping song back by itself. Otherwise the deck does, with less care. */ loops?(): boolean
   destroy(): void
 }
 
@@ -40,7 +44,51 @@ function youtube(box: HTMLElement): Promise<YT> {
 
 // ---------- uploaded songs ----------
 
-export function filePlayer(_box: HTMLElement, tell: Told, fetchSong: (ref: string) => Promise<Blob | undefined>): Player {
+type FetchSong = (ref: string) => Promise<Blob | undefined>
+const looping = (s: Song): s is Song & { loop: Loop } => !!s.loop && !!s.secs && s.secs <= LOOPABLE && 'AudioContext' in window
+/** For one song: the deck makes another for the next, so the two can run together. */
+export function filePlayer(box: HTMLElement, tell: Told, fetchSong: FetchSong): Player {
+  let p: Player | null = null, vol = 50
+  return {
+    start(song, at, playing) {
+      p?.destroy()
+      const plain = () => { p = elementPlayer(box, tell, fetchSong); p.volume(vol); p.start(song, at, playing) }
+      if (!looping(song)) { plain(); return }
+      p = loopPlayer(tell, fetchSong, song, plain); p.volume(vol); p.start(song, at, playing)
+    },
+    play: (at) => p?.play(at), pause: () => p?.pause(), seek: (at) => p?.seek(at), volume(v) { vol = v; p?.volume(v) },
+    place: () => p?.place() ?? null, loops: () => !!p?.loops?.(), destroy: () => p?.destroy(),
+  }
+}
+
+/** `plain`: play it the other way, when the browser can't take it apart. */
+function loopPlayer(tell: Told, fetchSong: FetchSong, song: Song & { loop: Loop }, plain: () => void): Player {
+  let l: Looper | null = null, over = false, wanted = false, vol = 50
+  const go = async (at: number) => { if (await l!.play(at)) { if (over) return; if (wanted) tell.playing(); else l!.pause() } else if (!over && wanted) tell.blocked() }
+  return {
+    start(_, at, playing) {
+      wanted = playing
+      fetchSong(song.ref).then(async (b) => {
+        if (over) return
+        if (!b) { tell.failed('That file is no longer there.', true); return }
+        let made: Looper
+        try { made = await looper(b, song) } catch { if (!over) plain(); return }
+        if (over) { made.destroy(); return }
+        l = made; l.volume(vol / 100)
+        if (wanted) void go(at())
+      }).catch(() => { if (!over) tell.failed("That file couldn't be downloaded.") })
+    },
+    play(at) { wanted = true; if (l) void go(at) },
+    pause() { wanted = false; l?.pause() },
+    seek(at) { if (l && wanted) void go(at) },
+    volume(v) { vol = v; l?.volume(v / 100) },
+    place: () => (l ? { at: l.at(), secs: l.secs } : null),
+    loops: () => true,
+    destroy() { over = true; l?.destroy() },
+  }
+}
+
+function elementPlayer(_box: HTMLElement, tell: Told, fetchSong: FetchSong): Player {
   const el = new Audio()
   let url = '', asked = 0, wanted = false, loading = false
   const go = () => el.play().catch((e: Error) => { if (e.name === 'NotAllowedError') tell.blocked() })
@@ -82,7 +130,7 @@ interface YTPlayer {
   cuePlaylist(o: { listType: 'playlist'; list: string }): void; getPlaylist(): string[] | null
   playVideo(): void; pauseVideo(): void; seekTo(s: number, ahead: boolean): void; setVolume(v: number): void; unMute(): void
   getCurrentTime(): number; getDuration(): number; getPlayerState(): number; destroy(): void
-  /** not in the documentation, so it may go */ getVideoData?(): { title?: string; video_id?: string; isLive?: boolean } | undefined
+  /** not in the documentation, so it may go */ getVideoData?(): { title?: string; author?: string; video_id?: string; isLive?: boolean } | undefined
 }
 const inside = (box: HTMLElement) => { const el = box.ownerDocument.createElement('div'); box.replaceChildren(el); return el }
 const WHY: Record<number, string> = { 2: "That link doesn't lead to a video.", 5: "This browser can't play that video.", 100: 'That video is private or has been removed.', 101: "Its owner doesn't let it play outside YouTube.", 150: "Its owner doesn't let it play outside YouTube.", 153: "YouTube couldn't tell which site is asking. A privacy extension may be hiding it." }
@@ -124,7 +172,7 @@ export function youtubePlayer(box: HTMLElement, tell: Told): Player {
       const d = data()
       if (!p || !d) return null
       const secs = p.getDuration() || 0
-      return { at: p.getCurrentTime() || 0, ...(secs > 0 && !d.isLive ? { secs } : {}), ...(d.title ? { title: d.title } : {}) }
+      return { at: p.getCurrentTime() || 0, ...(secs > 0 && !d.isLive ? { secs } : {}), ...(d.title ? { title: d.title } : {}), ...(d.author ? { artist: channel(d.author) } : {}) }
     },
     destroy() { over = true; try { p?.destroy() } catch { /* its window has gone */ } box.replaceChildren() },
   }

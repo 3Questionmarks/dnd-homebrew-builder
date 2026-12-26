@@ -55,6 +55,8 @@ export function seenBy(c: Campaign, v: View): Campaign {
     }),
     events, things: c.things && { ...c.things, loot: c.things.loot?.filter((l) => l.shown), unidentified: undefined },
     notes: undefined,
+    // which playlists a player keeps to themselves isn't known here, and the DM's own aren't theirs to see
+    tunes: own || !c.tunes ? c.tunes : { ...c.tunes, now: c.tunes.now && { ...c.tunes.now, ...(c.tunes.now.vote === undefined ? {} : { vote: null }) }, held: c.tunes.held && [...c.tunes.held, ...c.tunes.lists?.filter((l) => l.hidden).flatMap((l) => l.songs.map((s) => s.ref)) ?? []], lists: c.tunes.lists?.filter((l) => !l.hidden).map((l) => ({ ...l, pinned: false, mine: false })) },
     fights: c.fights?.map((f) => ({ ...f, runs: false, undo: false, entries: f.entries.filter((e) => !e.hidden).map(({ hp: _h, max: _m, ac: _a, undo, ...e }) => ({ ...e, ...(own && undo ? { undo } : {}) })) })),
     // what waits for another player is theirs to know, and what they've looked at isn't known here
     casts: own ? c.casts?.filter((x) => !x.mine || x.from) : undefined, gifts: own ? c.gifts : undefined, over: own ? c.over : undefined,
