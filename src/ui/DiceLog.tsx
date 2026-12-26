@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { describeExpr, rollStrict, type RollResult } from '../engine/dice'
 import type { Roller } from '../App'
+import { useDiceRolling } from '../dice3d'
 import { ItemText } from './ItemText'
 import { RollTo, sentTo, useRollTo, type SendTo } from './RollTo'
 import { Icon } from './Icon'
@@ -64,12 +65,19 @@ export function DiceLog({ rolls, roller, critRange, pending, sendTo }: {
   // a roll while the panel is closed shows as a notice above it instead of opening it
   const [toast, setToast] = useState<RollResult | null>(null)
   const openRef = useRef(open); openRef.current = open
+  const rolling = useDiceRolling(), shown = useRef<RollResult>(undefined)
   useEffect(() => {
-    if (!last || openRef.current) return
+    if (!last || last === shown.current) return
+    if (rolling) { setToast(null); return }
+    shown.current = last
+    if (openRef.current) return
     setToast(last)
+  }, [last, rolling])
+  useEffect(() => {
+    if (!toast) return
     const t = setTimeout(() => setToast(null), 6000)
     return () => clearTimeout(t)
-  }, [last])
+  }, [toast])
   useEffect(() => { if (open) setToast(null) }, [open])
   useEffect(() => { if (pending) { setExpr(pending.expr); setLabel(pending.label); setOpen(true) } }, [pending])
 
@@ -97,7 +105,7 @@ export function DiceLog({ rolls, roller, critRange, pending, sendTo }: {
       )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
         <strong><Icon name="dice" /> Rolls</strong>
-        {last && !open && <span><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} /></span>}
+        {last && !open && <span className="dice-last"><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} /></span>}
         <span className="spacer" />
         {sendTo && to !== 'all' && <small className="muted">{sentTo(sendTo, to)}</small>}
         <span>{open ? '▾' : '▴'}</span>

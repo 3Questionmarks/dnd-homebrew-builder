@@ -11,6 +11,7 @@ import { roll, type RollMode, type RollResult } from './engine/dice'
 import { heldMode, useHolding } from './ui/rolls'
 import { download, newCharacter, uid, useStored, type LocalFile } from './state'
 import { getImage, imageIdsIn, putImage, sweepImages } from './engine/images'
+import { dicePictures } from './engine/diceLook'
 import { AskPopup, ask, tell } from './ui/Ask'
 import { BuildTab } from './ui/BuildTab'
 import { SheetTab } from './ui/SheetTab'
@@ -27,6 +28,7 @@ import { deleting, linked } from './online/session'
 import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
 import { setRollAs } from './online/party'
 import { rollerOn } from './online/rollTo'
+import { rollDice, setDice, warmDice } from './dice3d'
 import { useOwnCampaigns, useSeen } from './online/view'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
@@ -127,15 +129,23 @@ export default function App() {
   applyTheme(look.themeColors)
   applyUiColours(look.uiColors, look.themeColors)
   applyBackground(look.sheetBackground, look.themeColors)
+  setDice(look.dice, look.themeColors)
   document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName)
   const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], SITE_NAME].filter(Boolean).join(' · ')
   useEffect(() => { document.title = title }, [title])
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {
+    rollDice(res.dice)
     setRolls((r) => [res, ...r].slice(0, 50))
     window.dispatchEvent(new CustomEvent('dnd-roll', { detail: res }))
   }
+  const canRoll = !!(char || pageCampaign), dice3d = look.dice.on
+  useEffect(() => {
+    if (!canRoll || !dice3d) return
+    const t = setTimeout(warmDice, 1500)
+    return () => clearTimeout(t)
+  }, [canRoll, dice3d])
   // with "set it up in the roll panel" on, clicking a roll fills in the panel instead of rolling
   const [pending, setPending] = useState<{ expr: string; label: string; seq: number } | null>(null)
   const prepare = look.rollClick === 'prepare'
@@ -180,7 +190,7 @@ export default function App() {
     // pictures live outside the character: put the ones it uses in the file
     const images: Record<string, string> = {}
     const pt = c.portrait, sb = settingsOf(c, regFor(c)).sheetBackground
-    for (const id of [...imageIdsIn(JSON.stringify(c)), ...[pt?.img, pt?.orig, sb.img, sb.orig].filter((x): x is string => !!x)]) { const v = await getImage(id); if (v) images[id] = v }
+    for (const id of [...imageIdsIn(JSON.stringify(c)), ...[pt?.img, pt?.orig, sb.img, sb.orig, ...dicePictures(settingsOf(c, regFor(c)).dice, true)].filter((x): x is string => !!x)]) { const v = await getImage(id); if (v) images[id] = v }
     download(`${c.name}.json`, JSON.stringify(Object.keys(images).length ? { ...c, images } : c, null, 2))
   }
   const importChar = async (file: File) => {

@@ -1,3 +1,4 @@
+import type { DiceLook } from './diceLook'
 import type { SheetLayout } from './sheetLayout'
 import type { Dur } from './timed'
 import type { CurrencyDef, CurrencyLook } from './coins'
@@ -920,6 +921,8 @@ export interface CharacterSettings {
   autoCrit: boolean
   /** Quick-roll dice down the right edge, in order (sides; '%' = d100). Dice left out are hidden. */
   quickDice: string[]
+  /** the 3D dice: whether they roll, and how they look */
+  dice: DiceLook
   /** How dice are rolled: fair (crypto), basic (Math.random) or karmic (bad-luck protection on d20s). */
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */

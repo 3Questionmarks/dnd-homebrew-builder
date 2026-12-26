@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { d20, rollStrict } from '../src/engine/dice'
+import { d20, rerollDie, rollStrict } from '../src/engine/dice'
 
 const many = (expr: string, n = 400) => Array.from({ length: n }, () => rollStrict(expr).total)
 
@@ -102,4 +102,21 @@ describe('rerolling the d20', () => {
     }
   })
   it('can be rerolled again', () => expect(rerollD20(rerollD20(of('[highest 1 of 2d20[3, 12] → 12]', 12))!)!.label).toBe('Save (reroll)'))
+})
+
+it('remembers each die it rolled, for showing them', () => {
+  const adv = rollStrict('[highest 1 of 2d20] + 1d4 + 2'), d = adv.dice!
+  expect(d.map((x) => x.sides)).toEqual([20, 20, 4])
+  expect(d.filter((x) => !x.dropped).reduce((n, x) => n + x.value, 2)).toBe(adv.total)
+  expect(d.filter((x) => x.dropped)).toHaveLength(1)
+  const typed = rollStrict('2d6 + 3 slashing + 1d8 fire')
+  expect(typed.dice!.reduce((n, x) => n + x.value, 3)).toBe(typed.total)
+  for (let i = 0; i < 30; i++) {
+    const r = rollStrict('[reroll 3 or below on 2d6 up to 0 times]')
+    expect(r.dice!.every((x) => x.value > 3)).toBe(true)
+    const e = rollStrict('[explode 3d4]')
+    expect(e.dice!.reduce((n, x) => n + x.value, 0)).toBe(e.total)
+  }
+  expect(rollStrict('d{5,7}').dice![0].faces).toEqual([5, 7])
+  expect(rerollDie(rollStrict('4d6'), 1)!.dice).toHaveLength(1)
 })

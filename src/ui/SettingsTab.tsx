@@ -1,4 +1,5 @@
 import { GiftSettings } from './Gifts'
+import { DiceSettings } from './DiceSettings'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { DateInputs, type GameDate } from './DateInputs'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
@@ -203,6 +204,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           ]} />
         </section>
       </>],
+      ['Dice', <DiceSettings value={saved.dice} theme={theme} onChange={(dice) => setCosmetic({ dice })} />],
       ['Character colours', <>
         {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
         {ui('Hit point colours', 'hp')}

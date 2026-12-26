@@ -1,5 +1,6 @@
 import { mergeTemplates, type RuleTemplate } from '../engine/templates'
-import type { Character } from '../engine/types'
+import { dicePictures } from '../engine/diceLook'
+import type { Character, CharacterSettings } from '../engine/types'
 import { FORMAT } from './config'
 import { merge, mergeLogs, same, type Side } from './merge'
 
@@ -68,8 +69,8 @@ export class NewerFormat extends Error { constructor() { super('newer_format') }
 export function shownPictures(data: unknown): string[] {
   const text = JSON.stringify(data) ?? ''
   const ids = new Set([...text.matchAll(/data-img=\\?"([\w-]+)\\?"/g)].map((m) => m[1]))
-  const d = data as Partial<Character> & { standard?: { sheetBackground?: { img?: string } } }
-  for (const id of [d?.portrait?.img, d?.settings?.sheetBackground?.img, d?.standard?.sheetBackground?.img]) if (id) ids.add(id)
+  const d = data as Partial<Character> & { standard?: { sheetBackground?: { img?: string }; dice?: CharacterSettings['dice'] } }
+  for (const id of [d?.portrait?.img, d?.settings?.sheetBackground?.img, d?.standard?.sheetBackground?.img, ...dicePictures(d?.settings?.dice), ...dicePictures(d?.standard?.dice)]) if (id) ids.add(id)
   return [...ids]
 }
 
