@@ -10,8 +10,10 @@ export const EFFECTS = ['sparks', 'confetti', 'shockwave', 'lightning', 'flames'
 export type DiceEffect = (typeof EFFECTS)[number]
 /** A d20 that came up a critical hit, or a natural 1. */
 export type Special = 'crit' | 'fumble'
-/** `colour`: one for all of them, from before each had its own */
+/** `effects`: from the bottom layer to the top. `colour`: one for all of them, from before each had its own */
 export interface DiceEffects { effects: DiceEffect[]; colours?: Partial<Record<DiceEffect, string>>; colour?: string }
+/** With one more turned on: over the others, except that cracks are in the table, under everything. */
+export const withEffect = (on: DiceEffect[], e: DiceEffect): DiceEffect[] => (e === 'cracks' ? [e, ...on] : [...on, e])
 const EFFECT_COLOUR: Record<Special, string> = { crit: '#ffc93d', fumble: '#8a6bb0' }
 /** Effects that look odd in just any colour. */
 const OWN_COLOUR: Partial<Record<DiceEffect, string>> = { frost: '#8fd4ff', runes: '#b18cff', beam: '#ffe9a8', bubbles: '#7fd650', cracks: '#cfd6e4' }

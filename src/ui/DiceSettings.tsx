@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { rollDice } from '../dice3d'
 import type { Preview } from '../dice3d/preview'
 import { skinOf } from '../dice3d/skin'
-import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, effectColour, faceName, facesOf, markOn, tableDice, type DiceEdges, type DiceEffect, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
+import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, effectColour, faceName, facesOf, markOn, tableDice, withEffect, type DiceEdges, type DiceEffect, type DiceEffects, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { ColorInput } from './ColorInput'
 import { Crop, cropImage, type CropBox } from './Crop'
@@ -64,12 +64,9 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
       {([['crit', 'Critical hit', 20], ['fumble', 'Natural 1', 1]] as [Special, string, number][]).map(([id, name, n]) => (
         <div key={id} className="setting-row dice-effects">
           <strong>{name}</strong>
-          <div className="filter-chips">{EFFECT_NAMES.map(([e, label]) => { const on = d[id].effects.includes(e); return <button key={e} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ [id]: { ...d[id], effects: on ? d[id].effects.filter((x) => x !== e) : [...d[id].effects, e] } })}>{label}</button> })}</div>
+          <div className="filter-chips">{EFFECT_NAMES.map(([e, label]) => { const on = d[id].effects.includes(e); return <button key={e} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ [id]: { ...d[id], effects: on ? d[id].effects.filter((x) => x !== e) : withEffect(d[id].effects, e) } })}>{label}</button> })}</div>
           <button aria-label={`Try ${name.toLowerCase()}`} onClick={() => rollDice({ dice: [{ sides: 20, value: n }], natural: n })}>Try it</button>
-          {d[id].effects.length > 0 && <div className="effect-colours">{EFFECT_NAMES.filter(([e]) => d[id].effects.includes(e)).map(([e, label]) => (
-            <label key={e} className="color-pick" style={{ '--ab': effectColour(d[id], id, e) } as React.CSSProperties}>
-              <ColorInput aria-label={`${label} colour, ${name.toLowerCase()}`} value={effectColour(d[id], id, e)} onChange={(c) => set({ [id]: { ...d[id], colours: { ...d[id].colours, [e]: c } } })} /><span>{label}</span></label>
-          ))}</div>}
+          {d[id].effects.length > 0 && <EffectLayers {...{ id, name, value: d[id] }} onChange={(x) => set({ [id]: x })} />}
         </div>
       ))}
     </section>}
@@ -99,6 +96,26 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
 }
 
 const sorted = (s: DiceSkin) => Object.entries(s).sort(([a], [b]) => a.localeCompare(b))
+
+/** The effects that are on, from the bottom layer to the top, each with its colour. */
+function EffectLayers({ id, name, value: v, onChange }: { id: Special; name: string; value: DiceEffects; onChange: (v: DiceEffects) => void }) {
+  const move = (i: number, by: number) => { const next = [...v.effects]; [next[i], next[i + by]] = [next[i + by], next[i]]; onChange({ ...v, effects: next }) }
+  const many = v.effects.length > 1, last = v.effects.length - 1
+  return (
+    <div className="effect-layers" role="group" aria-label={`${name} layers`}>
+      {many && <span className="muted small">Bottom</span>}
+      {v.effects.map((e, i) => {
+        const label = EFFECT_NAMES.find(([x]) => x === e)?.[1] ?? e, colour = effectColour(v, id, e)
+        return <div key={e} className="effect-layer" style={{ '--ab': colour } as React.CSSProperties}>
+          {many && <button type="button" className="linkish" aria-label={`Move ${label} down a layer`} disabled={i === 0} onClick={() => move(i, -1)}>◀</button>}
+          <label><ColorInput aria-label={`${label} colour, ${name.toLowerCase()}`} value={colour} onChange={(c) => onChange({ ...v, colours: { ...v.colours, [e]: c } })} />{label}</label>
+          {many && <button type="button" className="linkish" aria-label={`Move ${label} up a layer`} disabled={i === last} onClick={() => move(i, 1)}>▶</button>}
+        </div>
+      })}
+      {many && <span className="muted small">Top</span>}
+    </div>
+  )
+}
 
 /** A small die in a style's colours. */
 export const Swatch = ({ skin: c, text = '20' }: { skin: DiceSkin; text?: string }) =>
