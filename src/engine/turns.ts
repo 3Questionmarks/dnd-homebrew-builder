@@ -22,7 +22,7 @@ const countRounds = (c: Character, n: number): Character => (n > 0 ? tickEffectR
 export function newTurn(c: Character, reg: Registry): Character {
   const ticked = endTurnly(countRounds(c, 1), reg)
   // party time is everyone's, so one player's turn doesn't move it. What the turn counted down isn't counted again when it does move.
-  const next = !reg.campaign?.time ? advanceClock(ticked, 6, settingsOf(c, reg).options)
+  const next = !reg.campaign?.time ? advanceClock(ticked, 6, settingsOf(c, reg).options, reg)
     : c.partyTime ? { ...ticked, partyTime: { ...c.partyTime, ahead: (c.partyTime.ahead ?? 0) + 6 } } : ticked
   return { ...next, turnUsed: {} }
 }
@@ -46,7 +46,7 @@ export function settleRounds(c: Character, reg: Registry): Character {
 function startTurn(c: Character, f: FightTurn, reg: Registry): Character {
   const fight = c.fight!, follows = !!reg.campaign?.time && !!c.partyTime, n = follows ? owed(c) : Math.max(0, f.round - fight.counted)
   let next = endTurnly(countRounds(c, n), reg)
-  if (n) next = follows ? withAhead(next, 0) : advanceClock(next, n * 6, settingsOf(c, reg).options)
+  if (n) next = follows ? withAhead(next, 0) : advanceClock(next, n * 6, settingsOf(c, reg).options, reg)
   const still = next.activeEffects ?? []
   return {
     ...next, turnUsed: {},
@@ -96,5 +96,5 @@ export function followFight(c: Character, f: FightTurn | null, reg: Registry): C
 export function usedBetween(a: Character, b: Character): boolean {
   const more = (x: Record<string, number> | undefined, y: Record<string, number> | undefined) => x !== y && Object.entries(y ?? {}).some(([k, n]) => n > (x?.[k] ?? 0))
   return more(a.turnUsed, b.turnUsed) || more(a.resourcesUsed, b.resourcesUsed) || (b.hitDiceUsed ?? 0) > (a.hitDiceUsed ?? 0)
-    || (a.inventory !== b.inventory && a.inventory.some((e) => { const n = b.inventory.find((x) => x.uid === e.uid); return !n || n.qty < e.qty || (n.chargesUsed ?? 0) > (e.chargesUsed ?? 0) }))
+    || (a.inventory !== b.inventory && a.inventory.some((e) => { const n = b.inventory.find((x) => x.uid === e.uid); return !n || n.qty < e.qty || (n.chargesUsed ?? 0) > (e.chargesUsed ?? 0) || Object.entries(n.spent ?? {}).some(([k, s]) => s.n > (e.spent?.[k]?.n ?? 0)) }))
 }

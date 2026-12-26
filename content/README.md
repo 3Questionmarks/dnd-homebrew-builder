@@ -208,6 +208,51 @@ features: [ ... ]
 Gems, art objects and trade bars are items tagged `[treasure, gem]`, `[treasure, art]` or `[treasure, bar]` with a `cost`
 (`content/items/treasure.yaml`). They sell for their full value.
 
+### What an item does when it's used
+
+`powers` are buttons on the Actions tab while the item is worn or held (and attuned, if it has to be). One that does something
+while it's on stays on, as an effect; any other is used up at once.
+
+```yaml
+- name: Flame Tongue
+  powers:
+    - { name: Flames, action: bonus, off: bonus, weapon: { extraDamage: [{ dice: 2d6, type: fire }] } }
+- name: Winged Boots                # charges are read from the description, or set with `charges: 4`; they come back at dawn as it says
+  powers:
+    - { name: Fly, action: action, charges: 1, lasts: 600, effects: [{ atLeast: { speed.fly: 30 } }] }
+- name: Wand of Fireballs
+  spells: { Fireball: "1-3" }       # charges each takes, "1-3" = the player picks, 0 = at will, dawn = once a day
+```
+
+- What it takes: `action` (action, bonus, reaction; none = free), `off` (to end it), `charges`, `uses` with `per` (dawn, short, long),
+  `wait: "1d12 hours"` or `"10 days"` once it's over.
+- How long: `lasts` in rounds, `pool` (rounds in all until a Long Rest; with `burnsUp: true` for good, and then the item is gone),
+  `untilTurn`, `endsOn: [attack]`, `endsWith: [incapacitated]`. None of them: until it's switched off or the item is put away.
+- While it's on: `effects`, `note`, `conditions`, `weapon` (bonus, damage, damageType, extraDamage, range), `becomes: longsword`
+  (or `nothing`), `hands: free` (hovers, and works as if held) or `away` (not in your hand, and doesn't).
+- `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
+  only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
+- `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
+- `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
+
+Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
+rest (other benefits, lore) stays out. The marks don't show anywhere:
+
+```yaml
+- name: Periapt of Health
+  description: |-
+    [use=Regain Hit Points]While wearing this pendant, you can take a [a]Magic[/a] action to regain 2d4 + 2 Hit Points. Once used, this property can't be used again until the next dawn.[/use]
+
+    In addition, you have [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition while you wear this pendant.
+  powers:
+    - { name: Regain Hit Points, action: action, uses: 1, roll: 2d4 + 2, heal: true }
+```
+
+- A part marked with a name no power has makes a simple one: what it takes, its charges and how often are read from the words.
+- The same name can be marked more than once. `[use=Spells]` is for all the `spells`, `[use=Fireball]` for that one.
+- A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
+- Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
+
 ### Loot
 
 `content/loot.yaml` is what the DM's loot generator rolls on: treasure by Challenge Rating, how rare magic items are by level, and

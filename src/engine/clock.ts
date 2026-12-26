@@ -1,5 +1,7 @@
 import { tickAttuning } from './attunement'
 import { effectDef } from './effects'
+import { itemOf } from './compute'
+import { tickPowers } from './powers'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { dayOpts } from './needs'
@@ -30,13 +32,13 @@ export function putClock(c: Character, now: number): Character {
 
 /**
  * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
- * attuning to an item gets further, and each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
+ * attuning to an item gets further, magic items get charges back at dawn (with `reg`), and each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
  */
-export function advanceClock(c: Character, seconds: number, opts?: Record<string, unknown>): Character {
+export function advanceClock(c: Character, seconds: number, opts?: Record<string, unknown>, reg?: Registry): Character {
   const k = clockOf(c)
   const total = k.sec + Math.max(0, Math.round(seconds))
   const days = Math.floor(total / SECONDS_PER_DAY)
-  let next: Character = tickAttuning({ ...c, clock: { day: k.day + days, sec: total % SECONDS_PER_DAY } }, Math.round(seconds))
+  let next: Character = tickAttuning({ ...(reg ? tickPowers(c, Math.round(seconds), (e) => itemOf(reg, e)) : c), clock: { day: k.day + days, sec: total % SECONDS_PER_DAY } }, Math.round(seconds))
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)
     next = restCheck(next, nowOf(next), opts)
@@ -50,7 +52,7 @@ export function advanceClock(c: Character, seconds: number, opts?: Record<string
  */
 export function passTime(c: Character, seconds: number, reg: Registry, counted = 0): Character {
   const rounds = Math.floor(Math.max(0, seconds - counted) / 6)
-  let next = advanceClock(c, seconds, dayOpts(c, reg))
+  let next = advanceClock(c, seconds, dayOpts(c, reg), reg)
   if (rounds > 0) {
     next = tickTimed(next, { rounds }).char
     const er = { ...(next.effectRounds ?? {}) }, ended: string[] = []

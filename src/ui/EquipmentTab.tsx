@@ -1,4 +1,5 @@
 import { alertSound } from '../sound'
+import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { ask } from './Ask'
 import { offered } from '../engine/sources'
@@ -348,7 +349,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </select>
             </label>}
           </>}
-          <label className="span3">Description<input value={custom.description ?? ''} onChange={(e) => setCustom({ ...custom, description: e.target.value })} /></label>
+          <ItemActions it={custom} set={(p) => setCustom({ ...custom, ...p })} />
         </div>
         <button disabled={!custom.name} onClick={() => {
           const it: ItemDef = {

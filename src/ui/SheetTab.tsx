@@ -48,7 +48,7 @@ import type { Part } from '../engine/explain'
 import type { TargetUse } from '../engine/types'
 import { Equipment, EquipmentPanel } from './Equipment'
 import { put, useGear } from './useGear'
-import { attacked, grips } from '../engine/equipment'
+import { isShield, attacked, grips } from '../engine/equipment'
 import { AttackMenu } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
@@ -61,6 +61,7 @@ import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
+import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
@@ -695,6 +696,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       {gear && <div className="eq-strip">
         <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
         {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
+        {gear.afloat.map((u) => <span key={u} className="eq-side"><Icon name={isShield(itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})) ? 'ac' : iconOf(u) ?? 'slotSide'} /> {nameOf(u)}</span>)}
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
       </div>}
       {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onSlots={() => { setEquipping(false); onSlots() }} onClose={() => setEquipping(false)} />}
@@ -714,7 +716,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                 <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
-                <span className="roll-box"><button className="s2-bonus" data-d20 {...hitTip(comp, a)} onClick={async () => { const ready = await drawn(a.itemUid, true); if (!ready) return; const take = takeAttack(ready.char, comp), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
+                <span className="roll-box"><button className="s2-bonus" data-d20 {...hitTip(comp, a)} onClick={async () => { const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -737,10 +739,10 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} {...props} />
-      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} {...props} />
+      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} {...props} />
+      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} {...props} />
+      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} {...props} />
 
       {loose.length > 0 && (
         <>
@@ -773,7 +775,8 @@ function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabP
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign }: TabProps & Doing & {
+function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem }: TabProps & Doing & {
+  onItem: (uid: string) => void
   onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
   type Res = TabProps['comp']['resources'][number]
@@ -840,7 +843,8 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
       </span>
     )
   }
-  if (!known.length && !list.length) return null
+  const items = powersFor(comp, kind ?? 'other')
+  if (!known.length && !list.length && !items.length) return null
   return (
     <section className="act-group">
       <h3 className="s2-sec">{title}</h3>
@@ -891,6 +895,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
           </article>
         )
       })}
+      {items.map((l) => <ItemPowers key={l[0].uid} {...{ char, update, reg, comp, roller, say, onItem }} list={l} />)}
       {asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
     </section>
   )

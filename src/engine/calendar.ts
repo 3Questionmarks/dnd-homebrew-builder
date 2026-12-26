@@ -149,4 +149,6 @@ export function dateText(c: Calendar, d: CalDate, long = true) {
 }
 
 export const SECONDS_PER_DAY = 86400
+/** When dawn is, in seconds since midnight: magic items get charges and daily uses back then. */
+export const DAWN = 6 * 3600
 export const timeText = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` }

@@ -23,6 +23,7 @@ import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag } from './Identify'
+import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { useGear } from './useGear'
 import { handName, toggle } from '../engine/equipment'
@@ -188,7 +189,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                   {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
-                    : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}{gear && (gear.side.includes(e.uid) ? ' · side arm' : gear.hands.includes(e.uid) ? ` · ${handName(gear.hands.indexOf(e.uid)).toLowerCase()}` : '')}</small>}
+                    : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}{gear && (gear.side.includes(e.uid) ? ' · side arm' : gear.afloat.includes(e.uid) ? ' · out of your hands' : gear.hands.includes(e.uid) ? ` · ${handName(gear.hands.indexOf(e.uid)).toLowerCase()}` : '')}</small>}
                   {e.project && <Progress p={e.project} />}
                   {e.unid && <IdentifyTag e={e} char={char} />}
                 </td>
@@ -530,6 +531,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
         {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
+        {it && e.custom && <ItemActions it={it} set={(p) => { for (const [k, v] of Object.entries(p)) setEdit(k as keyof ItemDef, v) }} />}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
         {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}
         {isWeapon && <>

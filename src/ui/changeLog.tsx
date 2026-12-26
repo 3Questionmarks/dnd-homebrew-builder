@@ -1,3 +1,4 @@
+import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
@@ -104,6 +105,16 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !toEnd.includes(x)) }))
       return
     }
+
+    // what items do ends once they're out of use, and leaves something to put right
+    const over = overPowers(char, comp)
+    if (over.size) {
+      for (const [e, why] of over) endNotices.ended.set(`e:${e}`, why)
+      update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !over.has(x)) }))
+      return
+    }
+    const settled = settlePowers(char, comp)
+    if (settled !== char) { update((c) => ({ ...c, inventory: settled.inventory })); return }
 
     // durations: effects you switch on start their count (rounds); ones that end lose theirs
     if (tidyCasts(char) !== char) { update(tidyCasts); return }

@@ -74,7 +74,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     if (e.in) return `In ${itemOf(reg, byUid.get(e.in) ?? {})?.name ?? 'a container'}`
     const h = gear.hands.indexOf(e.uid)
     const on = limits.slots.find((s) => gear.worn[s.id]?.includes(e.uid))
-    return h >= 0 ? handName(h) : gear.side.includes(e.uid) ? 'Side arm' : on ? nameOfSlot(on) : typeLine(itemOf(reg, e)!)
+    return h >= 0 ? handName(h) : gear.side.includes(e.uid) ? 'Side arm' : gear.afloat.includes(e.uid) ? 'Out of your hands' : on ? nameOfSlot(on) : typeLine(itemOf(reg, e)!)
   }
   const choose = (e: InventoryEntry) => {
     if (spot!.slot === 'hand') void g.hold(e.uid, spot!.at)
@@ -97,6 +97,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
       <h4>Hands</h4>
       <div className="eq-row">{hands}{hands.length === 0 && <span className="muted small">No hands to hold anything.</span>}</div>
       <p className="small muted">{stuck ? 'No free hand for Somatic components' : gear.hands.length > new Set(gear.hands.filter(Boolean)).size ? 'A hand is free for Somatic components' : `Somatic components with full hands: ${comp.somaticHandsFull.join(', ')}`}</p>
+      {gear.afloat.length > 0 && <><h4>Out of your hands</h4><div className="eq-row">{gear.afloat.map((uid) => tile({ slot: 'afloat', uid }, '', 'slotHand'))}</div></>}
       <h4>Side arms{limits.side !== null && <span className={gear.side.length > limits.side ? 'bad' : 'muted'}> {gear.side.length} / {limits.side}</span>}</h4>
       <div className="eq-row">
         {gear.side.map((uid, i) => tile({ slot: 'side', uid }, '', 'slotSide', null, limits.side !== null && i >= limits.side))}

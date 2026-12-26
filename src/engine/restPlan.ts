@@ -1,3 +1,4 @@
+import { restPowers } from './powers'
 import { attuneInRest, busyWith, tickAttuning } from './attunement'
 import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
@@ -84,7 +85,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   if (p.awake) return workOn(still ? c : passTime(c, p.hours * 3600, reg), p.work, reg)
   const res = { ...c.resourcesUsed }
   for (const r of p.res) { const left = (res[r.name] ?? 0) - r.n; if (left > 0) res[r.name] = left; else delete res[r.name] }
-  let next = dropMods({ ...c, resourcesUsed: res }, new Set(p.mods))
+  let next = dropMods(restPowers({ ...c, resourcesUsed: res }, p.kind), new Set(p.mods))
   const end = p.effects.filter((id) => (c.activeEffects ?? []).includes(id))
   if (end.length) {
     noteEnded(end, `ended with the ${NAMES[p.kind]}`)
@@ -95,7 +96,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   // the days it covers count as rested, and the food eaten feeds them
   if (long) next = markRest(next, nowOf(next) + (still ? 0 : p.hours * 3600))
   next = eat(next, p, o, true)
-  if (!still) next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(p.hours * 600) }).char, Math.round(p.hours * 600)), p.hours * 3600, o)
+  if (!still) next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(p.hours * 600) }).char, Math.round(p.hours * 600)), p.hours * 3600, o, reg)
   const hp = Math.min(p.maxHp, (next.hp.current ?? p.maxHp) + p.hp)
   next = { ...next, hp: { ...next.hp, current: hp >= p.maxHp ? null : hp } }
   next = changeDice(next, reg, p.back, p.spent, p.spentBy)
