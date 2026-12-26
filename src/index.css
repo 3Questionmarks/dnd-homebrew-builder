@@ -1334,6 +1334,8 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-chip.blocked { opacity: .5; }
 .act-chip.blocked button:disabled { cursor: not-allowed; }
 .act-blocked + .act-use { margin-left: .4rem; }
+.act-chip.split select { border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: inherit; font: inherit; padding: .1rem .3rem; }
+.act-chip small { opacity: .8; font-weight: 500; }
 
 /* action economy (BG3 style) */
 .econ { display: flex; align-items: flex-end; gap: 1.2rem; flex-wrap: wrap; padding: .55rem .8rem; margin-bottom: .8rem; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 70%, transparent); }

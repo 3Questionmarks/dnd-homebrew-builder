@@ -28,7 +28,7 @@ export function useGear({ char, update, reg, comp }: TabProps) {
   }
   /** Ready to attack with this item: drawn if it's a side arm. Null when the player decides against it. */
   const drawn = async (uid: string | undefined, attack: boolean): Promise<{ char: Character; note: string } | null> => {
-    if (!limits || !uid || comp.gear!.hands.includes(uid)) return { char, note: '' }
+    if (!limits || !uid || comp.gear!.hands.includes(uid) || comp.gear!.afloat.includes(uid)) return { char, note: '' }
     const next = hold(char, reg, limits, uid), e = char.inventory.find((x) => x.uid === uid), name = (e && itemOf(reg, e)?.name) ?? 'it'
     if (!next) return await ask({ title: `Attack with ${name} anyway?`, yes: 'Attack anyway', body: <p>You don't have enough hands to hold it.</p> }) ? { char, note: '' } : null
     if (handling(char, next, reg, limits).shields && !await ask({ title: `Take off your Shield for ${name}?`, yes: 'Take it off', body: <p>Your Armor Class goes down without it.</p> })) return null

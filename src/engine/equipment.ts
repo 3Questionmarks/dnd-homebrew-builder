@@ -1,6 +1,7 @@
 import type { Computed } from './compute'
 import { itemOf } from './compute'
 import { slotLeft, spendSlot } from './actions'
+import { outOfHand } from './powers'
 import type { Character, Effect, InventoryEntry, ItemDef, Registry } from './types'
 
 // Where equipped things are: worn in a slot, held in a hand, or kept to hand as a side arm. An inventory entry says
@@ -96,15 +97,18 @@ export interface Gear {
   worn: Record<string, string[]>
   /** worn, but no slot takes it */
   loose: string[]
+  /** out of your hands for now by what it does: an Animated Shield hovering */
+  afloat: string[]
 }
 /** Where everything equipped is. */
-export function gearOf(char: Pick<Character, 'inventory'>, reg: Registry, limits: Limits): Gear {
+export function gearOf(char: Pick<Character, 'inventory' | 'activeEffects'>, reg: Registry, limits: Limits): Gear {
   const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), side: string[] = [], worn: Gear['worn'] = {}, loose: string[] = [], unplaced: { e: InventoryEntry; takes: SlotDef[] }[] = []
-  const held: { e: InventoryEntry; it: ItemDef }[] = []
+  const held: { e: InventoryEntry; it: ItemDef }[] = [], out = outOfHand(char, reg), afloat: string[] = []
   for (const e of char.inventory) {
     const it = e.equipped && !e.in ? itemOf(reg, e) : undefined
     if (!it) continue
     const takes = placesFor(reg, limits, e)
+    if (!takes && out.has(e.uid)) { afloat.push(e.uid); continue }
     if (!takes) { held.push({ e, it }); continue }
     const own = takes.find((s) => s.id === e.slot)
     if (own) (worn[own.id] ??= []).push(e.uid)
@@ -130,7 +134,7 @@ export function gearOf(char: Pick<Character, 'inventory'>, reg: Registry, limits
   }
   const both = new Set<string>()
   for (const { e, it } of held) if (it.versatile && !needsTwoHands(it) && !e.oneHand && hands.includes(e.uid) && free().length > both.size) both.add(e.uid)
-  return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose }
+  return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose, afloat }
 }
 
 /** Every entry says where it is, so what moves next doesn't shift the rest. */

@@ -1,7 +1,8 @@
 import { baseEffect, effectDef } from './effects'
+import { outOfHand, powersOn, weaponWith, type PowerOf } from './powers'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
-import { fitsIn, weaponIds } from './items'
+import { fitsIn, weaponIds, wieldedAs } from './items'
 import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
@@ -138,6 +139,8 @@ export interface Computed {
   equippedShield?: ItemDef
   /** Where everything equipped is, and how many each slot takes; null with the equipment slots rule off. */
   gear: (Gear & { limits: Limits }) | null
+  /** what the character's items can be used for, or are on for */
+  powers: PowerOf[]
   /** Whether items that require attunement need it here: the attunement rule. */
   attunement: boolean
   /** Equipped items (by uid) that do nothing because another with the same name does. */
@@ -374,12 +377,14 @@ export function compute(char: Character, reg: Registry): Computed {
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => attunement && requiresAttunement(it) && !entry.attuned
   const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => !asleep(it, entry) || e.withoutAttunement)
+  const powers: PowerOf[] = [], floating = outOfHand(char, reg)
   for (const entry of char.inventory) {
     const it = itemOf(reg, entry)
     if (!it) continue
     const on = entry.equipped && !entry.in // items in containers can't be equipped
+    powers.push(...powersOn(char, entry, it, !!on && !gear?.side.includes(entry.uid), !asleep(it, entry)))
     if (on) equippedItems.push({ it, uid: entry.uid })
-    if (!on || gear?.side.includes(entry.uid)) { // to hand or carried, but not in use
+    if (!on || gear?.side.includes(entry.uid) || floating.get(entry.uid) === 'away') { // to hand or carried, but not in use
       const works = working(it, entry).filter((e) => e.carried)
       if (works.length) worked.push({ entry, name: sameName(reg, entry), works })
       continue
@@ -411,8 +416,10 @@ export function compute(char: Character, reg: Registry): Computed {
   for (const id of char.conditions ?? []) addCond(id.replace(/^condition:/, ''), 'manual')
   if ((char.exhaustion ?? 0) > 0 && !condWhy.has('exhaustion')) addCond('exhaustion', 'manual')
   if (char.hp.current === 0) addCond('unconscious', '0 Hit Points')
+  // an item's power does nothing once the item isn't in use
+  const switchedOn = (char.activeEffects ?? []).filter((id) => !id.startsWith('item:') || powers.some((x) => x.id === id && x.works))
   // effects you've switched on that bring conditions with them (Hidden → Invisible)
-  for (const id of char.activeEffects ?? []) {
+  for (const id of switchedOn) {
     const d = effectDef(reg, id)
     for (const c of d?.conditions ?? []) addCond(c, d!.name)
   }
@@ -436,7 +443,7 @@ export function compute(char: Character, reg: Registry): Computed {
     }
   }
   const effectDefs = reg.rules.effects ?? []
-  for (const id of char.activeEffects ?? []) {
+  for (const id of switchedOn) {
     const d = effectDef(reg, id)
     for (const e of d?.effects ?? []) effects.push({ effect: e, source: `Effect: ${d!.name}` })
   }
@@ -898,7 +905,10 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // what's in your hands comes before your side arms
   const inHand = gear ? [...equippedItems].sort((a, b) => Number(gear.side.includes(a.uid)) - Number(gear.side.includes(b.uid))) : equippedItems
-  for (const { it: held, uid } of inHand) {
+  for (const { it: own0, uid } of inHand) {
+    const mine = powers.filter((x) => x.uid === uid), lit = mine.filter((x) => x.on && x.works).map((x) => x.p), turned = lit.find((p) => p.becomes), into = turned && reg.items[turned.becomes!]
+    if (turned?.becomes === 'nothing' || mine.some((x) => x.p.needed && !(x.on && x.works))) continue
+    const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
     const it = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, ids = weaponIds(it)
@@ -1065,7 +1075,7 @@ export function compute(char: Character, reg: Registry): Computed {
     contributions: (stat) => effects
       .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
       .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
-    gear: limits && gear && { ...gear, limits },
+    gear: limits && gear && { ...gear, limits }, powers,
     attunement, sameNamed,
     somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }

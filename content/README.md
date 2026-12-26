@@ -208,6 +208,32 @@ features: [ ... ]
 Gems, art objects and trade bars are items tagged `[treasure, gem]`, `[treasure, art]` or `[treasure, bar]` with a `cost`
 (`content/items/treasure.yaml`). They sell for their full value.
 
+### What an item does when it's used
+
+`powers` are buttons on the Actions tab while the item is worn or held (and attuned, if it has to be). One that does something
+while it's on stays on, as an effect; any other is used up at once.
+
+```yaml
+- name: Flame Tongue
+  powers:
+    - { name: Flames, action: bonus, off: bonus, weapon: { extraDamage: [{ dice: 2d6, type: fire }] } }
+- name: Winged Boots                # charges are read from the description, or set with `charges: 4`; they come back at dawn as it says
+  powers:
+    - { name: Fly, action: action, charges: 1, lasts: 600, effects: [{ atLeast: { speed.fly: 30 } }] }
+- name: Wand of Fireballs
+  spells: { Fireball: "1-3" }       # charges each takes, "1-3" = the player picks, 0 = at will, dawn = once a day
+```
+
+- What it takes: `action` (action, bonus, reaction; none = free), `off` (to end it), `charges`, `uses` with `per` (dawn, short, long),
+  `wait: "1d12 hours"` or `"10 days"` once it's over.
+- How long: `lasts` in rounds, `pool` (rounds in all until a Long Rest; with `burnsUp: true` for good, and then the item is gone),
+  `untilTurn`, `endsOn: [attack]`, `endsWith: [incapacitated]`. None of them: until it's switched off or the item is put away.
+- While it's on: `effects`, `note`, `conditions`, `weapon` (bonus, damage, damageType, extraDamage, range), `becomes: longsword`
+  (or `nothing`), `hands: free` (hovers, and works as if held) or `away` (not in your hand, and doesn't).
+- `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
+  only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
+- `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
+
 ### Loot
 
 `content/loot.yaml` is what the DM's loot generator rolls on: treasure by Challenge Rating, how rare magic items are by level, and

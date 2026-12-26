@@ -52,6 +52,8 @@
     | Water, fresh | 8 gallons
     | Water, salt | 12 gallons
     | Wine | 1 gallon
+  powers:
+    - { name: Produce a liquid, action: action, uses: 1, carried: true }
 - name: Ammunition, +1, +2, or +3
   id: ammunition_1_2_or_3
   type: magic weapon
@@ -207,6 +209,8 @@
   attunement: Requires Attunement
   value: 40000
   description: While holding this Shield, you can take a [r]Bonus Action[/r] to cause it to animate. The Shield leaps into the air and hovers in your space to protect you as if you were wielding it, leaving your hands free. The Shield remains animate for 1 minute, until you take a [r]Bonus Action[/r] to end this effect, or until you die or have the [c]Incapacitated[/c] condition, at which point the Shield falls to the ground or into your hand if you have one free.
+  powers:
+    - { name: Animate, action: bonus, off: bonus, lasts: 10, hands: free, endsWith: [incapacitated] }
 - name: Apparatus of Kwalish
   id: apparatus_of_kwalish
   type: wondrous
@@ -289,6 +293,8 @@
     You have [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage while you wear this armor.
 
     **Metal Shell.** You can take a [a]Magic[/a] action to give yourself [r]Immunity[/r] to Bludgeoning, Piercing, and Slashing damage for 10 minutes or until you are no longer wearing the armor. Once this property is used, it can't be used again until the next dawn.
+  powers:
+    - { name: Metal Shell, action: action, uses: 1, lasts: 100, effects: [{ defense: [immune.bludgeoning, immune.piercing, immune.slashing] }] }
 - name: Armor of Resistance
   id: armor_of_resistance
   type: magic armor
@@ -474,6 +480,9 @@
     **Travel the Depths.** You can take a [a]Magic[/a] action to touch the axe to a fixed piece of dwarven stonework and cast Teleport from the axe. If your intended destination is underground, there is no chance of a mishap or arriving somewhere unexpected. You can't use this property again until 3 days have passed.
 
     **Destroying the Axe.** The only way to destroy the axe is to melt it down in the Earthheart Forge, where it was created. It must remain in the burning forge for 50 years before it finally succumbs to the fire and is consumed.
+  powers:
+    - { name: Conjure Earth Elemental, action: action, wait: "3 days" }
+    - { name: Travel the Depths, action: action, wait: "3 days" }
 - name: Baba Yaga's Dancing Broom
   id: baba_yagas_dancing_broom
   type: wondrous
@@ -605,6 +614,8 @@
         | 6 | Giant Weasel
         | 7 | Giant Hyena
         | 8 | Tiger
+  powers:
+    - { name: Pull a creature, action: action, uses: 3, carried: true }
 - name: Bead of Force
   id: bead_of_force
   type: wondrous
@@ -792,6 +803,8 @@
     Blackrazor's hunger for souls must be regularly fed. If the sword goes 3 days or more without consuming a soul, a conflict between it and its wielder occurs at the next sunset.
 
     **Destroying Blackrazor.** Blackrazor can be destroyed by crushing it in the great gears of Mechanus. Primus, the creator of the modrons, also knows a series of musical tones that Blackrazor can't stand to hear, causing the sword to shatter.
+  powers:
+    - { name: Haste, uses: 1, lasts: 10, effects: [{ add: { ac: 2 }, scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }] }
 - name: Book of Exalted Deeds
   id: book_of_exalted_deeds
   type: wondrous
@@ -880,6 +893,8 @@
     If a solar tears the book in two, the book is destroyed for 1d100 years, after which it re-forms in some far corner of the multiverse.
 
     A creature attuned to the book for 100 years can unearth a phrase hidden in the original text that, when translated to Celestial and spoken aloud, destroys both the speaker and the book in a flash of radiance. However, as long as evil exists in the multiverse, the book re-forms 1d10 × 100 years later.
+  powers:
+    - { name: Vile Speech, action: action, carried: true, roll: "3d6 psychic" }
 - name: Boots of Elvenkind
   id: boots_of_elvenkind
   type: wondrous
@@ -928,6 +943,8 @@
     While you wear these boots, you can take a [r]Bonus Action[/r] to click the boots' heels together. If you do, the boots double your Speed, and any creature that makes an [r]Opportunity Attack[/r] against you has [r]Disadvantage[/r] on the attack roll. If you click your heels together again, you end the effect.
 
     When you've used the boots' property for a total of 10 minutes, the magic ceases to function for you until you finish a [r]Long Rest[/r].
+  powers:
+    - { name: Click heels, action: bonus, pool: 100, effects: [{ scale: { speed: 100 } }], note: Opportunity Attacks against you have Disadvantage }
 - name: Boots of Striding and Springing
   id: boots_of_striding_and_springing
   type: wondrous
@@ -975,6 +992,8 @@
     While this bowl is filled with water and you are within 5 feet of it, you can take a [a]Magic[/a] action to summon a Water Elemental. The elemental appears in an unoccupied space as close to the bowl as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The bowl can't be used this way again until the next dawn.
 
     The bowl is about 1 foot in diameter and half as deep. It holds about 3 gallons.
+  powers:
+    - { name: Summon Water Elemental, action: action, off: bonus, uses: 1, lasts: 600, carried: true }
 - name: Bracers of Archery
   id: bracers_of_archery
   type: wondrous
@@ -1011,6 +1030,8 @@
   page: 430
   value: 4000
   description: While you are within 5 feet of this brazier, you can take a [a]Magic[/a] action to summon a Fire Elemental. The elemental appears in an unoccupied space as close to the brazier as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The brazier can't be used this way again until the next dawn.
+  powers:
+    - { name: Summon Fire Elemental, action: action, off: bonus, uses: 1, lasts: 600, carried: true }
 - name: Brooch of Shielding
   id: brooch_of_shielding
   type: wondrous
@@ -1037,6 +1058,8 @@
     This wooden broom functions like a mundane broom until you stand astride it and take a [a]Magic[/a] action to make it hover beneath you, at which time it can be ridden in the air. It has a Fly Speed of 50 feet. It can carry up to 400 pounds, but its Fly Speed becomes 30 feet while carrying over 200 pounds. The broom stops hovering when you land or when you're no longer riding it.
 
     As a [a]Magic[/a] action, you can send the broom to travel alone to a destination within 1 mile of you if you name the location and are familiar with it. The broom comes back to you when you take a [a]Magic[/a] action and use a command word if the broom is still within 1 mile of you.
+  powers:
+    - { name: Hover, action: action, effects: [{ atLeast: { speed.fly: 50 } }], note: "Broom of Flying: Fly Speed 30 feet while it carries over 200 lb." }
 - name: Candle of Invocation
   id: candle_of_invocation
   type: wondrous
@@ -1116,6 +1139,8 @@
       label: Ysgard
       name: Candle of Invocation (Ysgard)
       description: "**Outer Plane:** Ysgard."
+  powers:
+    - { name: Light it, action: action, pool: 2400, burnsUp: true, carried: true, effects: [{ advantage: [d20] }] }
 - name: Candle of the Deep
   id: candle_of_the_deep
   type: wondrous
@@ -1139,6 +1164,7 @@
     This cape smells faintly of brimstone. While wearing it, you can use it to cast Dimension Door as a [a]Magic[/a] action. This property can't be used again until the next dawn.
 
     When you teleport with that spell, you leave behind a cloud of smoke. The space you left is Lightly Obscured by that smoke until the end of your next turn.
+  spells: { Dimension Door: dawn }
 - name: Cap of Water Breathing
   id: cap_of_water_breathing
   type: wondrous
@@ -1149,6 +1175,8 @@
   page: 433
   value: 400
   description: While wearing this cap underwater, you can take a [a]Magic[/a] action to create a bubble of air around your head. This bubble allows you to breathe normally underwater. This bubble stays with you until the cap is removed or you are no longer underwater.
+  powers:
+    - { name: Air bubble, action: action, note: You can breathe normally underwater }
 - name: Carpet of Flying
   id: carpet_of_flying
   type: wondrous
@@ -1164,18 +1192,26 @@
   variants:
     - id: carpet_of_flying_3_ft_5_ft
       label: 3 ft. × 5 ft.
+      powers:
+        - { name: Fly, action: action, carried: true, effects: [{ atLeast: { speed.fly: 80 } }], note: "Carpet of Flying: Fly Speed halved while it carries more than its capacity" }
       name: Carpet of Flying (3 ft. × 5 ft.)
       description: "**Size:** 3 ft. × 5 ft. · **Capacity:** 200 lb. · **Fly Speed:** 80 feet."
     - id: carpet_of_flying_4_ft_6_ft
       label: 4 ft. × 6 ft.
+      powers:
+        - { name: Fly, action: action, carried: true, effects: [{ atLeast: { speed.fly: 60 } }], note: "Carpet of Flying: Fly Speed halved while it carries more than its capacity" }
       name: Carpet of Flying (4 ft. × 6 ft.)
       description: "**Size:** 4 ft. × 6 ft. · **Capacity:** 400 lb. · **Fly Speed:** 60 feet."
     - id: carpet_of_flying_5_ft_7_ft
       label: 5 ft. × 7 ft.
+      powers:
+        - { name: Fly, action: action, carried: true, effects: [{ atLeast: { speed.fly: 40 } }], note: "Carpet of Flying: Fly Speed halved while it carries more than its capacity" }
       name: Carpet of Flying (5 ft. × 7 ft.)
       description: "**Size:** 5 ft. × 7 ft. · **Capacity:** 600 lb. · **Fly Speed:** 40 feet."
     - id: carpet_of_flying_6_ft_9_ft
       label: 6 ft. × 9 ft.
+      powers:
+        - { name: Fly, action: action, carried: true, effects: [{ atLeast: { speed.fly: 30 } }], note: "Carpet of Flying: Fly Speed halved while it carries more than its capacity" }
       name: Carpet of Flying (6 ft. × 9 ft.)
       description: "**Size:** 6 ft. × 9 ft. · **Capacity:** 800 lb. · **Fly Speed:** 30 feet."
 - name: Cast-Off Armor
@@ -1208,6 +1244,8 @@
     **Raise Dead.** As a [a]Magic[/a] action, you can cause the cauldron to grow large enough for a Medium creature to crouch within. You can revert the cauldron to its normal size as a [a]Magic[/a] action, harmlessly shunting anything that can't fit inside to the nearest unoccupied space.
 
     If you place the corpse of a Humanoid into the cauldron and cover the corpse with 200 pounds of salt (which costs 10 GP) for at least 8 hours, the salt is consumed and the creature returns to life as if by Raise Dead at the next dawn. Once used, this property can't be used again for 7 days.
+  powers:
+    - { name: Raise Dead, wait: "7 days", carried: true }
 - name: Censer of Controlling Air Elementals
   id: censer_of_controlling_air_elementals
   type: wondrous
@@ -1218,6 +1256,8 @@
   page: 434
   value: 4000
   description: While gently swinging this censer, you can take a [a]Magic[/a] action to summon an Air Elemental. The elemental appears in an unoccupied space as close to the censer as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count. The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The censer can't be used this way again until the next dawn.
+  powers:
+    - { name: Summon Air Elemental, action: action, off: bonus, uses: 1, lasts: 600, carried: true }
 - name: Charlatan's Die
   id: charlatans_die
   type: wondrous
@@ -1252,6 +1292,7 @@
   page: 435
   value: 400
   description: While wearing this circlet, you can cast Scorching Ray with it (+5 to hit). The circlet can't cast this spell again until the next dawn.
+  spells: { Scorching Ray: dawn }
 - name: Cloak of Arachnida
   id: cloak_of_arachnida
   type: wondrous
@@ -1274,6 +1315,7 @@
     **Spider Walk.** You can't be caught in webs of any sort and can move through webs as if they were [r]Difficult Terrain[/r].
 
     **Web.** You can cast Web (save DC 13). The web created by the spell fills twice its normal area. Once used, this property can't be used again until the next dawn.
+  spells: { Web: dawn }
 - name: Cloak of Billowing
   id: cloak_of_billowing
   type: wondrous
@@ -1319,6 +1361,8 @@
   attunement: Requires Attunement
   value: 200000
   description: This cloak has 3 charges and regains 1d3 expended charges daily at dawn. While wearing the cloak, you can take a [a]Magic[/a] action to pull its hood over your head and expend 1 charge to give yourself the [c]Invisible[/c] condition for 1 hour. The effect ends early if you pull the hood down (no action required) or cease wearing the cloak.
+  powers:
+    - { name: Pull up the hood, action: action, charges: 1, lasts: 600, conditions: [invisible] }
 - name: Cloak of Many Fashions
   id: cloak_of_many_fashions
   type: wondrous
@@ -1358,6 +1402,9 @@
     While wearing this cloak, you have [r]Advantage[/r] on Dexterity (Stealth) checks. In an area of Dim Light or Darkness, you can grip the edges of the cloak and use it to gain a Fly Speed of 40 feet. If you ever fail to grip the cloak's edges while flying in this way, or if you are no longer in Dim Light or Darkness, you lose this Fly Speed.
 
     While wearing the cloak in an area of Dim Light or Darkness, you can cast Polymorph on yourself, shape-shifting into a Bat. While in that form, you retain your Intelligence, Wisdom, and Charisma scores. The cloak can't be used this way again until the next dawn.
+  powers:
+    - { name: Fly, effects: [{ atLeast: { speed.fly: 40 } }], note: "Cloak of the Bat: you can only fly in Dim Light or Darkness" }
+  spells: { Polymorph: dawn }
 - name: Cloak of the Manta Ray
   id: cloak_of_the_manta_ray
   type: wondrous
@@ -1384,6 +1431,8 @@
     This copper amulet contains tiny interlocking gears and is powered by magic from Mechanus, a plane of clockwork predictability. Faint ticking and whirring noises emanate from within.
 
     When you make an attack roll while wearing the amulet, you can forgo rolling the d20 to get a 10 on the die. Once used, this property can't be used again until the next dawn.
+  powers:
+    - { name: Take a 10, uses: 1 }
 - name: Clothes of Mending
   id: clothes_of_mending
   type: wondrous
@@ -1430,6 +1479,7 @@
     While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you can communicate telepathically with creatures you can see within 30 feet of the spell's sensor. You can also cast Suggestion (save DC 17) through the sensor on one of those creatures. You don't need to concentrate on this Suggestion to maintain it during its duration, but it ends if Scrying ends.
 
     You can't cast Suggestion in this way again until the next dawn.
+  spells: { Scrying: 0, Suggestion: dawn }
 - name: Crystal Ball of True Seeing
   id: crystal_ball_of_true_seeing
   type: wondrous
@@ -1461,6 +1511,7 @@
     | Mordenkainen’s Private Sanctum | 4
     | Otiluke’s Resilient Sphere | 4
     | Wall of Force | 5
+  spells: { Mage Armor: 1, Shield: 1, Leomund's Tiny Hut: 3, Mordenkainen's Private Sanctum: 4, Otiluke's Resilient Sphere: 4, Wall of Force: 5 }
 - name: Cube of Summoning
   id: cube_of_summoning
   type: wondrous
@@ -1482,6 +1533,8 @@
     | 4 | Summon Dragon
     | 5 | Summon Elemental
     | 6 | Summon Fey
+  powers:
+    - { name: Wind the crank, action: action, uses: 1, roll: "1d6", carried: true }
 - name: Cubic Gate
   id: cubic_gate
   type: wondrous
@@ -1496,6 +1549,7 @@
     **Gate.** Pressing one side of the cube, you cast Gate, opening a portal to the plane of existence keyed to that side.
 
     **Plane Shift.** Pressing one side of the cube twice, you cast Plane Shift, transporting the targets to the plane of existence keyed to that side.
+  spells: { Gate: 1, Plane Shift: 1 }
 - name: Daern's Instant Fortress
   id: daerns_instant_fortress
   type: wondrous
@@ -1523,6 +1577,8 @@
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
     You can take a [r]Bonus Action[/r] to magically coat the blade with poison. The poison remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a DC 15 Constitution saving throw or take 2d10 Poison damage and have the [c]Poisoned[/c] condition for 1 minute. The weapon can't be used this way again until the next dawn.
+  powers:
+    - { name: Coat with poison, action: bonus, uses: 1, lasts: 10, note: "Dagger of Venom: the next creature it hits makes a DC 15 Constitution save or takes 2d10 Poison damage and is Poisoned for 1 minute" }
 - name: Dancing Sword
   id: dancing_sword
   type: magic weapon
@@ -1539,6 +1595,9 @@
     While the weapon hovers, you can take a [r]Bonus Action[/r] to cause it to fly up to 30 feet to another spot within 30 feet of you. As part of the same [r]Bonus Action[/r], you can cause the weapon to attack one creature within 5 feet of the weapon.
 
     After the hovering weapon attacks for the fourth time, it flies back to you and tries to return to your hand. If you have no hand free, the weapon falls to the ground in your space. If the weapon has no unobstructed path to you, it moves as close to you as it can and then falls to the ground. It also ceases to hover if you grasp it or are more than 30 feet away from it.
+  powers:
+    - { name: Toss, action: bonus, hands: free }
+    - { name: Attack, action: bonus, during: toss, uses: 4, starts: 1 }
 - name: Dark Shard Amulet
   id: dark_shard_amulet
   type: wondrous
@@ -1725,6 +1784,10 @@
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon.
 
     The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon's bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to +1 and gain a +2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it.
+  powers:
+    - { name: "+1 AC", group: shift, untilTurn: true, weapon: { bonus: 2 }, effects: [{ add: { ac: 1 } }] }
+    - { name: "+2 AC", group: shift, untilTurn: true, weapon: { bonus: 1 }, effects: [{ add: { ac: 2 } }] }
+    - { name: "+3 AC", group: shift, untilTurn: true, weapon: { bonus: 0 }, effects: [{ add: { ac: 3 } }] }
 - name: Demon Armor
   id: demon_armor
   type: magic armor
@@ -1781,6 +1844,7 @@
     | Tasha’s Hideous Laughter | 0
 
     **Destroying the Demonomicon.** To destroy the book, six different demon lords must each tear out a sixth of the book's pages. If this occurs, the pages reappear after 24 hours. Before all those hours pass, anyone who opens the book's remaining binding is transported to a nascent layer of the Abyss that lies hidden within the book. At the heart of this deadly, semisentient domain lies a long-lost Artifact, Fraz-Urb'luu's Staff. If the staff is dragged from the pocket plane, the tome is reduced to a mundane and out-of-date copy of the Tome of Zyx, the work that served as the foundation of the Demonomicon of Iggwilv. The Tome of Zyx can be destroyed like any ordinary book. Once the staff emerges, the demon lord Fraz-Urb'luu knows instantly.
+  spells: { Magic Circle: 1, Magic Jar: 3, Planar Ally: 3, Planar Binding: 2, Plane Shift: 3, Summon Fiend: 3, Tasha's Hideous Laughter: 0 }
 - name: Dimensional Shackles
   id: dimensional_shackles
   type: wondrous
@@ -1868,6 +1932,8 @@
       effects:
         - { add: { ac: 1 }, defense: [resist.cold], note: "Advantage on saves vs. dragons' breath weapons" }
       description: "**Dragon:** White · **Resistance:** Cold."
+  powers:
+    - { name: Sense dragons, action: action, uses: 1 }
 - name: Dragon Slayer
   id: dragon_slayer
   type: magic weapon
@@ -1905,6 +1971,10 @@
     This small sphere of thick glass weighs 1 pound. If you are within 60 feet of it, you can command it to emanate light equivalent to that of the Light or Daylight spell (your choice). Once used, the Daylight effect can't be used again until the next dawn.
 
     You can issue another command as a [a]Magic[/a] action to make the illuminated globe rise into the air and float no more than 5 feet off the ground. The globe hovers in this way until you or another creature grasps it. If you move more than 60 feet from the hovering globe, it follows you until it is within 60 feet of you. It takes the shortest route to do so. If prevented from moving, the globe sinks gently to the ground and becomes inactive, and its light winks out.
+  powers:
+    - { name: Light, group: light, carried: true }
+    - { name: Daylight, group: light, uses: 1, lasts: 600, carried: true }
+    - { name: Float, action: action, hands: away, carried: true }
 - name: Dust of Disappearance
   id: dust_of_disappearance
   type: wondrous
@@ -2166,6 +2236,8 @@
       rarity: legendary
       value: 200000
       description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+  powers:
+    - { name: Cast its spell, charges: 1 }
 - name: Enspelled Staff
   id: enspelled_staff
   type: staff
@@ -2233,6 +2305,8 @@
       rarity: legendary
       value: 200000
       description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+  powers:
+    - { name: Cast its spell, charges: 1 }
 - name: Enspelled Weapon
   id: enspelled_weapon
   type: magic weapon
@@ -2297,6 +2371,8 @@
       rarity: legendary
       value: 200000
       description: "**This version:** Save DC: 18 · Attack Bonus: +10."
+  powers:
+    - { name: Cast its spell, charges: 1 }
 - name: Ersatz Eye
   id: ersatz_eye
   type: wondrous
@@ -2324,6 +2400,8 @@
     Each minute the bottle remains open, the size of the Emanation increases by 10 feet until it reaches its maximum size of 120 feet.
 
     Closing the bottle causes the cloud to become fixed in place until it disperses after 10 minutes. A strong wind (such as that created by the Gust of Wind spell) disperses the cloud after 1 minute.
+  powers:
+    - { name: Open, action: action, off: action, carried: true, note: "Eversmoking Bottle: the smoke fills a 60-foot Emanation, 10 feet more each minute up to 120 feet" }
 - name: Executioner's Axe
   id: executioners_axe
   type: magic weapon
@@ -2396,6 +2474,10 @@
   variants:
     - id: eye_and_hand_of_vecna
       label: Both
+      powers:
+        - { name: X-ray Vision, action: action, lasts: 10, note: X-ray vision out to 30 feet }
+        - { name: Necrotic Reduction, action: action, roll: "7d6 necrotic" }
+        - { name: Wish, action: action, wait: "30 days" }
       name: Eye and Hand of Vecna
       effects:
         - { atLeast: { sense.truesight: 240 } }
@@ -2404,11 +2486,15 @@
         - { defense: [immune.poison, conditionImmune.poisoned] }
     - id: eye_of_vecna
       label: Eye
+      powers:
+        - { name: X-ray Vision, action: action, lasts: 10, note: X-ray vision out to 30 feet }
+      spells: { Clairvoyance: 2, Crown of Madness: 1, Disintegrate: 4, Dominate Monster: 5, Eyebite: 4 }
       name: Eye of Vecna
       effects:
         - { atLeast: { sense.truesight: 240 } }
     - id: hand_of_vecna
       label: Hand
+      spells: { Finger of Death: 5, Sleep: 1, Slow: 2, Teleport: 3 }
       name: Hand of Vecna
       effects:
         - { atLeast: { score.str: 20 } }
@@ -2423,6 +2509,7 @@
   attunement: Requires Attunement
   value: 400
   description: These crystal lenses fit over the eyes. They have 3 charges. While wearing them, you can expend 1 or more charges to cast Charm Person (save DC 13). For 1 charge, you cast the level 1 version of the spell. You increase the spell's level by one for each additional charge you expend. The lenses regain all expended charges daily at dawn.
+  spells: { Charm Person: "1-3" }
 - name: Eyes of Minute Seeing
   id: eyes_of_minute_seeing
   type: wondrous
@@ -2554,6 +2641,8 @@
   attunement: Requires Attunement
   value: 4000
   description: While holding this magic weapon, you can take a [r]Bonus Action[/r] and use a command word to cause flames to engulf the damage-dealing part of the weapon. These flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet. While the weapon is ablaze, it deals an extra 2d6 Fire damage on a hit. The flames last until you take a [r]Bonus Action[/r] to issue the command again or until you drop, stow, or sheathe the weapon.
+  powers:
+    - { name: Flames, action: bonus, off: bonus, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
 - name: Folding Boat
   id: folding_boat
   type: wondrous
@@ -2622,6 +2711,10 @@
     **Third Command Word.** You expend 5 charges and cause the gem to flare with intense light in a 30-foot Cone. Each creature in the Cone makes a saving throw as if struck by the beam created with the second command word.
 
     When all of the gem's charges are expended, the gem becomes a nonmagical jewel worth 50 GP.
+  powers:
+    - { name: Light, action: action, off: bonus, group: light }
+    - { name: Beam, action: action, charges: 1 }
+    - { name: Cone, action: action, charges: 5 }
 - name: Gem of Seeing
   id: gem_of_seeing
   type: wondrous
@@ -2636,6 +2729,8 @@
     This gem has 3 charges. As a [a]Magic[/a] action, you can expend 1 charge. For the next 10 minutes, you have [r]Truesight[/r] out to 120 feet when you peer through the gem.
 
     The gem regains 1d3 expended charges daily at dawn.
+  powers:
+    - { name: Peer through it, action: action, charges: 1, lasts: 100, effects: [{ atLeast: { sense.truesight: 120 } }] }
 - name: Giant Slayer
   id: giant_slayer
   type: magic weapon
@@ -2727,6 +2822,7 @@
     **Coven Sensor.** The Hag Eye is usually entrusted to a hag's minion for safekeeping and transport. As a [a]Magic[/a] action, a hag who belongs to the coven that created the Hag Eye can see what the Hag Eye sees if the hag and the Hag Eye are on the same plane of existence. This effect lasts as long as the hag maintains [r]Concentration[/r]. Multiple hags in the coven can see through the Hag Eye simultaneously.
 
     **Creating a Hag Eye.** Only a hag coven can craft this item, which is made from a real eye coated in varnish and often fitted to a pendant or another wearable item. A hag coven can have only one Hag Eye at a time, and creating a new one requires all three members of the coven to perform a special rite. This rite takes 1 hour, and the hags can't perform it if one or more of them has the [c]Incapacitated[/c] condition. If the hags take any other actions during this rite, the rite fails and ends.
+  spells: { Darkvision: 1, See Invisibility: 1 }
 - name: Hammer of Thunderbolts
   id: hammer_of_thunderbolts
   type: magic weapon
@@ -2748,6 +2844,8 @@
     **Giants' Bane.** When you roll a 20 on the d20 for an attack roll made with this weapon against a Giant, the creature must succeed on a DC 17 Constitution saving throw or die.
 
     **Might of Giants.** The Strength score bestowed by your Belt of Giant Strength or Gauntlets of Ogre Power increases by 4, to a maximum of 30.
+  powers:
+    - { name: Hurl, charges: 1 }
 - name: Hat of Disguise
   id: hat_of_disguise
   type: wondrous
@@ -2803,6 +2901,8 @@
   page: 476
   value: 100
   description: This hat has 3 charges. While holding the hat, you can take a [a]Magic[/a] action to expend 1 charge and summon your choice of a Bat, a Frog, or a Rat. The summoned creature magically appears in the hat and tries to get away from you as quickly as possible. The creature is Indifferent toward you and other creatures, and it isn't under your control. It behaves as an ordinary creature of its kind and disappears after 1 hour or when it drops to 0 Hit Points. The hat regains all expended charges daily at dawn.
+  powers:
+    - { name: "Summon Bat, Frog or Rat", action: action, charges: 1 }
 - name: Hat of Wizardry
   id: hat_of_wizardry
   type: wondrous
@@ -2881,6 +2981,7 @@
   effects:
     - { note: "Telepathy with a range of 30 feet" }
   description: While wearing this helm, you have telepathy with a range of 30 feet, and you can cast Detect Thoughts or Suggestion (save DC 13) from the helm. Once either spell is cast from the helm, that spell can't be cast from it again until the next dawn.
+  spells: { Detect Thoughts: dawn, Suggestion: dawn }
 - name: Helm of Teleportation
   id: helm_of_teleportation
   type: wondrous
@@ -2892,6 +2993,7 @@
   attunement: Requires Attunement
   value: 4000
   description: This helm has 3 charges. While wearing it, you can expend 1 charge to cast Teleport from it. The helm regains 1d3 expended charges daily at dawn.
+  spells: { Teleport: 1 }
 - name: Heward's Handy Haversack
   id: hewards_handy_haversack
   capacity: 900
@@ -2922,6 +3024,8 @@
   page: 480
   value: 100
   description: This belt pouch appears empty and has 10 charges. While holding the pouch, you can take a [a]Magic[/a] action to expend 1 charge, name any nonmagical food seasoning (such as salt, pepper, saffron, or cilantro), and remove a pinch of the desired seasoning from the pouch. A pinch is enough to season a single meal. The pouch regains 1d6 + 4 expended charges daily at dawn.
+  powers:
+    - { name: Take a pinch, action: action, charges: 1, carried: true }
 - name: Holy Avenger
   id: holy_avenger
   type: magic weapon
@@ -2962,6 +3066,8 @@
   page: 480
   value: 100
   description: This horn has 4 charges and regains 1d4 expended charges daily at dawn. As a [a]Magic[/a] action, you can blow the horn while expending 1 charge. One creature of your choice hears the horn's blare, provided that creature is within 600 feet of the horn. No other creature hears the horn.
+  powers:
+    - { name: Blow, action: action, charges: 1, carried: true }
 - name: Horn of Valhalla
   id: horn_of_valhalla
   type: wondrous
@@ -3046,6 +3152,8 @@
   page: 483
   value: 400
   description: This iron rod has a button on one end. You can take a [a]Utilize[/a] action to press the button, which causes the rod to become magically fixed in place. Until you or another creature takes a [a]Utilize[/a] action to push the button again, the rod doesn't move, even if it defies gravity. The rod can hold up to 8,000 pounds of weight. More weight causes the rod to deactivate and fall. A creature can take a [a]Utilize[/a] action to make a DC 30 Strength (Athletics) check, moving the fixed rod up to 10 feet on a successful check.
+  powers:
+    - { name: Fix in place, action: action, off: action, hands: away }
 - name: Instrument of Illusions
   id: instrument_of_illusions
   type: wondrous
@@ -3066,6 +3174,8 @@
   page: 483
   value: 100
   description: This musical instrument has 3 charges and regains all expended charges daily at dawn. While you are playing it, you can take a [a]Magic[/a] action to expend 1 charge and write a magical message on a nonmagical object or surface that you can see within 30 feet of yourself. The message can be up to six words long and is written in a language you know. If you are a Bard, you can scribe an additional seven words and make the message glow faintly, allowing it to be seen in nonmagical Darkness. Casting the Dispel Magic spell on the message erases it. Otherwise, the message fades away after 24 hours.
+  powers:
+    - { name: Write a message, action: action, charges: 1, carried: true }
 - name: Instrument of the Bards
   id: instrument_of_the_bards
   type: wondrous
@@ -3081,42 +3191,49 @@
   variants:
     - id: instrument_of_the_bards_anstruth_harp
       label: Anstruth Harp
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Cure Wounds (level 5): dawn, Ice Storm: dawn, Wall of Thorns: dawn }
       name: Instrument of the Bards (Anstruth Harp)
       rarity: very rare
       value: 40000
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 5), Ice Storm, Wall of Thorns."
     - id: instrument_of_the_bards_canaith_mandolin
       label: Canaith Mandolin
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Cure Wounds (level 3): dawn, Dispel Magic: dawn, Protection from Energy: dawn }
       name: Instrument of the Bards (Canaith Mandolin)
       rarity: rare
       value: 4000
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Cure Wounds (level 3), Dispel Magic, Protection from Energy (Lightning damage only)."
     - id: instrument_of_the_bards_cli_lyre
       label: Cli Lyre
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Stone Shape: dawn, Wall of Fire: dawn, Wind Wall: dawn }
       name: Instrument of the Bards (Cli Lyre)
       rarity: rare
       value: 4000
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Stone Shape, Wall of Fire, Wind Wall."
     - id: instrument_of_the_bards_doss_lute
       label: Doss Lute
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Animal Friendship: dawn, Protection from Energy: dawn, Protection from Poison: dawn }
       name: Instrument of the Bards (Doss Lute)
       rarity: uncommon
       value: 400
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Animal Friendship, Protection from Energy (Fire damage only), Protection from Poison."
     - id: instrument_of_the_bards_fochlucan_bandore
       label: Fochlucan Bandore
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Entangle: dawn, Faerie Fire: dawn, Shillelagh: dawn, Speak with Animals: dawn }
       name: Instrument of the Bards (Fochlucan Bandore)
       rarity: uncommon
       value: 400
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Entangle, Faerie Fire, Shillelagh, Speak with Animals."
     - id: instrument_of_the_bards_mac_fuirmidh_cittern
       label: Mac-Fuirmidh Cittern
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Barkskin: dawn, Cure Wounds: dawn, Fog Cloud: dawn }
       name: Instrument of the Bards (Mac-Fuirmidh Cittern)
       rarity: uncommon
       value: 400
       description: "Spells: Fly, Invisibility, Levitate, Protection from Evil and Good, plus Barkskin, Cure Wounds, Fog Cloud."
     - id: instrument_of_the_bards_ollamh_harp
       label: Ollamh Harp
+      spells: { Fly: dawn, Invisibility: dawn, Levitate: dawn, Protection from Evil and Good: dawn, Confusion: dawn, Control Weather: dawn, Fire Storm: dawn }
       name: Instrument of the Bards (Ollamh Harp)
       rarity: legendary
       value: 200000
@@ -3264,6 +3381,8 @@
     A creature that can touch the bands, including the one [c]Restrained[/c], can take an action to make a DC 20 Strength (Athletics) check to break the iron bands. On a successful check, the item is destroyed, and the [c]Restrained[/c] creature is freed. On a failed check, any further attempts made by that creature automatically fail until 24 hours have elapsed.
 
     Once the bands are used, they can't be used again until the next dawn.
+  powers:
+    - { name: Throw, action: action, uses: 1, roll: "1d20 + {dex + prof}" }
 - name: Iron Flask
   id: iron_flask
   type: wondrous
@@ -3323,6 +3442,8 @@
     Each time you make an attack roll with this magic weapon and hit, you can have it deal Lightning damage instead of Piercing damage.
 
     **Lightning Bolt.** When you throw this weapon at a target no farther than 120 feet from you, you can forgo making a ranged attack roll and instead turn the weapon into a bolt of lightning. This bolt forms a 5-foot-wide Line between you and the target. The target and each other creature in the Line (excluding you) makes a DC 13 Dexterity saving throw, taking 4d6 Lightning damage on a failed save or half as much damage on a successful one. Immediately after dealing this damage, the weapon reappears in your hand. This property can't be used again until the next dawn.
+  powers:
+    - { name: Lightning Bolt, uses: 1, roll: "4d6 lightning" }
 - name: Keoghtom's Ointment
   id: keoghtoms_ointment
   type: wondrous
@@ -3346,6 +3467,8 @@
   page: 491
   value: 400
   description: While lit, this hooded lantern burns for 6 hours on 1 pint of oil, shedding Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. [c]Invisible[/c] creatures and objects are visible as long as they are in the lantern's Bright Light. You can take a [a]Utilize[/a] action to lower the hood, reducing the lantern's light to Dim Light in a 5-foot radius.
+  powers:
+    - { name: Light it, lasts: 3600, carried: true, note: Invisible creatures and objects are visible in the lantern's Bright Light }
 - name: Lock of Trickery
   id: lock_of_trickery
   type: wondrous
@@ -3374,6 +3497,9 @@
     **Luck.** If the weapon is on your person, you can call on its luck (no action required) to reroll one failed D20 Test if you don't have the [c]Incapacitated[/c] condition. You must use the second roll. Once used, this property can't be used again until the next dawn.
 
     **Wish.** The weapon has 1d3 charges. While holding it, you can expend 1 charge and cast Wish from it. Once used, this property can't be used again until the next dawn. The weapon loses this property if it has no charges.
+  powers:
+    - { name: Luck, uses: 1, carried: true }
+    - { name: Wish, action: action, uses: 1, charges: 1 }
 - name: Lute of Thunderous Thumping
   id: lute_of_thunderous_thumping
   type: magic weapon
@@ -3427,6 +3553,8 @@
   attunement: Requires Attunement
   value: 4000
   description: This magic weapon has 3 charges and regains 1d3 expended charges daily at dawn. While holding the weapon, you can take a [a]Magic[/a] action and expend 1 charge to release a wave of terror from it. Each creature of your choice within 30 feet of you must succeed on a DC 15 Wisdom saving throw or have the [c]Frightened[/c] condition for 1 minute. While [c]Frightened[/c] in this way, a creature must spend its turns trying to move as far away from you as it can, and it can't make [r]Opportunity Attacks[/r]. For its action, it can use only the [a]Dash[/a] action or try to escape from an effect that prevents it from moving. If it has nowhere it can move, the creature can take the [a]Dodge[/a] action. At the end of each of its turns, a creature repeats the save, ending the effect on itself on a success.
+  powers:
+    - { name: Wave of terror, action: action, charges: 1 }
 - name: Mantle of Spell Resistance
   id: mantle_of_spell_resistance
   type: wondrous
@@ -3517,6 +3645,8 @@
     While wearing this armor, you have a Swim Speed equal to your Speed. In addition, if you start your turn underwater with 0 Hit Points, you immediately regain 1d4 Hit Points. The armor can't heal anyone again until the next dawn.
 
     The armor is decorated with fish and shell motifs.
+  powers:
+    - { name: Heal at 0 HP underwater, uses: 1, roll: "1d4", heal: true }
 - name: Medallion of Thoughts
   id: medallion_of_thoughts
   type: wondrous
@@ -3528,6 +3658,7 @@
   attunement: Requires Attunement
   value: 400
   description: The medallion has 5 charges. While wearing it, you can expend 1 charge to cast Detect Thoughts (save DC 13) from it. The medallion regains 1d4 expended charges daily at dawn.
+  spells: { Detect Thoughts: 1 }
 - name: Mirror of Life Trapping
   id: mirror_of_life_trapping
   type: wondrous
@@ -3624,6 +3755,8 @@
     This cloak shifts color and texture to blend with the terrain surrounding you. While wearing the cloak, you can use it as a Spellcasting Focus for your Druid and Ranger spells.
 
     While you are in an area that is Lightly Obscured, you can Hide as a [r]Bonus Action[/r] even if you are being directly observed.
+  powers:
+    - { name: Hide in light obscurement, action: bonus }
 - name: Necklace of Adaptation
   id: necklace_of_adaptation
   type: wondrous
@@ -3723,6 +3856,8 @@
     When you make a ranged attack roll with this weapon against your sworn enemy, you have [r]Advantage[/r] on the roll. In addition, your target gains no benefit from Half Cover or Three-Quarters Cover, and you suffer no [r]Disadvantage[/r] due to long range. If the attack hits, your sworn enemy takes an extra 3d6 Piercing damage.
 
     While your sworn enemy lives, you have [r]Disadvantage[/r] on attack rolls with all other weapons.
+  powers:
+    - { name: Sworn enemy, lasts: 100800, note: "Oathbow: Advantage and +3d6 Piercing damage against your sworn enemy, and Disadvantage on attacks with other weapons", effects: [{ rider: { name: Sworn enemy, when: hit, add: "3d6", weapons: [ranged] } }] }
 - name: Oil of Etherealness
   id: oil_of_etherealness
   type: potion
@@ -3818,6 +3953,9 @@
     **Call Dragons.** While you control the orb, you can take a [a]Magic[/a] action to cause the orb to issue a telepathic call that extends in all directions for 40 miles. Chromatic dragons in range feel compelled to come to the orb as soon as possible by the most direct route. Dragon deities such as Tiamat are unaffected by this call. Chromatic dragons drawn to the orb might be Hostile toward you for compelling them against their will. Once you have used this property, it can't be used again for 1 hour.
 
     **Destroying an Orb.** An Orb of Dragonkind has AC 20 and is destroyed if it takes damage from a +3 Weapon or a Disintegrate spell. Nothing else can harm it.
+  powers:
+    - { name: Call Dragons, action: action, wait: "1 hour", carried: true }
+  spells: { Cure Wounds (level 9): 4, Daylight: 1, Death Ward: 2, Detect Magic: 0, Scrying: 3 }
 - name: Orb of Time
   id: orb_of_time
   type: wondrous
@@ -3842,6 +3980,8 @@
   attunement: Requires Attunement by a Spellcaster
   value: 400
   description: While this pearl is on your person, you can take a [a]Magic[/a] action to regain one expended spell slot of level 3 or lower. Once you use the pearl, it can't be used again until the next dawn.
+  powers:
+    - { name: Regain a spell slot, action: action, uses: 1, carried: true }
 - name: Perfume of Bewitching
   id: perfume_of_bewitching
   type: wondrous
@@ -3868,6 +4008,8 @@
     While wearing this pendant, you can take a [a]Magic[/a] action to regain 2d4 + 2 Hit Points. Once used, this property can't be used again until the next dawn.
 
     In addition, you have [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition while you wear this pendant.
+  powers:
+    - { name: Heal, action: action, uses: 1, roll: "2d4 + 2", heal: true }
 - name: Periapt of Proof against Poison
   id: periapt_of_proof_against_poison
   type: wondrous
@@ -3931,6 +4073,8 @@
   page: 509
   value: 400
   description: These pipes have 3 charges and regain 1d3 expended charges daily at dawn. You can take a [a]Magic[/a] action to play them and expend 1 charge to create an eerie, spellbinding tune. Each creature of your choice within 30 feet of you must succeed on a DC 15 Wisdom saving throw or have the [c]Frightened[/c] condition for 1 minute. A creature that fails the save repeats it at the end of each of its turns, ending the effect on itself on a success. A creature that succeeds on its save is immune to the effect of these pipes for 24 hours.
+  powers:
+    - { name: Play, action: action, charges: 1, carried: true }
 - name: Pipes of the Sewers
   id: pipes_of_the_sewers
   type: wondrous
@@ -3947,6 +4091,8 @@
     The pipes have 3 charges and regain 1d3 expended charges daily at dawn. If you play the pipes as a [a]Magic[/a] action, you can take a [r]Bonus Action[/r] to expend 1 to 3 charges, calling forth one Swarm of Rats with each expended charge if enough rats are within half a mile of you to be called in this fashion (as determined by the DM). If there aren't enough rats to form a swarm, the charge is wasted. Called swarms move toward the music by the shortest available route but aren't under your control otherwise.
 
     Whenever a Swarm of Rats that isn't under another creature's control comes within 30 feet of you while you are playing the pipes, the swarm makes a DC 15 Wisdom saving throw. On a successful save, the swarm behaves as it normally would and can't be swayed by the pipes' music for the next 24 hours. On a failed save, the swarm is swayed by the pipes' music and becomes Friendly to you and your allies for as long as you continue to play the pipes each round as a [a]Magic[/a] action. A Friendly swarm obeys your commands. If you issue no commands to a Friendly swarm, it defends itself but otherwise takes no actions. If a Friendly swarm starts its turn more than 30 feet away from you, your control over that swarm ends, and the swarm behaves as it normally would and can't be swayed by the pipes' music for the next 24 hours.
+  powers:
+    - { name: Call rats, action: bonus, charges: "1-3", carried: true }
 - name: Plate Armor of Etherealness
   id: plate_armor_of_etherealness
   type: magic armor
@@ -3958,6 +4104,8 @@
   attunement: Requires Attunement
   value: 200000
   description: While you're wearing this armor, you can take a [a]Magic[/a] action and use a command word to gain the effect of the Etherealness spell. The spell ends immediately if you remove the armor or take a [a]Magic[/a] action to repeat the command word. This property of the armor can't be used again until the next dawn.
+  powers:
+    - { name: Etherealness, action: action, off: action, uses: 1, lasts: 4800, note: You are on the Ethereal Plane }
 - name: Pole of Angling
   id: pole_of_angling
   type: wondrous
@@ -4517,6 +4665,11 @@
     **Attack Deflection (Quarterstaff Form Only).** When you are hit by an attack while holding the weapon, you can take a [r]Reaction[/r] to twirl the weapon around you, gaining a +5 bonus to your Armor Class against the triggering attack, potentially causing the attack to miss you. You can't use this property again until you finish a Short or [r]Long Rest[/r].
 
     **Ranged Weapon (Quarterstaff Form Only).** This weapon has the Thrown property with a normal range of 30 feet and a long range of 120 feet. Immediately after you make a ranged attack with the weapon, it flies back to your hand.
+  powers:
+    - { name: Light, action: bonus, off: bonus }
+    - { name: Attack Deflection, action: reaction, uses: 1, per: short }
+    - { name: Rod form, action: bonus, off: bonus, group: form, becomes: nothing }
+    - { name: Pole form, action: bonus, off: bonus, group: form }
 - name: Quiver of Ehlonna
   id: quiver_of_ehlonna
   weightless: true
@@ -4546,6 +4699,7 @@
     • Animal Friendship
     • Fear (affects Beasts only)
     • Speak with Animals
+  spells: { Animal Friendship: 1, Fear (Beasts only): 1, Speak with Animals: 1 }
 - name: Ring of Djinni Summoning
   id: ring_of_djinni_summoning
   type: ring
@@ -4600,6 +4754,7 @@
   variants:
     - id: ring_of_elemental_command_air
       label: Air
+      spells: { Chain Lightning: 3, Feather Fall: 0, Gust of Wind: 2, Wind Wall: 1 }
       name: Ring of Elemental Command (Air)
       effects:
         - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
@@ -4607,6 +4762,7 @@
       description: "**Elemental Plane:** Air."
     - id: ring_of_elemental_command_earth
       label: Earth
+      spells: { Earthquake: 5, Stone Shape: 2, Stoneskin: 3, Wall of Stone: 3 }
       name: Ring of Elemental Command (Earth)
       effects:
         - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
@@ -4614,6 +4770,7 @@
       description: "**Elemental Plane:** Earth."
     - id: ring_of_elemental_command_fire
       label: Fire
+      spells: { Burning Hands: 1, Fireball: 2, Fire Storm: 4, Wall of Fire: 3 }
       name: Ring of Elemental Command (Fire)
       effects:
         - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
@@ -4621,11 +4778,14 @@
       description: "**Elemental Plane:** Fire."
     - id: ring_of_elemental_command_water
       label: Water
+      spells: { Create or Destroy Water: 1, Ice Storm: 2, Tsunami: 5, Wall of Ice: 3, Water Walk: 2 }
       name: Ring of Elemental Command (Water)
       effects:
         - { note: "Advantage on attack rolls against Elementals, and theirs against you have Disadvantage" }
         - { proficiency: [language.aquan], atLeast: { speed.swim: 60 }, note: "You can breathe underwater" }
       description: "**Elemental Plane:** Water."
+  powers:
+    - { name: Elemental Compulsion, action: action }
 - name: Ring of Evasion
   id: ring_of_evasion
   type: ring
@@ -4637,6 +4797,8 @@
   attunement: Requires Attunement
   value: 4000
   description: This ring has 3 charges, and it regains 1d3 expended charges daily at dawn. When you fail a Dexterity saving throw while wearing the ring, you can take a [r]Reaction[/r] to expend 1 charge to succeed on that save instead.
+  powers:
+    - { name: Succeed on a failed Dex save, action: reaction, charges: 1 }
 - name: Ring of Feather Falling
   id: ring_of_feather_falling
   type: ring
@@ -4672,6 +4834,8 @@
   attunement: Requires Attunement
   value: 200000
   description: While wearing this ring, you can take a [a]Magic[/a] action to give yourself the [c]Invisible[/c] condition. You remain [c]Invisible[/c] until the ring is removed or until you take a [r]Bonus Action[/r] to become visible again.
+  powers:
+    - { name: Turn invisible, action: action, off: bonus, conditions: [invisible] }
 - name: Ring of Jumping
   id: ring_of_jumping
   type: ring
@@ -4838,6 +5002,10 @@
     | 4 | 2d4
 
     **Shooting Stars.** You can expend 1 to 3 charges as a [a]Magic[/a] action. For every charge you expend, you launch a glowing mote of light from the ring at a point you can see within 60 feet of yourself. Each creature in a 15-foot Cube originating from that point is showered in sparks and makes a DC 15 Dexterity saving throw, taking 5d4 Radiant damage on a failed save or half as much damage on a successful one.
+  powers:
+    - { name: Lightning Spheres, action: action, charges: 2, lasts: 10 }
+    - { name: Shooting Stars, action: action, charges: "1-3", roll: "5d4 radiant" }
+  spells: { Faerie Fire: 1, Dancing Lights: 0, Light: 0 }
 - name: Ring of Spell Storing
   id: ring_of_spell_storing
   type: ring
@@ -4904,6 +5072,9 @@
     This ring has 3 charges and regains 1d3 expended charges daily at dawn. While wearing the ring, you can take a [a]Magic[/a] action to expend 1 to 3 charges to make a ranged spell attack against one creature you can see within 60 feet of yourself. The ring produces a spectral ram's head and makes its attack roll with a +7 bonus. On a hit, for each charge you spend, the target takes 2d10 Force damage and is pushed 5 feet away from you.
 
     Alternatively, you can expend 1 to 3 of the ring's charges as a [a]Magic[/a] action to try to break a nonmagical object you can see within 60 feet of yourself that isn't being worn or carried. The ring makes a Strength check with a +5 bonus for each charge you spend.
+  powers:
+    - { name: Ram's head, action: action, charges: "1-3", roll: "1d20 + 7" }
+    - { name: Break an object, action: action, charges: "1-3" }
 - name: Ring of Three Wishes
   id: ring_of_three_wishes
   type: ring
@@ -4914,6 +5085,7 @@
   page: 527
   value: 200000
   description: While wearing this ring, you can expend 1 of its 3 charges to cast Wish from it. The ring becomes nonmagical when you use the last charge.
+  spells: { Wish: 1 }
 - name: Ring of Warmth
   id: ring_of_warmth
   type: ring
@@ -4954,6 +5126,8 @@
     While wearing this ring, you can take a [a]Magic[/a] action to gain X-ray vision with a range of 30 feet for 1 minute. To you, solid objects within that radius appear transparent and don't prevent light from passing through them. The vision can penetrate 1 foot of stone, 1 inch of common metal, or up to 3 feet of wood or dirt. Thicker substances or a thin sheet of lead block the vision.
 
     Whenever you use the ring again before taking a [r]Long Rest[/r], you must succeed on a DC 15 Constitution saving throw or gain 1 [c]Exhaustion[/c] level.
+  powers:
+    - { name: X-ray vision, action: action, lasts: 10, note: "X-ray vision out to 30 feet. Using the ring again before a Long Rest takes a DC 15 Constitution save, or you gain 1 Exhaustion level" }
 - name: Rival Coin
   id: rival_coin
   type: wondrous
@@ -4971,6 +5145,8 @@
     **Heads.** Target one creature you can see within 60 feet of yourself. The target makes a DC 13 Wisdom saving throw. On a failed save, the target takes 2d4 Psychic damage and has [r]Disadvantage[/r] on the next attack roll it makes before the end of its next turn. On a successful save, the target takes half as much damage only.
 
     **Tails.** You take 1d4 Psychic damage.
+  powers:
+    - { name: Toss, action: action, charges: 1, roll: "1d2", carried: true }
 - name: Robe of Eyes
   id: robe_of_eyes
   type: wondrous
@@ -5002,6 +5178,8 @@
   attunement: Requires Attunement
   value: 40000
   description: This robe has 3 charges, and it regains 1d3 expended charges daily at dawn. While you wear it, you can take a [a]Magic[/a] action and expend 1 charge to cause the garment to display a shifting pattern of dazzling hues until the end of your next turn. During this time, the robe sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet, and creatures that can see you have [r]Disadvantage[/r] on attack rolls against you. Any creature in the Bright Light that can see you when the robe's power is activated must succeed on a DC 15 Wisdom saving throw or have the [c]Stunned[/c] condition until the effect ends.
+  powers:
+    - { name: Dazzling hues, action: action, charges: 1, lasts: 2, note: Creatures that can see you have Disadvantage on attack rolls against you }
 - name: Robe of Stars
   id: robe_of_stars
   type: wondrous
@@ -5117,6 +5295,9 @@
     • See Invisibility
 
     **Protective Aura.** As a [a]Magic[/a] action, you can plant the haft end of the rod in the ground, whereupon the rod's head sheds Bright Light in a 60-foot radius and Dim Light for an additional 60 feet. While in that Bright Light, you and your allies gain a +1 bonus to Armor Class and saving throws and can sense the location of any [c]Invisible[/c] creature that is also in the Bright Light. The rod's head stops glowing and the effect ends after 10 minutes or when a creature takes a [a]Magic[/a] action to pull the rod from the ground. Once used, this property can't be used again until the next dawn.
+  powers:
+    - { name: Protective Aura, action: action, off: action, uses: 1, lasts: 100, hands: away, effects: [{ add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 } }] }
+  spells: { Detect Evil and Good: 0, Detect Magic: 0, Detect Poison and Disease: 0, See Invisibility: 0 }
 - name: Rod of Lordly Might
   id: rod_of_lordly_might
   type: rod
@@ -5151,6 +5332,16 @@
     **Paralyze.** When you hit a creature with a melee attack using the rod, you can force the target to make a DC 17 Constitution saving throw. On a failed save, the target has the [c]Paralyzed[/c] condition for 1 minute. The target repeats the save at the end of each of its turns, ending the effect on a success. Once used, this property can't be used again until the next dawn.
 
     **Terrify.** While holding the rod, you can take a [a]Magic[/a] action to force each creature you can see within 30 feet of yourself to make a DC 17 Wisdom saving throw. On a failed save, a target has the [c]Frightened[/c] condition for 1 minute. A [c]Frightened[/c] target repeats the save at the end of each of its turns, ending the effect on itself on a success. Once used, this property can't be used again until the next dawn.
+  powers:
+    - { name: Flaming Longsword, action: bonus, off: bonus, group: form, becomes: longsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
+    - { name: Flaming Shortsword, action: bonus, off: bonus, group: form, becomes: shortsword, weapon: { extraDamage: [{ dice: "2d6", type: fire }] } }
+    - { name: Battleaxe, action: bonus, off: bonus, group: form, becomes: battleaxe, weapon: { bonus: 3 } }
+    - { name: Spear, action: bonus, off: bonus, group: form, becomes: spear, weapon: { bonus: 3 } }
+    - { name: Climbing pole, action: bonus, off: bonus, group: form, becomes: nothing }
+    - { name: Battering ram, action: bonus, off: bonus, group: form, becomes: nothing, note: "+10 to Strength (Athletics) checks to break through doors and barriers" }
+    - { name: Drain Life, uses: 1, roll: "4d6 necrotic" }
+    - { name: Paralyze, uses: 1 }
+    - { name: Terrify, action: action, uses: 1 }
 - name: Rod of Resurrection
   id: rod_of_resurrection
   type: rod
@@ -5165,6 +5356,7 @@
     The rod has 5 charges. While you hold it, you can cast one of the following spells from it: Heal (expends 1 charge) or Resurrection (expends 5 charges).
 
     The rod regains 1 expended charge daily at dawn. If you expend the last charge, roll 1d20. On a 1, the rod disappears in a harmless burst of radiance.
+  spells: { Heal: 1, Resurrection: 5 }
 - name: Rod of Rulership
   id: rod_of_rulership
   type: rod
@@ -5176,6 +5368,8 @@
   attunement: Requires Attunement
   value: 4000
   description: You can take a [a]Magic[/a] action to present the rod and command obedience from each creature of your choice that you can see within 120 feet of yourself. Each target must succeed on a DC 15 Wisdom saving throw or have the [c]Charmed[/c] condition for 8 hours. While [c]Charmed[/c] in this way, the creature regards you as its trusted leader. If harmed by you or your allies or commanded to do something contrary to its nature, a target ceases to be [c]Charmed[/c] in this way. Once used, this property can't be used again until the next dawn.
+  powers:
+    - { name: Command obedience, action: action, uses: 1 }
 - name: Rod of Security
   id: rod_of_security
   type: rod
@@ -5191,6 +5385,8 @@
     For each hour spent in the demiplane, a visitor regains Hit Points as if it had spent 1 Hit Point Die. Also, creatures don't age while there, although time passes normally. Visitors can remain there for up to 200 days divided by the number of creatures present (round down).
 
     When the time runs out or you take a [a]Magic[/a] action to end the effect, all visitors reappear in the location they occupied when you activated the rod or an unoccupied space nearest that location. Once used, this property can't be used again until 10 days have passed.
+  powers:
+    - { name: Go to the demiplane, action: action, wait: "10 days" }
 - name: Rod of the Pact Keeper, +1, +2, or +3
   id: rod_of_the_pact_keeper_1_2_or_3
   type: rod
@@ -5307,6 +5503,8 @@
     **Preservation.** The scarab has 12 charges. If you fail a saving throw against a Necromancy spell or a harmful effect originating from an Undead, you can take a [r]Reaction[/r] to expend 1 charge and turn the failed save into a successful one. The scarab crumbles into powder and is destroyed when its last charge is expended.
 
     **Spell Resistance.** You have [r]Advantage[/r] on saving throws against spells.
+  powers:
+    - { name: Preservation, action: reaction, charges: 1, carried: true }
 - name: Scimitar of Speed
   id: scimitar_of_speed
   type: magic weapon
@@ -5319,6 +5517,8 @@
   value: 40000
   bonus: 2
   description: You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a [r]Bonus Action[/r] on each of your turns.
+  powers:
+    - { name: Extra attack, action: bonus }
 - name: Scroll of Protection
   id: scroll_of_protection
   type: scroll
@@ -5448,6 +5648,7 @@
     Sending Stones come in pairs, with each stone carved to match the other so the pairing is easily recognized. While you touch one stone, you can cast Sending from it. The target is the bearer of the other stone. If no creature bears the other stone, you know that fact as soon as you use the stone, and you don't cast the spell.
 
     Once Sending is cast using either stone, the stones can't be used again until the next dawn. If one of the stones in a pair is destroyed, the other one becomes nonmagical.
+  spells: { Sending: dawn }
 - name: Sentinel Shield
   id: sentinel_shield
   type: magic armor
@@ -5530,6 +5731,8 @@
     **Forceful Bash.** When you take the [a]Attack[/a] action, you can make one of the attack rolls using the Shield against a target within 5 feet of yourself. Apply your [r]Proficiency Bonus[/r] and Strength modifier to the attack roll. On a hit, the Shield deals Force damage to the target equal to 2d6 + 2 plus your Strength modifier, and if the target is a creature, you can push it up to 10 feet directly away from yourself. If the creature is your size or smaller, you can also knock it down, giving it the [c]Prone[/c] condition.
 
     **Protective Field.** As a [r]Reaction[/r], when you or an ally you can see within 5 feet of you is targeted by an attack or makes a saving throw against an area of effect, you can use the Shield to create an immobile 5-foot Emanation originating from you. When the Emanation appears, any creatures or objects not fully contained within it are pushed into the nearest unoccupied spaces outside it. The attack or area of effect that triggered the [r]Reaction[/r] has no effect on creatures and objects inside the Emanation, which lasts as long as you maintain [r]Concentration[/r], up to 1 minute. Nothing can pass into or out of the Emanation. A creature or object inside the Emanation can't be damaged by attacks or effects originating from outside, nor can a creature inside the Emanation damage anything outside it. Once this property is used, it can't be used again until the next dawn.
+  powers:
+    - { name: Protective Field, action: reaction, uses: 1, lasts: 10, endsWith: [incapacitated], note: "Protective Field: Concentration" }
 - name: Silvered Weapon
   id: silvered_weapon
   type: magic weapon
@@ -5784,6 +5987,7 @@
     | Spell | Charge Cost
     | Augury | 1
     | Commune | 3
+  spells: { Augury: 1, Commune: 3 }
 - name: Staff of Adornment
   id: staff_of_adornment
   type: staff
@@ -5807,6 +6011,8 @@
     This wooden staff is decorated with bird carvings. It has 10 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge from the staff and cause it to create one of the following sounds, which can be heard out to 120 feet: a finch's chirp, a raven's caw, a duck's quack, a chicken's cluck, a goose's honk, a loon's call, a turkey's gobble, a seagull's cry, an owl's hoot, or an eagle's shriek.
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff explodes in a harmless cloud of bird feathers and is lost forever.
+  powers:
+    - { name: Make a birdcall, action: action, charges: 1 }
 - name: Staff of Charming
   id: staff_of_charming
   type: staff
@@ -5827,6 +6033,10 @@
     **Resist Enchantment.** If you fail a saving throw against an Enchantment spell that targets only you, you can turn your failed save into a successful one. You can't use this property of the staff again until the next dawn.
 
     **Regaining Charges.** The staff regains 1d8 + 2 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff crumbles to dust and is destroyed.
+  powers:
+    - { name: Reflect Enchantment, action: reaction, charges: 1 }
+    - { name: Resist Enchantment, uses: 1 }
+  spells: { Charm Person: 1, Command: 1, Comprehend Languages: 1 }
 - name: Staff of Fire
   id: staff_of_fire
   type: staff
@@ -5849,6 +6059,7 @@
     | Fireball | 3
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff crumbles into cinders and is destroyed.
+  spells: { Burning Hands: 1, Wall of Fire: 4, Fireball: 3 }
 - name: Staff of Flowers
   id: staff_of_flowers
   type: staff
@@ -5862,6 +6073,8 @@
     This wooden staff has 10 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge from the staff and cause a flower to sprout from a patch of earth or soil within 5 feet of yourself, or from the staff itself. Unless you choose a specific kind of flower, the staff creates a mild-scented daisy. The flower is harmless and nonmagical, and it grows or withers as a normal flower would.
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff turns into flower petals and is lost forever.
+  powers:
+    - { name: Sprout a flower, action: action, charges: 1 }
 - name: Staff of Frost
   id: staff_of_frost
   type: staff
@@ -5885,6 +6098,7 @@
     | Wall of Ice | 4
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff turns to water and is destroyed.
+  spells: { Cone of Cold: 5, Fog Cloud: 1, Ice Storm: 4, Wall of Ice: 4 }
 - name: Staff of Healing
   id: staff_of_healing
   type: staff
@@ -5903,6 +6117,7 @@
     | Mass Cure Wounds | 5
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff vanishes in a flash of light, lost forever.
+  spells: { Cure Wounds: "1-4", Lesser Restoration: 2, Mass Cure Wounds: 5 }
 - name: Staff of Power
   id: staff_of_power
   type: staff
@@ -5934,6 +6149,7 @@
     **Regaining Charges.** The staff regains 2d8 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff retains its +2 bonus to attack rolls and damage rolls but loses all other properties. On a 20, the staff regains 1d8 + 2 charges.
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 4 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
+  spells: { Cone of Cold: 5, Fireball (level 5): 5, Globe of Invulnerability: 6, Hold Monster: 5, Levitate: 2, Lightning Bolt (level 5): 5, Magic Missile: 1, Ray of Enfeeblement: 1, Wall of Force: 5 }
 - name: Staff of Striking
   id: staff_of_striking
   type: staff
@@ -5953,6 +6169,8 @@
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn.
 
     If you expend the last charge, roll 1d20. On a 1, the staff becomes a nonmagical Quarterstaff.
+  powers:
+    - { name: Force on a hit, charges: "1-3" }
 - name: Staff of Swarming Insects
   id: staff_of_swarming_insects
   type: staff
@@ -5974,6 +6192,9 @@
     | Insect Plague | 5
 
     **Regaining Charges.** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, a swarm of insects consumes and destroys the staff, then disperses.
+  powers:
+    - { name: Insect Cloud, action: action, charges: 1, lasts: 100, note: "Insect Cloud: a 30-foot Emanation around you is Heavily Obscured for everyone else" }
+  spells: { Giant Insect: 4, Insect Plague: 5 }
 - name: Staff of the Adder
   id: staff_of_the_adder
   type: staff
@@ -5990,6 +6211,8 @@
     When you take the [a]Attack[/a] action, you can make one of the attack rolls using the animated snake head, which has a reach of 5 feet. Apply your [r]Proficiency Bonus[/r] and Wisdom modifier to the attack roll. On a hit, the target takes 1d6 Piercing damage and 3d6 Poison damage.
 
     The snake head can be attacked while it is animate. It has AC 15, HP 20, and [r]Immunity[/r] to Poison and Psychic damage. If the head drops to 0 Hit Points, the staff is destroyed. As long as it's not destroyed, the staff regains all lost Hit Points when it reverts to its inanimate form.
+  powers:
+    - { name: Snake head, action: bonus, off: bonus, lasts: 10, effects: [{ attack: { name: Snake head, ability: wis, damage: "1d6 piercing + 3d6 poison", addAbilityToDamage: false, range: "5 ft. reach" } }] }
 - name: Staff of the Magi
   id: staff_of_the_magi
   type: staff
@@ -6035,6 +6258,7 @@
     **Regaining Charges.** The staff regains 4d6 + 2 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 20, the staff regains 1d12 + 1 charges.
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 6 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
+  spells: { Arcane Lock: 0, Conjure Elemental: 7, Detect Magic: 0, Dispel Magic: 3, Enlarge/Reduce: 0, Fireball (level 7): 7, Flaming Sphere: 2, Ice Storm: 4, Invisibility: 2, Knock: 2, Light: 0, Lightning Bolt (level 7): 7, Mage Hand: 0, Passwall: 5, Plane Shift: 7, Protection from Evil and Good: 0, Telekinesis: 5, Wall of Fire: 4, Web: 2 }
 - name: Staff of the Python
   id: staff_of_the_python
   type: staff
@@ -6079,6 +6303,9 @@
     **Tree Form.** You can take a [a]Magic[/a] action to plant one end of the staff in earth in an unoccupied space and expend 1 charge to transform the staff into a healthy tree. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius. The tree appears ordinary but radiates a faint aura of Transmutation magic that can be discerned with the Detect Magic spell. While touching the tree and using a [a]Magic[/a] action, you return the staff to its normal form. Any creature in the tree falls when the tree reverts to a staff.
 
     **Regaining Charges.** The staff regains 1d6 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff loses its properties and becomes a nonmagical Quarterstaff.
+  powers:
+    - { name: Tree Form, action: action, off: action, charges: 1, hands: away }
+  spells: { Animal Friendship: 1, Awaken: 5, Barkskin: 2, Locate Animals or Plants: 2, Pass without Trace: 2, Speak with Animals: 1, Speak with Plants: 3, Wall of Thorns: 6 }
 - name: Staff of Thunder and Lightning
   id: staff_of_thunder_and_lightning
   type: staff
@@ -6102,6 +6329,12 @@
     **Lightning Strike.** You can take a [a]Magic[/a] action to cause a bolt of lightning to leap from the staff's tip in a Line that is 5 feet wide and 120 feet long. Each creature in that Line makes a DC 17 Dexterity saving throw, taking 9d6 Lightning damage on a failed save or half as much damage on a successful one.
 
     **Thunderclap.** You can take a [a]Magic[/a] action to cause the staff to produce a thunderclap audible out to 600 feet. Every creature within a 60-foot Emanation originating from you makes a DC 17 Constitution saving throw. On a failed save, a creature takes 2d6 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only.
+  powers:
+    - { name: Lightning, uses: 1, roll: "2d6 lightning" }
+    - { name: Thunder, uses: 1 }
+    - { name: Thunder and Lightning, action: bonus, uses: 1, roll: "2d6 lightning" }
+    - { name: Lightning Strike, action: action, uses: 1, roll: "9d6 lightning" }
+    - { name: Thunderclap, action: action, uses: 1, roll: "2d6 thunder" }
 - name: Staff of Withering
   id: staff_of_withering
   type: staff
@@ -6116,6 +6349,8 @@
     This staff has 3 charges and regains 1d3 expended charges daily at dawn.
 
     The staff can be wielded as a magic Quarterstaff. On a hit, it deals damage as a normal Quarterstaff, and you can expend 1 charge to deal an extra 2d10 Necrotic damage to the target and force it to make a DC 15 Constitution saving throw. On a failed save, the target has [r]Disadvantage[/r] for 1 hour on any ability check or saving throw that uses Strength or Constitution.
+  powers:
+    - { name: Wither on a hit, charges: 1, roll: "2d10 necrotic" }
 - name: Stone of Controlling Earth Elementals
   id: stone_of_controlling_earth_elementals
   type: wondrous
@@ -6126,6 +6361,8 @@
   page: 553
   value: 4000
   description: While touching this 5-pound stone to the ground, you can take a [a]Magic[/a] action to summon an Earth Elemental. The elemental appears in an unoccupied space you choose within 30 feet of yourself, obeys your commands, and takes its turn immediately after you on your Initiative count. The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The stone can't be used this way again until the next dawn.
+  powers:
+    - { name: Summon Earth Elemental, action: action, off: bonus, uses: 1, lasts: 600, carried: true }
 - name: Stone of Good Luck (Luckstone)
   id: stone_of_good_luck_luckstone
   type: wondrous
@@ -6160,6 +6397,8 @@
     **Blade of Radiance.** While grasping the hilt, you can take a [r]Bonus Action[/r] to cause a blade of pure radiance to spring into existence or make the blade disappear. While the blade exists, this magic weapon functions as a Longsword with the Finesse property. If you are proficient with Longswords or Shortswords, you are proficient with the Sun Blade. You gain a +2 bonus to attack rolls and damage rolls made with this weapon, which deals Radiant damage instead of Slashing damage. When you hit an Undead with it, that target takes an extra 1d8 Radiant damage.
 
     **Sunlight.** The sword's luminous blade emits Bright Light in a 15-foot radius and Dim Light for an additional 15 feet. The light is sunlight. While the blade persists, you can take a [a]Magic[/a] action to expand or reduce its radius of Bright Light and Dim Light by 5 feet each, to a maximum of 30 feet each or a minimum of 10 feet each.
+  powers:
+    - { name: Blade, action: bonus, off: bonus, needed: true }
 - name: Sword of Answering
   id: sword_of_answering
   type: magic weapon
@@ -6221,6 +6460,11 @@
     The Sword of Kas also seeks to destroy anyone corrupted by the Eye and Hand of Vecna.
 
     **Destroying the Sword.** A creature attuned to both the Eye of Vecna and the Hand of Vecna can use the Wish property of those combined Artifacts to unmake the Sword of Kas, provided the sword is within 30 feet of the spell's caster. Upon casting Wish, the creature makes a DC 18 Charisma saving throw. On a failed save, nothing happens, and the Wish spell is wasted. On a successful save, the Sword of Kas is destroyed.
+  powers:
+    - { name: "+1 AC", group: shift, untilTurn: true, weapon: { bonus: 2 }, effects: [{ add: { ac: 1 } }] }
+    - { name: "+2 AC", group: shift, untilTurn: true, weapon: { bonus: 1 }, effects: [{ add: { ac: 2 } }] }
+    - { name: "+3 AC", group: shift, untilTurn: true, weapon: { bonus: 0 }, effects: [{ add: { ac: 3 } }] }
+  spells: { Call Lightning: dawn, Divine Word: dawn, Finger of Death: dawn }
 - name: Sword of Life Stealing
   id: sword_of_life_stealing
   type: magic weapon
@@ -6288,6 +6532,7 @@
     While this weapon is on your person, you understand the nonwritten communication of all Fey, and they understand yours.
 
     **Secret Message.** As a [a]Magic[/a] action, you can use the weapon to cast Message. Once this property is used, it can't be used again until the next dawn.
+  spells: { Message: dawn }
 - name: Talisman of Pure Good
   id: talisman_of_pure_good
   type: wondrous
@@ -6304,6 +6549,8 @@
     **Holy Symbol.** You can use the talisman as a Holy Symbol. You gain a +2 bonus to spell attack rolls while you wear or hold it.
 
     **Pure Rebuke.** The talisman has 7 charges. While wearing or holding the talisman, you can take a [a]Magic[/a] action to expend 1 charge and target one creature you can see on the ground within 120 feet of yourself. A flaming fissure opens under the target, and the target makes a DC 20 Dexterity saving throw. If the target is a Fiend or an Undead, it has [r]Disadvantage[/r] on the save. On a failed save, the target falls into the fissure and is destroyed, leaving no remains. On a successful save, the target isn't cast into the fissure but takes 4d6 Psychic damage from the ordeal. In either case, the fissure then closes, leaving no trace of its existence. When you expend the last charge, the talisman disperses into motes of golden light and is destroyed.
+  powers:
+    - { name: Pure Rebuke, action: action, charges: 1 }
 - name: Talisman of the Sphere
   id: talisman_of_the_sphere
   type: wondrous
@@ -6331,6 +6578,8 @@
     **Holy Symbol.** You can use the talisman as a Holy Symbol. You gain a +2 bonus to spell attack rolls while you wear or hold it.
 
     **Ultimate End.** The talisman has 6 charges. While wearing or holding the talisman, you can take a [a]Magic[/a] action to expend 1 charge and target one creature you can see on the ground within 120 feet of yourself. A flaming fissure opens under the target, and the target makes a DC 20 Dexterity saving throw. If the target is a Celestial, it has [r]Disadvantage[/r] on the save. On a failed save, the target falls into the fissure and is destroyed, leaving no remains. On a successful save, the target isn't cast into the fissure but takes 4d6 Psychic damage from the ordeal. In either case, the fissure then closes, leaving no trace of its existence. When you expend the last charge, the talisman dissolves into foul-smelling slime and is destroyed.
+  powers:
+    - { name: Ultimate End, action: action, charges: 1 }
 - name: Talking Doll
   id: talking_doll
   type: wondrous
@@ -6384,6 +6633,9 @@
     **Clap of Thunder.** As a [a]Magic[/a] action, you can strike the weapon against a hard surface to create a loud clap of thunder audible out to 300 feet. You also create a 30-foot Cone of thunderous energy. Each creature in the Cone must succeed on a DC 15 Strength saving throw or have the [c]Prone[/c] condition. Nonmagical objects in the Cone that aren't being worn or carried take 3d8 Thunder damage.
 
     **Earthquake.** As a [a]Magic[/a] action, you can strike the weapon against the ground to create an intense seismic disturbance in a 50-foot-radius circle centered on the point of impact. Structures in contact with the ground in that area take 50 Bludgeoning damage, and each creature on the ground in that area must succeed on a DC 20 Dexterity saving throw or have the [c]Prone[/c] condition. If that creature is also concentrating, it must succeed on a DC 20 Constitution saving throw, or its [r]Concentration[/r] is broken. In addition, you can cause a 30-foot-deep, 10-foot-wide fissure to open up on the ground anywhere in the area. Any creature on a spot where the fissure opens must make a DC 20 Dexterity saving throw, falling into the fissure on a failed save or moving with the fissure's edge on a successful one. Any structure on a spot where the fissure opens collapses into the fissure. Once you use this property, it can't be used again until the next dawn.
+  powers:
+    - { name: Clap of Thunder, action: action }
+    - { name: Earthquake, action: action, uses: 1 }
 - name: Tome of Clear Thought
   id: tome_of_clear_thought
   type: wondrous
@@ -6420,6 +6672,8 @@
     While attuned to this item, you can use it as a Spellbook and an Arcane Focus. In addition, while holding the tome, you can take a [r]Bonus Action[/r] to cast a spell you have written in this tome, without expending a spell slot or using any Verbal or Somatic components. Once used, this property of the tome can't be used again until the next dawn.
 
     Only you can remove the tongue from the book's cover. If you do so, all spells written in the book are permanently erased. Vecna watches anyone using this tome and can write cryptic messages in it. These messages typically fade away after they are read.
+  powers:
+    - { name: Cast a spell in it, action: bonus, uses: 1 }
 - name: Tome of Understanding
   id: tome_of_understanding
   type: wondrous
@@ -6441,6 +6695,7 @@
   attunement: Requires Attunement
   value: 400
   description: This magic weapon has 3 charges, and it regains 1d3 expended charges daily at dawn. While you carry it, you can expend 1 charge to cast Dominate Beast (save DC 15) from it on a Beast that has a Swim Speed.
+  spells: { Dominate Beast: 1 }
 - name: Universal Solvent
   id: universal_solvent
   type: wondrous
@@ -6464,6 +6719,8 @@
   page: 564
   value: 100
   description: As a [r]Bonus Action[/r], you can transform this walking cane into an ordinary Longsword or change the Longsword back into a walking cane. In either case, you must be holding the item.
+  powers:
+    - { name: Longsword, action: bonus, off: bonus, becomes: longsword }
 - name: Vicious Weapon
   id: vicious_weapon
   type: magic weapon
@@ -6519,6 +6776,7 @@
     | Hold Person | 2
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Hold Monster: 5, Hold Person: 2 }
 - name: Wand of Conducting
   id: wand_of_conducting
   type: wand
@@ -6532,6 +6790,8 @@
     This wand has 3 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge and create orchestral music by waving it around. The music can be heard out to 120 feet and ends when you stop waving the wand.
 
     **Regaining Charges.** The wand regains all expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, a sad tuba sound plays as the wand crumbles into dust and is destroyed.
+  powers:
+    - { name: Conduct, action: action, charges: 1 }
 - name: Wand of Enemy Detection
   id: wand_of_enemy_detection
   type: wand
@@ -6546,6 +6806,8 @@
     This wand has 7 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge. For 1 minute, you know the direction of the nearest creature Hostile to you within 60 feet, but not its distance from you. The wand can sense the presence of Hostile creatures that are [c]Invisible[/c], ethereal, disguised, or hidden, as well as those in plain sight. The effect ends if you stop holding the wand.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  powers:
+    - { name: Sense enemies, action: action, charges: 1, lasts: 10, note: You know the direction of the nearest Hostile creature within 60 feet }
 - name: Wand of Fear
   id: wand_of_fear
   type: wand
@@ -6565,6 +6827,7 @@
     | Fear (60-foot Cone) | 3
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Command (flee or grovel): 1, Fear: 3 }
 - name: Wand of Fireballs
   id: wand_of_fireballs
   type: wand
@@ -6579,6 +6842,7 @@
     This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Fireball (save DC 15) from it. For 1 charge, you cast the level 3 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Fireball: "1-3" }
 - name: Wand of Lightning Bolts
   id: wand_of_lightning_bolts
   type: wand
@@ -6593,6 +6857,7 @@
     This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Lightning Bolt (save DC 15) from it. For 1 charge, you cast the level 3 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Lightning Bolt: "1-3" }
 - name: Wand of Magic Detection
   id: wand_of_magic_detection
   type: wand
@@ -6603,6 +6868,7 @@
   page: 568
   value: 400
   description: This wand has 3 charges. While holding it, you can expend 1 charge to cast Detect Magic from it. The wand regains 1d3 expended charges daily at dawn.
+  spells: { Detect Magic: 1 }
 - name: Wand of Magic Missiles
   id: wand_of_magic_missiles
   type: wand
@@ -6616,6 +6882,7 @@
     This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Magic Missile: "1-3" }
 - name: Wand of Orcus
   id: wand_of_orcus
   type: wand
@@ -6675,6 +6942,9 @@
     **Destroying the Wand.** Destroying the Wand of Orcus requires that it be taken to the Positive Plane by the ancient hero whose skull surmounts it. For this to happen, the long-lost hero must first be restored to life—no easy task, given the fact that Orcus has imprisoned the hero's soul and keeps it hidden and well guarded.
 
     Bathing the wand in positive energy (such as that which permeates the Positive Plane) causes it to crack and explode, but unless the above conditions are met, the wand instantly re-forms on Orcus's layer of the Abyss.
+  powers:
+    - { name: Call Undead, action: action, uses: 1 }
+  spells: { Animate Dead: 1, Blight: 2, Circle of Death: 3, Finger of Death: 3, Power Word Kill: 4, Speak with Dead: 1 }
 - name: Wand of Paralysis
   id: wand_of_paralysis
   type: wand
@@ -6689,6 +6959,8 @@
     This wand has 7 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge to cause a thin blue ray to streak from the tip toward a creature you can see within 60 feet of yourself. The target must succeed on a DC 15 Constitution saving throw or have the [c]Paralyzed[/c] condition for 1 minute. At the end of each of the target's turns, it repeats the save, ending the effect on itself on a success.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  powers:
+    - { name: Ray, action: action, charges: 1 }
 - name: Wand of Polymorph
   id: wand_of_polymorph
   type: wand
@@ -6703,6 +6975,7 @@
     This wand has 7 charges. While holding it, you can expend 1 charge to cast Polymorph (save DC 15) from it.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Polymorph: 1 }
 - name: Wand of Pyrotechnics
   id: wand_of_pyrotechnics
   type: wand
@@ -6716,6 +6989,8 @@
     This wand has 7 charges. While holding it, you can take a [a]Magic[/a] action to expend 1 charge and create a harmless burst of multicolored light at a point you can see up to 120 feet away. The burst of light is accompanied by a crackling noise that can be heard up to 300 feet away. The light is as bright as a torch flame but lasts only a second.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand erupts in a harmless pyrotechnic display and is destroyed.
+  powers:
+    - { name: Burst of light, action: action, charges: 1 }
 - name: Wand of Secrets
   id: wand_of_secrets
   type: wand
@@ -6726,6 +7001,8 @@
   page: 570
   value: 400
   description: This wand has 3 charges and regains 1d3 expended charges daily at dawn. While holding it, you can take a [a]Magic[/a] action to expend 1 charge, and if a secret door or trap is within 60 feet of you, the wand pulses and points at the one nearest to you.
+  powers:
+    - { name: Find secrets, action: action, charges: 1 }
 - name: Wand of the War Mage, +1, +2, or +3
   id: wand_of_the_war_mage_1_2_or_3
   type: wand
@@ -6768,6 +7045,7 @@
     This wand has 7 charges. While holding it, you can expend 1 charge to cast Web (save DC 13) from it.
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
+  spells: { Web: 1 }
 - name: Wand of Wonder
   id: wand_of_wonder
   type: wand
@@ -6801,6 +7079,8 @@
     | 88–92 | Nothing happens at the chosen point of origin. Instead, a stream of 1d4 × 10 gems, each worth 1 GP, shoots from the wand’s tip in a Line 30 feet long and 5 feet wide toward the chosen point of origin. Each gem deals 1 Bludgeoning damage, and the total damage of the gems is divided equally among all creatures in the Line.
     | 93–97 | You cast Polymorph, targeting the creature closest to the chosen point of origin. Roll 1d4 to determine the target’s new form. On a 1, the new form is a Black Bear; on a 2, the new form is a Giant Wasp; on a 3–4, the new form is a Frog.
     | 98–00 | The creature closest to the chosen point of origin makes a DC 15 Constitution saving throw. On a failed save, the creature has the [c]Restrained[/c] condition and begins to turn to stone. While [c]Restrained[/c] in this way, the creature repeats the save at the end of its next turn. On a successful save, the effect ends. On a failed save, the creature has the [c]Petrified[/c] condition instead of the [c]Restrained[/c] condition. The petrification lasts until the creature is freed by the Greater Restoration spell or similar magic.
+  powers:
+    - { name: Point it, action: action, charges: 1, roll: "1d100" }
 - name: Wave
   id: wave
   type: magic weapon
@@ -6833,6 +7113,7 @@
     **Personality.** Wave zealously encourages mortals to worship sea gods and has a habit of humming sea chanteys. Conflict arises if the wielder fails to further the weapon's objectives in the world.
 
     **Destroying Wave.** Wave can be destroyed only on the island of Thunderforge, where it was forged. The weapon must be melted down by a storm giant or someone imbued with a storm giant's strength. Destroying Wave angers a god of the sea, who sends powerful agents to attack the island and punish the destroyers.
+  spells: { Dominate Beast: 1, Globe of Invulnerability (level 9): dawn }
 - name: Weapon, +1, +2, or +3
   id: weapon_1_2_or_3
   type: magic weapon
@@ -6892,6 +7173,8 @@
     You can take a [a]Magic[/a] action to unfold the Well of Many Worlds and place it on a solid surface, whereupon it forms a two-way, 6-foot-diameter, circular portal to another world or plane of existence. Each time the item opens a portal, the DM decides where it leads. The portal remains open until a creature within 5 feet of it takes a [a]Magic[/a] action to close it by taking hold of the edges of the cloth and folding it up.
 
     Once the Well of Many Worlds has opened a portal, it can't do so again for 1d8 hours.
+  powers:
+    - { name: Open the portal, action: action, off: action, wait: "1d8 hours", carried: true, hands: away }
 - name: Whelm
   id: whelm
   type: magic weapon
@@ -6922,6 +7205,9 @@
     **Personality.** Whelm has ties to the dwarf clan that created it, called the Dankil or the Mightyhammer clan. It longs to be returned to that clan. Whelm's purpose is to protect dwarves. Conflict arises if the wielder doesn't share this goal.
 
     **Destroying Whelm.** Whelm can be dissolved in the acidic bile of a recently slain ancient black dragon. It can also be melted down in the forges of the Mightyhammer dwarf clan, but only by the rightful leader of that clan.
+  powers:
+    - { name: Shock Wave, action: action, uses: 1 }
+  spells: { Detect Evil and Good: dawn, Locate Object: dawn }
 - name: Wind Fan
   id: wind_fan
   type: wondrous
@@ -6931,6 +7217,7 @@
   page: 575
   value: 400
   description: While holding this fan, you can cast Gust of Wind (save DC 13) from it. Each subsequent time the fan is used before the next dawn, it has a cumulative 20 percent chance of not working; if the fan fails to work, it tears into useless, nonmagical tatters.
+  spells: { Gust of Wind: 0 }
 - name: Winged Boots
   id: winged_boots
   type: wondrous
@@ -6942,6 +7229,8 @@
   attunement: Requires Attunement
   value: 400
   description: These boots have 4 charges and regain 1d4 expended charges daily at dawn. While wearing the boots, you can take a [a]Magic[/a] action to expend 1 charge, gaining a Fly Speed of 30 feet for 1 hour. If you are flying when the duration expires, you descend at a rate of 30 feet per round until you land.
+  powers:
+    - { name: Fly, action: action, charges: 1, lasts: 600, effects: [{ atLeast: { speed.fly: 30 } }] }
 - name: Wings of Flying
   id: wings_of_flying
   type: wondrous
@@ -6952,6 +7241,8 @@
   attunement: Requires Attunement
   value: 4000
   description: While wearing this cloak, you can take a [a]Magic[/a] action to turn the cloak into a pair of wings on your back. The wings last for 1 hour or until you end the effect early as a [a]Magic[/a] action. The wings give you a Fly Speed of 60 feet. If you are aloft when the wings disappear, you fall. When the wings disappear, you can't use them again for 1d12 hours.
+  powers:
+    - { name: Wings, action: action, off: action, lasts: 600, wait: "1d12 hours", effects: [{ atLeast: { speed.fly: 60 } }] }
 - name: Wraps of Unarmed Power, +1, +2, or +3
   id: wraps_of_unarmed_power_1_2_or_3
   type: wondrous

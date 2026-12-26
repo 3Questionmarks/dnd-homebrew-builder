@@ -155,7 +155,7 @@ export function catchUp(c: Character, key: string, t: PartyClock, saved: number 
     if (s.fight) {
       const ahead = (next.partyTime!.ahead ?? 0) + (s.fight.back ? 6 : s.turns ? -6 : 0)
       if (s.fight.back || s.turns) {
-        const moved = s.fight.back ? next : advanceClock(next, s.seconds, settingsOf(next, reg).options), { ahead: _was, ...p } = next.partyTime!
+        const moved = s.fight.back ? next : advanceClock(next, s.seconds, settingsOf(next, reg).options, reg), { ahead: _was, ...p } = next.partyTime!
         void _was
         next = { ...moved, clock: clockAt(s.clock), partyTime: { ...p, step: s.n, ...(ahead ? { ahead } : {}) } }
         continue

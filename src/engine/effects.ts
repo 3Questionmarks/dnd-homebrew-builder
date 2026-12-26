@@ -2,6 +2,7 @@
 // of its id: "helped:skill.athletics". So the same effect can be on twice for two skills, each with its own time left
 // and its own giver, and everything that keeps ids works as it does for any other.
 import { profName } from './describe'
+import { powerEffect } from './powers'
 import type { EffectDef, Registry } from './types'
 
 /** "helped:skill.athletics" → "helped" */
@@ -12,6 +13,7 @@ export const withPick = (id: string, pick?: string) => (pick ? `${id}:${pick}` :
 export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   const defs = reg.rules.effects ?? [], whole = defs.find((d) => d.id === id)
   if (whole || !id.includes(':')) return whole
+  if (id.startsWith('item:')) return powerEffect(reg, id)
   const base = baseEffect(id), pick = id.slice(base.length + 1), d = defs.find((x) => x.id === base)
   if (!d?.pick) return undefined
   const name = profName(pick, reg)

@@ -432,6 +432,10 @@ export interface ItemDef {
   link?: string
   /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
   charges?: number | string
+  /** What it does when it's used or switched on (engine/powers.ts). */
+  powers?: ItemPower[]
+  /** Spells cast from it, with the charges each takes: 2, "1-3" for up to the player, 0 for as often as you like, or `dawn` for once a day. */
+  spells?: Record<string, number | string>
   /** Tools: the ability their checks use, what Utilize does, what they craft. */
   toolKind?: 'artisan' | 'gaming' | 'musical' | 'other' | string
   ability?: string
@@ -439,6 +443,52 @@ export interface ItemDef {
   craft?: string
   /** Tools: skills that usually go with its checks (proficiency in both gives Advantage). */
   skills?: string[]
+}
+
+/** Something an item does when it's used, or while it's switched on. */
+export interface ItemPower {
+  name: string
+  id?: string
+  /** what using it takes (other: nothing), and what switching it off does */
+  action?: 'action' | 'bonus' | 'reaction' | 'other'
+  off?: 'action' | 'bonus' | 'reaction'
+  /** charges it spends: 1, or "1-3" for up to the player */
+  charges?: number | string
+  /** how often it can be used, until: dawn (default), short or long (a rest) */
+  uses?: number
+  per?: 'dawn' | 'short' | 'long'
+  /** how long before it works again once it's over: "1d12 hours", "10 days" */
+  wait?: string
+  /** rounds it stays on (10 = 1 minute); without it, until it's switched off */
+  lasts?: number
+  /** rounds it can be on for in all, however often it's switched, until a Long Rest (or `per`). burnsUp: for good, and then the item is gone */
+  pool?: number
+  burnsUp?: boolean
+  /** ends at the start of your next turn */
+  untilTurn?: boolean
+  /** while it's on: effects, a reminder, conditions you have, changes to the weapon, or the weapon it turns into (its id, or `nothing` for something you can't attack with) */
+  effects?: Effect[]
+  note?: string
+  conditions?: string[]
+  weapon?: Partial<Pick<ItemDef, 'bonus' | 'damage' | 'damageType' | 'extraDamage' | 'range'>>
+  becomes?: string
+  /** there's no weapon to attack with unless this is on (Sun Blade) */
+  needed?: boolean
+  /** while it's on, the item isn't in your hand: free = it goes on working as if it were (Animated Shield), away = it doesn't */
+  hands?: 'free' | 'away'
+  /** ends when you do this (attack), or have one of these conditions */
+  endsOn?: string[]
+  endsWith?: string[]
+  /** of the ones in a group, only one is on at a time */
+  group?: string
+  /** only offered while this other power is on, which ends once its uses are spent. `starts`: how many switching that on takes up */
+  during?: string
+  starts?: number
+  /** works while the item is only carried, not worn or held */
+  carried?: boolean
+  /** dice it rolls, and whether they're Hit Points you regain */
+  roll?: string
+  heal?: boolean
 }
 
 export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
@@ -717,6 +767,10 @@ export interface InventoryEntry {
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number
   chargesMax?: number
+  /** Powers used (engine/powers.ts): times used, or rounds spent of a pool, until `per`; or `left`, the seconds before it works again. */
+  spent?: Record<string, { n: number; per?: 'dawn' | 'short' | 'long'; left?: number }>
+  /** Its powers that were on, so what follows from their end isn't missed. */
+  running?: string[]
   /** The container (inventory uid) this item is stored in. */
   in?: string
   /** Containers: the colour of their section in the inventory. */

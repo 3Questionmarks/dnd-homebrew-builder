@@ -1,3 +1,4 @@
+import { restPowers } from './powers'
 import { advanceClock, nowOf } from './clock'
 import { eatFood, markRest } from './daily'
 import type { Character, Registry, Work } from './types'
@@ -113,7 +114,7 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
     was = hr
     const step = hand(next, rp, hr)
     next = step.c; rp = { ...step.rp, hours: hr }
-    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(hours * 600) }).char, Math.round(hours * 600)), hours * 3600, opts)
+    next = advanceClock(tickEffectRounds(tickTimed(next, { rounds: Math.round(hours * 600) }).char, Math.round(hours * 600)), hours * 3600, opts, reg)
     if (half && rp.foodLaterValue && !rp.foodLater) { next = eatFood(next, rp.foodLaterValue); rp = { ...rp, foodLaterValue: undefined } }
     if (half && rp.foodLater) {
       const eat = rp.foodLater
@@ -132,7 +133,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   const rp = c.restProgress
   if (!rp) return c
   const f = rp.finish
-  let next: Character = dropMods(markRest({ ...c, restProgress: undefined }, nowOf(c)), new Set(f.dropMods))
+  let next: Character = dropMods(markRest(restPowers({ ...c, restProgress: undefined }, as), nowOf(c)), new Set(f.dropMods))
   if (f.endEffects.length) {
     noteEnded(f.endEffects, rp.kind === 'full' ? 'ended with the Full Rest' : 'ended with the Long Rest')
     const er = { ...(next.effectRounds ?? {}) }
