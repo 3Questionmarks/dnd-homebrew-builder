@@ -26,9 +26,9 @@ import { setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
 import { deleting, linked } from './online/session'
 import { campaignOf, campaignRegistry, sheetRegistry, useCampaigns } from './online/campaigns'
-import { setRollAs } from './online/party'
+import { setRollAs, type OthersRoll } from './online/party'
 import { rollerOn } from './online/rollTo'
-import { rollDice, setDice, warmDice } from './dice3d'
+import { rollDice, rollOthers, setDice, warmDice } from './dice3d'
 import { useOwnCampaigns, useSeen } from './online/view'
 import { setCurrencies } from './engine/coins'
 import { CampaignsPage } from './ui/CampaignsPage'
@@ -129,17 +129,28 @@ export default function App() {
   applyTheme(look.themeColors)
   applyUiColours(look.uiColors, look.themeColors)
   applyBackground(look.sheetBackground, look.themeColors)
-  setDice(look.dice, look.themeColors)
+  setDice(look.dice, look.themeColors, comp?.stat('critRange') ?? 20)
   document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName)
   const title = [char ? char.name : pageCampaign ? pageCampaign.name : TITLES[page], SITE_NAME].filter(Boolean).join(' · ')
   useEffect(() => { document.title = title }, [title])
 
   // every roll goes to the dice log, and is announced so the character's history can record it
   const addRoll = (res: RollResult) => {
-    rollDice(res.dice)
+    rollDice(res)
     setRolls((r) => [res, ...r].slice(0, 50))
     window.dispatchEvent(new CustomEvent('dnd-roll', { detail: res }))
   }
+  // other players' rolls in the campaign on screen, unless this player would rather not see theirs
+  const watched = rollCampaign?.id
+  useEffect(() => {
+    const on = (e: Event) => {
+      const by = new Map<string, OthersRoll[]>()
+      for (const r of (e as CustomEvent<OthersRoll[]>).detail) if (r.campaign === watched) by.set(r.who, [...(by.get(r.who) ?? []), r])
+      for (const [who, rolls] of by) rollOthers(who, rolls.map((r) => r.data))
+    }
+    window.addEventListener('dnd-others-roll', on)
+    return () => window.removeEventListener('dnd-others-roll', on)
+  }, [watched])
   const canRoll = !!(char || pageCampaign), dice3d = look.dice.on
   useEffect(() => {
     if (!canRoll || !dice3d) return

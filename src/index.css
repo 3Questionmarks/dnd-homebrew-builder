@@ -2792,3 +2792,13 @@ tr.side-arm > td { opacity: .75; }
 .die-icons button { padding: .4rem; aspect-ratio: 1; }
 .die-icons svg { width: 100%; height: 100%; }
 .die-icons button.on { border-color: var(--accent2); color: var(--accent2); }
+.dice-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .4rem; }
+.dice-styles button { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .5rem .3rem; font-size: .85rem; }
+.dice-styles button.on { outline: 2px solid var(--accent2); }
+.dice-swatch { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 2px solid; border-radius: 8px; font-weight: 700; }
+.dice-skin .seg { flex-wrap: wrap; }
+.dice-rolling-others .roll-news :is(.notice-result, small) { visibility: hidden; }
+.dice-who { position: fixed; inset: auto; margin: 0; transform: translateX(-50%); padding: .15rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font-size: .85rem; font-weight: 600; pointer-events: none; white-space: nowrap; }
+.dice-effects .filter-chips { flex: 1; justify-content: flex-end; }
+.dice-effects input[type=color] { flex: none; }
+.dice-skin .color-pick span { color: var(--text); }

@@ -4,10 +4,49 @@ import type { RolledDie } from './dice'
 
 export const DICE_KINDS = ['4', '6', '8', '10', '12', '20', '100'] as const
 export type DiceKind = (typeof DICE_KINDS)[number]
-export type DiceFinish = 'matte' | 'glossy' | 'metal'
+export const FINISHES = ['matte', 'glossy', 'metal', 'hammered', 'wood', 'stone', 'gem', 'glass', 'pearl', 'glitter'] as const
+export type DiceFinish = (typeof FINISHES)[number]
+export const EFFECTS = ['sparks', 'confetti', 'shockwave', 'lightning', 'flames', 'smoke', 'glow'] as const
+export type DiceEffect = (typeof EFFECTS)[number]
+/** A d20 that came up a critical hit, or a natural 1. */
+export type Special = 'crit' | 'fumble'
+export interface DiceEffects { effects: DiceEffect[]; colour?: string }
+export const EFFECT_COLOUR: Record<Special, string> = { crit: '#ffc93d', fumble: '#8a6bb0' }
+export type DicePattern = 'plain' | 'marble' | 'swirl' | 'speckle'
+export type DiceLetters = 'plain' | 'serif'
+export type DiceEdges = 'sharp' | 'rounded' | 'soft'
 
 /** Colours left out follow the theme (or, on one kind of die, the look of all of them). */
-export interface DiceSkin { body?: string; ink?: string; edge?: string; finish?: DiceFinish }
+export interface DiceSkin {
+  body?: string; ink?: string; edge?: string; finish?: DiceFinish
+  /** `second`: the pattern's own colour */
+  pattern?: DicePattern; second?: string
+  letters?: DiceLetters; edges?: DiceEdges
+}
+/** Ready-made styles. The first is the dice as they start, in the theme's colours. */
+export const DICE_STYLES: [name: string, skin: DiceSkin][] = [
+  ['Theme', {}],
+  ['Royal', { body: '#1d3a6e', ink: '#f3dc96', edge: '#d8b25a', letters: 'serif' }],
+  ['Bone', { body: '#e9dec4', ink: '#3a2414', edge: '#d3c3a0', finish: 'matte', pattern: 'speckle', second: '#c9b78f', letters: 'serif', edges: 'soft' }],
+  ['Marble', { body: '#efedea', ink: '#23232a', edge: '#ffffff', pattern: 'marble', second: '#8d8a92', letters: 'serif' }],
+  ['Obsidian', { body: '#16161b', ink: '#e4e2ec', edge: '#34343f', pattern: 'marble', second: '#55506b', edges: 'sharp' }],
+  ['Granite', { body: '#6d6f73', ink: '#ffffff', edge: '#8a8c90', finish: 'stone', pattern: 'speckle', second: '#3e4044', edges: 'sharp' }],
+  ['Sandstone', { body: '#c79a63', ink: '#2e1a0a', edge: '#ddb884', finish: 'stone', letters: 'serif', edges: 'soft' }],
+  ['Oak', { body: '#a9743c', ink: '#1f1006', edge: '#8a5a2b', finish: 'wood', letters: 'serif' }],
+  ['Ebony', { body: '#3a2a24', ink: '#f0d9a8', edge: '#5a4238', finish: 'wood', letters: 'serif' }],
+  ['Brass', { body: '#b98d3a', ink: '#2a1b06', edge: '#e2bd6c', finish: 'metal', letters: 'serif' }],
+  ['Copper', { body: '#b5653a', ink: '#1e0c04', edge: '#e09a6c', finish: 'hammered', letters: 'serif', edges: 'soft' }],
+  ['Steel', { body: '#a3abb5', ink: '#14161a', edge: '#d5dbe2', finish: 'metal', edges: 'sharp' }],
+  ['Ruby', { body: '#b3122e', ink: '#ffe9c9', edge: '#e44860', finish: 'gem', edges: 'sharp' }],
+  ['Emerald', { body: '#0b7a4b', ink: '#f4f1c6', edge: '#36b37e', finish: 'gem', edges: 'sharp' }],
+  ['Amethyst', { body: '#6a35b0', ink: '#ffffff', edge: '#a274e0', finish: 'gem', pattern: 'swirl', second: '#a05fd8', edges: 'sharp' }],
+  ['Ice', { body: '#2f86b8', ink: '#ffffff', edge: '#d8f3ff', finish: 'glass', edges: 'sharp' }],
+  ['Pearl', { body: '#cfc3cc', ink: '#3b2f4a', edge: '#ffffff', finish: 'pearl', letters: 'serif', edges: 'soft' }],
+  ['Starlight', { body: '#1c1a4a', ink: '#ffffff', edge: '#6f6bd0', finish: 'glitter' }],
+  ['Dragonfire', { body: '#6e1208', ink: '#fff3cf', edge: '#f2a03a', pattern: 'swirl', second: '#cf4d10' }],
+  ['Frost', { body: '#cfeaf7', ink: '#12324a', edge: '#ffffff', pattern: 'swirl', second: '#7db9dd' }],
+  ['Feywild', { body: '#14594f', ink: '#fbe6ff', edge: '#e08ad0', pattern: 'swirl', second: '#8a3f86', letters: 'serif', edges: 'soft' }],
+]
 /** An icon or picture in place of a number, on every face from one to another. */
 export interface DieFace {
   from: number; to: number
@@ -25,10 +64,15 @@ export interface DiceLook {
   faces: Partial<Record<DiceKind, DieFace[]>>
   /** a d6 with pips instead of numbers */
   pips: boolean
+  /** what goes off around the d20 */
+  crit: DiceEffects
+  fumble: DiceEffects
+  /** show other players' dice when they roll in a campaign */
+  others: boolean
 }
 
 export const DEFAULT_FACES: DiceLook['faces'] = { 20: [{ from: 20, to: 20, icon: 'dieDragon' }, { from: 1, to: 1, icon: 'dieSkull' }] }
-export const DEFAULT_DICE: DiceLook = { on: true, speed: 'normal', size: 'medium', all: {}, own: {}, faces: DEFAULT_FACES, pips: false }
+export const DEFAULT_DICE: DiceLook = { on: true, speed: 'normal', size: 'medium', all: {}, own: {}, faces: DEFAULT_FACES, pips: false, crit: { effects: ['sparks', 'shockwave'] }, fumble: { effects: [] }, others: true }
 /** `faces` is kept per kind of die, so changing the d6 doesn't lose the d20's usual icons. */
 export const diceLook = (d?: Partial<DiceLook>): DiceLook => ({ ...DEFAULT_DICE, ...d, faces: { ...DEFAULT_FACES, ...d?.faces } })
 
@@ -52,12 +96,13 @@ export interface TableDie {
   /** the value of each face, for its icons and pictures; without it the die has none */
   values?: number[]
   dropped?: boolean
+  special?: Special
 }
 const SHAPES = [4, 6, 8, 10, 12, 20] as const
 const MOST = 40
 
 /** The dice to show for a roll. Dice that don't exist, such as a d3, borrow a real shape with their numbers repeated on it. */
-export function tableDice(dice: RolledDie[]): TableDie[] {
+export function tableDice(dice: RolledDie[], special?: Special): TableDie[] {
   const out: TableDie[] = []
   for (const { sides, value, faces, dropped } of dice) {
     if (out.length >= MOST) break
@@ -71,6 +116,8 @@ export function tableDice(dice: RolledDie[]): TableDie[] {
     if (real && !faces) {
       const values = facesOf(String(real) as DiceKind)
       out.push({ sides: real, kind: String(real) as DiceKind, labels: values.map(String), up: value, values, dropped })
+      // only the d20 that counts, and only one
+      if (special && real === 20 && !dropped && !out.some((d) => d.special)) out.at(-1)!.special = special
       continue
     }
     const list = faces ?? Array.from({ length: Math.min(sides, 1000) }, (_, i) => i + 1)

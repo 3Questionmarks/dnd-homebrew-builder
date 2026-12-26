@@ -42,3 +42,10 @@ it('ignores people outside the campaign, and only rolls can be kept to some', as
   await expect(send('ann', 'x', { to: 'all' })).rejects.toThrow('bad_data')
   await expect(send('ann', 'x', { kind: 'damage', to: [] })).rejects.toThrow('bad_data')
 })
+it('carries the dice, unless they are too big or not dice', async () => {
+  const dice = { dice: [[20, 15, 0]], look: { pips: true } }
+  const got = async (text: string) => (await rpc(db, who.bob.user, 'party_state'))[0].events.find((e: { text: string }) => e.text === text).data
+  await send('ann', 'with dice', { dice }); await send('ann', 'huge', { dice: { x: 'x'.repeat(7000) } }); await send('ann', 'odd', { dice: 'x' })
+  expect((await got('with dice')).dice).toEqual(dice)
+  expect((await got('huge')).dice).toBeUndefined(); expect((await got('odd')).dice).toBeUndefined()
+})

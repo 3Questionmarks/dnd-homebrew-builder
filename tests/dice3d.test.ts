@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
-import { diceLook, markOn, tableDice } from '../src/engine/diceLook'
+import { contrast } from '../src/ui/theme'
+import { skinOf } from '../src/dice3d/skin'
+import { DICE_KINDS, DICE_STYLES, diceLook, markOn, tableDice } from '../src/engine/diceLook'
 import { shownPictures } from '../src/online/engine'
 import { dot, qTurn, SHAPES, shapeOf, upSpot, type Q4 } from '../src/dice3d/shapes'
 import { tumble } from '../src/dice3d/tumble'
@@ -44,4 +46,14 @@ it('keeps the usual d20 icons until they are changed, and saves pictures on dice
   expect([1, 3, 5, 6].map((n) => markOn(look.faces[6], n)?.img ?? markOn(look.faces[6], n)?.icon)).toEqual(['imgA', 'dieStar', 'imgA', undefined])
   expect(shownPictures({ settings: { dice: look } })).toEqual(['imgA'])
   expect(shownPictures({ standard: { dice: look } })).toEqual(['imgA'])
+})
+
+it('has styles that name real colours, and lets every kind of die share one', () => {
+  for (const [name, skin] of DICE_STYLES) for (const kind of DICE_KINDS) {
+    const s = skinOf({ all: skin, own: {} }, kind, {})
+    for (const c of [s.body, s.ink, s.edge, s.second]) expect(c, name).toMatch(/^#[\da-f]{6}$/i)
+    expect(contrast(s.body, s.ink), `${name}: numbers against the die`).toBeGreaterThan(4)
+    if (s.pattern !== 'plain') expect(contrast(s.second, s.ink), `${name}: numbers against the pattern`).toBeGreaterThan(2)
+    expect(s).toEqual(skinOf({ all: skin, own: {} }, '6', {}))
+  }
 })

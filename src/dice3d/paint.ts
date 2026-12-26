@@ -1,8 +1,9 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { getImage } from '../engine/images'
-import { markOn, type DieFace, type TableDie } from '../engine/diceLook'
+import { markOn, type DiceFinish, type DieFace, type TableDie } from '../engine/diceLook'
 import { iconPath } from '../ui/Icon'
-import { cross, dot, shapeOf, sub, type Face, type Shape, type V3 } from './shapes'
+import { add, cross, dot, shapeOf, sub, times, type Face, type Shape, type V3 } from './shapes'
+import { grainOf, patternAt } from './pattern'
 import type { Skin } from './skin'
 
 // What's written on a die: one picture holding every face side by side, which is wrapped around the die.
@@ -26,11 +27,16 @@ const TEXT: Record<number, number> = { 4: 1.15, 6: 1.25, 8: 1.05, 10: 0.95, 12: 
 
 export interface Paint { die: Pick<TableDie, 'sides' | 'labels' | 'values'>; skin: Skin; marks?: DieFace[]; pips?: boolean }
 
-export async function paint({ die, skin, marks, pips }: Paint): Promise<CanvasTexture> {
+/** `bump`: how high the surface is, for materials that aren't smooth. */
+export interface Painted { map: CanvasTexture; bump?: CanvasTexture }
+
+export async function paint({ die, skin, marks, pips }: Paint): Promise<Painted> {
   const shape = shapeOf(die.sides), grid = cells(shape), c = document.createElement('canvas'), pics = await pictures(marks)
   c.width = grid.width; c.height = grid.height
   const g = c.getContext('2d')!
-  g.fillStyle = skin.edge; g.fillRect(0, 0, c.width, c.height)
+  const solid = SOLID[skin.finish] ?? 1, rough = grainOf(skin.finish) && skin.finish !== 'glitter' ? document.createElement('canvas') : null, relief = rough?.getContext('2d')
+  if (rough) { rough.width = c.width / 2; rough.height = c.height / 2; relief!.fillStyle = '#999'; relief!.fillRect(0, 0, rough.width, rough.height); relief!.scale(0.5, 0.5) }
+  g.globalAlpha = Math.min(1, solid * 1.3); g.fillStyle = skin.edge; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'
 
   /** A number, or what's there instead, around a point. `r`: the room it has. */
@@ -54,7 +60,7 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<CanvasTe
     const over = !!(pic || icon)
     if (over && !mark!.number) return
     let size = r * TEXT[die.sides] * (over ? 0.62 : 1)
-    const font = () => { g.font = `700 ${size}px system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` }
+    const font = () => { g.font = skin.letters === 'serif' ? `700 ${size * 1.08}px Georgia, "Times New Roman", "Liberation Serif", serif` : `700 ${size}px system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` }
     font()
     const wide = g.measureText(label).width, room = r * (over ? 1.2 : 1.5)
     if (wide > room) { size *= room / wide; font() }
@@ -72,7 +78,13 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<CanvasTe
     box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
     const outline = new Path2D(`M${pts.map((p) => p.join(' ')).join('L')}Z`)
     g.save(); g.translate(cx, cy)
-    g.fillStyle = skin.body; g.fill(outline)
+    g.save(); g.clip(outline); g.clearRect(-CELL / 2, -CELL / 2, CELL, CELL); g.globalAlpha = solid
+    if (skin.pattern !== 'plain' || grainOf(skin.finish)) {
+      const { look, bumps } = surface(f, skin, grid.scale)
+      g.drawImage(look, -CELL / 2, -CELL / 2, CELL, CELL)
+      if (relief && bumps) relief.drawImage(bumps, cx - CELL / 2, cy - CELL / 2, CELL, CELL)
+    } else { g.fillStyle = skin.body; g.fill(outline) }
+    g.restore()
     if (die.sides !== 4) write(shape.numbers[i], f.inner * grid.scale, outline)
     // a d4 has the number of each corner beside it
     else f.at.forEach((spot, k) => {
@@ -83,7 +95,29 @@ export async function paint({ die, skin, marks, pips }: Paint): Promise<CanvasTe
   })
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace; t.anisotropy = 8
-  return t
+  return { map: t, bump: rough ? new CanvasTexture(rough) : undefined }
+}
+
+/** How solid a die's body is; what's written on it always is. */
+const SOLID: Partial<Record<DiceFinish, number>> = { gem: 0.84, glass: 0.55 }
+
+/** One face's share of the pattern and the material's grain, a little coarser than the numbers, and how high its surface is. */
+function surface(f: Face, skin: Skin, scale: number) {
+  const grain = grainOf(skin.finish), n = grain ? 160 : 112, right = cross(f.up, f.normal), rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c }
+  const look = sheet(), bumps = grain ? sheet() : null, g = look.getContext('2d')!, h = bumps?.getContext('2d'), px = g.createImageData(n, n), up = h?.createImageData(n, n), a = rgb(skin.body), b = rgb(skin.second)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = ((x + 0.5) / n - 0.5) * CELL / scale, v = (0.5 - (y + 0.5) / n) * CELL / scale, p = add(f.centre, add(times(right, u), times(f.up, v)))
+    const k = patternAt(skin.pattern, p), [shade, height] = grain?.(p) ?? [0, 0], o = (y * n + x) * 4
+    for (let i = 0; i < 3; i++) {
+      const c = a[i] + (b[i] - a[i]) * k
+      px.data[o + i] = shade > 0 ? c + (255 - c) * Math.min(1, shade) : c * (1 + shade)
+      if (up) up.data[o + i] = height * 255
+    }
+    px.data[o + 3] = 255; if (up) up.data[o + 3] = 255
+  }
+  g.putImageData(px, 0, 0); if (up) h!.putImageData(up, 0, 0)
+  return { look, bumps }
 }
 
 async function pictures(marks: DieFace[] | undefined) {

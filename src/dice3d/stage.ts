@@ -1,7 +1,8 @@
-import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer, Mesh as ThreeMesh } from 'three'
-import type { DiceLook, TableDie } from '../engine/diceLook'
+import { AmbientLight, DirectionalLight, Group, type Mesh, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, Mesh as ThreeMesh } from 'three'
+import { EFFECT_COLOUR, type DiceLook, type TableDie } from '../engine/diceLook'
+import { CALM, EFFECT_TIME, setOff } from './effects'
 import { DiceMaker, surroundings } from './mesh'
-import { shapeOf } from './shapes'
+import { shapeOf, type V3 } from './shapes'
 import { STEP, tumble, type Throw } from './tumble'
 
 // The table the dice roll on: a see-through sheet over the whole page, which clicks go through.
@@ -11,10 +12,21 @@ const SPEED = { quick: 2.1, normal: 1.35, slow: 0.85 }
 const SIZE = { small: 30, medium: 42, large: 60 }
 const HOLD = 1900, FADE = 350, TILT = 0.22, FOV = 22
 
-interface Playing { made: Throw; dice: Mesh[]; faint: MeshStandardMaterial[]; speed: number; at: number; settled: number | null; done: () => void }
+interface Playing { made: Throw; dice: Mesh[]; faint: { m: MeshStandardMaterial; from: number }[]; speed: number; at: number; settled: number | null; hold: number; done: () => void; effect?: ReturnType<typeof setOff>; name: V3 }
+
+export interface ThrowOptions {
+  look: DiceLook; theme: Record<string, string>
+  /** show them already landed */
+  still: boolean
+  /** whose dice they are, when they aren't this player's */
+  who?: string
+  /** called once they've stopped, or straight away if another throw takes their place */
+  settled: () => void
+}
 
 export class Stage {
   private canvas = document.createElement('canvas')
+  private label = document.createElement('div')
   private renderer: WebGLRenderer
   private scene = new Scene()
   private camera = new PerspectiveCamera(FOV, 1, 1, 400)
@@ -39,7 +51,8 @@ export class Stage {
     const s = this.sun.shadow.camera; s.left = -20; s.right = 20; s.top = 14; s.bottom = -14; s.near = 1; s.far = 70
     const felt = new ThreeMesh(new PlaneGeometry(200, 200), new ShadowMaterial({ opacity: 0.38 })); felt.receiveShadow = true
     this.scene.add(this.sun, new AmbientLight('#ffffff', 0.5), felt, this.table)
-    document.body.append(this.canvas)
+    this.label.className = 'dice-who'; this.label.setAttribute('aria-hidden', 'true'); this.label.popover = 'manual'
+    document.body.append(this.canvas, this.label)
   }
 
   /** Get the first throw's slow parts done early. */
@@ -51,27 +64,39 @@ export class Stage {
     this.table.add(die); this.renderer.setSize(4, 4, false); this.renderer.render(this.scene, this.camera); this.table.remove(die); die.material.dispose()
   }
 
-  /** Roll these. `settled` is called once they've stopped, or straight away if another throw takes their place. */
-  async throw(dice: TableDie[], look: DiceLook, theme: Record<string, string>, still: boolean, settled: () => void) {
+  /** Roll these. */
+  async throw(dice: TableDie[], { look, theme, still, who, settled }: ThrowOptions) {
     const turn = ++this.turn
     this.hurry = still
     const meshes = await Promise.all(dice.map((d) => this.maker.make(d, look, theme)))
     if (turn !== this.turn || this.broken) { meshes.forEach((m) => m.material.dispose()); settled(); return }
     this.stop()
     const w = window.innerWidth, h = window.innerHeight
-    const unit = Math.min(SIZE[look.size], w / 9, h / 7) * Math.min(1, Math.sqrt(14 / dice.length))
+    const unit = Math.min(SIZE[look.size] * (who ? 0.8 : 1), w / 9, h / 7) * Math.min(1, Math.sqrt(14 / dice.length))
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); this.renderer.setSize(w, h, false)
     const far = h / unit / 2 / Math.tan((FOV * Math.PI) / 360)
     this.camera.aspect = w / h; this.camera.far = far * 2
     this.camera.position.set(0, -far * Math.sin(TILT), far * Math.cos(TILT)); this.camera.up.set(0, 1, 0); this.camera.lookAt(0, 0, 0); this.camera.updateProjectionMatrix()
     const wide = Math.max(1, Math.sqrt(dice.length / 14))
     const made = tumble(dice.map((d) => ({ sides: d.sides, spot: shapeOf(d.sides).numbers.indexOf(d.up) })), { x: Math.max(2.8, Math.min(12 * wide, w / unit / 2 - 0.6)), y: Math.max(2.8, Math.min(6.5 * wide, h / unit / 2 - 1)) })
-    meshes.forEach((m, i) => { m.castShadow = m.receiveShadow = true; m.material.transparent = !!dice[i].dropped; this.table.add(m) })
-    this.now = { made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [m.material] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
+    meshes.forEach((m) => { m.castShadow = m.receiveShadow = true; this.table.add(m) })
+    const place = (i: number): V3 => { const o = made.steps * 7, p = made.dice[i].path; return [p[o], p[o + 1], p[o + 2]] }
+    // the effect waits for the dice to stop
+    const at = dice.findIndex((d) => d.special), special = at < 0 ? undefined : dice[at].special, wanted = special ? look[special].effects.filter((e) => !still || CALM.includes(e)) : []
+    const effect = special && wanted.length ? setOff(wanted, place(at), look[special].colour ?? EFFECT_COLOUR[special], this.camera.fov) : undefined
+    // the name goes under the lowest of them
+    const lowest = dice.map((_, i) => place(i)).reduce((a, b) => (b[1] < a[1] ? b : a))
+    this.now = { effect, hold: effect ? Math.max(HOLD, EFFECT_TIME * 1000) : HOLD, name: [lowest[0], lowest[1] - 1.5, 0], made, dice: meshes, faint: meshes.flatMap((m, i) => (dice[i].dropped ? [{ m: m.material, from: m.material.opacity }] : [])), speed: SPEED[look.speed], at: performance.now(), settled: null, done: settled }
     this.canvas.style.opacity = '1'
     // again each time, so that it's over any popup opened since
     if (this.canvas.matches(':popover-open')) this.canvas.hidePopover()
     this.canvas.showPopover?.()
+    this.label.textContent = who ?? ''
+    if (who) {
+      this.camera.updateMatrixWorld()
+      const v = new Vector3(...this.now.name).project(this.camera)
+      this.label.style.left = `${Math.max(70, Math.min(w - 70, ((v.x + 1) / 2) * w))}px`; this.label.style.top = `${Math.min(h - 34, ((1 - v.y) / 2) * h)}px`
+    }
     if (this.hurry) this.finish()
     this.frame = requestAnimationFrame(this.draw)
   }
@@ -79,7 +104,7 @@ export class Stage {
   /** Skip to where they land, or will when they're ready to throw. */
   finish() { this.hurry = true; if (this.now && this.now.settled === null) this.now.at = -1e9 }
   /** Take away dice that have stopped. */
-  clear() { if (this.now?.settled) this.now.settled = Math.min(this.now.settled, performance.now() - HOLD) }
+  clear() { if (this.now?.settled) this.now.settled = Math.min(this.now.settled, performance.now() - this.now.hold) }
 
   private draw = (time: number) => {
     const p = this.now
@@ -92,11 +117,16 @@ export class Stage {
       const turn = (j: number) => path[o + j] * (1 - k) + flip * path[n + j] * k
       m.quaternion.set(turn(3), turn(4), turn(5), turn(6)).normalize()
     })
-    if (s >= steps && p.settled === null) { p.settled = time; p.done() }
+    if (s >= steps && p.settled === null) {
+      p.settled = time; p.done()
+      if (p.effect) this.table.add(p.effect.add)
+      if (this.label.textContent) this.label.showPopover?.()
+    }
     const since = p.settled === null ? 0 : time - p.settled
-    for (const m of p.faint) { m.opacity = 1 - 0.65 * Math.min(1, since / 250) }
-    if (since > HOLD + FADE) { this.stop(); return }
-    this.canvas.style.opacity = String(1 - Math.max(0, since - HOLD) / FADE)
+    for (const { m, from } of p.faint) m.opacity = from * (1 - 0.65 * Math.min(1, since / 250))
+    p.effect?.at(since / 1000)
+    if (since > p.hold + FADE) { this.stop(); return }
+    this.canvas.style.opacity = this.label.style.opacity = String(1 - Math.max(0, since - p.hold) / FADE)
     this.renderer.render(this.scene, this.camera)
     this.frame = requestAnimationFrame(this.draw)
   }
@@ -108,6 +138,7 @@ export class Stage {
     if (!p) return
     if (p.settled === null) p.done()
     p.dice.forEach((m) => { this.table.remove(m); (m.material as MeshStandardMaterial).dispose() })
-    if (this.canvas.matches(':popover-open')) this.canvas.hidePopover()
+    if (p.effect) { this.table.remove(p.effect.add); p.effect.close() }
+    for (const el of [this.canvas, this.label]) if (el.matches(':popover-open')) el.hidePopover()
   }
 }

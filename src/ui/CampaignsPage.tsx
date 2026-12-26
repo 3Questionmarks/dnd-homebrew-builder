@@ -29,6 +29,7 @@ import { Worth } from './Coin'
 import { hpClass, PartyTags } from './ConditionTag'
 import { Link } from './Link'
 import { GiftsFrom } from './Gifts'
+import { OthersDice } from './OthersDice'
 import { PartyCasts } from './PartyCasts'
 import { PartyHistory, PopupChoice } from './PartyHistory'
 import { DmNotes } from './DmNotes'
@@ -195,6 +196,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
           {c.is_dm && c.full && <PartyCasts campaign={c} reg={campaignRegistry(c)} roller={roller} />}
         </section>
         {c.members.filter((m) => m.mine).map((m) => <div key={m.character}><Privacy m={m} /><GiftsFrom campaign={c} m={m} /></div>)}
+        {!looking && <OthersDice campaign={c} />}
       </>}
       {part === 'inventory' && <PartyInventory campaign={c} />}
       {part === 'time' && <PartyTimePage campaign={c} />}

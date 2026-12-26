@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { rollDice } from '../dice3d'
 import type { Preview } from '../dice3d/preview'
 import { skinOf } from '../dice3d/skin'
-import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, faceName, facesOf, markOn, tableDice, type DiceFinish, type DiceKind, type DiceLook, type DiceSkin, type DieFace } from '../engine/diceLook'
+import { DEFAULT_DICE, DEFAULT_FACES, DICE_KINDS, DICE_STYLES, EFFECT_COLOUR, faceName, facesOf, markOn, tableDice, type DiceEdges, type DiceEffect, type DiceFinish, type DiceKind, type DiceLetters, type DiceLook, type DicePattern, type DiceSkin, type DieFace, type Special } from '../engine/diceLook'
 import { fileToDataUrl, getImage, newImageId, putImage, shrinkImage } from '../engine/images'
 import { Crop, cropImage, type CropBox } from './Crop'
 import { Icon, type IconName } from './Icon'
@@ -13,7 +13,11 @@ import { usePicture } from './usePicture'
 const FACE_ICONS: IconName[] = ['dieDragon', 'dieStar', 'dm', 'dieLaurel', 'dieTrophy', 'dieDiamond', 'dieSun', 'dieMoon', 'dieFlame', 'dieLightning', 'attack', 'ac', 'hp', 'dieShamrock', 'dieRose', 'diePentacle', 'dieEye', 'dieWolf', 'dieUnicorn', 'dieRaven', 'dieCat', 'dieFrog', 'dieSnake', 'dieBat', 'dieMushroom', 'dieBeer', 'dieMimic', 'dieSkull', 'dieBones', 'dieKing', 'dieBurning', 'dieHeart', 'dieTomb', 'dieGhost', 'dieImp']
 /** Pictures on a die are small on screen, so they're kept small: they count towards what can be saved online. */
 const PICTURE = 320
-const FINISHES: [DiceFinish, string][] = [['matte', 'Matte'], ['glossy', 'Glossy'], ['metal', 'Metal']]
+const MATERIALS: [DiceFinish, string][] = [['matte', 'Matte'], ['glossy', 'Glossy'], ['metal', 'Metal'], ['hammered', 'Hammered metal'], ['wood', 'Wood'], ['stone', 'Stone'], ['gem', 'Gem'], ['glass', 'Glass'], ['pearl', 'Pearl'], ['glitter', 'Glitter']]
+const PATTERNS: [DicePattern, string][] = [['plain', 'None'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['speckle', 'Speckle']]
+const LETTERS: [DiceLetters, string][] = [['plain', 'Plain'], ['serif', 'Serif']]
+const EDGES: [DiceEdges, string][] = [['sharp', 'Sharp'], ['rounded', 'Rounded'], ['soft', 'Soft']]
+const EFFECT_NAMES: [DiceEffect, string][] = [['sparks', 'Sparks'], ['shockwave', 'Shockwave'], ['lightning', 'Lightning'], ['flames', 'Flames'], ['confetti', 'Confetti'], ['smoke', 'Smoke'], ['glow', 'Glow']]
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function Seg<T extends string>({ value, options, onPick }: { value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
@@ -29,7 +33,7 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
   const [facing, setFacing] = useState<number | null>(null)
   const set = (p: Partial<DiceLook>) => onChange({ ...d, ...p })
   const one = kind === 'all' ? null : kind, own = one ? d.own[one] : undefined
-  const test = () => rollDice(DICE_KINDS.filter((k) => !one || k === one).map((k) => ({ sides: +k, value: 1 + Math.floor(Math.random() * +k) })))
+  const test = () => rollDice({ dice: DICE_KINDS.filter((k) => !one || k === one).map((k) => ({ sides: +k, value: 1 + Math.floor(Math.random() * +k) })) })
   const setSkin = (s: DiceSkin | undefined) => {
     if (!one) { set({ all: s ?? {} }); return }
     const next = { ...d.own }
@@ -45,13 +49,25 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
   const marks = one ? d.faces[one] ?? [] : [], usual = one ? DEFAULT_FACES[one] ?? [] : []
   return <>
     <section className="card">
-      <div className="reset-head"><h2>Rolling dice</h2><Reset what="rolling dice" changed={!d.on || d.speed !== DEFAULT_DICE.speed || d.size !== DEFAULT_DICE.size} onReset={() => set({ on: true, speed: DEFAULT_DICE.speed, size: DEFAULT_DICE.size })} /></div>
+      <div className="reset-head"><h2>Rolling dice</h2><Reset what="rolling dice" changed={!d.on || d.speed !== DEFAULT_DICE.speed || d.size !== DEFAULT_DICE.size || !d.others} onReset={() => set({ on: true, others: true, speed: DEFAULT_DICE.speed, size: DEFAULT_DICE.size })} /></div>
       <div className="setting-row"><strong>Roll 3D dice on the screen</strong><Switch label="Roll 3D dice on the screen" on={d.on} set={(on) => set({ on })} /></div>
       {d.on && <>
         <div className="setting-row"><strong>Speed</strong><Seg value={d.speed} options={[['quick', 'Quick'], ['normal', 'Normal'], ['slow', 'Slow']]} onPick={(speed) => set({ speed })} /></div>
         <div className="setting-row"><strong>Size</strong><Seg value={d.size} options={[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]} onPick={(size) => set({ size })} /></div>
+        <div className="setting-row"><strong>Show other players' dice in campaigns</strong><Switch label="Show other players' dice in campaigns" on={d.others} set={(others) => set({ others })} /></div>
       </>}
     </section>
+    {d.on && <section className="card">
+      <div className="reset-head"><h2>Effects on the d20</h2><Reset what="the effects" changed={!same(d.crit, DEFAULT_DICE.crit) || !same(d.fumble, DEFAULT_DICE.fumble)} onReset={() => set({ crit: DEFAULT_DICE.crit, fumble: DEFAULT_DICE.fumble })} /></div>
+      {([['crit', 'Critical hit', 20], ['fumble', 'Natural 1', 1]] as [Special, string, number][]).map(([id, name, n]) => (
+        <div key={id} className="setting-row dice-effects">
+          <strong>{name}</strong>
+          <div className="filter-chips">{EFFECT_NAMES.map(([e, label]) => { const on = d[id].effects.includes(e); return <button key={e} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ [id]: { ...d[id], effects: on ? d[id].effects.filter((x) => x !== e) : [...d[id].effects, e] } })}>{label}</button> })}</div>
+          <input type="color" aria-label={`${name} colour`} value={d[id].colour ?? EFFECT_COLOUR[id]} onChange={(e) => set({ [id]: { ...d[id], colour: e.target.value } })} />
+          <button aria-label={`Try ${name.toLowerCase()}`} onClick={() => rollDice({ dice: [{ sides: 20, value: n }], natural: n })}>Try it</button>
+        </div>
+      ))}
+    </section>}
     <section className="card dice-look">
       <h2>How your dice look</h2>
       <div className="row wrap">
@@ -59,7 +75,8 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
         {d.on && <button onClick={test}><Icon name="dice" /> Test roll</button>}
       </div>
       <DicePreview {...{ look: d, theme, kind, facing }} />
-      {one && <div className="setting-row"><strong>Its own colours</strong><Switch label={`The d${one} has its own colours`} on={!!own} set={(on) => setSkin(on ? { ...d.all } : undefined)} /></div>}
+      {one && <div className="setting-row"><strong>Its own style</strong><Switch label={`The d${one} has its own style`} on={!!own} set={(on) => setSkin(on ? { ...d.all } : undefined)} /></div>}
+      {!one && Object.keys(d.own).length > 0 && <div className="setting-row"><strong>{Object.keys(d.own).map((k) => `d${k}`).join(', ')} {Object.keys(d.own).length > 1 ? 'have their own styles' : 'has its own style'}</strong><button onClick={() => set({ own: {} })}>Match the set</button></div>}
       {(!one || own) && <Skin value={(one ? own : d.all) ?? {}} theme={theme} onChange={setSkin} />}
       {one === '6' && <div className="setting-row"><strong>Faces</strong><Seg value={d.pips ? 'pips' : 'numbers'} options={[['numbers', 'Numbers'], ['pips', 'Pips']]} onPick={(v) => set({ pips: v === 'pips' })} /></div>}
       {one && <>
@@ -75,14 +92,25 @@ export function DiceSettings({ value: d, theme, onChange }: { value: DiceLook; t
   </>
 }
 
+const sorted = (s: DiceSkin) => Object.entries(s).sort(([a], [b]) => a.localeCompare(b))
+
 function Skin({ value: s, theme, onChange }: { value: DiceSkin; theme: Record<string, string>; onChange: (s: DiceSkin) => void }) {
-  const now = skinOf({ all: s, own: {} }, '20', theme), colours = [['body', 'Die'], ['ink', 'Numbers, pips and icons'], ['edge', 'Edges']] as const
+  const now = skinOf({ all: s, own: {} }, '20', theme), colours = [['body', 'Die'], ['ink', 'Numbers, pips and icons'], ['edge', 'Edges'], ...(now.pattern !== 'plain' ? [['second', 'Pattern'] as const] : [])] as const
+  const row = (name: string, choice: React.ReactNode) => <div className="setting-row"><strong>{name}</strong>{choice}</div>
   return (
     <div className="dice-skin">
+      <div className="dice-styles">{DICE_STYLES.map(([name, skin]) => {
+        const c = skinOf({ all: skin, own: {} }, '20', theme), on = same(sorted(skin), sorted(s))
+        return <button key={name} className={on ? 'on' : ''} aria-pressed={on} onClick={() => onChange(skin)}>
+          <span className="dice-swatch" style={{ background: c.pattern === 'plain' ? c.body : `linear-gradient(135deg, ${c.body} 35%, ${c.second})`, color: c.ink, borderColor: c.edge, fontFamily: c.letters === 'serif' ? 'Georgia, serif' : undefined }}>20</span>{name}</button>
+      })}</div>
       <div className="color-grid">{colours.map(([k, name]) => (
         <label key={k} className="color-pick" style={{ '--ab': now[k] } as React.CSSProperties}><input type="color" value={now[k]} onChange={(e) => onChange({ ...s, [k]: e.target.value })} /><span>{name}</span></label>
       ))}</div>
-      <div className="row wrap"><Seg value={s.finish ?? 'glossy'} options={FINISHES} onPick={(finish) => onChange({ ...s, finish })} /><span className="spacer" /><Reset what="these colours" changed={Object.keys(s).length > 0} onReset={() => onChange({})} /></div>
+      {row('Material', <Seg value={now.finish} options={MATERIALS} onPick={(finish) => onChange({ ...s, finish })} />)}
+      {row('Pattern', <Seg value={now.pattern} options={PATTERNS} onPick={(pattern) => onChange({ ...s, pattern })} />)}
+      {row('Numbers', <Seg value={now.letters} options={LETTERS} onPick={(letters) => onChange({ ...s, letters })} />)}
+      {row('Edges', <Seg value={now.edges} options={EDGES} onPick={(edges) => onChange({ ...s, edges })} />)}
     </div>
   )
 }
