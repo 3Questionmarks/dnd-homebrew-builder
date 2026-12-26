@@ -1,5 +1,5 @@
 import { Body, type ContactEquation, ContactMaterial, ConvexPolyhedron, Material, Plane, Sphere, Vec3, World } from 'cannon-es'
-import { between, mostSteps, USUAL_PHYSICS, type DicePhysics } from '../engine/diceLook'
+import { between, LONGEST_STEPS, mostSteps, USUAL_PHYSICS, type DicePhysics } from '../engine/diceLook'
 import { qAxis, qBetween, qMul, qTurn, readUp, shapeOf, turnsOnto, upSpot, type Q4, type Sides } from './shapes'
 
 // Works out a whole throw before any of it is shown. The app has already decided every result, so each die is thrown for
@@ -16,7 +16,7 @@ export interface Thrown {
 export interface Hit { die: number; step: number; force: number }
 export interface Throw { dice: Thrown[]; steps: number; hits: Hit[] }
 export const STEP = 1 / 60
-const /** how long before that they're brought down, and the highest they can fly */ ENDING = 50, HIGHEST = 9, FASTEST = 150, SETTLED = 9, SIZE = 7, ALL = 1, DIE = 2, EDGE = 4
+const /** how long before that they're brought down, and the highest they can fly */ ENDING = 50, HIGHEST = 9, FASTEST = 150, /** how much felt slows a rolling die, next to how hard it's pulled down */ GRIP = 0.12, SETTLED = 9, PERCHED = 20, USUAL_PULL = 55, SIZE = 7, ALL = 1, DIE = 2, EDGE = 4
 
 const solids = new Map<Sides, ConvexPolyhedron>()
 function solid(sides: Sides) {
@@ -30,19 +30,30 @@ function solid(sides: Sides) {
   return s
 }
 
-/** `half`: how far the table reaches each way from its middle. `spot`: which of the die's spots ends up on top. */
-export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number; y: number }, physics: DicePhysics = USUAL_PHYSICS, random = Math.random): Throw {
-  const force = between(physics.force, 0.15, 1, 3.5), spin = between(physics.spin, 0, 1, 5), most = mostSteps(physics.time), ending = most - Math.min(ENDING, Math.round(most / 2))
-  // when they start to slow down, and how quickly
-  const free = between(physics.time, 5, 30, 110), slowing = between(physics.time, 0.08, 0.016, 0.007)
-  // for a longer roll than they'd have by themselves, how long they're kept going
-  const going = physics.time > 50 ? between(physics.time, 0, 60, most - ENDING) : 0
-  const pull = between(physics.weight, 9, 55, 250)
-  const world = new World({ gravity: new Vec3(0, 0, -pull) })
+/** `half`: how far the table reaches each way from its middle. `spot`: which of the die's spots ends up on top.
+ *  `physics`: the same for all of them, or one each. `natural`: they stop when they run out of speed, not after a set time. */
+export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number; y: number }, physics: DicePhysics | DicePhysics[] = USUAL_PHYSICS, natural = false, random = Math.random): Throw {
+  const each = [physics].flat(), own = dice.map((_, i) => {
+    const p = each[i % each.length], most = natural ? LONGEST_STEPS : mostSteps(p.time), ending = most - Math.min(ENDING, Math.round(most / 2))
+    return {
+      force: between(p.force, 0.15, 1, 3.5), spin: between(p.spin, 0, 1, 5), pull: between(p.weight, 9, USUAL_PULL, 250), most, ending,
+      // when it starts to slow down, and how quickly
+      free: natural ? Infinity : between(p.time, 5, 30, 110), slowing: between(p.time, 0.08, 0.016, 0.007),
+      // for a longer roll than it'd have by itself, how long it's kept going
+      going: !natural && p.time > 50 ? between(p.time, 0, 60, most - ENDING) : 0,
+      onFelt: between(p.bounce, 0, 0.42, 0.95), onDice: between(p.bounce, 0, 0.6, 1),
+      made: new Material(), touching: [] as ContactMaterial[],
+    }
+  })
+  // each die is pulled down by its own weight below, and grips the felt by it
+  const world = new World({ gravity: new Vec3(0, 0, 0), frictionGravity: new Vec3(0, 0, -USUAL_PULL) })
   world.allowSleep = false
-  const felt = new Material('felt'), bone = new Material('bone')
-  const touching = [new ContactMaterial(felt, bone, { friction: 0.28, restitution: between(physics.bounce, 0, 0.42, 0.95) }), new ContactMaterial(bone, bone, { friction: 0.05, restitution: between(physics.bounce, 0, 0.6, 1) })]
-  touching.forEach((c) => world.addContactMaterial(c))
+  const felt = new Material('felt')
+  own.forEach((a, i) => {
+    const touch = (b: Material, friction: number, restitution: number) => { const c = new ContactMaterial(a.made, b, { friction, restitution }); world.addContactMaterial(c); return c }
+    a.touching.push(touch(felt, (0.28 * a.pull) / USUAL_PULL, a.onFelt))
+    for (const b of own.slice(i + 1)) { const c = touch(b.made, 0.05, (a.onDice + b.onDice) / 2); a.touching.push(c); b.touching.push(c) }
+  })
   const wall = (x: number, y: number, turn: Q4) => {
     const b = new Body({ mass: 0, material: felt, position: new Vec3(x, y, 0) }), p = new Plane()
     p.collisionFilterGroup = EDGE; b.addShape(p); b.quaternion.set(...turn); world.addBody(b)
@@ -57,7 +68,7 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
   const bodies = dice.map(({ sides }, i) => {
     const row = i % rows, line = Math.floor(i / rows)
     const x = from * (half.x - 1.5 - line * 2.6), y = (row - (rows - 1) / 2) * Math.min(2.7, (half.y * 2 - 3) / rows + 0.4)
-    const b = new Body({ mass: 1, material: bone, angularDamping: 0.12, linearDamping: 0.12 })
+    const b = new Body({ mass: 1, material: own[i].made, angularDamping: 0.12, linearDamping: 0.12 })
     b.addShape(solid(sides))
     // dice hit each other as balls: quick to work out, and none can come to rest leaning on another
     const ball = new Sphere(1.08); ball.collisionFilterGroup = ALL; ball.collisionFilterMask = ALL
@@ -66,44 +77,58 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
     const q = [spread(), spread(), spread(), spread()], n = Math.hypot(...q) || 1
     b.quaternion.set(q[0] / n, q[1] / n, q[2] / n, q[3] / n)
     // hard enough to often reach the far edge, however wide the table is
-    const speed = Math.min(FASTEST, Math.max(7 + half.x, half.x * 1.85) * (0.85 + random() * 0.3) * force)
-    b.velocity.set(-from * speed, (spread() * 5 - y * 0.6) * force, -3 * random())
+    const speed = Math.min(FASTEST, Math.max(7 + half.x, half.x * 1.85) * (0.85 + random() * 0.3) * own[i].force)
+    b.velocity.set(-from * speed, (spread() * 5 - y * 0.6) * own[i].force, -3 * random())
+    const { spin } = own[i]
     b.angularVelocity.set(spread() * 14 * spin, -from * (12 + random() * 10) * spin, spread() * 10 * spin)
     world.addBody(b)
     return b
   })
 
-  const paths = dice.map(() => new Float32Array((most + 1) * SIZE)), rest = dice.map(() => 0)
+  const longest = Math.max(...own.map((o) => o.most))
+  const paths = dice.map(() => new Float32Array((longest + 1) * SIZE)), rest = dice.map(() => 0)
   const note = (step: number) => bodies.forEach((b, i) => paths[i].set([b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], step * SIZE))
   note(0)
-  let steps = most, now = 0
+  let steps = longest, now = 0
   const hits: Hit[] = []
   bodies.forEach((b, i) => b.addEventListener('collide', ({ body, contact }: { body: Body; contact: ContactEquation }) => {
     // two dice are both told
     if (bodies.indexOf(body) < i) hits.push({ die: i, step: now, force: Math.abs(contact.getImpactVelocityAlongNormal()) })
   }))
-  const still = dice.map(() => 0)
-  for (let s = 1; s <= most; s++) {
-    // round dice would roll on for a long time
-    const drag = s < free ? 0.15 : Math.min(0.85, 0.15 + (s - free) * slowing)
-    bodies.forEach((b) => { b.angularDamping = drag; b.linearDamping = drag })
+  const still = dice.map(() => 0), perched = dice.map(() => 0), tipped = dice.map(() => 0)
+  for (let s = 1; s <= longest; s++) {
     now = s
-    if (s < going) bodies.forEach((b) => keepGoing(b, 15 * Math.sqrt(force) * (1 - s / going)))
-    // any still bouncing when time is nearly up come down and stay down, rather than being stopped in the air
-    if (s === ending) { world.gravity.z = -Math.max(pull, 90); touching.forEach((c) => { c.restitution = 0 }); bodies.forEach((b) => { b.velocity.z = Math.min(b.velocity.z, (1 - b.position.z) * Math.max(3, 60 / Math.max(6, most - ending - 14))) }) }
-    // and none fly up past the camera, or hop once they're to stay down
-    bodies.forEach((b) => { b.velocity.z = Math.min(b.velocity.z, Math.sqrt(2 * -world.gravity.z * Math.max(0, (s < ending ? HIGHEST : 1.3) - b.position.z))) })
+    bodies.forEach((b, i) => {
+      if (b.type === Body.STATIC) return
+      const o = own[i]
+      // round dice would roll on for a long time
+      b.angularDamping = b.linearDamping = s < o.free ? 0.15 : Math.min(0.85, 0.15 + (s - o.free) * o.slowing)
+      if (natural) rub(b, GRIP * o.pull * STEP)
+      if (s < o.going) keepGoing(b, 15 * Math.sqrt(o.force) * (1 - s / o.going))
+      // one still bouncing when its time is nearly up comes down and stays down, rather than being stopped in the air
+      if (s === o.ending) { o.pull = Math.max(o.pull, 90); o.touching.forEach((c) => { c.restitution = 0 }); b.velocity.z = Math.min(b.velocity.z, (1 - b.position.z) * Math.max(3, 60 / Math.max(6, o.most - o.ending - 14))) }
+      // and none fly up past the camera, or hop once they're to stay down
+      b.velocity.z = Math.min(b.velocity.z, Math.sqrt(2 * o.pull * Math.max(0, (s < o.ending ? HIGHEST : 1.3) - b.position.z)))
+      b.force.z -= o.pull * b.mass
+    })
     world.step(STEP)
     note(s)
     bodies.forEach((b, i) => {
       if (b.type === Body.STATIC) return
       // one that stops on an edge is tipped onto its nearest side below
       // down on the table: a light die is slow at the top of a bounce too
-      const slow = b.position.z < 1.6 && b.velocity.length() < 1 && b.angularVelocity.length() < 1.6, flat = slow && upSpot(shapeOf(dice[i].sides), turnOf(b)).tilt < 0.12
+      const calm = b.velocity.length() < 1, down = b.position.z < 1.6, slow = calm && down && b.angularVelocity.length() < 1.6, flat = slow && upSpot(shapeOf(dice[i].sides), turnOf(b)).tilt < 0.12
       still[i] = slow ? still[i] + (flat ? 2 : 1) : 0
+      // one that has come to rest on top of others is tipped off them, towards the middle, and after a few tries just put down
+      perched[i] = !down && b.velocity.length() < 3 ? perched[i] + 1 : 0
+      if (perched[i] > PERCHED && s < own[i].ending) {
+        const way = Math.atan2(-b.position.y, -b.position.x) + spread()
+        b.velocity.set(Math.cos(way) * 9, Math.sin(way) * 9, Math.sqrt(2.4 * own[i].pull)); perched[i] = 0
+        if (++tipped[i] > 3) { own[i].ending = s + 1; own[i].most = Math.min(longest, s + ENDING) }
+      }
       if (still[i] === 0) rest[i] = s
       // once it has settled it stays put
-      else if (still[i] >= SETTLED) { b.type = Body.STATIC; b.mass = 0; b.updateMassProperties(); b.velocity.setZero(); b.angularVelocity.setZero() }
+      if (still[i] >= SETTLED || s >= own[i].most) { still[i] = SETTLED; b.type = Body.STATIC; b.mass = 0; b.updateMassProperties(); b.velocity.setZero(); b.angularVelocity.setZero() }
     })
     if (still.every((n) => n >= SETTLED)) { steps = s; break }
   }
@@ -131,6 +156,13 @@ export function tumble(dice: { sides: Sides; spot: number }[], half: { x: number
   }) }
 }
 
+/** What rolling on felt costs a die: the same speed each step, and more the harder it's pulled down. */
+function rub(b: Body, cost: number) {
+  if (b.type === Body.STATIC || b.position.z > 1.6) return
+  const slow = (v: Vec3) => v.scale(Math.max(0, 1 - cost / Math.max(cost, v.length())), v)
+  const fall = b.velocity.z
+  slow(b.velocity); b.velocity.z = fall; slow(b.angularVelocity)
+}
 /** Let a die on the table roll at least this fast, the way it's already going, rather than run out of speed. */
 function keepGoing(b: Body, least: number) {
   const speed = Math.hypot(b.velocity.x, b.velocity.y)
