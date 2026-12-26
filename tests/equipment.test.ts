@@ -119,12 +119,12 @@ describe('hands', () => {
 describe('what it takes in turn-based mode', () => {
   const start = has(['+Longsword@hand0', '+Dagger@side', '+Club@side', 'Shield'], {}, { turnBased: true })
   const move = (c: Character, next: Character, attack = false) => payFor(next, compute(c, reg), handling(c, next, reg, L(c)), attack)
-  it('draws with the free interaction, then the action, then not at all', () => {
+  it('draws with the free interaction, then the next attack, then not at all', () => {
     let c = takeOff(start, reg, L(start), 'Longsword')
     let p = move(c, hold(c, reg, L(c), 'Dagger')!)
     expect(p).toMatchObject({ ok: true, note: 'Used your free object interaction' })
     c = p.char; p = move(c, hold(c, reg, L(c), 'Club')!)
-    expect(p).toMatchObject({ ok: true, note: 'Used the Utilize action' })
+    expect(p).toMatchObject({ ok: true, note: 'Used part of your next attack' })
     c = p.char
     expect(move(c, takeOff(c, reg, L(c), 'Club')).ok).toBe(false)
   })
@@ -135,7 +135,25 @@ describe('what it takes in turn-based mode', () => {
   })
   it('leaves an attack’s draw or stow for after it', () => {
     const c = attacked(start), p = move(c, toSide(c, reg, L(c), 'Longsword'))
-    expect(p.note).toBe('Used part of your attack'); expect(p.char.turnUsed?.object).toBeUndefined()
+    expect(p.note).toBe('Used part of your last attack'); expect(p.char.turnUsed?.object).toBeUndefined()
+  })
+  it('counts a swap before the attack as part of it', () => {
+    // sword away and dagger out with the free interaction and the attack to come, which keeps the action for it
+    const p = move(start, hold(start, reg, L(start), 'Dagger', 0)!)
+    expect(p).toMatchObject({ ok: true, note: 'Used your free object interaction and part of your next attack' })
+    expect(p.char.turnUsed).toMatchObject({ object: 1, attackSwap: -1 })
+    // the attack then has none to spare, and there's no action for a Shield as well
+    expect(move(p.char, hold(p.char, reg, L(start), 'Shield')!).ok).toBe(false)
+    expect(attacked(p.char).turnUsed).toMatchObject({ object: 1, attackSwap: 0 })
+  })
+  it('gives the free interaction back when the attack covers the draw', () => {
+    const bare = takeOff(start, reg, L(start), 'Longsword'), p = move(bare, hold(bare, reg, L(bare), 'Dagger')!)
+    expect(p.char.turnUsed?.object).toBe(1)
+    expect(attacked(p.char).turnUsed?.object).toBe(0)
+  })
+  it('lets the attack before cover the stowing with Extra Attack', () => {
+    const c = attacked({ ...start, turnUsed: { object: 1 } }), p = move(c, hold(c, reg, L(c), 'Dagger', 0)!, true)
+    expect(p).toMatchObject({ ok: true, note: 'Used part of the attack and part of your last attack' })
   })
   it('takes the Utilize action for a Shield, and nothing outside a fight', () => {
     expect(move(start, hold(start, reg, L(start), 'Shield')!).note).toBe('Used the Utilize action')

@@ -1329,6 +1329,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .econ-group { display: flex; align-items: center; gap: .35rem; }
 .econ-group small { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; margin-left: .2rem; }
 .econ-pip { position: relative; width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+span.econ-pip { cursor: default; }
 .econ-shape { width: 22px; height: 22px; display: block; transition: opacity .15s, filter .15s; }
 .econ-action .econ-shape { border-radius: 50%; background: var(--c-action); box-shadow: 0 0 8px color-mix(in srgb, var(--c-action) 53%, transparent); }
 .econ-bonus .econ-shape { background: var(--c-bonus-action); clip-path: polygon(50% 4%, 96% 92%, 4% 92%); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-bonus-action) 53%, transparent)); }
@@ -1337,7 +1338,7 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .econ-bonus.special .econ-shape { outline: none; filter: drop-shadow(0 0 2px var(--c-extra)) drop-shadow(0 0 2px var(--c-extra)); }
 .econ-mark { position: absolute; top: -2px; right: -3px; font-size: .62rem; color: var(--c-extra); }
 .econ-pip.spent .econ-shape { opacity: .18; box-shadow: none; filter: grayscale(1); }
-.econ-pip:hover .econ-shape { transform-origin: center; scale: 1.08; }
+button.econ-pip:hover .econ-shape { transform-origin: center; scale: 1.08; }
 .econ-turn { margin-left: auto; font-size: .78rem; padding: .25rem .7rem; border-radius: 999px; }
 .trig-back { position: fixed; inset: 0; background: #0008; display: grid; place-items: center; z-index: 200; }
 .trig-card { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 1rem 1.2rem; max-width: 30rem; display: flex; flex-direction: column; gap: .6rem; }

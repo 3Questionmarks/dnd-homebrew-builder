@@ -13,9 +13,11 @@ export function useGear({ char, update, reg, comp }: TabProps) {
   const [note, setNote] = useState('')
   const limits = comp.gear?.limits
   /** `next` with what it takes spent, once the player agrees where the turn doesn't have it left. Null = leave it. */
-  const paid = async (next: Character, attack = false): Promise<{ char: Character; note: string } | null> => {
+  const paid = async (next: Character, attack = false, thrown = false): Promise<{ char: Character; note: string } | null> => {
     if (!limits) return { char: next, note: '' }
-    const pay = payFor(next, comp, handling(char, next, reg, limits), attack)
+    const work = handling(char, next, reg, limits)
+    // a Thrown weapon is drawn as part of throwing it, whatever the attack takes
+    const pay = payFor(next, comp, thrown && !attack ? { ...work, items: Math.max(0, work.items - 1) } : work, attack)
     if (pay.ok) return pay
     return await ask({ title: 'Swap anyway?', yes: 'Swap anyway', body: <p>{pay.note}.</p> }) ? { char: next, note: '' } : null
   }
@@ -30,7 +32,7 @@ export function useGear({ char, update, reg, comp }: TabProps) {
     const next = hold(char, reg, limits, uid), e = char.inventory.find((x) => x.uid === uid), name = (e && itemOf(reg, e)?.name) ?? 'it'
     if (!next) return await ask({ title: `Attack with ${name} anyway?`, yes: 'Attack anyway', body: <p>You don't have enough hands to hold it.</p> }) ? { char, note: '' } : null
     if (handling(char, next, reg, limits).shields && !await ask({ title: `Take off your Shield for ${name}?`, yes: 'Take it off', body: <p>Your Armor Class goes down without it.</p> })) return null
-    const p = await paid(next, attack)
+    const p = await paid(next, attack, !!e && !!itemOf(reg, e)?.properties?.includes('thrown'))
     return p && { char: p.char, note: [`Drew ${name}`, p.note].filter(Boolean).join('. ') }
   }
   return {
