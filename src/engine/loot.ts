@@ -78,11 +78,13 @@ const oneOf = <T>(list: T[]): T | undefined => (list.length ? list[die(list.leng
 
 const usable = (it?: ItemDef) => !!it && !it.switchedOff && !it.tags?.includes('generic')
 const isHomebrew = (it: ItemDef) => !!it.source?.startsWith('Homebrew') || it.book === 'Homebrew'
+/** From a book whose items the DMG's tables don't have. */
+const otherBook = (it: ItemDef) => !!it.book && !/^(Player's Handbook|Dungeon Master's Guide)/.test(it.book) && it.book !== 'Core Rules'
 /** The versions of an item that have this rarity, or the item itself. */
 const versions = (reg: Registry, it: ItemDef, rarity: string): ItemDef[] =>
   (it.variants?.length ? it.variants.map((v) => resolveItem(reg, it.id, { variant: v.id })) : [resolveItem(reg, it.id)]).filter((x): x is ItemDef => x?.rarity?.toLowerCase() === rarity)
 
-/** A theme's table for a rarity, with the homebrew of that rarity in it, as likely as the book's items are on average. */
+/** A theme's table for a rarity, with the homebrew and other books' items of that rarity in it, as likely as the book's items are on average. */
 function magicRows(reg: Registry, theme: Theme, rarity: string): [ItemDef[], number][] {
   const seen = new Set<string>(), family = (id: string) => (reg.items[id] ? id : reg.itemAlias[id]?.itemId)
   const rows = rowsOf(theme, rarity).flatMap(({ weight, ids }): [ItemDef[], number][] => {
@@ -95,7 +97,7 @@ function magicRows(reg: Registry, theme: Theme, rarity: string): [ItemDef[], num
     return its.length ? [[its, weight]] : []
   })
   const mean = rows.length ? rows.reduce((n, [, w]) => n + w, 0) / rows.length : 1
-  const others = Object.values(reg.items).filter((it) => usable(it) && !seen.has(it.id) && (isHomebrew(it) || !rows.length))
+  const others = Object.values(reg.items).filter((it) => usable(it) && !seen.has(it.id) && (isHomebrew(it) || otherBook(it) || !rows.length))
   return [...rows, ...others.flatMap((it): [ItemDef[], number][] => { const v = versions(reg, it, rarity); return v.length ? [[v, mean]] : [] })]
 }
 

@@ -301,12 +301,12 @@ describe('the ammunition rule', () => {
   const ammo = (more: Partial<InventoryEntry> = {}) => item('Arrows', { equipped: false, qty: 2, ...more }), names = (c: Character) => shotsFor(c, reg, 'Arrows').map((s) => s.it.name)
   const box = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { uid: 'box', equipped: false, ...more })
   it('uses up ordinary pieces and stops the attack without any', () => {
-    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, 'Arrows')).toBe('')
-    expect(noAmmo(fire(c, reg, shotsFor(c, reg, 'Arrows')[0]), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
+    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, { ammo: 'Arrows' })).toBe('')
+    expect(noAmmo(fire(c, reg, shotsFor(c, reg, 'Arrows')[0]), reg, { ammo: 'Arrows' })).toBe('no Arrows at hand'); expect(noAmmo(c, reg, { ammo: 'Bolts' })).toBe('no Bolts at hand'); expect(noAmmo(c, reg, {})).toBe('')
   })
   it('takes them from a Quiver or loose, not from other containers', () => {
     for (const q of ['Quiver', 'Quiver of Ehlonna']) expect(names(make(box(q), ammo({ in: 'box' }))), q).toEqual(['Arrows'])
-    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, 'Arrows')).toBe(`no Arrows at hand (2 put away in ${q})`)
+    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, { ammo: 'Arrows' })).toBe(`no Arrows at hand (2 put away in ${q})`)
     expect(names(make(item('Bag of Holding', { uid: 'bag' }), box('Quiver', { in: 'bag' }), ammo({ in: 'box' })))).toEqual([])
     expect(shotsFor(make(box('Pouch'), item('Sling Bullets', { in: 'box' })), reg, 'Sling Bullets')).toHaveLength(1)
   })

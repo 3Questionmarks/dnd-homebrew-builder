@@ -39,7 +39,7 @@ export interface SourcedEffect { effect: Effect; source: string; key?: string; /
 /** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
 export interface Contribution { source: string; amount: number; group: string; label: string }
 
-export interface RollMods { adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
+export interface RollMods { /** what the d20 counts as, whatever it shows */ is?: { n: number; source: string }; adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
 
 export interface ComputedAttack {
   name: string
@@ -57,6 +57,8 @@ export interface ComputedAttack {
   crit?: number
   /** the ammunition its weapon fires */
   ammo?: string
+  /** it makes its own when there's none in it */
+  makesAmmo?: boolean
   /** its weapon is a side arm, so it has to be drawn first */
   sideArm?: boolean
   /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
@@ -66,8 +68,9 @@ export interface ComputedAttack {
   overridden?: string[]
   /** weapon properties (finesse, light…), for riders that need them */
   properties?: string[]
-  /** what gives this attack Disadvantage and no other */
+  /** what gives this attack Disadvantage, or Advantage, and no other */
   dis?: string[]
+  adv?: string[]
   /** what more its weapon can do on a hit */
   hits?: HitSource[]
   /** what the attack bonus, the damage and the two-handed damage are made of */
@@ -652,6 +655,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('class.')) return levelIn(name.slice(6))
     if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
     if (name.startsWith('species.')) return char.speciesId === name.slice(8) ? 1 : 0
+    if (name.startsWith('expert.')) return profs().x.has(name.slice(7)) ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
     // the carrying limits can be changed on the sheet, so effects see the changed values
@@ -975,7 +979,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, makesAmmo: it.makesAmmo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -1049,9 +1053,11 @@ export function compute(char: Character, reg: Registry): Computed {
     const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
     const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
     for (const { effect, source, at } of effects) {
-      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail) || !active(effect, source, at)) continue
+      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail || effect.d20Is) || !active(effect, source, at)) continue
       if (hit(effect.advantage) && !out.adv.includes(source)) out.adv.push(source)
       if (hit(effect.disadvantage) && !out.dis.includes(source)) out.dis.push(source)
+      const is = Object.entries(effect.d20Is ?? {}).find(([k]) => ks.has(k))
+      if (is) out.is = { n: is[1], source }
       if (hit(effect.autoFail) && !out.autoFail.includes(source)) out.autoFail.push(source)
       for (const [k, f] of Object.entries(effect.rollBonus ?? {})) {
         if (!ks.has(k)) continue

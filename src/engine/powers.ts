@@ -21,18 +21,22 @@ const idOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').re
 
 // A spell cast from an item takes its usual casting time. These don't take a Magic action.
 const CAST: Record<string, 'bonus' | 'reaction' | 'other'> = {
-  Shield: 'reaction', 'Feather Fall': 'reaction', 'Shining Smite': 'bonus', "Leomund's Tiny Hut": 'other', "Mordenkainen's Private Sanctum": 'other', 'Magic Circle': 'other', 'Magic Jar': 'other',
+  Shield: 'reaction', 'Hellish Rebuke': 'reaction', 'Feather Fall': 'reaction', 'Shining Smite': 'bonus', "Leomund's Tiny Hut": 'other', "Mordenkainen's Private Sanctum": 'other', 'Magic Circle': 'other', 'Magic Jar': 'other',
   'Planar Ally': 'other', 'Planar Binding': 'other', Clairvoyance: 'other', Scrying: 'other', Augury: 'other', Commune: 'other', Resurrection: 'other', Awaken: 'other', 'Conjure Elemental': 'other', 'Animate Dead': 'other', 'Wind Walk': 'other',
 }
 /** "2 eye": 2 charges from the pool called eye */
-const costFrom = (cost: number | string) => { const [charges, from] = String(cost).split(' '); return from ? { charges, from } : { charges: cost } }
+type Cost = Pick<Power, 'charges' | 'from' | 'uses'>
+const costFrom = (cost: number | string): Cost => { const [charges, from] = String(cost).split(' '); return from ? { charges, from } : { charges: cost } }
 const all = new WeakMap<ItemDef, Power[]>()
 /** Everything the item can be used for, its spells last. */
 export function powersOf(it?: ItemDef): Power[] {
   if (!it?.powers && !it?.spells && !it?.uses) return []
   let out = all.get(it)
   if (!out) {
-    const spells = Object.entries(it.spells ?? {}).map(([name, cost]): Power => ({ id: `cast_${idOf(name)}`, spell: true, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : costFrom(cost)) }))
+    const spells = Object.entries(it.spells ?? {}).map(([name, how]): Power => {
+      const { cost, ...more } = typeof how === 'object' ? how : { cost: how }
+      return { id: `cast_${idOf(name)}`, spell: true, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : costFrom(cost)), ...more }
+    })
     const own = it.powers ?? [], known = new Set([SPELLS, ...own.flatMap((p) => [p.name, p.under ?? p.name]), ...spells.map((p) => bare(p.name))])
     // a part marked as an action that has nothing more to it still gets its entry
     const marked = Object.entries(it.uses ?? {}).filter(([name]) => !known.has(name)).map(([name, text]) => guessPower(name, text))
@@ -108,7 +112,7 @@ export function powerEffect(reg: Registry, id: string): EffectDef | undefined {
   const f = usedUp(reg, id) ?? find(reg, id)
   if (!f) return undefined
   const { it, p } = f, effects: Effect[] = [...(p.effects ?? []), ...(p.note ? [{ note: p.note }] : [])]
-  return { id, name: powersOf(it).filter(isSwitch).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, untilTurn: p.untilTurn, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
+  return { id, name: powersOf(it).filter(isSwitch).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, endsOnRoll: p.endsOnRoll, untilTurn: p.untilTurn, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
     ...(p.consumes ? { description: entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : {}) }
 }
 /** What of the character's is out of their hands by itself, and works (free) or doesn't (away) as if it were held. */
@@ -133,7 +137,7 @@ export function rollFor(seed: string, dice: string): number {
   let h = 2166136261
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
   const next = () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-  const m = dice.replace(/\s/g, '').match(/^(?:(\d+)d(\d+))?\+?(\d+)?$/)
+  const m = dice.replace(/\s/g, '').replace('−', '-').match(/^(?:(\d+)d(\d+))?\+?(-?\d+)?$/)
   if (!m) return 0
   let n = +(m[3] ?? 0)
   for (let i = 0; i < +(m[1] ?? 0); i++) n += 1 + Math.floor(next() * +m[2])
@@ -183,6 +187,7 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   const need = costOf(p)[0], left = chargesLeft(it, e, p.from)
   if (need && left === undefined) return `Set its ${unitsOf(it)} first`
   if (need > (left ?? 0)) return left ? `It has ${left} ${unitsOf(it, left)} left` : `No ${unitsOf(it)} left`
+  if (p.hitDie && (c.hitDiceUsed ?? 0) >= c.level) return 'No Hit Point Dice left'
   if (p.action === 'other') return ''
   return (comp.economyBlocked[p.action as Kind] ?? []).join(', ')
 }
@@ -336,7 +341,7 @@ export function dawnCharges(it: ItemDef, from?: string): string | 'all' | undefi
   if (from) return it.pools?.find((p) => p.id === from)?.regain
   const m = chargesOf(it)?.regain?.match(/^Regains (.+?) charges? .*\bdawn\b/i)?.[1]
   if (!m) return undefined
-  return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?\+ ?\d+)?)$/.test(m) ? m : undefined
+  return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?[+−-] ?\d+)?)$/.test(m) ? m : undefined
 }
 /** Time goes by: waits get shorter, and each dawn gives back charges and what works once a day. `dawn`: when it is on each day, in seconds since midnight. */
 export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryEntry) => ItemDef | undefined, dawn: (day: number) => number): Character {
@@ -359,10 +364,10 @@ export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryE
       const it = itemOf(e), gain = it && dawnCharges(it)
       if (gain) {
         let used = e.chargesUsed
-        for (let d = 0; d < dawns && used > 0; d++) used = gain === 'all' ? 0 : Math.max(0, used - rollFor(`${e.uid}${first + d}`, gain))
+        for (let d = 0; d < dawns && used > 0; d++) used = gain === 'all' ? 0 : Math.max(0, used - Math.max(0, rollFor(`${e.uid}${first + d}`, gain)))
         const got = e.chargesUsed - used
         next = { ...next, chargesUsed: used || undefined }
-        endNotices.say.add(`${it.name} regained ${got} charge${got === 1 ? '' : 's'}`)
+        if (got) endNotices.say.add(`${it.name} regained ${got} charge${got === 1 ? '' : 's'}`)
       }
     }
     if (next !== e) any = true

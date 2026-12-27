@@ -220,7 +220,13 @@ export function basesFor(spec: string, items: ItemDef[]): ItemDef[] {
   const s = spec.toLowerCase()
   const out = new Set<ItemDef>()
   if (/any ammunition/.test(s)) ammo.forEach((x) => out.add(x))
-  if (/any (simple or martial|weapon)/.test(s)) weapons.forEach((x) => out.add(x))
+  // "Any Weapon that Deals Bludgeoning Damage", "Any Martial Weapon", "Any Sword"
+  const deals = s.match(/any weapon that deals (\w+) damage/)?.[1], cat = s.match(/any (simple|martial) weapon/)?.[1], kind = s.match(/any (bow|crossbow|sword)\b/)?.[1]
+  const KINDS: Record<string, RegExp> = { bow: /(^|\s|long|short)bow$/i, crossbow: /crossbow$/i, sword: /sword|rapier|scimitar/i }
+  if (deals) weapons.filter((w) => w.damageType === deals).forEach((x) => out.add(x))
+  else if (cat) weapons.filter((w) => w.category === cat).forEach((x) => out.add(x))
+  else if (kind) weapons.filter((w) => KINDS[kind].test(w.name)).forEach((x) => out.add(x))
+  else if (/any (simple or martial|weapon)/.test(s)) weapons.forEach((x) => out.add(x))
   if (/any melee weapon/.test(s)) melee.forEach((x) => out.add(x))
   if (/^any (light|medium|heavy)/.test(s) || /^any armor/.test(s)) {
     const kinds = ['light', 'medium', 'heavy'].filter((k) => s.split(/except/)[0].includes(k))

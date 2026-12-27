@@ -74,6 +74,8 @@ export interface Roller {
   prepare: (expr: string, label: string) => void
   /** Add an already-made roll to the log (e.g. a crit under a house rule). */
   push: (r: RollResult) => void
+  /** The last D20 Test rolled. */
+  last: () => RollResult | undefined
 }
 
 export default function App() {
@@ -178,6 +180,7 @@ export default function App() {
     rollNow: (expr, label) => addRoll(roll(expr, label)),
     prepare: (expr, label) => setPending({ expr, label, seq: Date.now() }),
     push: (res) => addRoll(res),
+    last: () => rolls.find((r) => r.natural !== undefined),
   }
 
   const setDraft = (d: CharacterSettings | null) => char && setDrafts((all) => {

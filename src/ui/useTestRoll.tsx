@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Roller } from '../App'
 import type { Computed } from '../engine/compute'
-import { rerollD20, roll, rollStrict, type RollResult } from '../engine/dice'
+import { powerStop, usePower } from '../engine/powers'
+import { rerollD20, roll, setD20, rollStrict, type RollResult } from '../engine/dice'
 import type { Character } from '../engine/types'
 import { DiceDetail } from './DiceDetail'
 
@@ -10,10 +11,11 @@ const readable = (expr: string) => { try { rollStrict(expr); return true } catch
 type Help = Computed['rollHelp'][number]
 const spend = (c: Character, resource: string, n: number): Character => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [resource]: Math.max(0, (c.resourcesUsed[resource] ?? 0) + n) } })
 export const signedDice = (add: string) => (/^[-+]/.test(add) ? add : `+${add}`)
-const left = (char: Character, comp: Computed, h: Help) => { const r = comp.resources.find((x) => x.name === h.resource); return !h.resource || (!!r && r.max - (char.resourcesUsed[r.name] ?? 0) > 0) }
+const powerFor = (comp: Computed, h: Help) => comp.powers.find((x) => x.it.name === h.source.split(': ').at(-1) && x.p.id === h.power && x.works)
+const left = (char: Character, comp: Computed, h: Help) => { if (h.power) { const x = powerFor(comp, h); return !!x && !powerStop(char, comp, x) } const r = comp.resources.find((x) => x.name === h.resource); return !h.resource || (!!r && r.max - (char.resourcesUsed[r.name] ?? 0) > 0) }
 /** The character's own features that can still change a roll with these keys once it's made. */
-const helpsAfter = (char: Character, comp: Computed, keys: string[]) => comp.rollHelp.filter((h) => (h.add || h.reroll) && h.on.some((k) => keys.includes(k)) && left(char, comp, h))
-const helpDoes = (h: Help) => [h.reroll && 'reroll the d20', h.add && signedDice(h.add)].filter(Boolean).join(', ')
+const helpsAfter = (char: Character, comp: Computed, keys: string[]) => comp.rollHelp.filter((h) => (h.add || h.reroll || h.d20) && h.on.some((k) => keys.includes(k)) && left(char, comp, h))
+const helpDoes = (h: Help) => [h.d20 && `the d20 becomes ${h.d20}`, h.reroll && 'reroll the d20', h.add && signedDice(h.add)].filter(Boolean).join(', ')
 
 /** What a character has for after a roll, in words, for before it's made. */
 export const afterRoll = (char: Character, comp: Computed, keys: string[]) => [
@@ -42,14 +44,15 @@ export function useTestRoll(name: string, start: RollResult | undefined, { char,
   }, [kept, now, total]) // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([])
   const use = (h: Help) => {
-    const again = h.reroll && res ? rerollD20(res) : null
-    if (h.reroll && !again) return
+    const again = !res ? null : h.d20 ? setD20(res, h.d20, h.name) : h.reroll ? rerollD20(res) : null, x = h.power ? powerFor(comp, h) : undefined
+    if ((h.reroll || h.d20) && !again) return
+    if (x) update((c) => usePower(c, comp, x))
     if (h.resource) { update((c) => spend(c, h.resource!, 1)); if (h.keepIfFailed) { back.current = false; setKept(h) } }
     setUsed((u) => [...u, h.source + h.name])
     if (again) put(again)
     if (h.add) add(h.name, h.add)
   }
-  const helps = helpsAfter(char, comp, keys).filter((h) => !used.includes(h.source + h.name) && (!h.failed || now === false || now === null))
+  const helps = helpsAfter(char, comp, keys).filter((h) => !used.includes(h.source + h.name) && (!h.failed || now === false || now === null) && (h.only === undefined || res?.natural === h.only))
   const bonusBox = <input value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="e.g. 1d4 or 2" aria-label="Other bonus" className={bad ? 'bad' : ''} />
   return {
     res, added, put, extra, bad, bonusBox,
