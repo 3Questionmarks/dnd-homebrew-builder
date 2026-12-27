@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { inBody } from './InBody'
 
 const COLORS = ['#000000', '#ffffff', '#9a8f80', '#d9534f', '#e0b440', '#5fae5f', '#4a90d9', '#a66bd6', '#8b5a2b']
 
@@ -34,7 +34,7 @@ export function Paint({ start, marking, onSave, onClose }: { start?: string; /**
   const back = () => { const d = undo.current.pop(); if (d) ref.current!.getContext('2d')!.putImageData(d, 0, 0) }
   const fill = (c: string) => { snapshot(); const cv = ref.current!, g = cv.getContext('2d')!; g.fillStyle = c; g.fillRect(0, 0, cv.width, cv.height) }
 
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop paint-backdrop" onClick={onClose}>
       <div className="paint" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Draw">
         <div className="paint-tools">
@@ -55,5 +55,5 @@ export function Paint({ start, marking, onSave, onClose }: { start?: string; /**
           <button onClick={onClose}>Cancel</button>
         </div>
       </div>
-    </div>, document.body)
+    </div>)
 }

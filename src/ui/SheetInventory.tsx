@@ -11,7 +11,6 @@ import { DmgText } from './DmgText'
 import { useEffect, useState } from 'react'
 import { ask } from './Ask'
 import { Progress } from './Projects'
-import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { costCp, CURRENCIES, formatCp, receive, walletCp } from '../engine/coins'
 import { barterOf, paidFor, type Barter } from '../engine/barter'
@@ -41,6 +40,7 @@ import { CarriedForParty, PutInPartyGold } from './PartyStash'
 import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, ItemCatalog, ItemDetails, pieceWeight, rarityClass, useCart, canEquip, EquipButton, Configurator, baseWord, dropProject } from './EquipmentTab'
 
 import { isConfigurable, isContainer, needsBase, typeLine } from '../engine/items'
+import { inBody } from './InBody'
 
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
@@ -226,7 +226,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
       {shownFilter !== 'other' && char.inventory.length === 0 && <p className="muted">Nothing yet. Use <b>Add items</b>.</p>}
       </>}
 
-      {panel && createPortal(
+      {panel && inBody(
         <div className="sd-backdrop" onClick={() => setPanel(null)}>
           <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">
             {panel.kind === 'add' && <AddItems {...props} onClose={() => setPanel(null)} />}
@@ -235,7 +235,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
               <PossessionsEditor char={char} update={update} /></>}
             {panel.kind === 'item' && <ItemPanel {...props} onProject={props.onProject && ((id) => { setPanel(null); props.onProject!(id) })} u={panel.uid} patch={patch} toggleEquip={toggleEquip} onClose={() => setPanel(null)} />}
           </aside>
-        </div>, document.body)}
+        </div>)}
     </div>
   )
 }
@@ -610,10 +610,10 @@ const patcher = (update: TabProps['update']) => (u: string, fn: (e: Inv) => void
 /** An item's side panel (equip, quantity, customize…), opened from elsewhere on the sheet, e.g. a weapon in Actions. */
 export function ItemSidePanel({ u, onClose, ...props }: TabProps & { u: string; onClose: () => void }) {
   const patch = patcher(props.update), { toggleEquip } = useGear(props)
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel sinv-panel" onClick={(e) => e.stopPropagation()} role="dialog">
         <ItemPanel {...props} u={u} patch={patch} toggleEquip={toggleEquip} onClose={onClose} />
       </aside>
-    </div>, document.body)
+    </div>)
 }

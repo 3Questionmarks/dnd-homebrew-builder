@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { CardEffects } from '../dice3d/cardEffects'
 import type { DiceEffect } from '../engine/diceLook'
 import type { CardDef } from '../engine/types'
@@ -7,6 +6,7 @@ import { audible, fetchEarly, play } from '../sound'
 import { effectSound } from '../sound/dice'
 import { BACK, useCardArt } from './cardArt'
 import { Icon, iconPath, type IconName } from './Icon'
+import { inBody } from './InBody'
 
 // The table cards are drawn on, for whoever draws and for those who watch: the deck, the card that's up, and those before it.
 
@@ -88,7 +88,7 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
     setGlow((n) => n + 1)
     if (shown.length) void effects().then((d) => d.go(shown, card.color, rect)).catch(() => {})
   }
-  return createPortal(
+  return inBody(
     <div ref={over} className="deck-over" style={{ '--cc': up?.card.color ?? '#7d6bb0' } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
     <div ref={box} className="deck-screen" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'A deck of cards'} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); onClose() } }}>
@@ -102,5 +102,5 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
       {cards.length > 1 && <ol className="dk-strip" aria-label="Cards drawn">{cards.map(({ card, said }, i) => <li key={i}><button className={i === at ? 'on' : ''} disabled={!onPick || i === at} title={said ? `${card.title}: ${said}` : card.title} onClick={() => onPick?.(i)}><Front card={card} /></button></li>)}</ol>}
     </div>
     {glow > 0 && <span key={glow} className="dk-flash" />}
-    </div>, document.body)
+    </div>)
 }

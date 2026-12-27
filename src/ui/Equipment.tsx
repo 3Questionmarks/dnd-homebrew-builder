@@ -1,6 +1,5 @@
 import { statTip } from './calcTip'
 import { Fragment, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { attune, attunedTo, attuningTo, offersAttunement, queueOf } from '../engine/attunement'
 import { handName, handsStopSpell, isShield, needsTwoHands, placesFor, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
@@ -13,8 +12,9 @@ import { Icon, type IconName } from './Icon'
 import { Portrait } from './Portrait'
 import { weaponIcon } from './weaponIcon'
 import { useGear } from './useGear'
+import { inBody } from './InBody'
 
-const ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', clothes: 'slotClothes', other: 'slotOther', hand: 'slotHand' }
+export const SLOT_ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', clothes: 'slotClothes', other: 'slotOther', hand: 'slotHand' }
 /** `slot`: a worn slot's id, or one of the others */
 type Spot = { slot: string; /** which hand */ at?: number; /** what's there */ uid?: string }
 const same = (a: Spot | null, b: Spot) => !!a && a.slot === b.slot && a.at === b.at && a.uid === b.uid
@@ -42,7 +42,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const placeOf = (s: SlotDef) => ((gear.worn[s.id]?.length ?? 0) > 4 ? 'below' : s.at)
   const worn = (s: SlotDef) => {
     const on = gear.worn[s.id] ?? [], max = s.count, name = nameOfSlot(s), many = placeOf(s) === 'below'
-    const icon = (uid?: string) => ICONS[uid ? slotOfEntry(reg, byUid.get(uid)!) : (s.accepts[0] ?? 'other') as WornKind]
+    const icon = (uid?: string) => SLOT_ICONS[uid ? slotOfEntry(reg, byUid.get(uid)!) : (s.accepts[0] ?? 'other') as WornKind]
     const tiles = [...on.map((uid, i) => tile({ slot: s.id, uid }, many ? '' : name, icon(uid), null, max !== null && i >= max)),
       ...empties(max === null ? 1 : max - on.length, (i, extra) => tile({ slot: s.id, at: i }, many ? 'Add' : name, icon(), extra))]
     if (!many) return tiles
@@ -112,7 +112,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
         </div>
       </>}
       {col('below')}
-      {gear.loose.length > 0 && <><h4>No slot for these</h4><div className="eq-row">{gear.loose.map((uid) => tile({ slot: 'loose', uid }, '', ICONS[slotOfEntry(reg, byUid.get(uid)!)], null, true))}</div></>}
+      {gear.loose.length > 0 && <><h4>No slot for these</h4><div className="eq-row">{gear.loose.map((uid) => tile({ slot: 'loose', uid }, '', SLOT_ICONS[slotOfEntry(reg, byUid.get(uid)!)], null, true))}</div></>}
 
       {g.note && <p className="small eq-note" role="status">{g.note}</p>}
       {spot && <section className="eq-pick" aria-label="Choose what goes here">
@@ -136,8 +136,8 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
 
 /** The same in a panel at the side, opened from the Actions tab. */
 export function EquipmentPanel({ onClose, ...props }: TabProps & { onItem: (uid: string) => void; onSlots?: () => void; onClose: () => void }) {
-  return createPortal(<div className="sd-backdrop" onClick={onClose}><aside className="sd-panel eq-panel" role="dialog" aria-label="Equipment" onClick={(e) => e.stopPropagation()}>
+  return inBody(<div className="sd-backdrop" onClick={onClose}><aside className="sd-panel eq-panel" role="dialog" aria-label="Equipment" onClick={(e) => e.stopPropagation()}>
     <header><h3>Equipment</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
     <Equipment {...props} />
-  </aside></div>, document.body)
+  </aside></div>)
 }

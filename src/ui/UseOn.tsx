@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { CastWhat } from '../engine/casts'
 import type { Computed } from '../engine/compute'
@@ -12,6 +11,7 @@ import { may } from '../online/stash'
 import { blockedEffects } from './changeLog'
 import { RichDoc } from './RichText'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 export const usesOf = (t?: TargetUse | TargetUse[]) => (t ? (Array.isArray(t) ? t : [t]) : [])
 
@@ -94,7 +94,7 @@ export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, b
     await castOn(campaign!.id, char.id, picked, what, !!u.concentration, id)
   }).then((ok) => { if (ok) { if (!instead.current) onUse(names); else instead.current.done?.(names); onClose() } })
 
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-label={name} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void send() }}>
         <h3>{name}</h3>
@@ -113,5 +113,5 @@ export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, b
           <button type="button" disabled={t.busy} title="It's used up, and no effect goes on anyone's sheet" onClick={() => { onUse(); onClose() }}>Just use {spends ? `your ${spends}` : 'it'}</button>
           <button type="button" onClick={onClose}>Cancel</button></div>
       </form>
-    </div>, document.body)
+    </div>)
 }

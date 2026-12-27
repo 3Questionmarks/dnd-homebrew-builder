@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { Computed } from '../engine/compute'
 import { roll, signed, type RollMode, type RollResult } from '../engine/dice'
 import type { Character } from '../engine/types'
 import { d20Test, K, RollTags } from './rolls'
 import { useTestRoll } from './useTestRoll'
+import { inBody } from './InBody'
 
 /** A check that damage called for. `rolled`: it was rolled straight away. */
 export interface Check { dc: number; damage: number; rolled?: RollResult }
@@ -31,7 +31,7 @@ export function ConcentrationCheck({ check, char, comp, update, roller, onRolled
   const passed = !!res && passes(total)
   const on = char.concentratingOn?.name
   const go = () => { put(rollConcentration(comp, mode, dc, extra)); onRolled() }
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' && passed) onClose() }}>
       <div className="trig-card conc-card" role="dialog" aria-modal="true" aria-label="Concentration check" tabIndex={-1} ref={box}>
         <h3>Concentration check{on && `: ${on}`}</h3>
@@ -56,5 +56,5 @@ export function ConcentrationCheck({ check, char, comp, update, roller, onRolled
           </>}
         </>}
       </div>
-    </div>, document.body)
+    </div>)
 }

@@ -1,4 +1,4 @@
-import { effectDef, withPick } from '../engine/effects'
+import { effectDef, timesOn, withPick } from '../engine/effects'
 import { ColorInput } from './ColorInput'
 import { PickSkill } from './UseOn'
 import { Icon } from './Icon'
@@ -710,7 +710,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []
     const d = defs.find((x) => x.id === id)
-    if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
+    if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => !timesOn(on, id).includes(x)) }
     if (d?.auto && comp.activeEffects.includes(id)) return { ...c, effectsOff: [...off, id] }
     if (off.includes(id)) return { ...c, effectsOff: off.filter((x) => x !== id) }
     return { ...c, activeEffects: [...on, id] }

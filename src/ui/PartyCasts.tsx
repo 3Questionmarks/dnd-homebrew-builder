@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { CastWhat } from '../engine/casts'
 import type { Computed } from '../engine/compute'
@@ -13,6 +12,7 @@ import { RichDoc } from './RichText'
 import { roundsText } from './SheetTab'
 import { PickSkill, PickTargets } from './UseOn'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 const DICE = [4, 6, 8, 10, 12]
 /** What a cast does, in a few words. */
@@ -90,7 +90,7 @@ function GiveDialog({ campaign: c, reg, roller, onClose }: { campaign: Campaign;
     await castOn(c.id, null, to, what, false, id)
   }).then((ok) => { if (ok) onClose() })
   const list = (l: EffectDef[]) => l.map((e) => <option key={e.id} value={e.id}>{e.cast && e.cast.name !== e.name ? `${e.name} (${e.cast.name})` : e.name}</option>)
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-label="Give to the party" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void send() }}>
         <h3>Give to the party</h3>
@@ -108,5 +108,5 @@ function GiveDialog({ campaign: c, reg, roller, onClose }: { campaign: Campaign;
         {t.error && <p className="err small" role="alert">{t.error}</p>}
         <div className="row"><button className="on" disabled={!ready || t.busy}>{t.busy ? 'Giving…' : 'Give'}</button><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
-    </div>, document.body)
+    </div>)
 }

@@ -7,12 +7,13 @@ import { Deck, type About, type DeckState } from '../music/deck'
 import { byOf, linkTo, nameOf, newSongId, readLinks, songsFrom, timeOf } from '../music/links'
 import { makeWay, useOwn } from '../music/own'
 import { inOrder, matches } from '../music/order'
-import { popOut, type PopOut } from '../music/popout'
+import { popOut, type Popped } from '../popout'
 import { loudness, setMusicPrefs, setSongLevel, songLevel, useHushed, useMusicPrefs, useOnlyTab, type Spot } from '../music/prefs'
 import { useCampaignShelf, useOwnShelf, type Shelf } from '../music/shelf'
 import { readTags } from '../music/tags'
 import { setSound, useSound } from '../sound'
 import { Icon } from './Icon'
+import { PinButton } from './PinButton'
 import { Link } from './Link'
 import { UpNext } from './UpNext'
 import { useTask } from './useTask'
@@ -22,10 +23,13 @@ export function Jukebox({ campaign: id, on }: { /** the one whose pages or chara
   const [last, setLast] = useState(id), { campaigns } = useCampaigns()
   if (id && id !== last) setLast(id)
   const c = campaigns.find((x) => x.id === (id ?? last)), real = useCampaignShelf(c), seen = useCampaignShelf(useSeen(c)), own = useOwnShelf()
-  const [pop, setPop] = useState<PopOut | null>(null), shown = on && (!!real || !!own)
-  useEffect(() => () => pop?.close(), [pop])
+  const [pop, setPop] = useState<Popped | null>(null), shown = on && (!!real || !!own)
+  const gone = useRef<Popped | null>(null)
+  useEffect(() => { gone.current = pop }, [pop])
+  // closed with the jukebox, though not when it's only pinned or unpinned
+  useEffect(() => () => gone.current?.close(), [])
   useEffect(() => { if (!shown) pop?.close() }, [shown, pop])
-  const out = async () => setPop(await popOut(() => setPop(null)))
+  const out = () => popOut({ title: 'Jukebox', width: 340, height: 600 }, setPop)
   return shown ? <Box real={real} seen={seen} own={own} pop={pop} out={out} /> : null
 }
 
@@ -33,7 +37,7 @@ export function Jukebox({ campaign: id, on }: { /** the one whose pages or chara
 const LEAST = { w: 200, h: 245 }
 
 /** `real`: the campaign's music, and `seen`: the same as the DM is viewing it. `pop`: the window it's in, when that's its own. */
-function Box({ real, seen, own, pop, out }: { real: Shelf | null; seen: Shelf | null; own: Shelf | null; pop: PopOut | null; out: () => Promise<void> }) {
+function Box({ real, seen, own, pop, out }: { real: Shelf | null; seen: Shelf | null; own: Shelf | null; pop: Popped | null; out: () => Promise<void> }) {
   const prefs = useMusicPrefs(), sound = useSound(), waits = useOwn().wait
   // the campaign's goes first while it plays, for someone who's listening to it. Otherwise it's whichever is on
   const theirs = prefs.on && real?.now?.song ? real.now : null, mineOn = own?.now?.song ? own.now : null, way = !theirs ? 'none' : theirs.playing ? 'playing' : 'paused'
@@ -59,6 +63,7 @@ function Box({ real, seen, own, pop, out }: { real: Shelf | null; seen: Shelf | 
         <span className="jb-title"><span title={title}>{title}</span>{top && (!topNow!.playing ? <small>{full && shelf === own && waits ? 'waiting' : 'paused'}</small> : top.loop && <small>looping</small>)}</span>
         {shown && full && shelf !== own && <button className="jb-ear" aria-label={heard ? 'Stop the music for me' : 'Listen'} title={heard ? 'Stop the music for me' : 'Listen'} onClick={() => (heard ? setMusicPrefs({ on: false }) : listen())}><Icon name={heard ? 'sound' : 'soundOff'} /></button>}
         {!pop && <button className="jb-out" aria-label="Pop out" title="Pop out into its own window" disabled={t.busy} onClick={() => void t.run(out)}>⧉</button>}
+        {pop && <PinButton pop={pop} t={t} />}
         {open && !pop && <button aria-label="Close" title="Close" onClick={() => setOpen(false)}>✕</button>}
       </div>
       {full && shown && byOf(shown) && <p className="jb-by">{byOf(shown)}</p>}
@@ -109,7 +114,7 @@ function Thumbs({ s, now, t }: { s: Shelf; now: NowPlaying; t: ReturnType<typeof
 }
 
 /** Whether its own window has been made too small for a YouTube video. */
-function useTiny(pop: PopOut | null) {
+function useTiny(pop: Popped | null) {
   const [tiny, setTiny] = useState(false)
   useEffect(() => {
     const w = pop?.root.ownerDocument.defaultView

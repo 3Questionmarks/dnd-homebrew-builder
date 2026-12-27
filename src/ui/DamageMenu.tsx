@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { slotLeft, takeAction } from '../engine/actions'
 import { bodyDefences, bodyTakes, hpLeft, hurtItem, wornBodies } from '../engine/body'
@@ -7,6 +6,7 @@ import { DAMAGE_TYPES, type Computed } from '../engine/compute'
 import { damageTaken, defencesOf, reductionFits, type DamageFrom, type DamagePart, type Defence, type LessDamage } from '../engine/damageTaken'
 import { roll } from '../engine/dice'
 import type { Character, Registry } from '../engine/types'
+import { inBody } from './InBody'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const MARK: Record<Defence, [string, string]> = { resist: ['½', 'Resistance'], immune: ['∅', 'Immunity'], vulnerable: ['×2', 'Vulnerability'] }
@@ -67,7 +67,7 @@ export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClo
       <div className="seg">{options.map(([v, n]) => <button type="button" key={n} className={value === v ? 'on' : ''} aria-pressed={value === v} onClick={() => pick(v)}>{n}</button>)}</div></div>
   )
 
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget && !entered) onClose() }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') onClose() }}>
       <form className="trig-card dmg-menu" role="dialog" aria-modal="true" aria-label="Take damage" onSubmit={(e) => { e.preventDefault(); take() }}>
         <h3>Take damage</h3>
@@ -119,5 +119,5 @@ export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClo
         <label className="atk-opt"><span className="atk-opt-name">Other reduction</span><input className="dmg-other" inputMode="numeric" value={other} placeholder="0" onChange={(e) => setOther(e.target.value.replace(/\D/g, '').slice(0, 5))} /></label>
         <div className="row"><button className="ask-danger" disabled={!entered}>Take {res.total} damage</button><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
-    </div>, document.body)
+    </div>)
 }

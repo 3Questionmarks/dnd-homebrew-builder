@@ -25,7 +25,6 @@ import { Journal } from './Journal'
 import { RestButton } from './Rest'
 import { classText } from '../engine/classes'
 import { HitDicePanel } from './RestPanel'
-import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -41,26 +40,28 @@ import { LevelUp, LevelUpButton } from './LevelUp'
 import { AtFeature, RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
 import { bonusText, d20Test, K, RollTags } from './rolls'
-import { blockedKind, KIND_NAME, type Kind, slotLeft, spendSlot, takeAction, takeAttack, tookIt } from '../engine/actions'
+import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
+import { STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
-import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { effectDef, effectName } from '../engine/effects'
 import type { Part } from '../engine/explain'
-import type { TargetUse } from '../engine/types'
 import { Equipment, EquipmentPanel } from './Equipment'
 import { ammoCounts, fire, mustPick, noAmmo, shotsFor } from '../engine/ammo'
 import { ask } from './Ask'
 import { SpentAmmo } from './SpentAmmo'
 import { put, useGear } from './useGear'
-import { isShield, attacked, grips } from '../engine/equipment'
+import { useGrip } from './useGrip'
+import { useHurt } from './useHurt'
+import { Hotbar } from './hotbar/Hotbar'
+import { isShield, attacked } from '../engine/equipment'
 import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
 import { AttuneSave } from './AttuneSave'
 import { RollAsked } from './RollAsked'
-import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
+import { HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ChoiceBlock } from './BuildTab'
 import { SheetDetail, type Detail } from './SheetDetail'
@@ -75,6 +76,7 @@ import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
+import { inBody } from './InBody'
 
 type SheetTabId = 'actions' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
 
@@ -373,6 +375,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
+      {st.hotbar && <Hotbar {...props} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
       <section className="s2-top">
@@ -672,13 +675,11 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false), [menuFor, setMenuFor] = useState<string>()
   const ammoOn = ammoCounts(char, reg)
   // damage something you used does to you
-  const [hurting, setHurting] = useState<DamagePart[] | null>(null), dmg = useDamage(props)
+  const harm = useHurt(props)
   const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
-  const byHands = gear && grips(char, reg, gear.limits)
-  const gripOf = (u: string) => (byHands ? byHands.get(u) ?? { two: false, can: false } : { two: !!char.twoHanded?.includes(u), can: true })
+  const { gripOf, setTwoH } = useGrip(props)
   const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
   const iconOf = (uid?: string) => { const e = char.inventory.find((x) => x.uid === uid); return e && weaponIcon(reg, e) }
-  const setTwoH = (u: string, on: boolean) => update((c) => gear ? { ...c, inventory: c.inventory.map((e) => (e.uid === u ? { ...e, oneHand: on ? undefined : true } : e)) } : ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
@@ -775,14 +776,13 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
-      {dmg.dialogs}
-      {hurting && <DamageMenu {...{ char, comp, reg, roller }} start={hurting} from={{ from: 'other' }} onClose={() => setHurting(null)} onTake={(d, spend) => { setHurting(null); update(spend); dmg.damage(d) }} />}
+      {harm.dialogs}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
+      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
 
       {loose.length > 0 && (
         <>
@@ -798,9 +798,6 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
     </div>
   )
 }
-
-// the actions everyone has (PHB Rules Glossary), listed like D&D Beyond's "Actions in Combat"
-const STD_ACTIONS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide', 'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize']
 
 function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabProps['comp']['resources'][number] }) {
   const used = char.resourcesUsed[r.name] ?? 0
@@ -820,67 +817,22 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
   onItem: (uid: string) => void
   onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {
-  type Res = TabProps['comp']['resources'][number]
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
-  const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; key?: string; done: (on?: string) => void } | null>(null)
-  const effName = (id: string) => effectName(reg, id)
-  const isOn = (id: string) => comp.activeEffects.includes(id)
-  const blocked = blockedEffects(comp, reg)
-  const cant = (k?: Kind) => { const why = k && blockedKind(comp, k); return why ? `no ${KIND_NAME[k].toLowerCase()}s (${why})` : '' }
-  // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it
-  const toggle = (id: string, r?: Res, tempHp?: number, name = '', k?: Kind) => update((c) => {
-    const on = c.activeEffects ?? []
-    if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => x !== id) }
-    // taking it spends the action, Bonus Action or Reaction it needs
-    const next = { ...(k ? spendSlot(c, comp, k) : c), activeEffects: [...on, id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
-    if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
-    if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)
-    return next
-  })
-  /** An effect of what was used goes on this character. */
-  const putOn = (id: string) => update((c) => ({ ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), id])], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }))
-  /** Take something that changes nothing on this sheet but what it spends. `on`: who it was used on, which the party's history already says. */
-  const take = (name: string, k: Kind | undefined, on?: string, r?: Res) => {
-    const free = !k || slotLeft(char, comp, k), kn = k && KIND_NAME[k]
-    if (free || r) update((c) => { const n = k ? takeAction(c, comp, k, name) : c; return r ? { ...n, resourcesUsed: { ...n.resourcesUsed, [r.name]: (n.resourcesUsed[r.name] ?? 0) + 1 } } : n })
-    if (!free) say(`${name}${on ? ` on ${on}` : ''}: you had no ${kn}s left this turn`, true)
-    else say(`${name}${on ? ` on ${on}` : ''}${k && char.turnBased ? `: ${kn} used` : ' used'}`, !!on)
-  }
-  /** Ask who it's used on, if it does something to others and there's anyone to choose. */
-  const ask = (name: string, target: TargetUse | TargetUse[] | undefined, k: Kind | undefined, done: (on?: string) => void, key?: string) => {
-    const uses = waysFor(campaign, reg, usesOf(target))
-    if (uses.length) setAsking({ name, uses, kind: k, key, done })
-    else done()
-  }
-  const left = (r?: Res) => (r ? r.max - (char.resourcesUsed[r.name] ?? 0) : Infinity)
+  const acts = useActs({ char, update, reg, comp, roller, onRoll, say, campaign })
+  const minus = (a: Act) => a.end && <button className="act-info" title={`Undo one ${a.name}`} aria-label={`Undo one ${a.name}`} onClick={a.end}>−</button>
+  const count = (a: Act) => (a.times > 1 ? ` ×${a.times}` : '')
   /** One of the actions everyone has: its name takes it, and the i opens its rules. */
   const chip = (n: string, k: Kind) => {
-    const g = Object.values(reg.glossary).find((x) => x.name === n), kn = KIND_NAME[k]
-    const tip = g?.description ? `${n} · ${kn}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : n
+    const g = Object.values(reg.glossary).find((x) => x.name === n)
+    const tip = g?.description ? `${n} · ${KIND_NAME[k]}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : n
     const info = <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
     if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
       <span key={n} className="act-chip split"><button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}><Icon name="attack" /> {n}</button>{info}</span>
     )
-    const id = g?.applies, on = !!id && isOn(id), why = !on && ((id && blocked.get(id)) || cant(k)), did = !id && tookIt(char, n)
-    const what = why ? `Can't: ${why}` : on ? `Click to end ${effName(id)}` : id ? `Click to take it: you're ${effName(id)} until you click again`
-      : `${did ? 'Taken this turn. ' : ''}Click to ${did ? 'take it again' : 'take it'}${char.turnBased ? `: it uses your ${kn}` : ''}${waysFor(campaign, reg, usesOf(g?.target)).length ? ', and you choose what for' : ''}`
-    const go = () => {
-      if (!id) { ask(n, g?.target, k, (who) => take(n, k, who)); return }
-      if (!on && g.check) {
-        // roll the check now; with the setting on, a failed check doesn't give the effect (the action is still spent)
-        const keys = K.skill(g.check.skill, g.check.ability), t = d20Test(comp, roller.mode, comp.stat(`skill.${g.check.skill}`), keys)
-        const res = rollDice(t.expr, '')
-        const pass = !g.check.dc || res.total >= g.check.dc
-        res.label = `${n}: ${reg.rules.skills.find((s) => s.id === g.check!.skill)?.name ?? g.check.skill}${g.check.dc ? ` (DC ${g.check.dc}${pass ? ', success' : ', failed'})` : ''}${t.suffix}`
-        roller.push(res)
-        onRoll(keys, `your ${n} roll`)
-        if (!pass && settingsOf(char, reg).options.checkGates !== false) { update((c) => spendSlot(c, comp, k)); return }
-      }
-      toggle(id, undefined, undefined, '', k)
-    }
+    const a = acts.common(n, k)
     return (
-      <span key={n} className={`act-chip split ${on ? 'on' : ''} ${did ? 'did' : ''} ${why ? 'blocked' : ''}`}>
-        <button title={`${tip}\n\n${what}`} aria-pressed={id ? on : undefined} disabled={!!why} onClick={go}>{on || did ? '✓ ' : ''}{n}</button>{info}
+      <span key={n} className={`act-chip split ${a.on ? 'on' : ''} ${a.did ? 'did' : ''} ${a.why ? 'blocked' : ''}`}>
+        <button title={`${tip}\n\n${a.tip}`} aria-pressed={a.effect ? a.on : undefined} disabled={!!a.why} onClick={a.use}>{a.on || a.did ? '✓ ' : ''}{n}{count(a)}</button>{minus(a)}{info}
       </span>
     )
   }
@@ -895,39 +847,16 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
           <div className="act-chips">{known.map((n) => chip(n, kind))}</div>
         </div>
       )}
-      {list.map(({ feature: f, resource: own }) => {
-        const ft = f.feature, mine = comp.at(f.key), id = ft.applies, on = !!id && isOn(id), u = ft.use
-        const res = u?.resource ? comp.resources.find((x) => x.name === u.resource) : own
-        const none = !on && left(res) <= 0, why = !on && ((id && blocked.get(id)) || cant(kind))
-        const others = reachable(campaign, reg, usesOf(ft.target))
-        // what takes an action, does something or has uses gets a button; what only adds to something else doesn't
-        const usable = !ft.takes && (id || u || ft.target || kind)
-        const done = (who?: string) => {
-          if (id) { toggle(id, res, ft.tempHp ? mine.evalF(ft.tempHp) : undefined, ft.name, kind); return }
-          if (!u) { take(ft.name, kind, who, res); return }
-          const out = u.roll ? rollDice(mine.interp(u.roll), u.label ?? ft.name) : null
-          if (out) roller.push(out)
-          update((c) => {
-            let n = kind ? spendSlot(c, comp, kind) : c
-            if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
-            if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
-            // features that come on when you use this one (Tactical Shift with Second Wind)
-            const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name && x.feature.applies).map((x) => x.feature.applies!)
-            if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }
-            return n
-          })
-        }
-        const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
-        const tip = on ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
-          : `Use it${id ? `: ${effName(id)} comes on` : u?.roll ? `: roll ${u.roll}${u.heal ? ' and regain that many Hit Points' : ''}` : ''}${ft.tempHp ? ', and you gain its Temporary Hit Points' : ''}${others ? ', and choose who it works on' : ''}${spent ? `\nUses ${spent}` : ''}`
+      {list.map((entry) => {
+        const { feature: f, resource: own } = entry, ft = f.feature, a = acts.own(entry, kind)
         return (
           <article key={f.key} className="act-entry">
             <header>
               <button className="linkish act-name" onClick={() => open({ kind: 'feature', name: ft.name, feature: f, resource: own })}>{ft.name}</button>
-              {usable && <>{why && <small className="act-blocked">Can't: {why}</small>}
-                <button className={`act-use ${on ? 'on' : ''}`} aria-pressed={id ? on : undefined} disabled={none || !!why} title={tip}
-                  onClick={() => (on ? done() : ask(ft.name, ft.target, kind, done, f.key))}>{on ? `✓ ${effName(id)}` : tookIt(char, ft.name) ? '✓ Use' : others ? 'Use on' : 'Use'}</button></>}
-              {u?.resource && res && <small className="muted">uses your {res.name} ({left(res)} left)</small>}
+              {usable(entry, kind) && <>{a.why && <small className="act-blocked">Can't: {a.why}</small>}
+                <button className={`act-use ${a.on ? 'on' : ''}`} aria-pressed={a.effect ? a.on : undefined} disabled={a.none || !!a.why} title={a.tip}
+                  onClick={a.use}>{a.on ? `✓ ${effectName(reg, a.effect!)}${count(a)}` : a.did ? '✓ Use' : a.others ? 'Use on' : 'Use'}</button>{a.end && <button className="act-use" title={`Undo one ${effectName(reg, a.effect!)}`} aria-label={`Undo one ${effectName(reg, a.effect!)}`} onClick={a.end}>−</button>}</>}
+              {ft.use?.resource && a.res && <small className="muted">uses your {a.res.name} ({a.left} left)</small>}
               <small className="muted"><SourceSuffix book={f.parent?.book} page={ft.page} extra={f.source} link={featureLink(f.parent?.link, ft, !!f.parent?.levelled)} /></small>
             </header>
             {ft.takes && kind && <div className="act-chips">{ft.takes.map((n) => chip(n, kind))}</div>}
@@ -937,7 +866,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
         )
       })}
       {items.map((l) => <ItemPowers key={l[0].uid} {...{ char, update, reg, comp, roller, say, onItem, onRoll, hurt, campaign }} list={l} />)}
-      {asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />}
+      {acts.dialog}
     </section>
   )
 }
@@ -1002,7 +931,7 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.remindersOpen', v ? '1' : '0') }
   if (comp.notes.length === 0) return null
   const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
-  return createPortal(<div className={`reminders ${open ? 'open' : ''}`}>
+  return inBody(<div className={`reminders ${open ? 'open' : ''}`}>
       {open && (
         <div className="reminders-panel">
           <ul>{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {short(n.source)}</small></li>)}</ul>
@@ -1011,7 +940,7 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
       <button className="reminders-tab" onClick={() => setOpen(!open)} aria-expanded={open}>
         Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
       </button>
-    </div>, document.body)
+    </div>)
 }
 
 /**

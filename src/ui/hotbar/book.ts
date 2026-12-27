@@ -1,0 +1,107 @@
+import { blockedKind, KIND_NAME, slotLeft, type Kind } from '../../engine/actions'
+import { ammoCounts, noAmmo, shotsFor } from '../../engine/ammo'
+import { itemOf, type ComputedAttack } from '../../engine/compute'
+import { signed } from '../../engine/dice'
+import { entriesOf, entryFor, powerStop, usesOf, type PowerOf } from '../../engine/powers'
+import { chargesLeft } from '../../engine/powers'
+import { STD_ACTIONS, usable, type Act, type useActs } from '../acts'
+import type { TabProps } from '../common'
+import type { IconName } from '../Icon'
+import { powersFor } from '../ItemPowers'
+import { weaponIcon } from '../weaponIcon'
+import { commonIcon, featureIcon, itemIcon } from './icons'
+
+// The book: everything the character can do now that can go on the hotbar.
+
+export const GROUPS = ['Attacks', 'Common actions', 'Features', 'Items', 'Potions and supplies'] as const
+export type Group = (typeof GROUPS)[number]
+export interface Entry {
+  id: string
+  group: Group
+  name: string
+  /** under its name in the book */
+  sub: string
+  icon: IconName
+  kind?: Kind
+  /** on its square: what tells it from another with the same icon */
+  mark?: string
+  /** how many uses, charges, shots or pieces are left */
+  count?: number
+  item?: string
+  /** why it can't be used now, or '' */
+  why: string
+  /** its effect is on */
+  lit: boolean
+  times?: number
+  /** the limited use it spends */
+  res?: string
+  text?: string
+  /** where the numbers in its text come from */
+  key?: string
+  act?: Act
+  attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean }
+  powers?: PowerOf[]
+}
+
+const plain = (s: string) => s.replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')
+/** What hovering says: its name and cost, its numbers, what stops it, then the start of its text. */
+export function tipOf(e: Entry, comp: TabProps['comp']): string {
+  const text = e.text && plain((e.key ? comp.at(e.key) : comp).interp(e.text)), short = text && text.length > 480 ? `${text.slice(0, text.lastIndexOf(' ', 480))}…` : text
+  return [`${e.name}${e.kind ? ` · ${KIND_NAME[e.kind]}` : ''}`, e.why && `Can't: ${e.why}`, e.attack && e.sub, !e.why && e.act?.effect && e.act.tip.split('\n')[0]].filter(Boolean).join('\n') + (short ? `\n\n${short}` : '')
+}
+
+export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 'reg'>, acts: Pick<ReturnType<typeof useActs>, 'common' | 'own'>, gripOf: (uid: string) => { two: boolean; can: boolean }): Entry[] {
+  const out: Entry[] = [], ammo = ammoCounts(char, reg)
+  const spent = (k?: Kind) => (k && !slotLeft(char, comp, k) ? `no ${KIND_NAME[k]}s ${blockedKind(comp, k) ? `(${blockedKind(comp, k)})` : 'left this turn'}` : '')
+  const attackOff = (char.turnUsed?.attacksLeft ?? 0) > 0 && !blockedKind(comp, 'action') ? '' : spent('action')
+
+  const attack = (a: ComputedAttack, two?: boolean) => {
+    const e = char.inventory.find((x) => x.uid === a.itemUid), dmg = two ? a.altDamage! : a.damage, shots = ammo && a.ammo && !a.makesAmmo ? shotsFor(char, reg, a.ammo).reduce((n, s) => n + s.e.qty, 0) : undefined
+    const hands = two === undefined ? '' : two ? ', two-handed' : ', one-handed', id = e ? itemOf(reg, e) : undefined
+    const none = noAmmo(char, reg, a)
+    out.push({
+      id: `atk:${a.itemUid ?? a.name}${two === undefined ? '' : two ? ':2' : ':1'}`, group: 'Attacks', name: `${a.name}${hands}`, sub: `${signed(a.toHit!)} to hit · ${dmg}${a.damageType && !dmg.includes(a.damageType) ? ` ${a.damageType}` : ''}`,
+      icon: (e && weaponIcon(reg, e)) || (id ? itemIcon(reg, id, e) : /unarmed/i.test(a.name) ? 'slotGloves' : 'attack'), kind: 'action', mark: two === undefined ? undefined : two ? '2H' : '1H', count: shots, item: id?.variantId ?? id?.id,
+      why: (two && a.itemUid && !gripOf(a.itemUid).can ? 'your other hand is full' : '') || (none ? `you have ${none}` : '') || attackOff, lit: false, attack: { name: a.name, two, uid: a.itemUid }, text: a.notes || undefined,
+    })
+  }
+  for (const a of comp.attacks) if (a.toHit !== null) { if (a.altDamage && a.itemUid) { attack(a, false); attack(a, true) } else attack(a) }
+
+  const seen = new Set<string>()
+  const common = (n: string, kind: Kind, from?: string) => {
+    const g = reg.glossary[`action:${n.toLowerCase().replace(/ /g, '_')}`] ?? Object.values(reg.glossary).find((x) => x.name === n), id = `std:${kind}:${n}`
+    if (!g || seen.has(id)) return
+    seen.add(id)
+    const base = { id, group: 'Common actions' as const, name: n, sub: `${KIND_NAME[kind]}${from ? ` · ${from}` : ''}`, icon: commonIcon(n), kind, text: g.description }
+    if (n === 'Attack' || n === 'Opportunity Attack') { out.push({ ...base, why: kind === 'action' ? attackOff : spent(kind), lit: false, attack: { name: '', reaction: kind === 'reaction' } }); return }
+    const act = acts.common(n, kind)
+    out.push({ ...base, why: act.why || (act.on && !act.end ? '' : spent(kind)), lit: act.on, times: act.times, act })
+  }
+  for (const n of STD_ACTIONS) common(n, 'action')
+  common('Opportunity Attack', 'reaction')
+
+  for (const a of comp.actions) {
+    const f = a.feature.feature, kind = a.type === 'other' ? undefined : a.type
+    if (f.takes && kind) for (const n of f.takes) common(n, kind, f.name)
+    if (!usable(a, kind)) continue
+    const act = acts.own(a, kind), max = act.res?.max
+    out.push({
+      id: `feat:${a.feature.key}`, group: 'Features', name: f.name, sub: [kind && KIND_NAME[kind], max !== undefined && `${max} use${max === 1 ? '' : 's'} / ${act.res!.reset}`].filter(Boolean).join(' · '), icon: featureIcon(f), kind, count: act.res && act.left,
+      why: act.why || (act.none ? 'no uses left' : '') || (act.on && !act.end ? '' : spent(kind)), lit: act.on, times: act.times, res: act.res?.name, text: f.description, key: a.feature.key, act,
+    })
+  }
+
+  for (const kind of ['action', 'bonus', 'reaction', 'other'] as const) for (const list of powersFor(comp, kind)) {
+    const { it, uid } = list[0], e = entryFor(char, list[0])
+    if (!e || uid.startsWith('used:')) continue
+    for (const en of entriesOf(it, list.map((x) => x.p))) {
+      const powers = en.ids.map((id) => list.find((x) => x.p.id === id)!), used = powers.some((x) => x.p.consumes), on = powers.some((x) => x.on), k = kind === 'other' ? undefined : kind
+      const u = powers.length === 1 ? usesOf(powers[0], e) : undefined, stops = powers.map((x) => powerStop(char, comp, x)), left = powers.some((x) => x.p.charges || x.p.absorbs) ? chargesLeft(it, e, powers[0].p.from) : undefined
+      out.push({
+        id: `item:${uid}:${en.name}`, group: used ? 'Potions and supplies' : 'Items', name: used ? it.name : `${it.name}: ${en.name}`, sub: [k && KIND_NAME[k], used ? en.name : undefined].filter(Boolean).join(' · '), icon: itemIcon(reg, it, char.inventory.find((x) => x.uid === uid)), kind: k,
+        count: used ? e.qty : u ? u.max - u.used : left, item: it.variantId ?? it.id, why: (stops.every(Boolean) ? stops[0] : '') || (on ? '' : spent(k)), lit: on, text: en.text, powers,
+      })
+    }
+  }
+  return out
+}

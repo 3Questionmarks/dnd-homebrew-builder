@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/compute'
 import { DAMAGE_TYPES, signed } from '../engine/dice'
@@ -7,6 +6,7 @@ import { damageTip, hitTip } from './calcTip'
 import { DmgFormula } from './DmgText'
 import { AtFeature, RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
 import { ItemText } from './ItemText'
+import { inBody } from './InBody'
 
 type Resource = Computed['resources'][number]
 export type FeatureTarget = { kind: 'attack'; attack: ComputedAttack } | { kind: 'resource'; resource: Resource }
@@ -26,7 +26,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
   const gloss = Object.values(reg.glossary).find((g) => g.name === name)
   const text = feature?.feature.description || gloss?.description
   const abName = (id?: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id?.toUpperCase()
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel feat-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={name}>
         <header>
@@ -48,7 +48,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           link={featureLink(feature.parent?.link, feature.feature, !!feature.parent?.levelled)} /></p>}
         {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
       </aside>
-    </div>, document.body)
+    </div>)
 }
 
 function AttackBody({ a, char, update, comp, abName, abilities }: Pick<TabProps, 'char' | 'update' | 'comp'> & { a: ComputedAttack; abName: (id?: string) => string | undefined; abilities: string[] }) {

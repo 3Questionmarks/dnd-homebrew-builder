@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { curseSaves, giveIn } from '../engine/curses'
 import { settingsOf } from '../engine/settings'
@@ -9,6 +8,7 @@ import type { TabProps } from './common'
 import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
 import { CurseSave } from './CurseSave'
 import { K } from './rolls'
+import { inBody } from './InBody'
 
 export type SheetHistory = Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end'>
 
@@ -63,7 +63,7 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
         onFail={() => { update((c) => giveIn(c, curse)); next() }} onClose={next} />}
       {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
         onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
-      {pending && createPortal(
+      {pending && inBody(
         <div className="trig-back" onClick={(e) => e.stopPropagation()}>
           <div className="trig-card" role="dialog" aria-label="Feature prompt">
             <h3>Dropping to 0 Hit Points</h3>
@@ -77,7 +77,7 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
             ))}
             <button onClick={() => finish(pending.d, pending.r)}>Take the damage (0 HP)</button>
           </div>
-        </div>, document.body)}
+        </div>)}
   </>
   return { damage, dialogs }
 }

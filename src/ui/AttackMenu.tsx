@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Computed, ComputedAttack } from '../engine/compute'
 import { addDamage, critExpr, critRoll, critRuleOf, diceOf, mergeSplit, rerollDie, roll, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
@@ -21,6 +20,7 @@ import { itemOf } from '../engine/compute'
 import { tell } from './Ask'
 import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
+import { inBody } from './InBody'
 
 type Rider = Computed['riders'][number]
 /** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
@@ -42,16 +42,17 @@ export const trueShot = async <T extends Shot | undefined>(reg: Registry, comp: 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, foes, setFoes, initialUses = 'action', initialAttack }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, foes, setFoes, initialUses = 'action', initialAttack, only, inline, onAttacked }: {
+  /** just this attack with this grip, inside something else (the hotbar) */ only?: { name: string; two?: boolean }; /** drawn where it is, not as a panel over the page */ inline?: boolean; onAttacked?: () => void
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
   /** what the weapons are used against, as "weapon:what" */ foes: Set<string>; setFoes: (s: Set<string>) => void
   onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string
 }) {
   const pickedFor = (w: ComputedAttack) => against(w, (n) => foes.has(`${w.name}:${n}`), comp), attacks = comp.attacks.filter((a) => a.toHit !== null).map(pickedFor)
-  const [pick, setPick] = useState((attacks.find((x) => x.name === initialAttack) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
+  const [pick, setPick] = useState((attacks.find((x) => x.name === (only?.name ?? initialAttack)) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
   const bare = attacks.find((x) => x.name === pick) ?? attacks[0]
   // the grip picked for this attack, or else how it's held
-  const [grip, setTwo] = useState<boolean | null>(null), held2 = bare?.itemUid ? gripOf(bare.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
+  const [grip, setTwo] = useState<boolean | null>(only?.two ?? null), held2 = bare?.itemUid ? gripOf(bare.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
   const [mode, setMode] = useState<'auto' | RollMode>('auto')
@@ -100,11 +101,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
   }
 
-  if (!a) return createPortal(
+  if (!a) return inBody(
     <div className="sd-backdrop" onClick={onClose}><aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()}>
       <header><h3>Attack</h3><button className="linkish" onClick={onClose}>✕</button></header>
       <p className="muted">No attacks yet. Equip a weapon in Build → Equipment.</p>
-    </aside></div>, document.body)
+    </aside></div>)
 
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
@@ -135,6 +136,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
     const faded = shot?.it.fades === 'hit' && (hit.natural !== 1 || forceCrit)
     if (shot) update((c) => fire(c, reg, shot, faded))
+    onAttacked?.()
     setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })) })
     setChosen(new Set()); setForceCrit(false)
   }
@@ -171,12 +173,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     setRes({ ...res, groups: h.group ? [...(res.groups ?? []), h.group] : res.groups, added: [...res.added, { name: h.name, total: out?.total ?? 0, to: out ? 'damage' : 'none', split: out?.split }] })
   }
 
-  return createPortal(
-    <div className="sd-backdrop" onClick={onClose}>
-      <aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Attack">
-        <header><h3>Attack</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
-
-        <div className="atk-weapons">
+  const menu = <>
+        {!only && <div className="atk-weapons">
           {attacks.map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
@@ -184,8 +182,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               <small><span {...hitTip(comp, w, { mode: mode === 'auto' ? roller.mode : mode })}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} extraAdv={w.adv} extraDis={w.dis} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
           ))}
-        </div>
-        {a.altDamage && (
+        </div>}
+        {a.altDamage && !only && (
           <div className="atk-opt">
             <span className="atk-opt-name">Grip <small className="muted">(versatile)</small></span>
             <div className="seg">
@@ -223,6 +221,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             })}
           </div>
         </div>
+        {!only && <>
         <label className="atk-opt atk-crit">
           <span className="atk-opt-name">Critical hit</span>
           <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
@@ -246,6 +245,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
           </div>
           <small className="muted">For this attack only.</small>
         </details>
+        </>}
 
         {(before.length > 0 || foesOf(a).length > 0) && (
           <section>
@@ -372,6 +372,14 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             <button onClick={() => go()}>Attack again</button>
           </section>
         )}
+  </>
+  if (inline) return <div className="atk-menu atk-only">{menu}</div>
+  return inBody(
+    <div className="sd-backdrop" onClick={onClose}>
+      <aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Attack">
+        <header><h3>Attack</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+
+        {menu}
       </aside>
-    </div>, document.body)
+    </div>)
 }

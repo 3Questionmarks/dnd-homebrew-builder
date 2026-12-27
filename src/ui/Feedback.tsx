@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { MAX_PICTURES, MAX_TEXT, reportInfo, sendReport, type ReportInfo, type ReportKind } from '../online/reports'
 import { useOnline } from '../online/session'
 import { Crop, cropImage } from './Crop'
@@ -7,6 +6,7 @@ import { Link } from './Link'
 import { Paint } from './Paint'
 import { canCapture, capture, packPicture } from './screenshot'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 const newId = () => crypto.randomUUID()
 
@@ -87,10 +87,10 @@ export function Feedback() {
   )
   return <>
     <button type="button" className="fb-open" onClick={open}>Feedback</button>
-    {createPortal(<>
+    {inBody(<>
       {box}
       {step === 'aim' && <div className="fb-aim" ref={bar} role="dialog" aria-label="Take a screenshot"><span>Get what you want to show on screen.</span><button className="on" onClick={() => void shoot()}>Take it</button><button onClick={() => setStep('form')}>Cancel</button></div>}
-    </>, document.body)}
+    </>)}
     {step === 'form' && edit?.how === 'crop' && <Crop src={pics[edit.i]} onClose={() => setEdit(undefined)} onApply={(b) => { const { i } = edit; setEdit(undefined); void t.run(async () => change(i, await packPicture(await cropImage(pics[i], b)))) }} />}
     {step === 'form' && edit?.how === 'draw' && <Paint marking start={pics[edit.i]} onClose={() => setEdit(undefined)} onSave={(url) => { const { i } = edit; setEdit(undefined); void t.run(async () => change(i, await packPicture(url))) }} />}
   </>

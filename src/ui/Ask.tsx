@@ -1,4 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { askBody } from './InBody'
 import { sameName, wordFor } from './sameName'
 
 /** A question in the site's own popup, in place of the browser's confirm(). */
@@ -14,14 +16,14 @@ interface Question {
   /** another way out, instead of both */
   also?: { label: string; run: () => void }
 }
-type Asked = Question & { id: number; only?: boolean; answer: (ok: boolean) => void }
+type Asked = Question & { id: number; only?: boolean; /** the window it's about */ on: HTMLElement; answer: (ok: boolean) => void }
 
 let queue: Asked[] = [], seq = 0
 const watchers = new Set<() => void>()
 const set = (q: Asked[]) => { queue = q; watchers.forEach((w) => w()) }
 const add = (q: Question, only?: boolean) => new Promise<boolean>((done) => {
   const id = ++seq
-  set([...queue, { ...q, id, only, answer: (ok) => { set(queue.filter((x) => x.id !== id)); done(ok) } }])
+  set([...queue, { ...q, id, only, on: askBody(), answer: (ok) => { set(queue.filter((x) => x.id !== id)); done(ok) } }])
 })
 
 /** Ask before doing something. False when it's cancelled or closed. */
@@ -32,7 +34,7 @@ export const tell = (title: string, body: ReactNode) => add({ title, body, yes: 
 /** Shows whatever is being asked. Once, at the top of the app. */
 export function AskPopup() {
   const q = useSyncExternalStore((w) => { watchers.add(w); return () => watchers.delete(w) }, () => queue[0])
-  return q ? <Popup key={q.id} q={q} /> : null
+  return q ? createPortal(<Popup key={q.id} q={q} />, q.on) : null
 }
 
 function Popup({ q }: { q: Asked }) {

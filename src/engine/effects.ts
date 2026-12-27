@@ -8,14 +8,15 @@ import { powerEffect } from './powers'
 import { fillPick } from './traits'
 import type { EffectDef, Registry } from './types'
 
-/** "helped:skill.athletics" → "helped" */
-export const baseEffect = (id: string) => id.split(':', 1)[0]
+/** "helped:skill.athletics" → "helped", "dashing#2" → "dashing" */
+export const baseEffect = (id: string) => id.split(/[:#]/, 1)[0]
 export const withPick = (id: string, pick?: string) => (pick ? `${id}:${pick}` : id)
 
 /** The effect with this id, its {pick} filled in. */
 export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   const defs = reg.rules.effects ?? [], whole = defs.find((d) => d.id === id)
-  if (whole || !id.includes(':')) return whole
+  if (whole) return whole
+  if (!id.includes(':')) { const d = id.includes('#') ? defs.find((x) => x.stacks && x.id === baseEffect(id)) : undefined; return d && { ...d, id } }
   if (id.startsWith('item:') || id.startsWith('used:')) return powerEffect(reg, id)
   if (id.startsWith('attune:') || id.startsWith('drain:')) return attuneEffect(reg, id)
   if (id.startsWith('curse:')) return curseEffect(reg, id)
@@ -23,6 +24,15 @@ export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   if (!d?.pick) return undefined
   const name = profName(pick, reg)
   return { ...fillPick(d, pick, name), id, name: `${d.name} (${name})`, pick: undefined }
+}
+/** Every time this effect is on, the last one last: ["dashing", "dashing#2"]. */
+export const timesOn = (on: string[], id: string) => on.filter((x) => x === id || (!x.includes(':') && x.startsWith(`${id}#`)))
+/** The id for one more of an effect that stacks. */
+export function oneMore(on: string[], id: string): string {
+  if (!on.includes(id)) return id
+  let n = 2
+  while (on.includes(`${id}#${n}`)) n++
+  return `${id}#${n}`
 }
 export const effectName = (reg: Registry, id: string) => effectDef(reg, id)?.name ?? id
 
