@@ -368,6 +368,10 @@ export interface ItemDef {
   extraDamage?: { dice: string; type: string; /** what adds them, when it isn't the item itself */ from?: string }[]
   /** Ammunition: what more happens to what it hits. dice: rolled when the player says it applies; save: what the target does about it. */
   onHit?: { name: string; dice?: string; save?: string }
+  /** Ammunition: when it loses its magic. hit: once it hits; effect: once its `onHit` has been rolled. Missing: never. */
+  fades?: 'hit' | 'effect'
+  /** Ammunition that doesn't break: all of it can be recovered, not half. */
+  unbreakable?: boolean
   /** DMG guideline value in GP (magic items): a suggestion for the DM, not a shop price. */
   value?: number
   /** e.g. "Requires Attunement by a Spellcaster" */
@@ -1026,6 +1030,8 @@ export interface CharacterSettings {
   skillAbilities: Record<string, string[]>
   /** The character's own, not a rule: magic items it's attuning to, the one it's busy with first (engine/attunement.ts). */
   attuning?: Attuning[]
+  /** The character's own, not a rule: ammunition it has fired and not picked up (engine/ammo.ts). */
+  spentAmmo?: (InventoryEntry & { keep?: boolean })[]
   /** Crafting times changed from the items' own, in hours, by item (engine/craftTimes.ts). */
   craftTimes: Record<string, number>
   /** The Custom equipment slots (engine/equipment.ts); missing = the Homebrew ones. */

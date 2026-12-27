@@ -2,6 +2,7 @@
 // property that works once a day). One that's on is an active effect like any other, so its time counts down, rests
 // and conditions end it and the history has it. Its id says which item it belongs to: "item:<inventory uid>:<power>:<version>:<item>".
 // What a potion does stays on whoever drank it, though the potion is gone: "used:<power>:<item or version>".
+import { splitStack } from './odd'
 import { spendSlot, takeAction, type Kind } from './actions'
 import { dayOf } from './calendar'
 import { nowOf } from './clock'
@@ -172,7 +173,7 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
 
 const pay = (c: Character, comp: Computed, action: Power['action'] | undefined, name?: string) => (!action || action === 'other' ? c : name ? takeAction(c, comp, action, name) : spendSlot(c, comp, action))
 /** One of what's in this entry is gone. */
-export const useUp = (c: Character, uid: string): Character => ({ ...c, inventory: c.inventory.flatMap((e) => (e.uid !== uid ? [e] : e.qty > 1 ? [{ ...e, qty: e.qty - 1 }] : [])) })
+export const useUp = (c: Character, uid: string): Character => ({ ...c, inventory: c.inventory.flatMap((e) => (e.uid !== uid ? [e] : e.qty > 1 ? [splitStack(e, 1)[1]] : [])) })
 /** Switch an effect on, or start its time over. */
 const putOn = (c: Character, id: string, rounds?: number): Character => {
   const er = { ...c.effectRounds }

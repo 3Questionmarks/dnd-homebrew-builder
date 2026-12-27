@@ -263,7 +263,7 @@ rest (other benefits, lore) stays out. The marks don't show anywhere:
 - Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
 
 With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
-Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`
+Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`. `fades: hit` makes it ordinary once it hits, `fades: effect` once its `onHit` is rolled. `unbreakable: true`: all of it can be recovered after a fight, not half
 is what more it does to what it hits.
 
 ### Loot

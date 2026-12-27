@@ -2814,6 +2814,8 @@ button.notice-main:hover { background: color-mix(in srgb, var(--hc) 10%, transpa
 .sd-panel.eq-panel { width: min(46rem, 100vw); }
 .eq-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .3rem 0 .5rem; }
 .eq-side { display: inline-flex; align-items: center; gap: .35rem; }
+.spent-pick { display: grid; grid-template-columns: 1fr auto 2ch auto; align-items: center; gap: .5rem; margin: .35rem 0; }
+.spent-pick b { text-align: center; }
 .eq-side button { padding: .1rem .5rem; }
 tr.side-arm > td { opacity: .75; }
 .econ-object svg.econ-shape { color: var(--accent2); }

@@ -7,8 +7,11 @@ import { buildRegistry } from '../src/engine/loader'
 import { coat, coatable, costOf, isSwitch, lastCharge, entriesOf, entryFor, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
 import { applyCast, asksFirst, gain } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
-import { mustPick, noAmmo, pickUp, shotsFor, fire } from '../src/engine/ammo'
+import { bestOf, findable, fire, leaveSpent, mustPick, noAmmo, recover, setFaded, shotsFor, spentAmmo, type Spent } from '../src/engine/ammo'
 import { markUse } from '../src/engine/marks'
+import { applySettings, settingsOf } from '../src/engine/settings'
+import { drawn } from '../src/engine/odd'
+import { kindOf } from '../src/engine/standard'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -286,8 +289,7 @@ describe('magic ammunition', () => {
   it('is offered for the weapon that fires it, and gone once fired', () => {
     expect(shotsFor(c, reg, comp(c).attacks[0].ammo).map((x) => [x.it.name, x.it.bonus])).toEqual([['+2 Arrow', 2]])
     expect(shotsFor(c, reg, 'Bolts')).toEqual([])
-    const out = fire(c, 'a'); expect(shotsFor(out, reg, 'Arrows')).toEqual([])
-    expect(pickUp(out, arrows).inventory).toHaveLength(3)
+    const out = fire(c, reg, shotsFor(c, reg, 'Arrows')[0]); expect(shotsFor(out, reg, 'Arrows')).toEqual([])
   })
   it('of Slaying brings its extra damage', () => {
     const slay = make({ ...arrows,  itemId: 'ammunition_of_slaying', variant: 'ammunition_of_slaying_dragons' })
@@ -300,7 +302,7 @@ describe('the ammunition rule', () => {
   const box = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { uid: 'box', equipped: false, ...more })
   it('uses up ordinary pieces and stops the attack without any', () => {
     const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, 'Arrows')).toBe('')
-    expect(noAmmo(fire(c, 'Arrows'), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
+    expect(noAmmo(fire(c, reg, shotsFor(c, reg, 'Arrows')[0]), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
   })
   it('takes them from a Quiver or loose, not from other containers', () => {
     for (const q of ['Quiver', 'Quiver of Ehlonna']) expect(names(make(box(q), ammo({ in: 'box' }))), q).toEqual(['Arrows'])
@@ -317,5 +319,42 @@ describe('the ammunition rule', () => {
     expect(names(make(ammo({ edits: { name: 'Black arrows' } })))).toEqual(['Black arrows'])
     expect(comp(make(item('Energy Bow', { baseId: 'longbow' }))).attacks[0].ammo).toBeFalsy()
     expect(comp(make(item('Longbow'))).attacks[0].ammo).toBe('Arrows')
+  })
+})
+
+describe('spent ammunition', () => {
+  const arrowId = Object.values(reg.items).find((i) => i.name === 'Arrows')!.id
+  const plain = (more: Partial<InventoryEntry> = {}) => item('Arrows', { equipped: false, attuned: undefined, qty: 20, ...more })
+  const magic = item('Ammunition, +1, +2, or +3', { uid: 'm', variant: 'ammunition_2', baseId: arrowId, equipped: false, attuned: undefined, qty: 3 })
+  const shoot = (c: Character, uid: string, n: number, faded = false) => { for (let i = 0; i < n; i++) c = fire(c, reg, shotsFor(c, reg, 'Arrows').find((s) => s.e.uid === uid)!, faded); return c }
+  const say = (c: Character, list: Spent[] = spentAmmo(c)) => list.map((e) => `${resolveItem(reg, e.itemId!, e)!.name} ${e.qty}`)
+  const back = (c: Character) => recover(c, bestOf(c, reg), () => 'new')
+  it('gives back half, rounded down, to the quiver it came from', () => {
+    const c = shoot(make(item('Quiver', { uid: 'q' }), plain({ in: 'q' })), 'Arrows', 7); expect(say(c)).toEqual(['Arrows 7']); expect(findable(spentAmmo(c))).toBe(3)
+    const out = back(c); expect(out.inventory.find((e) => e.uid === 'Arrows')).toMatchObject({ qty: 16, in: 'q' }); expect(spentAmmo(out)).toEqual([])
+    expect(leaveSpent(c).inventory).toBe(c.inventory)
+  })
+  it('gives back the last one fired, and loose if the quiver is gone', () => {
+    const c = shoot(make(item('Quiver', { uid: 'q' }), plain({ in: 'q', qty: 2 })), 'Arrows', 2); expect(c.inventory).toHaveLength(1)
+    expect(back(c).inventory[1]).toMatchObject({ uid: 'Arrows', qty: 1, in: 'q' }); expect(back({ ...c, inventory: [] }).inventory).toMatchObject([{ qty: 1, in: undefined }])
+  })
+  it('is ordinary once its magic is gone, and magic if it missed', () => {
+    let c = shoot(make(plain(), magic), 'm', 2, true); expect(say(c)).toEqual(['Arrows 2'])
+    c = setFaded(c, reg, { it: resolveItem(reg, magic.itemId!, magic)!, e: magic }, false); expect(say(c)).toEqual(['Arrows 1', '+2 Arrow 1'])
+    expect(bestOf(c, reg)).toEqual([0, 1]); expect(back(c).inventory.map((e) => e.qty)).toEqual([20, 2])
+    const all = shoot(make(plain(), magic), 'm', 3, true); expect(back(all).inventory).toHaveLength(1); expect(back(all).inventory[0].qty).toBe(21)
+  })
+  it("comes back whole when it doesn't break", () => {
+    const c = shoot(shoot(make(plain(), plain({ uid: 'u', edits: { name: 'Unbreakable Arrow', unbreakable: true } })), 'u', 3), 'Arrows', 2)
+    expect(findable(spentAmmo(c))).toBe(1); expect(bestOf(c, reg)).toEqual([3, 1]); expect(back(c).inventory.map((e) => e.qty)).toEqual([19, 20])
+  })
+  it('keeps the marks of the pieces that are left', () => {
+    const odd = ['a', 'b', 'c'], c = make(plain({ qty: 3, odd })), came = drawn(entry(c)), out = shoot(c, 'Arrows', 1)
+    expect(entry(out)).toMatchObject({ qty: 2, odd: odd.filter((m) => m !== came) }); expect(spentAmmo(out)[0].odd).toBeUndefined()
+    const two = shoot(out, 'Arrows', 1); expect(entry(back(two))).toMatchObject({ qty: 2, odd: entry(two).odd })
+  })
+  it('stays with the character when its rules are saved', () => {
+    expect(kindOf('spentAmmo')).toBe('character')
+    const c = shoot(make(plain()), 'Arrows', 2); expect(spentAmmo(applySettings(c, { ...settingsOf(c, reg), spentAmmo: undefined }, reg))).toHaveLength(1)
   })
 })
