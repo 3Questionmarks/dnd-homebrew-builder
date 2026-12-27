@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { handling, hold, payFor, takeOff, toggle, toSide, wear, wearStop } from '../engine/equipment'
+import { handling, hold, payFor, sheathe, takeOff, toggle, toSide, wear, wearStop } from '../engine/equipment'
 import { itemOf } from '../engine/compute'
 import { heldBy } from '../engine/curses'
 import { askLift } from './askLift'
@@ -65,6 +65,8 @@ export function useGear({ char, update, reg, comp }: TabProps) {
     /** Why the Equip button wouldn't do anything, or ''. */
     blocked: (u: string) => (char.inventory.find((e) => e.uid === u)?.equipped ? '' : limits ? toggle(char, reg, limits, u).why ?? '' : wearStop(char, reg, u)),
     hold: (u: string, at?: number) => limits && go(hold(char, reg, limits, u, at), "You don't have enough hands to hold it"),
+    /** Free the hand, keeping it as the item's place. `hold` draws it again. */
+    sheathe: (u: string) => limits && go(sheathe(char, reg, limits, u)),
     side: (u: string) => limits && go(toSide(char, reg, limits, u), 'There is no room for another side arm'),
     wear: (u: string, at?: string, instead?: string) => limits && go(wear(char, reg, limits, u, at, instead), wearStop(char, reg, u, [instead]) || 'There is no room for it'),
     off: (u: string) => limits && go(takeOff(char, reg, limits, u)),

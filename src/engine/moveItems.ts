@@ -35,7 +35,7 @@ export function destroyBoth(inv: InventoryEntry[], e: InventoryEntry, into: Inve
 
 /** The same but for how many there are and where. */
 export function sameThing(a: InventoryEntry, b: InventoryEntry) {
-  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, odd: undefined, equipped: undefined, slot: undefined, oneHand: undefined, attuned: undefined, in: undefined })
+  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, odd: undefined, equipped: undefined, slot: undefined, sheathed: undefined, oneHand: undefined, attuned: undefined, in: undefined })
     .filter(([, v]) => v !== undefined && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)))
   return key(a) === key(b)
 }
@@ -55,7 +55,7 @@ export function store(inv: InventoryEntry[], uid: string, qty: number, to: strin
     if (x === there) return [joinStack(x, part)]
     if (x !== e) return [x]
     const moved = { ...part, in: to, ...(to ? { equipped: false, slot: undefined } : {}) }
-    return [...(left ? [rest] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, slot: undefined, oneHand: undefined, attuned: undefined } : moved])]
+    return [...(left ? [rest] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, slot: undefined, sheathed: undefined, oneHand: undefined, attuned: undefined } : moved])]
   })
   return out
 }

@@ -61,6 +61,8 @@ export interface ComputedAttack {
   makesAmmo?: boolean
   /** its weapon is a side arm, so it has to be drawn first */
   sideArm?: boolean
+  /** the same, but it's sheathed from a hand that's still its place */
+  sheathed?: boolean
   /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
   feature?: ResolvedFeature
   ability?: string
@@ -403,6 +405,8 @@ export function compute(char: Character, reg: Registry): Computed {
   const equippedItems: { it: ItemDef; uid: string }[] = [], worked: { entry: Character['inventory'][number]; name: string; works: Effect[] }[] = []
   const attunement = settings.options.attunement !== false
   const limits = limitsOf(settings, effects), gear = limits && gearOf(char, reg, limits)
+  // equipped but not in use: side arms and what's sheathed
+  const notHeld = new Set([...(gear?.side ?? []), ...(gear?.sheathed ?? [])])
   // items that require attunement only work while you're attuned to them
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
@@ -412,9 +416,9 @@ export function compute(char: Character, reg: Registry): Computed {
     const it = itemOf(reg, entry)
     if (!it) continue
     const broken = isBroken(it, entry), on = entry.equipped && !entry.in && !broken // items in containers can't be equipped
-    powers.push(...powersOn(char, entry, it, !!on && !gear?.side.includes(entry.uid), !asleep(it, entry) && !broken))
+    powers.push(...powersOn(char, entry, it, !!on && !notHeld.has(entry.uid), !asleep(it, entry) && !broken))
     if (on) equippedItems.push({ it, uid: entry.uid })
-    if (!on || gear?.side.includes(entry.uid) || floating.get(entry.uid) === 'away') { // to hand or carried, but not in use
+    if (!on || notHeld.has(entry.uid) || floating.get(entry.uid) === 'away') { // to hand or carried, but not in use
       const works = working(it, entry).filter((e) => e.carried)
       if (works.length) worked.push({ entry, name: sameName(reg, entry), works })
       continue
@@ -954,7 +958,7 @@ export function compute(char: Character, reg: Registry): Computed {
   }
 
   // what's in your hands comes before your side arms
-  const inHand = gear ? [...equippedItems].sort((a, b) => Number(gear.side.includes(a.uid)) - Number(gear.side.includes(b.uid))) : equippedItems
+  const inHand = gear ? [...equippedItems].sort((a, b) => Number(notHeld.has(a.uid)) - Number(notHeld.has(b.uid))) : equippedItems
   const grudges = cursesOn(char, reg).filter((x) => x.curse.others)
   for (const { it: own0, uid } of inHand) {
     const mine = powers.filter((x) => x.uid === uid), lit = mine.filter((x) => x.on && x.works).map((x) => x.p), turned = lit.find((p) => p.becomes), into = turned && reg.items[turned.becomes!]
@@ -987,7 +991,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, makesAmmo: it.makesAmmo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, makesAmmo: it.makesAmmo, sideArm: notHeld.has(uid) || undefined, sheathed: gear?.sheathed.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }

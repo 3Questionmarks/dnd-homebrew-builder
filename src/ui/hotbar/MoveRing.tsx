@@ -29,7 +29,7 @@ export function MoveRing({ char, comp, update }: { char: Character; comp: Comput
       </div>
       <div className="hot-move-by">
         <button disabled={!on || moved >= speed} aria-label="Use 5 ft of movement" title="Use 5 ft" onClick={() => move(moved + 5)}>−</button>
-        {kinds.length > 1 ? <select value={kind} aria-label="Movement type" onChange={(e) => update((c) => ({ ...c, moveKind: e.target.value }))}>{kinds.map((k) => <option key={k.k} value={k.k}>{SPEED_NAMES[k.k]}</option>)}</select> : <small>{SPEED_NAMES[kind]}</small>}
+        {kinds.length > 1 ? <select value={kind} aria-label="Movement type" onChange={(e) => update((c) => ({ ...c, moveKind: e.target.value }))}>{kinds.map((k) => <option key={k.k} value={k.k}>{SPEED_NAMES[k.k]} {comp.units.distance(k.v)}</option>)}</select> : <small>{SPEED_NAMES[kind]}</small>}
         <button disabled={!on || moved <= 0} aria-label="Get 5 ft of movement back" title="Get 5 ft back" onClick={() => move(moved - 5)}>+</button>
       </div>
     </div>

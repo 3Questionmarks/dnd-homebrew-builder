@@ -3,7 +3,7 @@ import { compute, itemOf } from '../src/engine/compute'
 import { attune, attunedTo, attuningTo, endAttunement } from '../src/engine/attunement'
 import { passTime } from '../src/engine/clock'
 import { takeRest, type RestPlan } from '../src/engine/restPlan'
-import { attacked, grips, handling, handsStopSpell, hold, LAYOUTS, payFor, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
+import { attacked, grips, handling, handsStopSpell, hold, LAYOUTS, payFor, sheathe, type EquipLayout, slotOf, takeOff, toggle, toSide, wear } from '../src/engine/equipment'
 import { buildRegistry } from '../src/engine/loader'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -120,6 +120,31 @@ describe('hands', () => {
   it('refuses a Two-Handed weapon with one hand', () => {
     const c = custom(has(['Greatsword']), { hands: 1 })
     expect(hold(c, reg, L(c), 'Greatsword')).toBeNull()
+  })
+})
+
+describe('sheathed', () => {
+  const c = has(['+Longsword@hand0', '+Shield@hand1', '+Dagger@side']), off = sheathe(c, reg, L(c), 'Longsword')
+  it('frees the hand and keeps the place', () => {
+    expect(gear(off)).toMatchObject({ hands: [undefined, 'Shield'], sheathed: ['Longsword', undefined], side: ['Dagger'] })
+    expect(gear(hold(off, reg, L(off), 'Longsword')!)).toMatchObject({ hands: ['Longsword', 'Shield'], sheathed: [undefined, undefined] })
+    expect(handsStopSpell(off, reg, gear(off), { somatic: true })).toBe('')
+    expect(handsStopSpell(c, reg, gear(c), { somatic: true })).not.toBe('')
+  })
+  it('is an attack to draw for, and gives nothing meanwhile', () => {
+    expect(compute(off, reg).attacks.find((a) => a.name === 'Longsword')).toMatchObject({ sideArm: true, sheathed: true })
+    expect(handling(c, off, reg, L(c))).toEqual({ items: 1, shields: 0 })
+  })
+  it('becomes a side arm when its hand takes something else, and not a Shield', () => {
+    expect(gear(hold(off, reg, L(off), 'Dagger')!)).toMatchObject({ hands: ['Dagger', 'Shield'], sheathed: [undefined, undefined], side: ['Longsword'] })
+    expect(sheathe(c, reg, L(c), 'Shield')).toBe(c)
+    const one = has(['+Longsword@hand0', 'Dagger']), away = sheathe(one, reg, L(one), 'Longsword')
+    expect(gear(hold(away, reg, L(away), 'Dagger')!)).toMatchObject({ hands: [undefined, 'Dagger'], sheathed: ['Longsword', undefined] })
+  })
+  it('works for what takes both hands', () => {
+    const g = has(['+Greatsword@hand0']), away = sheathe(g, reg, L(g), 'Greatsword')
+    expect(gear(away).hands).toEqual([undefined, undefined])
+    expect(gear(hold(away, reg, L(away), 'Greatsword')!).hands).toEqual(['Greatsword', 'Greatsword'])
   })
 })
 

@@ -16,7 +16,7 @@ import type { Campaign } from '../../online/campaigns'
 import { useActs } from '../acts'
 import { AttackMenu } from '../AttackMenu'
 import type { TabProps } from '../common'
-import { EconPips, TurnControl } from '../Economy'
+import { EconEdit, EconPips, ObjectPip, TurnControl } from '../Economy'
 import { Icon, iconPath, type IconName } from '../Icon'
 import { d20Test, RollTags } from '../rolls'
 import { ItemPowers } from '../ItemPowers'
@@ -28,6 +28,9 @@ import { useGrip } from '../useGrip'
 import { useHurt } from '../useHurt'
 import { FeaturePanel, type FeatureTarget } from '../FeaturePanel'
 import { Pips } from '../Pips'
+import { HandToggles } from '../HandToggles'
+import { DefaultStar } from '../DefaultStar'
+import { DamageOnly, Hands } from './AttackBits'
 import { Book } from './Book'
 import { bookOf, tipOf, type Entry } from './book'
 import { EditCard } from './EditCard'
@@ -40,10 +43,10 @@ const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v
 const Line = ({ d }: { d: keyof typeof LINES }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[d]} /></svg>
 
 type Props = TabProps & {
-  roller: Roller; history: SheetHistory
+  roller: Roller; history: SheetHistory; /** open where the attunement slots are set */ onSlots: () => void
   onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign
 }
-type Open = { kind: 'card'; id: string; x: number; spot: Spot } | { kind: 'edit'; spot: Spot; x: number } | { kind: 'res'; name: string; x: number } | { kind: 'folder'; spot: Spot; x: number; card?: string } | { kind: 'set'; x: number }
+type Open = { kind: 'card'; id: string; x: number; spot: Spot } | { kind: 'edit'; spot: Spot; x: number } | { kind: 'res'; name: string; x: number } | { kind: 'folder'; spot: Spot; x: number; card?: string } | { kind: 'set'; x: number } | { kind: 'turn'; x: number }
 
 /** The hotbar: whatever the character does most, on a grid over the sheet. */
 export function Hotbar(props: Props) {
@@ -63,7 +66,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   // the first time, it's filled with what the character has; after that it's the player's
   const first = useMemo(() => {
     if (saved) return saved
-    const of = (...g: string[]) => book.filter((e) => g.includes(e.group) && e.id !== 'std:action:Attack').map(asPlaced)
+    const of = (...g: string[]) => book.filter((e) => g.includes(e.group) && e.id !== 'std:action:Attack' && !e.id.startsWith('item:used:')).map(asPlaced)
     return { ...firstBar([{ name: 'Attacks', list: of('Attacks') }, { name: 'Common', list: of('Common actions') }, { name: 'Features', list: of('Features') }, { name: 'Items', list: of('Items', 'Potions and supplies') }]), known: book.map((e) => e.id) }
   }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!saved) put(first) }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,7 +75,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const [open, setOpen] = useState<Open | null>(null), [bookOn, setBookOn] = useState(false), [picked, setPicked] = useState<Entry | null>(null), [panel, setPanel] = useState<string | null>(null), [about, setAbout] = useState<{ attack: string } | { feature: string } | { rule: string } | { resource: string } | null>(null)
   const glow = open?.kind === 'res' ? open.name : null
   const root = useRef<HTMLDivElement>(null)
-  const placed = new Set(allPlaced(bar).map((x) => findEntry(book, x)?.id)), isNew = (e: Entry) => !e.test && !!bar.known && !bar.known.includes(e.id) && !placed.has(e.id)
+  const placed = new Set(allPlaced(bar).map((x) => findEntry(book, x)?.id)), isNew = (e: Entry) => !e.test && !e.id.startsWith('item:used:') && !!bar.known && !bar.known.includes(e.id) && !placed.has(e.id)
   const shut = () => { setBookOn(false); setPicked(null); if (book.some((e) => !bar.known?.includes(e.id))) put({ ...bar, known: [...new Set([...(bar.known ?? []), ...book.map((e) => e.id)])] }) }
 
   const { drag, start, dragged } = useDrag((d, out) => {
@@ -168,11 +171,12 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     const close = () => setOpen(null)
     return (
       <div className="hot-card" role="dialog" aria-label={e.name}>
-        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks` : ''}</small>}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
+        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
         {e.why && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
-        {e.attack ? <AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}
+        {e.attack?.damage ? <DamageOnly a={comp.attacks.find((x) => x.name === e.attack!.name)!} {...{ char, reg, roller, close }} /> : e.attack ? <><AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}
           onAttacked={() => { const { uid, two } = e.attack!; if (uid && two !== undefined && gripOf(uid).two !== two) setTwoH(uid, two) }} />
+          <Hands {...{ char, comp, reg, update }} onSlots={props.onSlots} onItem={setPanel} a={comp.attacks.find((x) => x.name === e.attack!.name && x.itemUid === e.attack!.uid)} two={e.attack.two} /></>
           : e.powers ? <ItemPowers {...{ char, comp, reg, update, roller, say, onRoll, campaign }} hurt={harm.hurt} onItem={setPanel} list={e.powers} />
           : e.test ? <>
             <RollTags comp={comp} keys={e.test.keys} />
@@ -184,7 +188,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             </div>
           </>
           : e.act && <>
-            {e.res && <small className="muted">{e.count} {e.count === 1 ? 'use' : 'uses'} left</small>}
+            {e.act.res && <div className="act-uses"><Pips r={e.act.res} char={char} update={update} /><small className="muted">/ {e.act.res.reset}</small></div>}
             {e.text && <div className="hot-text"><AtFeature k={e.key}><RichDoc text={e.text} /></AtFeature></div>}
             <div className="row">
               <button className="hot-go" autoFocus disabled={!!e.why} onClick={() => { close(); e.act!.use() }}>{e.lit ? (e.act.end ? `${e.name} again` : 'End it') : e.act.others ? 'Use on…' : e.name}</button>
@@ -204,6 +208,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     : 'resource' in about ? (() => { const x = comp.resources.find((y) => y.name === about.resource); return x && { kind: 'resource' as const, resource: x } })()
     : 'rule' in about ? { kind: 'feature', name: about.rule } : (() => { const x = comp.actions.find((y) => y.feature.key === about.feature); return x && { kind: 'feature' as const, name: x.feature.feature.name, feature: x.feature, resource: x.resource } })()
   const folder = open?.kind === 'folder' ? cellAt(bar, open.spot) as Folder | undefined : undefined
+  // an open folder has a square for one more only while something's about to go in
+  const inFolder = (x?: Spot) => open?.kind === 'folder' && x?.at !== undefined && x.part === open.spot.part && x.r === open.spot.r && x.c === open.spot.c
+  const adding = !prefs.locked && (!!picked || (inFolder(drag?.over) && !inFolder(drag?.from)))
   const tool = (label: string, icon: ReactNode, onClick: (x: number) => void, on?: boolean, dot?: boolean) => <button className={on ? 'on' : ''} title={label} aria-label={label} aria-pressed={on} onClick={(e) => onClick(xOf(e.currentTarget))}>{icon}{dot && <span className="hot-dot" />}</button>
 
   return (
@@ -213,16 +220,17 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
         {open && <div className="hot-pop" style={bookOn ? undefined : { left: Math.max(0, Math.min(open.x, box.w - 360)) }}>
           {open.kind === 'folder' && folder && isFolder(folder) && <>
             {open.card && card(open.card, { ...open.spot, at: Math.max(0, folder.holds.findIndex((x) => findEntry(book, x)?.id === open.card)) })}
-            <div className="hot-folder">
+            <div className="hot-folder" data-spot={prefs.locked ? undefined : `${open.spot.part},${open.spot.r},${open.spot.c},${folder.holds.length}`}>
               {prefs.locked ? <strong>{folder.folder || 'Folder'}</strong> : <input value={folder.folder} placeholder="Folder name" aria-label="Folder name" onChange={(e) => put(setCell(bar, open.spot, { ...folder, folder: e.target.value.slice(0, 40) }))} />}
-              <div className="hot-grid" style={{ '--w': Math.max(3, Math.min(8, Math.ceil(Math.sqrt(folder.holds.length * 2)))) } as CSSProperties}>
+              <div className="hot-grid" style={{ '--w': Math.max(1, Math.min(8, folder.holds.length + +adding, Math.ceil(Math.sqrt((folder.holds.length + +adding) * 2)))) } as CSSProperties}>
                 {folder.holds.map((x, i) => square(x, { ...open.spot, at: i }))}
-                {!prefs.locked && square(undefined, { ...open.spot, at: folder.holds.length })}
+                {adding && square(undefined, { ...open.spot, at: folder.holds.length })}
               </div>
             </div>
           </>}
           {open.kind === 'card' && card(open.id, open.spot)}
           {open.kind === 'edit' && (() => { const x = itemAt(bar, open.spot), s = open.spot; return x && <EditCard cell={x} name={isFolder(x) ? x.folder || 'Folder' : x.name} setKey={(k) => put(setKey(bar, s, k))} pick={(icon) => put(setIcon(bar, s, icon))} remove={() => { put(take(bar, s)); setOpen(null) }} close={() => setOpen(null)} /> })()}
+          {open.kind === 'turn' && <div className="hot-card hot-econ" role="dialog" aria-label="Each turn you get"><EconEdit {...{ char, comp, update }} /></div>}
           {open.kind === 'res' && (() => { const x = resources.find((y) => y.name === open.name); return x && <div className="hot-card" role="dialog" aria-label={x.name}>
             <header><strong><button className="linkish" title="Details" onClick={() => setAbout({ resource: x.name })}>{x.name}</button></strong><small className="muted">{x.reset}</small><button className="linkish" aria-label="Close" onClick={() => setOpen(null)}>✕</button></header>
             <Pips r={x} char={char} update={update} /></div> })()}
@@ -241,7 +249,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       <div className="hot-row" ref={row}>
         <div className="hot-mid">
           <div className="hot-top">
-            {char.turnBased && <div className="hot-side hot-pips"><EconPips {...{ char, comp, update }} /></div>}
+            <div className="hot-side hot-pips"><div className={char.turnBased ? '' : 'off'} inert={!char.turnBased || undefined}><EconPips {...{ char, comp, update }} /><ObjectPip {...{ char, comp, reg, update }} /></div>
+              <HandToggles {...{ char, comp, reg, update }} say={say} />
+              <button className={`linkish ${Object.keys(char.economyBase ?? {}).length ? 'ovr' : ''}`} title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={(ev) => setOpen(open?.kind === 'turn' ? null : { kind: 'turn', x: xOf(ev.currentTarget) })}>✎</button></div>
             {shown.length > 0 && <div className="hot-side hot-res">
               {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>

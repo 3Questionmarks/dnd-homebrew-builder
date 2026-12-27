@@ -49,7 +49,7 @@ export interface Entry {
   /** where the numbers in its text come from */
   key?: string
   act?: Act
-  attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean }
+  attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean; /** it has no attack roll */ damage?: boolean }
   powers?: PowerOf[]
   /** what its details and customizing are found under */
   about?: { item: string } | { attack: string } | { feature: string } | { rule: string }
@@ -74,12 +74,14 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     const hands = two === undefined ? '' : two ? ', two-handed' : ', one-handed', id = e ? itemOf(reg, e) : undefined
     const none = noAmmo(char, reg, a)
     out.push({
-      id: `atk:${a.itemUid ?? a.name}${two === undefined ? '' : two ? ':2' : ':1'}`, group: 'Attacks', tab: 'attacks', under: a.sideArm ? 'Side arms' : e ? 'Weapons' : 'Without a weapon', about: e ? { item: e.uid } : { attack: a.name }, name: `${a.name}${hands}`, sub: `${signed(a.toHit!)} to hit · ${dmg}${a.damageType && !dmg.includes(a.damageType) ? ` ${a.damageType}` : ''}`,
+      id: `atk:${a.itemUid ?? a.name}${two === undefined ? '' : two ? ':2' : ':1'}`, group: 'Attacks', tab: 'attacks', under: a.sideArm && !a.sheathed ? 'Side arms' : e ? 'Weapons' : 'Without a weapon', about: e ? { item: e.uid } : { attack: a.name }, name: `${a.name}${hands}`, sub: `${signed(a.toHit!)} to hit · ${dmg}${a.damageType && !dmg.includes(a.damageType) ? ` ${a.damageType}` : ''}`,
       icon: (e && weaponIcon(reg, e)) || (id ? itemIcon(reg, id, e) : /unarmed/i.test(a.name) ? 'slotGloves' : 'attack'), kind: 'action', mark: two === undefined ? undefined : two ? '2H' : '1H', count: shots, item: id?.variantId ?? id?.id,
       why: (two && a.itemUid && !gripOf(a.itemUid).can ? 'your other hand is full' : '') || (none ? `you have ${none}` : '') || attackOff, lit: false, attack: { name: a.name, two, uid: a.itemUid }, text: a.notes || undefined,
     })
   }
   for (const a of comp.attacks) if (a.toHit !== null) { if (a.altDamage && a.itemUid) { attack(a, false); attack(a, true) } else attack(a) }
+  // damage with no attack roll of its own
+  for (const a of comp.attacks) if (a.toHit === null) out.push({ id: `atk:${a.name}`, group: 'Attacks', tab: 'attacks', under: 'Damage only', about: { attack: a.name }, name: a.name, sub: `${a.damage}${a.damageType && !a.damage.includes(a.damageType) ? ` ${a.damageType}` : ''}`, icon: 'attack', why: '', lit: false, attack: { name: a.name, damage: true }, text: a.notes || undefined })
 
   const seen = new Set<string>()
   const common = (n: string, kind: Kind, from?: string) => {
@@ -107,12 +109,14 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
 
   for (const kind of ['action', 'bonus', 'reaction', 'other'] as const) for (const list of powersFor(comp, kind)) {
     const { it, uid } = list[0], e = entryFor(char, list[0])
-    if (!e || uid.startsWith('used:')) continue
+    if (!e) continue
+    // what was used up and still works, to use or end
+    const after = uid.startsWith('used:')
     for (const en of entriesOf(it, list.map((x) => x.p))) {
-      const powers = en.ids.map((id) => list.find((x) => x.p.id === id)!), used = powers.some((x) => x.p.consumes), on = powers.some((x) => x.on), k = kind === 'other' ? undefined : kind
+      const powers = en.ids.map((id) => list.find((x) => x.p.id === id)!), used = !after && powers.some((x) => x.p.consumes), on = powers.some((x) => x.on), k = kind === 'other' ? undefined : kind
       const u = powers.length === 1 ? usesOf(powers[0], e) : undefined, stops = powers.map((x) => powerStop(char, comp, x)), left = powers.some((x) => x.p.charges || x.p.absorbs) ? chargesLeft(it, e, powers[0].p.from) : undefined
       out.push({
-        id: `item:${uid}:${en.name}`, group: used ? 'Potions and supplies' : 'Items', tab: 'items', under: ITEM_KINDS[it.type] ?? 'Other', about: { item: uid }, name: used ? it.name : `${it.name}: ${en.name}`, sub: [k && KIND_NAME[k], used ? en.name : undefined].filter(Boolean).join(' · '), icon: itemIcon(reg, it, char.inventory.find((x) => x.uid === uid)), kind: k,
+        id: `item:${uid}:${en.name}`, group: used ? 'Potions and supplies' : 'Items', tab: 'items', under: after ? 'Still working' : ITEM_KINDS[it.type] ?? 'Other', about: after ? undefined : { item: uid }, name: used ? it.name : `${it.name}: ${en.name}`, sub: [k && KIND_NAME[k], used ? en.name : undefined].filter(Boolean).join(' · '), icon: itemIcon(reg, it, char.inventory.find((x) => x.uid === uid)), kind: k,
         count: used ? e.qty : u ? u.max - u.used : left, item: it.variantId ?? it.id, why: (stops.every(Boolean) ? stops[0] : '') || (on ? '' : spent(k)), lit: on, text: en.text, powers,
       })
     }
