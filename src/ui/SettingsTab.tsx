@@ -208,6 +208,14 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <div><strong>Action tracker</strong><div className="muted small">The bar of actions, reactions and movement. Pinned keeps it on screen as you scroll.</div></div>
             <div className="seg">{([['pinned', 'Pinned'], ['inline', 'In the page'], ['hidden', 'Hidden']] as const).map(([v, l]) => <button key={v} className={saved.actionBar === v ? 'on' : ''} onClick={() => setCosmetic({ actionBar: v })}>{l}</button>)}</div>
           </div>
+          <div className="setting-row">
+            <div><strong>Hotbar</strong><div className="muted small">A bar over the sheet for the actions you use most.</div></div>
+            <button className={`switch ${saved.hotbar ? 'on' : ''}`} aria-pressed={saved.hotbar} aria-label="Hotbar" onClick={() => setCosmetic({ hotbar: !saved.hotbar })}><span /></button>
+          </div>
+          {saved.hotbar && <div className="setting-row">
+            <div><strong>Hotbar asks before using</strong><div className="muted small">Attacks and items always open their options first.</div></div>
+            <div className="seg">{([['always', 'Everything'], ['uses', 'Limited uses'], ['never', 'Nothing']] as const).map(([v, l]) => <button key={v} className={saved.hotbarAsk === v ? 'on' : ''} onClick={() => setCosmetic({ hotbarAsk: v })}>{l}</button>)}</div>
+          </div>}
         </section>
         <section className="card">
           <h2>Measurement system</h2>

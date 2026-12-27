@@ -1385,6 +1385,12 @@ export interface CharacterSettings {
   conditionLook: 'word' | 'icon'
   /** The Actions tab's action tracker: stays on screen when you scroll (pinned), sits in the page (inline), or isn't shown. */
   actionBar: 'pinned' | 'inline' | 'hidden'
+  /** Show the hotbar on the sheet. */
+  hotbar: boolean
+  /** When a click on the hotbar asks first: every time, only for what has limited uses, or never. Attacks and items always open their card. */
+  hotbarAsk: 'always' | 'uses' | 'never'
+  /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
+  hotbarSlots?: import('./hotbar').HotbarSlots
   /** Off: no music icon, and none of the music is heard. */
   jukebox: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */

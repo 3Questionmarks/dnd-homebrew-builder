@@ -52,7 +52,10 @@ import { ammoCounts, fire, mustPick, noAmmo, shotsFor } from '../engine/ammo'
 import { ask } from './Ask'
 import { SpentAmmo } from './SpentAmmo'
 import { put, useGear } from './useGear'
-import { isShield, attacked, grips } from '../engine/equipment'
+import { useGrip } from './useGrip'
+import { useHurt } from './useHurt'
+import { Hotbar } from './hotbar/Hotbar'
+import { isShield, attacked } from '../engine/equipment'
 import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
@@ -372,6 +375,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
+      {st.hotbar && <Hotbar {...props} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
       <section className="s2-top">
@@ -671,13 +675,11 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   const [atkMenu, setAtkMenu] = useState<false | 'action' | 'reaction'>(false), [menuFor, setMenuFor] = useState<string>()
   const ammoOn = ammoCounts(char, reg)
   // damage something you used does to you
-  const [hurting, setHurting] = useState<DamagePart[] | null>(null), dmg = useDamage(props)
+  const harm = useHurt(props)
   const gear = comp.gear, { drawn, hold, note: gearNote } = useGear(props), [equipping, setEquipping] = useState(false)
-  const byHands = gear && grips(char, reg, gear.limits)
-  const gripOf = (u: string) => (byHands ? byHands.get(u) ?? { two: false, can: false } : { two: !!char.twoHanded?.includes(u), can: true })
+  const { gripOf, setTwoH } = useGrip(props)
   const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
   const iconOf = (uid?: string) => { const e = char.inventory.find((x) => x.uid === uid); return e && weaponIcon(reg, e) }
-  const setTwoH = (u: string, on: boolean) => update((c) => gear ? { ...c, inventory: c.inventory.map((e) => (e.uid === u ? { ...e, oneHand: on ? undefined : true } : e)) } : ({ ...c, twoHanded: on ? [...new Set([...(c.twoHanded ?? []), u])] : (c.twoHanded ?? []).filter((x) => x !== u) }))
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
@@ -774,14 +776,13 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       </table>
       {comp.attacks.length === 0 && <p className="muted">Equip a weapon in Build → Equipment to see it here.</p>}
       {itemPanel && <ItemSidePanel {...props} u={itemPanel} onClose={() => setItemPanel(null)} />}
-      {dmg.dialogs}
-      {hurting && <DamageMenu {...{ char, comp, reg, roller }} start={hurting} from={{ from: 'other' }} onClose={() => setHurting(null)} onTake={(d, spend) => { setHurting(null); update(spend); dmg.damage(d) }} />}
+      {harm.dialogs}
       {featPanel && <FeaturePanel {...props} target={fresh(featPanel)} onClose={() => setFeatPanel(null)} />}
 
-      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
-      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={setHurting} {...props} />
+      <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
 
       {loose.length > 0 && (
         <>

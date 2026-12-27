@@ -1,0 +1,16 @@
+import { useSyncExternalStore } from 'react'
+
+// Where the hotbar sits and how it looks on this screen. Kept in this browser, for every character.
+
+export interface HotbarPrefs { /** its left edge and its bottom edge, as parts of the window; missing = the middle of the bottom */ x?: number; y?: number; /** how wide a square is, in pixels */ size: number; folded: boolean; locked: boolean }
+export const SIZES = { least: 28, most: 64 }
+const KEY = 'dndb.hotbar.v1', START: HotbarPrefs = { size: 42, folded: true, locked: false }
+const read = (): HotbarPrefs => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return START } }
+let now = read()
+const subs = new Set<() => void>()
+export function setHotbarPrefs(p: Partial<HotbarPrefs>) {
+  now = { ...now, ...p }
+  try { localStorage.setItem(KEY, JSON.stringify(now)) } catch { /* no storage: it lasts as long as the page */ }
+  subs.forEach((f) => f())
+}
+export const useHotbarPrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => now)
