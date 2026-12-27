@@ -1,5 +1,6 @@
 import { itemOf } from './compute'
 import { fitsIn, isContainer, stacks } from './items'
+import { joinStack, splitStack } from './odd'
 import type { InventoryEntry, Registry } from './types'
 
 // Moving things about in one character's inventory. Moving them to the party or to someone else is online/party.ts.
@@ -19,7 +20,7 @@ export function containersFor(inv: InventoryEntry[], e: InventoryEntry, reg: Reg
 
 /** The same but for how many there are and where. */
 function sameThing(a: InventoryEntry, b: InventoryEntry) {
-  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, equipped: undefined, slot: undefined, oneHand: undefined, attuned: undefined, in: undefined })
+  const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, odd: undefined, equipped: undefined, slot: undefined, oneHand: undefined, attuned: undefined, in: undefined })
     .filter(([, v]) => v !== undefined && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)))
   return key(a) === key(b)
 }
@@ -34,12 +35,12 @@ export function store(inv: InventoryEntry[], uid: string, qty: number, to: strin
   if (to && !containersFor(inv, e, reg).some((c) => c.uid === to)) return inv
   const it = itemOf(reg, e), full = (x: InventoryEntry) => inv.some((y) => y.in === x.uid), n = full(e) ? e.qty : Math.min(qty, e.qty)
   const there = stacks(it) && !isContainer(it) ? inv.find((x) => x.uid !== uid && (x.in ?? undefined) === to && sameThing(x, e)) : undefined
-  const left = e.qty - n
+  const left = e.qty - n, [part, rest] = left ? splitStack(e, n) : [e, e]
   const out = inv.flatMap((x) => {
-    if (x === there) return [{ ...x, qty: x.qty + n }]
+    if (x === there) return [joinStack(x, part)]
     if (x !== e) return [x]
-    const moved = { ...x, qty: n, in: to, ...(to ? { equipped: false, slot: undefined } : {}) }
-    return [...(left ? [{ ...x, qty: left }] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, slot: undefined, oneHand: undefined, attuned: undefined } : moved])]
+    const moved = { ...part, in: to, ...(to ? { equipped: false, slot: undefined } : {}) }
+    return [...(left ? [rest] : []), ...(there ? [] : [left ? { ...moved, uid: newUid, equipped: false, slot: undefined, oneHand: undefined, attuned: undefined } : moved])]
   })
   return out
 }

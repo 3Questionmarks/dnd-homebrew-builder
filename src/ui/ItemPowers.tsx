@@ -1,21 +1,24 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { sunIn, timeText } from '../engine/calendar'
 import { roll as rollDice } from '../engine/dice'
 import { gain } from '../engine/casts'
-import { itemOf } from '../engine/compute'
+import { compute, itemOf } from '../engine/compute'
 import { chargesOf } from '../engine/items'
 import { chargesLeft, coat, coatable, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powerStop, RESET, setUses, unitsOf, usesOf, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import { eatNow } from '../engine/daily'
 import { tempModeOf } from '../engine/temphp'
 import type { DamagePart } from '../engine/damageTaken'
-import type { TargetUse } from '../engine/types'
+import type { Character, InventoryEntry, TargetUse } from '../engine/types'
+import { findOut } from '../online/party'
 import type { Campaign } from '../online/campaigns'
-import { uid as newUid } from '../state'
+import { getStored, uid as newUid } from '../state'
+import { useAccess } from './access'
+import { tell } from './Ask'
 import type { TabProps } from './common'
 import { calOf } from './CalendarView'
-import { anchorOf, RichDoc, SourceSuffix } from './RichText'
+import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
 import type { Roller } from '../App'
 import { d20Test, K } from './rolls'
 import { UseOn, waysFor } from './UseOn'
@@ -40,7 +43,8 @@ const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf): TargetUse[] 
 }
 
 /** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
-export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem, onRoll, hurt, campaign }: TabProps & { list: PowerOf[]; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
+export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign }: TabProps & { list: PowerOf[]; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
+  const theirs = useAccess(), rich = useContext(RichCtx), char = char0, comp = comp0
   const { it, uid } = list[0], e = entryFor(char, list[0]), gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
   const [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
   if (!e) return null
@@ -50,11 +54,11 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem,
   const coats = list.some((x) => x.p.coats) ? char.inventory.flatMap((x) => { const w = x.unid ? undefined : itemOf(reg, x); return w && coatable(reg, w) ? [{ uid: x.uid, name: w.name }] : [] }) : [], coated = coats.find((x) => x.uid === onto) ?? coats[0]
   const press = (x: PowerOf, n: number) => {
     const uses = x.on ? [] : ways(char, x), open = waysFor(campaign, reg, uses)
-    if (open.length > 1) setAsking({ x, n, uses: open }); else use(x, n)
+    if (open.length > 1) setAsking({ x, n, uses: open }); else void tryIt(x, n)
   }
   /** `who`: those it's used on. `spent`: it does nothing to you. */
-  const use = (x: PowerOf, n: number, who?: string, spent?: boolean) => {
-    const { p } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
+  const applyUse = (x: PowerOf, n: number, who?: string, spent?: boolean, char = char0, comp = comp0) => {
+    const { p, it, uid } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
     if (kind && !slotLeft(char, comp, kind)) { say(`${it.name}: ${p.name}: you had no ${KIND_NAME[kind]}s left this turn`, true); return }
     const title = p.consumes ? it.name : `${it.name}: ${p.name}`
     const out = p.roll && !x.on && !(spent && p.heal) ? rollDice(diceFor(p, n), title) : null
@@ -77,6 +81,25 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem,
       return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
     })
     if (p.hurts && out && !spent) hurt(out.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: out.total }])
+  }
+  /** Whether what's used is really something else: that's known now, with what it does as an item that's used up. */
+  const unmask = async (who?: string): Promise<{ now: InventoryEntry; name: string; x?: PowerOf; char: Character; comp: TabProps['comp'] } | null> => {
+    const now = await findOut(reg, e)
+    if (!now) return null
+    const real = itemOf(reg, now), name = real?.name ?? 'something else', next = theirs ? char0 : getStored<Character[]>('chars', []).find((c) => c.id === char0.id) ?? char0, m = compute(next, reg)
+    const x = theirs ? undefined : m.powers.find((y) => y.uid === now.uid && y.p.consumes)
+    tell(`${it.name} was really ${name}`, <RichCtx.Provider value={rich}><RichDoc text={(!who && x ? entriesOf(x.it, [x.p])[0].text : real?.description) ?? ''} />{who && <p>Used on {who}.</p>}</RichCtx.Provider>)
+    return { now, name, x, char: next, comp: m }
+  }
+  /** Use it as what it really is. */
+  const tryIt = async (x: PowerOf, n: number, who?: string, spent?: boolean) => {
+    const kind = x.p.action === 'other' ? undefined : x.p.action
+    if (x.on || !e.odd?.length || (kind && !slotLeft(char, comp, kind))) return applyUse(x, n, who, spent)
+    try {
+      const was = await unmask(who)
+      if (!was) applyUse(x, n, who, spent)
+      else if (was.x) applyUse(was.x, costOf(was.x.p)[0], who, spent, was.char, was.comp)
+    } catch (err) { say(`${it.name}: ${(err as Error).message}`, true) }
   }
   const { cal, dateOf } = calOf(char, reg)
   const timeUnits = settingsOf(char, reg).durationUnits, dawn = `Dawn is at ${timeText(sunIn(cal, dateOf(char.clock?.day ?? 0).month).dawn)}`
@@ -146,6 +169,13 @@ export function ItemPowers({ list, char, comp, reg, update, roller, say, onItem,
     )
   })}
     {asking && <UseOn {...{ campaign, reg, char, comp, roller }} name={it.name} uses={asking.uses} spends={asking.x.p.action === 'other' ? undefined : KIND_NAME[asking.x.p.action]} onClose={() => setAsking(null)}
-      onUse={(who, self) => use(asking.x, asking.n, who, !self && !(who && typeof asking.x.p.others === 'number'))} />}
+      before={e.odd?.length ? async (who) => {
+        const was = await unmask(who), x = was?.x
+        if (!was || !x) return was && { name: was.name }
+        const done = (on: string) => applyUse(x, costOf(x.p)[0], on, true, was.char, was.comp), way = ways(was.char, x).find((w) => !w.applies)
+        if (!way) done(who)
+        return { name: was.name, ...(way ? { use: way, done } : {}) }
+      } : undefined}
+      onUse={(who, self) => (who ? applyUse(asking.x, asking.n, who, typeof asking.x.p.others !== 'number') : void tryIt(asking.x, asking.n, undefined, !self))} />}
   </>
 }

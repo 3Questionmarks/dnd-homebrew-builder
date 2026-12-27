@@ -51,7 +51,7 @@ import { ammoCounts, fire, mustPick, noAmmo, shotsFor } from '../engine/ammo'
 import { ask } from './Ask'
 import { put, useGear } from './useGear'
 import { isShield, attacked, grips } from '../engine/equipment'
-import { AttackMenu } from './AttackMenu'
+import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
@@ -726,7 +726,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                   const shots = ammoOn ? shotsFor(char, reg, a.ammo) : [], none = noAmmo(char, reg, a.ammo)
                   if (mustPick(shots)) { setMenuFor(a.name); setAtkMenu('action'); return }
                   if (none && !await ask({ title: `Attack with ${a.name} anyway?`, yes: 'Attack anyway', body: <p>You have {none}.</p> })) return
-                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) update((c) => fire(c, shots[0].e.uid)); if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
+                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) { const s = await trueShot(reg, comp, shots[0]); update((c) => fire(c, s.e.uid)) } if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability)); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">

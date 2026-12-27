@@ -1,3 +1,4 @@
+import { joinStack, splitStack } from './odd'
 import { hoursIn } from './calendar'
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
@@ -197,7 +198,7 @@ const freshUid = (inv: InventoryEntry[], id: string): string => (inv.some((e) =>
 function putIn(inv: InventoryEntry[], add: InventoryEntry, id: string): InventoryEntry[] {
   const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax && !x.project
   const on = plain(add) ? inv.find((x) => plain(x) && sameItem(x, add)) : undefined
-  return on ? inv.map((x) => (x === on ? { ...x, qty: x.qty + add.qty } : x)) : [...inv, { ...add, uid: freshUid(inv, id) }]
+  return on ? inv.map((x) => (x === on ? joinStack(x, add) : x)) : [...inv, { ...add, uid: freshUid(inv, id) }]
 }
 /** Take what the work so far has used of the linked materials out of the inventory, or give back what it hasn't after all. */
 function takeUsed(p: Project, inventory: InventoryEntry[], reg: Registry): { project: Project; inventory: InventoryEntry[] } {
@@ -211,7 +212,7 @@ function takeUsed(p: Project, inventory: InventoryEntry[], reg: Registry): { pro
     for (const e of have < want ? carried({ inventory: inv }, reg, m) : []) {
       const n = Math.min(want - have, e.qty)
       if (n <= 0) break
-      inv = inv.map((x) => (x === e ? { ...x, qty: x.qty - n } : x)).filter((x) => x.qty > 0); have += n
+      inv = inv.map((x) => (x === e ? splitStack(x, n)[1] : x)).filter((x) => x.qty > 0); have += n
     }
     while (have > want) {
       const e = back.pop() ?? { ...m.item, qty: have - want }, n = Math.min(have - want, e.qty)
