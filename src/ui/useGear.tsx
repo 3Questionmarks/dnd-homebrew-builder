@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { handling, hold, payFor, takeOff, toggle, toSide, wear } from '../engine/equipment'
 import { itemOf } from '../engine/compute'
+import { heldBy } from '../engine/curses'
+import { askLift } from './askLift'
 import type { Character } from '../engine/types'
 import { ask } from './Ask'
 import type { TabProps } from './common'
@@ -21,8 +23,16 @@ export function useGear({ char, update, reg, comp }: TabProps) {
     if (pay.ok) return pay
     return await ask({ title: 'Swap anyway?', yes: 'Swap anyway', body: <p>{pay.note}.</p> }) ? { char: next, note: '' } : null
   }
+  /** The item is cursed and won't come off: only once the curse is lifted. */
+  const stuck = async (next: Character): Promise<boolean> => {
+    const by = next.inventory.map((e) => (e.equipped ? undefined : heldBy(char, reg, e.uid))).find((x) => x?.curse.worn && x.e?.equipped)
+    if (!by) return false
+    await askLift(update, reg, by)
+    return true
+  }
   const go = async (next: Character | null, why = '') => {
     if (!next || next === char) { setNote(why); return }
+    if (await stuck(next)) return
     const p = await paid(next)
     if (p) { update(put(p.char)); setNote(p.note) }
   }
@@ -40,6 +50,8 @@ export function useGear({ char, update, reg, comp }: TabProps) {
     /** The Equip button. Without the rule: one suit of armor and one Shield, and as much else as you like. */
     toggleEquip: (u: string) => {
       if (limits) { const t = toggle(char, reg, limits, u); return void go(t.char, t.why) }
+      const by = char.inventory.find((e) => e.uid === u)?.equipped ? heldBy(char, reg, u) : undefined
+      if (by?.curse.worn) return void askLift(update, reg, by)
       update((c) => {
         const e = c.inventory.find((x) => x.uid === u)!, it = itemOf(reg, e), on = !e.equipped
         if (on && e.in) return c // must be on your person to equip

@@ -1,3 +1,4 @@
+import { settleCurses } from '../engine/curses'
 import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
 import { tidyCasts } from '../engine/casts'
@@ -112,6 +113,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
+    if (settleCurses(char, reg) !== char) { update((c) => settleCurses(c, reg)); return }
     const over = overPowers(char, comp, reg)
     if (over.size) {
       for (const [e, why] of over) endNotices.ended.set(`e:${e}`, why)

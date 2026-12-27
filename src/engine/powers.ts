@@ -8,6 +8,7 @@ import { dayOf } from './calendar'
 import { nowOf } from './clock'
 import { chargesOf, resolveItem } from './items'
 import { guessPower } from './marks'
+import { hasStudied } from './study'
 import { endNotices } from './timed'
 import type { Character, Effect, EffectDef, InventoryEntry, ItemDef, ItemPower, Registry } from './types'
 import type { Computed } from './compute'
@@ -125,7 +126,7 @@ export function weaponWith(it: ItemDef, on: Power[]): ItemDef {
 // ---------- using them ----------
 
 /** Dice that come up the same wherever this is worked out: two devices following party time have to agree. */
-function rollFor(seed: string, dice: string): number {
+export function rollFor(seed: string, dice: string): number {
   let h = 2166136261
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
   const next = () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
@@ -148,8 +149,10 @@ const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEnt
   void _was
   return { ...e, spent: Object.keys(spent).length ? spent : undefined }
 }
+/** How many of its charges are spent. */
+export const chargesGone = (it: ItemDef, e: InventoryEntry) => e.chargesUsed ?? (it.newCharges === undefined ? 0 : Math.max(0, (maxCharges(it, e) ?? 0) - it.newCharges))
 const maxCharges = (it: ItemDef, e: InventoryEntry) => chargesOf(it)?.max ?? e.chargesMax
-export const chargesLeft = (it: ItemDef, e: InventoryEntry) => { const max = maxCharges(it, e); return max === undefined ? undefined : Math.max(0, max - (e.chargesUsed ?? 0)) }
+export const chargesLeft = (it: ItemDef, e: InventoryEntry) => { const max = maxCharges(it, e); return max === undefined ? undefined : Math.max(0, max - chargesGone(it, e)) }
 /** What its charges are called. */
 export const unitsOf = (it: ItemDef, n = 2) => { const u = it.unit ?? 'charge'; return n === 1 ? u : `${u}${/(ch|sh|s|x)$/.test(u) ? 'es' : 's'}` }
 /** Its dice: `charges` is how many are spent, `left` how many it has. */
@@ -166,6 +169,8 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   if (!e || x.on) return ''
   if (was?.left) { const h = Math.ceil(was.left / 3600), day = dayOf(c) / 3600; return `Ready again in ${h >= 2 * day ? `${Math.ceil(h / day)} days` : `${h} hr`}` }
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
+  if (it.study?.first && !hasStudied(c, it, e)) return 'Study it first'
+  if (p.absorbs?.all && (was?.n ?? 0) >= p.absorbs.all) return "It can't absorb any more"
   const need = costOf(p)[0], left = chargesLeft(it, e)
   if (need && left === undefined) return `Set its ${unitsOf(it)} first`
   if (need > (left ?? 0)) return left ? `It has ${left} ${unitsOf(it, left)} left` : `No ${unitsOf(it)} left`
@@ -207,7 +212,8 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   const used = (e0.spent?.[p.id]?.n ?? 0) + 1
   c = change(c, uid, (e0) => {
     let e = e0
-    if (cost) e = { ...e, chargesUsed: (e.chargesUsed ?? 0) + cost }
+    if (cost) e = { ...e, chargesUsed: chargesGone(it, e) + cost }
+    if (p.absorbs) e = setSpent({ ...e, chargesUsed: Math.max(0, chargesGone(it, e) - (charges ?? 1)) }, p.id, p.absorbs.all ? { n: (e.spent?.[p.id]?.n ?? 0) + (charges ?? 1) } : undefined)
     if (p.pool) e = setSpent(e, p.id, { n: p.pool, per: p.burnsUp ? undefined : p.per ?? 'long' })
     else if (p.uses) e = setSpent(e, p.id, { n: used, per: p.during ? undefined : p.per ?? 'dawn' })
     // the wait starts once it's over; one that lasts until it's ended starts then (settlePowers)

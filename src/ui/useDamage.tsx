@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
+import { curseSaves, giveIn } from '../engine/curses'
 import { settingsOf } from '../engine/settings'
 import { damageTemp, tempModeOf } from '../engine/temphp'
 import type { useChangeLog } from './changeLog'
 import type { TabProps } from './common'
 import { ConcentrationCheck, rollConcentration, type Check } from './Concentration'
+import { CurseSave } from './CurseSave'
 import { K } from './rolls'
 
 export type SheetHistory = Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end'>
@@ -38,9 +40,10 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
   const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
   const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
     const after = saved ? saved.setHp : Math.max(0, cur - r.left)
-    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves,
+    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves, ...(c.turnBased ? { turnUsed: { ...c.turnUsed, hurt: 1 } } : {}),
       resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
     setPending(null)
+    if (after > 0 && settingsOf(char, reg).featurePrompts) setCurses(curseSaves(char, reg))
     // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)
     const opts = settingsOf(char, reg).options
     const prompt = String(opts.concentrationPrompt ?? 'prepare')
@@ -54,7 +57,10 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
       setCheck({ dc, damage: counted, rolled })
     }
   }
+  const [curses, setCurses] = useState<ReturnType<typeof curseSaves>>([]), curse = curses[0], next = () => setCurses((l) => l.slice(1))
   const dialogs = <>
+      {curse && !(check && concentrating) && !pending && <CurseSave key={curse.id} on={curse} {...{ reg, char, comp, update, roller }} onRolled={(keys) => history.onRoll(keys, `your ${curse.it.name} save`)}
+        onFail={() => { update((c) => giveIn(c, curse)); next() }} onClose={next} />}
       {check && concentrating && <ConcentrationCheck check={check} char={char} comp={comp} update={update} roller={roller} onRolled={saveRolled}
         onEnd={() => { history.end(['concentrating'], 'a failed save'); setCheck(null) }} onClose={() => setCheck(null)} />}
       {pending && createPortal(

@@ -29,4 +29,4 @@ export function unfinishedItem(p: Project, look: Look): ItemDef {
   }
 }
 /** Whether it's something that's made, and there's already something of it. */
-export const isThing = (p: Project) => !p.finished && p.kind !== 'train' && (!!p.makes || p.kind !== 'other')
+export const isThing = (p: Project) => !p.finished && p.kind !== 'train' && p.kind !== 'study' && (!!p.makes || p.kind !== 'other')

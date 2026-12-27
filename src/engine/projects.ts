@@ -1,5 +1,6 @@
 import { joinStack, splitStack } from './odd'
 import { hoursIn } from './calendar'
+import { nowOf } from './clock'
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { profName } from './describe'
@@ -8,6 +9,7 @@ import { catOf } from './items'
 import { ownRestHours, type RestKind } from './needs'
 import { settingsOf } from './settings'
 import { endNotices, restLength } from './timed'
+import { counted, studyStop } from './study'
 import { isThing, takenBy, UNFINISHED, usedUp, without } from './unfinished'
 import type { Character, InventoryEntry, ItemDef, Project, ProjectMaterial, Registry, Work } from './types'
 
@@ -23,11 +25,11 @@ export const dayHours = (c: Character, reg: Registry) => Math.max(1, Math.min(ho
 
 /** The speed the sheet gives the character: 1, unless something of theirs changes it. */
 export const ownSpeed = (c: Character, reg: Registry) => Math.max(0, compute(c, reg).stat('workSpeed'))
-export const conditionPct = (c: Character, reg: Registry, p: Project) => (settingsOf(c, reg).options.workConditions === false ? 100 : p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 200) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
+export const conditionPct = (c: Character, reg: Registry, p: Project) => (settingsOf(c, reg).options.workConditions === false || p.kind === 'study' ? 100 : p.conditions === 'optimal' ? opt(c, reg, 'workOptimalPct', 200) : p.conditions === 'poor' ? opt(c, reg, 'workPoorPct', 50) : 100)
 
 /** The proficiencies a project takes, one out of each group. Training takes none, nor does anything where the rule is off. */
 export const required = (c: Character, reg: Registry, p: Project) =>
-  (p.kind === 'train' || settingsOf(c, reg).options.workNeeds === false ? [] : (p.requires ?? []).filter((g) => g.length))
+  (p.kind === 'train' || p.kind === 'study' || settingsOf(c, reg).options.workNeeds === false ? [] : (p.requires ?? []).filter((g) => g.length))
 const isTool = (key: string) => key.startsWith('tool.')
 export const eitherOf = (g: string[], reg: Registry) => g.map((k) => profName(k, reg)).join(' or ')
 /** Whether they carry this tool. */
@@ -50,10 +52,10 @@ export function lacking(c: Character, reg: Registry, p: Project): { profs: strin
   }
   return out
 }
-const able = (c: Character, reg: Registry, p: Project) => { const l = lacking(c, reg, p); return !l.profs.length && !l.tools.length }
+const able = (c: Character, reg: Registry, p: Project) => { if (p.kind === 'study') return !studyStop(c, reg, p); const l = lacking(c, reg, p); return !l.profs.length && !l.tools.length }
 
 /** The character's own speed at it. What makes someone craft faster doesn't make them learn faster. */
-export const mySpeed = (c: Character, reg: Registry, p: Project) => p.speed ?? (p.kind === 'train' ? 1 : ownSpeed(c, reg))
+export const mySpeed = (c: Character, reg: Registry, p: Project) => p.speed ?? (p.kind === 'train' || p.kind === 'study' ? 1 : ownSpeed(c, reg))
 export const helperLimit = (c: Character, reg: Registry) => { const v = settingsOf(c, reg).options.helperLimit; return typeof v === 'number' && v >= 0 ? v : Infinity }
 export const fades = (c: Character, reg: Registry) => !!settingsOf(c, reg).options.helperFade
 /**
@@ -61,7 +63,7 @@ export const fades = (c: Character, reg: Registry) => !!settingsOf(c, reg).optio
  * and as many as the rules allow. With diminishing returns, each adds a share of what they would one place earlier.
  */
 export function helping(c: Character, reg: Registry, p: Project): { id: string; adds: number }[] {
-  if (p.kind === 'train') return []
+  if (p.kind === 'train' || p.kind === 'study') return []
   const open = !required(c, reg, p).length, keep = fades(c, reg) && !p.fullHelp ? Math.min(100, opt(c, reg, 'helperFadePct', 80)) / 100 : 1
   return (p.helpers ?? []).filter((h) => !h.away && (h.skilled || open)).slice(0, helperLimit(c, reg)).map((h, i) => ({ id: h.id, adds: round(h.speed * keep ** i) }))
 }
@@ -83,7 +85,7 @@ function projectOn(e: InventoryEntry): Project {
 /** All of a character's projects: those on the things being made, and the rest. */
 export function projectsOf(c: Character): Project[] {
   const held = c.inventory.flatMap((e) => (e.project ? [projectOn(e)] : [])), ids = new Set(held.map((p) => p.id))
-  return [...held, ...(c.projects ?? []).filter((p) => !ids.has(p.id))]
+  return [...held, ...(c.projects ?? []).filter((p) => !ids.has(p.id)).map((p) => counted(c, p))]
 }
 const listed = (c: Character, projects: Project[]): Character => ({ ...c, projects: projects.length ? projects : undefined })
 export const removeProject = (c: Character, id: string): Character => ({ ...listed(c, (c.projects ?? []).filter((p) => p.id !== id)), inventory: c.inventory.filter((e) => e.project?.id !== id) })
@@ -91,7 +93,10 @@ export const removeProject = (c: Character, id: string): Character => ({ ...list
 export function setProject(c: Character, id: string, fn: (p: Project) => Project, reg: Registry): Character {
   const was = projectsOf(c).find((p) => p.id === id)
   if (!was) return c
-  const { project: p, inventory: inv } = takeUsed(fn(was), c.inventory, reg)
+  const now = fn(was)
+  // hours of study filled in by hand count from now
+  if (now.log && now.log === was.log && now.done !== was.done) now.log = [{ at: nowOf(c), hours: now.done }]
+  const { project: p, inventory: inv } = takeUsed(now, c.inventory, reg)
   const rest = (c.projects ?? []).filter((x) => x.id !== id), on = inv.find((e) => e.project?.id === id), held = !!on, at = on?.uid ?? freshUid(inv, `i${id}`)
   if (isThing(p) && (held || p.done > 0)) return { ...listed(c, rest), inventory: held ? inv.map((e) => (e === on ? { ...e, project: { ...p, by: at } } : e)) : [...inv, { uid: at, itemId: UNFINISHED, qty: 1, project: { ...p, by: at } }] }
   const inventory = inv.filter((e) => e.project?.id !== id)
@@ -133,7 +138,7 @@ export function workOn(c: Character, work: Work[] | undefined, reg: Registry): C
     if (done === p.done) continue
     const spent = round((p.spent ?? 0) + Math.min(w.hours, (done - p.done) / speed)), wrong = goneWrong(next, reg, p, p.spent ?? 0, spent)
     for (const x of wrong) endNotices.say.add(`Complication with ${p.name || 'your project'}: ${x.text}`)
-    next = setProject(next, p.id, (x) => ({ ...x, done, spent, ...(wrong.length ? { complications: [...(x.complications ?? []), ...wrong] } : {}) }), reg)
+    next = setProject(next, p.id, (x) => ({ ...x, done, spent, ...(x.kind === 'study' ? { log: [...(x.log ?? []), { at: nowOf(next), hours: round(done - p.done) }] } : {}), ...(wrong.length ? { complications: [...(x.complications ?? []), ...wrong] } : {}) }), reg)
     if (done === p.hours) endNotices.say.add(`The work on ${p.name || 'your project'} is done`)
   }
   return next
@@ -145,17 +150,32 @@ export function workWithin(work: Work[], at: number, from: number, to: number): 
 }
 
 /** Hours that can go into projects in a rest this long: those the character doesn't need to sleep, and what the rules allow inside a Long Rest. */
-export function restWorkHours(c: Character, reg: Registry, kind: RestKind, length: number): { inside: number; spare: number } {
-  const own = ownRestHours(c, reg, kind, length)
-  return { inside: kind === 'short' ? 0 : Math.min(own, opt(c, reg, 'workInRest', 0)), spare: length - own }
+export function restWorkHours(c: Character, reg: Registry, kind: RestKind, length: number): { inside: number; read: number; spare: number } {
+  const own = ownRestHours(c, reg, kind, length), inside = kind === 'short' ? 0 : Math.min(own, opt(c, reg, 'workInRest', 0))
+  // reading is light activity: all of a Short Rest can go into it. Someone who needs less than the whole of a Long Rest spends that in a trance.
+  return { inside, read: kind === 'short' ? own : own < length ? inside : Math.max(inside, Math.min(own, opt(c, reg, 'studyInRest', 2))), spare: length - own }
+}
+/** How many hours can be worked: in all, and on anything but reading. */
+export interface WorkRoom { all: number; other: number }
+const reads = (c: Character, id: string) => projectsOf(c).some((p) => p.id === id && p.kind === 'study')
+/** How many more hours can go into one project, with these going into the others. */
+export function roomFor(c: Character, room: WorkRoom, id: string, work: Work[]): number {
+  const rest = work.filter((w) => w.id !== id), all = room.all - workHours(rest)
+  return Math.max(0, reads(c, id) ? all : Math.min(all, room.other - workHours(rest.filter((w) => !reads(c, w.id)))))
+}
+/** The hours of work that don't fit in the rest itself and come after it. */
+export function workAfter(c: Character, room: { inside: number; read: number }, work: Work[] | undefined): number {
+  const other = (work ?? []).filter((w) => !reads(c, w.id))
+  return Math.max(0, workHours(work) - room.read, workHours(other) - room.inside)
 }
 /** The most hours of work in a day of downtime. `rest`: they rest each night. */
-export function downtimeHours(c: Character, reg: Registry, rest: boolean): number {
+export function downtimeHours(c: Character, reg: Registry, rest: boolean): WorkRoom {
   const day = dayHours(c, reg), night = restLength('long', settingsOf(c, reg).options)
   // where a Long Rest takes days, it isn't what a night is for
-  if (night > 16) return day
+  if (night > 16) return { all: day, other: day }
   const w = restWorkHours(c, reg, 'long', night)
-  return Math.min(hoursIn(settingsOf(c, reg).calendar), day + (rest ? w.inside + w.spare : night))
+  const of = (n: number) => Math.min(hoursIn(settingsOf(c, reg).calendar), day + (rest ? n + w.spare : night))
+  return { all: of(w.read), other: of(w.inside) }
 }
 
 // ---------- what it costs ----------
@@ -196,7 +216,7 @@ export function withStock(c: Character, reg: Registry, p: Project): Project {
 const freshUid = (inv: InventoryEntry[], id: string): string => (inv.some((e) => e.uid === id) ? freshUid(inv, `${id}_`) : id)
 /** With these in it, on a stack of the same where there is one. */
 function putIn(inv: InventoryEntry[], add: InventoryEntry, id: string): InventoryEntry[] {
-  const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax && !x.project
+  const plain = (x: InventoryEntry) => !x.equipped && !x.edits && !x.notes && !x.chargesUsed && !x.chargesMax && !x.studied && !x.project
   const on = plain(add) ? inv.find((x) => plain(x) && sameItem(x, add)) : undefined
   return on ? inv.map((x) => (x === on ? joinStack(x, add) : x)) : [...inv, { ...add, uid: freshUid(inv, id) }]
 }
@@ -367,7 +387,7 @@ function fixed(text: string): number {
 }
 /** What goes wrong between two amounts of time spent on a project: a chance each time so many workweeks have gone into it. */
 function goneWrong(c: Character, reg: Registry, p: Project, from: number, to: number): { id: string; text: string }[] {
-  const o = settingsOf(c, reg).options, list = p.kind === 'other' ? undefined : p.kind === 'train' ? WRONG.train : WRONG.craft
+  const o = settingsOf(c, reg).options, list = p.kind === 'other' || p.kind === 'study' ? undefined : p.kind === 'train' ? WRONG.train : WRONG.craft
   if (!o.complications || !list) return []
   const every = Math.max(0.2, p.kind === 'train' ? numOf(o, 'complicationTrainWeeks', 10) : numOf(o, 'complicationWeeks', 5)) * WEEK * dayHours(c, reg), out = []
   for (let n = Math.floor(from / every + 1e-6) + 1; n * every <= to + 1e-6; n++) {

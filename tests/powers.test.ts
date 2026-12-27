@@ -48,10 +48,10 @@ describe('every power', () => {
       expect(new Set(its.map((p) => p.id)).size, v.name).toBe(its.length)
       for (const p of its) {
         n++
-        const e: InventoryEntry = { uid: 'a', itemId: fam.id, variant: v.variantId, baseId: fam.baseOptions?.[0], qty: 1, equipped: true, attuned: true, chargesMax: 9 }
+        const e: InventoryEntry = { uid: 'a', itemId: fam.id, variant: v.variantId, baseId: fam.baseOptions?.[0], qty: 1, equipped: true, attuned: true, chargesMax: 9, ...(v.study ? { studied: 'me' } : {}) }
         if (p.becomes && p.becomes !== 'nothing') expect(reg.items[p.becomes], v.name).toBeTruthy()
         if (p.during) { expect(its.some((x) => x.id === p.during), v.name).toBe(true); continue }
-        const c = make(e), x = comp(c).powers.find((y) => y.p.id === p.id)!, label = `${v.name}: ${p.name}`
+        const c = { ...make(e), id: 'me' }, x = comp(c).powers.find((y) => y.p.id === p.id)!, label = `${v.name}: ${p.name}`
         expect(powerStop(c, comp(c), x), label).toBe('')
         const after = usePower(c, comp(c), x), now = comp(after)
         expect(now.errors, label).toEqual([])
