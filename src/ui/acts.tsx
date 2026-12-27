@@ -138,7 +138,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
     const tip = on && !more ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
-      : `Use it${again ? ' again' : id ? `: ${effName(id)} comes on` : u?.roll ? `: roll ${u.roll}${u.heal ? ' and regain that many Hit Points' : ''}` : ''}${ft.tempHp ? ', and you gain its Temporary Hit Points' : ''}${others ? ', and choose who it works on' : ''}${spent ? `\nUses ${spent}` : ''}`
+      : `Use it${again ? ' again' : id ? `: ${effName(id)} comes on` : u?.roll ? `: roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}` : ''}${ft.tempHp ? ', and you gain its Temporary Hit Points' : ''}${others ? ', and choose who it works on' : ''}${spent ? `\nUses ${spent}` : ''}`
     return { name: ft.name, kind, tip, why, none, on, times: times(id), did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
   }
 

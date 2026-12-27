@@ -1,11 +1,12 @@
-import { useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { KIND_NAME } from '../../engine/actions'
 import { signed } from '../../engine/dice'
-import type { TabProps } from '../common'
 import { Icon } from '../Icon'
 import { ItemText } from '../ItemText'
-import { AtFeature, RichDoc } from '../RichText'
-import { TABS, tipOf, type Entry, type TabId } from './book'
+import { FeatureSource, PartsText } from '../RichText'
+import { useRichTip } from '../RichTip'
+import { EntryTip } from './EntryTip'
+import { TABS, type Entry, type TabId } from './book'
 
 /** Entries under their headings, in the order they come, with a class's by level. */
 function underOf(list: Entry[]): [string, Entry[]][] {
@@ -16,14 +17,17 @@ function underOf(list: Entry[]): [string, Entry[]][] {
 }
 
 /** The book of actions: a page for each kind of thing, and beside it what the one picked does. Everything in it drags onto the bar. */
-export function Book({ book, comp, picked, isNew, placed, grab, pick, details, close }: {
-  book: Entry[]; comp: TabProps['comp']; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
+export function Book({ book, picked, isNew, placed, grab, pick, details, close }: {
+  book: Entry[]; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
   grab: (e: Entry) => (ev: ReactPointerEvent<HTMLElement>) => void; pick: (e: Entry) => void; /** open its own panel, where it's customized */ details: (e: Entry) => (() => void) | undefined; close: () => void
 }) {
   const [find, setFind] = useState(''), [tab, setTab] = useState<TabId>('attacks'), [over, setOver] = useState<string>()
   const q = find.trim().toLowerCase(), found = q ? book.filter((e) => `${e.name} ${e.sub} ${e.under}`.toLowerCase().includes(q)) : [], tabs = TABS.filter((t) => book.some((e) => e.tab === t.id)), at = tabs.find((t) => t.id === tab) ?? tabs[0]
   const pages = q ? tabs.filter((t) => found.some((e) => e.tab === t.id)) : at ? [at] : []
   const shown = picked ?? book.find((e) => e.id === over) ?? (q ? found[0] : book.find((e) => e.tab === at?.id)), open = shown && details(shown)
+  const tips = useRichTip((id) => { const e = book.find((x) => x.id === id); return e && <EntryTip e={e} /> })
+  // hovering an entry also shows it on the page beside
+  const both = (e: Entry) => { const t = tips.tip(e.id); return { ...t, onPointerEnter: (ev: ReactPointerEvent<HTMLElement>) => { setOver(e.id); t.onPointerEnter(ev) }, onFocus: (ev: FocusEvent<HTMLElement>) => { setOver(e.id); t.onFocus(ev) } } }
   return (
     <aside className="hot-book" aria-label="Book of actions">
       <nav role="tablist" aria-label="Kinds of action">{tabs.map((t) => <button key={t.id} role="tab" aria-selected={!q && t === at} className={!q && t === at ? 'on' : ''} title={t.name} aria-label={t.name} onClick={() => { setTab(t.id); setFind('') }}>
@@ -32,7 +36,7 @@ export function Book({ book, comp, picked, isNew, placed, grab, pick, details, c
         <header><h2>{q ? 'Search' : at?.name}</h2><input type="search" value={find} placeholder="Search" aria-label="Search" onChange={(e) => setFind(e.target.value)} /></header>
         <div className="hot-pages">
           {pages.map((t) => <div key={t.id}>{q && <h3>{t.name}</h3>}{underOf((q ? found : book).filter((e) => e.tab === t.id)).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
-            <button key={e.id} className={`hot-entry ${picked?.id === e.id ? 'on' : ''} ${placed.has(e.id) ? 'has' : ''}`} aria-pressed={picked?.id === e.id} title={tipOf(e, comp)} onPointerDown={grab(e)} onPointerEnter={() => setOver(e.id)} onFocus={() => setOver(e.id)} onClick={() => pick(e)}>
+            <button key={e.id} className={`hot-entry ${picked?.id === e.id ? 'on' : ''} ${placed.has(e.id) ? 'has' : ''}`} aria-pressed={picked?.id === e.id} onPointerDown={grab(e)} {...both(e)} onClick={() => pick(e)}>
               <span className={`hot-sq ${e.kind ?? 'free'}`}><Icon name={e.icon} />{e.mark && <i>{e.mark}</i>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{isNew(e) && <span className="hot-dot" title="New" />}</span>
               <span className="hot-entry-name">{e.tab === 'items' ? <ItemText text={e.name} /> : e.name}</span>
             </button>))}</div></section>)}</div>)}
@@ -42,13 +46,15 @@ export function Book({ book, comp, picked, isNew, placed, grab, pick, details, c
       <div className="hot-page hot-about">
         <button className="linkish hot-shut" aria-label="Close the book" onClick={close}>✕</button>
         {shown && <>
-          <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], shown.under].filter(Boolean).join(' · ')}</small></div></div>
+          <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], !shown.feature && shown.under].filter(Boolean).join(' · ')}</small></div></div>
           {(shown.attack?.name || shown.test) && <div className="hot-hit">{shown.sub}{shown.test && ' to the roll'}</div>}
           {shown.why && <small className="hot-why">Can't: {shown.why}</small>}
-          {shown.text && <div className="hot-about-text"><AtFeature k={shown.key}><RichDoc text={shown.text} /></AtFeature></div>}
+          {shown.text && <div className="hot-about-text"><PartsText parts={shown.text} /></div>}
+          {shown.feature && <small className="muted"><FeatureSource f={shown.feature} /></small>}
           <div className="row wrap">{picked && <small>Click a square to put it there.</small>}{open && <button className="small" onClick={open}>Details</button>}</div>
         </>}
       </div>
+      {tips.layer}
     </aside>
   )
 }

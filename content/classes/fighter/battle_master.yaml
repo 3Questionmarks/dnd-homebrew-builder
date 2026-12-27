@@ -6,6 +6,7 @@ features:
   - level: 3
     name: Combat Superiority
     description: "Your experience on the battlefield has refined your fighting techniques. You learn maneuvers that are fueled by special dice called Superiority Dice.\n\n**Maneuvers.** You learn three maneuvers of your choice from the \"Maneuver Options\" section later in this subclass's description. Many maneuvers enhance an attack in some way. You can use only one maneuver per attack.\n\nYou learn two additional maneuvers of your choice when you reach Fighter levels 7, 10, and 15. Each time you learn new maneuvers, you can also replace one maneuver you know with a different one.\n\n**Superiority Dice.** You have {level >= 15 ? 6 : level >= 7 ? 5 : 4|four|#} Superiority Dice, which are d8s. A Superiority Die is expended when you use it. You regain all expended Superiority Dice when you finish a Short or Long Rest.\n\nYou gain an additional Superiority Die when you reach Fighter levels 7 (five dice total) and 15 (six dice total).\n\n**Saving Throws.** If a maneuver requires a saving throw, the DC equals 8 plus your Strength or Dexterity modifier (your choice) and Proficiency Bonus."
+    short: "You have {level >= 15 ? 6 : level >= 7 ? 5 : 4|four|#} Superiority Dice, which are d8s, to spend on your maneuvers, one maneuver per attack. You regain all of them when you finish a [r]Short Rest[/r] or [r]Long Rest[/r].\n\nThe save DC for a maneuver is {8 + max(str, dex) + prof|8 plus your Strength or Dexterity modifier and Proficiency Bonus|#}."
     action: other
     effects:
       - resource: { name: Superiority Dice (d8), max: "level >= 15 ? 6 : level >= 7 ? 5 : 4", reset: short rest }
@@ -25,6 +26,7 @@ features:
   - level: 3
     name: Student of War
     description: "You gain proficiency with one type of Artisan's Tools of your choice, and you gain proficiency in one skill of your choice from the skills available to Fighters at level 1."
+    short: "You have proficiency with one type of Artisan's Tools and in one more Fighter skill."
     choices:
       - id: skill
         name: Skill

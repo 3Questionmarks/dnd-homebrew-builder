@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { compute } from '../src/engine/compute'
 import { findEntry } from '../src/engine/hotbar'
@@ -8,7 +9,9 @@ import { buildRegistry } from '../src/engine/loader'
 import type { Character } from '../src/engine/types'
 import { newCharacter } from '../src/state'
 import { useActs } from '../src/ui/acts'
-import { bookOf, tipOf, type Entry } from '../src/ui/hotbar/book'
+import { bookOf, type Entry } from '../src/ui/hotbar/book'
+import { EntryTip } from '../src/ui/hotbar/EntryTip'
+import { RichCtx } from '../src/ui/RichText'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -61,7 +64,7 @@ describe('the book of actions', () => {
   it('has no two entries with the same id', () => {
     const { list, comp } = book({ inventory: bag, classId: 'barbarian', level: 9, speciesId: 'orc' }), ids = list.map((e) => e.id)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const e of list) expect(tipOf(e, comp)).not.toMatch(/undefined|\[object/)
+    for (const e of list) expect(renderToStaticMarkup(createElement(RichCtx.Provider, { value: { reg, comp } }, createElement(EntryTip, { e })))).not.toMatch(/undefined|\[object|NaN/)
   })
   it('finds another of the same item once the first is gone', () => {
     const { list } = book({ inventory: [{ ...bag[1], uid: 'new' }] })

@@ -189,11 +189,26 @@ export interface TargetUse {
   die?: Formula
 }
 
+/** How one feature changes the text of another. With only `feature`, its own short text is added to the other's. */
+export interface Improvement {
+  feature: string
+  /** the improved feature's short text from now on */
+  short?: string
+  /** added after the improved feature's short text */
+  adds?: string
+  /** the improved feature's whole description from now on; without it, this feature's own is added under its name */
+  description?: string
+}
+
 export interface Feature {
   id?: string
   name: string
   level?: number
   description?: string
+  /** What matters when using it, without flavour or what it gains later: shown on the sheet and in tooltips, with the whole description in its side panel. */
+  short?: string
+  /** It improves another feature, by name or id, and is shown in that one's text while the character has it. */
+  improves?: string | Improvement | (string | Improvement)[]
   effects?: Effect[]
   choices?: Choice[]
   /** Classes: only for a character who starts in this class, not one who multiclasses into it (its starting proficiencies). */
@@ -345,6 +360,8 @@ export interface FeatDef {
   /** Formula checked against the character, e.g. "level >= 4 && score.str >= 13" */
   prerequisiteCheck?: Formula
   description?: string
+  /** see Feature.short */
+  short?: string
   repeatable?: boolean
   features: Feature[]
   source?: string
@@ -860,6 +877,8 @@ export interface GlossaryEntry {
   aliases?: string[]
   switchedOff?: boolean
   description: string
+  /** the same in short, for tooltips (see Feature.short) */
+  short?: string
   /** an effect (rules.yaml effects id) that taking this action switches on, e.g. Dash → dashing */
   applies?: string
   /** what taking it does to other creatures: taking it asks who (Help) */

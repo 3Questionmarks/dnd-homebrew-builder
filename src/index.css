@@ -623,7 +623,8 @@ tr.details-row > td { padding-top: 0; background: var(--hover); }
 .rich-table td { padding: .3rem .7rem .3rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .rich-table tbody tr:nth-child(odd) td { background: var(--hover); }
 .rich-table td:first-child, .rich-table th:first-child { white-space: nowrap; }
-.rich-text-block + .rich-text-block { margin-top: .6rem; }
+.rich-text-block + .rich-text-block, .rich-part + .rich-part { margin-top: .6rem; }
+.feat-more { margin-top: .5rem; }
 /* the label changes Equip <-> Equipped; keep the width fixed so the row doesn't shift */
 button.equip { min-width: 6.2rem; text-align: center; }
 .charges { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .3rem; }
@@ -925,7 +926,13 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip-kw { color: var(--accent2); }
 .ttip-mod { display: flex; align-items: baseline; gap: .45rem; }
 .ttip-mod .adv-tag { flex: 0 0 auto; min-width: 2.1rem; margin: 0; text-align: center; }
-.ttip.has-link { pointer-events: auto; }
+.ttip.has-link, .ttip.rich-tip { pointer-events: auto; }
+.ttip.rich-tip { display: block; z-index: 1190; width: max-content; max-width: min(360px, calc(100vw - 16px)); overflow: auto; animation: none; }
+.rich-tip-text .rich-text-block + .rich-text-block, .rich-part + .rich-part { margin-top: .4rem; }
+.rich-tip .src-suffix { font-style: normal; }
+.rich-tip-text + .ttip-src { margin-top: .45rem; }
+/* a click leaves the keyboard on a roll: its tip shouldn't stay over the rest */
+.rich-tip :is(.dice, .kw, .calc):focus:not(:focus-visible):not(:hover) > .tip { display: none; }
 .ttip-link { display: inline-block; margin-top: .45rem; color: var(--accent2); font-size: .76rem; text-decoration: none; border-bottom: 1px dotted; }
 .ttip-link:hover { color: var(--text); }
 

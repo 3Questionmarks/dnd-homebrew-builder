@@ -67,12 +67,14 @@ features:
   - level: 1
     name: Expertise
     description: "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them.\n\nAt Rogue level 6, you gain Expertise in two more of your skill proficiencies of your choice."
+    short: "You have Expertise in two of your skill proficiencies."
     choices:
       - { id: expertise, name: Expertise, choose: 2, from: skills, grant: expertise }
     page: 220
   - level: 1
     name: Sneak Attack
     description: "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra {ceil(level / 2)|1}d6 damage to one creature you hit with an attack roll if you have [r]Advantage[/r] on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type.\n\nYou don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the [c]Incapacitated[/c] condition, and you don't have Disadvantage on the attack roll.\n\nThe extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table."
+    short: "Once per turn, when you hit a creature with a Finesse or Ranged weapon, you can deal an extra {ceil(level / 2)|1}d6 damage of the weapon's type if either is true:\n\n• You have [r]Advantage[/r] on the attack roll.\n• An ally without the [c]Incapacitated[/c] condition is within 5 feet of the target, and you don't have [r]Disadvantage[/r] on the attack roll."
     action: other
     effects:
       - rider: { name: Sneak Attack, when: hit, add: "{ceil(level / 2)}d6", to: damage, oncePerTurn: true, weapons: [finesse, ranged], note: "Needs Advantage on the roll, or an ally within 5 ft of the target and no Disadvantage" }
@@ -81,16 +83,19 @@ features:
   - level: 1
     name: Thieves' Cant
     description: "You picked up various languages in the communities where you plied your roguish talents. You know Thieves' Cant and one other language of your choice, which you choose from the language tables in chapter 2."
+    short: "You know Thieves' Cant and one other language of your choice."
     page: 220
   - level: 2
     name: Cunning Action
     description: "Your quick thinking and agility allow you to move and act quickly. On your turn, you can take one of the following actions as a [a]Bonus Action[/a]: [a]Dash[/a], [a]Disengage[/a], or [a]Hide[/a]."
+    short: "As a [a]Bonus Action[/a], take the [a]Dash[/a], [a]Disengage[/a], or [a]Hide[/a] action."
     action: bonus
     takes: [Dash, Disengage, Hide]
     page: 220
   - level: 4
     name: Ability Score Improvement
     description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16."
+    short: "Increase one ability score by 2 or two by 1, or take a feat you qualify for."
     choices:
       - id: asi
         name: Improvement
@@ -108,6 +113,7 @@ features:
   - level: 5
     name: Uncanny Dodge
     description: "When an attacker that you can see hits you with an attack roll, you can take a [r]Reaction[/r] to halve the attack's damage against you (round down)."
+    short: "When an attacker you can see hits you with an attack roll, take a [r]Reaction[/r] to halve the damage (round down)."
     action: reaction
     effects:
       - lessDamage: { from: attack, halve: true, reaction: true, note: "From an attacker you can see" }
@@ -115,6 +121,7 @@ features:
   - level: 7
     name: Evasion
     description: "You can nimbly dodge out of the way of certain dangers. When you're subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail. You can't use this feature if you have the [c]Incapacitated[/c] condition."
+    short: "When a Dexterity saving throw would let you take half damage, you take none if you succeed and half if you fail. You can't use this if you have the [c]Incapacitated[/c] condition."
     effects:
       - when: "!condition.incapacitated"
         lessDamage: { save: [dex], evasion: true }

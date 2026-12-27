@@ -156,7 +156,7 @@ function onOver(e: Event) {
     return
   }
   hide()
-  if (!a || a.closest('.ttip')) return
+  if (!a || a.closest('.ttip:not(.rich-tip)')) return
   const t = a.getAttribute('title')
   if (t != null) {
     a.removeAttribute('title')

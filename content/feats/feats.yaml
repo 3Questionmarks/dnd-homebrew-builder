@@ -3,6 +3,7 @@
   link: feats#Alert
   category: origin
   description: "You gain the following benefits.\n\n**Initiative Proficiency.** When you roll [r]Initiative[/r], you can add {prof|your Proficiency Bonus|+#} to the roll.\n\n**Initiative Swap.** Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the [c]Incapacitated[/c] condition."
+  short: "You add {prof|your Proficiency Bonus|+#} to [r]Initiative[/r] rolls.\n\nRight after you roll Initiative, you can swap it with that of one willing ally in the same combat, unless either of you has the [c]Incapacitated[/c] condition."
   features:
     - name: Alert
       effects: [{ add: { initiative: prof } }]
@@ -13,12 +14,17 @@
   link: feats#SavageAttacker
   category: origin
   description: "You've trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target."
+  short: "Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll."
+  features:
+    - name: Savage Attacker
+      page: 329
   page: 329
 
 - name: Tough
   link: feats#Tough
   category: origin
   description: "Your Hit Point maximum increases by {2 * level|an amount equal to twice your character level|#} when you gain this feat. Whenever you gain a character level thereafter, your Hit Point maximum increases by an additional 2 Hit Points."
+  short: "Your Hit Point maximum is {2 * level|higher by twice your character level|# higher}."
   features:
     - name: Tough
       effects: [{ add: { hp: "2 * level" } }]
@@ -30,6 +36,7 @@
   category: origin
   repeatable: true
   description: "You gain proficiency in any combination of three skills or tools of your choice.\n\n**Repeatable.** You can take this feat more than once."
+  short: "You have proficiency in three more skills or tools."
   features:
     - name: Skilled
       choices:
@@ -43,6 +50,7 @@
   prerequisite: Level 4+, Strength 13+
   prerequisiteCheck: level >= 4 && score.str >= 13
   description: "You gain the following benefits.\n\n**Ability Score Increase.** Increase your Strength score by 1, to a maximum of 20.\n\n**Heavy Weapon Mastery.** When you hit a creature with a weapon that has the Heavy property as part of the [a]Attack[/a] action on your turn, you can cause the weapon to deal extra damage to the target. The extra damage equals {prof|your Proficiency Bonus|#}.\n\n**Hew.** Immediately after you score a [r]Critical Hit[/r] with a Melee weapon or reduce a creature to 0 Hit Points with one, you can make one attack with the same weapon as a [a]Bonus Action[/a]."
+  short: "**Heavy Weapon Mastery.** When you hit with a Heavy weapon as part of the [a]Attack[/a] action on your turn, you can deal {prof|extra damage equal to your Proficiency Bonus|# extra damage}.\n\n**Hew.** Right after you score a [r]Critical Hit[/r] with a Melee weapon or reduce a creature to 0 Hit Points with one, you can make one attack with it as a [a]Bonus Action[/a]."
   features:
     - name: Great Weapon Master
       effects:
@@ -57,6 +65,7 @@
   prerequisite: Level 4+, Dexterity 13+
   prerequisiteCheck: level >= 4 && score.dex >= 13
   description: "You gain the following benefits.\n\n**Ability Score Increase.** Increase your Dexterity score by 1, to a maximum of 20.\n\n**Parry.** If you're holding a Finesse weapon and another creature hits you with a melee attack, you can take a [r]Reaction[/r] to add {prof|your Proficiency Bonus|+#} to your Armor Class, potentially causing the attack to miss you. You gain this bonus to your AC against melee attacks until the start of your next turn."
+  short: "When a creature hits you with a melee attack while you're holding a Finesse weapon, you can take a [r]Reaction[/r] to add {prof|your Proficiency Bonus|+#} to your Armor Class against melee attacks until the start of your next turn. This can make the attack miss."
   features:
     - name: Defensive Duelist
       effects:
@@ -71,6 +80,7 @@
   prerequisite: Level 4+
   prerequisiteCheck: level >= 4
   description: "You gain the following benefits.\n\n**Ability Score Increase.** Choose one ability in which you lack saving throw proficiency. Increase the chosen ability score by 1, to a maximum of 20.\n\n**Saving Throw Proficiency.** You gain saving throw proficiency with the chosen ability."
+  short: "You have saving throw proficiency with the ability you chose, and its score is 1 higher."
   features:
     - name: Resilient
       choices:

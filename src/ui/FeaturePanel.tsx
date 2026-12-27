@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import type { ComputedAttack, Computed, ResolvedFeature } from '../engine/compute'
 import { DAMAGE_TYPES, signed } from '../engine/dice'
+import { featureText } from '../engine/featureText'
 import type { TabProps } from './common'
 import { damageTip, hitTip } from './calcTip'
 import { DmgFormula } from './DmgText'
-import { AtFeature, RichDoc, SourceSuffix, featureLink, glossLink } from './RichText'
+import { FeatureSource, PartsText, SourceSuffix, glossLink } from './RichText'
 import { ItemText } from './ItemText'
 import { inBody } from './InBody'
 
@@ -24,7 +25,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
   const feature = target.kind === 'attack' ? target.attack.feature : target.kind === 'resource' ? target.resource.feature : target.feature
   const resource = target.kind === 'resource' ? target.resource : target.kind === 'feature' ? target.resource : undefined
   const gloss = Object.values(reg.glossary).find((g) => g.name === name)
-  const text = feature?.feature.description || gloss?.description
+  const parts = feature ? featureText(feature, comp.features, reg).full : [], text = parts.length ? parts : gloss ? [{ text: gloss.description }] : []
   const abName = (id?: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id?.toUpperCase()
   return inBody(
     <div className="sd-backdrop" onClick={onClose}>
@@ -34,7 +35,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </header>
         {target.kind === 'attack' ? <AttackBody a={target.attack} abilities={reg.rules.abilities.map((x) => x.id)} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
-        {text && <div className="sd-rule"><AtFeature k={feature?.key}><RichDoc text={text} /></AtFeature></div>}
+        {text.length > 0 && <div className="sd-rule"><PartsText parts={text} /></div>}
         {feature?.feature.trigger && (() => {
           const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
           return (
@@ -44,8 +45,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
             </div>
           )
         })()}
-        {feature && (feature.feature.page || !gloss) && <p className="small"><SourceSuffix book={feature.parent?.book} page={feature.feature.page} extra={feature.source}
-          link={featureLink(feature.parent?.link, feature.feature, !!feature.parent?.levelled)} /></p>}
+        {feature && (feature.feature.page || !gloss) && <p className="small"><FeatureSource f={feature} /></p>}
         {(!feature || !feature.feature.page) && gloss && <SourceSuffix book={gloss.book} page={gloss.page} link={glossLink(gloss)} />}
       </aside>
     </div>)
