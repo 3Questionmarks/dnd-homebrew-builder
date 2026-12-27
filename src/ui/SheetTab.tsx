@@ -640,15 +640,15 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
           const tip = conditionTip(reg, c.id, c.manual ? castBy(char, `c:${c.id}`) : c.from)
           const label = <ConditionLabel id={`c:${c.id}`} name={g?.name ?? c.id} level={c.id === 'exhaustion' ? char.exhaustion : undefined} look={look} />
           return c.manual
-            ? <button key={c.id} className="def-chip cond-chip removable" {...tip} title={`${tip.title}\n${c.id === 'exhaustion' ? 'Click to lower the level by 1' : 'Click to remove'}`}
+            ? <button key={c.id} className="def-chip cond-chip removable" {...tip} title={c.id === 'exhaustion' ? `${tip.title}\nClick to lower the level by 1` : tip.title}
               onClick={(e) => { e.stopPropagation(); removeCond(c.id) }}>{label}<span className="x">×</span></button>
             : <span key={c.id} className="def-chip cond-chip brought" {...tip}>{label}</span>
         })}
         {effs.map((d) => {
           const manual = (char.activeEffects ?? []).includes(d.id)
           const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), rounds = char.effectRounds?.[d.id] ?? 0
-          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', [rounds > 0 && `${roundsText(rounds, st.durationUnits)} left`, manual && 'Click to remove'].filter(Boolean).join('\n'))
-          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} look={look} />
+          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', rounds > 0 ? `${roundsText(rounds, st.durationUnits)} left` : undefined)
+          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} look={look} own={d.icon} />
           return manual
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{label}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{label}</span>

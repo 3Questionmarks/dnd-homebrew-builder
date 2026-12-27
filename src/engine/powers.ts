@@ -127,8 +127,8 @@ export function powerEffect(reg: Registry, id: string): EffectDef | undefined {
   const f = usedUp(reg, id) ?? find(reg, id)
   if (!f) return undefined
   const { it, p } = f, effects: Effect[] = [...(p.effects ?? []), ...(p.note ? [{ note: p.note }] : [])]
-  return { id, name: !p.drawn && powersOf(it).filter((x) => isSwitch(x) && !x.drawn).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, endsOnRoll: p.endsOnRoll, untilTurn: p.untilTurn, rest: p.untilRest ? 'ends' : it.card && p.consumes ? 'outlasts' : undefined, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
-    ...(p.consumes ? { description: p.drawn ? it.card!.text : entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : {}) }
+  return { id, name: !p.drawn && powersOf(it).filter((x) => isSwitch(x) && !x.drawn).length > 1 ? `${it.name}: ${p.name}` : it.name, ...(it.card ? { icon: it.card.icon } : {}), effects, conditions: p.conditions, endsOn: p.endsOn, endsOnRoll: p.endsOnRoll, untilTurn: p.untilTurn, rest: p.untilRest ? 'ends' : it.card && p.consumes ? 'outlasts' : undefined, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
+    ...(p.consumes ? { description: it.card && !p.during ? it.card.text : entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : p.during && p.text ? { description: p.text } : {}) }
 }
 /** What of the character's is out of their hands by itself, and works (free) or doesn't (away) as if it were held. */
 export function outOfHand(c: Pick<Character, 'activeEffects'>, reg: Registry): Map<string, 'free' | 'away'> {

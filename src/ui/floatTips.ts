@@ -3,6 +3,7 @@
 // which takes it out of every overflow container. Flips above / left when there isn't room.
 import { exprDist } from '../engine/diceDist'
 import type { CalcRow, CalcTip } from './calcTip'
+import { tipParts } from './tipText'
 
 const SEL = '.kw, .dice, .calc, .rtip'
 
@@ -44,6 +45,13 @@ let box: HTMLDivElement | null = null
 let current: Element | null = null
 let timer = 0
 
+const marked = (line: string) => tipParts(line).map(({ text, as }) => {
+  if (!as) return text
+  const e = document.createElement(as === 'strong' ? 'strong' : 'span'); e.textContent = text
+  if (as === 'kw') e.className = 'ttip-kw'
+  return e
+})
+
 function render(text: string) {
   const el = box!
   el.replaceChildren()
@@ -65,7 +73,7 @@ function render(text: string) {
       } else if (/^(From|from|Set on|Added on)\b/.test(line)) {
         row.className = 'ttip-src'; row.textContent = line
       } else {
-        row.className = 'ttip-body'; row.textContent = line
+        row.className = 'ttip-body'; row.append(...marked(line))
       }
       if (j === 0 && i > 0) row.classList.add('ttip-gap')
       el.append(row)

@@ -777,6 +777,8 @@ export interface LanguageDef { id?: string; name: string; category?: string; des
 export interface EffectDef {
   id: string
   name: string
+  /** the card it comes from has this icon */
+  icon?: string
   description?: string
   /** formula; when true the effect is on without being added (e.g. Bloodied: "hp.current * 2 <= hp") */
   auto?: string

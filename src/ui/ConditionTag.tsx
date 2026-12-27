@@ -17,8 +17,8 @@ export function hpClass(k: Card | null) {
 }
 
 /** A condition or effect's name, or its icon when that's the setting and it has one. `level`: Exhaustion's. */
-export function ConditionLabel({ id, name, level, look }: { /** c:prone, e:raging */ id: string; name: ReactNode; level?: number; look: Look }) {
-  const icon = look === 'icon' ? conditionIcon(id) : undefined
+export function ConditionLabel({ id, name, level, look, own }: { /** c:prone, e:raging */ id: string; name: ReactNode; level?: number; look: Look; /** the effect's own icon */ own?: string }) {
+  const icon = look === 'icon' ? conditionIcon(id, own) : undefined
   return <>{icon ? <><Icon name={icon} className="cond-icon" /><span className="sr-only">{name}</span></> : name}{level ? <b className="cond-level"> {level}</b> : null}</>
 }
 
@@ -36,7 +36,7 @@ export function PartyTags({ card, reg, look, units, max = Infinity }: { card: Ca
   const shown = all.length > max ? all.slice(0, max - 1) : all, rest = all.slice(shown.length)
   return (
     <span className="pc-tags">
-      {shown.map((t) => <span key={t.id ?? t.name} className={`def-chip ${t.condition ? 'cond-chip' : 'eff-chip'}`} {...tipOf(t, reg, units)}><ConditionLabel id={t.id ?? ''} name={t.name} level={t.level} look={look} /></span>)}
+      {shown.map((t) => <span key={t.id ?? t.name} className={`def-chip ${t.condition ? 'cond-chip' : 'eff-chip'}`} {...tipOf(t, reg, units)}><ConditionLabel id={t.id ?? ''} name={t.name} level={t.level} look={look} own={t.id?.startsWith('e:') ? effectDef(reg, t.id.slice(2))?.icon : undefined} /></span>)}
       {rest.length > 0 && <span className="def-chip" title={`Also\n${rest.map((t) => `${t.name}${t.level ? ` ${t.level}` : ''}`).join('\n')}`}>+{rest.length}</span>}
     </span>
   )
