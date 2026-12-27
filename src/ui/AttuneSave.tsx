@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { attuneAsks, braved, drained, type AttuneAsk } from '../engine/attunement'
+import { roll } from '../engine/dice'
+import { settingsOf } from '../engine/settings'
+import type { Roller } from '../App'
+import { useAccess } from './access'
+import type { TabProps } from './common'
+import { CurseSave } from './CurseSave'
+import { DamageMenu } from './DamageMenu'
+import { useDamage, type SheetHistory } from './useDamage'
+
+type Props = TabProps & { roller: Roller; history: SheetHistory }
+/** What attuning to something like the Book of Vile Darkness brings: a save, damage, or a chance of something. */
+export function AttuneSave(props: Props) {
+  const { char, reg, update, history } = props, theirs = useAccess(), due = !theirs && settingsOf(char, reg).featurePrompts ? attuneAsks(char, reg)[0] : undefined
+  // the damage outlasts the question: taking it answers that
+  const dmg = useDamage(props)
+  if (!due) return dmg.dialogs
+  const done = (failed?: boolean) => update((c) => braved(c, due, failed)), key = `${due.uid}/${due.key}`
+  return <>{dmg.dialogs}{due.save
+    ? <CurseSave key={key} {...props} on={{ it: due.it, hurt: due.save }} why="for attuning to it" yes="Accept it" onRolled={(keys) => history.onRoll(keys, `your ${due.it.name} save`)} onFail={() => done(true)} onClose={() => done()} />
+    : <Fate key={key} {...props} due={due} done={() => done()} hurt={dmg.damage} />}</>
+}
+
+/** One without a save. */
+function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { due: AttuneAsk; done: () => void; hurt: (n: number) => void }) {
+  const [said, setSaid] = useState(''), [taking, setTaking] = useState<{ amount: number; type?: string }[]>()
+  const go = () => {
+    const label = due.it.name
+    if (due.damage) { const r = roll(due.damage, `${label}: attuning`); roller.push(r); setTaking(r.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: r.total }]) }
+    else if (due.chance) { const r = roll('1d100', ''), yes = r.total <= due.chance; r.label = `${label}: ${due.name} on ${due.chance} or lower (${yes ? 'happens' : "doesn't happen"})`; roller.push(r); setSaid(yes ? `${due.name}.` : 'Nothing happens this time.') }
+    else if (due.drain) {
+      const all = reg.rules.abilities.filter((a) => !char.activeEffects?.includes(`drain:${a.id}`))
+      if (!all.length) { setSaid('Every ability score is drained already.'); return }
+      const r = roll(`1d${all.length}`, ''), a = all[r.total - 1]
+      r.label = `${label}: ${a.name} drained`; roller.push(r); update((c) => drained(c, a.id)); setSaid(`Your ${a.name} is reduced by 2.`)
+    }
+  }
+  if (taking) return <DamageMenu {...{ char, comp, reg, roller }} start={taking} from={{ from: 'other' }} onClose={() => setTaking(undefined)} onTake={(d, spend) => { update(spend); done(); hurt(d) }} />
+  return createPortal(
+    <div className="trig-back" onClick={(e) => e.stopPropagation()}>
+      <div className="trig-card" role="dialog" aria-modal="true" aria-label={`Attuning to ${due.it.name}`}>
+        <h3>Attuning to {due.it.name}</h3>
+        <p>{due.text}</p>
+        {said ? <><p role="status"><b>{said}</b></p><div className="row"><button className="on" onClick={done}>Close</button></div></>
+          : <div className="row"><button className="on" onClick={go}>Roll</button><button onClick={done}>Skip</button></div>}
+      </div>
+    </div>, document.body)
+}

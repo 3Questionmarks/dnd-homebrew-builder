@@ -3020,3 +3020,5 @@ tr.side-arm > td { opacity: .75; }
 .ta-form { display: grid; gap: .4rem; border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .4rem; }
 .ta-form h4 { margin: 0; } .ta-form input { box-sizing: border-box; min-width: 0; }
 .tl-pop .gifts-button { justify-content: center; }
+.item-traits { margin: .6rem 0; } .item-trait-kind { margin-top: .5rem; } .item-trait-kind select { max-width: 11rem; }
+.item-trait { display: flex; gap: .5rem; align-items: flex-start; padding: .35rem 0; } .item-trait > div { flex: 1; min-width: 0; } .item-trait textarea { width: 100%; } .item-trait > div > div { margin-top: .3rem; }

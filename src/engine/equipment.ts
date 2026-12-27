@@ -1,5 +1,6 @@
 import type { Computed } from './compute'
 import { itemOf } from './compute'
+import { isBroken } from './body'
 import { slotLeft, spendSlot } from './actions'
 import { outOfHand } from './powers'
 import type { Character, Effect, InventoryEntry, ItemDef, Registry } from './types'
@@ -151,6 +152,15 @@ function settle(char: Character, reg: Registry, limits: Limits): { char: Charact
 const change = (char: Character, uid: string, patch: Partial<InventoryEntry>): Character => ({ ...char, inventory: char.inventory.map((e) => (e.uid === uid ? { ...e, ...patch } : e)) })
 const entry = (char: Character, uid: string) => char.inventory.find((e) => e.uid === uid)
 
+/** What the item itself has against being put on, or '': it's destroyed, or as many as can be are in use already. */
+export function wearStop(char: Character, reg: Registry, uid: string, off: (string | undefined)[] = []): string {
+  const e = entry(char, uid), it = e && itemOf(reg, e)
+  if (!e || !it || e.equipped) return ''
+  if (isBroken(it, e)) return "It's destroyed"
+  const kind = (x: ItemDef) => x.familyId ?? x.id
+  if (!it.most || char.inventory.filter((x) => { const o = x.uid !== uid && x.equipped && !x.in && !off.includes(x.uid) ? itemOf(reg, x) : undefined; return !!o && kind(o) === kind(it) }).length < it.most) return ''
+  return `You can only have ${it.most} ${reg.items[kind(it)]?.name ?? it.name}s in use at once`
+}
 /** Take it off, or put it away for good. */
 export const takeOff = (char: Character, reg: Registry, limits: Limits, uid: string): Character => change(settle(char, reg, limits).char, uid, { equipped: false, slot: undefined })
 
@@ -206,6 +216,7 @@ export function wear(char: Character, reg: Registry, limits: Limits, uid: string
   const to = takes.find(room) ?? takes.find((s) => s.count === 1)
   if (!to) return null
   const off = instead ? [instead] : room(to) ? [] : on(to)
+  if (wearStop(c, reg, uid, off)) return null
   return change(off.reduce((x, u) => change(x, u, { equipped: false, slot: undefined }), c), uid, { equipped: true, slot: to.id })
 }
 
@@ -215,13 +226,16 @@ export function toggle(char: Character, reg: Registry, limits: Limits, uid: stri
   if (!e || !it) return { char }
   if (e.equipped) return { char: takeOff(char, reg, limits, uid) }
   if (e.in) return { char, why: 'Take it out of the container to equip it' }
+  const stop = wearStop(char, reg, uid)
   const places = placesFor(reg, limits, e)
   if (places) {
     const next = wear(char, reg, limits, uid)
     if (next) return { char: next }
+    if (stop) return { char, why: stop }
     const full = places.filter((s) => s.count)
     return { char, why: full.length ? `Nothing more fits (${full.map((s) => `${s.name}: ${s.count}`).join(', ')}). Take something off first` : `No slot takes this (${SLOT_NAMES[slotOfEntry(reg, e)].toLowerCase()})` }
   }
+  if (stop) return { char, why: stop }
   const gear = gearOf(char, reg, limits), room = gear.hands.filter((h) => h === undefined).length >= (needsTwoHands(it) ? 2 : 1)
   if (!room && !isShield(it)) {
     const next = toSide(char, reg, limits, uid)

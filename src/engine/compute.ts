@@ -1,3 +1,5 @@
+import { isBroken } from './body'
+import { onQuest, withTraits } from './traits'
 import { cursesOn } from './curses'
 import { hasStudied } from './study'
 import { baseEffect, effectDef } from './effects'
@@ -14,7 +16,7 @@ import { classesOf, classFeatures, classProblems, givesSaves, levelOrder } from 
 import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
 import type {
-  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, InventoryEntry, Project, Registry,
+  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, ItemTrait, InventoryEntry, Project, Registry,
   Unidentified,
 } from './types'
 import { unfinishedItem } from './unfinished'
@@ -218,8 +220,9 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified }): ItemDef | undefined {
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[] }): ItemDef | undefined {
   const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.unid ? unidentifiedItem(e.unid, (id) => resolveItem(reg, id)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
+  if (it && e.traits?.length && !e.project && !e.unid) return withTraits(reg, e.edits ? itemOf(reg, { ...e, traits: undefined })! : it, e.traits)
   if (!it || !e.edits) return it
   const ed = Object.fromEntries(Object.entries(e.edits).filter(([, v]) => v !== undefined && v !== ''))
   return { ...it, ...ed }
@@ -389,14 +392,14 @@ export function compute(char: Character, reg: Registry): Computed {
   const limits = limitsOf(settings, effects), gear = limits && gearOf(char, reg, limits)
   // items that require attunement only work while you're attuned to them
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
-  const asleep = (it: ItemDef, entry: Character['inventory'][number]) => attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
+  const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
   const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
   for (const entry of char.inventory) {
     const it = itemOf(reg, entry)
     if (!it) continue
-    const on = entry.equipped && !entry.in // items in containers can't be equipped
-    powers.push(...powersOn(char, entry, it, !!on && !gear?.side.includes(entry.uid), !asleep(it, entry)))
+    const broken = isBroken(it, entry), on = entry.equipped && !entry.in && !broken // items in containers can't be equipped
+    powers.push(...powersOn(char, entry, it, !!on && !gear?.side.includes(entry.uid), !asleep(it, entry) && !broken))
     if (on) equippedItems.push({ it, uid: entry.uid })
     if (!on || gear?.side.includes(entry.uid) || floating.get(entry.uid) === 'away') { // to hand or carried, but not in use
       const works = working(it, entry).filter((e) => e.carried)
@@ -416,7 +419,16 @@ export function compute(char: Character, reg: Registry): Computed {
     const alike = worked.filter((x) => x.name === w.name && !stacks(x.entry)), best = alike.reduce((a, b) => (potency(b) > potency(a) ? b : a))
     if (w !== best && (w.works.length || itemOf(reg, w.entry)?.rarity)) sameNamed.add(w.entry.uid)
   }
-  for (const { entry, works } of worked) if (!sameNamed.has(entry.uid)) for (const e of works) effects.push({ effect: e, source: itemOf(reg, entry)!.name })
+  const idsOf = (e: Character['inventory'][number]) => { const it = itemOf(reg, e)!; return [it.id, it.familyId, it.variantId, it.baseId] }
+  const inUse = worked.filter((w) => !sameNamed.has(w.entry.uid)), withIt = (ids: string[]) => inUse.some((w) => w.works.length > 0 && idsOf(w.entry).some((i) => i && ids.includes(i)))
+  const stronger = inUse.flatMap((w) => w.works.flatMap((e) => (e.strengthens ? [{ ...e.strengthens, by: itemOf(reg, w.entry)!.name }] : [])))
+  for (const { entry, works } of inUse) {
+    const name = itemOf(reg, entry)!.name
+    for (const e of works) {
+      const s = stronger.find((x) => typeof e.atLeast?.[x.stat] === 'number' && idsOf(entry).some((i) => i && x.items.includes(i)))
+      effects.push(s ? { effect: { ...e, atLeast: { ...e.atLeast, [s.stat]: Math.max(+e.atLeast![s.stat], Math.min(s.max, +e.atLeast![s.stat] + s.add)) } }, source: `${name} with ${s.by}` } : { effect: e, source: name })
+    }
+  }
 
   // ---------- conditions & effects ----------
   // manual conditions (+ Unconscious at 0 HP), then everything they bring with them; each remembers why it's on
@@ -933,7 +945,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
     const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
-    const passive = held === awake && !into ? [own0.onHit ?? []].flat() : []
+    const passive = held === awake && !into ? [own0.onHit ?? []].flat().filter((h) => !h.with || withIt(h.with)) : []
     const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
     const it = more.length ? { ...awake, extraDamage: [...(awake.extraDamage ?? []), ...more] } : awake, ids = weaponIds(it)

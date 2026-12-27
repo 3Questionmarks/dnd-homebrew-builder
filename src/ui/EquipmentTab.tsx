@@ -1,4 +1,5 @@
 import { alertSound } from '../sound'
+import { BodyEdit, BodyRow } from './ItemBody'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { ask } from './Ask'
@@ -19,7 +20,7 @@ import { roll } from '../engine/dice'
 import { useGear } from './useGear'
 import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
-import { chargesGone, unitsOf } from '../engine/powers'
+import { chargesGone, chargesLeft, setGone, unitsOf } from '../engine/powers'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, weaponIds, type ItemConfig } from '../engine/items'
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
@@ -274,6 +275,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
                     {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId && <button className="linkish choose-base" onClick={() => setOpen((o) => new Set(o).add(e.uid))}>choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}</button>}{e.notes && <span className="muted"> ({e.notes})</span>}
                     {e.custom && <small className="tag">custom</small>}
                     {it && <Charges it={it} e={e} patch={(fn) => patch(e.uid, fn)} />}
+                    {it && <BodyRow {...{ it, e, reg, update }} />}
 
                   </td>
                   <td className="num muted">{pieceWeight(it) ? comp.units.weight(Math.round(pieceWeight(it) * e.qty * 100) / 100) : '—'}</td>
@@ -350,6 +352,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </select>
             </label>}
           </>}
+          <BodyEdit it={custom} set={(body) => setCustom({ ...custom, body })} />
           <ItemActions abilities={reg.rules.abilities} it={custom} set={(p) => setCustom({ ...custom, ...p })} />
         </div>
         <button disabled={!custom.name} onClick={() => {
@@ -581,6 +584,11 @@ export function Charges({ it, e, patch }: {
 }) {
   const [restoreN, setRestoreN] = useState('')
   const [lastRoll, setLastRoll] = useState('')
+  if (it.pools) return <>{it.pools.map((p) => { const left = chargesLeft(it, e, p.id)!
+    return <div key={p.id} className="charges" onClick={(ev) => ev.stopPropagation()}><span className="charges-label">{p.name}</span>
+      <span className="pips">{Array.from({ length: p.max }, (_, i) => <button key={i} className={`pip ${i < left ? 'on' : ''}`} aria-label={`${p.name}: charge ${i + 1}`} title={i < left ? 'Click to spend' : 'Click to restore'}
+        onClick={() => patch((x) => { x.spent = setGone(it, x, p.max - (i < left ? i : i + 1), p.id).spent })} />)}</span>
+      {p.regain && <span className="muted small charges-regain">Regains {p.regain} charges daily at dawn</span>}</div> })}</>
   const ch = chargesOf(it)
   if (!ch) return null
   const max = ch.max ?? e.chargesMax

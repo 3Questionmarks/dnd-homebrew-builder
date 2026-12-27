@@ -6,6 +6,7 @@ import { editCustom, listCustoms, type CustomKept } from '../online/party'
 import { may } from '../online/stash'
 import { uid } from '../state'
 import { ItemCatalog, rarityClass } from './EquipmentTab'
+import { BodyEdit } from './ItemBody'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { SidePanel, useCampaignView } from './PartyStash'
@@ -28,6 +29,7 @@ export function CustomForm({ reg, start, comp, busy, label, onSave, onCancel }: 
       <label>Value<input placeholder="15 gp" maxLength={40} value={it.cost ?? ''} onChange={(e) => put({ cost: e.target.value })} /></label>
       <ItemSlot it={it} comp={comp} set={(k, v) => put({ [k]: v })} />
       <label>Crafting time (hours)<input type="number" min={0} step="any" placeholder="By the rules" title="Used where the rule for items' own crafting times is on" value={it.craftHours ?? ''} onChange={(e) => put({ craftHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value || 0) })} /></label>
+      <BodyEdit it={it} set={(body) => put({ body })} />
       <ItemActions abilities={reg.rules.abilities} it={it} set={put} />
       <div className="wide row"><button className="good" disabled={busy || !it.name.trim()}>{label}</button>{onCancel && <button type="button" onClick={onCancel}>Cancel</button>}</div>
     </form>

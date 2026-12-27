@@ -24,11 +24,13 @@ import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag, SheetDisguise } from './Identify'
+import { BodyEdit, BodyRow } from './ItemBody'
+import { ItemTraits } from './ItemTraits'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { StudyRow } from './Study'
 import { useGear } from './useGear'
-import { handName, toggle } from '../engine/equipment'
+import { handName, toggle, wearStop } from '../engine/equipment'
 import { VendorRate } from './VendorRate'
 import { GiveCoins, MoveItem, Offered, OfferedTag } from './MoveItem'
 import { CarriedForParty, PutInPartyGold } from './PartyStash'
@@ -495,7 +497,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       <div className="sinv-actions">
         {!canEquip(it) ? null : e.in && !e.equipped
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
-          : <EquipButton e={e} side={comp.gear?.side.includes(u)} why={comp.gear ? toggle(char, reg, comp.gear.limits, u).why ?? '' : ''} onClick={() => toggleEquip(u)} />}
+          : <EquipButton e={e} side={comp.gear?.side.includes(u)} why={comp.gear ? toggle(char, reg, comp.gear.limits, u).why ?? '' : wearStop(char, reg, u)} onClick={() => toggleEquip(u)} />}
         {(it?.food ?? 0) > 0 && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
         {e.project && onProject && <button className="good" onClick={() => onProject(e.project!.id)}>Open the project</button>}
         {!e.project && <span className="qty">
@@ -513,6 +515,8 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {it?.study && <StudyRow {...{ char, reg, comp, update, it, e, onProject }} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
+      {it && <BodyRow {...{ it, e, reg, update }} />}
+      {it && !e.unid && !e.project && <ItemTraits key={`tr${u}`} {...{ reg, it }} traits={e.traits} set={(t) => patch(u, (x) => { x.traits = t })} />}
       {e.project && <Progress p={e.project} />}
       {it && <ItemDetails item={it} />}
 
@@ -537,6 +541,8 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
         {it?.type === 'ammunition' && <label>Recovered after a fight {mark('unbreakable')}<select value={it.unbreakable ? 'all' : 'half'} onChange={(ev) => setEdit('unbreakable', (ev.target.value === 'all') === !!base?.unbreakable ? undefined : ev.target.value === 'all')}>
           <option value="half">Half</option><option value="all">All, it doesn't break</option></select></label>}
+        {it && !e.unid && !e.project && <BodyEdit it={it} set={(b) => setEdit('body', b ?? (base?.body ? { ...base.body, hp: 0 } : undefined))} mark={mark('body')} />}
+        {it && !e.unid && !e.project && !it.randomProperties && !e.traits && (it.rarity || e.custom) && <div className="wide"><ItemTraits any {...{ reg, it }} set={(t) => patch(u, (x) => { x.traits = t })} /></div>}
         {it && e.custom && <ItemActions abilities={reg.rules.abilities} it={it} set={(p) => { for (const [k, v] of Object.entries(p)) setEdit(k as keyof ItemDef, v) }} />}
         <label className="wide">Notes<input value={e.notes ?? ''} onChange={(ev) => patch(u, (x) => { x.notes = ev.target.value || undefined })} /></label>
         {comp.attunement && requiresAttunement(it) && <label>Hours to attune {mark('attuneHours')}<input type="number" min={0} step="any" placeholder="By the rules" value={it?.attuneHours ?? ''} onChange={(ev) => setEdit('attuneHours', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value || 0))} /></label>}

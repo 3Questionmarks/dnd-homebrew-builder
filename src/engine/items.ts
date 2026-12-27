@@ -105,6 +105,7 @@ const REGAIN = /\bregains? ([^.]*?) (?:expended )?charges? ([^.]*?)(?:\.|$)/i
 
 /** How many charges an item has: a fixed number, a dice expression to be rolled, or nothing. */
 export function chargesOf(it: ItemDef): { max?: number; dice?: string; regain?: string } | null {
+  if (it.pools) return null // each has its own
   let raw: string | number | undefined = it.charges
   const text = (it.description ?? '').replace(/\[\/?[a-z]\]/g, '').replace(/\*\*/g, '')
   if (raw === undefined) raw = text.match(CHARGES)?.[1]
