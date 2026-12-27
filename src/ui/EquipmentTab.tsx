@@ -350,7 +350,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
               </select>
             </label>}
           </>}
-          <ItemActions it={custom} set={(p) => setCustom({ ...custom, ...p })} />
+          <ItemActions abilities={reg.rules.abilities} it={custom} set={(p) => setCustom({ ...custom, ...p })} />
         </div>
         <button disabled={!custom.name} onClick={() => {
           const it: ItemDef = {

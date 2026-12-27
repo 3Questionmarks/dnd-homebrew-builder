@@ -50,7 +50,7 @@ export function PickReal({ reg, comp, busy = false, onPick }: { reg: Registry; c
   const [made, setMade] = useState(false)
   return <div className="unid-pick">
     <div className="seg add-mode"><button type="button" className={made ? '' : 'on'} onClick={() => setMade(false)}>Items</button><button type="button" className={made ? 'on' : ''} onClick={() => setMade(true)}>Custom item</button></div>
-    {made ? <CustomForm comp={comp} busy={busy} label="Choose" onSave={async (custom) => await onPick({ item: { custom }, name: custom.name }, custom) ?? true} />
+    {made ? <CustomForm reg={reg} comp={comp} busy={busy} label="Choose" onSave={async (custom) => await onPick({ item: { custom }, name: custom.name }, custom) ?? true} />
       : <ItemCatalog reg={reg} comp={comp} actions={(_it, pv, { blocked, choose }) => <span className="buy-actions"><button className={blocked ? '' : 'good'} disabled={busy} onClick={() => (blocked ? choose() : void onPick({ item: refOf(pv), name: pv.name }, pv))}>Choose</button></span>} />}
   </div>
 }

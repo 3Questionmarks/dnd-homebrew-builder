@@ -16,6 +16,7 @@ import type {
   Unidentified,
 } from './types'
 import { unfinishedItem } from './unfinished'
+import type { HitSource } from './hits'
 import { unidentifiedItem } from './unidentified'
 
 export interface ResolvedChoice {
@@ -59,6 +60,8 @@ export interface ComputedAttack {
   overridden?: string[]
   /** weapon properties (finesse, light…), for riders that need them */
   properties?: string[]
+  /** what more its weapon can do on a hit */
+  hits?: HitSource[]
   /** what the attack bonus, the damage and the two-handed damage are made of */
   hitParts: Part[]
   damageParts: Part[]
@@ -896,7 +899,7 @@ export function compute(char: Character, reg: Registry): Computed {
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
   // dice that something adds to every hit (enlarged, a potion)
-  const onHits = (kind: 'weapon' | 'unarmed') => effects.filter(({ effect, source, at }) => effect.hitDice && (effect.hitDice.only ?? kind) === kind && active(effect, source, at))
+  const onHits = (...kinds: ('weapon' | 'melee' | 'unarmed')[]) => effects.filter(({ effect, source, at }) => effect.hitDice && kinds.includes(effect.hitDice.only ?? kinds[0]) && active(effect, source, at))
     .map(({ effect, source, at }) => ({ dice: interp(effect.hitDice!.dice, at), type: effect.hitDice!.type ?? '', from: source.split(': ').at(-1)! }))
 
   const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean, at?: Record<string, number>) => {
@@ -919,7 +922,10 @@ export function compute(char: Character, reg: Registry): Computed {
     const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
-    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = onHits('weapon')
+    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
+    const passive = held === awake && !into ? [own0.onHit ?? []].flat() : []
+    const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
+      ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
     const it = more.length ? { ...awake, extraDamage: [...(awake.extraDamage ?? []), ...more] } : awake, ids = weaponIds(it)
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
@@ -941,7 +947,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()),
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }

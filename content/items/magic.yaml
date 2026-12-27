@@ -25,6 +25,7 @@
   page: 407
   base: Any Ammunition or Melee Weapon
   value: 400
+  onHit: { name: Hitting an object is a Critical Hit }
   description: This weapon or piece of ammunition is made of adamantine, one of the hardest substances in existence. Whenever this weapon or piece of ammunition hits an object, the hit is a [r]Critical Hit[/r].
 - name: Alchemy Jug
   id: alchemy_jug
@@ -462,6 +463,10 @@
   effects:
     - { add: { score.con: 2, sense.darkvision: 60 }, carried: true }
     - { proficiency: [tool.brewers_supplies, tool.masons_tools, tool.smiths_tools], defense: [immune.poison, resist.fire], carried: true }
+  onHit:
+    - { name: Thrown, dice: 1d8 force, group: thrown }
+    - { name: Thrown at a Giant, dice: 2d8 force, group: thrown }
+    - { name: Extra Damage, dice: 20 slashing, on20: true }
   description: |-
     A young dwarf prince set out to forge a weapon that would be regarded as a symbol of unity among his people. Venturing deep under the mountains, deeper than any dwarf had ever delved, the prince came to the blazing heart of a great volcano. With the aid of Moradin, a god of creation, he first crafted four mighty tools: the Starmetal Pick, the Earthheart Forge, the Anvil of Songs, and the Shaping Hammer. With these tools, he forged the Axe of the Dwarvish Lords.
 
@@ -547,7 +552,7 @@
   unit: bean
   powers:
     - { name: Plant Bean, action: other, charges: 1, carried: true, roll: 1d100 }
-    - { name: Dump Beans, action: other, charges: 1-12, carried: true, roll: 5d4 force }
+    - { name: Dump Beans, action: other, charges: 1-12, carried: true, roll: 5d4 force, forces: { ability: dex, dc: 15, saved: half } }
 - name: Bag of Devouring
   id: bag_of_devouring
   type: wondrous
@@ -654,7 +659,7 @@
 
     An enclosed creature can take a [a]Utilize[/a] action to push against the sphere's wall, moving the sphere up to half the creature's Speed. The sphere can be picked up, and its magic causes it to weigh only 1 pound, regardless of the weight of creatures inside.[/use]
   powers:
-    - { name: Throw Bead, action: action, consumes: true, roll: 5d4 force }
+    - { name: Throw Bead, action: action, consumes: true, roll: 5d4 force, forces: { ability: dex, dc: 15, saved: none } }
 - name: Bead of Nourishment
   id: bead_of_nourishment
   type: wondrous
@@ -925,7 +930,7 @@
 
     A creature attuned to the book for 100 years can unearth a phrase hidden in the original text that, when translated to Celestial and spoken aloud, destroys both the speaker and the book in a flash of radiance. However, as long as evil exists in the multiverse, the book re-forms 1d10 × 100 years later.
   powers:
-    - { name: Vile Speech, action: action, carried: true, roll: "3d6 psychic" }
+    - { name: Vile Speech, action: action, carried: true, roll: "3d6 psychic", risk: { name: it hurts you, roll: 1d12 psychic } }
 - name: Boots of Elvenkind
   id: boots_of_elvenkind
   type: wondrous
@@ -1613,12 +1618,13 @@
   base: Dagger
   value: 4000
   bonus: 1
+  onHit: { name: Poison, dice: 2d10 poison, save: { ability: con, dc: 15, fail: Poisoned for 1 minute, saved: none }, during: coat_blade_in_poison, ends: true }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
     [use=Coat Blade in Poison]You can take a [r]Bonus Action[/r] to magically coat the blade with poison. The poison remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a DC 15 Constitution saving throw or take 2d10 Poison damage and have the [c]Poisoned[/c] condition for 1 minute. The weapon can't be used this way again until the next dawn.[/use]
   powers:
-    - { name: Coat Blade in Poison, action: bonus, uses: 1, lasts: 10, note: "Dagger of Venom: the next creature it hits makes a DC 15 Constitution save or takes 2d10 Poison damage and is Poisoned for 1 minute" }
+    - { name: Coat Blade in Poison, action: bonus, uses: 1, lasts: 10 }
 - name: Dancing Sword
   id: dancing_sword
   type: magic weapon
@@ -1673,6 +1679,11 @@
     **Fountain.** The decanter produces 5 gallons of water.
 
     **Geyser.** The decanter produces 30 gallons of water that gushes forth in a Line 30 feet long and 1 foot wide. If you're holding the decanter, you can aim the geyser in one direction (no action required). One creature of your choice in the Line must succeed on a DC 13 Strength saving throw or take 1d4 Bludgeoning damage and have the [c]Prone[/c] condition. Instead of a creature, you can target one object in the Line that isn't being worn or carried and that weighs no more than 200 pounds. The object is knocked over by the geyser.
+  powers:
+    - { name: Splash, action: action, carried: true }
+    - { name: Fountain, action: action, carried: true }
+    - { name: Geyser, action: action, roll: 1d4 bludgeoning, forces: { ability: str, dc: 13, fail: Prone, saved: none }, carried: true }
+
 - name: Deck of Illusions
   id: deck_of_illusions
   type: wondrous
@@ -1889,6 +1900,9 @@
 
     **Destroying the Demonomicon.** To destroy the book, six different demon lords must each tear out a sixth of the book's pages. If this occurs, the pages reappear after 24 hours. Before all those hours pass, anyone who opens the book's remaining binding is transported to a nascent layer of the Abyss that lies hidden within the book. At the heart of this deadly, semisentient domain lies a long-lost Artifact, Fraz-Urb'luu's Staff. If the staff is dragged from the pocket plane, the tome is reduced to a mundane and out-of-date copy of the Tome of Zyx, the work that served as the foundation of the Demonomicon of Iggwilv. The Tome of Zyx can be destroyed like any ordinary book. Once the staff emerges, the demon lord Fraz-Urb'luu knows instantly.
   spells: { Magic Circle: 1, Magic Jar: 3, Planar Ally: 3, Planar Binding: 2, Plane Shift: 3, Summon Fiend: 3, Tasha's Hideous Laughter: 0 }
+  powers:
+    - { name: Containment, action: action, uses: 1, carried: true, forces: { ability: cha, dc: 20, fail: trapped in the book } }
+
 - name: Dimensional Shackles
   id: dimensional_shackles
   type: wondrous
@@ -1988,6 +2002,7 @@
   base: Any Simple or Martial
   value: 4000
   bonus: 1
+  onHit: { name: Against Dragons, dice: 3d6 }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2051,7 +2066,7 @@
   unit: pinch
   powers:
     - { name: Absorb Water, action: action, charges: 1, carried: true }
-    - { name: Dry Out Elemental, action: action, charges: 1, carried: true, roll: 10d6 necrotic }
+    - { name: Dry Out Elemental, action: action, charges: 1, carried: true, roll: 10d6 necrotic, forces: { ability: con, dc: 13, saved: half } }
 - name: Dust of Sneezing and Choking
   id: dust_of_sneezing_and_choking
   type: wondrous
@@ -2068,7 +2083,7 @@
 
     On a failed save, a creature begins sneezing uncontrollably; it has the [c]Incapacitated[/c] condition and is suffocating. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success. The effect also ends on any creature targeted by a Lesser Restoration spell.[/use]
   powers:
-    - { name: Throw Dust, action: action, consumes: true, save: { ability: con, dc: 15 }, conditions: [incapacitated], note: "Sneezing: you are suffocating. Repeat the DC 15 Constitution save at the end of each of your turns" }
+    - { name: Throw Dust, action: action, consumes: true, save: { ability: con, dc: 15 }, conditions: [incapacitated], note: "Sneezing: you are suffocating. Repeat the DC 15 Constitution save at the end of each of your turns", forces: { ability: con, dc: 15 } }
 - name: Dwarven Plate
   id: dwarven_plate
   type: magic armor
@@ -2094,6 +2109,9 @@
   bonus: 3
   properties: [thrown]
   range: "20/60"
+  onHit:
+    - { name: Thrown, dice: 1d8 force, group: thrown }
+    - { name: Thrown at a Giant, dice: 2d8 force, group: thrown }
   description: You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. It has the Thrown property with a normal range of 20 feet and a long range of 60 feet. When you hit with a ranged attack using this weapon, it deals an extra 1d8 Force damage, or an extra 2d8 Force damage if the target is a Giant. Immediately after hitting or missing, the weapon flies back to your hand.
 - name: Ear Horn of Hearing
   id: ear_horn_of_hearing
@@ -2220,6 +2238,7 @@
   value: 40000
   bonus: 1
   damageType: force
+  onHit: { name: Restrain instead of damage, save: { ability: str, dc: 15, fail: Restrained for 1 minute } }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon, which has no string. Each time you pull your arm back in a firing motion, a magical arrow made of golden energy appears nocked and ready to fire. An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit, and it disappears after it hits or misses its target. Until it disappears, the arrow emits Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. This weapon has the following additional properties.
 
@@ -2472,6 +2491,7 @@
   base: Battleaxe, Greataxe, Halberd, or Handaxe
   value: 40000
   bonus: 1
+  onHit: { name: Against Humanoids, dice: 2d6 slashing, gives: temp }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2536,12 +2556,13 @@
       label: Both
       powers:
         - { name: X-ray Vision, action: action, lasts: 10, note: X-ray vision out to 30 feet }
-        - { name: Necrotic Reduction, action: action, roll: "7d6 necrotic" }
+        - { name: Necrotic Reduction, action: action, roll: "7d6 necrotic", forces: { ability: con, dc: 18, saved: half } }
         - { name: Wish, action: action, wait: "30 days" }
       name: Eye and Hand of Vecna
       effects:
         - { atLeast: { sense.truesight: 240 } }
         - { atLeast: { score.str: 20 } }
+        - { hitDice: { dice: 2d8, type: cold, only: melee } }
         - { advantage: [initiative] }
         - { defense: [immune.poison, conditionImmune.poisoned] }
     - id: eye_of_vecna
@@ -2558,6 +2579,7 @@
       name: Hand of Vecna
       effects:
         - { atLeast: { score.str: 20 } }
+        - { hitDice: { dice: 2d8, type: cold, only: melee } }
 - name: Eyes of Charming
   id: eyes_of_charming
   type: wondrous
@@ -2775,8 +2797,8 @@
     When all of the gem's charges are expended, the gem becomes a nonmagical jewel worth 50 GP.
   powers:
     - { name: Shed Light, action: action, off: bonus, group: light }
-    - { name: Fire Beam, action: action, charges: 1 }
-    - { name: Flare, action: action, charges: 5 }
+    - { name: Fire Beam, action: action, charges: 1, forces: { ability: con, dc: 15, fail: Blinded for 1 minute } }
+    - { name: Flare, action: action, charges: 5, forces: { ability: con, dc: 15, fail: Blinded for 1 minute } }
 - name: Gem of Seeing
   id: gem_of_seeing
   type: wondrous
@@ -2803,6 +2825,7 @@
   base: Any Simple or Martial
   value: 4000
   bonus: 1
+  onHit: { name: Against Giants, dice: 2d6, save: { ability: str, dc: 15, fail: Prone } }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2896,6 +2919,7 @@
   attunement: Requires Attunement
   value: 200000
   bonus: 1
+  onHit: { name: Against a Giant, on20: true, save: { ability: con, dc: 17, fail: die } }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -2907,7 +2931,7 @@
 
     **Might of Giants.** The Strength score bestowed by your Belt of Giant Strength or Gauntlets of Ogre Power increases by 4, to a maximum of 30.
   powers:
-    - { name: Hurl Hammer, charges: 1 }
+    - { name: Hurl Hammer, charges: 1, forces: { ability: con, dc: 17, fail: Stunned until the end of your next turn } }
 - name: Hat of Disguise
   id: hat_of_disguise
   type: wondrous
@@ -3021,6 +3045,9 @@
     **Spells.** You can cast one of the following spells (save DC 18), using one of the helm's gems of the specified type as a component: Daylight (opal), Fireball (fire opal), Prismatic Spray (diamond), or Wall of Fire (ruby). The gem is destroyed when the spell is cast and disappears from the helm.
 
     **Taking Fire Damage.** Roll 1d20 if you are wearing the helm and take Fire damage as a result of failing a saving throw against a spell. On a roll of 1, the helm emits beams of light from its remaining gems and is then destroyed. Each creature within a 60-foot Emanation originating from you must succeed on a DC 17 Dexterity saving throw or be struck by a beam, taking Radiant damage equal to the number of gems in the helm.
+  powers:
+    - { name: Fire Opal Flames, action: action, off: bonus, effects: [{ hitDice: { dice: 1d6, type: fire, only: weapon } }] }
+
 - name: Helm of Comprehending Languages
   id: helm_of_comprehending_languages
   type: wondrous
@@ -3105,6 +3132,7 @@
   bonus: 3
   effects:
     - { note: "You and friendly creatures within {class.paladin >= 17 ? 30 : 10} feet have Advantage on saves vs. spells and other magical effects" }
+  onHit: { name: Against Fiends and Undead, dice: 2d10 radiant }
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
 
@@ -3119,9 +3147,12 @@
   page: 480
   value: 4000
   description: |-
-    You can take a [a]Magic[/a] action to blow the horn, which emits a thunderous blast in a 30-foot Cone that is audible out to 600 feet. Each creature in the Cone makes a DC 15 Constitution saving throw. On a failed save, a creature takes 5d8 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only. Glass or crystal objects in the Cone that aren't being worn or carried take 10d8 Thunder damage.
+    [use=Blow Horn]You can take a [a]Magic[/a] action to blow the horn, which emits a thunderous blast in a 30-foot Cone that is audible out to 600 feet. Each creature in the Cone makes a DC 15 Constitution saving throw. On a failed save, a creature takes 5d8 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only. Glass or crystal objects in the Cone that aren't being worn or carried take 10d8 Thunder damage.
 
-    Each use of the horn's magic has a 20 percent chance of causing the horn to explode. The explosion deals 10d6 Force damage to the user and destroys the horn.
+    Each use of the horn's magic has a 20 percent chance of causing the horn to explode. The explosion deals 10d6 Force damage to the user and destroys the horn.[/use]
+  powers:
+    - { name: Blow Horn, action: action, roll: 5d8 thunder, forces: { ability: con, dc: 15, fail: Deafened for 1 minute, saved: half }, risk: { name: it explodes, chance: 20, roll: 10d6 force, destroys: true }, carried: true }
+
 - name: Horn of Silent Alarm
   id: horn_of_silent_alarm
   type: wondrous
@@ -3462,9 +3493,9 @@
   page: 487
   value: 200000
   description: |-
-    While holding this brass-stoppered iron flask, you can take a [a]Magic[/a] action to target a creature that you can see within 60 feet of yourself. If the flask is empty and the target is native to a plane of existence other than the one you're on, the target must succeed on a DC 17 Wisdom saving throw or be trapped in the flask. If the target has been trapped by the flask before, it has [r]Advantage[/r] on the save. Once trapped, a creature remains in the flask until released. The flask can hold only one creature at a time. A creature trapped in the flask doesn't age and doesn't need to breathe, eat, or drink.
+    [use=Trap Creature]While holding this brass-stoppered iron flask, you can take a [a]Magic[/a] action to target a creature that you can see within 60 feet of yourself. If the flask is empty and the target is native to a plane of existence other than the one you're on, the target must succeed on a DC 17 Wisdom saving throw or be trapped in the flask. If the target has been trapped by the flask before, it has [r]Advantage[/r] on the save. Once trapped, a creature remains in the flask until released. The flask can hold only one creature at a time. A creature trapped in the flask doesn't age and doesn't need to breathe, eat, or drink.[/use]
 
-    You can take a [a]Magic[/a] action to remove the flask's stopper and release the creature in the flask. The creature then obeys your commands for 1 hour, understanding those commands even if it doesn't know the language in which the commands are given. If you issue no commands or give the creature a command that is likely to result in its death or imprisonment, it defends itself but otherwise takes no actions. At the end of the duration, the creature acts in accordance with its normal disposition and alignment.
+    [use=Release Creature]You can take a [a]Magic[/a] action to remove the flask's stopper and release the creature in the flask. The creature then obeys your commands for 1 hour, understanding those commands even if it doesn't know the language in which the commands are given. If you issue no commands or give the creature a command that is likely to result in its death or imprisonment, it defends itself but otherwise takes no actions. At the end of the duration, the creature acts in accordance with its normal disposition and alignment.[/use]
 
     An Identify spell reveals if the flask contains a creature, but the only way to determine the type of creature is to open the flask. A newly discovered Iron Flask might already contain a creature chosen by the DM or determined randomly by rolling on the following table (see the Monster Manual for the creature's stat block).
     | 1d100 | Contents
@@ -3498,6 +3529,10 @@
     | 96 | Ultroloth
     | 97–99 | Vrock
     | 00 | Xorn
+  powers:
+    - { name: Trap Creature, action: action, forces: { ability: wis, dc: 17, fail: trapped in the flask }, carried: true }
+    - { name: Release Creature, action: action, carried: true }
+
 - name: Javelin of Lightning
   id: javelin_of_lightning
   type: magic weapon
@@ -3512,7 +3547,7 @@
 
     **Lightning Bolt.** When you throw this weapon at a target no farther than 120 feet from you, you can forgo making a ranged attack roll and instead turn the weapon into a bolt of lightning. This bolt forms a 5-foot-wide Line between you and the target. The target and each other creature in the Line (excluding you) makes a DC 13 Dexterity saving throw, taking 4d6 Lightning damage on a failed save or half as much damage on a successful one. Immediately after dealing this damage, the weapon reappears in your hand. This property can't be used again until the next dawn.
   powers:
-    - { name: Lightning Bolt, uses: 1, roll: "4d6 lightning" }
+    - { name: Lightning Bolt, uses: 1, roll: "4d6 lightning", forces: { ability: dex, dc: 13, saved: half } }
 - name: Keoghtom's Ointment
   id: keoghtoms_ointment
   type: wondrous
@@ -3598,6 +3633,9 @@
   base: Mace
   attunement: Requires Attunement
   value: 4000
+  onHit:
+    - { name: Against Fiends and Undead, dice: 2d6 radiant }
+    - { name: "Fiend or Undead at 25 Hit Points or fewer", save: { ability: wis, dc: 15, fail: destroyed }, note: "On a success it is Frightened until the end of your next turn" }
   description: |-
     When you hit a Fiend or an Undead with this magic weapon, that creature takes an extra 2d6 Radiant damage. If the target has 25 Hit Points or fewer after taking this damage, it must succeed on a DC 15 Wisdom saving throw or be destroyed. On a successful save, the creature has the [c]Frightened[/c] condition until the end of your next turn.
 
@@ -3612,6 +3650,10 @@
   base: Mace
   value: 4000
   bonus: 1
+  onHit:
+    - { name: Against Constructs, bonus: 2 }
+    - { name: Extra Damage, dice: 7 bludgeoning, on20: true, group: smite }
+    - { name: Extra Damage to a Construct, dice: 14 bludgeoning, on20: true, group: smite, note: "A Construct with 25 Hit Points or fewer after this is destroyed" }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. The bonus increases to +3 when you use the weapon to attack a Construct.
 
@@ -3629,7 +3671,7 @@
   description: |-
     This magic weapon has 3 charges and regains 1d3 expended charges daily at dawn. [use=Wave of Terror]While holding the weapon, you can take a [a]Magic[/a] action and expend 1 charge to release a wave of terror from it. Each creature of your choice within 30 feet of you must succeed on a DC 15 Wisdom saving throw or have the [c]Frightened[/c] condition for 1 minute. While [c]Frightened[/c] in this way, a creature must spend its turns trying to move as far away from you as it can, and it can't make [r]Opportunity Attacks[/r]. For its action, it can use only the [a]Dash[/a] action or try to escape from an effect that prevents it from moving. If it has nowhere it can move, the creature can take the [a]Dodge[/a] action. At the end of each of its turns, a creature repeats the save, ending the effect on itself on a success.[/use]
   powers:
-    - { name: Wave of Terror, action: action, charges: 1 }
+    - { name: Wave of Terror, action: action, charges: 1, forces: { ability: wis, dc: 15, fail: Frightened for 1 minute } }
 - name: Mantle of Spell Resistance
   id: mantle_of_spell_resistance
   type: wondrous
@@ -3747,7 +3789,7 @@
   description: |-
     When this 4-foot-tall, 2-foot-wide mirror is viewed indirectly, its surface shows faint images of creatures. The mirror weighs 50 pounds, and it has AC 11, HP 10, [r]Immunity[/r] to Poison and Psychic damage, and [r]Vulnerability[/r] to Bludgeoning damage. It shatters and is destroyed when reduced to 0 Hit Points.
 
-    If the mirror is hanging on a vertical surface and you are within 5 feet of it, you can take a [a]Magic[/a] action and use a command word to activate it. It remains activated until you take a [a]Magic[/a] action and repeat the command word to deactivate it. Any creature other than you that sees its reflection in the activated mirror while within 30 feet of the mirror must succeed on a DC 15 Charisma saving throw or be trapped, along with anything it is wearing or carrying, in one of the mirror's twelve extradimensional cells. A creature that knows the mirror's nature makes the save with [r]Advantage[/r], and Constructs succeed on the save automatically.
+    [use=Activate Mirror]If the mirror is hanging on a vertical surface and you are within 5 feet of it, you can take a [a]Magic[/a] action and use a command word to activate it. It remains activated until you take a [a]Magic[/a] action and repeat the command word to deactivate it. Any creature other than you that sees its reflection in the activated mirror while within 30 feet of the mirror must succeed on a DC 15 Charisma saving throw or be trapped, along with anything it is wearing or carrying, in one of the mirror's twelve extradimensional cells. A creature that knows the mirror's nature makes the save with [r]Advantage[/r], and Constructs succeed on the save automatically.[/use]
 
     An extradimensional cell is an infinite expanse filled with thick fog that reduces visibility to 10 feet. Creatures trapped in the mirror's cells don't age, and they don't need to eat, drink, or sleep. A creature trapped within a cell can escape using magic that permits planar travel. Otherwise, the creature is confined to the cell until freed.
 
@@ -3756,6 +3798,9 @@
     In a similar way, you can take a [a]Magic[/a] action and use a second command word to free one creature trapped in the mirror. The freed creature appears, along with its possessions, in the unoccupied space nearest to the mirror and facing away from it.
 
     Placing the mirror inside an extradimensional space created by a Bag of Holding, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within 10 feet of the gate and not behind Total Cover is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way only and can't be reopened.
+  powers:
+    - { name: Activate Mirror, action: action, off: action, forces: { ability: cha, dc: 15, fail: trapped in the mirror }, carried: true }
+
 - name: Mithral Armor
   id: mithral_armor
   type: magic armor
@@ -3862,7 +3907,7 @@
   charges: 1d6 + 3
   unit: bead
   powers:
-    - { name: Throw Beads, action: action, charges: 1-9, carried: true, roll: "{min(12, 7 + charges)}d6 fire" }
+    - { name: Throw Beads, action: action, charges: 1-9, carried: true, roll: "{min(12, 7 + charges)}d6 fire", forces: { ability: dex, dc: 15, saved: half } }
 - name: Necklace of Prayer Beads
   id: necklace_of_prayer_beads
   type: wondrous
@@ -3899,6 +3944,9 @@
     You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon.
 
     **Life Stealing.** The weapon has 1d8 + 1 charges. When you attack a creature that has fewer than 100 Hit Points with this weapon and roll a 20 on the d20 for the attack roll, the creature must succeed on a DC 15 Constitution saving throw or be slain instantly as the sword tears its life force from its body. Constructs and Undead succeed on the save automatically. The weapon loses 1 charge if the creature is slain. When the weapon has no charges remaining, it loses this property.
+  powers:
+    - { name: Life Stealing, charges: 1, onHit: 20, forces: { ability: con, dc: 15, fail: slain and it loses a charge } }
+
 - name: Nolzur's Marvelous Pigments
   id: nolzurs_marvelous_pigments
   type: wondrous
@@ -3934,6 +3982,7 @@
   base: Longbow or Shortbow
   attunement: Requires Attunement
   value: 40000
+  onHit: { name: Sworn enemy, dice: 3d6 piercing, during: name_sworn_enemy }
   description: |-
     When you nock an arrow on this bow, it whispers in Elvish, "Swift defeat to my enemies." [use=Name Sworn Enemy]When you use this weapon to make a ranged attack, you can utter or sign the following command words: "Swift death to you who have wronged me." The target of your attack becomes your sworn enemy until it dies or until dawn 7 days later. You can have only one such sworn enemy at a time. When your sworn enemy dies, you can choose a new one after the next dawn.
 
@@ -3941,7 +3990,7 @@
 
     While your sworn enemy lives, you have [r]Disadvantage[/r] on attack rolls with all other weapons.[/use]
   powers:
-    - { name: Name Sworn Enemy, lasts: 100800, note: "Oathbow: Advantage and +3d6 Piercing damage against your sworn enemy, and Disadvantage on attacks with other weapons", effects: [{ rider: { name: Name Sworn Enemy, when: hit, add: "3d6", weapons: [ranged] } }] }
+    - { name: Name Sworn Enemy, lasts: 100800, note: "Oathbow: Advantage and +3d6 Piercing damage against your sworn enemy, and Disadvantage on attacks with other weapons" }
 - name: Oil of Etherealness
   id: oil_of_etherealness
   type: potion
@@ -4172,7 +4221,7 @@
   description: |-
     These pipes have 3 charges and regain 1d3 expended charges daily at dawn. [use=Play Pipes]You can take a [a]Magic[/a] action to play them and expend 1 charge to create an eerie, spellbinding tune. Each creature of your choice within 30 feet of you must succeed on a DC 15 Wisdom saving throw or have the [c]Frightened[/c] condition for 1 minute. A creature that fails the save repeats it at the end of each of its turns, ending the effect on itself on a success. A creature that succeeds on its save is immune to the effect of these pipes for 24 hours.[/use]
   powers:
-    - { name: Play Pipes, action: action, charges: 1, carried: true }
+    - { name: Play Pipes, action: action, charges: 1, carried: true, forces: { ability: wis, dc: 15, fail: Frightened for 1 minute } }
 - name: Pipes of the Sewers
   id: pipes_of_the_sewers
   type: wondrous
@@ -4338,7 +4387,7 @@
     This potion's orange liquid flickers, and smoke fills the top of the container and wafts out whenever it is opened.
   powers:
     - { name: Drink Potion, action: bonus, consumes: true, lasts: 600 }
-    - { name: Exhale Fire, action: bonus, during: drink_potion, uses: 3, roll: 4d6 fire, text: "You can take a [r]Bonus Action[/r] to exhale fire at a target within 30 feet of yourself. The target makes a DC 13 Dexterity saving throw, taking 4d6 Fire damage on a failed save or half as much damage on a successful one. The effect ends after you exhale the fire three times or when 1 hour has passed." }
+    - { name: Exhale Fire, action: bonus, during: drink_potion, uses: 3, roll: 4d6 fire, text: "You can take a [r]Bonus Action[/r] to exhale fire at a target within 30 feet of yourself. The target makes a DC 13 Dexterity saving throw, taking 4d6 Fire damage on a failed save or half as much damage on a successful one. The effect ends after you exhale the fire three times or when 1 hour has passed.", forces: { ability: dex, dc: 13, saved: half } }
 - name: Potion of Flying
   id: potion_of_flying
   type: potion
@@ -4990,7 +5039,7 @@
         - { proficiency: [language.aquan], atLeast: { speed.swim: 60 }, note: "You can breathe underwater" }
       description: "**Elemental Plane:** Water."
   powers:
-    - { name: Elemental Compulsion, action: action }
+    - { name: Elemental Compulsion, action: action, forces: { ability: wis, dc: 18 } }
 - name: Ring of Evasion
   id: ring_of_evasion
   type: ring
@@ -5211,7 +5260,11 @@
     **Shooting Stars.** You can expend 1 to 3 charges as a [a]Magic[/a] action. For every charge you expend, you launch a glowing mote of light from the ring at a point you can see within 60 feet of yourself. Each creature in a 15-foot Cube originating from that point is showered in sparks and makes a DC 15 Dexterity saving throw, taking 5d4 Radiant damage on a failed save or half as much damage on a successful one.
   powers:
     - { name: Lightning Spheres, action: action, charges: 2, lasts: 10 }
-    - { name: Shooting Stars, action: action, charges: "1-3", roll: "5d4 radiant" }
+    - { name: Shooting Stars, action: action, charges: "1-3", roll: "5d4 radiant", forces: { ability: dex, dc: 15, saved: half } }
+    - { name: "1 Sphere", under: Lightning Spheres, during: lightning_spheres, roll: 4d12 lightning, forces: { ability: dex, dc: 15, saved: half } }
+    - { name: "2 Spheres", under: Lightning Spheres, during: lightning_spheres, roll: 5d4 lightning, forces: { ability: dex, dc: 15, saved: half } }
+    - { name: "3 Spheres", under: Lightning Spheres, during: lightning_spheres, roll: 2d6 lightning, forces: { ability: dex, dc: 15, saved: half } }
+    - { name: "4 Spheres", under: Lightning Spheres, during: lightning_spheres, roll: 2d4 lightning, forces: { ability: dex, dc: 15, saved: half } }
   spells: { Faerie Fire: 1, Dancing Lights: 0, Light: 0 }
 - name: Ring of Spell Storing
   id: ring_of_spell_storing
@@ -5280,7 +5333,7 @@
 
     Alternatively, [use=Break Object]you can expend 1 to 3 of the ring's charges as a [a]Magic[/a] action to try to break a nonmagical object you can see within 60 feet of yourself that isn't being worn or carried. The ring makes a Strength check with a +5 bonus for each charge you spend.[/use]
   powers:
-    - { name: Ram's Head, action: action, charges: "1-3", roll: "1d20 + 7" }
+    - { name: Ram's Head, action: action, charges: "1-3", attack: 7, roll: "{2 * charges}d10 force" }
     - { name: Break Object, action: action, charges: "1-3" }
 - name: Ring of Three Wishes
   id: ring_of_three_wishes
@@ -5355,6 +5408,8 @@
     **Tails.** You take 1d4 Psychic damage.[/use]
   powers:
     - { name: Toss Coin, action: action, charges: 1, roll: "1d2", carried: true }
+    - { name: Heads, under: Toss Coin, roll: 2d4 psychic, forces: { ability: wis, dc: 13, saved: half }, carried: true }
+    - { name: Tails, under: Toss Coin, roll: 1d4 psychic, hurts: true, carried: true }
 - name: Robe of Eyes
   id: robe_of_eyes
   type: wondrous
@@ -5388,7 +5443,7 @@
   description: |-
     This robe has 3 charges, and it regains 1d3 expended charges daily at dawn. [use=Display Dazzling Hues]While you wear it, you can take a [a]Magic[/a] action and expend 1 charge to cause the garment to display a shifting pattern of dazzling hues until the end of your next turn. During this time, the robe sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet, and creatures that can see you have [r]Disadvantage[/r] on attack rolls against you. Any creature in the Bright Light that can see you when the robe's power is activated must succeed on a DC 15 Wisdom saving throw or have the [c]Stunned[/c] condition until the effect ends.[/use]
   powers:
-    - { name: Display Dazzling Hues, action: action, charges: 1, lasts: 2, note: Creatures that can see you have Disadvantage on attack rolls against you }
+    - { name: Display Dazzling Hues, action: action, charges: 1, lasts: 2, note: Creatures that can see you have Disadvantage on attack rolls against you, forces: { ability: wis, dc: 15, fail: Stunned until the end of your next turn } }
 - name: Robe of Stars
   id: robe_of_stars
   type: wondrous
@@ -5552,9 +5607,9 @@
     - { name: Spear, action: bonus, off: bonus, group: form, becomes: spear, weapon: { bonus: 3 } }
     - { name: Climbing Pole, action: bonus, off: bonus, group: form, becomes: nothing }
     - { name: Battering Ram, action: bonus, off: bonus, group: form, becomes: nothing, note: "+10 to Strength (Athletics) checks to break through doors and barriers" }
-    - { name: Drain Life, uses: 1, roll: "4d6 necrotic" }
-    - { name: Paralyze, uses: 1 }
-    - { name: Terrify, action: action, uses: 1 }
+    - { name: Drain Life, uses: 1, roll: "4d6 necrotic", onHit: true, gives: halfHeal, forces: { ability: con, dc: 17, saved: none } }
+    - { name: Paralyze, uses: 1, onHit: true, forces: { ability: con, dc: 17, fail: Paralyzed for 1 minute } }
+    - { name: Terrify, action: action, uses: 1, forces: { ability: wis, dc: 17, fail: Frightened for 1 minute } }
 - name: Rod of Resurrection
   id: rod_of_resurrection
   type: rod
@@ -5583,7 +5638,7 @@
   description: |-
     [use=Command Obedience]You can take a [a]Magic[/a] action to present the rod and command obedience from each creature of your choice that you can see within 120 feet of yourself. Each target must succeed on a DC 15 Wisdom saving throw or have the [c]Charmed[/c] condition for 8 hours. While [c]Charmed[/c] in this way, the creature regards you as its trusted leader. If harmed by you or your allies or commanded to do something contrary to its nature, a target ceases to be [c]Charmed[/c] in this way. Once used, this property can't be used again until the next dawn.[/use]
   powers:
-    - { name: Command Obedience, action: action, uses: 1 }
+    - { name: Command Obedience, action: action, uses: 1, forces: { ability: wis, dc: 15, fail: Charmed for 8 hours } }
 - name: Rod of Security
   id: rod_of_security
   type: rod
@@ -5657,11 +5712,14 @@
   page: 535
   value: 4000
   description: |-
-    This rope is 30 feet long. While holding one end of the rope, you can take a [a]Magic[/a] action to command the other end to dart forward and entangle one creature you can see within 20 feet of yourself. The target must succeed on a DC 15 Dexterity saving throw or have the [c]Restrained[/c] condition. You can release the target by letting go of your end of the rope (causing the rope to coil up in the target's space) or by using a [r]Bonus Action[/r] to repeat the command (causing the rope to coil up in your hand).
+    This rope is 30 feet long. [use=Entangle]While holding one end of the rope, you can take a [a]Magic[/a] action to command the other end to dart forward and entangle one creature you can see within 20 feet of yourself. The target must succeed on a DC 15 Dexterity saving throw or have the [c]Restrained[/c] condition. You can release the target by letting go of your end of the rope (causing the rope to coil up in the target's space) or by using a [r]Bonus Action[/r] to repeat the command (causing the rope to coil up in your hand).[/use]
 
     A target [c]Restrained[/c] by the rope can take an action to make its choice of a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check. On a successful check, the target is no longer [c]Restrained[/c] by the rope. If you're still holding onto the rope when a target escapes from it, you can take a [r]Reaction[/r] to command the rope to coil up in your hand; otherwise, the rope coils up in the target's space.
 
     The rope has AC 20, HP 20, and [r]Immunity[/r] to Poison and Psychic damage. It regains 1 Hit Point every 5 minutes as long as it has at least 1 Hit Point. If the rope drops to 0 Hit Points, it is destroyed.
+  powers:
+    - { name: Entangle, action: action, forces: { ability: dex, dc: 15, fail: Restrained }, carried: true }
+
 - name: Rope of Mending
   id: rope_of_mending
   type: wondrous
@@ -6195,6 +6253,10 @@
     | 01–50 | The sphere is destroyed.
     | 51–85 | The sphere moves through the portal or into the extradimensional space.
     | 86–00 | A spatial rift sends the sphere and each creature and object within 180 feet of the sphere to a random plane of existence.
+  powers:
+    - { name: Take Control, under: Controlling the Sphere, action: action, roll: "1d20 + {skill.arcana}", carried: true }
+    - { name: Move Sphere, under: Controlling the Sphere, action: bonus, roll: 8d10 force, forces: { ability: dex, dc: 19, saved: none }, carried: true }
+
 - name: Spirit Board
   id: spirit_board
   type: wondrous
@@ -6374,6 +6436,9 @@
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 4 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
   spells: { Cone of Cold: 5, Fireball (level 5): 5, Globe of Invulnerability: 6, Hold Monster: 5, Levitate: 2, Lightning Bolt (level 5): 5, Magic Missile: 1, Ray of Enfeeblement: 1, Wall of Force: 5 }
+  powers:
+    - { name: Retributive Strike, action: action, consumes: true, roll: "{4 * left} force", forces: { ability: dex, dc: 17, saved: half }, risk: { name: you fail to escape the explosion, chance: 50, roll: "{16 * left} force" } }
+
 - name: Staff of Striking
   id: staff_of_striking
   type: staff
@@ -6394,7 +6459,7 @@
 
     If you expend the last charge, roll 1d20. On a 1, the staff becomes a nonmagical Quarterstaff.
   powers:
-    - { name: Extra Force Damage, charges: "1-3" }
+    - { name: Extra Force Damage, charges: "1-3", roll: "{charges}d6 force", onHit: true }
 - name: Staff of Swarming Insects
   id: staff_of_swarming_insects
   type: staff
@@ -6483,6 +6548,9 @@
 
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 6 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
   spells: { Arcane Lock: 0, Conjure Elemental: 7, Detect Magic: 0, Dispel Magic: 3, Enlarge/Reduce: 0, Fireball (level 7): 7, Flaming Sphere: 2, Ice Storm: 4, Invisibility: 2, Knock: 2, Light: 0, Lightning Bolt (level 7): 7, Mage Hand: 0, Passwall: 5, Plane Shift: 7, Protection from Evil and Good: 0, Telekinesis: 5, Wall of Fire: 4, Web: 2 }
+  powers:
+    - { name: Retributive Strike, action: action, consumes: true, roll: "{6 * left} force", forces: { ability: dex, dc: 17, saved: half }, risk: { name: you fail to escape the explosion, chance: 50, roll: "{16 * left} force" } }
+
 - name: Staff of the Python
   id: staff_of_the_python
   type: staff
@@ -6554,11 +6622,11 @@
 
     **Thunderclap.** You can take a [a]Magic[/a] action to cause the staff to produce a thunderclap audible out to 600 feet. Every creature within a 60-foot Emanation originating from you makes a DC 17 Constitution saving throw. On a failed save, a creature takes 2d6 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only.
   powers:
-    - { name: Lightning, uses: 1, roll: "2d6 lightning" }
-    - { name: Thunder, uses: 1 }
-    - { name: Thunder and Lightning, action: bonus, uses: 1, roll: "2d6 lightning" }
-    - { name: Lightning Strike, action: action, uses: 1, roll: "9d6 lightning" }
-    - { name: Thunderclap, action: action, uses: 1, roll: "2d6 thunder" }
+    - { name: Lightning, uses: 1, roll: "2d6 lightning", onHit: true }
+    - { name: Thunder, uses: 1, onHit: true, forces: { ability: con, dc: 17, fail: Stunned until the end of your next turn } }
+    - { name: Thunder and Lightning, action: bonus, uses: 1, roll: "2d6 lightning", onHit: true, forces: { ability: con, dc: 17, fail: Stunned until the end of your next turn } }
+    - { name: Lightning Strike, action: action, uses: 1, roll: "9d6 lightning", forces: { ability: dex, dc: 17, saved: half } }
+    - { name: Thunderclap, action: action, uses: 1, roll: "2d6 thunder", forces: { ability: con, dc: 17, fail: Deafened for 1 minute, saved: half } }
 - name: Staff of Withering
   id: staff_of_withering
   type: staff
@@ -6574,7 +6642,7 @@
 
     The staff can be wielded as a magic Quarterstaff. [use=Wither]On a hit, it deals damage as a normal Quarterstaff, and you can expend 1 charge to deal an extra 2d10 Necrotic damage to the target and force it to make a DC 15 Constitution saving throw. On a failed save, the target has [r]Disadvantage[/r] for 1 hour on any ability check or saving throw that uses Strength or Constitution.[/use]
   powers:
-    - { name: Wither, charges: 1, roll: "2d10 necrotic" }
+    - { name: Wither, charges: 1, roll: "2d10 necrotic", onHit: true, forces: { ability: con, dc: 15, fail: "Disadvantage on Strength and Constitution checks and saves for 1 hour" } }
 - name: Stone of Controlling Earth Elementals
   id: stone_of_controlling_earth_elementals
   type: wondrous
@@ -6616,6 +6684,7 @@
   properties: [finesse]
   effects:
     - { when: has.weapon.shortsword, proficiency: [weapon.sun_blade], carried: true }
+  onHit: { name: Against Undead, dice: 1d8 radiant }
   description: |-
     This item appears to be a sword hilt.
 
@@ -6648,6 +6717,7 @@
   bonus: 3
   effects:
     - { rollBonus: { initiative: 1d10 }, defense: [resist.necrotic], carried: true }
+  onHit: { name: Against Undead, dice: 2d10 slashing }
   description: |-
     Kas was a powerful warrior who served Vecna and whose loyalty was rewarded with this sword. As Kas's power grew, so did his hubris. The sword urged Kas to destroy Vecna and usurp his throne. Legend says Vecna's destruction came at Kas's hand, but Vecna also wrought his rebellious lieutenant's doom, leaving only Kas's sword behind.
 
@@ -6700,6 +6770,7 @@
   base: Glaive, Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   attunement: Requires Attunement
   value: 4000
+  onHit: { name: Not a Construct or Undead, dice: 15 necrotic, on20: true, gives: temp }
   description: When you attack a creature with this magic weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 15 Necrotic damage if it isn't a Construct or an Undead, and you gain [r]Temporary Hit Points[/r] equal to the amount of Necrotic damage taken.
 - name: Sword of Sharpness
   id: sword_of_sharpness
@@ -6711,6 +6782,7 @@
   base: Glaive, Greatsword, Longsword, or Scimitar
   attunement: Requires Attunement
   value: 40000
+  onHit: { name: Extra Damage, dice: 14 slashing, on20: true, note: "The target gains 1 Exhaustion level" }
   description: When you attack an object with this magic weapon and hit, maximize your weapon damage dice against the target. When you attack a creature with this weapon and roll a 20 on the d20 for the attack roll, that target takes an extra 14 Slashing damage and gains 1 [c]Exhaustion[/c] level.
 - name: Sword of Vengeance
   id: sword_of_vengeance
@@ -6742,6 +6814,7 @@
   attunement: Requires Attunement
   value: 4000
   extraDamage: [{ dice: 2d6, type: necrotic }]
+  onHit: { name: Wounded, save: { ability: con, dc: 15, fail: no regaining Hit Points for 1 hour } }
   description: When you hit a creature with an attack using this magic weapon, the target takes an extra 2d6 Necrotic damage and must succeed on a DC 15 Constitution saving throw or be unable to regain Hit Points for 1 hour. The target repeats the save at the end of each of its turns, ending the effect on itself on a success.
 - name: Sylvan Talon
   id: sylvan_talon
@@ -6775,7 +6848,7 @@
 
     **Pure Rebuke.** The talisman has 7 charges. While wearing or holding the talisman, you can take a [a]Magic[/a] action to expend 1 charge and target one creature you can see on the ground within 120 feet of yourself. A flaming fissure opens under the target, and the target makes a DC 20 Dexterity saving throw. If the target is a Fiend or an Undead, it has [r]Disadvantage[/r] on the save. On a failed save, the target falls into the fissure and is destroyed, leaving no remains. On a successful save, the target isn't cast into the fissure but takes 4d6 Psychic damage from the ordeal. In either case, the fissure then closes, leaving no trace of its existence. When you expend the last charge, the talisman disperses into motes of golden light and is destroyed.
   powers:
-    - { name: Pure Rebuke, action: action, charges: 1 }
+    - { name: Pure Rebuke, action: action, charges: 1, roll: 4d6 psychic, forces: { ability: dex, dc: 20, fail: destroyed, saved: only } }
 - name: Talisman of the Sphere
   id: talisman_of_the_sphere
   type: wondrous
@@ -6804,7 +6877,7 @@
 
     **Ultimate End.** The talisman has 6 charges. While wearing or holding the talisman, you can take a [a]Magic[/a] action to expend 1 charge and target one creature you can see on the ground within 120 feet of yourself. A flaming fissure opens under the target, and the target makes a DC 20 Dexterity saving throw. If the target is a Celestial, it has [r]Disadvantage[/r] on the save. On a failed save, the target falls into the fissure and is destroyed, leaving no remains. On a successful save, the target isn't cast into the fissure but takes 4d6 Psychic damage from the ordeal. In either case, the fissure then closes, leaving no trace of its existence. When you expend the last charge, the talisman dissolves into foul-smelling slime and is destroyed.
   powers:
-    - { name: Ultimate End, action: action, charges: 1 }
+    - { name: Ultimate End, action: action, charges: 1, roll: 4d6 psychic, forces: { ability: dex, dc: 20, fail: destroyed, saved: only } }
 - name: Talking Doll
   id: talking_doll
   type: wondrous
@@ -6836,7 +6909,12 @@
   page: 559
   attunement: Requires Attunement
   value: 4000
-  description: This rod ends in three rubbery tentacles. While holding the rod, you can take a [a]Magic[/a] action to direct the tentacles to stretch outward, each one attacking a creature you can see within 15 feet of yourself. For each tentacle, make a melee attack roll with a +9 bonus. A tentacle deals 1d6 Psychic damage on a hit. If you hit the same target with all three tentacles, the target must succeed on a DC 15 Dexterity saving throw or have the [c]Restrained[/c] condition until you have the [c]Incapacitated[/c] condition, until you take a [r]Bonus Action[/r] to release the target, or until the target is no longer within 15 feet of you. While [c]Restrained[/c] in this way, the target takes 3d6 Psychic damage at the start of each of its turns. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.
+  description: |-
+    This rod ends in three rubbery tentacles. [use=Direct Tentacles]While holding the rod, you can take a [a]Magic[/a] action to direct the tentacles to stretch outward, each one attacking a creature you can see within 15 feet of yourself. For each tentacle, make a melee attack roll with a +9 bonus. A tentacle deals 1d6 Psychic damage on a hit. If you hit the same target with all three tentacles, the target must succeed on a DC 15 Dexterity saving throw or have the [c]Restrained[/c] condition until you have the [c]Incapacitated[/c] condition, until you take a [r]Bonus Action[/r] to release the target, or until the target is no longer within 15 feet of you.[/use] While [c]Restrained[/c] in this way, the target takes 3d6 Psychic damage at the start of each of its turns. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.
+  powers:
+    - { name: Direct Tentacles, action: action, attack: 9, attacks: 3, roll: 1d6 psychic, forces: { ability: dex, dc: 15, fail: "Restrained, if all three hit it" } }
+    - { name: Squeeze, roll: 3d6 psychic, text: "While [c]Restrained[/c] in this way, the target takes 3d6 Psychic damage at the start of each of its turns. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success." }
+
 - name: Thunderous Greatclub
   id: thunderous_greatclub
   type: magic weapon
@@ -6850,6 +6928,7 @@
   extraDamage: [{ dice: 1d8, type: thunder }]
   effects:
     - { atLeast: { score.str: 20 }, carried: true }
+  onHit: { name: Against an object, dice: 2d8 thunder, note: "3d8 in all, for one that isn't being worn or carried" }
   description: |-
     While you are attuned to this magic weapon, your Strength is 20 unless your Strength is already equal to or greater than that score. The weapon deals an extra 1d8 Thunder damage to any creature it hits and an extra 3d8 Thunder damage to objects it hits that aren't being worn or carried.
 
@@ -6859,8 +6938,8 @@
 
     **Earthquake.** As a [a]Magic[/a] action, you can strike the weapon against the ground to create an intense seismic disturbance in a 50-foot-radius circle centered on the point of impact. Structures in contact with the ground in that area take 50 Bludgeoning damage, and each creature on the ground in that area must succeed on a DC 20 Dexterity saving throw or have the [c]Prone[/c] condition. If that creature is also concentrating, it must succeed on a DC 20 Constitution saving throw, or its [r]Concentration[/r] is broken. In addition, you can cause a 30-foot-deep, 10-foot-wide fissure to open up on the ground anywhere in the area. Any creature on a spot where the fissure opens must make a DC 20 Dexterity saving throw, falling into the fissure on a failed save or moving with the fissure's edge on a successful one. Any structure on a spot where the fissure opens collapses into the fissure. Once you use this property, it can't be used again until the next dawn.
   powers:
-    - { name: Clap of Thunder, action: action }
-    - { name: Earthquake, action: action, uses: 1 }
+    - { name: Clap of Thunder, action: action, forces: { ability: str, dc: 15, fail: Prone } }
+    - { name: Earthquake, action: action, uses: 1, forces: { ability: dex, dc: 20, fail: Prone } }
 - name: Tome of Clear Thought
   id: tome_of_clear_thought
   type: wondrous
@@ -6974,6 +7053,9 @@
   attunement: Requires Attunement
   value: 200000
   bonus: 3
+  onHit:
+    - { name: You cut off its head, on20: true }
+    - { name: "Can't lose its head", dice: 30 slashing, on20: true }
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores [r]Resistance[/r] to Slashing damage.
 
@@ -7193,7 +7275,7 @@
 
     **Regaining Charges.** The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed.
   powers:
-    - { name: Paralyzing Ray, action: action, charges: 1 }
+    - { name: Paralyzing Ray, action: action, charges: 1, forces: { ability: con, dc: 15, fail: Paralyzed for 1 minute } }
 - name: Wand of Polymorph
   id: wand_of_polymorph
   type: wand
@@ -7327,6 +7409,7 @@
   bonus: 3
   effects:
     - { advantage: [initiative], note: "You can breathe underwater" }
+  onHit: { name: Extra Damage, dice: 21 necrotic, on20: true }
   description: |-
     Held in the dungeon of White Plume Mountain, Wave is engraved with images of waves, shells, and sea creatures. You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you roll a 20 on the d20 for an attack roll with this weapon, the target takes an extra 21 Necrotic damage.
 
@@ -7421,6 +7504,9 @@
   bonus: 3
   properties: [thrown]
   range: "60/180"
+  onHit:
+    - { name: Thrown, dice: 1d8 force, group: thrown }
+    - { name: "Thrown at a Construct, Elemental or Giant", dice: 4d8 force, group: thrown }
   description: |-
     Whelm is a powerful weapon forged by dwarves and lost in the dungeon of White Plume Mountain.
 
@@ -7440,7 +7526,7 @@
 
     **Destroying Whelm.** Whelm can be dissolved in the acidic bile of a recently slain ancient black dragon. It can also be melted down in the forges of the Mightyhammer dwarf clan, but only by the rightful leader of that clan.
   powers:
-    - { name: Shock Wave, action: action, uses: 1 }
+    - { name: Shock Wave, action: action, uses: 1, forces: { ability: con, dc: 20, fail: Stunned for 1 minute } }
   spells: { Detect Evil and Good: dawn, Locate Object: dawn }
 - name: Wind Fan
   id: wind_fan

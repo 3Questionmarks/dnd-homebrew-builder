@@ -335,7 +335,7 @@ export function ItemPicker({ char, reg, title, choose, custom, onClose }: { char
   return (
     <SidePanel title={title} onClose={onClose}>
       {custom && <div className="seg add-mode"><button className={own ? '' : 'on'} onClick={() => setOwn(false)}>Items</button><button className={own ? 'on' : ''} onClick={() => setOwn(true)}>Custom item</button></div>}
-      {own ? <CustomForm comp={comp} busy={false} label="Choose" onSave={async (it) => { custom!(it); return true }} />
+      {own ? <CustomForm reg={reg} comp={comp} busy={false} label="Choose" onSave={async (it) => { custom!(it); return true }} />
         : <ItemCatalog reg={reg} comp={comp} actions={(_it, pv, { blocked, choose: version }) => <span className="buy-actions"><button className="good" onClick={() => (blocked ? version() : choose(pv))}>Choose</button></span>} />}
     </SidePanel>
   )
