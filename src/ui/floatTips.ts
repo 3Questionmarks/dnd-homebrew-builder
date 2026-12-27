@@ -126,6 +126,14 @@ function show(anchor: Element) {
   box.style.left = `${left}px`
   box.style.top = `${below ? r.bottom + 8 : r.top - 8 - h}px`
   box.dataset.side = below ? 'below' : 'above'
+  // a window about as low as the bar in it: beside what it's about, as there's no room above or below
+  const low = win !== window && r.bottom + 8 + h > win.innerHeight && r.top - 8 - h < 0
+  box.classList.toggle('beside', low)
+  if (low) {
+    const toRight = win.innerWidth - r.right > r.left
+    box.style.top = '4px'
+    box.style.left = toRight ? `${r.right + 8}px` : `${Math.max(4, r.left - 8 - box.offsetWidth)}px`
+  }
 }
 
 function hide() {

@@ -216,6 +216,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <div><strong>Hotbar asks before using</strong><div className="muted small">Attacks and items always open their options first.</div></div>
             <div className="seg">{([['always', 'Everything'], ['uses', 'Limited uses'], ['never', 'Nothing']] as const).map(([v, l]) => <button key={v} className={saved.hotbarAsk === v ? 'on' : ''} onClick={() => setCosmetic({ hotbarAsk: v })}>{l}</button>)}</div>
           </div>}
+          {saved.hotbar && <div className="setting-row">
+            <div><strong>Hotbar instead of the Actions tab</strong><div className="muted small">Takes the Actions tab off the sheet, except on screens too small for the hotbar.</div></div>
+            <button className={`switch ${saved.hotbarOnly ? 'on' : ''}`} aria-pressed={saved.hotbarOnly} aria-label="Hotbar instead of the Actions tab" onClick={() => setCosmetic({ hotbarOnly: !saved.hotbarOnly })}><span /></button>
+          </div>}
         </section>
         <section className="card">
           <h2>Measurement system</h2>

@@ -71,6 +71,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     actionBar: s.actionBar ?? 'pinned',
     hotbar: s.hotbar ?? true,
     hotbarAsk: s.hotbarAsk ?? 'always',
+    hotbarOnly: s.hotbarOnly ?? false,
     hotbarSlots: s.hotbarSlots,
     jukebox: s.jukebox ?? true,
     xp: s.xp ?? 0,

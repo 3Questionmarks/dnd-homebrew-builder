@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 // Where the hotbar sits and how it looks on this screen. Kept in this browser, for every character.
 
-export interface HotbarPrefs { /** its left edge and its bottom edge, as parts of the window; missing = the middle of the bottom */ x?: number; y?: number; /** how wide a square is, in pixels */ size: number; folded: boolean; locked: boolean; /** the keys 1 to 0 press the first ten squares */ keys: boolean }
+export interface HotbarPrefs { /** its left edge and its bottom edge, as parts of the window; missing = the middle of the bottom */ x?: number; y?: number; /** how wide a square is, in pixels */ size: number; folded: boolean; locked: boolean; /** squares can be pressed with their keys */ keys: boolean }
 export const SIZES = { least: 28, most: 64 }
 const KEY = 'dndb.hotbar.v1', START: HotbarPrefs = { size: 42, folded: true, locked: false, keys: true }
 const read = (): HotbarPrefs => { try { return { ...START, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return START } }
@@ -14,3 +14,7 @@ export function setHotbarPrefs(p: Partial<HotbarPrefs>) {
   subs.forEach((f) => f())
 }
 export const useHotbarPrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => now)
+
+// where there's no room for it (the same width as in index.css)
+const small = () => window.matchMedia?.('(max-width: 760px)')
+export const useSmall = () => useSyncExternalStore((f) => { const q = small(); q?.addEventListener('change', f); return () => q?.removeEventListener('change', f) }, () => !!small()?.matches)

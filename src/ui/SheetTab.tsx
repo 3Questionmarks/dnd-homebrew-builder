@@ -54,6 +54,8 @@ import { put, useGear } from './useGear'
 import { useGrip } from './useGrip'
 import { useHurt } from './useHurt'
 import { Hotbar } from './hotbar/Hotbar'
+import { useSmall } from './hotbar/prefs'
+import { Pips } from './Pips'
 import { isShield, attacked } from '../engine/equipment'
 import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
@@ -95,7 +97,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     history.onRoll(keys, `your ${label} roll`)
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
-  const [picked, setTab] = useState<SheetTabId>('actions'), tab = picked === 'equipment' && !comp.gear ? 'actions' : picked
+  const watching = !!useAccess()
+  const [picked, setTab] = useState<SheetTabId>('actions'), small = useSmall(), barOnly = st.hotbar && st.hotbarOnly && !small && !watching, tab = (picked === 'equipment' && !comp.gear) || (picked === 'actions' && barOnly) ? (barOnly ? 'inventory' : 'actions') : picked
   const [wornItem, setWornItem] = useState<string | null>(null)
   const [notesSub, setNotesSub] = useState<'notes' | 'quests' | 'projects'>('notes')
   const [questId, setQuestId] = useState<string>()
@@ -105,7 +108,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const openProject = (id: string) => { setTab('notes'); setNotesSub('projects'); setProjectId(id); requestAnimationFrame(() => document.querySelector('.projects')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const [detail, setDetail] = useState<Detail | null>(null)
   // someone else's sheet: their own page applies what follows from a change, and keeps the history
-  const others = !!useAccess(), campaigns = useOwnCampaigns(), campaign = campaignOf(char.id, campaigns), online = campaigns.ids[char.id]
+  const others = watching, campaigns = useOwnCampaigns(), campaign = campaignOf(char.id, campaigns), online = campaigns.ids[char.id]
   // projects from before what's being made was an item
   const untidy = !others && tidyProjects(char, reg) !== char
   useEffect(() => { if (untidy) update((c) => tidyProjects(c, reg)) }, [untidy]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,10 +328,11 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     tabs: (
       <section className="card s2-tabs">
         <nav>
-          {([['actions', 'Actions'], ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+          {([...(barOnly ? [] : [['actions', 'Actions']]), ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
+        {barOnly && <SpentAmmo {...props} />}
         {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
         {tab === 'equipment' && <Equipment {...props} onItem={setWornItem} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
@@ -796,18 +800,6 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
         </>
       )}
     </div>
-  )
-}
-
-function Pips({ r, char, update }: Pick<TabProps, 'char' | 'update'> & { r: TabProps['comp']['resources'][number] }) {
-  const used = char.resourcesUsed[r.name] ?? 0
-  return (
-    <span className="pips">
-      {Array.from({ length: Math.max(0, r.max) }, (_, i) => (
-        <button key={i} className={`pip ${i < r.max - used ? 'on' : ''}`} aria-label={`Use ${i + 1}`}
-          onClick={() => update((c) => ({ ...c, resourcesUsed: { ...c.resourcesUsed, [r.name]: i < r.max - used ? r.max - i : r.max - i - 1 } }))} />
-      ))}
-    </span>
   )
 }
 

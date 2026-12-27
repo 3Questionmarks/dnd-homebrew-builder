@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type HotbarSlots, MOST, type Placed, addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, keySpots, moveDivider, removeDivider, resize, setCell, setIcon, take, width } from '../src/engine/hotbar'
+import { type HotbarSlots, MOST, type Placed, addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, withKeys, setKey, spotOf, keyName, moveDivider, removeDivider, resize, setCell, setIcon, take, width } from '../src/engine/hotbar'
 
 const a = (id: string): Placed => ({ id, name: id })
 /** Parts written as rows of letters, "." for an empty square: bar('AB./..C', 'D') */
@@ -97,9 +97,22 @@ describe('icons and number keys', () => {
     expect(itemAt(setIcon(two(), { ...s, at: 1 }, 'hp'), s)).toEqual({ folder: '', holds: [x, { ...x, icon: 'hp' }] })
     expect(itemAt(setIcon(two(), s, 'hp'), s)).toEqual({ folder: '', holds: [x, x], icon: 'hp' })
   })
-  it('numbers the squares in sight along the top row, then the next', () => {
-    const l = keySpots(two())
-    expect(l.length).toBe(10)
-    expect([l[0], l[3], l[7]]).toEqual([{ part: 0, r: 0, c: 1 }, { part: 1, r: 0, c: 0 }, { part: 0, r: 1, c: 1 }])
+  it('gives the first ten squares in sight 1 to 0, once', () => {
+    const on = withKeys(two())
+    expect([spotOf(on, '1'), spotOf(on, '4')]).toEqual([{ part: 0, r: 0, c: 1 }, { part: 1, r: 0, c: 0 }])
+    expect(withKeys(setKey(on, { part: 0, r: 0, c: 1 }))).toMatchObject({ keyed: true, parts: [{ cells: { '0,1': x } }, {}] })
+    expect(spotOf(withKeys(setKey(on, { part: 0, r: 0, c: 1 })), '1')).toBeUndefined()
+  })
+  it('gives a key to one thing at a time, in folders too, and keeps it on what moves', () => {
+    const inside = { part: 1, r: 0, c: 0, at: 1 }, on = setKey(withKeys(two()), inside, '1')
+    expect(spotOf(on, '1')).toEqual(inside)
+    expect(itemAt(on, { part: 0, r: 0, c: 1 })).toEqual(x)
+    const from = { part: 1, r: 0, c: 0 }, to = { part: 0, r: 1, c: 2 }
+    expect(spotOf(drop(on, to, itemAt(on, from)!, from), '4')).toEqual(to)
+  })
+  it('names key presses, and leaves the browser its own', () => {
+    const k = (key: string, code: string, o = {}) => keyName({ key, code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...o })
+    expect([k('1', 'Digit1'), k('!', 'Digit1', { shiftKey: true }), k('q', 'KeyQ'), k('Q', 'KeyQ', { shiftKey: true }), k('œ', 'KeyQ', { altKey: true }), k('1', 'Numpad1'), k('F2', 'F2'), k('-', 'Minus')]).toEqual(['1', 'Shift+1', 'Q', 'Shift+Q', 'Alt+Q', 'Num 1', 'F2', '-'])
+    expect([k('c', 'KeyC', { ctrlKey: true }), k('Enter', 'Enter'), k(' ', 'Space'), k('F5', 'F5'), k('Escape', 'Escape')]).toEqual([undefined, undefined, undefined, undefined, undefined])
   })
 })

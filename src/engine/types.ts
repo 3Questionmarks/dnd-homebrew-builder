@@ -1389,6 +1389,8 @@ export interface CharacterSettings {
   hotbar: boolean
   /** When a click on the hotbar asks first: every time, only for what has limited uses, or never. Attacks and items always open their card. */
   hotbarAsk: 'always' | 'uses' | 'never'
+  /** The hotbar takes the place of the sheet's Actions tab. */
+  hotbarOnly: boolean
   /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
   hotbarSlots?: import('./hotbar').HotbarSlots
   /** Off: no music icon, and none of the music is heard. */

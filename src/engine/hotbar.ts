@@ -3,8 +3,8 @@
 // over squares only covers them, and dragged back shows them again. The same goes for rows below `rows`.
 
 /** Something put on a square, by its id in the book. The rest is for when it isn't there any more. */
-export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string; /** the player's own choice of icon */ icon?: string }
-export interface Folder { folder: string; icon?: string; holds: Placed[] }
+export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string; /** the player's own choice of icon */ icon?: string; /** the key that presses it */ key?: string }
+export interface Folder { folder: string; icon?: string; key?: string; holds: Placed[] }
 export type Cell = Placed | Folder
 export interface Part { name?: string; start: number; w: number; /** by "row,column" */ cells: Record<string, Cell> }
 export interface HotbarSlots {
@@ -14,6 +14,8 @@ export interface HotbarSlots {
   known?: string[]
   /** limited uses shown above the bar, in order; missing = all of them */
   resources?: string[]
+  /** the player's keys are on it, even if that's none. Without it, the first ten things have 1 to 0 */
+  keyed?: true
 }
 /** Where a square is: which part, its row, and its column in that part. */
 export interface Spot { part: number; r: number; c: number; /** inside the folder there */ at?: number }
@@ -54,6 +56,8 @@ export function drop(bar: HotbarSlots, to: Spot, cell: Cell, from?: Spot, join =
   const at = { part: to.part, r: to.r, c: to.c }, there = cellAt(bar, at)
   const into = (f: Folder, x: Cell): Folder => ({ ...f, holds: [...f.holds, ...(isFolder(x) ? x.holds : [x])] })
   const rest = from ? take(bar, from) : bar
+  // something from the book takes over the key of what it replaces
+  if (!from && there?.key && !join && !isFolder(there)) cell = { ...cell, key: there.key }
   if (isFolder(there) && !(from && same(from, to))) {
     if (isFolder(cell) && !join) return from ? setCell(setCell(rest, at, cell), from, there) : setCell(rest, at, cell)
     return setCell(rest, at, into(there, cell))
@@ -135,11 +139,37 @@ export function setIcon(bar: HotbarSlots, s: Spot, icon?: string): HotbarSlots {
   if (!x) return bar
   return setCell(bar, s, s.at !== undefined && isFolder(x) ? { ...x, holds: x.holds.map((y, i) => (i === s.at ? put(y) : y)) } : put(x))
 }
-/** The squares the keys 1 to 9 and then 0 press: the first ten in sight, along the top row and then the next. */
-export function keySpots(bar: HotbarSlots): Spot[] {
-  const out: Spot[] = []
-  for (let r = 0; r < bar.rows; r++) for (let part = 0; part < bar.parts.length; part++) for (let c = bar.parts[part].start; c < bar.parts[part].start + bar.parts[part].w; c++) { if (out.length === 10) return out; out.push({ part, r, c }) }
+/** Change every thing on the bar, in folders too. */
+const eachCell = (bar: HotbarSlots, f: <T extends Cell>(x: T, s: Spot) => T): HotbarSlots => ({ ...bar, parts: bar.parts.map((p, part) => ({ ...p, cells: Object.fromEntries(Object.entries(p.cells).map(([k, v]) => {
+  const [r, c] = placeOf(k), s = { part, r, c }, x = f(v, s)
+  return [k, isFolder(x) ? { ...x, holds: x.holds.map((y, at) => f(y, { ...s, at })) } : x]
+})) })) })
+const same2 = (a: Spot, b: Spot) => same(a, b) && a.at === b.at
+/** The bar with its keys: 1 to 9 and then 0 on the first ten squares in sight, until the player has chosen their own. */
+export function withKeys(bar: HotbarSlots): HotbarSlots {
+  if (bar.keyed) return bar
+  const first: Spot[] = []
+  for (let r = 0; r < bar.rows; r++) for (let part = 0; part < bar.parts.length; part++) for (let c = bar.parts[part].start; c < bar.parts[part].start + bar.parts[part].w; c++) if (first.length < 10) first.push({ part, r, c })
+  return { ...eachCell(bar, (x, s) => { const i = s.at === undefined ? first.findIndex((y) => same(y, s)) : -1; return i < 0 ? x : { ...x, key: String((i + 1) % 10) } }), keyed: true }
+}
+/** Press this with that key from now on, and nothing else with it. Without a key, with none. */
+export const setKey = (bar: HotbarSlots, at: Spot, key?: string): HotbarSlots => ({ ...eachCell(bar, (x, s) => {
+  if (!same2(s, at) && !(key && x.key === key)) return x
+  const { key: _, ...rest } = x
+  return (same2(s, at) && key ? { ...rest, key } : rest) as typeof x
+}), keyed: true })
+export function spotOf(bar: HotbarSlots, key: string): Spot | undefined {
+  let out: Spot | undefined
+  eachCell(bar, (x, s) => { if (x.key === key) out ??= s; return x })
   return out
+}
+/** What a key press is called, or undefined for one that can't be used: those that move about the page or belong to the browser. */
+export function keyName(e: { key: string; code: string; shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): string | undefined {
+  if (e.ctrlKey || e.metaKey) return undefined
+  const digit = /^(Digit|Numpad)(\d)$/.exec(e.code), letter = /^Key([A-Z])$/.exec(e.code)
+  // a letter is the one the keyboard types, wherever it is
+  const name = digit ? `${digit[1] === 'Numpad' ? 'Num ' : ''}${digit[2]}` : /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : letter ? letter[1] : /^F([1-4]|[6-9]|10)$/.test(e.key) ? e.key : e.key.length === 1 && e.key !== ' ' ? e.key : undefined
+  return name && `${e.altKey ? 'Alt+' : ''}${e.shiftKey && (digit || name.length === 1 && /[A-Z]/.test(name)) ? 'Shift+' : ''}${name}`
 }
 
 /** Which of what's in the book a square stands for now: itself, or another of the same item once that one is gone. */
