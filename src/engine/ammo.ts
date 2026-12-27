@@ -2,6 +2,7 @@
 import { itemOf } from './compute'
 import { fitsIn } from './items'
 import { sameThing } from './moveItems'
+import { joinStack, withOdd } from './odd'
 import { useUp } from './powers'
 import { settingsOf } from './settings'
 import type { Character, InventoryEntry, ItemDef, Registry } from './types'
@@ -42,10 +43,10 @@ export type Spent = InventoryEntry & { keep?: boolean }
 export const spentAmmo = (c: Character): Spent[] => c.settings?.spentAmmo ?? []
 const setSpent = (c: Character, list: Spent[]): Character => ({ ...c, settings: { ...c.settings, spentAmmo: list.length ? list : undefined } })
 const alike = (a: Spent, b: Spent) => !a.keep === !b.keep && (a.in ?? '') === (b.in ?? '') && sameThing({ ...a, keep: undefined } as InventoryEntry, { ...b, keep: undefined } as InventoryEntry)
-/** One piece as it lies there: `faded` is without its magic, as the ordinary kind it's made from. */
+/** One piece as it lies there, no longer marked as maybe something else (engine/odd.ts), since firing it told: `faded` is without its magic, as the ordinary kind it's made from. */
 function piece(reg: Registry, { it, e }: Shot, faded: boolean): Spent {
   const plain = faded ? reg.items[e.baseId ?? ''] ?? Object.values(reg.items).find((x) => x.type === 'ammunition' && x.name === it.base) : undefined
-  return { ...(plain ? { uid: e.uid, itemId: plain.id, in: e.in } : { ...e, equipped: undefined, slot: undefined }), qty: 1, ...(it.unbreakable ? { keep: true } : {}) }
+  return { ...(plain ? { uid: e.uid, itemId: plain.id, in: e.in } : { ...withOdd(e, 1, []), equipped: undefined, slot: undefined }), qty: 1, ...(it.unbreakable ? { keep: true } : {}) }
 }
 const addSpent = (list: Spent[], p: Spent) => (list.some((x) => alike(x, p)) ? list.map((x) => (alike(x, p) ? { ...x, qty: x.qty + 1 } : x)) : [...list, p])
 
@@ -77,7 +78,7 @@ export function recover(c: Character, take: number[], newUid: () => string): Cha
     if (n < 1) return
     const e: InventoryEntry = { ...x, qty: n, in: inv.some((y) => y.uid === x.in) ? x.in : undefined }
     const there = inv.find((y) => (y.in ?? undefined) === e.in && sameThing(y, e))
-    inv = there ? inv.map((y) => (y === there ? { ...y, qty: y.qty + n } : y)) : [...inv, { ...e, uid: inv.some((y) => y.uid === e.uid) ? newUid() : e.uid }]
+    inv = there ? inv.map((y) => (y === there ? joinStack(y, e) : y)) : [...inv, { ...e, uid: inv.some((y) => y.uid === e.uid) ? newUid() : e.uid }]
   })
   return setSpent({ ...c, inventory: inv }, [])
 }

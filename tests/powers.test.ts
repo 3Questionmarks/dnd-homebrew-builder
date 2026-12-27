@@ -10,6 +10,7 @@ import { effectDef } from '../src/engine/effects'
 import { bestOf, findable, fire, leaveSpent, mustPick, noAmmo, recover, setFaded, shotsFor, spentAmmo, type Spent } from '../src/engine/ammo'
 import { markUse } from '../src/engine/marks'
 import { applySettings, settingsOf } from '../src/engine/settings'
+import { drawn } from '../src/engine/odd'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -345,6 +346,11 @@ describe('spent ammunition', () => {
   it("comes back whole when it doesn't break", () => {
     const c = shoot(shoot(make(plain(), plain({ uid: 'u', edits: { name: 'Unbreakable Arrow', unbreakable: true } })), 'u', 3), 'Arrows', 2)
     expect(findable(spentAmmo(c))).toBe(1); expect(bestOf(c, reg)).toEqual([3, 1]); expect(back(c).inventory.map((e) => e.qty)).toEqual([19, 20])
+  })
+  it('keeps the marks of the pieces that are left', () => {
+    const odd = ['a', 'b', 'c'], c = make(plain({ qty: 3, odd })), came = drawn(entry(c)), out = shoot(c, 'Arrows', 1)
+    expect(entry(out)).toMatchObject({ qty: 2, odd: odd.filter((m) => m !== came) }); expect(spentAmmo(out)[0].odd).toBeUndefined()
+    const two = shoot(out, 'Arrows', 1); expect(entry(back(two))).toMatchObject({ qty: 2, odd: entry(two).odd })
   })
   it('stays with the character when its rules are saved', () => {
     const c = shoot(make(plain()), 'Arrows', 2); expect(spentAmmo(applySettings(c, { ...settingsOf(c, reg), spentAmmo: undefined }, reg))).toHaveLength(1)
