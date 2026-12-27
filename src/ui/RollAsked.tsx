@@ -1,5 +1,5 @@
 import type { Part } from '../engine/explain'
-import { partsTip } from './calcTip'
+import { rollTip } from './calcTip'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
@@ -161,7 +161,7 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
           {(dc || k.note) && <div className="conc-dc">{dc && <b>DC {dc}</b>}{k.note && <span className="muted">{k.note}</span>}</div>}
           {k.what.length > 1 && seg('Roll', what.key, k.what.map((w) => [w.key, w.name.replace(/ (check|save)$/, '')]), setPicked)}
           {abilities.length > 1 && seg('Ability', ab ?? abilities[0], abilities.map((y) => [y, abilityName(y)]), setAbility)}
-          <div className="atk-opt"><span className="atk-opt-name">Bonus</span><span className="conc-mods" {...partsTip(what.name, x.mod, x.parts, { bonus: true })}>{signed(x.mod)}</span></div>
+          <div className="atk-opt"><span className="atk-opt-name">Bonus</span><span className="conc-mods" {...rollTip(comp, what.name, x.mod, x.parts, x.keys, { mode, adv, dis })}>{signed(x.mod)}</span></div>
           {m.adv.length + m.dis.length + m.bonus.length + m.autoFail.length + adv.length + dis.length > 0 && <div className="atk-opt"><span className="atk-opt-name">Applied</span><span className="roll-counts">
             {m.bonus.map((b, i) => <span key={`b${i}`}><b className="adv-tag bonus">{signedDice(b.expr)}</b> {short(b.source)}</span>)}
             {[...m.adv.map(short), ...adv].map((s) => <span key={`a${s}`}><b className="adv-tag">ADV</b> {s}</span>)}

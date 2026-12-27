@@ -937,6 +937,9 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .calc-n.neg { color: var(--bad); } .calc-n.bonus { color: var(--c-bonus); }
 .calc-what small { margin-left: .4rem; color: var(--muted); font-size: .7rem; }
 .calc-rolled { padding-top: .3rem; border-top: 1px dashed var(--line); }
+.calc-tip .tip-stats { padding-top: .35rem; border-top: 1px solid var(--line); }
+.calc-how { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid var(--line); color: var(--accent2); font-size: .72rem; }
+.calc-how + .tip-stats { margin-top: .1rem; padding-top: 0; border-top: 0; }
 
 /* reminders: a tab hanging from the top edge of the screen; opens a panel of things the sheet can't do for you */
 .reminders { position: fixed; top: var(--nav, 0px); left: 50%; transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; align-items: center; width: min(560px, 92vw); pointer-events: none; }

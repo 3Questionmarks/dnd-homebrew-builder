@@ -1,6 +1,7 @@
 // Inline tooltips (keywords, dice, calculations) are CSS-hover popups. Inside a scrolling box or another
 // tooltip they would be clipped, so when one opens we pin it with position: fixed next to its anchor,
 // which takes it out of every overflow container. Flips above / left when there isn't room.
+import { exprDist } from '../engine/diceDist'
 import type { CalcRow, CalcTip } from './calcTip'
 
 const SEL = '.kw, .dice, .calc, .rtip'
@@ -81,6 +82,13 @@ function renderCalc(t: CalcTip) {
   }
   box!.replaceChildren(el('calc-head', el('calc-name', t.head), el('calc-total', t.total)), el('calc-rows', ...t.rows.flatMap(row)))
   if (t.rolled?.length) box!.append(el('calc-rows calc-rolled', ...t.rolled.flatMap(row)))
+  // worked out only when it's shown; a roll that always comes to the same has nothing to say
+  const d = t.roll && exprDist(t.roll.expr)
+  if (d && d.max > d.min) {
+    const stat = (name: string, v: string) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = v; s.append(`${name} `, b); return s }
+    if (t.roll!.how) box!.append(el('calc-how', t.roll!.how))
+    box!.append(el('tip-stats', stat('Average', String(+d.mean.toFixed(2))), stat('SD', d.sd.toFixed(2)), stat('Range', `${d.min}–${d.max}`)))
+  }
   if (t.note) box!.append(el('ttip-src', t.note))
 }
 
