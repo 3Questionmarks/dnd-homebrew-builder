@@ -152,6 +152,8 @@ const maxCharges = (it: ItemDef, e: InventoryEntry) => chargesOf(it)?.max ?? e.c
 export const chargesLeft = (it: ItemDef, e: InventoryEntry) => { const max = maxCharges(it, e); return max === undefined ? undefined : Math.max(0, max - (e.chargesUsed ?? 0)) }
 /** What its charges are called. */
 export const unitsOf = (it: ItemDef, n = 2) => { const u = it.unit ?? 'charge'; return n === 1 ? u : `${u}${/(ch|sh|s|x)$/.test(u) ? 'es' : 's'}` }
+/** Its dice: `charges` is how many are spent, `left` how many it has. */
+export const rollOf = (comp: Computed, x: PowerOf | undefined, dice: string, charges: number, left = 0) => (x ? comp.interp(dice.replace(/\bcharges\b/g, String(charges)).replace(/\bleft\b/g, String(left))) : dice)
 /** The fewest and most charges it takes. */
 export const costOf = (p: ItemPower): [number, number] => { const m = String(p.charges ?? 0).match(/^(\d+)(?:-(\d+))?$/); return m ? [+m[1], +(m[2] ?? m[1])] : [0, 0] }
 

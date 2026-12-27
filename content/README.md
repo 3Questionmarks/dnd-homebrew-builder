@@ -38,7 +38,7 @@ effects:
   - add: { save.con: 1 }          # on an item: works while it's only carried, not just worn or held
     carried: true                 # (a Luckstone, "while it's on your person")
   - unarmed: { damage: 1d8, damageType: slashing }   # what Unarmed Strikes deal
-  - hitDice: { dice: 1d6, type: force, only: unarmed } # on top of every hit; `only: weapon` for weapons, neither for both
+  - hitDice: { dice: 1d6, type: force, only: unarmed } # on top of every hit; `only: weapon` for weapons, `melee` for melee weapons, none for all
   - keepsSpeed: [encumbered]      # effects (rules.yaml ids) that can't change your Speed
 ```
 
@@ -234,6 +234,10 @@ while it's on stays on, as an effect; any other is used up at once.
 - `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
   only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
 - `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
+- `forces: { ability: dex, dc: 15, saved: half, fail: Prone }` for a saving throw others make. `saved` is what a success does to the
+  `roll`: `half`, `none`, or `only` for damage that only those who succeed take. `attack: 7` rolls to hit first (`attacks: 3` times).
+- `onHit: true`: used when the weapon hits, with `roll` as extra damage (`onHit: 20` only on a 20). `gives: temp` for as many Temporary
+  Hit Points as it dealt, `halfHeal` for half as many Hit Points. `left` in a `roll` is how many charges the item has.
 - Used up: `consumes: true` takes one of them away, and what it does stays on without it. `lasts: 2d4 minutes` rolls the time. Potions
   can also be given to someone else in the campaign; `others: false` stops that, `others: true` allows it for anything else, and
   `others: 20` is for you and up to 20 more. `harmful: true` asks the other player first.
@@ -243,6 +247,19 @@ while it's on stays on, as an effect; any other is used up at once.
   the ones spent: `"{7 + charges}d6 fire"`.
 - `during` the power that used the item up works too: fire to breathe after the potion is drunk.
 - `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
+
+What a weapon or ammunition does on some hits, without using anything, is its `onHit`: one or a list. It's offered after the attack.
+
+```yaml
+- name: Dragon Slayer
+  onHit: { name: Against Dragons, dice: 3d6 }     # no damage type: the weapon's. Also `save` (as `forces`), `note`, `gives`
+- name: Dwarven Thrower
+  onHit:                                          # `group`: only one of them applies. `on20: true`: only when the d20 is a 20
+    - { name: Thrown, dice: 1d8 force, group: thrown }
+    - { name: Thrown at a Giant, dice: 2d8 force, group: thrown }
+- name: Dagger of Venom                           # `during`: only while that power is on. `ends: true`: which it ends
+  onHit: { name: Poison, dice: 2d10 poison, during: coat_blade_in_poison, ends: true }
+```
 
 Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
 rest (other benefits, lore) stays out. The marks don't show anywhere:

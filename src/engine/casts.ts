@@ -65,6 +65,12 @@ export function gain(c: Character, p: ItemPower, name: string, rolled: number, r
   return cure(p.temp ? { ...next, hp: gainTemp(next.hp, mode, p.temp, name) } : next, p.cures, reg)
 }
 
+/** What damage an item dealt gives back: as many Temporary Hit Points, or half as many Hit Points. */
+export function gainBack(c: Character, gives: ItemPower['gives'], dealt: number, name: string, reg: Registry, maxHp: number, mode: TempMode): Character {
+  if (!gives || dealt <= 0) return c
+  return gives === 'temp' ? { ...c, hp: gainTemp(c.hp, mode, dealt, name) } : heal(c, Math.floor(dealt / 2), maxHp, reg)
+}
+
 export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: TempMode): { char: Character; undo: CastUndo } {
   const w = cast.what, undo: CastUndo = {}, on = keyOf(w)
   let next = c

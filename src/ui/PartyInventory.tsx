@@ -102,7 +102,7 @@ export function AddItemsPanel({ campaign: c, title, head, catalog, custom, onAdd
         if (real) await setUnidentified(c.id, secretOf(e), real.item, real.name)
         const what = thing(reg, [e]); await onAdd(e, what)
         setAdded((a) => [real?.name ?? what.name, ...a].slice(0, 5))
-      })} /> : mode === 'custom' ? custom && <CustomForm comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
+      })} /> : mode === 'custom' ? custom && <CustomForm reg={reg} comp={comp} busy={t.busy} label={say} onSave={(it) => add([{ uid: uid(), custom: it, qty: 1 }], it.name)} />
         : <ItemCatalog reg={reg} comp={comp} start={start} actions={(_it: ItemDef, pv, { blocked, choose }) => <span className="buy-actions">{blocked ? <button onClick={choose}>Choose</button>
           : <button className="good" disabled={t.busy} onClick={() => { const list: InventoryEntry[] = []; addToInventory(reg, list, pv, pv.bundle || 1); void add(list, pv.name) }}>{say}{pv.bundle ? ` ${pv.bundle}` : ''}</button>}</span>} />}
     </SidePanel>

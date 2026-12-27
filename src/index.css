@@ -1332,6 +1332,9 @@ body.hold-dis [data-d20]:hover::after { content: 'DISADVANTAGE'; background: col
 .act-entry > .act-chips { margin-top: .45rem; }
 .act-use { font-size: .75rem; padding: .12rem .6rem; border-radius: 999px; margin-left: auto; }
 .act-use.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.act-save { color: var(--muted); white-space: nowrap; }
+.s2-extra { display: block; margin-top: .25rem; padding: .1rem .45rem; font-size: .78rem; text-align: left; }
+.s2-extra-note { display: block; margin-top: .2rem; color: var(--muted); }
 .act-blocked { color: var(--bad); font-size: .78rem; margin-left: auto; }
 .act-chip.blocked { opacity: .5; }
 .act-chip.blocked button:disabled { cursor: not-allowed; }

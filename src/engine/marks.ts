@@ -1,6 +1,6 @@
 // Which parts of an item's description are something it's used for. [use=Animate Shield]…[/use] around a part names it;
 // the loader takes the marks out and keeps the parts in `uses`, so everything else reads a plain description.
-import type { ItemDef, ItemPower } from './types'
+import type { ForcedSave, ItemDef, ItemPower } from './types'
 
 const MARK = /\[use=([^\]]+)\]([\s\S]*?)\[\/use\]/g
 /** Marked parts can start in the middle of a sentence. */
@@ -18,8 +18,11 @@ export function guessPower(name: string, text: string): ItemPower {
   const plain = text.replace(/\[\/?\w[^\]]*\]/g, ''), charges = plain.match(/expend(?:ing)? (?:up to )?(\d+)(?: to (\d+))?(?: of [^.]*?)? charges?\b/i)
   const first = plain.match(/\b(Bonus Action|Reaction|(?:Magic|Utilize|Attack|Search|Study) action|as an action)\b/i)?.[1].toLowerCase()
   const until = plain.match(/can't (?:be used|use|do)[^.]*?(?:until[^.]*?(dawn|Short or Long Rest|Short Rest|Long Rest))/i)?.[1].toLowerCase()
+  // a save for others, not one of yours
+  const dc = plain.match(/(?<!\b[Yy]ou (?:must )?(?:make|succeed on) a )DC (\d+) (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/)
+  const forces: ForcedSave | undefined = dc ? { ability: dc[2].slice(0, 3).toLowerCase(), dc: +dc[1], ...(/half (?:as much|the|that) damage/i.test(plain) ? { saved: 'half' as const } : {}) } : undefined
   return {
-    name, action: !first ? 'other' : first === 'bonus action' ? 'bonus' : first === 'reaction' ? 'reaction' : 'action',
+    name, ...(forces ? { forces } : {}), action: !first ? 'other' : first === 'bonus action' ? 'bonus' : first === 'reaction' ? 'reaction' : 'action',
     ...(charges ? { charges: charges[2] ? `${charges[1]}-${charges[2]}` : +charges[1] } : until ? { uses: 1, per: until === 'dawn' ? 'dawn' as const : until.startsWith('short') ? 'short' as const : 'long' as const } : {}),
   }
 }

@@ -26,7 +26,7 @@ import { HitDicePanel } from './RestPanel'
 import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
 import { levelsWaiting, settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
@@ -65,6 +65,8 @@ import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
+import { isPress } from '../engine/hits'
+import { tableHits, takeHitExtra } from './hitExtra'
 import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
@@ -670,6 +672,8 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
   const arm = (name: string, on: boolean) => setArmed((s) => { const n = new Set(s); if (on) n.add(name); else n.delete(name); return n })
+  // what's added to a critical hit is one too
+  const [wasCrit, setWasCrit] = useState('')
   const critRange = comp.stat('critRange') || 20
   // with the setting on, an attack roll that crits switches on crit for that attack's damage
   useEffect(() => {
@@ -683,6 +687,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
     return () => window.removeEventListener('dnd-roll', on)
   }, [st.autoCrit, comp.attacks, critRange])
   const rollDamage = (name: string, dmg: string, label: string) => {
+    setWasCrit(armed.has(name) ? name : '')
     if (!armed.has(name)) return roller.roll(dmg, label)
     const ex = critExpr(dmg, crit.rule)
     if (ex) roller.roll(ex, `${label} (Crit)`)
@@ -742,7 +747,14 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                   <button className={two ? 'on' : ''} disabled={!grip?.can} title={grip?.can ? undefined : 'Your other hand is full'} onClick={() => setTwoH(a.itemUid!, true)}>2H</button></span>}
                 </span>
               </td>
-              <td><small><DmgText text={a.notes ?? ''} /></small></td>
+              <td><small><DmgText text={a.notes ?? ''} /></small>
+                {tableHits(char, comp, reg, a).map((h) => <Fragment key={h.key}>{isPress(h)
+                  ? <button className="s2-extra" disabled={!!h.stop} title={[h.save, h.note, 'Roll it when it applies'].filter(Boolean).join('\n')} onClick={() => takeHitExtra(h, `${a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => {
+                    if (!h.on20 && !armed.has(a.name) && wasCrit !== a.name) return rollDice(expr, label)
+                    const ex = critExpr(expr, crit.rule)
+                    return ex ? rollDice(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
+                  } })}>{h.on20 && '20: '}{h.name}{h.dice && <> +<DmgText text={h.dice} /></>}</button>
+                  : <small className="s2-extra-note" title={h.note}>{h.on20 && '20: '}{h.name}{h.save && `: ${h.save}`}</small>}</Fragment>)}</td>
             </tr>
           )})}
         </tbody>

@@ -42,7 +42,7 @@ export interface Effect {
   /** Changes your Unarmed Strikes, e.g. { damage: 1d8, damageType: slashing } */
   unarmed?: { damage?: string; damageType?: string }
   /** Dice every hit of yours deals on top, with a weapon and an Unarmed Strike alike or only one of them; without a type, the attack's own. */
-  hitDice?: { dice: string; type?: string; only?: 'weapon' | 'unarmed' }
+  hitDice?: { dice: string; type?: string; only?: 'weapon' | 'melee' | 'unarmed' }
   /** Hit Point Dice you spend heal as much as they can (Potion of Vitality) */
   maxHitDice?: boolean
   /** Effects (rules.yaml ids) that can't change your Speed, e.g. [encumbered, overCapacity] */
@@ -366,8 +366,8 @@ export interface ItemDef {
   color?: string
   /** Extra damage dice of other types, e.g. [{ dice: '1d6', type: 'fire' }] (weapons). */
   extraDamage?: { dice: string; type: string; /** what adds them, when it isn't the item itself */ from?: string }[]
-  /** Ammunition: what more happens to what it hits. dice: rolled when the player says it applies; save: what the target does about it. */
-  onHit?: { name: string; dice?: string; save?: string }
+  /** Weapons and ammunition: what more happens to what they hit. */
+  onHit?: OnHit | OnHit[]
   /** Ammunition: when it loses its magic. hit: once it hits; effect: once its `onHit` has been rolled. Missing: never. */
   fades?: 'hit' | 'effect'
   /** Ammunition that doesn't break: all of it can be recovered, not half. */
@@ -461,6 +461,27 @@ export interface ItemDef {
   skills?: string[]
 }
 
+/** A saving throw someone else makes. fail: what happens to them besides damage. saved: what a success does to the damage (only: it's for those who succeed). */
+export interface ForcedSave { ability: string; dc: number; fail?: string; saved?: 'half' | 'none' | 'only' }
+/** Something more that a hit can do, offered after the roll since only the player knows what was hit. */
+export interface OnHit {
+  /** when it applies ("Against Dragons") or what it's called */
+  name: string
+  /** extra damage, of the weapon's type if it says none */
+  dice?: string
+  save?: string | ForcedSave
+  note?: string
+  /** only when the d20 is a 20 */
+  on20?: boolean
+  /** of the ones in a group only one applies */
+  group?: string
+  /** what the damage gives you: as many Temporary Hit Points, or half as many Hit Points back */
+  gives?: 'temp' | 'halfHeal'
+  /** only while this power of the item is on. ends: which this ends */
+  during?: string
+  ends?: boolean
+}
+
 /** Something an item does when it's used, or while it's switched on. */
 export interface ItemPower {
   name: string
@@ -487,6 +508,14 @@ export interface ItemPower {
   others?: boolean | number
   /** another player is asked before it goes on their character */
   harmful?: boolean
+  /** it attacks: the bonus to hit, with `roll` as the damage. attacks: how many times */
+  attack?: number
+  attacks?: number
+  /** a saving throw it makes others roll */
+  forces?: ForcedSave
+  /** weapons: used when it hits, with `roll` as extra damage (20: only when the d20 is a 20) */
+  onHit?: boolean | 20
+  gives?: OnHit['gives']
   /** a saving throw of yours: only a failed one switches it on */
   save?: { ability: string; dc: number }
   /** conditions it ends (exhaustion: every level) */
