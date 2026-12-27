@@ -6,16 +6,21 @@ features:
   - level: 3
     name: Improved Critical
     description: "Your attack rolls with weapons and Unarmed Strikes can score a [r]Critical Hit[/r] on a roll of 19 or 20 on the d20."
+    short: "Your attack rolls with weapons and Unarmed Strikes score a [r]Critical Hit[/r] on a roll of 19 or 20."
     effects: [{ add: { critRange: -1 } }]
     page: 164
   - level: 3
     name: Remarkable Athlete
     description: "Thanks to your athleticism, you have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nIn addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
+    short: "You have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nRight after you score a [r]Critical Hit[/r], you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
     effects: [{ advantage: [initiative, skill.athletics] }]
     page: 164
   - level: 15
     name: Superior Critical
     description: "Your attack rolls with weapons and Unarmed Strikes can now score a [r]Critical Hit[/r] on a roll of 18–20 on the d20."
+    improves:
+      feature: Improved Critical
+      short: "Your attack rolls with weapons and Unarmed Strikes score a [r]Critical Hit[/r] on a roll of 18–20."
     effects: [{ add: { critRange: -1 } }]
     page: 165
 page: 163

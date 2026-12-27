@@ -62,6 +62,7 @@ features:
   - level: 1
     name: Rage
     description: "You can imbue yourself with a primal power called Rage, a force that grants you extraordinary might and resilience. You can enter it as a [a]Bonus Action[/a] if you aren't wearing Heavy armor.\n\nYou can enter your Rage {level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2|the number of times shown for your Barbarian level in the Rages column of the Barbarian Features table|# times}. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhile active, your Rage follows the rules below.\n\n**Damage Resistance.** You have [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage.\n\n**Rage Damage.** When you make an attack using Strength—with either a weapon or an Unarmed Strike—and deal damage to the target, you gain a {level >= 16 ? 4 : level >= 9 ? 3 : 2|bonus to the damage that increases as you gain levels as a Barbarian, as shown in the Rage Damage column of the Barbarian Features table|+# bonus to the damage}.\n\n**Strength Advantage.** You have [r]Advantage[/r] on Strength checks and Strength saving throws.\n\n**No Concentration or Spells.** You can't maintain [r]Concentration[/r], and you can't cast spells.\n\n**Duration.** The Rage lasts until the end of your next turn, and it ends early if you don Heavy armor or have the [c]Incapacitated[/c] condition. If your Rage is still active on your next turn, you can extend the Rage for another round by doing one of the following:\n\n• Make an attack roll against an enemy.\n• Force an enemy to make a saving throw.\n• Take a Bonus Action to extend your Rage.\n\nEach time the Rage is extended, it lasts until the end of your next turn. You can maintain a Rage for up to 10 minutes."
+    short: "As a [a]Bonus Action[/a], enter a Rage if you aren't wearing Heavy armor. While it's active:\n\n• You have [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage.\n• Your Strength attacks deal {level >= 16 ? 4 : level >= 9 ? 3 : 2|your Rage Damage in|+#} extra damage.\n• You have [r]Advantage[/r] on Strength checks and Strength saving throws.\n• You can't cast spells or maintain [r]Concentration[/r].\n\nIt lasts until the end of your next turn, for up to 10 minutes if you extend it each turn: attack an enemy, force an enemy to make a saving throw, or take a [a]Bonus Action[/a]. It ends early if you don Heavy armor or have the [c]Incapacitated[/c] condition.\n\nYou can enter your Rage {level >= 17 ? 6 : level >= 12 ? 5 : level >= 6 ? 4 : level >= 3 ? 3 : 2|the number of times shown in the Barbarian Features table|# times}. You regain one use when you finish a [r]Short Rest[/r], and all of them when you finish a [r]Long Rest[/r]."
     action: bonus
     applies: raging
     effects:
@@ -71,27 +72,35 @@ features:
   - level: 1
     name: Unarmored Defense
     description: "While you aren't wearing any armor, your base Armor Class equals {10 + dex + con|10 plus your Dexterity and Constitution modifiers|#}. You can use a Shield and still gain this benefit."
+    short: "While you aren't wearing armor, your base Armor Class is {10 + dex + con|10 plus your Dexterity and Constitution modifiers|#}. You can still use a Shield."
     effects:
       - unarmoredAC: "10 + dex + con"
     page: 91
   - level: 1
     name: Weapon Mastery
     description: "Your training with weapons allows you to use the mastery properties of {level >= 10 ? 4 : level >= 4 ? 3 : 2|two|#} kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a [r]Long Rest[/r], you can practice weapon drills and change one of those weapon choices.\n\nWhen you reach certain Barbarian levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Barbarian Features table."
+    short: "You can use the mastery properties of {level >= 10 ? 4 : level >= 4 ? 3 : 2|two|#} kinds of Simple or Martial Melee weapons. You can change one of them whenever you finish a [r]Long Rest[/r]."
     page: 92
   - level: 2
     name: Danger Sense
     description: "You gain an uncanny sense of when things aren't as they should be, giving you an edge when you dodge perils. You have [r]Advantage[/r] on Dexterity saving throws unless you have the [c]Incapacitated[/c] condition."
+    short: "You have [r]Advantage[/r] on Dexterity saving throws unless you have the [c]Incapacitated[/c] condition."
     effects: [{ when: "!condition.incapacitated", advantage: [save.dex] }]
     page: 92
   - level: 2
     name: Reckless Attack
     description: "You can throw aside all concern for defense to attack with increased ferocity. When you make your first attack roll on your turn, you can decide to attack recklessly. Doing so gives you [r]Advantage[/r] on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time."
+    short: "When you make your first attack roll on your turn, you can attack recklessly. Until the start of your next turn, you have [r]Advantage[/r] on attack rolls using Strength, and attack rolls against you have Advantage."
     action: other
     applies: reckless
     page: 92
   - level: 3
     name: Primal Knowledge
     description: "You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1.\n\nIn addition, while your Rage is active, you can channel primal power when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Strength check even if it normally uses a different ability: Acrobatics, Intimidation, Perception, Stealth, or Survival. When you use this ability, your Strength represents primal power coursing through you, honing your agility, bearing, and senses."
+    short: "You have proficiency in one more Barbarian skill.\n\nWhile your Rage is active, you can make Acrobatics, Intimidation, Perception, Stealth, and Survival checks as Strength checks."
+    improves:
+      feature: Rage
+      adds: "While it's active, you can make Acrobatics, Intimidation, Perception, Stealth, and Survival checks as Strength checks."
     choices:
       - { id: skill, name: Skill, from: skills, filter: [animal_handling, athletics, intimidation, nature, perception, survival] }
     effects:
@@ -100,6 +109,7 @@ features:
   - level: 4
     name: Ability Score Improvement
     description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Barbarian levels 8, 12, and 16."
+    short: "Increase one ability score by 2 or two by 1, or take a feat you qualify for."
     choices:
       - id: asi
         name: Improvement

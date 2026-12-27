@@ -22,7 +22,8 @@ import { d20Test, RollTags } from '../rolls'
 import { ItemPowers } from '../ItemPowers'
 import { ItemSidePanel } from '../SheetInventory'
 import { ItemText } from '../ItemText'
-import { AtFeature, RichDoc } from '../RichText'
+import { PartsText } from '../RichText'
+import { useRichTip } from '../RichTip'
 import type { SheetHistory } from '../useDamage'
 import { useGrip } from '../useGrip'
 import { useHurt } from '../useHurt'
@@ -32,7 +33,8 @@ import { HandToggles } from '../HandToggles'
 import { DefaultStar } from '../DefaultStar'
 import { DamageOnly, Hands } from './AttackBits'
 import { Book } from './Book'
-import { bookOf, tipOf, type Entry } from './book'
+import { bookOf, type Entry } from './book'
+import { EntryTip } from './EntryTip'
 import { EditCard } from './EditCard'
 import { MoveRing } from './MoveRing'
 import { setHotbarPrefs, SIZES, useHotbarPrefs } from './prefs'
@@ -143,6 +145,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const slide = (i: number) => pull((x, _y, last) => { const b = moveDivider(mine, i, x / step); if (last) { setPreview(null); put(b) } else setPreview(b) })
 
   // ---------- squares ----------
+  const tips = useRichTip((id) => { const e = book.find((x) => x.id === id); return e && <EntryTip e={e} /> })
   const square = (cell: Cell | undefined, spot: Spot) => {
     const key = `${spot.part},${spot.r},${spot.c}${spot.at === undefined ? '' : `,${spot.at}`}`, here = drag?.over && `${drag.over.part},${drag.over.r},${drag.over.c}${drag.over.at === undefined ? '' : `,${drag.over.at}`}` === key
     const cls = here ? (drag.join && cell ? 'join' : 'over') : ''
@@ -159,7 +162,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     const e = findEntry(book, cell)
     if (!e) return <button key={key} data-spot={key} className={`hot-sq gone ${cls}`} title={`${cell.name}\nYou don't have this now`} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu} onClick={() => { if (!dragged()) place() }}><Icon name={iconOf(cell)} /><b>0</b></button>
     const isOpen = (open?.kind === 'card' && open.id === e.id) || (open?.kind === 'folder' && open.card === e.id && spot.at !== undefined)
-    return <button key={key} data-spot={key} className={`hot-sq ${e.kind ?? 'free'} ${e.why ? 'cant' : ''} ${e.lit ? 'lit' : ''} ${isOpen ? 'open' : ''} ${glow && e.res === glow ? 'glow' : ''} ${cls}`} title={tipOf(e, comp)} aria-label={e.name} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu}
+    return <button key={key} data-spot={key} className={`hot-sq ${e.kind ?? 'free'} ${e.why ? 'cant' : ''} ${e.lit ? 'lit' : ''} ${isOpen ? 'open' : ''} ${glow && e.res === glow ? 'glow' : ''} ${cls}`} {...tips.tip(e.id)} aria-label={e.name} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu}
       onClick={(ev) => { if (!dragged() && !place()) press(e, ev.currentTarget, spot) }}>
       <Icon name={iconOf(cell, e)} />{e.mark && <i>{e.mark}</i>}{(e.times ?? 0) > 1 ? <b>×{e.times}</b> : e.count !== undefined && e.count !== Infinity && <b>{e.count}</b>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{num}</button>
   }
@@ -180,7 +183,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
           : e.powers ? <ItemPowers {...{ char, comp, reg, update, roller, say, onRoll, campaign }} hurt={harm.hurt} onItem={setPanel} list={e.powers} />
           : e.test ? <>
             <RollTags comp={comp} keys={e.test.keys} />
-            {e.text && <div className="hot-text">{e.text}</div>}
+            {e.text && <div className="hot-text"><PartsText parts={e.text} /></div>}
             <div className="row">
               <button className="hot-go" autoFocus onClick={() => { rollTest(e.test!); close() }}>Roll {signed(e.test.mod)}</button>
               <button onClick={() => { rollTest(e.test!, 'advantage'); close() }}>Advantage</button>
@@ -189,7 +192,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
           </>
           : e.act && <>
             {e.act.res && <div className="act-uses"><Pips r={e.act.res} char={char} update={update} /><small className="muted">/ {e.act.res.reset}</small></div>}
-            {e.text && <div className="hot-text"><AtFeature k={e.key}><RichDoc text={e.text} /></AtFeature></div>}
+            {e.text && <div className="hot-text"><PartsText parts={e.text} /></div>}
             <div className="row">
               <button className="hot-go" autoFocus disabled={!!e.why} onClick={() => { close(); e.act!.use() }}>{e.lit ? (e.act.end ? `${e.name} again` : 'End it') : e.act.others ? 'Use on…' : e.name}</button>
               {e.act.end && <button onClick={e.act.end}>Undo one</button>}
@@ -216,7 +219,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   return (
     <div ref={root} data-hotbar className={`hot ${prefs.locked ? 'locked' : ''} ${drag ? 'dragging' : ''} ${under ? 'under' : ''} ${pop ? 'out' : ''}`} style={{ ...(pop ? {} : { left, bottom }), '--sq': `${sq}px`, '--room': pop ? `${Math.max(200, (pop.pinned ? Math.min(544, Math.max(size.h, mostHigh(root.current?.ownerDocument.defaultView ?? window))) : 544) - (row.current?.offsetHeight ?? 130) - 3 * EDGE)}px` : `${(under ? bottom : above) - 2 * EDGE}px` } as CSSProperties}>
       {(bookOn || open) && <div className="hot-up">
-        {bookOn && <Book {...{ book, comp, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} />}
+        {bookOn && <Book {...{ book, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} />}
         {open && <div className="hot-pop" style={bookOn ? undefined : { left: Math.max(0, Math.min(open.x, box.w - 360)) }}>
           {open.kind === 'folder' && folder && isFolder(folder) && <>
             {open.card && card(open.card, { ...open.spot, at: Math.max(0, folder.holds.findIndex((x) => findEntry(book, x)?.id === open.card)) })}
@@ -287,7 +290,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       </div>
       {pop && <LastRoll />}
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
-      {acts.dialog}{harm.dialogs}
+      {acts.dialog}{harm.dialogs}{tips.layer}
       {about2 && <FeaturePanel {...{ char, update, comp, reg }} target={about2} onClose={() => setAbout(null)} />}
       {panel && <ItemSidePanel {...props} u={panel} onClose={() => setPanel(null)} />}
     </div>

@@ -65,6 +65,7 @@ features:
   - level: 1
     name: Fighting Style
     description: "You have honed your martial prowess and gain a Fighting Style feat of your choice (see chapter 5). Defense is recommended. Whenever you gain a Fighter level, you can replace the feat you chose with a different Fighting Style feat."
+    short: "You have a Fighting Style feat. You can replace it whenever you gain a Fighter level."
     choices:
       - id: style
         name: Fighting style
@@ -88,6 +89,7 @@ features:
   - level: 1
     name: Second Wind
     description: "You have a limited well of physical and mental stamina that you can draw on. As a [a]Bonus Action[/a], you can use it to regain Hit Points equal to 1d10 + {level|your Fighter level}.\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one expended use when you finish a [r]Short Rest[/r], and you regain all expended uses when you finish a [r]Long Rest[/r].\n\nWhen you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
+    short: "As a [a]Bonus Action[/a], regain 1d10 + {level|your Fighter level} Hit Points.\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one use when you finish a [r]Short Rest[/r], and all of them when you finish a [r]Long Rest[/r]."
     action: bonus
     use: { roll: "1d10 + {level}", heal: true, label: Second Wind }
     effects:
@@ -97,11 +99,13 @@ features:
   - level: 1
     name: Weapon Mastery
     description: "Your training with weapons allows you to use the mastery properties of {level >= 16 ? 6 : level >= 10 ? 5 : level >= 4 ? 4 : 3|three|#} kinds of Simple or Martial weapons of your choice. Whenever you finish a [r]Long Rest[/r], you can practice weapon drills and change one of those weapon choices.\n\nWhen you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table."
+    short: "You can use the mastery properties of {level >= 16 ? 6 : level >= 10 ? 5 : level >= 4 ? 4 : 3|three|#} kinds of Simple or Martial weapons. You can change one of them whenever you finish a [r]Long Rest[/r]."
     page: 157
 
   - level: 2
     name: Action Surge
     description: "You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the [a]Magic[/a] action. Once you use this feature, you can't do so again until you finish a Short or Long Rest. Starting at level 17, you can use it twice before a rest but only once on a turn."
+    short: "On your turn, take one additional action, except the [a]Magic[/a] action.\n\nYou can use this feature {level >= 17 ? 2 : 1|once|# times} before you must finish a [r]Short Rest[/r] or [r]Long Rest[/r], and only once on a turn."
     action: other
     applies: surging
     effects:
@@ -111,6 +115,10 @@ features:
   - level: 2
     name: Tactical Mind
     description: "You have a mind for tactics on and off the battlefield. When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success. Rather than regaining Hit Points, you roll 1d10 and add the number rolled to the ability check, potentially turning it into a success. If the check still fails, this use of Second Wind isn't expended."
+    short: "When you fail an ability check, you can expend a use of Second Wind to roll 1d10 and add it to the check. The use isn't expended if the check still fails."
+    improves:
+      feature: Second Wind
+      adds: "You can also expend a use to add 1d10 to an ability check you failed. The use isn't expended if the check still fails."
     action: other
     use: { roll: 1d10, resource: Second Wind, label: "Tactical Mind (add to the failed check)" }
     effects:
@@ -120,6 +128,7 @@ features:
   - level: 4
     name: Ability Score Improvement
     description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16."
+    short: "Increase one ability score by 2 or two by 1, or take a feat you qualify for."
     choices: &asi
       - id: asi
         name: Improvement
@@ -145,6 +154,10 @@ features:
   - level: 5
     name: Tactical Shift
     description: "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
+    short: "When you use Second Wind, you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
+    improves:
+      feature: Second Wind
+      short: "As a [a]Bonus Action[/a], regain 1d10 + {level|your Fighter level} Hit Points, and you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r].\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one use when you finish a [r]Short Rest[/r], and all of them when you finish a [r]Long Rest[/r]."
     action: other
     applies: tacticalShift
     trigger: { on: use, of: Second Wind }
@@ -154,6 +167,7 @@ features:
     name: Ability Score Improvement
     id: asi6
     description: "You gain the Ability Score Improvement feat (see chapter 5) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16."
+    short: "Increase one ability score by 2 or two by 1, or take a feat you qualify for."
     choices: *asi
     page: 158
 page: 155

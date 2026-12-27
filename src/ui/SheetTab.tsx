@@ -37,7 +37,9 @@ import { activeSource, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesO
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
 import { XpBar } from './XpBar'
 import { LevelUp, LevelUpButton } from './LevelUp'
-import { AtFeature, RichDoc, RichText, SourceSuffix, conditionTip, effectTip, featureLink } from './RichText'
+import { FeatureSource, PartsText, RichDoc, RichText, conditionTip, effectTip } from './RichText'
+import { TipCard, useRichTip } from './RichTip'
+import { featureText } from '../engine/featureText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
 import { bonusText, d20Test, K, RollTags } from './rolls'
 import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
@@ -812,20 +814,22 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
 }) {
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
   const acts = useActs({ char, update, reg, comp, roller, onRoll, say, campaign })
+  const tips = useRichTip((key) => {
+    const at = key.indexOf(':'), k = key.slice(0, at) as Kind, n = key.slice(at + 1), g = Object.values(reg.glossary).find((x) => x.name === n), opens = n === 'Attack' || n === 'Opportunity Attack'
+    return <TipCard name={n} sub={KIND_NAME[k]} text={g && <RichDoc text={g.short ?? g.description} />} from={opens ? 'Opens the attack menu' : acts.common(n, k).tip} />
+  })
   const minus = (a: Act) => a.end && <button className="act-info" title={`Undo one ${a.name}`} aria-label={`Undo one ${a.name}`} onClick={a.end}>−</button>
   const count = (a: Act) => (a.times > 1 ? ` ×${a.times}` : '')
   /** One of the actions everyone has: its name takes it, and the i opens its rules. */
   const chip = (n: string, k: Kind) => {
-    const g = Object.values(reg.glossary).find((x) => x.name === n)
-    const tip = g?.description ? `${n} · ${KIND_NAME[k]}\n${g.description.split('\n')[0].replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')}` : n
     const info = <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
     if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
-      <span key={n} className="act-chip split"><button title={`${tip}\n\nOpens the attack menu: pick a weapon and roll`} onClick={onAttack}><Icon name="attack" /> {n}</button>{info}</span>
+      <span key={n} className="act-chip split"><button {...tips.tip(`${k}:${n}`)} onClick={onAttack}><Icon name="attack" /> {n}</button>{info}</span>
     )
     const a = acts.common(n, k)
     return (
       <span key={n} className={`act-chip split ${a.on ? 'on' : ''} ${a.did ? 'did' : ''} ${a.why ? 'blocked' : ''}`}>
-        <button title={`${tip}\n\n${a.tip}`} aria-pressed={a.effect ? a.on : undefined} disabled={!!a.why} onClick={a.use}>{a.on || a.did ? '✓ ' : ''}{n}{count(a)}</button>{minus(a)}{info}
+        <button {...tips.tip(`${k}:${n}`)} aria-pressed={a.effect ? a.on : undefined} disabled={!!a.why} onClick={a.use}>{a.on || a.did ? '✓ ' : ''}{n}{count(a)}</button>{minus(a)}{info}
       </span>
     )
   }
@@ -850,29 +854,26 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
                 <button className={`act-use ${a.on ? 'on' : ''}`} aria-pressed={a.effect ? a.on : undefined} disabled={a.none || !!a.why} title={a.tip}
                   onClick={a.use}>{a.on ? `✓ ${effectName(reg, a.effect!)}${count(a)}` : a.did ? '✓ Use' : a.others ? 'Use on' : 'Use'}</button>{a.end && <button className="act-use" title={`Undo one ${effectName(reg, a.effect!)}`} aria-label={`Undo one ${effectName(reg, a.effect!)}`} onClick={a.end}>−</button>}</>}
               {ft.use?.resource && a.res && <small className="muted">uses your {a.res.name} ({a.left} left)</small>}
-              <small className="muted"><SourceSuffix book={f.parent?.book} page={ft.page} extra={f.source} link={featureLink(f.parent?.link, ft, !!f.parent?.levelled)} /></small>
+              <small className="muted"><FeatureSource f={f} /></small>
             </header>
             {ft.takes && kind && <div className="act-chips">{ft.takes.map((n) => chip(n, kind))}</div>}
-            {ft.description && <div className="act-text"><AtFeature k={f.key}><RichDoc text={ft.description} /></AtFeature></div>}
+            <div className="act-text"><PartsText parts={featureText(f, comp.features, reg).short} /></div>
             {own && <div className="act-uses"><Pips r={own} char={char} update={update} /><small className="muted">/ {own.reset}</small></div>}
           </article>
         )
       })}
       {items.map((l) => <ItemPowers key={l[0].uid} {...{ char, update, reg, comp, roller, say, onItem, onRoll, hurt, campaign }} list={l} />)}
-      {acts.dialog}
+      {acts.dialog}{tips.layer}
     </section>
   )
 }
 
 function FeatureList(props: TabProps) {
   const { comp, reg } = props
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null), [whole, setWhole] = useState<TabProps['comp']['features'][number] | null>(null)
   if (comp.features.length === 0) return <p className="muted">None yet.</p>
   const groups = new Map<string, typeof comp.features>()
   for (const f of comp.features) groups.set(f.source, [...(groups.get(f.source) ?? []), f])
-  // a feat's own feature often has no text of its own: use the feat's description
-  const descOf = (f: TabProps['comp']['features'][number]) => f.feature.description
-    || (f.source.startsWith('Feat: ') ? Object.values(reg.feats).find((ft) => ft.name === f.source.slice(6))?.description : undefined)
   // the choices this feature asks for (not ones nested inside an option)
   const choicesOf = (f: TabProps['comp']['features'][number]) => comp.choices.filter((c) => c.source === f.source && c.feature === f.feature.name && !/\/\d+\//.test(c.key.slice(c.key.lastIndexOf('/choice') + 1)))
   const optName = (c: TabProps['comp']['choices'][number], id: string) => c.options.find((o) => (o.id ?? o.name) === id)?.name ?? id
@@ -882,7 +883,7 @@ function FeatureList(props: TabProps) {
         <div key={src}>
           <h3 className="s2-sec">{src}</h3>
           {list.map((f) => {
-            const desc = descOf(f), chs = choicesOf(f), own = f.key.startsWith('custom/') ? f.feature : undefined, short = own && inShort(own, reg)
+            const text = featureText(f, comp.features, reg), chs = choicesOf(f), own = f.key.startsWith('custom/') ? f.feature : undefined, short = own && inShort(own, reg)
             return (
               <details key={f.key} className="feature">
                 <summary>
@@ -894,7 +895,7 @@ function FeatureList(props: TabProps) {
                   })}
                   {f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}
                 </summary>
-                {desc && <div className="feat-desc"><AtFeature k={f.key}><RichDoc text={desc} /></AtFeature></div>}
+                {text.short.length > 0 && <div className="feat-desc"><PartsText parts={text.short} />{text.more && <button className="small feat-more" onClick={() => setWhole(f)}>Full text</button>}</div>}
                 {chs.map((c) => {
                   const fixed = !c.choice.allowDuplicates && c.options.length > 0 && c.options.length <= (c.choice.choose ?? 1)
                   return (
@@ -907,13 +908,14 @@ function FeatureList(props: TabProps) {
                     </div>
                   )
                 })}
-                {!desc && chs.length === 0 && <p className="muted small">No description.</p>}
+                {!text.short.length && chs.length === 0 && <p className="muted small">No description.</p>}
                 {own?.id && <OwnFeature {...props} id={own.id} />}
               </details>
             )
           })}
         </div>
       ))}
+      {whole && <FeaturePanel {...props} target={{ kind: 'feature', name: whole.feature.name, feature: whole }} onClose={() => setWhole(null)} />}
     </div>
   )
 }

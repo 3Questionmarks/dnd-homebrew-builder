@@ -10,11 +10,32 @@ Everything here is YAML (JSON also works). The app bundles every file under `con
 - name: Fast Movement       # required
   level: 5                  # class/subclass features unlock at this level
   description: +10 ft speed while not wearing heavy armor.   # may contain {formula}, e.g. "{prof} times"
+  short: Your Speed is 10 feet higher.   # what matters when using it, shown on the sheet and in tooltips;
+                            # the whole description is in its side panel. Without it, the description shows everywhere
+  improves: Second Wind     # it changes another feature's text (below)
   hidden: false             # true = apply mechanics but don't list it
   startingOnly: true        # classes: not given to someone who multiclasses into it (see Entry types)
   effects: [ ... ]          # mechanics (below)
   choices: [ ... ]          # player decisions (below)
 ```
+
+**Improving another feature**: `improves` names the feature, by name or `id`. While a character has both, the sheet shows the
+improvement in the other feature's text.
+
+```yaml
+- name: Tactical Shift
+  level: 5
+  description: Whenever you activate your Second Wind...
+  improves: Second Wind       # adds this feature's own short text to Second Wind's
+
+  improves:                   # or say what changes (all but `feature` optional; a list improves several features)
+    feature: Second Wind
+    short: As a Bonus Action, regain 1d10 + {level} Hit Points, and you can move...   # its short text from now on
+    adds: You can also...     # added after its short text, whichever that is
+    description: ...          # its whole description from now on; without it, this one's is added under its name
+```
+
+If several improvements set `short`, the one from the highest level is used. Every `adds` is kept.
 
 **Effect**: the mechanics. All keys are optional and can be combined in one effect.
 
@@ -103,6 +124,8 @@ Descriptions (features, options, entries, glossary) support:
 
 - `{formula}`: shows the calculated value, e.g. `regain 1d10 + {level} hit points`.
 - `{formula|label}`: same, but the feature's **Raw text** toggle shows the label, e.g. `{level|your fighter level}`.
+- `{formula|label|how it reads}`: `#` is the number, e.g. `{prof|a number of times equal to your Proficiency Bonus|# times}`
+  is "3 times" (and "once" for 1).
 - Dice like `1d10 + {level}` or `{ceil(level / 2)}d6` are highlighted automatically. Hover shows the breakdown; click rolls.
 - `[action]Dash[/action]`, or the short form `[a]Dash[/a]`: a hoverable keyword looked up in `content/glossary.yaml`.
   Short tags: `a` action, `c` condition, `r` rule. `[c=prone]knocked down[/c]` shows other text for an entry.

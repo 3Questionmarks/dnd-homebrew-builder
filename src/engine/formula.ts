@@ -3,6 +3,14 @@
 // + - * / %, comparisons (== != < <= > >=), && || !, ternary (a ? b : c),
 // and functions: floor ceil round min max abs.
 
+/** The parts of {formula}, {formula|book words} or {formula|book words|how it reads with the number, # = the value}. */
+export function splitFormula(inner: string) {
+  const [f, label, tpl] = inner.split(/(?<!\|)\|(?!\|)/)
+  return { f: f.trim(), label: label?.trim(), tpl: tpl?.trim() }
+}
+/** The number in its words: "# times" is "3 times", or "once". */
+export const worded = (v: number, tpl?: string) => (tpl ? (v === 1 ? tpl.replace(/# times\b/g, 'once') : tpl).replace(/#/g, String(v)) : String(v))
+
 export type Vars = (name: string) => number | undefined
 
 type Tok = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: string }

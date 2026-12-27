@@ -40,6 +40,7 @@ features:
     page: 311
   - name: Trance
     description: "You don't need to sleep, and magic can't put you to sleep. You can finish a [r]Long Rest[/r] in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness."
+    short: "You don't need to sleep, and magic can't put you to sleep. You can finish a [r]Long Rest[/r] in 4 hours of meditation, during which you stay conscious."
     page: 311
     effects:
       - set: { restHours.long: 4 }

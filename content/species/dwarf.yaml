@@ -23,14 +23,17 @@ features:
     page: 309
   - name: Dwarven Resilience
     description: "You have [r]Resistance[/r] to Poison damage. You also have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Poisoned[/c] condition."
+    short: "You have [r]Resistance[/r] to Poison damage and [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition."
     effects: [{ defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }]
     page: 309
   - name: Dwarven Toughness
     description: "Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."
+    short: "Your Hit Point maximum is {level|1 higher for each of your levels|# higher}."
     effects: [{ add: { hp: level } }]
     page: 309
   - name: Stonecunning
     description: "As a [a]Bonus Action[/a], you gain [r]Tremorsense[/r] with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked.\n\nYou can use this Bonus Action {prof|a number of times equal to your Proficiency Bonus|# times}, and you regain all expended uses when you finish a [r]Long Rest[/r]."
+    short: "As a [a]Bonus Action[/a] while on or touching a stone surface, gain [r]Tremorsense[/r] with a range of 60 feet for 10 minutes. It works only while you're on or touching stone.\n\nYou can use this trait {prof|a number of times equal to your Proficiency Bonus|# times}. You regain all uses when you finish a [r]Long Rest[/r]."
     action: bonus
     applies: stonecunning
     effects:

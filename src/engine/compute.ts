@@ -10,7 +10,7 @@ import { fitsIn, weaponIds, wieldedAs } from './items'
 import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
-import { evaluate, type Vars } from './formula'
+import { evaluate, splitFormula, worded, type Vars } from './formula'
 import { addsUp, explainFormula, onlyVar, type Names, type Part } from './explain'
 import { classesOf, classFeatures, classProblems, givesSaves, levelOrder } from './classes'
 import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
@@ -800,7 +800,7 @@ export function compute(char: Character, reg: Registry): Computed {
   const interp = (text: string, at?: Record<string, number>) => units.text(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\{([^}]+)\}/g, (_, f: string) => String(ev(f.split('|')[0], text, at))))
+    .replace(/\{([^}]+)\}/g, (_, inner: string) => { const { f, tpl } = splitFormula(inner); return worded(ev(f, text, at), tpl) }))
 
   // ---------- what the numbers are made of ----------
   const byHand = (amount: number): Part => ({ amount, label: 'Set by hand', keep: true })

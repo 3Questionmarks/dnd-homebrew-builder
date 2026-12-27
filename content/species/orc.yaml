@@ -18,6 +18,7 @@ lore: |
 features:
   - name: Adrenaline Rush
     description: "You can take the [a]Dash[/a] action as a [a]Bonus Action[/a]. When you do so, you gain {prof|a number of Temporary Hit Points equal to your Proficiency Bonus|# Temporary Hit Points}.\n\nYou can use this trait {prof|a number of times equal to your Proficiency Bonus|# times}, and you regain all expended uses when you finish a Short or Long Rest."
+    short: "As a [a]Bonus Action[/a], take the [a]Dash[/a] action and gain {prof|Temporary Hit Points equal to your Proficiency Bonus|# Temporary Hit Points}.\n\nYou can use this trait {prof|a number of times equal to your Proficiency Bonus|# times}. You regain all uses when you finish a [r]Short Rest[/r] or [r]Long Rest[/r]."
     action: bonus
     applies: dashing
     tempHp: prof
@@ -29,6 +30,7 @@ features:
     page: 318
   - name: Relentless Endurance
     description: "When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can't do so again until you finish a [r]Long Rest[/r]."
+    short: "When you're reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead.\n\nYou can use this trait once before you must finish a [r]Long Rest[/r]."
     action: other
     trigger: { on: drop-to-0, setHp: 1 }
     effects:

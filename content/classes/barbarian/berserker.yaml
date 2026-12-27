@@ -6,6 +6,10 @@ features:
   - level: 3
     name: Frenzy
     description: "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll {level >= 16 ? 4 : level >= 9 ? 3 : 2|a number of d6s equal to your Rage Damage bonus|#d6}, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
+    short: "If you use Reckless Attack while your Rage is active, the first target you hit on your turn with a Strength-based attack takes an extra {level >= 16 ? 4 : level >= 9 ? 3 : 2|(Rage Damage)}d6 damage of the attack's type."
+    improves:
+      feature: Reckless Attack
+      adds: "While your Rage is active, the first target you hit on your turn with a Strength-based attack takes an extra {level >= 16 ? 4 : level >= 9 ? 3 : 2|(Rage Damage)}d6 damage of the attack's type."
     action: other
     effects:
       - { when: "effect.raging && effect.reckless", rider: { name: Frenzy, when: hit, ability: str, add: "{level >= 16 ? 4 : level >= 9 ? 3 : 2}d6", to: damage, oncePerTurn: true, note: "First target you hit this turn with a Strength-based attack" } }
@@ -13,6 +17,10 @@ features:
   - level: 6
     name: Mindless Rage
     description: "You have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you."
+    short: "While your Rage is active, you have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Entering your Rage ends them on you."
+    improves:
+      feature: Rage
+      adds: "While it's active, you have [r]Immunity[/r] to the [c]Charmed[/c] and [c]Frightened[/c] conditions. Entering it ends them on you."
     effects: [{ when: "effect.raging", defense: [conditionImmune.charmed, conditionImmune.frightened] }]
     page: 96
 page: 94

@@ -4,8 +4,10 @@ import { partsTip } from './calcTip'
 //   {formula} or {formula|label}  -> calculated value (raw view shows the label/formula)
 //   1d10 + {level|fighter level}  -> highlighted dice; hover for the breakdown, click to roll
 //   [action]Dash[/action], [a]Dash[/a], [condition=prone]knocked down[/condition] -> hoverable glossary keyword
-import { createContext, useContext, type ReactNode } from 'react'
-import type { Computed } from '../engine/compute'
+import { createContext, Fragment, useContext, type ReactNode } from 'react'
+import { originOf, type TextPart } from '../engine/featureText'
+import { splitFormula, worded } from '../engine/formula'
+import type { Computed, ResolvedFeature } from '../engine/compute'
 import type { GlossaryEntry, Registry } from '../engine/types'
 
 export interface RichCtxValue {
@@ -21,6 +23,11 @@ export const RichCtx = createContext<RichCtxValue | null>(null)
 export function AtFeature({ k, children }: { k?: string; children: ReactNode }) {
   const ctx = useContext(RichCtx)
   return <RichCtx.Provider value={ctx && { ...ctx, comp: ctx.comp?.at(k) }}>{children}</RichCtx.Provider>
+}
+
+/** A feature's text, each part with the numbers of the feature it's from. */
+export function PartsText({ parts }: { parts: TextPart[] }) {
+  return <>{parts.map((p, i) => <div key={i} className="rich-part"><AtFeature k={p.key}><RichDoc text={p.text} /></AtFeature></div>)}</>
 }
 
 const TAG_ALIASES: Record<string, string> = { a: 'action', c: 'condition', r: 'rule', d: 'damage', s: 'sense', sk: 'skill' }
@@ -56,12 +63,6 @@ export function diceStats(expr: string) {
   return { mean, sd: Math.sqrt(varr), min, max }
 }
 
-// {formula}, {formula|book words} or {formula|book words|how it reads with the number, # = the value}
-function splitFormula(inner: string) {
-  const [f, label, tpl] = inner.split(/(?<!\|)\|(?!\|)/)
-  return { f: f.trim(), label: label?.trim(), tpl: tpl?.trim() }
-}
-
 export function RichText({ text, raw = false }: { text?: string; raw?: boolean }) {
   const ctx = useContext(RichCtx)
   if (!text) return null
@@ -75,7 +76,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
   let last = 0
   let i = 0
   for (const m of text.matchAll(TOKEN)) {
-    if (m.index! > last) out.push(...colorDamage(conv(text.slice(last, m.index)), true))
+    if (m.index! > last) out.push(<Fragment key={`t${last}`}>{colorDamage(conv(text.slice(last, m.index)), true)}</Fragment>)
     last = m.index! + m[0].length
     const key = i++
     if (m[1]) {
@@ -136,7 +137,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
     } else if (m[5]) {
       const { f, label, tpl } = splitFormula(m[5])
       const v = ev(f)
-      const filled = tpl ? tpl.replace(/#/g, String(v)) : String(v)
+      const filled = conv(worded(v, tpl))
       const parts = comp && !isNaN(v) ? comp.explainF(f) : []
       if (parts.length) out.push(
         <span key={key} className={`calc ${raw ? 'book' : ''}`} tabIndex={0} {...partsTip(label && /[a-z]/i.test(label) ? label.charAt(0).toUpperCase() + label.slice(1) : 'Worked out', v, parts)}>{raw ? (label ?? f) : filled}</span>,
@@ -153,7 +154,7 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       )
     }
   }
-  if (last < text.length) out.push(...colorDamage(conv(text.slice(last)), true))
+  if (last < text.length) out.push(<Fragment key={`t${last}`}>{colorDamage(conv(text.slice(last)), true)}</Fragment>)
   return <>{out}</>
 }
 
@@ -205,6 +206,9 @@ export function SourceSuffix({ book, page, extra, link }: { book?: string; page?
     </span>
   )
 }
+
+/** Where a character's feature is from: "1st-level Fighter feature · PHB p. 157". */
+export const FeatureSource = ({ f }: { f: ResolvedFeature }) => <SourceSuffix book={f.parent?.book} page={f.feature.page} extra={originOf(f)} link={featureLink(f.parent?.link, f.feature, !!f.parent?.levelled)} />
 
 /**
  * Longer text with tables: lines starting with "| " are table rows (cells split by " | "), and the first
