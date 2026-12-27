@@ -382,6 +382,11 @@ What it leaves on whoever draws it is its power with `consumes`. Without a `desc
 `{pick}` and `{pick2}`), `valuables: [{ n: 50, gp: 1000, tag: gem }]`, `orDraw: 2`, `ruin: all`, `talons: all`, `expertise: [history]` (`until: true` as above), `temp: 10`,
 `uses: { power: cast_wish, dice: 1d3 }` (without a `power`: that many of the card's other powers, each once), `item: { name: Deed, description: A deed., days: 7 }`,
 `ruin: { share: 0.5, perLevel: 25 }`. A `deck` can have `most: 3` cards declared at once and `wait: 7` days before it can be drawn from again.
+More for `does`: `scores: { abilities: [dex], by: 2, max: 22 }` (for good, without choosing), `pick: [acid, cold]` (one of them, `{pick}`), `skills: 3` and
+`saves: [wis, int]` (proficiency), `count: { dice: 2d10, name: inches taller }` (rolled once, `{pick}`), `ages: 1d10`, `hp: 20` or `hp: count` (current Hit Points go
+up with the maximum), `damage: 1d6 bludgeoning` (`(3d6)d6 bludgeoning` for a fall; `drains: 10` lowers the maximum as much, as `-{pick}`), `down: true` (to 0 Hit
+Points), `exhaustion: 1d3`, `rest: long`, `fewer: 2` (that many fewer draws instead) and `halts: true` (you can stop drawing). `allValuables: true` gives all of the
+`valuables`. A card with `offers: 2` has that many others drawn with it, of which one is kept. A set of cards with `chance: 0` is only there to be picked.
 A power with `gold: 100` gives that many GP.
 
 Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the

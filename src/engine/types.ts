@@ -25,6 +25,8 @@ export interface Effect {
   regains?: { dice: string; every: number }
   /** Temporary Hit Points it gives at each dawn (Sun card) */
   dawnTemp?: number
+  /** a failed Death Saving Throw is rolled again. Being healed ends the effect */
+  deathSaveAgain?: boolean
   /** Death Saving Throws come up as at least this much */
   deathSaveMin?: number
   /** Hit Point Dice you spend heal twice as much */
@@ -419,13 +421,14 @@ export interface CardDef {
   /** it doesn't go back in the deck */ leaves?: boolean
   /** no more cards are drawn after it */ stops?: boolean
   /** draws that don't count towards those declared: ones you have to make, and ones you may */ draws?: number; may?: number
+  /** this many cards are drawn with it, of which one is kept */ offers?: number
   does?: CardDoes
 }
 /** What a card does besides its power's effect (`powers`). `until`: only for as long as that effect lasts. */
 export interface CardDoes {
   /** a score goes up, and another down */ raise?: { by: number; max?: number; lower?: number; until?: boolean }
   /** one of these scores goes down by this many */ lower?: { abilities: string[]; dice: string; until?: boolean }
-  /** valuables appear: one of these */ valuables?: { n: number; gp: number; tag: 'gem' | 'art' }[]
+  /** valuables appear: one of these */ valuables?: { n: number | string; gp: number; tag: 'gem' | 'art' | 'ore' }[]; /** all of them rather than one */ allValuables?: boolean
   /** instead of its effect, you can draw this many more */ orDraw?: number
   /** you lose every coin and ordinary thing, or this share of your coins up to so many GP a level */ ruin?: 'all' | { share: number; perLevel: number }
   /** every magic item is gone, or one at random stops working until dawn */ talons?: 'all' | 'one'
@@ -433,6 +436,18 @@ export interface CardDoes {
   /** how often the power with this id can be used: dice. Without an id, so many of its powers, each once */ uses?: { power?: string; dice: string }
   /** something ordinary appears, for this many days */ item?: { name: string; description: string; days: number }
   temp?: number
+  /** these scores go up for good */ scores?: { abilities: string[]; by: number; max: number }
+  /** one of these, {pick} in its effects */ pick?: string[]
+  /** proficiency in this many skills (`until`: only for as long as its effect lasts, with one of them), or in one of these saving throws */ skills?: number; saves?: string[]
+  /** rolled once, {pick} in its effects. `name`: "7 languages" */ count?: { dice: string; name: string }
+  /** you're older or younger, by a d20 */ ages?: string
+  /** your Hit Points go up with their maximum: by this many, or by what `count` rolled */ hp?: number | 'count'
+  /** damage you take: dice of a type, "(3d6)d6 bludgeoning" for a fall. `drains`: your maximum goes down as much ({pick}), but not under this */ damage?: string; drains?: number
+  /** you drop to 0 Hit Points */ down?: boolean
+  /** Exhaustion levels: dice */ exhaustion?: string
+  /** what finishing this rest does */ rest?: 'short' | 'long'
+  /** instead of its effect, you can draw this many fewer */ fewer?: number
+  /** you can stop drawing */ halts?: boolean
 }
 /** A deck of such cards. */
 export interface DeckDef { /** the most cards that can be declared */ most?: number; /** days before it can be drawn from again */ wait?: number; sets: { name: string; cards: string[]; /** in 100, how many such decks are like this */ chance: number }[] }
@@ -445,7 +460,7 @@ export interface Drawing {
   /** the character's clock when it was declared or the last card was drawn */ last: number
   drawn: DrawnCard[]; /** it's finished */ over?: boolean
 }
-export interface DrawnCard { id: string; own?: DeckCard['own']; /** it flew from the deck by itself */ flew?: boolean; /** its magic has happened, and what came of it */ done?: boolean; said?: string }
+export interface DrawnCard { id: string; /** the ones it lets you keep one of */ offers?: DeckCard[]; own?: DeckCard['own']; /** it flew from the deck by itself */ flew?: boolean; /** its magic has happened, and what came of it */ done?: boolean; said?: string }
 
 export interface ItemDef {
   /** it's a card from a deck, or a deck */

@@ -10,16 +10,19 @@ import { anyId, anyLeft, chosenId, lastsFor, powersOf, rollFor } from './powers'
 import { nowOf } from './clock'
 import { dayOf } from './calendar'
 import { die, unbiased } from './random'
+import { cardRest } from './cardRest'
+import { damageTaken, defencesOf } from './damageTaken'
+import { exhMax } from './exhaustion'
 import { settingsOf } from './settings'
 import { raise } from './study'
-import { gainTemp, tempModeOf } from './temphp'
+import { damageTemp, gainTemp, tempModeOf } from './temphp'
 import { endNotices } from './timed'
-import type { CardDef, Character, DeckCard, DeckDef, Drawing, DrawnCard, InventoryEntry, ItemDef, Registry } from './types'
+import type { CardDef, CardDoes, Character, DeckCard, DeckDef, Drawing, DrawnCard, InventoryEntry, ItemDef, Registry } from './types'
 
 /** Within how long of the last card the next has to be drawn, in seconds. */
 export const DRAW_WITHIN = 3600
 /** The most cards that can be declared, or be in a deck. */
-export const MOST_DRAWS = 50, MOST_CARDS = 60
+export const MOST_DRAWS = 50, MOST_CARDS = 100
 
 /** What's on a card, whether it's an item or one the DM made up. */
 export function cardOf(reg: Registry, c: Pick<DeckCard, 'id' | 'own'>): CardDef {
@@ -71,11 +74,27 @@ export function drawCard(c: Character, reg: Registry, pick = (n: number) => unbi
   const deck = e?.deck ?? [], weights = weightsOf(reg, deck), all = weights.reduce((a, b) => a + b, 0)
   if (!all) return { ...c, draw: settle({ ...d, left: 0, may: 0 }) } // the deck is gone, or empty
   let at = pick(all)
-  const i = weights.findIndex((w) => (at -= w) <= 0), { id, own } = deck[i], card = cardOf(reg, deck[i])
-  const left = Math.max(0, d.left - 1) + (card.draws ?? 0), may = (d.left > 0 ? d.may : d.may - 1) + (card.may ?? 0)
+  const i = weights.findIndex((w) => (at -= w) <= 0)
+  return comesUp({ ...c, draw: { ...d, left: Math.max(0, d.left - 1), may: d.left > 0 ? d.may : d.may - 1, last: nowOf(c) } }, reg, deck[i], d.drawn.length, pick, flew)
+}
+/** This card of the deck is drawn, as number `at`, with what it does to the draws themselves. */
+function comesUp(c: Character, reg: Registry, { id, own }: DeckCard, at: number, pick: (n: number) => number, flew?: boolean): Character {
+  const d = c.draw!, e = entryOf(c), card = cardOf(reg, { id, own }), deck = e?.deck ?? [], offers: DeckCard[] = []
+  if (card.offers) {
+    const weights = weightsOf(reg, deck)
+    for (let n = 0; n < card.offers; n++) {
+      const all = weights.reduce((a, b) => a + b, 0)
+      if (!all) break
+      let k = pick(all)
+      const j = weights.findIndex((w) => (k -= w) <= 0)
+      weights[j] = 0
+      offers.push({ id: deck[j].id, ...(deck[j].own ? { own: deck[j].own } : {}) })
+    }
+  }
+  const one = deck.findIndex((k) => k.id === id && !k.gone), drawn: DrawnCard = { id, ...(own ? { own } : {}), ...(flew ? { flew } : {}), ...(offers.length ? { offers } : {}) }
   return {
-    ...c, inventory: card.leaves ? c.inventory.map((x) => (x === e ? { ...x, deck: deck.map((k, j) => (j === i ? { ...k, gone: true } : k)) } : x)) : c.inventory,
-    draw: { ...d, left: card.stops ? 0 : left, may: card.stops ? 0 : may, last: nowOf(c), drawn: [...d.drawn, { id, ...(own ? { own } : {}), ...(flew ? { flew } : {}) }] },
+    ...c, inventory: card.leaves ? c.inventory.map((x) => (x === e ? { ...x, deck: deck.map((k, j) => (j === one ? { ...k, gone: true } : k)) } : x)) : c.inventory,
+    draw: { ...d, left: card.stops ? 0 : d.left + (card.draws ?? 0), may: card.stops ? 0 : d.may + (card.may ?? 0), drawn: [...d.drawn.slice(0, at), drawn, ...d.drawn.slice(at)] },
   }
 }
 /** Leave the extra draws a card allowed. */
@@ -87,7 +106,7 @@ export const holdUp = (c: Character, it: ItemDef, id: string, when = Date.now())
 // ---------- what a card does ----------
 
 /** What the player decides about a card. */
-export interface CardChoice { up?: string; down?: string; /** draw more instead */ draw?: boolean; /** which of the valuables */ which?: number; skill?: string; /** nothing can be chosen, so it does nothing */ none?: boolean }
+export interface CardChoice { up?: string; down?: string; /** draw more or fewer instead, or stop */ draw?: boolean; /** one of `pick`, or a saving throw */ pick?: string; skills?: string[]; /** which of the cards offered */ keep?: number; /** Hit Point Dice spent */ dice?: number; /** which of the valuables */ which?: number; skill?: string; /** nothing can be chosen, so it does nothing */ none?: boolean }
 const lowest = 5
 /** The abilities that can go up or down for a card. */
 export function canRaise(c: Character, reg: Registry, card: CardDef): string[] {
@@ -96,26 +115,30 @@ export function canRaise(c: Character, reg: Registry, card: CardDef): string[] {
 }
 export const canLower = (c: Character, reg: Registry): string[] => { const comp = compute(c, reg); return reg.rules.abilities.map((a) => a.id).filter((a) => comp.stat(`score.${a}`) > lowest) }
 /** What still has to be decided before its magic can happen, or ''. */
-export function undecided(card: CardDef, k: CardChoice): string {
+export function undecided(card: CardDef, k: CardChoice, offers?: DeckCard[]): string {
   const d = card.does
-  if (!d || k.none || (d.orDraw && k.draw)) return ''
+  if (offers?.length && !offers[k.keep ?? -1]) return 'Choose a card'
+  if (!d || k.none || ((d.orDraw || d.fewer) && k.draw)) return ''
+  if ((d.pick || d.saves) && !(d.pick ?? d.saves)!.includes(k.pick ?? '')) return 'Choose one'
+  if (d.skills && new Set(k.skills).size !== d.skills) return d.skills > 1 ? `Choose ${d.skills} skills` : 'Choose a skill'
   if (d.raise?.lower ? !!k.up !== !!k.down || (!!k.up && k.up === k.down) : d.raise && !k.up) return d.raise!.lower ? 'Choose both abilities, or neither' : 'Choose an ability'
   if (d.lower && !k.down) return 'Choose an ability'
   if (d.expertise && !k.skill) return 'Choose a skill'
-  if ((d.valuables?.length ?? 0) > 1 && k.which === undefined) return 'Choose one'
+  if ((d.valuables?.length ?? 0) > 1 && !d.allValuables && k.which === undefined) return 'Choose one'
   return ''
 }
 
 const isMagic = (it?: ItemDef) => !!it && (!!it.rarity || !!it.tags?.includes('magic') || !!it.bonus)
 const nameOf = (reg: Registry, a: string) => reg.rules.abilities.find((x) => x.id === a)?.name ?? a
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
-const GEM = { gem: 'gemstone', art: 'piece of jewelry' }
+const GEM = { gem: 'gemstone', art: 'piece of jewelry', ore: 'chunk of precious ore' }
 
-function valuables(c: Character, reg: Registry, v: { n: number; gp: number; tag: 'gem' | 'art' }, uid: string): { char: Character; said: string } {
+function valuables(c: Character, reg: Registry, v: NonNullable<CardDoes['valuables']>[number], uid: string): { char: Character; said: string } {
+  const n = typeof v.n === 'number' ? v.n : roll(v.n, '').total
   const all = v.tag === 'gem' ? Object.values(reg.items).filter((i) => i.tags?.includes('treasure') && i.tags.includes(v.tag) && costCp(i.cost) === v.gp * 100) : [], it = all.length ? all[unbiased(() => die(all.length)) - 1] : undefined
-  const one = GEM[v.tag], entry: InventoryEntry = it ? { uid, itemId: it.id, qty: v.n }
-    : { uid, qty: v.n, custom: { id: `own_${uid}`, name: one[0].toUpperCase() + one.slice(1), type: 'gear', cost: `${v.gp.toLocaleString('en-US')} gp`, tags: ['treasure', v.tag] } }
-  return { char: { ...c, inventory: [...c.inventory, entry] }, said: `${v.n} ${it ? it.name.toLowerCase() : v.tag === 'art' ? 'pieces of jewelry' : 'gemstones'} worth ${v.gp.toLocaleString('en-US')} GP each` }
+  const one = GEM[v.tag], entry: InventoryEntry = it ? { uid, itemId: it.id, qty: n }
+    : { uid, qty: n, custom: { id: `own_${uid}`, name: one[0].toUpperCase() + one.slice(1), type: 'gear', cost: `${v.gp.toLocaleString('en-US')} gp`, tags: ['treasure', v.tag] } }
+  return { char: { ...c, inventory: [...c.inventory, entry] }, said: `${n} ${it ? it.name.toLowerCase() : one.replace(/^\w+/, (w) => (n === 1 || v.tag === 'gem' ? w : `${w}s`)) + (n !== 1 && v.tag === 'gem' ? 's' : '')} worth ${v.gp.toLocaleString('en-US')} GP each` }
 }
 
 /** Whether a card that offers extra draws can still give them: not once one that ends the drawing has come up. */
@@ -126,12 +149,40 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   const d0 = c0.draw, x = d0?.drawn[index]
   if (!d0 || !x || x.done) return c0
   const it = x.own ? undefined : reg.items[x.id], card = cardOf(reg, x), does = k.none ? {} : card.does ?? {}, said: string[] = []
-  if (undecided(card, k)) return c0
+  if (undecided(card, k, x.offers)) return c0
   let c = c0, chosen: string[] = [], more = 0
-  const instead = !!does.orDraw && !!k.draw, power = instead ? undefined : powersOf(it).find((p) => p.consumes)
+  const comp = compute(c0, reg), most = comp.stat('hp'), instead = (!!does.orDraw || !!does.fewer) && !!k.draw, power = instead ? undefined : powersOf(it).find((p) => p.consumes)
   // nothing chosen where that's allowed: the card does nothing
   const nothing = !!k.none || (!!does.raise?.lower && !k.up)
-  if (instead) { more = does.orDraw!; said.push(`${more} more draws`) }
+  if (instead && does.fewer) said.push(plural(Math.min(does.fewer, d0.left), 'draw').replace(' ', ' fewer '))
+  else if (instead) { more = does.orDraw!; said.push(`${more} more draws`) }
+  if (does.halts) said.push(k.draw ? 'Stops drawing' : 'Goes on')
+  if (does.scores) {
+    const { abilities, by, max } = does.scores, up = abilities.filter((a) => comp.stat(`score.${a}`) < max)
+    for (const a of up) c = raise(c, reg, a, by, max, it!.name)
+    said.push(up.length ? up.map((a) => `${nameOf(reg, a)} +${by}`).join(', ') : 'No effect')
+  }
+  if (does.pick) { chosen = [k.pick!]; said.push(k.pick![0].toUpperCase() + k.pick!.slice(1)) }
+  if (does.skills || does.saves) {
+    const keys = does.saves ? [`save.${k.pick}`] : k.skills!.map((s) => `skill.${s}`)
+    if (does.until) chosen = keys
+    else c = { ...c, customFeatures: [...c.customFeatures, { id: made, name: it!.name, description: card.text, effects: [{ proficiency: keys }] }] }
+    said.push(`Proficiency in ${does.saves ? `${nameOf(reg, k.pick!)} saving throws` : k.skills!.map((s) => reg.rules.skills.find((y) => y.id === s)?.name ?? s).join(', ')}`)
+  }
+  if (does.count) { const n = roll(does.count.dice, '').total; chosen = [String(n)]; said.push(`${n} ${does.count.name}`) }
+  if (does.ages) { const n = roll(does.ages, '').total, older = unbiased(() => die(20)) % 2 === 0; chosen = [String(n), older ? 'older' : 'younger']; said.push(`${plural(n, 'year')} ${chosen[1]}`) }
+  if (does.hp && !instead) { const n = does.hp === 'count' ? +chosen[0] : does.hp; if (c.hp.current != null && c.hp.current > 0) c = { ...c, hp: { ...c.hp, current: c.hp.current + n } } }
+  if (does.damage) {
+    // a fall: as many d6 as it's tens of feet
+    const fell = does.damage.match(/^\((\w+)\)/), dice = fell ? roll(fell[1], '').total : 0, r = roll(fell ? does.damage.replace(fell[0], String(dice)) : does.damage, ''), type = does.damage.split(' ')[1], took = damageTaken([{ amount: r.total, type }], { from: 'other' }, [], (t) => defencesOf(comp, t)).total
+    const { hp, left } = damageTemp(c.hp, tempModeOf(settingsOf(c, reg).options), took), cut = does.drains ? Math.max(0, Math.min(took, most - does.drains)) : 0, current = Math.max(0, Math.min((c.hp.current ?? most) - left, most - cut))
+    if (does.drains) chosen = [String(cut)]
+    c = { ...c, hp: { ...hp, current }, ...(current ? {} : { deathSaves: c.hp.current === 0 ? { success: c.deathSaves?.success ?? 0, fail: Math.min(3, (c.deathSaves?.fail ?? 0) + 1) } : { success: 0, fail: 0 } }) }
+    said.push(`${dice ? `Fell ${dice * 10} feet, ` : ''}${took} ${type} damage`)
+  }
+  if (does.down) c = { ...c, hp: { ...c.hp, current: 0, temp: 0, tempSources: c.hp.tempSources && [] }, deathSaves: { success: 0, fail: 0 }, activeEffects: (c.activeEffects ?? []).filter((i) => i !== 'stable') }
+  if (does.exhaustion) { const n = roll(does.exhaustion, '').total; c = { ...c, exhaustion: Math.min(exhMax(settingsOf(c, reg).options), (c.exhaustion ?? 0) + n) }; said.push(plural(n, 'Exhaustion level')) }
+  if (does.rest) { const r = cardRest(c, reg, does.rest, k.dice ?? 0); c = r.char; said.push(...r.said) }
   if (does.raise && k.up) {
     const r = does.raise, name = it!.name
     if (r.until) chosen = [k.up, ...(k.down ? [k.down] : [])]
@@ -146,7 +197,7 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
     if (does.lower.until) chosen = [k.down, String(n)]; else c = raise(c, reg, k.down, -n, 1, it!.name)
     said.push(`${nameOf(reg, k.down)} −${n}`)
   }
-  if (does.valuables) { const v = valuables(c, reg, does.valuables[k.which ?? 0] ?? does.valuables[0], made); c = v.char; said.push(v.said) }
+  if (does.valuables) for (const [i, one] of (does.allValuables ? does.valuables : [does.valuables[k.which ?? 0] ?? does.valuables[0]]).entries()) { const v = valuables(c, reg, one, i ? `${made}${i}` : made); c = v.char; said.push(v.said) }
   if (does.ruin === 'all') {
     const keep = (e: InventoryEntry) => e.uid === d0.deck || !!e.unid || isMagic(itemOf(reg, e)), lost = c.inventory.filter((e) => !keep(e)), gone = new Set(lost.map((e) => e.uid))
     c = { ...c, currency: Object.fromEntries(Object.keys(c.currency).map((id) => [id, 0])), inventory: c.inventory.filter(keep).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
@@ -200,7 +251,11 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
     c = { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds, resourcesUsed: used, ...(Object.keys(given).length ? { usesGiven: given } : {}) }
   }
   const drawn: DrawnCard[] = d0.drawn.map((y, i) => (i === index ? { ...y, done: true, ...(said.length ? { said: said.join(', ').slice(0, 300) } : {}) } : y))
-  return { ...c, draw: settle({ ...d0, may: d0.may + (canDrawMore(reg, d0) ? more : 0), drawn }) }
+  const stop = does.halts && k.draw, next: Character = { ...c, draw: { ...d0, left: stop ? 0 : Math.max(0, d0.left - (instead ? does.fewer ?? 0 : 0)), may: stop ? 0 : d0.may + (canDrawMore(reg, d0) ? more : 0), drawn } }
+  const kept = x.offers?.[k.keep ?? -1]
+  if (!kept) return { ...next, draw: settle(next.draw!) }
+  drawn[index] = { ...drawn[index], said: `Kept the ${cardOf(reg, kept).title}` }
+  return comesUp(next, reg, kept, index + 1, (n) => unbiased(() => die(n)), x.flew)
 }
 
 /** What applying a card changed, to take it back as long as nothing has touched it since. */

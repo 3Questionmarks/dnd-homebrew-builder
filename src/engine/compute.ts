@@ -114,6 +114,7 @@ export interface Computed {
   doubleHitDice: boolean
   /** the least a Death Saving Throw comes up as */
   deathSaveMin: number
+  deathSaveAgain: boolean
   /** what can lower damage you take (see Effect.lessDamage) */
   lessDamage: (NonNullable<Effect['lessDamage']> & { name: string; source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
@@ -1108,6 +1109,7 @@ export function compute(char: Character, reg: Registry): Computed {
       return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce), at), note: l.note && interp(l.note, at), source }
     }),
     doubleHitDice: effects.some(({ effect, source, at }) => effect.doubleHitDice && active(effect, source, at)),
+    deathSaveAgain: effects.some(({ effect, source, at }) => effect.deathSaveAgain && active(effect, source, at)),
     deathSaveMin: Math.max(0, ...effects.map(({ effect, source, at }) => (effect.deathSaveMin && active(effect, source, at) ? effect.deathSaveMin : 0))),
     maxHitDice: effects.some(({ effect, source, at }) => effect.maxHitDice && active(effect, source, at)),
     economy: [

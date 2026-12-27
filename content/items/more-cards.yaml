@@ -1,0 +1,2142 @@
+# The cards of the Deck of Many More Things and the Deck of Wonder, from The Book of Many Things, and of the Deck of a Few
+# More Things, a milder one. See cards.yaml for how cards work.
+
+- defaults:
+    book: The Book of Many Things
+
+- name: Aberration Card
+  id: more_aberration
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Aberration
+    text: "You gain telepathy within a range of 90 feet."
+    icon: cardAberration
+    color: "#9b6bd6"
+    fx: [runes, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: "Telepathy, 90 feet" }
+
+- name: Beast Card
+  id: more_beast
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Beast
+    text: "You immediately transform into a random Beast with a CR of 5 or lower. Your game statistics—including your ability scores, hit points, and possible actions—are replaced by the Beast's game statistics, and any nonmagical equipment you're wearing or carrying melds into your new form and can't be used. Any magic items you're carrying drop in an unoccupied space within 5 feet of your new form.\nYou remain transformed in this way for 2d12 days; nothing can alter your form while you're under the effects of this card, but the Wish spell can end the transformation early. When you revert to your normal form, you return to the same state you were in when you initially transformed."
+    icon: cardBeast
+    color: "#c98f4e"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 2d12 days, note: Transformed into a Beast. Use its statistics }
+
+- name: Book Card
+  id: more_book
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Book
+    text: "You gain the ability to speak, read, and write 1d6 + 2 languages of your choice."
+    icon: cardBook
+    color: "#d8b36a"
+    fx: [glow, runes]
+    does: { count: { dice: 1d6 + 2, name: languages } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ note: "You know {pick} more languages of your choice" }] }
+
+- name: Bridge Card
+  id: more_bridge
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Bridge
+    text: "You gain the ability to cast the Time Stop spell 1d3 times. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardBridge
+    color: "#8fa7c4"
+    fx: [beam]
+    does: { uses: { power: cast_time_stop, dice: 1d3 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You can cast Time Stop }
+    - { name: Cast Time Stop, during: use_card, uses: 1, action: action, text: You cast Time Stop. }
+
+- name: Campfire Card
+  id: more_campfire
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Campfire
+    text: "You immediately gain the benefits of finishing a Long Rest."
+    icon: cardCampfire
+    color: "#ff9a3c"
+    fx: [flames, glow]
+    does: { rest: long }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Cavern Card
+  id: more_cavern
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Cavern
+    text: "You gain a climbing speed equal to your walking speed. You also gain the ability to move up, down, across vertical surfaces, and along ceilings, while leaving your hands free."
+    icon: cardCavern
+    color: "#9a8f80"
+    fx: [cracks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ atLeast: { speed.climb: speed.walk } }], note: You can walk on walls and ceilings with your hands free }
+
+- name: Celestial Card
+  id: more_celestial
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Celestial
+    text: "You sprout a pair of softly luminescent, feathered wings from your back and gain a flying speed of 30 feet."
+    icon: cardCelestial
+    color: "#fff0b8"
+    fx: [beam, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ atLeast: { speed.fly: 30 } }] }
+
+- name: Construct Card
+  id: more_construct
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Construct
+    text: "A homunculus appears in an unoccupied space within 5 feet of you. The appearance of the homunculus is determined by the DM, and the homunculus treats you as its creator."
+    icon: cardConstruct
+    color: "#b8a27a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: A homunculus treats you as its creator }
+
+- name: Corpse Card
+  id: more_corpse
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Corpse
+    text: "You immediately drop to 0 hit points, have the [c]Unconscious[/c] condition, and must begin making death saving throws. Spells and other magical effects that restore hit points have no effect on you until you are stabilized. If you fail three death saving throws, you die and can be resurrected only by the Wish spell."
+    icon: cardCorpse
+    color: "#8f9a86"
+    fx: [smoke, frost]
+    does: { down: true }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, note: Magic can't restore your Hit Points until you're stable }
+
+- name: Crossroads Card
+  id: more_crossroads
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Crossroads
+    text: "Roll a d20. If the roll is even, you age 1d10 years. If the roll is odd, you become younger by 1d10 years, to a minimum of 1 year. This effect can be undone only by the Wish spell, divine intervention, or similar magic."
+    icon: cardCrossroads
+    color: "#b59a6a"
+    fx: [runes]
+    does: { ages: 1d10 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ note: "You are {pick} years {pick2}" }] }
+
+- name: Door Card
+  id: more_door
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Door
+    text: "You gain the ability to cast the Gate spell 1d4 times, requiring no material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardDoor
+    color: "#6f9bff"
+    fx: [shockwave, glow]
+    does: { uses: { power: cast_gate, dice: 1d4 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You can cast Gate }
+    - { name: Cast Gate, during: use_card, uses: 1, action: action, text: You cast Gate without material components. }
+
+- name: Dragon Card
+  id: more_dragon
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Dragon
+    text: "A dragon egg appears at your feet and immediately hatches into a dragon wyrmling. The type of dragon is chosen by the DM. The wyrmling views you as its parent and is staunchly loyal to you and your allies."
+    icon: cardDragon
+    color: "#e0573e"
+    fx: [flames]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: A dragon wyrmling is loyal to you }
+
+- name: Elemental Card
+  id: more_elemental
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Elemental
+    text: "You become immune to one of the following damage types (choose immediately upon drawing this card): acid, cold, fire, lightning, or thunder."
+    icon: cardElemental
+    color: "#ff7a3a"
+    fx: [flames, lightning]
+    does: { pick: [acid, cold, fire, lightning, thunder] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ defense: ["immune.{pick}"] }] }
+
+- name: Expert Card
+  id: more_expert
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Expert
+    text: "Your Dexterity score increases by 2, to a maximum of 22."
+    icon: cardExpert
+    color: "#7fc97a"
+    fx: [sparks]
+    does: { scores: { abilities: [dex], by: 2, max: 22 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Fey Card
+  id: more_fey
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fey
+    text: "A fey crossing opens into the Feywild, and you're immediately pulled through it, disappearing in a flash of rainbow-colored light. You draw no more cards.\nThe fey crossing appears as a shimmering fractal of light above the deck, and it remains open for 1 minute after the card is drawn. The precise location in the Feywild to which the fey crossing leads is determined by the DM."
+    icon: cardFey
+    color: "#f08fd8"
+    fx: [stars, confetti]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You are in the Feywild }
+
+- name: Fiend Card
+  id: more_fiend
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fiend
+    text: "A powerful Fiend appears in a nearby unoccupied space and offers you a deal. The precise nature of this deal is up to the DM, but usually the Fiend offers some material reward in exchange for you and your allies completing a task for the Fiend.\nThe Fiend is indifferent to you and can be bargained with; it keeps its side of any bargain it makes, though it might twist the wording of any agreement to suit its purposes. If attacked, or if negotiations fail and you refuse the Fiend's offer, it returns to its home plane."
+    icon: cardFiend
+    color: "#d8432e"
+    fx: [flames, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: A Fiend offers you a deal }
+
+- name: Giant Card
+  id: more_giant
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Giant
+    text: "You immediately grow 2d10 inches in height, and your hit point maximum and current hit points both increase by 20."
+    icon: cardGiant
+    color: "#b7a08a"
+    fx: [shockwave]
+    does: { count: { dice: 2d10, name: inches taller }, hp: 20 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ add: { hp: 20 } }, { note: "You are {pick} inches taller" }] }
+
+- name: Humanoid Card
+  id: more_humanoid
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Humanoid
+    text: "You can immediately choose to stop drawing from the deck, regardless of how many cards you initially declared."
+    icon: cardHumanoid
+    color: "#d9c2a8"
+    fx: [glow]
+    does: { halts: true }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lance Card
+  id: more_lance
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Lance
+    text: "All your ability scores increase by 1, to a maximum of 20."
+    icon: cardLance
+    color: "#d6dbe6"
+    fx: [beam, sparks]
+    does: { scores: { abilities: [str, dex, con, int, wis, cha], by: 1, max: 20 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Mage Card
+  id: more_mage
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mage
+    text: "Your Intelligence score increases by 2, to a maximum of 22."
+    icon: cardMage
+    color: "#7a9cff"
+    fx: [runes]
+    does: { scores: { abilities: [int], by: 2, max: 22 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Map Card
+  id: more_map
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Map
+    text: "At any time you choose within 1 year of drawing this card, you can mentally name or describe an object or individual that is familiar to you. You immediately know the location of the object or individual, as well as the distance between you and the object or individual, even if the object or individual is on a different plane of existence. If you named an individual, you know if they are alive and any conditions they have. If you named an object, you know if it is broken or not. If you named a magic item that has charges, you know how many charges it has remaining."
+    icon: cardMap
+    color: "#d9b877"
+    fx: [glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 365 days, note: You can locate one object or individual }
+    - { name: Locate, during: use_card, uses: 1, action: other, text: "You mentally name or describe an object or individual that is familiar to you, and learn where it is and how it is doing, even on another plane of existence." }
+
+- name: Maze Card
+  id: more_maze
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Maze
+    text: "You gain 1d3 levels of exhaustion."
+    icon: cardMaze
+    color: "#8f86a8"
+    fx: [smoke]
+    does: { exhaustion: 1d3 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Mine Card
+  id: more_mine
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mine
+    text: "A pile of 2d6 gems (each worth 5,000 GP) and 1d10 chunks of precious ore (each worth 2,500 GP) appears at your feet."
+    icon: cardMine
+    color: "#e6c04a"
+    fx: [sparks, stars]
+    does: { allValuables: true, valuables: [{ n: 2d6, gp: 5000, tag: gem }, { n: 1d10, gp: 2500, tag: ore }] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Monstrosity Card
+  id: more_monstrosity
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Monstrosity
+    text: "A Large or larger Monstrosity with a challenge rating of 10 or less (chosen by the DM) appears in an unoccupied space within 15 feet of you. The creature is hostile toward you and attacks immediately. The creature disappears when it is killed or when you are reduced to 0 hit points. If there isn't enough space for a Large or larger creature to appear, this card has no effect."
+    icon: cardMonstrosity
+    color: "#6fa36a"
+    fx: [cracks, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: A Monstrosity attacks you }
+
+- name: Ooze Card
+  id: more_ooze
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ooze
+    text: "A gelatinous cube immediately appears in your space and engulfs you. The gelatinous cube is hostile and remains until it is destroyed. If there isn't enough space for the gelatinous cube to appear, this card has no effect."
+    icon: cardOoze
+    color: "#7fd06a"
+    fx: [bubbles]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: A gelatinous cube engulfs you }
+
+- name: Path Card
+  id: more_path
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Path
+    text: "Your walking speed increases by 10 feet."
+    icon: cardPath
+    color: "#a8b48a"
+    fx: [glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ add: { speed: 10 } }] }
+
+- name: Pit Card
+  id: more_pit
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Pit
+    text: "A pit opens beneath you. You plummet 3d6 × 10 feet, take damage from the fall, and have the [c]Prone[/c] condition."
+    icon: cardPit
+    color: "#7a6a5a"
+    fx: [cracks]
+    does: { damage: "(3d6)d6 bludgeoning" }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, conditions: [prone] }
+
+- name: Plant Card
+  id: more_plant
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Plant
+    text: "You gain the ability to cast Speak with Plants without using a spell slot; you must finish a Long Rest before you can cast it this way again. If you have spell slots of 3rd level or higher, you can cast this spell using them. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardPlant
+    color: "#6fc26a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You can cast Speak with Plants once per Long Rest without a spell slot }
+
+- name: Priest Card
+  id: more_priest
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Priest
+    text: "Your Wisdom score increases by 2, to a maximum of 22."
+    icon: cardPriest
+    color: "#f2e2a0"
+    fx: [beam]
+    does: { scores: { abilities: [wis], by: 2, max: 22 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Prisoner Card
+  id: more_prisoner
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Prisoner
+    text: "Glowing chains made of magical force appear and wrap around you. You have the [c]Restrained[/c] condition until the chains are destroyed or you are freed. While you have this condition, you can't cast spells, and any magic items you're wearing or carrying have their properties suppressed. You draw no more cards.\nThe chains are immune to damage and can't be dispelled using the Dispel Magic spell or similar magic. However, a Disintegrate spell destroys the chains instantly, freeing you. Another creature can also free you by succeeding on a DC 30 Dexterity check using thieves' tools."
+    icon: cardPrisoner
+    color: "#9aa3b2"
+    fx: [lightning]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, conditions: [restrained], note: "You can't cast spells, and your magic items are suppressed" }
+
+- name: Ring Card
+  id: more_ring
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ring
+    text: "A rare or rarer magic ring appears on your finger. If you have the attunement slots available, you're automatically attuned to the ring when it appears. The DM chooses the ring."
+    icon: cardRing
+    color: "#f0c84a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you a Rare or rarer magic ring }
+
+- name: Shield Card
+  id: more_shield
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Shield
+    text: "A rare or rarer suit of magic armor that you are proficient with appears in your hands. The DM chooses the armor. If you lack proficiency with any armor, your base AC instead now equals 12 + your Dexterity modifier while you aren't wearing armor."
+    icon: cardShield
+    color: "#9fb8dc"
+    fx: [shockwave]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: "The DM gives you Rare or rarer magic armor. Without any armor proficiency, your base AC is 12 + Dexterity instead while unarmored" }
+
+- name: Ship Card
+  id: more_ship
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ship
+    text: "You gain proficiency in three skills chosen by the DM."
+    icon: cardShip
+    color: "#6fb0d6"
+    fx: [bubbles]
+    does: { skills: 3 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Staff Card
+  id: more_staff
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Staff
+    text: "A rare or rarer magic rod, staff, or wand appears in your hands. The DM chooses the item."
+    icon: cardStaff
+    color: "#b48cff"
+    fx: [runes, lightning]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: "The DM gives you a Rare or rarer rod, staff, or wand" }
+
+- name: Stairway Card
+  id: more_stairway
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Stairway
+    text: "You can choose to either decrease your number of declared draws by two or receive a rare or rarer wondrous item, which appears in your hands. The DM chooses the item."
+    icon: cardStairway
+    color: "#c8c0b0"
+    fx: [beam]
+    does: { fewer: 2 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you a Rare or rarer wondrous item }
+
+- name: Statue Card
+  id: more_statue
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Statue
+    text: "You immediately have the [c]Petrified[/c] condition as your body is transformed into marble. The petrification lasts until you are freed with the Greater Restoration spell or similar magic."
+    icon: cardStatue
+    color: "#c4c8cc"
+    fx: [cracks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, conditions: [petrified] }
+
+- name: Tavern Card
+  id: more_tavern
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tavern
+    text: "Your Charisma score increases by 2, to a maximum of 22."
+    icon: cardTavern
+    color: "#e0a050"
+    fx: [bubbles, confetti]
+    does: { scores: { abilities: [cha], by: 2, max: 22 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Temple Card
+  id: more_temple
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Temple
+    text: "A deity or entity of similar power becomes bound to aid you. At any point in time between drawing the card and when you die, you can use your action to call on this entity for divine intervention, and the entity is bound to answer. The parameters and nature of this intervention are chosen by the DM.\nIf you die without having used this intervention, the deity fulfills its obligation by casting the Resurrection spell on you. Once the entity has answered your call for divine intervention or resurrected you, the entity is no longer bound to aid you."
+    icon: cardTemple
+    color: "#f4e6b0"
+    fx: [beam, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: "A deity owes you one intervention, or casts Resurrection on you when you die" }
+    - { name: Divine Intervention, during: use_card, uses: 1, action: action, text: "You call on the entity bound to you for divine intervention, chosen by the DM." }
+
+- name: Tomb Card
+  id: more_tomb
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tomb
+    text: "At any time you choose within 1 year of drawing this card, you can cast the True Resurrection spell once without expending a spell slot or requiring material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardTomb
+    color: "#a9b0a6"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 365 days, note: You can cast True Resurrection once }
+    - { name: Cast True Resurrection, during: use_card, uses: 1, action: other, text: You cast True Resurrection without a spell slot or material components. }
+
+- name: Tower Card
+  id: more_tower
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tower
+    text: "Draw two additional cards beyond your declared number of draws. The magic of these cards doesn't immediately take effect; instead, choose one of the two additional cards to keep, returning the other to the deck. The magic of the card you keep takes effect immediately thereafter."
+    icon: cardTower
+    color: "#a88fd0"
+    fx: [lightning]
+    offers: 2
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Tree Card
+  id: more_tree
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tree
+    text: "Your skin immediately becomes rough, like tree bark. Your base AC now equals 15 + your Dexterity modifier while you aren't wearing armor, but you have vulnerability to fire damage. This transformation can be undone only by the Wish spell, divine intervention, or similar magic."
+    icon: cardTree
+    color: "#5fa860"
+    fx: [runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, effects: [{ unarmoredAC: "15 + dex" }, { defense: [vulnerable.fire] }] }
+
+- name: Undead Card
+  id: more_undead
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Undead
+    text: "Somewhere on the Material Plane, a revenant rises. This revenant blames you for its existence and relentlessly hunts you to exact its revenge. The revenant exists until either 1 year passes, the revenant kills you, or you use a Wish spell to banish it permanently to the afterlife."
+    icon: cardUndead
+    color: "#8fae8a"
+    fx: [smoke, frost]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 365 days, note: A revenant hunts you }
+
+- name: Warrior Card
+  id: more_warrior
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Warrior
+    text: "Your Strength score increases by 2, to a maximum of 22."
+    icon: cardWarrior
+    color: "#e06a5a"
+    fx: [sparks]
+    does: { scores: { abilities: [str], by: 2, max: 22 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Well Card
+  id: more_well
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Well
+    text: "You learn three cantrips of your choice from any spell list."
+    icon: cardWell
+    color: "#6fc6d6"
+    fx: [bubbles, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You know three more cantrips of your choice }
+
+- name: Deck of Many More Things
+  id: deck_of_many_more_things
+  type: wondrous
+  generic: generic_cards
+  rarity: legendary
+  value: 200000
+  tags: [magic]
+  deck:
+    sets:
+      - { name: 44 cards, chance: 100, cards: [more_aberration, more_beast, more_book, more_bridge, more_campfire, more_cavern, more_celestial, more_construct, more_corpse, more_crossroads, more_door, more_dragon, more_elemental, more_expert, more_fey, more_fiend, more_giant, more_humanoid, more_lance, more_mage, more_map, more_maze, more_mine, more_monstrosity, more_ooze, more_path, more_pit, more_plant, more_priest, more_prisoner, more_ring, more_shield, more_ship, more_staff, more_stairway, more_statue, more_tavern, more_temple, more_tomb, more_tower, more_tree, more_undead, more_warrior, more_well] }
+      - { name: 66 cards, chance: 0, cards: [card_balance, card_comet, card_donjon, card_euryale, card_fates, card_flames, card_fool, card_gem, card_jester, card_key, card_knight, card_moon, card_puzzle, card_rogue, card_ruin, card_sage, card_skull, card_star, card_sun, card_talons, card_throne, card_void, more_aberration, more_beast, more_book, more_bridge, more_campfire, more_cavern, more_celestial, more_construct, more_corpse, more_crossroads, more_door, more_dragon, more_elemental, more_expert, more_fey, more_fiend, more_giant, more_humanoid, more_lance, more_mage, more_map, more_maze, more_mine, more_monstrosity, more_ooze, more_path, more_pit, more_plant, more_priest, more_prisoner, more_ring, more_shield, more_ship, more_staff, more_stairway, more_statue, more_tavern, more_temple, more_tomb, more_tower, more_tree, more_undead, more_warrior, more_well] }
+  powers:
+    - { name: Draw Cards, action: other, carried: true }
+  description: |-
+    Over the centuries since the first Deck of Many Things was created, many have sought and failed to replicate it. But some have created new cards. These forty-four additional cards are known collectively as the Deck of Many More Things.
+
+    Like the Deck of Many Things, the Deck of Many More Things manifests differently on various worlds. While it can include fewer or different cards, it frequently appears with a Deck of Many Things as part of a combined deck of sixty-six illuminated cards. The combined deck is usually protected by a box or pouch.
+
+    [use=Draw Cards]Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Unless a card allows you to draw additional cards, any cards drawn exceeding this number have no effect.
+
+    As soon as you draw a card, its magic takes effect. You must draw each card you declared no more than 1 hour after the previous draw. Unless a card states otherwise, if you fail to draw the chosen number, the remaining number of cards fly from the deck and take effect simultaneously.
+
+    Unless it is the Fool or the Jester card, a drawn card immediately takes effect, fades from existence, and reappears in the deck, making it possible to draw the same card multiple times.[/use]
+
+    Each card's effect is described below.
+
+    **Aberration.** You gain telepathy within a range of 90 feet.
+
+    **Beast.** You immediately transform into a random Beast with a CR of 5 or lower. Your game statistics—including your ability scores, hit points, and possible actions—are replaced by the Beast's game statistics, and any nonmagical equipment you're wearing or carrying melds into your new form and can't be used. Any magic items you're carrying drop in an unoccupied space within 5 feet of your new form.
+
+    You remain transformed in this way for 2d12 days; nothing can alter your form while you're under the effects of this card, but the Wish spell can end the transformation early. When you revert to your normal form, you return to the same state you were in when you initially transformed.
+
+    **Book.** You gain the ability to speak, read, and write 1d6 + 2 languages of your choice.
+
+    **Bridge.** You gain the ability to cast the Time Stop spell 1d3 times. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Campfire.** You immediately gain the benefits of finishing a Long Rest.
+
+    **Cavern.** You gain a climbing speed equal to your walking speed. You also gain the ability to move up, down, across vertical surfaces, and along ceilings, while leaving your hands free.
+
+    **Celestial.** You sprout a pair of softly luminescent, feathered wings from your back and gain a flying speed of 30 feet.
+
+    **Construct.** A homunculus appears in an unoccupied space within 5 feet of you. The appearance of the homunculus is determined by the DM, and the homunculus treats you as its creator.
+
+    **Corpse.** You immediately drop to 0 hit points, have the [c]Unconscious[/c] condition, and must begin making death saving throws. Spells and other magical effects that restore hit points have no effect on you until you are stabilized. If you fail three death saving throws, you die and can be resurrected only by the Wish spell.
+
+    **Crossroads.** Roll a d20. If the roll is even, you age 1d10 years. If the roll is odd, you become younger by 1d10 years, to a minimum of 1 year. This effect can be undone only by the Wish spell, divine intervention, or similar magic.
+
+    **Door.** You gain the ability to cast the Gate spell 1d4 times, requiring no material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Dragon.** A dragon egg appears at your feet and immediately hatches into a dragon wyrmling. The type of dragon is chosen by the DM. The wyrmling views you as its parent and is staunchly loyal to you and your allies.
+
+    **Elemental.** You become immune to one of the following damage types (choose immediately upon drawing this card): acid, cold, fire, lightning, or thunder.
+
+    **Expert.** Your Dexterity score increases by 2, to a maximum of 22.
+
+    **Fey.** A fey crossing opens into the Feywild, and you're immediately pulled through it, disappearing in a flash of rainbow-colored light. You draw no more cards.
+
+    The fey crossing appears as a shimmering fractal of light above the deck, and it remains open for 1 minute after the card is drawn. The precise location in the Feywild to which the fey crossing leads is determined by the DM.
+
+    **Fiend.** A powerful Fiend appears in a nearby unoccupied space and offers you a deal. The precise nature of this deal is up to the DM, but usually the Fiend offers some material reward in exchange for you and your allies completing a task for the Fiend.
+
+    The Fiend is indifferent to you and can be bargained with; it keeps its side of any bargain it makes, though it might twist the wording of any agreement to suit its purposes. If attacked, or if negotiations fail and you refuse the Fiend's offer, it returns to its home plane.
+
+    **Giant.** You immediately grow 2d10 inches in height, and your hit point maximum and current hit points both increase by 20.
+
+    **Humanoid.** You can immediately choose to stop drawing from the deck, regardless of how many cards you initially declared.
+
+    **Lance.** All your ability scores increase by 1, to a maximum of 20.
+
+    **Mage.** Your Intelligence score increases by 2, to a maximum of 22.
+
+    **Map.** At any time you choose within 1 year of drawing this card, you can mentally name or describe an object or individual that is familiar to you. You immediately know the location of the object or individual, as well as the distance between you and the object or individual, even if the object or individual is on a different plane of existence. If you named an individual, you know if they are alive and any conditions they have. If you named an object, you know if it is broken or not. If you named a magic item that has charges, you know how many charges it has remaining.
+
+    **Maze.** You gain 1d3 levels of exhaustion.
+
+    **Mine.** A pile of 2d6 gems (each worth 5,000 GP) and 1d10 chunks of precious ore (each worth 2,500 GP) appears at your feet.
+
+    **Monstrosity.** A Large or larger Monstrosity with a challenge rating of 10 or less (chosen by the DM) appears in an unoccupied space within 15 feet of you. The creature is hostile toward you and attacks immediately. The creature disappears when it is killed or when you are reduced to 0 hit points. If there isn't enough space for a Large or larger creature to appear, this card has no effect.
+
+    **Ooze.** A gelatinous cube immediately appears in your space and engulfs you. The gelatinous cube is hostile and remains until it is destroyed. If there isn't enough space for the gelatinous cube to appear, this card has no effect.
+
+    **Path.** Your walking speed increases by 10 feet.
+
+    **Pit.** A pit opens beneath you. You plummet 3d6 × 10 feet, take damage from the fall, and have the [c]Prone[/c] condition.
+
+    **Plant.** You gain the ability to cast Speak with Plants without using a spell slot; you must finish a Long Rest before you can cast it this way again. If you have spell slots of 3rd level or higher, you can cast this spell using them. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Priest.** Your Wisdom score increases by 2, to a maximum of 22.
+
+    **Prisoner.** Glowing chains made of magical force appear and wrap around you. You have the [c]Restrained[/c] condition until the chains are destroyed or you are freed. While you have this condition, you can't cast spells, and any magic items you're wearing or carrying have their properties suppressed. You draw no more cards.
+
+    The chains are immune to damage and can't be dispelled using the Dispel Magic spell or similar magic. However, a Disintegrate spell destroys the chains instantly, freeing you. Another creature can also free you by succeeding on a DC 30 Dexterity check using thieves' tools.
+
+    **Ring.** A rare or rarer magic ring appears on your finger. If you have the attunement slots available, you're automatically attuned to the ring when it appears. The DM chooses the ring.
+
+    **Shield.** A rare or rarer suit of magic armor that you are proficient with appears in your hands. The DM chooses the armor. If you lack proficiency with any armor, your base AC instead now equals 12 + your Dexterity modifier while you aren't wearing armor.
+
+    **Ship.** You gain proficiency in three skills chosen by the DM.
+
+    **Staff.** A rare or rarer magic rod, staff, or wand appears in your hands. The DM chooses the item.
+
+    **Stairway.** You can choose to either decrease your number of declared draws by two or receive a rare or rarer wondrous item, which appears in your hands. The DM chooses the item.
+
+    **Statue.** You immediately have the [c]Petrified[/c] condition as your body is transformed into marble. The petrification lasts until you are freed with the Greater Restoration spell or similar magic.
+
+    **Tavern.** Your Charisma score increases by 2, to a maximum of 22.
+
+    **Temple.** A deity or entity of similar power becomes bound to aid you. At any point in time between drawing the card and when you die, you can use your action to call on this entity for divine intervention, and the entity is bound to answer. The parameters and nature of this intervention are chosen by the DM.
+
+    If you die without having used this intervention, the deity fulfills its obligation by casting the Resurrection spell on you. Once the entity has answered your call for divine intervention or resurrected you, the entity is no longer bound to aid you.
+
+    **Tomb.** At any time you choose within 1 year of drawing this card, you can cast the True Resurrection spell once without expending a spell slot or requiring material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Tower.** Draw two additional cards beyond your declared number of draws. The magic of these cards doesn't immediately take effect; instead, choose one of the two additional cards to keep, returning the other to the deck. The magic of the card you keep takes effect immediately thereafter.
+
+    **Tree.** Your skin immediately becomes rough, like tree bark. Your base AC now equals 15 + your Dexterity modifier while you aren't wearing armor, but you have vulnerability to fire damage. This transformation can be undone only by the Wish spell, divine intervention, or similar magic.
+
+    **Undead.** Somewhere on the Material Plane, a revenant rises. This revenant blames you for its existence and relentlessly hunts you to exact its revenge. The revenant exists until either 1 year passes, the revenant kills you, or you use a Wish spell to banish it permanently to the afterlife.
+
+    **Warrior.** Your Strength score increases by 2, to a maximum of 22.
+
+    **Well.** You learn three cantrips of your choice from any spell list.
+
+- name: Beginning Card
+  id: wonder_beginning
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Beginning
+    text: "Your hit point maximum and current hit points increase by 2d10. Your hit point maximum remains increased in this way for the next 8 hours."
+    icon: cardBeginning
+    color: "#8fdc7a"
+    fx: [sparks]
+    does: { count: { dice: 2d10, name: more Hit Points }, hp: count }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, effects: [{ add: { hp: "{pick}" } }] }
+
+- name: Champion Card
+  id: wonder_champion
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Champion
+    text: "You gain a +1 bonus to weapon attack and damage rolls. This bonus lasts for 8 hours."
+    icon: cardChampion
+    color: "#f0c050"
+    fx: [confetti]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, effects: [{ add: { attack.melee: 1, attack.ranged: 1, damage.melee: 1, damage.ranged: 1 } }] }
+
+- name: Chancellor Card
+  id: wonder_chancellor
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Chancellor
+    text: "Within 8 hours of drawing this card, you can cast Augury once as an action, requiring no material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardChancellor
+    color: "#c9a86a"
+    fx: [runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, note: You can cast Augury once }
+    - { name: Cast Augury, during: use_card, uses: 1, action: action, text: "You cast Augury as an action, without material components." }
+
+- name: Chaos Card
+  id: wonder_chaos
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Chaos
+    text: "You gain [r]Resistance[/r] to one of the following damage types (chosen by the DM): acid, cold, fire, lightning, or thunder. This resistance lasts for 1d12 days."
+    icon: cardChaos
+    color: "#e86ad0"
+    fx: [lightning]
+    does: { pick: [acid, cold, fire, lightning, thunder] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1d12 days, effects: [{ defense: ["resist.{pick}"] }] }
+
+- name: Coin Card
+  id: wonder_coin
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Coin
+    text: "Five pieces of jewelry, each worth 100 GP, or ten gemstones, each worth 50 GP, appear at your feet."
+    icon: cardCoin
+    color: "#f2cf5a"
+    fx: [sparks]
+    does: { valuables: [{ n: 5, gp: 100, tag: art }, { n: 10, gp: 50, tag: gem }] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Crown Card
+  id: wonder_crown
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Crown
+    text: "You learn the Friends cantrip. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice). If you already know this cantrip, the card has no effect."
+    icon: cardCrown
+    color: "#f4c84a"
+    fx: [beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You know the Friends cantrip }
+
+- name: Dawn Card
+  id: wonder_dawn
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Dawn
+    text: "This card invigorates you. For the next 8 hours, you can add your [r]Proficiency Bonus[/r] to your [r]Initiative[/r] rolls."
+    icon: cardDawn
+    color: "#ffb070"
+    fx: [beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, effects: [{ rollBonus: { initiative: prof } }] }
+
+- name: Day Card
+  id: wonder_day
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Day
+    text: "You gain a +1 bonus to saving throws. This benefit lasts until you finish a Long Rest."
+    icon: cardDay
+    color: "#ffe07a"
+    fx: [beam, sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ rollBonus: { save: 1 } }] }
+
+- name: Destiny Card
+  id: wonder_destiny
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Destiny
+    text: "This card protects you against an untimely demise. The first time after drawing this card that you would drop to 0 hit points from taking damage, you instead drop to 1 hit point."
+    icon: cardDestiny
+    color: "#b9a0ff"
+    fx: [runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: "The first time damage would drop you to 0 Hit Points, you drop to 1 instead" }
+    - { name: Drop to 1 Hit Point, during: use_card, uses: 1, action: other, text: You drop to 1 Hit Point instead of 0. }
+
+- name: Dusk Card
+  id: wonder_dusk
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Dusk
+    text: "This card supernaturally saps your energy. You have [r]Disadvantage[/r] on [r]Initiative[/r] rolls. This effect lasts until you finish a Long Rest, but it can be ended early by a Remove Curse spell or similar magic."
+    icon: cardDusk
+    color: "#c07a8a"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ disadvantage: [initiative] }] }
+
+- name: End Card
+  id: wonder_end
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: End
+    text: "This card is an omen of death. You take 2d10 necrotic damage, and your hit point maximum is reduced by an amount equal to the damage taken. This effect can't reduce your hit point maximum below 10 hit points. This reduction lasts until you finish a Long Rest, but it can be ended early by a Remove Curse spell or similar magic."
+    icon: cardEnd
+    color: "#b04a5a"
+    fx: [smoke, cracks]
+    does: { damage: 2d10 necrotic, drains: 10 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ add: { hp: "-{pick}" } }] }
+
+- name: Isolation Card
+  id: wonder_isolation
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Isolation
+    text: "You disappear, along with anything you are wearing or carrying, and become trapped in a harmless extradimensional space for 1d4 minutes. You draw no more cards. You then reappear in the space you left or the nearest unoccupied space.\nWhen you reappear, you must succeed on a DC 11 Constitution saving throw or have the [c]Poisoned[/c] condition for 1 hour as your body reels from the extradimensional travel."
+    icon: cardIsolation
+    color: "#7ab0c0"
+    fx: [smoke, bubbles]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1d4 minutes, note: In an extradimensional space. Reappear when it ends }
+    - { name: Reappear, during: use_card, uses: 1, action: other, save: { ability: con, dc: 11 }, lasts: 1 hour, conditions: [poisoned], text: "You make a DC 11 Constitution saving throw. On a failed save, you have the [c]Poisoned[/c] condition for 1 hour." }
+
+- name: Justice Card
+  id: wonder_justice
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Justice
+    text: "You momentarily gain the ability to balance the scales of fate. For the next 8 hours, whenever you or a creature within 60 feet of you is about to roll a d20 with [r]Advantage[/r] or [r]Disadvantage[/r], you can use your reaction to prevent the roll from being affected by advantage or disadvantage."
+    icon: cardJustice
+    color: "#d8c090"
+    fx: [beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, note: "Reaction: cancel Advantage or Disadvantage on a d20 rolled within 60 feet" }
+
+- name: Knife Card
+  id: wonder_knife
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Knife
+    text: "An uncommon magic weapon you're proficient with appears in your hands. The DM chooses the weapon."
+    icon: cardKnife
+    color: "#ccd4e0"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you an Uncommon magic weapon }
+
+- name: Lock Card
+  id: wonder_lock
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Lock
+    text: "You gain the ability to cast Knock 1d3 times. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)."
+    icon: cardLock
+    color: "#b0b8c4"
+    fx: [runes]
+    does: { uses: { power: cast_knock, dice: 1d3 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: You can cast Knock }
+    - { name: Cast Knock, during: use_card, uses: 1, action: action, text: You cast Knock. }
+
+- name: Mischief Card
+  id: wonder_mischief
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mischief
+    text: "You receive an uncommon wondrous item (chosen by the DM), or you can draw two additional cards beyond your declared draws."
+    icon: cardMischief
+    color: "#e070c0"
+    fx: [confetti]
+    does: { orDraw: 2 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you an Uncommon wondrous item }
+
+- name: Monster Card
+  id: wonder_monster
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Monster
+    text: "This card's monstrous visage curses you. While cursed in this way, whenever you make a saving throw, you must roll 1d4 and subtract the number rolled from the total. The curse lasts until you finish a Long Rest, but it can be ended early with a Remove Curse spell or similar magic."
+    icon: cardMonster
+    color: "#b0563e"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ rollBonus: { save: "-1d4" } }] }
+
+- name: Mystery Card
+  id: wonder_mystery
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mystery
+    text: "You have [r]Disadvantage[/r] on Intelligence saving throws for 1 hour. Discard this card and draw from the deck again; together, the two draws count as one of your declared draws."
+    icon: cardMystery
+    color: "#8a78c0"
+    fx: [smoke, runes]
+    leaves: true
+    draws: 1
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, effects: [{ disadvantage: [save.int] }] }
+
+- name: Night Card
+  id: wonder_night
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Night
+    text: "You gain [r]Darkvision[/r] within a range of 300 feet. This darkvision lasts for 8 hours."
+    icon: cardNight
+    color: "#7a86d8"
+    fx: [stars]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 8 hours, effects: [{ atLeast: { sense.darkvision: 300 } }] }
+
+- name: Order Card
+  id: wonder_order
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Order
+    text: "You gain [r]Resistance[/r] to one of the following damage types (chosen by the DM): force, necrotic, poison, psychic, or radiant. This resistance lasts for 1d12 days."
+    icon: cardOrder
+    color: "#7fd0e0"
+    fx: [runes]
+    does: { pick: [force, necrotic, poison, psychic, radiant] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1d12 days, effects: [{ defense: ["resist.{pick}"] }] }
+
+- name: Student Card
+  id: wonder_student
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Student
+    text: "You gain proficiency in Wisdom saving throws. If you already have this proficiency, you instead gain proficiency in Intelligence or Charisma saving throws (your choice)."
+    icon: cardStudent
+    color: "#9ab8f0"
+    fx: [glow]
+    does: { saves: [wis, int, cha] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Vulture Card
+  id: wonder_vulture
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Vulture
+    text: "One nonmagical item or piece of equipment in your possession (chosen by the DM) disappears. The item remains nearby but concealed for a short time, so it can be found with a successful DC 15 Wisdom (Perception) check. If the item isn't recovered within 1 hour, it disappears forever."
+    icon: cardVulture
+    color: "#9a8a7a"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, note: One of your items is hidden nearby. DC 15 Perception finds it }
+    - { name: Search, during: use_card, action: other, check: { skill: perception, dc: 15 }, text: "You search for the item with a DC 15 Wisdom (Perception) check." }
+
+- name: Deck of Wonder
+  id: deck_of_wonder
+  type: wondrous
+  generic: generic_cards
+  rarity: uncommon
+  value: 400
+  tags: [magic]
+  deck:
+    sets:
+      - { name: 13 cards, chance: 75, cards: [wonder_beginning, wonder_champion, wonder_chaos, wonder_crown, wonder_dawn, wonder_day, wonder_end, wonder_knife, wonder_lock, wonder_mischief, wonder_monster, wonder_night, wonder_order] }
+      - { name: 22 cards, chance: 25, cards: [wonder_beginning, wonder_champion, wonder_chancellor, wonder_chaos, wonder_coin, wonder_crown, wonder_dawn, wonder_day, wonder_destiny, wonder_dusk, wonder_end, wonder_isolation, wonder_justice, wonder_knife, wonder_lock, wonder_mischief, wonder_monster, wonder_mystery, wonder_night, wonder_order, wonder_student, wonder_vulture] }
+  powers:
+    - { name: Draw Cards, action: other, carried: true }
+  description: |-
+    Created in the image of the Deck of Many Things, this deck of ivory or vellum cards bestows an assortment of minor benefits and penalties on those who draw from it. Most (75 percent) of these decks have only thirteen cards, but the rest have twenty-two.
+
+    [use=Draw Cards]Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any additional cards drawn have no effect.
+
+    Unless a card states otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card you declared no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck and take effect simultaneously.
+
+    Unless it is the Mystery card, a drawn card immediately takes effect, fades from existence, and reappears in the deck, making it possible to draw the same card multiple times.[/use]
+
+    Each card's effect is described below.
+
+    **Beginning.** Your hit point maximum and current hit points increase by 2d10. Your hit point maximum remains increased in this way for the next 8 hours.
+
+    **Champion.** You gain a +1 bonus to weapon attack and damage rolls. This bonus lasts for 8 hours.
+
+    **Chancellor.** Within 8 hours of drawing this card, you can cast Augury once as an action, requiring no material components. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Chaos.** You gain [r]Resistance[/r] to one of the following damage types (chosen by the DM): acid, cold, fire, lightning, or thunder. This resistance lasts for 1d12 days.
+
+    **Coin.** Five pieces of jewelry, each worth 100 GP, or ten gemstones, each worth 50 GP, appear at your feet.
+
+    **Crown.** You learn the Friends cantrip. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice). If you already know this cantrip, the card has no effect.
+
+    **Dawn.** This card invigorates you. For the next 8 hours, you can add your [r]Proficiency Bonus[/r] to your [r]Initiative[/r] rolls.
+
+    **Day.** You gain a +1 bonus to saving throws. This benefit lasts until you finish a Long Rest.
+
+    **Destiny.** This card protects you against an untimely demise. The first time after drawing this card that you would drop to 0 hit points from taking damage, you instead drop to 1 hit point.
+
+    **Dusk.** This card supernaturally saps your energy. You have [r]Disadvantage[/r] on [r]Initiative[/r] rolls. This effect lasts until you finish a Long Rest, but it can be ended early by a Remove Curse spell or similar magic.
+
+    **End.** This card is an omen of death. You take 2d10 necrotic damage, and your hit point maximum is reduced by an amount equal to the damage taken. This effect can't reduce your hit point maximum below 10 hit points. This reduction lasts until you finish a Long Rest, but it can be ended early by a Remove Curse spell or similar magic.
+
+    **Isolation.** You disappear, along with anything you are wearing or carrying, and become trapped in a harmless extradimensional space for 1d4 minutes. You draw no more cards. You then reappear in the space you left or the nearest unoccupied space.
+
+    When you reappear, you must succeed on a DC 11 Constitution saving throw or have the [c]Poisoned[/c] condition for 1 hour as your body reels from the extradimensional travel.
+
+    **Justice.** You momentarily gain the ability to balance the scales of fate. For the next 8 hours, whenever you or a creature within 60 feet of you is about to roll a d20 with [r]Advantage[/r] or [r]Disadvantage[/r], you can use your reaction to prevent the roll from being affected by advantage or disadvantage.
+
+    **Knife.** An uncommon magic weapon you're proficient with appears in your hands. The DM chooses the weapon.
+
+    **Lock.** You gain the ability to cast Knock 1d3 times. Use your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice).
+
+    **Mischief.** You receive an uncommon wondrous item (chosen by the DM), or you can draw two additional cards beyond your declared draws.
+
+    **Monster.** This card's monstrous visage curses you. While cursed in this way, whenever you make a saving throw, you must roll 1d4 and subtract the number rolled from the total. The curse lasts until you finish a Long Rest, but it can be ended early with a Remove Curse spell or similar magic.
+
+    **Mystery.** You have [r]Disadvantage[/r] on Intelligence saving throws for 1 hour. Discard this card and draw from the deck again; together, the two draws count as one of your declared draws.
+
+    **Night.** You gain [r]Darkvision[/r] within a range of 300 feet. This darkvision lasts for 8 hours.
+
+    **Order.** You gain [r]Resistance[/r] to one of the following damage types (chosen by the DM): force, necrotic, poison, psychic, or radiant. This resistance lasts for 1d12 days.
+
+    **Student.** You gain proficiency in Wisdom saving throws. If you already have this proficiency, you instead gain proficiency in Intelligence or Charisma saving throws (your choice).
+
+    **Vulture.** One nonmagical item or piece of equipment in your possession (chosen by the DM) disappears. The item remains nearby but concealed for a short time, so it can be found with a successful DC 15 Wisdom (Perception) check. If the item isn't recovered within 1 hour, it disappears forever.
+
+- defaults:
+    book: Homebrew
+    page: null
+
+- name: Lesser Aberration Card
+  id: fewer_aberration
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Aberration
+    text: "You gain telepathy within a range of 30 feet until you finish a Long Rest."
+    icon: cardAberration
+    color: "#9b6bd6"
+    fx: [runes, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, note: "Telepathy, 30 feet" }
+
+- name: Lesser Beast Card
+  id: fewer_beast
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Beast
+    text: "You transform into a random CR 0 Beast for 1 hour. You keep your mind. If you drop to 0 Hit Points in this form, you simply turn back."
+    icon: cardBeast
+    color: "#c98f4e"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, note: Transformed into a CR 0 Beast. At 0 Hit Points you turn back }
+
+- name: Lesser Book Card
+  id: fewer_book
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Book
+    text: "You can speak, read, and write one language of your choice for 7 days."
+    icon: cardBook
+    color: "#d8b36a"
+    fx: [glow, runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 7 days, note: You know one more language of your choice }
+
+- name: Lesser Bridge Card
+  id: fewer_bridge
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Bridge
+    text: "Once within the next 24 hours, you can take one additional action on your turn, except the [a]Magic[/a] action."
+    icon: cardBridge
+    color: "#8fa7c4"
+    fx: [beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: You can take one additional action }
+    - { name: Take Another Action, during: use_card, uses: 1, action: other, effects: [{ extraAction: { kind: action, note: Not the Magic action } }], untilTurn: true, text: "You take one additional action on your turn, except the [a]Magic[/a] action." }
+
+- name: Lesser Campfire Card
+  id: fewer_campfire
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Campfire
+    text: "You gain the benefits of finishing a Short Rest."
+    icon: cardCampfire
+    color: "#ff9a3c"
+    fx: [flames, glow]
+    does: { rest: short }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lesser Cavern Card
+  id: fewer_cavern
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Cavern
+    text: "You gain a Climb Speed equal to your Speed until you finish a Long Rest. You can also move across vertical surfaces and along ceilings, while leaving your hands free."
+    icon: cardCavern
+    color: "#9a8f80"
+    fx: [cracks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ atLeast: { speed.climb: speed.walk } }], note: You can walk on walls and ceilings with your hands free }
+
+- name: Lesser Celestial Card
+  id: fewer_celestial
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Celestial
+    text: "Once within the next 24 hours, you can sprout a pair of softly luminescent, feathered wings, which give you a Fly Speed of 30 feet for 10 minutes."
+    icon: cardCelestial
+    color: "#fff0b8"
+    fx: [beam, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: You can sprout wings once }
+    - { name: Sprout Wings, during: use_card, uses: 1, action: other, lasts: 100, effects: [{ atLeast: { speed.fly: 30 } }], text: "You sprout wings, which give you a Fly Speed of 30 feet for 10 minutes." }
+
+- name: Lesser Construct Card
+  id: fewer_construct
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Construct
+    text: "A Homunculus appears in an unoccupied space within 5 feet of you. It serves you for 24 hours, then disappears."
+    icon: cardConstruct
+    color: "#b8a27a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: A Homunculus serves you }
+
+- name: Lesser Corpse Card
+  id: fewer_corpse
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Corpse
+    text: "You drop to 0 Hit Points and start making [r]Death Saving Throws[/r]. Whenever you fail one, you reroll it. This benefit lasts until you are stable or dead."
+    icon: cardCorpse
+    color: "#8f9a86"
+    fx: [smoke, frost]
+    does: { down: true }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ deathSaveAgain: true }], note: You reroll Death Saving Throws you fail }
+
+- name: Lesser Crossroads Card
+  id: fewer_crossroads
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Crossroads
+    text: "Roll a d20. If the roll is even, you look 1d10 years older. If it is odd, you look 1d10 years younger. This lasts for 24 hours."
+    icon: cardCrossroads
+    color: "#b59a6a"
+    fx: [runes]
+    does: { ages: 1d10 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, effects: [{ note: "You look {pick} years {pick2}" }] }
+
+- name: Lesser Door Card
+  id: fewer_door
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Door
+    text: "Once within the next 24 hours, you can cast Misty Step without a spell slot."
+    icon: cardDoor
+    color: "#6f9bff"
+    fx: [shockwave, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: You can cast Misty Step once }
+    - { name: Cast Misty Step, during: use_card, uses: 1, action: bonus, text: You cast Misty Step without a spell slot. }
+
+- name: Lesser Dragon Card
+  id: fewer_dragon
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Dragon
+    text: "A Pseudodragon appears and keeps you company for 24 hours. It is loyal to you and your allies."
+    icon: cardDragon
+    color: "#e0573e"
+    fx: [flames]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: A Pseudodragon keeps you company }
+
+- name: Lesser Elemental Card
+  id: fewer_elemental
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Elemental
+    text: "You gain [r]Resistance[/r] to one of the following damage types of your choice until you finish a Long Rest: Acid, Cold, Fire, Lightning, or Thunder."
+    icon: cardElemental
+    color: "#ff7a3a"
+    fx: [flames, lightning]
+    does: { pick: [acid, cold, fire, lightning, thunder] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ defense: ["resist.{pick}"] }] }
+
+- name: Lesser Expert Card
+  id: fewer_expert
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Expert
+    text: "You have [r]Advantage[/r] on Dexterity checks until you finish a Long Rest."
+    icon: cardExpert
+    color: "#7fc97a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ advantage: [check.dex] }] }
+
+- name: Lesser Fey Card
+  id: fewer_fey
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fey
+    text: "You are pulled into the Feywild for 1 minute, then return to the space you left or the nearest unoccupied one. You come back covered in glitter and have [r]Disadvantage[/r] on Dexterity (Stealth) checks for 1 hour. You draw no more cards."
+    icon: cardFey
+    color: "#f08fd8"
+    fx: [stars, confetti]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, effects: [{ disadvantage: [skill.stealth] }], note: "Covered in glitter, after a minute in the Feywild" }
+
+- name: Lesser Fiend Card
+  id: fewer_fiend
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fiend
+    text: "An Imp appears and offers you an item (chosen by the DM) in exchange for a small favor within 7 days. You can refuse, in which case it leaves."
+    icon: cardFiend
+    color: "#d8432e"
+    fx: [flames, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 7 days, note: An Imp offers you an item for a small favor }
+
+- name: Lesser Giant Card
+  id: fewer_giant
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Giant
+    text: "You gain the \"enlarge\" effect of the Enlarge/Reduce spell for 1 hour (no [r]Concentration[/r] required)."
+    icon: cardGiant
+    color: "#b7a08a"
+    fx: [shockwave]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, effects: [{ advantage: [check.str, save.str], hitDice: { dice: 1d4 } }], note: "Enlarged: you are one size larger" }
+
+- name: Lesser Humanoid Card
+  id: fewer_humanoid
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Humanoid
+    text: "You can choose to stop drawing from the deck, regardless of how many cards you declared."
+    icon: cardHumanoid
+    color: "#d9c2a8"
+    fx: [glow]
+    does: { halts: true }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lesser Lance Card
+  id: fewer_lance
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Lance
+    text: "All your ability scores increase by 1, to a maximum of 20, until you finish a Long Rest."
+    icon: cardLance
+    color: "#d6dbe6"
+    fx: [beam, sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ add: { score.str: 1, score.dex: 1, score.con: 1, score.int: 1, score.wis: 1, score.cha: 1 } }] }
+
+- name: Lesser Mage Card
+  id: fewer_mage
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mage
+    text: "You have [r]Advantage[/r] on Intelligence checks until you finish a Long Rest."
+    icon: cardMage
+    color: "#7a9cff"
+    fx: [runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ advantage: [check.int] }] }
+
+- name: Lesser Map Card
+  id: fewer_map
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Map
+    text: "Once within the next 24 hours, you can name or describe an object that is familiar to you and learn the direction to it, provided it is within 1 mile of you."
+    icon: cardMap
+    color: "#d9b877"
+    fx: [glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: You can learn the direction to one familiar object }
+    - { name: Locate Object, during: use_card, uses: 1, action: other, text: "You name or describe an object that is familiar to you and learn the direction to it, provided it is within 1 mile of you." }
+
+- name: Lesser Maze Card
+  id: fewer_maze
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Maze
+    text: "You gain 1 [c]Exhaustion[/c] level."
+    icon: cardMaze
+    color: "#8f86a8"
+    fx: [smoke]
+    does: { exhaustion: "1" }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lesser Mine Card
+  id: fewer_mine
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Mine
+    text: "A pile of 2d6 gems worth 10 GP each appears at your feet."
+    icon: cardMine
+    color: "#e6c04a"
+    fx: [sparks, stars]
+    does: { valuables: [{ n: 2d6, gp: 10, tag: gem }] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lesser Monstrosity Card
+  id: fewer_monstrosity
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Monstrosity
+    text: "A Monstrosity (chosen by the DM) appears within 15 feet of you and attacks you. Its Challenge Rating is no higher than a quarter of your level. It disappears after 1 minute, or when it or you drop to 0 Hit Points."
+    icon: cardMonstrosity
+    color: "#6fa36a"
+    fx: [cracks, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 10, note: "A Monstrosity with a CR of up to {level / 4} attacks you" }
+
+- name: Lesser Ooze Card
+  id: fewer_ooze
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ooze
+    text: "A Gray Ooze appears next to you and attacks. It disappears after 1 minute or when it drops to 0 Hit Points."
+    icon: cardOoze
+    color: "#7fd06a"
+    fx: [bubbles]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 10, note: A Gray Ooze attacks you }
+
+- name: Lesser Path Card
+  id: fewer_path
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Path
+    text: "You gain the effect of the Longstrider spell: your Speed increases by 10 feet for 1 hour."
+    icon: cardPath
+    color: "#a8b48a"
+    fx: [glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 hour, effects: [{ add: { speed: 10 } }] }
+
+- name: Lesser Pit Card
+  id: fewer_pit
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Pit
+    text: "A pit opens beneath you. You fall 10 feet, take 1d6 Bludgeoning damage, and have the [c]Prone[/c] condition."
+    icon: cardPit
+    color: "#7a6a5a"
+    fx: [cracks]
+    does: { damage: 1d6 bludgeoning }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, conditions: [prone] }
+
+- name: Lesser Plant Card
+  id: fewer_plant
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Plant
+    text: "Once within the next 24 hours, you can cast Speak with Plants without a spell slot."
+    icon: cardPlant
+    color: "#6fc26a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: You can cast Speak with Plants once }
+    - { name: Cast Speak with Plants, during: use_card, uses: 1, action: action, text: You cast Speak with Plants without a spell slot. }
+
+- name: Lesser Priest Card
+  id: fewer_priest
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Priest
+    text: "You have [r]Advantage[/r] on Wisdom checks until you finish a Long Rest."
+    icon: cardPriest
+    color: "#f2e2a0"
+    fx: [beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ advantage: [check.wis] }] }
+
+- name: Lesser Prisoner Card
+  id: fewer_prisoner
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Prisoner
+    text: "Glowing chains wrap around you. You have the [c]Restrained[/c] condition for 1 minute, and there is no check to escape. You draw no more cards."
+    icon: cardPrisoner
+    color: "#9aa3b2"
+    fx: [lightning]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 10, conditions: [restrained] }
+
+- name: Lesser Ring Card
+  id: fewer_ring
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ring
+    text: "A magic ring (chosen by the DM) appears on your finger."
+    icon: cardRing
+    color: "#f0c84a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you a magic ring }
+
+- name: Lesser Shield Card
+  id: fewer_shield
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Shield
+    text: "Magic armor or a magic shield (chosen by the DM) appears in your hands."
+    icon: cardShield
+    color: "#9fb8dc"
+    fx: [shockwave]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you magic armor or a magic shield }
+
+- name: Lesser Ship Card
+  id: fewer_ship
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ship
+    text: "You gain proficiency in one skill (chosen by the DM) until you finish a Long Rest."
+    icon: cardShip
+    color: "#6fb0d6"
+    fx: [bubbles]
+    does: { skills: 1, until: true }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ proficiency: ["{pick}"] }] }
+
+- name: Lesser Staff Card
+  id: fewer_staff
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Staff
+    text: "A magic staff (chosen by the DM) appears in your hands."
+    icon: cardStaff
+    color: "#b48cff"
+    fx: [runes, lightning]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you a magic staff }
+
+- name: Lesser Stairway Card
+  id: fewer_stairway
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Stairway
+    text: "You can choose to either decrease your number of declared draws by one or receive a wondrous item (chosen by the DM), which appears in your hands."
+    icon: cardStairway
+    color: "#c8c0b0"
+    fx: [beam]
+    does: { fewer: 1 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, note: The DM gives you a wondrous item }
+
+- name: Lesser Statue Card
+  id: fewer_statue
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Statue
+    text: "You have the [c]Petrified[/c] condition for 1 minute."
+    icon: cardStatue
+    color: "#c4c8cc"
+    fx: [cracks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 10, conditions: [petrified] }
+
+- name: Lesser Tavern Card
+  id: fewer_tavern
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tavern
+    text: "You have [r]Advantage[/r] on Charisma checks until you finish a Long Rest."
+    icon: cardTavern
+    color: "#e0a050"
+    fx: [bubbles, confetti]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ advantage: [check.cha] }] }
+
+- name: Lesser Temple Card
+  id: fewer_temple
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Temple
+    text: "The first time you would drop to 0 Hit Points within the next 24 hours, you drop to 1 Hit Point instead."
+    icon: cardTemple
+    color: "#f4e6b0"
+    fx: [beam, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 24 hours, note: "The first time you would drop to 0 Hit Points, you drop to 1 instead" }
+    - { name: Drop to 1 Hit Point, during: use_card, uses: 1, action: other, text: You drop to 1 Hit Point instead of 0. }
+
+- name: Lesser Tomb Card
+  id: fewer_tomb
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tomb
+    text: "You have [r]Advantage[/r] on [r]Death Saving Throws[/r] for 7 days."
+    icon: cardTomb
+    color: "#a9b0a6"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 7 days, effects: [{ advantage: [deathSave] }] }
+
+- name: Lesser Tower Card
+  id: fewer_tower
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tower
+    text: "Draw two additional cards beyond your declared draws. Choose one of them to keep, and return the other to the deck. The magic of the card you keep then takes effect."
+    icon: cardTower
+    color: "#a88fd0"
+    fx: [lightning]
+    offers: 2
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False }
+
+- name: Lesser Tree Card
+  id: fewer_tree
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Tree
+    text: "Until you finish a Long Rest, your base AC equals 13 + your Dexterity modifier while you aren't wearing armor, but you have [r]Vulnerability[/r] to Fire damage."
+    icon: cardTree
+    color: "#5fa860"
+    fx: [runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ unarmoredAC: "13 + dex" }, { defense: [vulnerable.fire] }] }
+
+- name: Lesser Undead Card
+  id: fewer_undead
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Undead
+    text: "A Revenant rises and hunts you for 1 day or until it is destroyed."
+    icon: cardUndead
+    color: "#8fae8a"
+    fx: [smoke, frost]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, lasts: 1 day, note: A Revenant hunts you }
+
+- name: Lesser Warrior Card
+  id: fewer_warrior
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Warrior
+    text: "You have [r]Advantage[/r] on Strength checks until you finish a Long Rest."
+    icon: cardWarrior
+    color: "#e06a5a"
+    fx: [sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, effects: [{ advantage: [check.str] }] }
+
+- name: Lesser Well Card
+  id: fewer_well
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Well
+    text: "You learn one cantrip of your choice from any spell list and know it until you finish a Long Rest."
+    icon: cardWell
+    color: "#6fc6d6"
+    fx: [bubbles, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: False, untilRest: true, note: You know one more cantrip of your choice }
+
+- name: Deck of a Few More Things
+  id: deck_of_a_few_more_things
+  type: wondrous
+  generic: generic_cards
+  rarity: rare
+  value: 4000
+  tags: [magic]
+  deck:
+    most: 3
+    wait: 7
+    sets:
+      - { name: 44 cards, chance: 100, cards: [fewer_aberration, fewer_beast, fewer_book, fewer_bridge, fewer_campfire, fewer_cavern, fewer_celestial, fewer_construct, fewer_corpse, fewer_crossroads, fewer_door, fewer_dragon, fewer_elemental, fewer_expert, fewer_fey, fewer_fiend, fewer_giant, fewer_humanoid, fewer_lance, fewer_mage, fewer_map, fewer_maze, fewer_mine, fewer_monstrosity, fewer_ooze, fewer_path, fewer_pit, fewer_plant, fewer_priest, fewer_prisoner, fewer_ring, fewer_shield, fewer_ship, fewer_staff, fewer_stairway, fewer_statue, fewer_tavern, fewer_temple, fewer_tomb, fewer_tower, fewer_tree, fewer_undead, fewer_warrior, fewer_well] }
+      - { name: 66 cards, chance: 0, cards: [lesser_balance, lesser_comet, lesser_donjon, lesser_euryale, lesser_fates, lesser_flames, lesser_fool, lesser_gem, lesser_jester, lesser_key, lesser_knight, lesser_moon, lesser_puzzle, lesser_rogue, lesser_ruin, lesser_sage, lesser_skull, lesser_star, lesser_sun, lesser_talons, lesser_throne, lesser_void, fewer_aberration, fewer_beast, fewer_book, fewer_bridge, fewer_campfire, fewer_cavern, fewer_celestial, fewer_construct, fewer_corpse, fewer_crossroads, fewer_door, fewer_dragon, fewer_elemental, fewer_expert, fewer_fey, fewer_fiend, fewer_giant, fewer_humanoid, fewer_lance, fewer_mage, fewer_map, fewer_maze, fewer_mine, fewer_monstrosity, fewer_ooze, fewer_path, fewer_pit, fewer_plant, fewer_priest, fewer_prisoner, fewer_ring, fewer_shield, fewer_ship, fewer_staff, fewer_stairway, fewer_statue, fewer_tavern, fewer_temple, fewer_tomb, fewer_tower, fewer_tree, fewer_undead, fewer_warrior, fewer_well] }
+  powers:
+    - { name: Draw Cards, action: other, carried: true }
+  description: |-
+    This worn deck of forty-four cards is a pale imitation of the Deck of Many More Things. Its magic is real, but most of it is small and soon over.
+
+    [use=Draw Cards]Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Unless a card allows you to draw additional cards, any cards drawn exceeding this number have no effect.
+
+    As soon as you draw a card, its magic takes effect. You must draw each card you declared no more than 1 hour after the previous draw. Unless a card states otherwise, if you fail to draw the chosen number, the remaining number of cards fly from the deck and take effect simultaneously.
+
+    Unless it is the Fool or the Jester card, a drawn card immediately takes effect, fades from existence, and reappears in the deck, making it possible to draw the same card multiple times.
+
+    You can declare no more than three cards. Once you declare, the deck can't be drawn from again for 7 days.[/use]
+
+    Each card's effect is described below.
+
+    **Aberration.** You gain telepathy within a range of 30 feet until you finish a Long Rest.
+
+    **Beast.** You transform into a random CR 0 Beast for 1 hour. You keep your mind. If you drop to 0 Hit Points in this form, you simply turn back.
+
+    **Book.** You can speak, read, and write one language of your choice for 7 days.
+
+    **Bridge.** Once within the next 24 hours, you can take one additional action on your turn, except the [a]Magic[/a] action.
+
+    **Campfire.** You gain the benefits of finishing a Short Rest.
+
+    **Cavern.** You gain a Climb Speed equal to your Speed until you finish a Long Rest. You can also move across vertical surfaces and along ceilings, while leaving your hands free.
+
+    **Celestial.** Once within the next 24 hours, you can sprout a pair of softly luminescent, feathered wings, which give you a Fly Speed of 30 feet for 10 minutes.
+
+    **Construct.** A Homunculus appears in an unoccupied space within 5 feet of you. It serves you for 24 hours, then disappears.
+
+    **Corpse.** You drop to 0 Hit Points and start making [r]Death Saving Throws[/r]. Whenever you fail one, you reroll it. This benefit lasts until you are stable or dead.
+
+    **Crossroads.** Roll a d20. If the roll is even, you look 1d10 years older. If it is odd, you look 1d10 years younger. This lasts for 24 hours.
+
+    **Door.** Once within the next 24 hours, you can cast Misty Step without a spell slot.
+
+    **Dragon.** A Pseudodragon appears and keeps you company for 24 hours. It is loyal to you and your allies.
+
+    **Elemental.** You gain [r]Resistance[/r] to one of the following damage types of your choice until you finish a Long Rest: Acid, Cold, Fire, Lightning, or Thunder.
+
+    **Expert.** You have [r]Advantage[/r] on Dexterity checks until you finish a Long Rest.
+
+    **Fey.** You are pulled into the Feywild for 1 minute, then return to the space you left or the nearest unoccupied one. You come back covered in glitter and have [r]Disadvantage[/r] on Dexterity (Stealth) checks for 1 hour. You draw no more cards.
+
+    **Fiend.** An Imp appears and offers you an item (chosen by the DM) in exchange for a small favor within 7 days. You can refuse, in which case it leaves.
+
+    **Giant.** You gain the "enlarge" effect of the Enlarge/Reduce spell for 1 hour (no [r]Concentration[/r] required).
+
+    **Humanoid.** You can choose to stop drawing from the deck, regardless of how many cards you declared.
+
+    **Lance.** All your ability scores increase by 1, to a maximum of 20, until you finish a Long Rest.
+
+    **Mage.** You have [r]Advantage[/r] on Intelligence checks until you finish a Long Rest.
+
+    **Map.** Once within the next 24 hours, you can name or describe an object that is familiar to you and learn the direction to it, provided it is within 1 mile of you.
+
+    **Maze.** You gain 1 [c]Exhaustion[/c] level.
+
+    **Mine.** A pile of 2d6 gems worth 10 GP each appears at your feet.
+
+    **Monstrosity.** A Monstrosity (chosen by the DM) appears within 15 feet of you and attacks you. Its Challenge Rating is no higher than a quarter of your level. It disappears after 1 minute, or when it or you drop to 0 Hit Points.
+
+    **Ooze.** A Gray Ooze appears next to you and attacks. It disappears after 1 minute or when it drops to 0 Hit Points.
+
+    **Path.** You gain the effect of the Longstrider spell: your Speed increases by 10 feet for 1 hour.
+
+    **Pit.** A pit opens beneath you. You fall 10 feet, take 1d6 Bludgeoning damage, and have the [c]Prone[/c] condition.
+
+    **Plant.** Once within the next 24 hours, you can cast Speak with Plants without a spell slot.
+
+    **Priest.** You have [r]Advantage[/r] on Wisdom checks until you finish a Long Rest.
+
+    **Prisoner.** Glowing chains wrap around you. You have the [c]Restrained[/c] condition for 1 minute, and there is no check to escape. You draw no more cards.
+
+    **Ring.** A magic ring (chosen by the DM) appears on your finger.
+
+    **Shield.** Magic armor or a magic shield (chosen by the DM) appears in your hands.
+
+    **Ship.** You gain proficiency in one skill (chosen by the DM) until you finish a Long Rest.
+
+    **Staff.** A magic staff (chosen by the DM) appears in your hands.
+
+    **Stairway.** You can choose to either decrease your number of declared draws by one or receive a wondrous item (chosen by the DM), which appears in your hands.
+
+    **Statue.** You have the [c]Petrified[/c] condition for 1 minute.
+
+    **Tavern.** You have [r]Advantage[/r] on Charisma checks until you finish a Long Rest.
+
+    **Temple.** The first time you would drop to 0 Hit Points within the next 24 hours, you drop to 1 Hit Point instead.
+
+    **Tomb.** You have [r]Advantage[/r] on [r]Death Saving Throws[/r] for 7 days.
+
+    **Tower.** Draw two additional cards beyond your declared draws. Choose one of them to keep, and return the other to the deck. The magic of the card you keep then takes effect.
+
+    **Tree.** Until you finish a Long Rest, your base AC equals 13 + your Dexterity modifier while you aren't wearing armor, but you have [r]Vulnerability[/r] to Fire damage.
+
+    **Undead.** A Revenant rises and hunts you for 1 day or until it is destroyed.
+
+    **Warrior.** You have [r]Advantage[/r] on Strength checks until you finish a Long Rest.
+
+    **Well.** You learn one cantrip of your choice from any spell list and know it until you finish a Long Rest.

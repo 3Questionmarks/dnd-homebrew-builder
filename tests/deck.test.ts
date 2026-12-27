@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compute, itemOf } from '../src/engine/compute'
 import { advanceClock, passTime, putClock } from '../src/engine/clock'
 import { allCards, applyCard, canRaise, canUndo, cardOf, declare, drawCard, holdUp, leaveExtra, openDeck, undecided, undoCard, waiting, weightsOf, type CardChoice } from '../src/engine/deck'
+import { heal } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
 import { powerStop, usePower } from '../src/engine/powers'
@@ -20,13 +21,13 @@ const play = (id: string, k: CardChoice = {}, more: Partial<Character> = {}) => 
 const comp = (c: Character) => compute(c, reg)
 const score = (c: Character, a: string) => comp(c).stat(`score.${a}`)
 const ANY: CardChoice = { up: 'str', down: 'dex', which: 0, skill: 'history' }
-const choice = (card: CardDef): CardChoice => (card.does?.lower ? { down: 'wis' } : card.does?.raise && !card.does.raise.lower ? { up: 'str' } : ANY)
+const choice = (card: CardDef): CardChoice => (card.offers ? { keep: 0 } : card.does?.pick || card.does?.saves ? { pick: (card.does.pick ?? card.does.saves)![0] } : card.does?.skills ? { skills: ['arcana', 'history', 'nature'].slice(0, card.does.skills) } : card.does?.lower ? { down: 'wis' } : card.does?.raise && !card.does.raise.lower ? { up: 'str' } : ANY)
 
 describe('the decks', () => {
   it('have the cards of the book, and as many small ones', () => {
     expect(many.deck!.sets.map((s) => s.cards.length)).toEqual([13, 22]); expect(few.deck!.sets.map((s) => s.cards.length)).toEqual([22])
     for (const s of [...many.deck!.sets, ...few.deck!.sets]) for (const id of s.cards) expect(reg.items[id]?.card, id).toBeTruthy()
-    expect(allCards(reg)).toHaveLength(44)
+    expect(allCards(reg)).toHaveLength(154)
     for (const c of allCards(reg)) { for (const f of c.card!.fx) expect(EFFECTS, c.name).toContain(f); expect(c.description).toContain(c.card!.text) }
   })
   it('come up as often as in the book', () => {
@@ -110,7 +111,7 @@ describe('a single card', () => {
   })
   it('stays in its deck when its book is off', () => {
     const off = buildRegistry([], ['@The Book of Many Things/*'])
-    expect(allCards(off)).toHaveLength(44); expect(off.items.card_sun.switchedOff).toBe(true)
+    expect(allCards(off)).toHaveLength(88); expect(off.items.card_sun.switchedOff).toBe(true)
   })
 })
 
@@ -132,8 +133,8 @@ describe('every card', () => {
     for (const it of allCards(reg)) {
       const k = choice(it.card!), a = play(it.id, k)
       expect(a.draw!.drawn[0].done, it.name).toBe(true); expect(comp(a).errors, it.name).toEqual([])
-      for (const e of a.activeEffects ?? []) { expect(e.length, e).toBeLessThanOrEqual(60); expect(effectDef(reg, e)?.name, e).toContain(it.name) }
-      const b = applyCard(holdUp(make(), it, 's'), reg, 0, k, 'n'); expect(b.draw!.over, it.name).toBe(true); const kinds = (c: Character) => (c.activeEffects ?? []).map((x) => x.replace(/,\d+:/, ':')); expect(kinds(b), it.name).toEqual(kinds(a)) // dice aside
+      for (const e of a.activeEffects ?? []) { expect(e.length, e).toBeLessThanOrEqual(60); expect(effectDef(reg, e)?.name, e).toContain(it.name); expect(JSON.stringify(effectDef(reg, e)), e).not.toContain('{pick') }
+      const b = applyCard(holdUp(make(), it, 's'), reg, 0, k, 'n'); expect(b.draw!.over, it.name).toBe(true); const kinds = (c: Character) => (c.activeEffects ?? []).map((x) => x.replace(/([~,])\d+(,\w+)?:/, '$1:')); expect(kinds(b), it.name).toEqual(kinds(a)) // dice aside
     }
   })
   it('asks first where the player decides', () => {
@@ -204,5 +205,43 @@ describe('the Deck of a Few Things', () => {
     const inventory: InventoryEntry[] = [{ uid: 'ring', itemId: Object.values(reg.items).find((i) => i.name === 'Ring of Protection')!.id, qty: 1, equipped: true, attuned: true }]
     const before = comp(make({ inventory })).stat('ac'), c = play('lesser_talons', {}, { inventory }); expect(comp(c).stat('ac')).toBe(before - 1)
     expect(comp(passTime(c, 24 * 3600, reg)).stat('ac')).toBe(before)
+  })
+})
+
+describe('the Deck of Many More Things, its milder one and the Deck of Wonder', () => {
+  const at = (hp: number | null, more: Partial<Character> = {}): Partial<Character> => ({ hp: { current: hp, temp: 0 }, ...more })
+  const ids = ['deck_of_many_more_things', 'deck_of_a_few_more_things', 'deck_of_wonder']
+  it('has every card, and says on the deck what they do', () => {
+    expect(ids.map((id) => reg.items[id].deck!.sets.map((s) => new Set(s.cards).size))).toEqual([[44, 66], [44, 66], [13, 22]])
+    for (const id of ids) for (const c of reg.items[id].deck!.sets.flatMap((s) => s.cards)) { const card = reg.items[c]?.card; expect(card, c).toBeDefined(); if (!/^(card|lesser)_/.test(c)) expect(reg.items[id].description).toContain(card!.text.replaceAll('\n', '\n\n')) }
+  })
+  it('raises scores for good, up to their limit', () => {
+    const c = make(); expect(score(play('more_expert'), 'dex')).toBe(score(c, 'dex') + 2); expect(score(play('more_mage', {}, { abilityAdjust: { override: { int: 21 } } }), 'int')).toBe(22)
+    const l = play('more_lance', {}, { abilityAdjust: { override: { str: 20 } } }); expect(score(l, 'str')).toBe(20); expect(score(l, 'wis')).toBe(score(c, 'wis') + 1)
+  })
+  it('hurts, and takes Hit Points away', () => {
+    const p = play('fewer_pit'); expect(p.hp.current).toBeLessThan(comp(p).stat('hp')); expect(effectDef(reg, p.activeEffects![0])!.conditions).toEqual(['prone'])
+    const most = comp(make()).stat('hp'), e = play('wonder_end'), cut = most - comp(e).stat('hp'); expect(comp(e).stat('hp')).toBeGreaterThanOrEqual(Math.min(most, 10)); expect(cut).toBeGreaterThanOrEqual(0); expect(e.hp.current).toBeLessThanOrEqual(comp(e).stat('hp'))
+    const x = play('fewer_corpse'); expect(x.hp.current).toBe(0); expect(comp(x).deathSaveAgain).toBe(true); const up = heal(x, 5, most, reg); expect(up.hp.current).toBe(5); expect(comp(up).deathSaveAgain).toBe(false)
+  })
+  it('adds Hit Points to those you have', () => { const c = play('more_giant', {}, at(3)); expect(c.hp.current).toBe(23); expect(comp(c).stat('hp')).toBe(comp(make()).stat('hp') + 20) })
+  it('rests without time going by', () => {
+    const tired = at(1, { exhaustion: 2, hitDiceUsed: 1 }), c = play('more_campfire', {}, tired); expect([c.hp.current, c.exhaustion, c.hitDiceUsed ?? 0]).toEqual([null, 1, 0]); expect(c.clock).toEqual(make().clock)
+    const s = play('fewer_campfire', { dice: 1 }, at(1)); expect(s.hitDiceUsed).toBe(1); expect(s.hp.current ?? 99).toBeGreaterThan(1)
+  })
+  it('gives proficiency in skills and a saving throw', () => {
+    const c = play('more_ship', { skills: ['arcana', 'history', 'nature'] }); expect(['arcana', 'history', 'nature'].every((s) => comp(c).proficiencies.has(`skill.${s}`))).toBe(true); expect(comp(play('wonder_student', { pick: 'wis' })).proficiencies.has('save.wis')).toBe(true)
+  })
+  const deckOf3 = (...cards: string[]) => ({ ...make(), inventory: [{ uid: 'deck', itemId: 'deck_of_many_more_things', qty: 1, deck: cards.map((id) => ({ id })) }] })
+  const topOf = (c: Character, n: number) => drawCard(declare(c, reg, 'deck', n, 'd'), reg, first)
+  it('stops with the Humanoid, and draws fewer with the Stairway', () => {
+    const c = topOf(deckOf3('more_humanoid', 'more_path'), 5); expect(applyCard(c, reg, 0, { draw: true }, 'm').draw).toMatchObject({ left: 0, over: true }); expect(applyCard(c, reg, 0, { draw: false }, 'm').draw!.left).toBe(4)
+    const s = topOf(deckOf3('more_stairway'), 5), fewer = applyCard(s, reg, 0, { draw: true }, 'm'); expect(fewer.draw!.left).toBe(2); expect(fewer.activeEffects ?? []).toEqual([]); expect(applyCard(s, reg, 0, { draw: false }, 'm').activeEffects).toHaveLength(1)
+  })
+  it('lets the Tower keep one of two, which then does what it does', () => {
+    const c = topOf(deckOf3('more_tower', 'more_path', 'more_prisoner'), 3), offers = c.draw!.drawn[0].offers!; expect(new Set(offers.map((o) => o.id)).size).toBe(2); expect(c.draw!.left).toBe(2)
+    expect(applyCard(c, reg, 0, {}, 'm')).toBe(c)
+    const kept = applyCard(c, reg, 0, { keep: 1 }, 'm'); expect(kept.draw!.drawn.map((x) => [x.id, !!x.done])).toEqual([['more_tower', true], [offers[1].id, false]]); expect(kept.draw!.over).toBeUndefined()
+    expect(applyCard(kept, reg, 1, {}, 'n').draw!.drawn[1].done).toBe(offers[1].id === 'more_tower' ? undefined : true)
   })
 })

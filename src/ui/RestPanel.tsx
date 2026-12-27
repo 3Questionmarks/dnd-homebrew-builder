@@ -18,7 +18,7 @@ import { roundsText } from './SheetTab'
 import { SourceSuffix } from './RichText'
 import { dayOpts, foodNeed, ownRestHours, shortRestFood, type RestKind } from '../engine/needs'
 import { partOf, restWith, type PartyStep } from '../engine/partyTime'
-import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../engine/restPlan'
+import { dropMods, longRestLeft, restRegain, startRest, takeRest, type RestPlan } from '../engine/restPlan'
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
 import { busyWith, pickOf } from '../engine/attunement'
@@ -30,16 +30,6 @@ import type { SentPlan } from '../online/campaigns'
 
 export type { RestKind }
 type Kind = RestKind
-
-/** How many uses of a resource a rest gives back (null: all of them, 0: none). "short rest (1) / long rest" = 1 on a Short Rest. */
-export function restRegain(reset: string | undefined, kind: Kind): number | null {
-  const r = (reset ?? '').toLowerCase()
-  if (kind === 'full') return r.includes('full') || r.includes('long') || r.includes('short') ? null : 0
-  if (kind === 'long') return r.includes('long') || r.includes('short') ? null : 0
-  if (!r.includes('short')) return 0
-  const n = r.match(/short rest\s*\((\d+)\)/)
-  return n ? +n[1] : null
-}
 
 /** Effects a rest outlasts: a Short Rest is an hour (600 rounds), a Long Rest ends every timed effect. */
 function effectsEnding(char: Character, reg: Registry, kind: Kind, restRounds = 600) {
