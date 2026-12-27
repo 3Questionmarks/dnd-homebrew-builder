@@ -5,6 +5,7 @@ import { tickAttuning } from './attunement'
 import { effectDef } from './effects'
 import { itemOf } from './compute'
 import { tickPowers } from './powers'
+import { tickDeck } from './deck'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
 import { dayOpts } from './needs'
@@ -37,6 +38,7 @@ export function fitDay(c: Character, len: number): Character {
     ...c, clock: clockAt(move(now), len), ...(c.lastRestEnd !== undefined || by ? { lastRestEnd: (c.lastRestEnd ?? 8 * 3600) + by } : {}),
     ...(rp?.prevRestEnd !== undefined ? { restProgress: { ...rp, prevRestEnd: rp.prevRestEnd + by } } : {}),
     ...(c.quests ? { quests: c.quests.map((q) => ({ ...q, ...(q.deadline != null ? { deadline: move(q.deadline) } : {}), ...(q.endedAt != null ? { endedAt: move(q.endedAt) } : {}) })) } : {}),
+    ...(c.draw ? { draw: { ...c.draw, last: move(c.draw.last) } } : {}),
     ...(c.downtimes ? { downtimes: c.downtimes.map((l) => ({ ...l, from: move(l.from) })) } : {}),
   }
 }
@@ -54,7 +56,7 @@ export function putClock(c: Character, now: number): Character {
   const start = 8 * 3600, last = c.lastRestEnd ?? (now - start >= 86400 || c.daysNoRest ? start : undefined)
   const rp = c.restProgress
   return {
-    ...c, clock, ...(last !== undefined ? { lastRestEnd: last + by } : {}),
+    ...c, clock, ...(last !== undefined ? { lastRestEnd: last + by } : {}), ...(c.draw ? { draw: { ...c.draw, last: c.draw.last + by } } : {}),
     ...(rp?.prevRestEnd !== undefined ? { restProgress: { ...rp, prevRestEnd: rp.prevRestEnd + by } } : {}),
   }
 }
@@ -67,6 +69,7 @@ export function advanceClock(c0: Character, seconds: number, opts?: Record<strin
   const st = reg && settingsOf(c0, reg), c = st ? fitDay(c0, dayLength(st.calendar)) : c0, by = Math.max(0, Math.round(seconds))
   const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
   let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds), reg)
+  if (reg && st) next = tickDeck(next, nowOf(c), by, reg, dawnsFrom(st.calendar, st.startDate))
   if (reg) next = fadeOver(mendOver(regainOver(next, nowOf(c), by, reg), nowOf(c), by, reg), by, reg)
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)

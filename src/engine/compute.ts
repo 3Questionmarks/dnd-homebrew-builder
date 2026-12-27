@@ -225,7 +225,10 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; running?: string[] }): ItemDef | undefined {
+/** A magic item whose magic isn't working for now: what it's made of is all that's left. */
+const asleepItem = (it: ItemDef): ItemDef => ({ ...it, name: `${it.name} (dormant)`, effects: undefined, powers: undefined, spells: undefined, uses: undefined, bonus: undefined, extraDamage: undefined, onHit: undefined })
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; running?: string[]; dormant?: number }): ItemDef | undefined {
+  if (e.dormant !== undefined) { const it = itemOf(reg, { ...e, dormant: undefined }); return it && asleepItem(it) }
   const own = plainItem(reg, e), form = e.running?.length ? powersOf(own).find((p) => p.body && e.running!.includes(p.id)) : undefined
   return own && form ? { ...own, body: form.body } : own
 }

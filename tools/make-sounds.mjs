@@ -46,6 +46,11 @@ const SOUNDS = {
   bubbles: { loud: -22, mix: [...[[0.05,2,1],[0.35,3,1.5],[0.5,2,1.35],[0.8,3,1.9],[0.95,2,1.7],[1.25,3,1.3],[1.4,2,1.2],[1.7,3,2.1],[1.8,2,1.9],[2.1,3,2.4]].map(([at,n,r],i) => put(`opengameart/bubbles-${n}`, at, n === 2 ? 0.8 : 0.55, r))] },
   cracks: { loud: -18, mix: [put('opengameart/ground_slam-3', 0, 1, 1), put(impact('Mining', 2), 0, 0.7, 1.1), put('opengameart/twig_snap-1', 0, 0.8, 0.55, { skip: 0.05 }), put('opengameart/ice-2', 0.02, 0.3, 1.5, { skip: 0.4, cut: 0.7, fadeOut: 0.5 })] },
 
+  // for decks drawn from: three quick riffles, one card off the top, and one turned over
+  'card-shuffle': { loud: -20, mix: [put('casino-audio/card-shuffle', 0, 1, 1.25)] },
+  'card-draw': { loud: -20, mix: [put('casino-audio/card-slide-3', 0, 1, 0.9)] },
+  'card-flip': { loud: -20, mix: [put('casino-audio/card-place-2', 0.05, 1, 0.95), put('casino-audio/card-slide-1', 0, 0.5, 1.4, { cut: 0.2, fadeOut: 0.1 })] },
+
   notice: { loud: -27, mix: [put('interface-sounds/glass_001', 0, 1, 0.75)] },
   ask: { loud: -24, mix: [put('music-jingles/jingles_PIZZI16')] },
   turn: { loud: -22, mix: [put(impact('Bell_heavy', 0), 0, 0.9, 1), put(impact('Bell_heavy', 0), 0.16, 0.7, 1.5)] },

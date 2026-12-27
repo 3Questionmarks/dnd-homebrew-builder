@@ -14,7 +14,10 @@ export type Pictures = Record<string, string>
 export interface StoredFile { name: string; size: number; created: number }
 type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number; /** the DM's last save */ dm_version?: number }
 interface LogLike { time: number; kind: string; text: string; result?: number }
-export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[]; diceTemplates?: DiceTemplate[]; lootTables?: LootTable[] }
+/** The player's own pictures for cards of a deck, by what's on the card. `off`: kept, but the icons are shown. */
+export interface CardPictures { pics: Record<string, string>; off?: boolean }
+export const NO_CARDS: CardPictures = { pics: {} }
+export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[]; diceTemplates?: DiceTemplate[]; lootTables?: LootTable[]; cardPictures?: CardPictures }
 type AccountRow = { data: AccountData | null; pictures: Pictures | null; format: number | null; version: number | null }
 
 /** The online side. */
@@ -71,8 +74,8 @@ export class NewerFormat extends Error { constructor() { super('newer_format') }
 export function shownPictures(data: unknown): string[] {
   const text = JSON.stringify(data) ?? ''
   const ids = new Set([...text.matchAll(/data-img=\\?"([\w-]+)\\?"/g)].map((m) => m[1]))
-  const d = data as Partial<Character> & { standard?: { sheetBackground?: { img?: string }; dice?: CharacterSettings['dice'] }; diceTemplates?: DiceTemplate[] }
-  for (const id of [d?.portrait?.img, d?.settings?.sheetBackground?.img, d?.standard?.sheetBackground?.img, ...dicePictures(d?.settings?.dice), ...dicePictures(d?.standard?.dice), ...(d?.diceTemplates ?? []).flatMap((t) => dicePictures(t.look))]) if (id) ids.add(id)
+  const d = data as Partial<Character> & { standard?: { sheetBackground?: { img?: string }; dice?: CharacterSettings['dice'] }; diceTemplates?: DiceTemplate[]; cardPictures?: CardPictures }
+  for (const id of [d?.portrait?.img, d?.settings?.sheetBackground?.img, d?.standard?.sheetBackground?.img, ...dicePictures(d?.settings?.dice), ...dicePictures(d?.standard?.dice), ...(d?.diceTemplates ?? []).flatMap((t) => dicePictures(t.look)), ...Object.values(d?.cardPictures?.pics ?? {})]) if (id) ids.add(id)
   return [...ids]
 }
 
@@ -355,7 +358,7 @@ export class Engine {
         if (row.data) {
           await this.fetchPictures('account', row.pictures ?? {}, base?.pictures ?? {}, true)
           const mine = this.host.account()
-          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew), templates: mergeTemplates([], mine.templates, row.data.templates), diceTemplates: mergeTemplates([], mine.diceTemplates, row.data.diceTemplates), lootTables: mergeTemplates([], mine.lootTables, row.data.lootTables) }, !base)
+          this.host.setAccount(base ? mergeAccount(base.data as AccountData, mine, row.data) : { standard: row.data.standard ?? mine.standard, homebrew: joinFiles([], mine.homebrew, row.data.homebrew), templates: mergeTemplates([], mine.templates, row.data.templates), diceTemplates: mergeTemplates([], mine.diceTemplates, row.data.diceTemplates), lootTables: mergeTemplates([], mine.lootTables, row.data.lootTables), cardPictures: row.data.cardPictures ? merge(undefined, mine.cardPictures ?? NO_CARDS, row.data.cardPictures, 'online').value : mine.cardPictures }, !base)
           await this.host.setBase('account', { data: row.data, pictures: row.pictures ?? {} })
           this.host.setLinks({ ...structuredClone(this.host.links()), account: row.version ?? 0 })
         }
@@ -382,6 +385,7 @@ const mergeAccount = (base: AccountData, here: AccountData, online: AccountData)
   templates: mergeTemplates(base.templates, here.templates, online.templates),
   diceTemplates: mergeTemplates(base.diceTemplates, here.diceTemplates, online.diceTemplates),
   lootTables: mergeTemplates(base.lootTables, here.lootTables, online.lootTables),
+  cardPictures: online.cardPictures ? merge(base.cardPictures, here.cardPictures ?? NO_CARDS, online.cardPictures).value : here.cardPictures,
 })
 
 /** Give files that share a name their own: "a.yaml", "a (2).yaml"… */

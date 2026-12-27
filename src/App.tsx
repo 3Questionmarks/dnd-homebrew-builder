@@ -24,6 +24,7 @@ import { setDayHours } from './engine/timed'
 import { fitRules } from './engine/clock'
 import { seedStandard, settingsOf, standardSettings, viewFor } from './engine/settings'
 import { hasStandard, useStandard } from './engine/standard'
+import { DrawNotice, DrawWatch } from './ui/DeckWatch'
 import { RichCtx } from './ui/RichText'
 import { setRng } from './engine/random'
 import { AccountPage, ConflictDialog, OnlineNotices, SavedChip } from './ui/AccountPage'
@@ -242,7 +243,7 @@ export default function App() {
       <ConflictDialog />
       <AskPopup />
       {creating && <NewCharacter blank={creating} reg={newReg} create={createFrom} close={() => setCreating(null)} />}
-      <NoticeTray tray="party"><GiftNotice /><TimeNotice /><RollCards open={tab === 'sheet' ? char?.id : undefined} openSheet={(id) => go('characters', id, 'sheet')} /></NoticeTray>
+      <NoticeTray tray="party"><GiftNotice /><TimeNotice /><DrawNotice openSheet={(id) => go('characters', id, 'sheet')} /><RollCards open={tab === 'sheet' ? char?.id : undefined} openSheet={(id) => go('characters', id, 'sheet')} /></NoticeTray>
       <GiftMenu />
       <TimeAsksMenu />
       <Jukebox campaign={rollCampaign?.id} on={look.jukebox} />
@@ -280,6 +281,7 @@ export default function App() {
       {campaign && playing && <RestBars key={`rests-${char.id}`} campaign={campaign} sheet={{ char, comp, roller, update, reg: view }} />}
       {campaign && playing && <RestDone char={char} />}
       {playing && <DowntimeBars key={`days-${char.id}`} char={char} update={update} reg={view} campaign={campaign} />}
+      <DrawWatch />
       <main className={char ? undefined : 'page'}>
         {campaign && playing && <Mismatches char={char} reg={reg} ownReg={ownReg} />}
         {page === 'home' ? (

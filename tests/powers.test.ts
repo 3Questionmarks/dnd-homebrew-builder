@@ -36,7 +36,7 @@ describe('every power', () => {
   it('has its own part of the description', () => {
     for (const def of Object.values(reg.items)) for (const it of versionsOf(reg, def)) {
       expect(it.description ?? '', it.name).not.toMatch(/\[\/?use/)
-      const all = powersOf(it), entries = entriesOf(it, all)
+      const all = powersOf(it).filter((p) => !p.drawn), entries = entriesOf(it, all)
       expect(entries.flatMap((e) => e.ids).sort()).toEqual(all.map((p) => p.id).sort())
       for (const e of entries) { expect(e.unmarked, `${it.name}: ${e.name}`).toBeUndefined(); expect(e.text, `${it.name}: ${e.name}`).not.toBe('') }
     }
@@ -44,13 +44,13 @@ describe('every power', () => {
   it('can be used, and works while it is on', () => {
     let n = 0
     for (const fam of Object.values(reg.items)) for (const v of versionsOf(reg, fam)) {
-      const its = powersOf(v)
+      const its = powersOf(v).filter((p) => !p.drawn)
       expect(new Set(its.map((p) => p.id)).size, v.name).toBe(its.length)
       for (const p of its) {
         n++
         const e: InventoryEntry = { uid: 'a', itemId: fam.id, variant: v.variantId, baseId: fam.baseOptions?.[0], qty: 1, equipped: true, attuned: true, chargesMax: 9, poolMax: Object.fromEntries((v.pools ?? []).map((q) => [q.id, 9])), ...(v.study ? { studied: 'me' } : {}) }
         if (p.becomes && p.becomes !== 'nothing') expect(reg.items[p.becomes], v.name).toBeTruthy()
-        if (p.during) { expect(its.some((x) => x.id === p.during), v.name).toBe(true); continue }
+        if (p.during) { expect(powersOf(v).some((x) => x.id === p.during), v.name).toBe(true); continue }
         const c = { ...make(e), id: 'me' }, x = comp(c).powers.find((y) => y.p.id === p.id)!, label = `${v.name}: ${p.name}`
         expect(powerStop(c, comp(c), x), label).toBe('')
         const after = usePower(c, comp(c), x), now = comp(after)
@@ -63,7 +63,7 @@ describe('every power', () => {
       }
     }
     expect(n).toBeGreaterThan(250)
-  })
+  }, 30_000) // hundreds of them, with a sheet worked out for each
 })
 
 describe('Animated Shield', () => {

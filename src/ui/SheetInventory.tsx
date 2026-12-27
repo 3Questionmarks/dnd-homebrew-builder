@@ -25,6 +25,7 @@ import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag, SheetDisguise, dmKnows, useCampaignOf } from './Identify'
 import { BodyEdit, BodyRow } from './ItemBody'
+import { EditDeck } from './DeckEditor'
 import { ItemTraits } from './ItemTraits'
 import { ItemContents, Phrases, PoolSizes } from './ItemContents'
 import { useUp as oneLess } from '../engine/powers'
@@ -526,6 +527,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <MixRow key={`mix${u}`} {...{ reg, it, e, char, campaign }} set={(n) => patch(u, (x) => { x.edits = n.edits; x.odd = n.odd })} take={(uid) => update((c) => oneLess(c, uid))} />
       </>}
       {it && !e.unid && !e.project && <ItemTraits key={`tr${u}`} {...{ reg, it }} traits={e.traits} set={(t) => patch(u, (x) => { x.traits = t })} />}
+      {it?.deck && !e.unid && <EditDeck key={`dk${u}`} {...{ reg, it }} deck={e.deck} save={(deck) => patch(u, (x) => { x.deck = deck })} />}
       {e.project && <Progress p={e.project} />}
       {it && <ItemDetails item={it} />}
 

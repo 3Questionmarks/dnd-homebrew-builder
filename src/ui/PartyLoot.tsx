@@ -7,6 +7,7 @@ import { addLoot, deleteLoot, giveAllLoot, giveLoot, removeLoot, saveLoot } from
 import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
+import { EditDeck } from './DeckEditor'
 import { ItemContents, PoolSizes } from './ItemContents'
 import { ItemTraits } from './ItemTraits'
 import { MixRow } from './Mixing'
@@ -97,6 +98,10 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
       {whole && <><h4>Inside</h4><ul className="join-notes">{items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && c.is_dm && !whole && !e.unid && <LootEdit key={e.uid} {...{ reg, it, e }} busy={t.busy} save={swap} onDone={onClose} />}
       {it && c.is_dm && !whole && !e.unid && <MixRow {...{ reg, it, e }} campaign={c} set={async (n) => { await change(n); onClose() }} />}
+      {it?.deck && c.is_dm && !whole && !e.unid && <EditDeck {...{ reg, it }} deck={e.deck} busy={t.busy} save={(deck) => go(async () => {
+        await addLoot(l.id, [{ ...e, uid: newUid(), deck }], null, false)
+        await removeLoot(l.id, e.uid, null, null)
+      })} />}
       {it && <ItemDetails item={it} />}
       {e.unid && <DmIdentify campaign={c} e={e} />}
       {!whole && <DmDisguise campaign={c} e={e} list={l.id} />}

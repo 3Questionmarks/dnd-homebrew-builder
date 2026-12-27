@@ -23,7 +23,7 @@ export function fadeOver(c: Character, seconds: number, reg: Registry): Characte
   return { ...c, inventory: c.inventory.flatMap((e) => {
     if (e.fades === undefined) return [e]
     if (e.fades > seconds) return [{ ...e, fades: e.fades - seconds }]
-    endNotices.say.add(`${itemOf(reg, e)?.name} lost its magic`)
+    endNotices.say.add(`${itemOf(reg, e)?.name} ${e.custom ? 'disappeared' : 'lost its magic'}`)
     return []
   }) }
 }

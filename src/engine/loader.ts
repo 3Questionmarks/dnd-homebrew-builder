@@ -1,5 +1,5 @@
 import { parseAllDocuments } from 'yaml'
-import type { ItemDef, Registry, RulesDef } from './types'
+import type { CardDef, ItemDef, Registry, RulesDef } from './types'
 import { applyBase, wieldedAs } from './items'
 import { readMarks } from './marks'
 
@@ -48,6 +48,10 @@ export function parseDocs(text: string, isJson: boolean): unknown[] {
   }
   return out
 }
+
+const cardText = (c: CardDef) => `[use=Use Card]As a Magic action, you hold up the card, and its magic takes effect on you as if you had drawn it from a deck. The card then disappears.
+
+**${c.title}.** ${c.text}[/use]`
 
 export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
@@ -173,6 +177,8 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
       }
       if (kind !== 'item' && kind !== 'glossary' && !Array.isArray(d.features)) d.features = []
       if (kind === 'item' && !d.type) d.type = 'gear'
+      // a card says what it does once, for the deck and for the item
+      if (kind === 'item' && d.card) d.description = d.description ? `${String(d.description)}\n\n**Drawn from a Deck.** ${(d.card as CardDef).text}` : cardText(d.card as CardDef)
       const coll = reg[COLLECTION[kind]] as Record<string, { switchedOff?: boolean } | undefined>
       if (isLocalOff) {
         // what it replaced is back; and a term nobody can have needs no keeping

@@ -12,7 +12,7 @@ import { dropLog, forgetSnapshot, readLog, replaceLog, type LogEntry } from '../
 import { getBase, putBase } from './bases'
 import { HAS_ACCOUNTS } from './config'
 import { cardOf, registryFor } from './campaigns'
-import { Engine, NewerFormat, noLinks, type AccountData, type Host, type Links } from './engine'
+import { Engine, NewerFormat, NO_CARDS, noLinks, type AccountData, type CardPictures, type Host, type Links } from './engine'
 import { withLock } from './lock'
 import { same, type Side } from './merge'
 
@@ -90,12 +90,13 @@ function hostFor(user: string): Host {
     },
     log: readLog,
     setLog: (id, log) => { if (!same(log, readLog(id))) replaceLog(id, log as LogEntry[]) },
-    account: (): AccountData => ({ standard: getStandard() as Record<string, unknown> | null, homebrew: getStored<LocalFile[]>('homebrew', []).map(({ name, text }) => ({ name, text })), templates: getStored<RuleTemplate[]>('templates', []), diceTemplates: getStored<DiceTemplate[]>('diceTemplates', []), lootTables: getStored<LootTable[]>('lootTables', []) }),
+    account: (): AccountData => ({ standard: getStandard() as Record<string, unknown> | null, homebrew: getStored<LocalFile[]>('homebrew', []).map(({ name, text }) => ({ name, text })), templates: getStored<RuleTemplate[]>('templates', []), diceTemplates: getStored<DiceTemplate[]>('diceTemplates', []), lootTables: getStored<LootTable[]>('lootTables', []), cardPictures: getStored<CardPictures>('cardPictures', NO_CARDS) }),
     setAccount(d, firstTime) {
       if (!same(d.homebrew, this.account().homebrew) && !setStored('homebrew', d.homebrew, [])) throw new Error("this browser's storage is full")
       if (d.templates && !same(d.templates, getStored('templates', [])) && !setStored('templates', d.templates, [])) throw new Error("this browser's storage is full")
       if (d.diceTemplates && !same(d.diceTemplates, getStored('diceTemplates', [])) && !setStored('diceTemplates', d.diceTemplates, [])) throw new Error("this browser's storage is full")
       if (d.lootTables && !same(d.lootTables, getStored('lootTables', [])) && !setStored('lootTables', d.lootTables, [])) throw new Error("this browser's storage is full")
+      if (d.cardPictures && !same(d.cardPictures, getStored('cardPictures', NO_CARDS)) && !setStored('cardPictures', d.cardPictures, NO_CARDS)) throw new Error("this browser's storage is full")
       if (d.standard && !same(d.standard, getStandard())) {
         if (firstTime) keepOldStandard(d.standard)
         else setStandard(d.standard)

@@ -92,16 +92,31 @@ const find = (reg: Registry, id: string) => {
 }
 const USED = 'used:'
 export const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
+/** The id with what was chosen for it: "used:use_card~str:star_card_minor". */
+export const chosenId = (id: string, chosen: string[]) => id.replace(/^(used:[^:~]+)/, `$1~${chosen.join(',')}`)
+/** {pick} and {pick2} in its effects are what was chosen. Without a choice those do nothing. */
+function withChosen(effects: Effect[], chosen: string[]): Effect[] {
+  const fill = (x: unknown): unknown => (typeof x === 'string' ? x.replaceAll('{pick}', chosen[0] ?? '').replaceAll('{pick2}', chosen[1] ?? '') : Array.isArray(x) ? x.map(fill)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [fill(k), fill(v)])) : x)
+  return effects.flatMap((e) => { const s = JSON.stringify(e); return (s.includes('{pick}') && !chosen[0]) || (s.includes('{pick2}') && !chosen[1]) ? [] : [s.includes('{pick') ? fill(e) as Effect : e] })
+}
 /** The item that was used up, and what for, behind the effect it left. */
 export function usedUp(reg: Registry, id: string): { it: ItemDef; p: Power } | undefined {
   if (!id.startsWith(USED)) return undefined
-  const [, power, ...item] = id.split(':'), it = resolveItem(reg, item.join(':')), p = powersOf(it).find((x) => x.id === power)
-  return it && p ? { it, p } : undefined
+  const [, power, ...item] = id.split(':'), [name, chosen] = power.split('~'), it = resolveItem(reg, item.join(':')), p = powersOf(it).find((x) => x.id === name)
+  return it && p ? { it, p: p.effects ? { ...p, effects: withChosen(p.effects, chosen?.split(',') ?? []) } : p } : undefined
+}
+/** The id its number is kept under when only so many of what it lets you do can be done, each once. */
+export const anyId = (on: string) => `${on}/any`
+/** How many of those are left. */
+export function anyLeft(c: Pick<Character, 'usesGiven' | 'resourcesUsed'>, on: string): number | undefined {
+  const all = c.usesGiven?.[anyId(on)]
+  return all === undefined ? undefined : Math.max(0, all - Object.entries(c.resourcesUsed).filter(([k, n]) => n > 0 && k.startsWith(`${on}/`)).length)
 }
 /** What someone who has used an item up can still do with it: breathe fire, direct the whip. */
-export const powersLeft = (c: Pick<Character, 'activeEffects'>, reg: Registry): PowerOf[] => (c.activeEffects ?? []).flatMap((on) => {
-  const u = usedUp(reg, on)
-  return u ? powersOf(u.it).filter((p) => p.during === u.p.id).map((p) => ({ uid: on, it: u.it, p, id: `${on}/${p.id}`, on: false, works: true })) : []
+export const powersLeft = (c: Pick<Character, 'activeEffects' | 'usesGiven' | 'resourcesUsed'>, reg: Registry): PowerOf[] => (c.activeEffects ?? []).flatMap((on) => {
+  const u = usedUp(reg, on), any = anyLeft(c, on)
+  return u ? powersOf(u.it).filter((p) => p.during === u.p.id && (any === undefined || (any > 0 && !c.resourcesUsed[`${on}/${p.id}`]))).map((p) => { const id = `${on}/${p.id}`; return { uid: on, it: u.it, p: c.usesGiven?.[id] ? { ...p, uses: c.usesGiven[id] } : p, id, on: false, works: true } }) : []
 })
 /** The entry of what's used. One that's gone has its uses counted with the character's others. */
 export const entryFor = (c: Character, { uid, id, p }: Pick<PowerOf, 'uid' | 'id' | 'p'>): InventoryEntry | undefined =>
@@ -112,8 +127,8 @@ export function powerEffect(reg: Registry, id: string): EffectDef | undefined {
   const f = usedUp(reg, id) ?? find(reg, id)
   if (!f) return undefined
   const { it, p } = f, effects: Effect[] = [...(p.effects ?? []), ...(p.note ? [{ note: p.note }] : [])]
-  return { id, name: powersOf(it).filter(isSwitch).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, endsOnRoll: p.endsOnRoll, untilTurn: p.untilTurn, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
-    ...(p.consumes ? { description: entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : {}) }
+  return { id, name: !p.drawn && powersOf(it).filter((x) => isSwitch(x) && !x.drawn).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, endsOnRoll: p.endsOnRoll, untilTurn: p.untilTurn, rest: p.untilRest ? 'ends' : it.card && p.consumes ? 'outlasts' : undefined, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
+    ...(p.consumes ? { description: p.drawn ? it.card!.text : entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : {}) }
 }
 /** What of the character's is out of their hands by itself, and works (free) or doesn't (away) as if it were held. */
 export function outOfHand(c: Pick<Character, 'activeEffects'>, reg: Registry): Map<string, 'free' | 'away'> {
@@ -123,7 +138,7 @@ export function outOfHand(c: Pick<Character, 'activeEffects'>, reg: Registry): M
 }
 /** An entry's powers, while the item `held`: worn or in hand, `awake`: attuned if it has to be. */
 export const powersOn = (c: Character, e: InventoryEntry, it: ItemDef, held: boolean, awake: boolean): PowerOf[] =>
-  powersOf(it).map((p) => { const id = p.consumes ? usedId(it, p) : powerId(e.uid, it, p); return { uid: e.uid, it, p, id, on: !p.consumes && !!c.activeEffects?.includes(id), works: awake && (held || !!p.carried || !!p.consumes) } })
+  powersOf(it).filter((p) => !p.drawn).map((p) => { const id = p.consumes ? usedId(it, p) : powerId(e.uid, it, p); return { uid: e.uid, it, p, id, on: !p.consumes && !!c.activeEffects?.includes(id), works: awake && (held || !!p.carried || !!p.consumes) } })
 
 /** The weapon it is while these are on: other damage, a flaming blade, or another weapon altogether. */
 export function weaponWith(it: ItemDef, on: Power[]): ItemDef {
@@ -215,10 +230,17 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   const e0 = entryFor(c0, x)
   if (!e0 || powerStop(c0, comp, x)) return c0
   if (uid.startsWith(USED)) {
-    const c = pay(c0, comp, p.action, `${it.name}: ${p.name}`), n = (c0.resourcesUsed[id] ?? 0) + 1
+    const paid = pay(c0, comp, p.action, `${it.name}: ${p.name}`), n = (c0.resourcesUsed[id] ?? 0) + 1
+    // it can leave an effect of its own (Comet: Advantage on Death Saving Throws)
+    const c = isSwitch(p) && !spent ? effectOn(paid, usedId(it, p), lastsFor(c0, x)) : paid
     if (!p.uses) return c
     const { [id]: _was, ...others } = c.resourcesUsed
     void _was
+    if (anyLeft(c0, uid) !== undefined) {
+      const used = { ...c, resourcesUsed: { ...others, [id]: n } }
+      if (anyLeft(used, uid)) return used
+      return { ...c, resourcesUsed: Object.fromEntries(Object.entries(others).filter(([k]) => !k.startsWith(`${uid}/`))), activeEffects: c.activeEffects!.filter((i) => i !== uid) }
+    }
     return n < p.uses ? { ...c, resourcesUsed: { ...others, [id]: n } } : { ...c, resourcesUsed: others, activeEffects: c.activeEffects!.filter((i) => i !== uid) }
   }
   const siblings = powersOf(it), [least, most] = costOf(p), cost = Math.min(most, Math.max(least, charges ?? least)), turnsOn = isSwitch(p) && !spent, lasts = lastsFor(c0, x), seed = `${uid}${p.id}${nowOf(c0)}`

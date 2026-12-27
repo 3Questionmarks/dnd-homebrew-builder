@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { sunIn, timeText } from '../engine/calendar'
+import { holdUp } from '../engine/deck'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, setD20, signed } from '../engine/dice'
 import { changeDice, dicePools } from '../engine/classes'
 import { gain, gainBack } from '../engine/casts'
@@ -22,6 +23,7 @@ import { useAccess } from './access'
 import { ask, tell } from './Ask'
 import { die, diceTotal } from './ItemContents'
 import { MixAsk, rollStep } from './Mixing'
+import { openDraw } from './deckOpen'
 import { dcText, savedNote } from './hitExtra'
 import type { TabProps } from './common'
 import { calOf } from './CalendarView'
@@ -116,8 +118,15 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
   }
   /** `who`: those it's used on. `spent`: it does nothing to you. */
   const applyUse = (x: PowerOf, n: number, who?: string, spent?: boolean, char = char0, comp = comp0, /** how many were used before */ before?: number) => {
+    if (x.it.deck && x.p.action === 'other' && !isSwitch(x.p)) { if (theirs) tell(`Only ${char.name || 'the player'} can draw`, null); else openDraw(char.id, x.uid); return }
     const { p, it, uid } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
     if (kind && !slotLeft(char, comp, kind)) { say(`${it.name}: ${p.name}: you had no ${KIND_NAME[kind]}s left this turn`, true); return }
+    // a card does what it does when it comes out of a deck
+    if (it.card && p.consumes && !uid.startsWith('used:')) {
+      if (theirs) { tell(`Only ${char.name || 'the player'} can use it`, null); return }
+      if (!char.draw || char.draw.over) { const id = newUid(); update((c) => holdUp(spendPower(c, comp, x, 0, true), it, id)) }
+      openDraw(char.id); return
+    }
     const last = p.d20 && !x.on ? roller.last() : undefined, turned = last && (p.only === undefined || last.natural === p.only) ? setD20(last, p.d20!, it.name) : null
     if (p.d20 && !x.on && !turned) { say(`${it.name}: ${p.name}: ${p.only !== undefined ? `your last d20 didn't roll a ${p.only}` : 'you have no d20 roll to change'}`, true); return }
     if (turned) roller.push(turned)
