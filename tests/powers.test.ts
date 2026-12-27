@@ -11,6 +11,7 @@ import { bestOf, findable, fire, leaveSpent, mustPick, noAmmo, recover, setFaded
 import { markUse } from '../src/engine/marks'
 import { applySettings, settingsOf } from '../src/engine/settings'
 import { drawn } from '../src/engine/odd'
+import { kindOf } from '../src/engine/standard'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
 import { newCharacter } from '../src/state'
@@ -353,6 +354,7 @@ describe('spent ammunition', () => {
     const two = shoot(out, 'Arrows', 1); expect(entry(back(two))).toMatchObject({ qty: 2, odd: entry(two).odd })
   })
   it('stays with the character when its rules are saved', () => {
+    expect(kindOf('spentAmmo')).toBe('character')
     const c = shoot(make(plain()), 'Arrows', 2); expect(spentAmmo(applySettings(c, { ...settingsOf(c, reg), spentAmmo: undefined }, reg))).toHaveLength(1)
   })
 })
