@@ -48,7 +48,7 @@ function LayoutPicture({ layout }: { layout: Arrangement }) {
   )
 }
 
-const noRolls: Roller = { mode: 'normal', roll: () => {}, rollNow: () => {}, prepare: () => {}, push: () => {} }
+const noRolls: Roller = { mode: 'normal', roll: () => {}, rollNow: () => {}, prepare: () => {}, push: () => {}, last: () => undefined }
 const LOOKING = { readOnly: true, hidden: [] }
 
 /** The whole sheet, filled in, with every section ready to drag. Changes are kept as they're made, like the other display settings. */

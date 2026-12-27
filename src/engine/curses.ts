@@ -5,7 +5,8 @@
 import { itemOf } from './compute'
 import { resolveItem } from './items'
 import { settingsOf } from './settings'
-import type { Character, EffectDef, InventoryEntry, ItemCurse, ItemDef, Registry } from './types'
+import { nowOf } from './clock'
+import type { Character, CurseHurt, EffectDef, InventoryEntry, ItemCurse, ItemDef, Registry } from './types'
 
 const CURSE = 'curse:'
 const idOf = (it: ItemDef) => `${CURSE}${it.variantId ?? it.familyId ?? it.id}`
@@ -22,7 +23,8 @@ export function curseEffect(reg: Registry, id: string): EffectDef | undefined {
   if (!id.startsWith(CURSE)) return undefined
   const { item, state } = split(id), it = resolveItem(reg, item), curse = it?.curse
   if (!it || !curse) return undefined
-  if (state !== undefined) return curse.hurt && { id, name: curse.hurt.name, description: curse.hurt.text ?? curseText(it) }
+  const brought = [curse.hurt, curse.rest].find((h) => h && h.name === state)
+  if (state !== undefined) return brought && { id, name: brought.name, description: brought.text ?? curseText(it) }
   return { id, name: `Cursed: ${it.name}`, description: curseText(it), effects: curse.effects }
 }
 
@@ -62,7 +64,7 @@ export function settleCurses(c: Character, reg: Registry): Character {
     if (!grips(c, reg, e, it)) return e
     any = true
     if (!on.includes(id)) on = [...on, id]
-    return { ...e, cursed: c.id }
+    return { ...e, cursed: c.id, ...(it.curse.rest ? { curseRest: c.lastRestEnd } : {}) }
   })
   // what it brought on goes with it
   const left = on.filter((id) => !id.startsWith(CURSE) || !id.includes('/') || on.includes(id.slice(0, id.indexOf('/'))))
@@ -70,7 +72,12 @@ export function settleCurses(c: Character, reg: Registry): Character {
 }
 /** The saves that damage from another creature calls for. */
 export const curseSaves = (c: Character, reg: Registry) => cursesOn(c, reg).flatMap((x) => (x.curse.hurt && x.e && !c.activeEffects!.includes(`${x.id}/${x.curse.hurt.name}`) ? [{ ...x, hurt: x.curse.hurt }] : []))
-export const giveIn = (c: Character, { id, curse }: Curse): Character => {
-  const state = `${id}/${curse.hurt!.name}`
+/** The saves a curse calls for at the end of a Long Rest, for the last one. */
+export const restSaves = (c: Character, reg: Registry) => (c.lastRestEnd === undefined || c.restProgress || c.lastRestEnd > nowOf(c) ? [] : cursesOn(c, reg).flatMap((x) =>
+  (x.curse.rest && x.e?.cursed === c.id && x.e.curseRest !== c.lastRestEnd && !c.activeEffects!.includes(`${x.id}/${x.curse.rest.name}`) ? [{ ...x, hurt: x.curse.rest }] : [])))
+/** It's been made, or skipped. */
+export const restSaved = (c: Character, x: Curse): Character => ({ ...c, inventory: c.inventory.map((e) => (e.uid === x.e?.uid ? { ...e, curseRest: c.lastRestEnd } : e)) })
+export const giveIn = (c: Character, { id, hurt }: Curse & { hurt: CurseHurt }): Character => {
+  const state = `${id}/${hurt.name}`
   return c.activeEffects?.includes(state) ? c : { ...c, activeEffects: [...(c.activeEffects ?? []), state] }
 }

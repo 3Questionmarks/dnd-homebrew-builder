@@ -87,7 +87,7 @@ export interface Effect {
    * ability: make a skill check with this ability instead, chosen before the roll. After it: reroll the d20 and/or add dice or a number, may hold {formula}.
    * failed: only once the roll has failed; resource: what using it spends, and keepIfFailed: not if the roll still fails.
    */
-  rollHelp?: { name?: string; on: string[]; ability?: string; reroll?: boolean; add?: string; failed?: boolean; resource?: string; keepIfFailed?: boolean }
+  rollHelp?: { name?: string; on: string[]; ability?: string; reroll?: boolean; /** turn the d20 into this. only: just one that came up as that */ d20?: number; only?: number; /** the power of the item's that this spends */ power?: string; add?: string; failed?: boolean; resource?: string; keepIfFailed?: boolean }
   /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
   defense?: string[]
   /**
@@ -99,6 +99,8 @@ export interface Effect {
   disadvantage?: string[]
   /** Extra dice or numbers on those rolls (same keys), e.g. { attack: "1d4", save: "1d4" } or { d20: "-2 * exhaustion" } */
   rollBonus?: Record<string, Formula>
+  /** The d20 of these rolls counts as this, and nothing changes it: { initiative: 1 } */
+  d20Is?: Record<string, number>
   /** Rolls that fail automatically (same keys), e.g. [save.str, save.dex] while Paralyzed */
   autoFail?: string[]
 }
@@ -358,8 +360,11 @@ export interface ItemCurse {
   /** a weapon: Disadvantage on attacks with any other */
   others?: boolean
   /** the save you make when another creature damages you while you have the item, and what failing it brings on */
-  hurt?: { name: string; ability: string; dc: number; text?: string }
+  hurt?: CurseHurt
+  /** the same at the end of each Long Rest */
+  rest?: CurseHurt
 }
+export interface CurseHurt { name: string; ability: string; dc: number; text?: string }
 /** What reading a book for long enough does (engine/study.ts). */
 export interface ItemStudy {
   hours: number
@@ -502,6 +507,10 @@ export interface ItemDef {
   range?: string
   /** Nobody knows what it does yet: made up by engine/unidentified.ts, never written in content. */
   unidentified?: true
+  /** Properties of the weapon it's made from that it doesn't have. */
+  without?: string[]
+  /** Makes its own ammunition when none is loaded. */
+  makesAmmo?: boolean
   /** Magic bonus to hit and damage. */
   bonus?: number
   /** Whether it can be equipped (default: weapons, armor, worn magic items, containers and foci). */
@@ -543,7 +552,7 @@ export interface ItemDef {
   /** What it does when it's used or switched on (engine/powers.ts). */
   powers?: ItemPower[]
   /** Spells cast from it, with the charges each takes: 2, "1-3" for up to the player, 0 for as often as you like, or `dawn` for once a day. "2 eye": from the pool with that id. */
-  spells?: Record<string, number | string>
+  spells?: Record<string, number | string | SpellFromItem>
   /** Tools: the ability their checks use, what Utilize does, what they craft. */
   toolKind?: 'artisan' | 'gaming' | 'musical' | 'other' | string
   ability?: string
@@ -563,10 +572,13 @@ export interface OnHit {
   dice?: string
   save?: string | ForcedSave
   note?: string
-  /** instead, this much more to hit and to damage, chosen before the attack */
+  /** instead, chosen before the attack: this much more to hit and to damage, or only to hit, Advantage, and what it's a Critical Hit on */
   bonus?: number
-  /** only when the d20 is a 20 */
-  on20?: boolean
+  toHit?: Formula
+  advantage?: boolean
+  crit?: number
+  /** only when the d20 is a 20, or at least this */
+  on20?: boolean | number
   /** of the ones in a group only one applies */
   group?: string
   /** what the damage gives you: as many Temporary Hit Points, or half as many Hit Points back */
@@ -579,6 +591,8 @@ export interface OnHit {
 }
 
 /** Something an item does when it's used, or while it's switched on. */
+/** A spell cast from an item, with more than what it costs: what casting it takes when that's not as usual, and what it does. */
+export type SpellFromItem = { cost: number | string } & Partial<Omit<ItemPower, 'name' | 'charges'>>
 export interface ItemPower {
   name: string
   id?: string
@@ -615,6 +629,15 @@ export interface ItemPower {
   forces?: ForcedSave
   /** what it can do to you. chance: how likely in 100, always if it says none; roll: the damage; destroys: the item is gone too */
   risk?: { name: string; chance?: number; roll: string; destroys?: boolean }
+  /** turns the d20 of the last D20 Test into this. only: just one that came up as this */
+  d20?: number
+  only?: number
+  /** rolls and spends one of your Hit Point Dice with it: {hitDie} in `roll` */
+  hitDie?: boolean
+  /** what it rolled is kept, for the power with this as its `during` */
+  records?: boolean
+  /** it ends once you make a D20 Test with one of these keys (see Effect.advantage) */
+  endsOnRoll?: string[]
   /** weapons: used when it hits, with `roll` as extra damage (20: only when the d20 is a 20) */
   onHit?: boolean | 20
   gives?: OnHit['gives']
@@ -657,7 +680,7 @@ export interface ItemPower {
   effects?: Effect[]
   note?: string
   conditions?: string[]
-  weapon?: Partial<Pick<ItemDef, 'bonus' | 'damage' | 'damageType' | 'extraDamage' | 'range'>>
+  weapon?: Partial<Pick<ItemDef, 'bonus' | 'damage' | 'damageType' | 'versatile' | 'extraDamage' | 'range'>>
   becomes?: string
   /** there's no weapon to attack with unless this is on (Sun Blade) */
   needed?: boolean
@@ -1007,6 +1030,8 @@ export interface InventoryEntry {
   attuned?: boolean
   /** the character its curse is on, and the one who has read it, by id */
   cursed?: string
+  /** the Long Rest its curse's save has been made for: when that ended */
+  curseRest?: number
   studied?: string
   /** what attuning to it brought that's been faced, and by whom (character id) */
   braved?: { by: string; did: string[] }
@@ -1030,7 +1055,7 @@ export interface InventoryEntry {
   chargesUsed?: number
   chargesMax?: number
   /** Powers used (engine/powers.ts): times used, or rounds spent of a pool, until `per`; or `left`, the seconds before it works again. */
-  spent?: Record<string, { n: number; per?: 'dawn' | 'short' | 'long'; left?: number }>
+  spent?: Record<string, { n: number; per?: 'dawn' | 'short' | 'long'; left?: number; /** what it rolled (`records`) */ rolled?: number }>
   /** Its powers that were on, so what follows from their end isn't missed. */
   running?: string[]
   /** The container (inventory uid) this item is stored in. */

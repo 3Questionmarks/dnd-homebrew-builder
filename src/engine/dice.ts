@@ -371,6 +371,14 @@ export function rerollD20(r: RollResult): RollResult | null {
     detail: `${r.detail.replace(pair[0], () => `[${pair[1]} 1 of 2d20[${dice.join(', ')}] → ${kept}]`)} · rerolled a d20: ${low} → ${nv}` }
 }
 
+/** A D20 Test with its d20 turned into another number, without rolling. */
+export function setD20(r: RollResult, n: number, by: string): RollResult | null {
+  if (r.natural === undefined) return null
+  const label = `${r.label} (${by})`, pair = r.detail.match(/\[(highest|lowest) 1 of 2d20\[(\d+), (\d+)\] → (\d+)\]/)
+  if (!pair && !diceOf(r).some((d) => d.sides === 20)) return null
+  return { ...r, id: nextId++, time: Date.now(), label, natural: n, dice: undefined, total: r.total + n - r.natural, detail: `${r.detail} · the d20 becomes ${n}` }
+}
+
 /** The single dice in a roll's detail (not kept/dropped groups like 2d20kh1), in order: for rerolling one die. */
 export function diceOf(r: RollResult): { sides: number; value: number; type?: string }[] {
   const out: { sides: number; value: number; type?: string }[] = []

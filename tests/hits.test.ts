@@ -27,7 +27,7 @@ describe('what items do to others', () => {
       const powers = powersOf(v)
       for (const h of [v.onHit ?? []].flat()) {
         extras++; save(h.save, v.name)
-        if (h.dice) expect(roll(h.dice, '').total, `${v.name}: ${h.name}`).toBeGreaterThan(0)
+        if (h.dice) expect(roll(h.dice.replace(/\{[^}]*\}/g, '3'), '').total, `${v.name}: ${h.name}`).toBeGreaterThan(0)
         if (h.during) expect(powers.map((p) => p.id), v.name).toContain(h.during)
       }
       for (const p of powers) {
@@ -54,13 +54,13 @@ describe('extra damage on a hit', () => {
   it('needs the attunement', () => { expect(hits(make('Holy Avenger', { attuned: false }))).toEqual([]) })
   it('is for a 20 only where the item says so', () => {
     expect(hits(make('Vorpal Sword', { baseId: 'longsword' })).every((h) => h.on20)).toBe(true)
-    expect(hits(make('Mace of Smiting')).map((h) => h.on20)).toEqual([true, true])
+    expect(hits(make('Mace of Smiting')).map((h) => h.on20)).toEqual([20, 20])
   })
   it('of the Mace of Smiting against Constructs counts for the attack roll too, and is explained', () => {
-    const c = make('Mace of Smiting'), a = comp(c).attacks.find((x) => x.itemUid)!, foe = against(a, () => true), sum = (l: { amount: number }[]) => l.reduce((n, p) => n + p.amount, 0)
-    expect(against(a, () => false)).toBe(a)
+    const c = make('Mace of Smiting'), a = comp(c).attacks.find((x) => x.itemUid)!, foe = against(a, () => true, comp(c)), sum = (l: { amount: number }[]) => l.reduce((n, p) => n + p.amount, 0)
+    expect(against(a, () => false, comp(c))).toBe(a)
     expect(foe.toHit).toBe(a.toHit! + 2); expect(sum(foe.hitParts) - sum(a.hitParts)).toBe(2); expect(sum(foe.damageParts) - sum(a.damageParts)).toBe(2)
-    expect(against({ ...a, damage: '1d6+4 bludgeoning' }, () => true).damage).toBe('1d6+6 bludgeoning'); expect(against({ ...a, damage: '1d6-1' }, () => true).damage).toBe('1d6+1')
+    expect(against({ ...a, damage: '1d6+4 bludgeoning' }, () => true, comp(c)).damage).toBe('1d6+6 bludgeoning'); expect(against({ ...a, damage: '1d6-1' }, () => true, comp(c)).damage).toBe('1d6+1')
   })
   it('of a coated dagger is there while it is coated, and ends it', () => {
     const c = make('Dagger of Venom'), coated = use(c, 'Coat Blade in Poison'), [h] = hits(coated)

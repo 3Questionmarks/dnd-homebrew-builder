@@ -32,8 +32,8 @@ export function shotsFor(c: Character, reg: Registry, kind?: string): Shot[] {
 /** Whether it's up to the player which to fire: there are several kinds, or only ones worth saving. */
 export const mustPick = (shots: Shot[]) => !!shots.length && (isSpecial(shots[0]) || new Set(shots.map((s) => s.it.name)).size > 1)
 /** What stops a weapon that fires this from attacking, or ''. */
-export function noAmmo(c: Character, reg: Registry, kind?: string): string {
-  if (!kind || !ammoCounts(c, reg) || shotsFor(c, reg, kind).length) return ''
+export function noAmmo(c: Character, reg: Registry, { ammo: kind, makesAmmo }: { ammo?: string; makesAmmo?: boolean }): string {
+  if (!kind || makesAmmo || !ammoCounts(c, reg) || shotsFor(c, reg, kind).length) return ''
   const away = allOf(c, reg, kind), box = c.inventory.find((x) => x.uid === away[0]?.e.in)
   return `no ${kind} at hand${box ? ` (${away.reduce((n, s) => n + s.e.qty, 0)} put away in ${itemOf(reg, box)?.name})` : ''}`
 }

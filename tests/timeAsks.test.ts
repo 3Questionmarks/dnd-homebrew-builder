@@ -17,7 +17,7 @@ import { newCharacter } from '../src/state'
 const base = buildRegistry([]), START = { year: 1492, month: 2, day: 5 }
 const reg: Registry = { ...base, campaign: { name: 'C', values: {} as never, required: ['calendar'], time: { id: 'clock1', start: START } } }
 const NOW = 2 * 86400 + 36000, KEY = 'clock1:5'
-const ring = Object.values(base.items).find((x) => x.attunement && x.type === 'ring' && !x.attuneHours)!
+const ring = Object.values(base.items).find((x) => x.attunement && x.type === 'ring' && !x.attuneHours && !x.variants)!
 const char = (p: Partial<Character> = {}): Character => ({ ...newCharacter(base.rules.abilities.map((a) => a.id)), clock: { day: 2, sec: 36000 }, lastRestEnd: NOW - 6000, partyTime: { in: KEY, step: 0 },
   inventory: [{ uid: 'arrows', itemId: Object.values(base.items).find((x) => x.type === 'ammunition' && x.name.startsWith('Arrow'))!.id, qty: 20 }, { uid: 'ring', itemId: ring.id, qty: 1 }], ...p })
 const shoot = (c: Character, n: number): Character => { for (let i = 0; i < n; i++) { const e = c.inventory.find((x) => x.uid === 'arrows')!; c = fire(c, reg, { e, it: itemOf(reg, e)! } as Shot) } return c }

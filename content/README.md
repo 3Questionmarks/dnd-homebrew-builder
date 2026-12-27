@@ -250,6 +250,11 @@ while it's on stays on, as an effect; any other is used up at once.
 - `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
 
 - `strikes: advantage` (or `true`): using it attacks with the weapon itself, with Advantage.
+- `d20: 10` turns the d20 of the last D20 Test into a 10 (`only: 1`: just one that came up as a 1). To offer it where checks and saves are made
+  as well, add the effect `rollHelp: { on: [d20], d20: 10, power: <power id> }`.
+- `hitDie: true` spends a Hit Point Die, which is `{hitDie}` in the `roll`: `"1{hitDie} + 2"`.
+- `records: true` keeps what it rolled for as long as it's on, and `endsOnRoll: [save]` ends it once you make such a roll.
+- A spell can have the same as a power besides its cost: `{ Command: { cost: 1, action: bonus, forces: { ability: wis, dc: 16 } } }`.
 - `absorbs: { all: 50 }`: takes in a spell, adding its level to the item's charges. `all`: the most it can take in over its existence. `newCharges: 0` on
   the item: how many charges it has when it's new.
 
@@ -271,6 +276,7 @@ Its text is the description's `**Curse.**` part.
     effects: [{ defense: [vulnerable.piercing] }]
     others: true              # a weapon: Disadvantage on attacks with any other
     hurt: { name: Berserk, ability: wis, dc: 15, text: What failing means. }   # a save whenever another creature damages you
+    rest: { name: Soul Trapped, ability: cha, dc: 11, text: What failing means. }   # one at the end of each Long Rest
 ```
 
 An item can have an Armor Class and Hit Points of its own. While it's equipped, the damage menu offers to hit it too. At 0 it's destroyed: unequipped, and no longer attuned to.
@@ -339,9 +345,9 @@ What a weapon or ammunition does on some hits, without using anything, is its `o
 - name: Hammer of Thunderbolts                     # `with`: only while one of these items is in use too
   onHit: { name: Against a Giant, on20: true, with: [belt_of_giant_strength], save: { ability: con, dc: 17, fail: die } }
 - name: Mace of Smiting
-  onHit: { name: Against Constructs, bonus: 2 }   # to hit and damage, picked before the attack
+  onHit: { name: Against Constructs, bonus: 2 }   # to hit and damage, picked before the attack. So are `toHit: 1` (a formula), `advantage: true` and `crit: 19`
 - name: Dwarven Thrower
-  onHit:                                          # `group`: only one of them applies. `on20: true`: only when the d20 is a 20
+  onHit:                                          # `group`: only one of them applies. `on20: true`: only when the d20 is a 20 (`on20: 19`: 19 or 20)
     - { name: Thrown, dice: 1d8 force, group: thrown }
     - { name: Thrown at a Giant, dice: 2d8 force, group: thrown }
 - name: Dagger of Venom                           # `during`: only while that power is on. `ends: true`: which it ends
@@ -366,7 +372,7 @@ rest (other benefits, lore) stays out. The marks don't show anywhere:
 - A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
 - Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
 
-With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
+With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none; `makesAmmo: true`: it makes its own when none is picked). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
 Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`. `fades: hit` makes it ordinary once it hits, `fades: effect` once its `onHit` is rolled. `unbreakable: true`: all of it can be recovered after a fight, not half
 is what more it does to what it hits.
 
@@ -400,7 +406,8 @@ the item's panel, and the name, rarity, stats and text follow that choice.
 ```
 
 With `base:` the copy takes the chosen item's damage, AC, properties and weight, and is renamed after it
-("+1 Longsword", "Adamantine Chain Mail"). A `base:` with only one possible item (Sun Blade) needs no choice. Its own `damageType` and `range` replace the base's, and its `properties` are added.
+("+1 Longsword", "Adamantine Chain Mail"). A `base:` with only one possible item (Sun Blade) needs no choice. Its own `damageType` and `range` replace the base's, and its `properties` are added. `without: [loading]` takes some away. `Any Bow`, `Any Crossbow`, `Any Sword`, `Any Martial Weapon` and
+`Any Weapon that Deals Bludgeoning Damage` work too.
 
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
 and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.

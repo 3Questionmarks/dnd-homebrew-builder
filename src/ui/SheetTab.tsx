@@ -66,7 +66,7 @@ import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
-import { against, foesOf, isPress } from '../engine/hits'
+import { against, beforeText, foesOf, isPress } from '../engine/hits'
 import { flip, tableHits, takeHitExtra } from './hitExtra'
 import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
@@ -721,7 +721,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
           {comp.attacks.map((plain, i) => {
-            const a = against(plain, (n) => foes.has(`${plain.name}:${n}`))
+            const a = against(plain, (n) => foes.has(`${plain.name}:${n}`), comp)
             const grip = a.altDamage && a.itemUid ? gripOf(a.itemUid) : undefined, two = !!grip?.two
             const dmg = two ? a.altDamage! : a.damage
             return (
@@ -730,14 +730,14 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                 {a.toHit !== null && <button className={`atk-default ${char.defaultAttack === a.name ? 'on' : ''}`} aria-pressed={char.defaultAttack === a.name}
                   title={char.defaultAttack === a.name ? 'Default for the Attack menu (click to clear)' : 'Make this the default for the Attack menu'}
                   onClick={(ev) => { ev.stopPropagation(); update((c) => ({ ...c, defaultAttack: c.defaultAttack === a.name ? undefined : a.name })) }}>{char.defaultAttack === a.name ? '★' : '☆'}</button>}
-                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}{ammoOn && a.ammo && ` · ${shotsFor(char, reg, a.ammo).reduce((n, s) => n + s.e.qty, 0)} ${a.ammo}`}</small></td>
+                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}{ammoOn && a.ammo && !(a.makesAmmo && !shotsFor(char, reg, a.ammo).length) && ` · ${shotsFor(char, reg, a.ammo).reduce((n, s) => n + s.e.qty, 0)} ${a.ammo}`}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <span className="roll-box"><button className="s2-bonus" data-d20 {...hitTip(comp, a, { mode: roller.mode })} onClick={async () => {
-                  const shots = ammoOn ? shotsFor(char, reg, a.ammo) : [], none = noAmmo(char, reg, a.ammo)
+                  const shots = ammoOn && !a.makesAmmo ? shotsFor(char, reg, a.ammo) : [], none = noAmmo(char, reg, a)
                   if (mustPick(shots)) { setMenuFor(a.name); setAtkMenu('action'); return }
                   if (none && !await ask({ title: `Attack with ${a.name} anyway?`, yes: 'Attack anyway', body: <p>You have {none}.</p> })) return
-                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) { const s = await trueShot(reg, comp, shots[0]); update((c) => fire(c, reg, s, s.it.fades === 'hit')) } if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability), [], a.dis); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} extraDis={a.dis} noBonus corner /></span>
+                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) { const s = await trueShot(reg, comp, shots[0]); update((c) => fire(c, reg, s, s.it.fades === 'hit')) } if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability), a.adv, a.dis); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} extraAdv={a.adv} extraDis={a.dis} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">
@@ -752,14 +752,14 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                 </span>
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small>
-                {foesOf(a).map((h) => { const on = foes.has(`${a.name}:${h.name}`); return <button key={h.name} className={`s2-extra ${on ? 'on' : ''}`} aria-pressed={on} title="To hit and damage" onClick={() => setFoes(flip(foes, `${a.name}:${h.name}`))}>{h.name} {signed(h.bonus!)}</button> })}
+                {foesOf(a).map((h) => { const on = foes.has(`${a.name}:${h.name}`); return <button key={h.name} className={`s2-extra ${on ? 'on' : ''}`} aria-pressed={on} title={beforeText(comp, h)} onClick={() => setFoes(flip(foes, `${a.name}:${h.name}`))}>{h.name}{h.bonus ? ` ${signed(h.bonus)}` : ''}</button> })}
                 {tableHits(char, comp, reg, a).map((h) => <Fragment key={h.key}>{isPress(h)
                   ? <button className="s2-extra" disabled={!!h.stop} title={[h.save, h.note, 'Roll it when it applies'].filter(Boolean).join('\n')} onClick={() => takeHitExtra(h, `${a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => {
                     if (!h.on20 && !armed.has(a.name) && wasCrit !== a.name) return rollDice(expr, label)
                     const ex = critExpr(expr, crit.rule)
                     return ex ? rollDice(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
-                  } })}>{h.on20 && '20: '}{h.name}{h.dice && <> +<DmgText text={h.dice} /></>}</button>
-                  : <small className="s2-extra-note" title={h.note}>{h.on20 && '20: '}{h.name}{h.save && `: ${h.save}`}</small>}</Fragment>)}</td>
+                  } })}>{h.on20 && `${h.on20}${h.on20 < 20 ? '+' : ''}: `}{h.name}{h.dice && <> +<DmgText text={h.dice} /></>}</button>
+                  : <small className="s2-extra-note" title={h.note}>{h.on20 && `${h.on20}${h.on20 < 20 ? '+' : ''}: `}{h.name}{h.save && `: ${h.save}`}</small>}</Fragment>)}</td>
             </tr>
           )})}
         </tbody>

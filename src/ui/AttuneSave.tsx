@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { attuneAsks, braved, drained, type AttuneAsk } from '../engine/attunement'
+import { giveIn, restSaved, restSaves } from '../engine/curses'
 import { roll } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Roller } from '../App'
@@ -11,11 +12,13 @@ import { DamageMenu } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
 
 type Props = TabProps & { roller: Roller; history: SheetHistory }
-/** What attuning to something like the Book of Vile Darkness brings: a save, damage, or a chance of something. */
+/** What attuning to something like the Book of Vile Darkness brings: a save, damage, or a chance of something. And the save
+ *  a curse calls for after each Long Rest. */
 export function AttuneSave(props: Props) {
-  const { char, reg, update, history } = props, theirs = useAccess(), due = !theirs && settingsOf(char, reg).featurePrompts ? attuneAsks(char, reg)[0] : undefined
+  const { char, reg, update, history } = props, theirs = useAccess(), asks = !theirs && settingsOf(char, reg).featurePrompts, due = asks ? attuneAsks(char, reg)[0] : undefined, rest = asks && !due ? restSaves(char, reg)[0] : undefined
   // the damage outlasts the question: taking it answers that
   const dmg = useDamage(props)
+  if (rest) return <>{dmg.dialogs}<CurseSave key={rest.id} {...props} on={rest} why="at the end of a Long Rest" onRolled={(keys) => history.onRoll(keys, `your ${rest.it.name} save`)} onFail={() => update((c) => restSaved(giveIn(c, rest), rest))} onClose={() => update((c) => restSaved(c, rest))} /></>
   if (!due) return dmg.dialogs
   const done = (failed?: boolean) => update((c) => braved(c, due, failed)), key = `${due.uid}/${due.key}`
   return <>{dmg.dialogs}{due.save

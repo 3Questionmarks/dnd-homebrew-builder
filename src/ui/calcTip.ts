@@ -41,7 +41,7 @@ export function rollTip(comp: Computed, head: string, total: number, parts: Part
     roll: { expr: t.expr, how: t.mode === 'normal' ? undefined : `With ${t.mode === 'advantage' ? 'Advantage' : 'Disadvantage'}` } })
 }
 
-export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability), { dis: a.dis, ...how })
+export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability), { dis: a.dis, adv: a.adv, ...how })
 
 /** `two`: held in both hands; `crit`: what the next roll is as a critical hit, null when no formula says it. */
 export function damageTip(a: ComputedAttack, two = false, crit?: string | null) {

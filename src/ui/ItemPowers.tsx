@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { sunIn, timeText } from '../engine/calendar'
-import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
+import { critExpr, critRoll, critRuleOf, roll as rollDice, setD20, signed } from '../engine/dice'
+import { changeDice, dicePools } from '../engine/classes'
 import { gain, gainBack } from '../engine/casts'
 import { compute, itemOf } from '../engine/compute'
 import { saveText } from '../engine/hits'
@@ -40,22 +41,24 @@ export const powersFor = (comp: TabProps['comp'], kind: PowerOf['p']['action']):
 const fullName = (name: string, it: PowerOf['it']) => { const last = name.split(' ').at(-1)!; return it.name.startsWith(`${last} `) ? name.slice(0, -last.length) + it.name : name }
 
 /** Who it can be used on besides you, as the menu for that offers it. */
-const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf): TargetUse[] => {
+const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf, hitDie: number): TargetUse[] => {
   const others = p.others ?? (it.type === 'potion' && !!p.consumes && (isSwitch(p) || !!p.heal || !!p.cures)), lasts = lastsFor(char, { uid, p })
   // the most an effect's name can be online
   if (!others || id.length > 60) return []
-  const gives: TargetUse = { ...(isSwitch(p) || p.cures ? { effect: id, rounds: lasts ?? (isSwitch(p) ? undefined : 1) } : {}), ...(p.heal ? { heal: p.roll } : {}), ...(p.temp ? { temp: p.temp } : {}) }
+  const gives: TargetUse = { ...(isSwitch(p) || p.cures ? { effect: id, rounds: lasts ?? (isSwitch(p) ? undefined : 1) } : {}), ...(p.heal ? { heal: p.roll?.replaceAll('{hitDie}', `d${hitDie}`) } : {}), ...(p.temp ? { temp: p.temp } : {}) }
   return typeof others === 'number' ? [{ label: 'You and others', targets: others, ...gives }, { label: 'Only you', applies: 'self' }] : [{ label: 'Yourself', applies: 'self' }, { label: 'Someone else', ...gives }]
 }
 
 /** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
 export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign }: TabProps & { list: PowerOf[]; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
   const theirs = useAccess(), rich = useContext(RichCtx), char = char0, comp = comp0
-  const { it, uid } = list[0], e = entryFor(char, list[0]), gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
+  const { it, uid } = list[0], own = entryFor(char, list[0]), e = own && !own.holds && it.inside?.fixed && chargesOf(it)?.max ? startContents(it, own, die) : own, gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
   const [picked, setPicked] = useState<Record<string, string>>({}), [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
   if (!e) return null
   const left = chargesLeft(it, e)
-  const diceFor = (x: PowerOf, n: number) => rollOf(comp, x, x.p.roll!, n, left)
+  // the Hit Point Die it would spend: the largest there is
+  const hitDie = dicePools(char, reg).find((p) => p.spent < p.max)?.die || 8
+  const diceFor = (x: PowerOf, n: number) => rollOf(comp, x, x.p.roll!.replaceAll('{hitDie}', `d${hitDie}`), n, left)
   // what an oil can coat
   const coats = list.some((x) => x.p.coats) ? char.inventory.flatMap((x) => { const w = x.unid ? undefined : itemOf(reg, x); return w && coatable(reg, w) ? [{ uid: x.uid, name: w.name }] : [] }) : [], coated = coats.find((x) => x.uid === onto) ?? coats[0]
   /** which of what it holds is picked: '?' for one left to chance */
@@ -108,13 +111,16 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     if (!picked) void show('Mixing potions', rowsText(steps))
   }
   const press = (x: PowerOf, n: number) => {
-    const uses = x.on ? [] : ways(char, x), open = waysFor(campaign, reg, uses)
+    const uses = x.on ? [] : ways(char, x, hitDie), open = waysFor(campaign, reg, uses)
     if (open.length > 1) setAsking({ x, n, uses: open }); else void tryIt(x, n)
   }
   /** `who`: those it's used on. `spent`: it does nothing to you. */
   const applyUse = (x: PowerOf, n: number, who?: string, spent?: boolean, char = char0, comp = comp0, /** how many were used before */ before?: number) => {
     const { p, it, uid } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
     if (kind && !slotLeft(char, comp, kind)) { say(`${it.name}: ${p.name}: you had no ${KIND_NAME[kind]}s left this turn`, true); return }
+    const last = p.d20 && !x.on ? roller.last() : undefined, turned = last && (p.only === undefined || last.natural === p.only) ? setD20(last, p.d20!, it.name) : null
+    if (p.d20 && !x.on && !turned) { say(`${it.name}: ${p.name}: ${p.only !== undefined ? `your last d20 didn't roll a ${p.only}` : 'you have no d20 roll to change'}`, true); return }
+    if (turned) roller.push(turned)
     if (p.consumes && !who && !spent && it.mix) { drinkMix(x, char, comp); return }
     const others = p.consumes && !who && !spent && it.type === 'potion' && settingsOf(char, reg).options.potionMixing === true ? potionsOn(char, reg) : []
     if (others.length) { void mixWith(x, others, char, comp); return }
@@ -188,7 +194,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     if ((!isSwitch(p) || spent || who) && !drawn && !odds) say(`${title}${p.absorbs ? ` (level ${n})` : n ? ` (${n} ${unitsOf(it, n)})` : ''}${who ? ` on ${who}` : ''}${p.forces && !out ? `: ${savedNote(reg, p)}` : ''}`)
     if (lastCharge(it, char, next, uid)) roller.push(rollDice('1d20', `${it.name}: last charge`))
     update((c) => {
-      const used = spendPower(c, comp, x, n, safe), paid = back ? setUses(used, x, 0) : used, kept = after ? receiveGift(patch(paid, after), drawn?.kind.gives, reg, newUid) : paid, done = (struck && risk.destroys) || (happens && odds!.destroys) ? oneLess(kept, uid) : kept
+      const paidFor = spendPower(c, comp, x, n, safe), diced = p.hitDie && !x.on ? changeDice(paidFor, reg, 0, 1) : paidFor, used = p.records && out ? patch(diced, { spent: { ...diced.inventory.find((y) => y.uid === uid)?.spent, [p.id]: { ...(diced.inventory.find((y) => y.uid === uid)?.spent?.[p.id] ?? { n: 0 }), rolled: out.total } } }) : diced, paid = back ? setUses(used, x, 0) : used, kept = after ? receiveGift(patch(paid, after), drawn?.kind.gives, reg, newUid) : paid, done = (struck && risk.destroys) || (happens && odds!.destroys) ? oneLess(kept, uid) : kept
       if (x.on || spent) return done
       if (p.consumes && it.food) return eatNow(done, it.food)
       return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gainBack(gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options)), p.gives, out?.total ?? 0, it.name, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
@@ -249,8 +255,8 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     const { p, on } = x, left = chargesLeft(it, e, p.from), [least, most] = p.absorbs ? [1, Math.min(9, p.absorbs.all ? p.absorbs.all - (e.spent?.[p.id]?.n ?? 0) : 9)] : costOf(p), cap = p.absorbs ? most : left ?? most, n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, cap)))
     const kind = on ? p.off : p.action === 'other' ? undefined : p.action, why = powerStop(char, comp, x) || (p.coats && !coated ? 'you have nothing it can coat' : '')
     const rounds = on ? char.effectRounds?.[x.id] ?? 0 : 0, uses = p.uses && p.during && !gone ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
-    const tip = why || [on ? `End ${p.name}` : p.attack !== undefined ? `${p.attacks ? `${p.attacks} attacks` : 'Attack'}, ${signed(p.attack)} to hit${p.roll ? `, ${diceFor(x, n)}` : ''}` : p.strikes ? `Attack with it${p.strikes === 'advantage' ? ' with Advantage' : ''}` : p.roll ? `Roll ${diceFor(x, n)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) && !p.consumes ? 'Switch it on' : 'Use it', !on && p.consumes && 'It is used up', !on && p.forces && saveText(reg, p.forces), p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
-    const time = rounds > 0 && <small> · {roundsText(rounds, timeUnits)}</small>, count = uses > 0 && <small> · {uses} left</small>
+    const tip = why || [on ? `End ${p.name}` : p.attack !== undefined ? `${p.attacks ? `${p.attacks} attacks` : 'Attack'}, ${signed(p.attack)} to hit${p.roll ? `, ${diceFor(x, n)}` : ''}` : p.strikes ? `Attack with it${p.strikes === 'advantage' ? ' with Advantage' : ''}` : p.roll ? `Roll ${diceFor(x, n)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) && !p.consumes ? 'Switch it on' : 'Use it', !on && p.consumes && 'It is used up', !on && p.forces && saveText(reg, p.forces), p.d20 && `Turns the d20 of your last D20 Test into ${p.d20}`, p.hitDie && 'Spends a Hit Point Die', p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
+    const time = rounds > 0 && <small> · {roundsText(rounds, timeUnits)}</small>, rolled = e.spent?.[(on ? undefined : p.during) ?? p.id]?.rolled, count = rolled && (on || p.during) ? <small> · rolled {rolled}</small> : uses > 0 && <small> · {uses} left</small>
     const holds = p.pulls === 'pick' ? kindsOf(it).filter((k) => e.holds?.[k.id]) : [], random = randomIn(it, e), choice = choiceOf(p)
     const pick = holds.length ? <select aria-label="Which one" value={choice} onChange={(ev) => setPicked({ ...picked, [p.id]: ev.target.value })}>{random > 0 && <option value="?">Random ({random})</option>}{holds.map((k) => <option key={k.id} value={k.id}>{k.name} ({e.holds![k.id]})</option>)}</select>
       : p.sides ? <select aria-label="Which number" value={picked[p.id] ?? ''} onChange={(ev) => setPicked({ ...picked, [p.id]: ev.target.value })}><option value="">Any number</option>{Array.from({ length: p.sides }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>
@@ -293,7 +299,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
       before={e.odd?.length ? async (who) => {
         const was = await unmask(who), x = was?.x
         if (!was || !x) return was && { name: was.name }
-        const done = (on: string) => applyUse(x, costOf(x.p)[0], on, true, was.char, was.comp), way = ways(was.char, x).find((w) => !w.applies)
+        const done = (on: string) => applyUse(x, costOf(x.p)[0], on, true, was.char, was.comp), way = ways(was.char, x, hitDie).find((w) => !w.applies)
         if (!way) done(who)
         return { name: was.name, ...(way ? { use: way, done } : {}) }
       } : undefined}
