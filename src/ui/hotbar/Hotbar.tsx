@@ -1,5 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Roller } from '../../App'
+import type { RollResult } from '../../engine/dice'
+import type { Popped } from '../../popout'
+import { tell } from '../Ask'
+import { BodyCtx } from '../InBody'
+import { PinButton } from '../PinButton'
+import { RollTotal } from '../DiceDetail'
+import { useTask } from '../useTask'
+import { popHotbar, usePopped } from './window'
 import { addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, MOST, moveDivider, removeDivider, resize, setCell, take, width, type Cell, type Folder, type HotbarSlots, type Placed, type Spot } from '../../engine/hotbar'
 import { KIND_NAME } from '../../engine/actions'
 import { settingsOf } from '../../engine/settings'
@@ -22,7 +31,7 @@ import { setHotbarPrefs, SIZES, useHotbarPrefs } from './prefs'
 import { pull, useDrag } from './useDrag'
 
 const GAP = 4, EDGE = 8, ROLLS = 424
-const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v9H5zM8 11V7a4 4 0 0 1 7.6-1.7', set: 'M4 7h9m4 0h3M4 17h3m4 0h9M13 4.5v5M7 14.5v5', fold: 'M5 9l7 7 7-7', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3' }
+const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v9H5zM8 11V7a4 4 0 0 1 7.6-1.7', set: 'M4 7h9m4 0h3M4 17h3m4 0h9M13 4.5v5M7 14.5v5', fold: 'M5 9l7 7 7-7', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', back: 'M10 14H4M10 14v6M10 14l-6 6M14 4h6v16h-6', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3' }
 const Line = ({ d }: { d: keyof typeof LINES }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[d]} /></svg>
 
 type Props = TabProps & {
@@ -33,12 +42,13 @@ type Open = { kind: 'card'; id: string; x: number } | { kind: 'folder'; spot: Sp
 
 /** The hotbar: whatever the character does most, on a grid over the sheet. */
 export function Hotbar(props: Props) {
-  const prefs = useHotbarPrefs()
+  const prefs = useHotbarPrefs(), pop = usePopped()
+  if (pop) return createPortal(<BodyCtx.Provider value={pop.root.ownerDocument.body}><Bar key={String(pop.pinned)} {...props} pop={pop} /></BodyCtx.Provider>, pop.root)
   if (prefs.folded) return <button className="hot-tab" onClick={() => setHotbarPrefs({ folded: false })}><Icon name="attack" /> Hotbar</button>
   return <Bar {...props} />
 }
 
-function Bar(props: Props) {
+function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const { char, comp, reg, update, roller, campaign, say, onAct, onRoll } = props
   const prefs = useHotbarPrefs(), st = settingsOf(char, reg), { gripOf, setTwoH } = useGrip(props), acts = useActs(props), harm = useHurt(props)
   const book = bookOf({ char, comp, reg }, acts, gripOf)
@@ -69,7 +79,7 @@ function Bar(props: Props) {
   // clicking elsewhere, or Escape, closes what's open
   useEffect(() => {
     const doc = root.current!.ownerDocument
-    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices')) setOpen(null) }
+    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices, .ttip')) setOpen(null) }
     const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(null); setPicked(null) } }
     doc.addEventListener('pointerdown', off); doc.addEventListener('keydown', key)
     return () => { doc.removeEventListener('pointerdown', off); doc.removeEventListener('keydown', key) }
@@ -90,8 +100,8 @@ function Bar(props: Props) {
   useLayoutEffect(() => { const el = root.current!; if (el.offsetWidth !== box.w || el.offsetHeight !== box.h) setBox({ w: el.offsetWidth, h: el.offsetHeight }) })
   const keep = (n: number, most: number) => Math.max(EDGE, Math.min(Math.max(EDGE, most), n))
   // it starts in the middle, or as near to it as leaves the rolls in the corner uncovered
-  const left = keep((prefs.x === undefined ? Math.min((size.w - box.w) / 2, size.w - ROLLS - box.w) : prefs.x * size.w) + (drift?.x ?? 0), size.w - box.w - EDGE), bottom = keep((prefs.y ?? 0) * size.h - (drift?.y ?? 0), size.h - box.h - EDGE)
-  const above = size.h - bottom - box.h, under = above < 260 && bottom > above
+  const left = pop ? Math.max(EDGE, (size.w - box.w) / 2) : keep((prefs.x === undefined ? Math.min((size.w - box.w) / 2, size.w - ROLLS - box.w) : prefs.x * size.w) + (drift?.x ?? 0), size.w - box.w - EDGE), bottom = pop ? EDGE : keep((prefs.y ?? 0) * size.h - (drift?.y ?? 0), size.h - box.h - EDGE)
+  const above = size.h - bottom - box.h, under = above < 260 && bottom > above, tight = !!pop && above < 240
   const carry = pull((x, y, last) => { if (last) { setHotbarPrefs({ x: keep(left + x, size.w - box.w - EDGE) / size.w, y: keep(bottom - y, size.h - box.h - EDGE) / size.h }); setDrift(null) } else setDrift({ x, y }) })
   const stretch = pull((x, y, last) => { const b = resize(first, cols + x / step, bar.rows - y / step); if (last) { setPreview(null); put(b) } else { if (prefs.x === undefined) setHotbarPrefs({ x: left / size.w }); setPreview(b) } })
   const slide = (i: number) => pull((x, _y, last) => { const b = moveDivider(first, i, x / step); if (last) { setPreview(null); put(b) } else setPreview(b) })
@@ -124,7 +134,7 @@ function Bar(props: Props) {
     const close = () => setOpen(null)
     return (
       <div className="hot-card" role="dialog" aria-label={e.name}>
-        <header><strong><ItemText text={e.name} /></strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks` : ''}</small>}</header>
+        <header><strong><ItemText text={e.name} /></strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks` : ''}</small>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
         {e.why && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
         {e.attack ? <AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}
@@ -142,6 +152,7 @@ function Bar(props: Props) {
       </div>
     )
   }
+  const task = useTask(), leave = () => { popHotbar(box.w + 2 * EDGE, box.h + 420).then(undefined, (e: Error) => void tell('Pop out', <p>{e.message}</p>)) }
   const [foes, setFoes] = useState<Set<string>>(new Set())
 
   const resources = comp.resources.filter((r) => r.max > 0), shown = bar.resources ? bar.resources.flatMap((n) => resources.find((r) => r.name === n) ?? []) : resources
@@ -150,7 +161,7 @@ function Bar(props: Props) {
   const tool = (label: string, icon: ReactNode, onClick: (x: number) => void, on?: boolean, dot?: boolean) => <button className={on ? 'on' : ''} title={label} aria-label={label} aria-pressed={on} onClick={(e) => onClick(xOf(e.currentTarget))}>{icon}{dot && <span className="hot-dot" />}</button>
 
   return (
-    <div ref={root} data-hotbar className={`hot ${prefs.locked ? 'locked' : ''} ${drag ? 'dragging' : ''} ${under ? 'under' : ''}`} style={{ left, bottom, '--sq': `${sq}px`, '--room': `${(under ? bottom : above) - 2 * EDGE}px` } as CSSProperties}>
+    <div ref={root} data-hotbar className={`hot ${prefs.locked ? 'locked' : ''} ${drag ? 'dragging' : ''} ${under ? 'under' : ''} ${pop ? 'out' : ''} ${tight ? 'tight' : ''}`} style={{ left, bottom, '--sq': `${sq}px`, '--room': `${tight ? size.h - 2 * EDGE : (under ? bottom : above) - 2 * EDGE}px` } as CSSProperties}>
       {(bookOn || open) && <div className="hot-up">
         {bookOn && <Book {...{ book, comp, picked, isNew, placed }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} />}
         {open && <div className="hot-pop" style={bookOn ? undefined : { left: Math.max(0, Math.min(open.x, box.w - 330)) }}>
@@ -202,17 +213,31 @@ function Bar(props: Props) {
             {tool('Book of actions', <Icon name="roleBook" />, () => (bookOn ? shut() : setBookOn(true)), bookOn, !bookOn && book.some(isNew))}
             {tool('Hotbar settings', <Line d="set" />, (x) => setOpen(open?.kind === 'set' ? null : { kind: 'set', x }), open?.kind === 'set')}
             {tool(prefs.locked ? 'Unlock' : 'Lock in place', <Line d={prefs.locked ? 'lock' : 'unlock'} />, () => setHotbarPrefs({ locked: !prefs.locked }), prefs.locked)}
-            {!prefs.locked && <button className="hot-carry" title="Drag to move the hotbar" aria-label="Drag to move the hotbar" onPointerDown={carry}><Line d="move" /></button>}
-            {tool('Fold away', <Line d="fold" />, () => { if (bookOn) shut(); setHotbarPrefs({ folded: true }) })}
+            {!prefs.locked && !pop && <button className="hot-carry" title="Drag to move the hotbar" aria-label="Drag to move the hotbar" onPointerDown={carry}><Line d="move" /></button>}
+            {pop ? <>{tool('Put it back on the sheet', <Line d="back" />, () => { setHotbarPrefs({ folded: false }); pop.close() })}<PinButton pop={pop} t={task} /></>
+              : <>{tool('Pop out into its own window', <Line d="out" />, leave)}{tool('Fold away', <Line d="fold" />, () => { if (bookOn) shut(); setHotbarPrefs({ folded: true }) })}</>}
           </div>
         </div>
         <MoveRing {...{ char, comp, update }} />
       </div>
+      {pop && <LastRoll />}
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={isFolder(drag.cell) ? 'bag' : findEntry(book, drag.cell)?.icon ?? 'bag'} /></div>}
       {acts.dialog}{harm.dialogs}
       {panel && <ItemSidePanel {...props} u={panel} onClose={() => setPanel(null)} />}
     </div>
   )
+}
+
+/** In its own window: the latest roll, which the page shows in its corner. */
+function LastRoll() {
+  const [roll, setRoll] = useState<RollResult | null>(null)
+  useEffect(() => {
+    let t = 0
+    const on = (e: Event) => { setRoll((e as CustomEvent<RollResult>).detail); clearTimeout(t); t = window.setTimeout(() => setRoll(null), 8000) }
+    window.addEventListener('dnd-roll', on)
+    return () => { window.removeEventListener('dnd-roll', on); clearTimeout(t) }
+  }, [])
+  return roll && <div className="hot-roll" role="status"><ItemText text={roll.label} /> <RollTotal expr={roll.expr} total={roll.total} /></div>
 }
 
 /** The size of the window it's in. */

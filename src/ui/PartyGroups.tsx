@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { PartyGroup } from '../engine/partyTime'
 import type { Campaign, Member } from '../online/campaigns'
 import { answerAlong, askAlong, askRejoin, rejoinParty, splitOff } from '../online/party'
 import { may } from '../online/stash'
 import { clockText, dayIn, spanText, useClockInput } from './PartyTime'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 const names = (ms: Member[]) => ms.map((m) => m.name).join(', ')
 const inGroup = (c: Campaign, group: string | null) => c.members.filter((m) => (m.group ?? null) === group)
@@ -89,10 +89,10 @@ export function PartyGroups({ campaign: c }: { campaign: Campaign }) {
 }
 
 function Dialog({ title, onClose, onSubmit, children }: { title: string; onClose: () => void; onSubmit: () => void; children: React.ReactNode }) {
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); onSubmit() }}><h3>{title}</h3>{children}</form>
-    </div>, document.body)
+    </div>)
 }
 function Pick({ of, on, set }: { of: Member[]; on: string[]; set: (ids: string[]) => void }) {
   return <div className="cast-kinds">{of.map((m) => { const x = on.includes(m.character); return <button type="button" key={m.character} className={`role-chip ${x ? 'on' : ''}`} aria-pressed={x} onClick={() => set(x ? on.filter((y) => y !== m.character) : [...on, m.character])}>{m.name}</button> })}</div>

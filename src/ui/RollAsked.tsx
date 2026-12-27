@@ -1,7 +1,6 @@
 import type { Part } from '../engine/explain'
 import { rollTip } from './calcTip'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { Computed } from '../engine/compute'
 import { roll, signed, type RollMode } from '../engine/dice'
@@ -19,6 +18,7 @@ import { toolInfo } from './tools'
 import { useDamage, type SheetHistory } from './useDamage'
 import { useTask } from './useTask'
 import { afterRoll, signedDice, useTestRoll } from './useTestRoll'
+import { inBody } from './InBody'
 
 // A roll the DM asked for, for the player: a card on every page, and its result in a menu on the character's sheet,
 // which is where everything that can change the roll and the damage is.
@@ -154,7 +154,7 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
       <div className="atk-opt"><span className="atk-opt-name">{label}</span>
         <div className="seg">{options.map(([v, n, cls]) => <button type="button" key={v} className={`${value === v ? 'on' : ''} ${cls ?? ''}`} aria-pressed={value === v} onClick={() => pick(v)}>{n}</button>)}</div></div>
     )
-    return createPortal(
+    return inBody(
       <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') close() }}>
         <form className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={askName(k)} tabIndex={-1} ref={(el) => { box.current = el }} onSubmit={(e) => { e.preventDefault(); if (!test.bad) go(mode, test.extra) }}>
           <h3>{askName(k)}</h3>
@@ -173,10 +173,10 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
           {after.length > 0 && <div className="atk-opt"><span className="atk-opt-name">After the roll</span><span>{after.join(', ')}</span></div>}
           <div className="row"><button className="on" data-d20 disabled={test.bad}>Roll</button><button type="button" onClick={close}>Cancel</button></div>
         </form>
-      </div>, document.body)
+      </div>)
   }
   if (shown === null || shown === undefined) return null
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' && !byType) close() }}>
       <div className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={what.name} tabIndex={-1} ref={(el) => { box.current = el }}>
         <h3>{what.name}</h3>
@@ -197,5 +197,5 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
       </div>
       {byType && due && <DamageMenu start={due} from={k.kind === 'save' ? { from: 'save', save: what.key.slice(5), half: !!a!.half, saved: !!a!.passed } : { from: 'other' }}
         {...{ char, comp, reg, roller }} onClose={() => setByType(false)} onTake={(d, spend) => { setByType(false); settle(d, names, () => { update(spend); take(d); getConds() }) }} />}
-    </div>, document.body)
+    </div>)
 }

@@ -25,7 +25,6 @@ import { Journal } from './Journal'
 import { RestButton } from './Rest'
 import { classText } from '../engine/classes'
 import { HitDicePanel } from './RestPanel'
-import { createPortal } from 'react-dom'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -77,6 +76,7 @@ import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
+import { inBody } from './InBody'
 
 type SheetTabId = 'actions' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
 
@@ -931,7 +931,7 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.remindersOpen', v ? '1' : '0') }
   if (comp.notes.length === 0) return null
   const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
-  return createPortal(<div className={`reminders ${open ? 'open' : ''}`}>
+  return inBody(<div className={`reminders ${open ? 'open' : ''}`}>
       {open && (
         <div className="reminders-panel">
           <ul>{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {short(n.source)}</small></li>)}</ul>
@@ -940,7 +940,7 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
       <button className="reminders-tab" onClick={() => setOpen(!open)} aria-expanded={open}>
         Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
       </button>
-    </div>, document.body)
+    </div>)
 }
 
 /**

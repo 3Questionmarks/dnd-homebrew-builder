@@ -4,7 +4,6 @@ import { exhRestLevels } from '../engine/exhaustion'
 import { clockOf, nowOf, passTime, putClock } from '../engine/clock'
 import { dayOf } from '../engine/calendar'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import { changeDice, dicePools, giveBack, withDice, type DicePool } from '../engine/classes'
 import { roll, signed } from '../engine/dice'
@@ -27,6 +26,7 @@ import { AttunePicker } from './Attune'
 import { ClockInput } from './ClockInput'
 import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
+import { inBody } from './InBody'
 
 export type { RestKind }
 type Kind = RestKind
@@ -167,7 +167,7 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
   const [autoHeal, setAutoHeal] = useState(true)
   const [rolls, setRolls] = useState<DieRoll[]>([])
   const setSpent = (die: number, n: number) => update((c) => withDice(c, dicePools(c, reg).map((p) => (p.die === die ? { ...p, spent: Math.max(0, Math.min(p.max, n)) } : p))))
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Hit Point Dice">
         <header><h3>Hit Point Dice</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
@@ -188,7 +188,7 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
         </div>
         {(settingsOf(char, reg).options.shortRestLimit === true || settingsOf(char, reg).options.fullRests === true) && <><h4>Rests</h4><RestUses char={char} update={update} reg={reg} /></>}
       </aside>
-    </div>, document.body)
+    </div>)
 }
 
 const fmtPts = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : `${n}`)
@@ -450,7 +450,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const setEatN = (uid: string, n: number) => { const e = { ...eat, [uid]: n }; setEat(e); refill(e, fed) }
   const pct = Math.min(100, Math.round((eaten / need) * 100))
 
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t.title}>
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
@@ -562,7 +562,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         </div>
         {t.page && <p className="small"><SourceSuffix book="Player's Handbook (2024)" page={t.page} link={`rules-glossary#${kind === 'short' ? 'ShortRest' : 'LongRest'}`} /></p>}
       </aside>
-    </div>, document.body)
+    </div>)
 }
 
 /** A Long or Full Rest under way: rest an hour (or eight) at a time, change the order, be interrupted, stop. */
@@ -581,7 +581,7 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
     return { ...c, restProgress: nrp, restOrder: nrp.items.map((x) => x.k) }
   })
   const unitText = (x: RestItem) => (x.k === 'hp' ? 'HP' : x.k === 'hd' ? (x.units === 1 ? 'die' : 'dice') : x.units === 1 ? 'use' : 'uses')
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <header><h3>{title} <small className="muted">{rp.paused ? 'interrupted' : 'in progress'}</small></h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
@@ -617,5 +617,5 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
           </div>
         )}
       </aside>
-    </div>, document.body)
+    </div>)
 }

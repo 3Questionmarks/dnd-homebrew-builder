@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { attuneAsks, braved, drained, type AttuneAsk } from '../engine/attunement'
 import { giveIn, restSaved, restSaves } from '../engine/curses'
 import { roll } from '../engine/dice'
@@ -10,6 +9,7 @@ import type { TabProps } from './common'
 import { CurseSave } from './CurseSave'
 import { DamageMenu } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
+import { inBody } from './InBody'
 
 type Props = TabProps & { roller: Roller; history: SheetHistory }
 /** What attuning to something like the Book of Vile Darkness brings: a save, damage, or a chance of something. And the save
@@ -41,7 +41,7 @@ function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { du
     }
   }
   if (taking) return <DamageMenu {...{ char, comp, reg, roller }} start={taking} from={{ from: 'other' }} onClose={() => setTaking(undefined)} onTake={(d, spend) => { update(spend); done(); hurt(d) }} />
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={(e) => e.stopPropagation()}>
       <div className="trig-card" role="dialog" aria-modal="true" aria-label={`Attuning to ${due.it.name}`}>
         <h3>Attuning to {due.it.name}</h3>
@@ -49,5 +49,5 @@ function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { du
         {said ? <><p role="status"><b>{said}</b></p><div className="row"><button className="on" onClick={done}>Close</button></div></>
           : <div className="row"><button className="on" onClick={go}>Roll</button><button onClick={done}>Skip</button></div>}
       </div>
-    </div>, document.body)
+    </div>)
 }

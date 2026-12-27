@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Computed } from '../engine/compute'
 import { d20, type RollMode } from '../engine/dice'
+import { inEachWindow } from '../popout'
 
 /** Roll keys for each kind of D20 Test (matched against Effect.advantage / disadvantage / rollBonus / autoFail). */
 export const K = {
@@ -16,10 +17,10 @@ export const K = {
 
 // the modifier keys held for the click being handled (read by roller.mode)
 let held: RollMode | null = null
-if (typeof window !== 'undefined') {
-  window.addEventListener('click', (e) => { held = e.shiftKey ? 'advantage' : e.ctrlKey || e.metaKey || e.altKey ? 'disadvantage' : null; setTimeout(() => { held = null }, 0) }, { capture: true })
+function watchClicks(win: Window) {
+  win.addEventListener('click', (e) => { held = e.shiftKey ? 'advantage' : e.ctrlKey || e.metaKey || e.altKey ? 'disadvantage' : null; setTimeout(() => { held = null }, 0) }, { capture: true })
   // keep Shift-click from selecting text on buttons
-  window.addEventListener('mousedown', (e) => { if (e.shiftKey && (e.target as Element).closest?.('button, [role=button]')) e.preventDefault() }, { capture: true })
+  win.addEventListener('mousedown', (e) => { if (e.shiftKey && (e.target as Element).closest?.('button, [role=button]')) e.preventDefault() }, { capture: true })
 }
 export const heldMode = () => held
 // the key being held right now (Shift = advantage, Ctrl/⌘/Alt = disadvantage), for the top bar's toggle
@@ -28,20 +29,21 @@ const holdSubs = new Set<() => void>()
 export const useHolding = () => useSyncExternalStore((f) => { holdSubs.add(f); return () => holdSubs.delete(f) }, () => holding)
 const setHolding = (m: RollMode | null) => { if (m !== holding) { holding = m; holdSubs.forEach((f) => f()) } }
 // while Shift / Ctrl is held, D20 roll buttons ([data-d20]) show that the click will roll with Advantage / Disadvantage
-if (typeof window !== 'undefined') {
+function watchHeld(win: Window) {
   const mark = (e: KeyboardEvent | MouseEvent) => {
-    const b = document.body.classList
+    const b = win.document.body.classList
     b.toggle('hold-adv', e.shiftKey)
     b.toggle('hold-dis', !e.shiftKey && (e.ctrlKey || e.metaKey || e.altKey))
     // typing capitals in a text box isn't asking for Advantage
     const typing = e.type === 'keydown' && (e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')
     setHolding(typing ? null : e.shiftKey ? 'advantage' : e.ctrlKey || e.metaKey || e.altKey ? 'disadvantage' : null)
   }
-  window.addEventListener('keydown', mark)
-  window.addEventListener('keyup', mark)
-  window.addEventListener('mousemove', mark, { passive: true })
-  window.addEventListener('blur', () => { document.body.classList.remove('hold-adv', 'hold-dis'); setHolding(null) })
+  win.addEventListener('keydown', mark)
+  win.addEventListener('keyup', mark)
+  win.addEventListener('mousemove', mark, { passive: true })
+  win.addEventListener('blur', () => { win.document.body.classList.remove('hold-adv', 'hold-dis'); setHolding(null) })
 }
+if (typeof window !== 'undefined') inEachWindow((w) => { watchClicks(w); watchHeld(w) })
 
 export const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
 

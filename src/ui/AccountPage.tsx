@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { NoAccounts } from './HostPage'
 import { Link } from './Link'
 import type { Character, Registry } from '../engine/types'
@@ -12,6 +11,7 @@ import { clearJoinCode, joinCode } from '../online/join'
 import { conflictName } from '../online/merge'
 import { CELLS, makePassword, makeSteps, MIN_PASSWORD, STEPS } from '../online/password'
 import { backUp, changePassword, deleteAccount, deleteBackup, dismissNotice, linked, pictureUse, restoreVersion, saveOnline, signIn, signOut, signUp, stopOnline, syncNow, useOnline, versions, type OnlineState, type PictureUse, type Version } from '../online/session'
+import { inBody } from './InBody'
 
 export function AccountPage({ chars, regFor }: { chars: Character[]; regFor: (c: Character) => Registry }) {
   const online = useOnline()
@@ -111,7 +111,7 @@ function Disclaimer({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     else if (at + 1 === STEPS) onDone()
     else { setAt(at + 1); setWrong(false) }
   }
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop acct-backdrop">
       <div className="acct-dialog" role="dialog" aria-modal="true" aria-label="Before you set your own password">
         <h3>Before you set your own password <span className="muted small">{at + 1} of {STEPS}</span></h3>
@@ -122,7 +122,7 @@ function Disclaimer({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         </div>
         <button type="button" className="linkish" onClick={onClose}>Keep the app's password</button>
       </div>
-    </div>, document.body)
+    </div>)
 }
 
 // ---------- signed in ----------
@@ -351,7 +351,7 @@ export function OnlineNotices() {
 export function ConflictDialog() {
   const { ask } = useOnline()
   if (!ask) return null
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop acct-backdrop">
       <div className="acct-dialog" role="dialog" aria-modal="true" aria-label="Changed on two computers">
         <h3>{ask.name} was changed on two computers</h3>
@@ -363,5 +363,5 @@ export function ConflictDialog() {
           <button onClick={() => ask.answer('online')}>Keep the other computer's</button>
         </div>
       </div>
-    </div>, document.body)
+    </div>)
 }

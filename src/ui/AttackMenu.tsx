@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Computed, ComputedAttack } from '../engine/compute'
 import { addDamage, critExpr, critRoll, critRuleOf, diceOf, mergeSplit, rerollDie, roll, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
@@ -21,6 +20,7 @@ import { itemOf } from '../engine/compute'
 import { tell } from './Ask'
 import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
+import { inBody } from './InBody'
 
 type Rider = Computed['riders'][number]
 /** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
@@ -101,11 +101,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
   }
 
-  if (!a) return createPortal(
+  if (!a) return inBody(
     <div className="sd-backdrop" onClick={onClose}><aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()}>
       <header><h3>Attack</h3><button className="linkish" onClick={onClose}>✕</button></header>
       <p className="muted">No attacks yet. Equip a weapon in Build → Equipment.</p>
-    </aside></div>, document.body)
+    </aside></div>)
 
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
@@ -374,12 +374,12 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         )}
   </>
   if (inline) return <div className="atk-menu atk-only">{menu}</div>
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Attack">
         <header><h3>Attack</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
 
         {menu}
       </aside>
-    </div>, document.body)
+    </div>)
 }

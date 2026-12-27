@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom'
 import { ClockInput } from './ClockInput'
 import { CalendarView, Daylight } from './CalendarView'
 import { questMarks } from './Quests'
@@ -16,6 +15,7 @@ import { TimeAsksButton } from './TimeAsks'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, dayOf, fromAbs, partOfDay, SECONDS_PER_DAY, sunIn, timeText } from '../engine/calendar'
 import { clockOf, nowOf, passTime, putClock } from '../engine/clock'
+import { inBody } from './InBody'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600]]
 
@@ -122,13 +122,13 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
       </div>}
       {down === 'ask' && together && <RestMenu campaign={together} group={null} character={me} downtime alone={() => setDown('solo')} onClose={() => setDown(undefined)} />}
       {down === 'solo' && <SoloDowntime char={char} update={update} reg={reg} onClose={() => setDown(undefined)} />}
-      {calOpen && createPortal(
+      {calOpen && inBody(
         <div className="sd-backdrop" onClick={() => setCalOpen(false)}>
           <div className="paint cal-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Calendar">
             <div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>Calendar</h3><button className="linkish" onClick={() => setCalOpen(false)} aria-label="Close">✕</button></div>
             <CalendarView char={char} reg={reg} marks={questMarks(char)} />
           </div>
-        </div>, document.body)}
+        </div>)}
     </div>
   )
 }

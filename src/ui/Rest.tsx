@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { absDay, dayLength } from '../engine/calendar'
 import { itemOf, type Computed } from '../engine/compute'
@@ -19,6 +18,7 @@ import { Face } from './Face'
 import { HourButtons } from './HourButtons'
 import { Icon } from './Icon'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 // Resting, alone or together. One button opens a menu; asking the others puts a card in front of them, and a bar on the
 // sheet and the campaign's page shows who is resting, who is ready and how far it is.
@@ -48,10 +48,10 @@ export function RestButton({ campaign: c, ...sheet }: Sheet & { campaign?: Campa
 }
 
 export function Card({ title, wide, onClose, onSubmit, children }: { title: string; wide?: boolean; onClose: () => void; onSubmit: () => void; children: React.ReactNode }) {
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className={`trig-card cast-card ${wide ? 'dt-wide' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); onSubmit() }}><h3>{title}</h3>{children}</form>
-    </div>, document.body)
+    </div>)
 }
 function Kinds({ options: o, kind, set }: { options: Record<string, unknown>; kind: RestKind; set: (k: RestKind) => void }) {
   return <div className="rest-kinds">{kindsOf(o).map((k) => (

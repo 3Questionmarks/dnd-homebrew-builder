@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { CURRENCIES } from '../engine/coins'
 import { compute, itemOf, weightOf, type Computed } from '../engine/compute'
 import { stacks } from '../engine/items'
@@ -16,6 +15,7 @@ import { ItemDetails, rarityClass } from './EquipmentTab'
 import { ask } from './Ask'
 import { DmDisguise, DmIdentify } from './Identify'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 type Coins = Record<string, number>
 export const nameOf = (reg: Registry, e: InventoryEntry) => itemOf(reg, e)?.name ?? e.itemId ?? 'Item'
@@ -49,13 +49,13 @@ export type Load = Parameters<typeof roomAt>[2]
 export function mustFit(c: Campaign, p: Place, more: Load) { if (roomAt(c, p, more).full) throw new Error(`That's too heavy for ${placeName(c, p)}.`) }
 
 export function SidePanel({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel sinv-panel" role="dialog" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
         <header><h3>{title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {children}
       </aside>
-    </div>, document.body)
+    </div>)
 }
 
 /** Says when someone else has to agree first. */

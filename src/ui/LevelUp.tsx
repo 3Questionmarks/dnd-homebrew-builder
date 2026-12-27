@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import type { Computed } from '../engine/compute'
 import type { Character, Registry } from '../engine/types'
 import { cantAdd, classesOf, levelOrder, mostClasses, toLevel } from '../engine/classes'
 import { levelsWaiting, settingsOf } from '../engine/settings'
 import { offered } from '../engine/sources'
 import { alertSound } from '../sound'
+import { inBody } from './InBody'
 
 /** Take one level, in a class picked here. With XP it goes on until every level that's been earned is taken. */
 export function LevelUp({ char, update, reg, comp, onClose }: {
@@ -27,7 +27,7 @@ export function LevelUp({ char, update, reg, comp, onClose }: {
     alertSound('level')
     if (waiting <= 1) onClose()
   }
-  return createPortal(
+  return inBody(
     <dialog ref={box} className="ask level-up-ask" aria-labelledby="level-up-title" onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => e.stopPropagation()}>
       <h3 id="level-up-title">Level {level}{waiting > 1 && <small className="muted"> · {waiting} levels to take</small>}</h3>
       <div className="level-up-list" key={level}>
@@ -41,7 +41,7 @@ export function LevelUp({ char, update, reg, comp, onClose }: {
         })}
       </div>
       <div className="ask-acts"><button onClick={onClose}>Later</button></div>
-    </dialog>, document.body)
+    </dialog>)
 }
 
 /** Shown while there are levels the XP has earned that haven't been taken. */

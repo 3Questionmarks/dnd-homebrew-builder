@@ -10,29 +10,29 @@ const SEL = '.kw, .dice, .calc, .rtip'
 function place(anchor: Element) {
   const tip = anchor.querySelector(':scope > .tip') as HTMLElement | null
   if (!tip) return
-  const r = anchor.getBoundingClientRect()
+  const r = anchor.getBoundingClientRect(), win = anchor.ownerDocument.defaultView!
   tip.style.position = 'fixed'
   tip.style.zIndex = '1100'
   tip.style.left = '0px'
   tip.style.top = '0px'
   tip.style.bottom = 'auto'
   // measure after it is displayed by :hover/:focus
-  requestAnimationFrame(() => {
+  win.requestAnimationFrame(() => {
     const w = tip.offsetWidth, h = tip.offsetHeight
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8))
-    const below = r.bottom + 6 + h <= window.innerHeight - 8 || r.top - 6 - h < 8
+    const left = Math.max(8, Math.min(r.left, win.innerWidth - w - 8))
+    const below = r.bottom + 6 + h <= win.innerHeight - 8 || r.top - 6 - h < 8
     tip.style.left = `${left}px`
     tip.style.top = `${below ? r.bottom + 6 : r.top - 6 - h}px`
   })
 }
 
-export function installFloatingTips() {
+export function installFloatingTips(win: Window = window) {
   const on = (e: Event) => {
     const a = (e.target as Element | null)?.closest?.(SEL)
     if (a) place(a)
   }
-  document.addEventListener('mouseover', on, true)
-  document.addEventListener('focusin', on, true)
+  win.document.addEventListener('mouseover', on, true)
+  win.document.addEventListener('focusin', on, true)
 }
 
 // ---------- styled replacements for native title="" tooltips ----------
@@ -104,7 +104,8 @@ function show(anchor: Element) {
   const calc = anchor.getAttribute('data-calc'), text = anchor.getAttribute('data-tip')
   if (!calc && !text) return
   box ??= Object.assign(document.createElement('div'), { className: 'ttip', role: 'tooltip' })
-  if (!box.isConnected) document.body.append(box)
+  const win = anchor.ownerDocument.defaultView!
+  if (box.ownerDocument !== anchor.ownerDocument || !box.isConnected) anchor.ownerDocument.body.append(box)
   box.classList.toggle('calc-tip', !!calc)
   if (calc) renderCalc(JSON.parse(calc)); else render(text!)
   // data-tip-href: a "read more" link (the tip stays open while the pointer is on it, so it can be clicked)
@@ -120,8 +121,8 @@ function show(anchor: Element) {
   box.style.left = '0px'; box.style.top = '0px'
   const r = anchor.getBoundingClientRect()
   const w = box.offsetWidth, h = box.offsetHeight
-  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8))
-  const below = r.bottom + 8 + h <= window.innerHeight - 8 || r.top - 8 - h < 8
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, win.innerWidth - w - 8))
+  const below = r.bottom + 8 + h <= win.innerHeight - 8 || r.top - 8 - h < 8
   box.style.left = `${left}px`
   box.style.top = `${below ? r.bottom + 8 : r.top - 8 - h}px`
   box.dataset.side = below ? 'below' : 'above'
@@ -159,16 +160,16 @@ function onOver(e: Event) {
   timer = window.setTimeout(() => current === a && a.isConnected && show(a), 220)
 }
 
-export function installTitleTips() {
-  document.addEventListener('mouseover', onOver, true)
-  document.addEventListener('mousedown', (e) => { if (!(box && box.contains(e.target as Node))) hide() }, true)
+export function installTitleTips(win: Window = window) {
+  win.document.addEventListener('mouseover', onOver, true)
+  win.document.addEventListener('mousedown', (e) => { if (!(box && box.contains(e.target as Node))) hide() }, true)
   // a tap's own mousedown hides the tip, so a tapped roll tag shows it again
-  document.addEventListener('click', (e) => {
+  win.document.addEventListener('click', (e) => {
     if ((e as PointerEvent).pointerType !== 'mouse' && (e.target as Element | null)?.closest?.('.roll-tags')) onOver(e)
   }, true)
   // numbers explain themselves to the keyboard too
-  document.addEventListener('focusin', (e) => { if ((e.target as Element).matches?.('[data-calc]:focus-visible')) onOver(e) }, true)
-  document.addEventListener('focusout', (e) => { if (e.target === current) hide() }, true)
-  document.addEventListener('scroll', hide, true)
-  window.addEventListener('blur', hide)
+  win.document.addEventListener('focusin', (e) => { if ((e.target as Element).matches?.('[data-calc]:focus-visible')) onOver(e) }, true)
+  win.document.addEventListener('focusout', (e) => { if (e.target === current) hide() }, true)
+  win.document.addEventListener('scroll', hide, true)
+  win.addEventListener('blur', hide)
 }

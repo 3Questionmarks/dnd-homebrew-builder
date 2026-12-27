@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { DAMAGE_TYPES } from '../engine/compute'
 import { rollStrict } from '../engine/dice'
@@ -11,6 +10,7 @@ import { Icon } from './Icon'
 import { askName, DamageText } from './RollAsked'
 import { PickTargets } from './UseOn'
 import { useTask } from './useTask'
+import { inBody } from './InBody'
 
 /** The DM's side of asking for rolls: the button, and how each one is going. */
 export function RollAsks({ campaign: c, roller }: { campaign: Campaign; roller: Roller }) {
@@ -81,7 +81,7 @@ function AskDialog({ campaign: c, roller, onClose }: { campaign: Campaign; rolle
     await askRoll(c.id, id, { kind, what: keys.map((key) => ({ key, name: nameOf(key) })), note: note.trim(), mode, dc: n, show_dc: showDc, damage: damage.length ? damage : null, half: kind === 'save' && half,
       conditions: n && fail.length ? conds.filter((x) => fail.includes(x.id)) : null }, to)
   }).then((ok) => { if (ok) onClose() })
-  return createPortal(
+  return inBody(
     <div className="trig-back" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-modal="true" aria-label="Ask for a roll" onSubmit={(e) => { e.preventDefault(); void send() }}>
         <h3>Ask for a roll</h3>
@@ -109,5 +109,5 @@ function AskDialog({ campaign: c, roller, onClose }: { campaign: Campaign; rolle
         {t.error && <p className="err small" role="alert">{t.error}</p>}
         <div className="row"><button className="on" disabled={t.busy || !keys.length || !to.length}>{t.busy ? 'Asking…' : 'Ask'}</button><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
-    </div>, document.body)
+    </div>)
 }

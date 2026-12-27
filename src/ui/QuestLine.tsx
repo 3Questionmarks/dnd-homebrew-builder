@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Quest } from '../engine/types'
 import { linksOf, loopLinks } from '../engine/questLinks'
+import { inBody } from './InBody'
 
 const W = 180, H = 70, GX = 70, GY = 22
 
@@ -64,7 +64,7 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
   const pos = new Map<string, { x: number; y: number }>()
   cols.forEach((c, i) => c?.forEach((q, j) => pos.set(q.id, { x: 60 + i * (W + GX), y: 34 + j * (H + GY) })))
   const width = 100 + cols.length * (W + GX) - GX, height = 54 + Math.max(1, ...cols.map((c) => c?.length ?? 0)) * (H + GY)
-  return createPortal(
+  return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <div className="paint qline-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Questline">
         <div className="row" style={{ alignItems: 'center' }}>
@@ -124,5 +124,5 @@ export function QuestLine({ quests, focus, tagColor, onOpen, onClose, setLinks, 
           </div>
         )}
       </div>
-    </div>, document.body)
+    </div>)
 }

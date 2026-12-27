@@ -1,6 +1,5 @@
 import { statTip } from './calcTip'
 import { Fragment, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { attune, attunedTo, attuningTo, offersAttunement, queueOf } from '../engine/attunement'
 import { handName, handsStopSpell, isShield, needsTwoHands, placesFor, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
@@ -13,6 +12,7 @@ import { Icon, type IconName } from './Icon'
 import { Portrait } from './Portrait'
 import { weaponIcon } from './weaponIcon'
 import { useGear } from './useGear'
+import { inBody } from './InBody'
 
 export const SLOT_ICONS: Record<SlotId, IconName> = { head: 'slotHead', eyes: 'slotEyes', neck: 'slotNeck', cloak: 'slotCloak', armor: 'slotArmor', robe: 'slotRobe', bracers: 'slotBracers', gloves: 'slotGloves', belt: 'slotBelt', ring: 'slotRing', feet: 'slotFeet', clothes: 'slotClothes', other: 'slotOther', hand: 'slotHand' }
 /** `slot`: a worn slot's id, or one of the others */
@@ -136,8 +136,8 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
 
 /** The same in a panel at the side, opened from the Actions tab. */
 export function EquipmentPanel({ onClose, ...props }: TabProps & { onItem: (uid: string) => void; onSlots?: () => void; onClose: () => void }) {
-  return createPortal(<div className="sd-backdrop" onClick={onClose}><aside className="sd-panel eq-panel" role="dialog" aria-label="Equipment" onClick={(e) => e.stopPropagation()}>
+  return inBody(<div className="sd-backdrop" onClick={onClose}><aside className="sd-panel eq-panel" role="dialog" aria-label="Equipment" onClick={(e) => e.stopPropagation()}>
     <header><h3>Equipment</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
     <Equipment {...props} />
-  </aside></div>, document.body)
+  </aside></div>)
 }

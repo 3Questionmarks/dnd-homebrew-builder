@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import type { Computed } from '../engine/compute'
 import { roll, signed, type RollMode } from '../engine/dice'
@@ -7,6 +6,7 @@ import type { Character, ItemDef, Registry } from '../engine/types'
 import { RichDoc } from './RichText'
 import { d20Test, K, RollTags } from './rolls'
 import { useTestRoll } from './useTestRoll'
+import { inBody } from './InBody'
 
 /** A save an item makes you make, such as a cursed Berserker Axe's when you're damaged, and giving in to it. */
 export function CurseSave({ on, reg, char, comp, update, roller, onRolled, onFail, onClose, why = 'if another creature damaged you', yes = 'Give in' }: {
@@ -21,7 +21,7 @@ export function CurseSave({ on, reg, char, comp, update, roller, onRolled, onFai
   useEffect(() => { box.current?.focus() }, [res, added])
   const passed = !!res && passes(total)
   const go = () => { const t = d20Test(comp, mode, comp.stat(`save.${ability}`), keys); put(roll(extra ? `${t.expr} + ${extra}` : t.expr, `${on.it.name}: ${label} (DC ${dc})${t.suffix}`)); onRolled(keys) }
-  return createPortal(
+  return inBody(
     <div className="trig-back" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' && passed) onClose() }}>
       <div className="trig-card conc-card" role="dialog" aria-modal="true" aria-label={`${on.it.name} save`} tabIndex={-1} ref={box}>
         <h3>{on.it.name}: {name}</h3>
@@ -44,5 +44,5 @@ export function CurseSave({ on, reg, char, comp, update, roller, onRolled, onFai
           </>}
         </>}
       </div>
-    </div>, document.body)
+    </div>)
 }
