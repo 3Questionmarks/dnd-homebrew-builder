@@ -6,7 +6,7 @@ import { canEquip } from './EquipmentTab'
 import { useSelected } from './useSelected'
 
 const TAKES: [NonNullable<ItemPower['action']>, string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Nothing']]
-const PER: [string, string][] = [['', 'Any time'], ['dawn', 'A number of times a day (back at dawn)'], ['short', 'A number of times per Short Rest'], ['long', 'A number of times per Long Rest']]
+const PER: [string, string][] = [['', 'Any time'], ['once', 'Once: it uses the item up'], ['dawn', 'A number of times a day (back at dawn)'], ['short', 'A number of times per Short Rest'], ['long', 'A number of times per Long Rest']]
 
 /** A made-up item's description, and the parts of it that are actions: select some of it and name it, and it's listed under Actions. */
 export function ItemActions({ it, set }: { it: Partial<ItemDef>; set: (p: Partial<ItemDef>) => void }) {
@@ -26,8 +26,10 @@ export function ItemActions({ it, set }: { it: Partial<ItemDef>; set: (p: Partia
           <label className="wide">Action name<input required maxLength={80} value={p.name} onChange={(e) => change(i, { name: e.target.value })} /></label>
           <label>Takes<select value={p.action ?? 'other'} onChange={(e) => change(i, { action: e.target.value as ItemPower['action'] })}>{TAKES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <label>Works while<select value={p.carried ? 'carried' : ''} onChange={(e) => change(i, { carried: !!e.target.value || undefined })}><option value="">Worn or held</option><option value="carried">Carried</option></select></label>
-          <label>Can be used<select value={p.uses ? p.per ?? 'dawn' : ''} onChange={(e) => change(i, e.target.value ? { uses: p.uses ?? 1, per: e.target.value as ItemPower['per'] } : { uses: undefined, per: undefined })}>{PER.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <label>Can be used<select value={p.consumes ? 'once' : p.uses ? p.per ?? 'dawn' : ''} onChange={(e) => { const v = e.target.value; change(i, { consumes: v === 'once' || undefined, ...(v && v !== 'once' ? { uses: p.uses ?? 1, per: v as ItemPower['per'] } : { uses: undefined, per: undefined }) }) }}>{PER.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           {!!p.uses && <label>Uses<input type="number" min={1} max={99} value={p.uses} onChange={(e) => change(i, { uses: Math.max(1, Math.floor(+e.target.value) || 1) })} /></label>}
+          <label>Dice<input maxLength={60} placeholder="2d4 + 2" value={p.roll ?? ''} onChange={(e) => change(i, { roll: e.target.value || undefined, ...(e.target.value ? {} : { heal: undefined }) })} /></label>
+          {p.roll && <label>Which are<select value={p.heal ? 'heal' : ''} onChange={(e) => change(i, { heal: !!e.target.value || undefined })}><option value="">Only rolled</option><option value="heal">Hit Points regained</option></select></label>}
           <label className="wide">Text<textarea rows={3} maxLength={4000} value={p.text ?? ''} onChange={(e) => change(i, { text: e.target.value })} /></label>
           <button type="button" className="link danger wide" onClick={() => set({ powers: list.filter((_, j) => j !== i) })}>Remove action</button>
         </fieldset>

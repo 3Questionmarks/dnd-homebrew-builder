@@ -112,7 +112,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
-    const over = overPowers(char, comp)
+    const over = overPowers(char, comp, reg)
     if (over.size) {
       for (const [e, why] of over) endNotices.ended.set(`e:${e}`, why)
       update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !over.has(x)) }))

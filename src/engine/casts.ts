@@ -2,9 +2,10 @@
 // first. A sheet remembers which casts its effects came from, so the right one ends. online/casts.ts moves them about.
 import { endCondition } from './compute'
 import { damageTemp, gainTemp, type TempMode } from './temphp'
-import { baseEffect } from './effects'
+import { effectDef } from './effects'
+import { usedUp } from './powers'
 import { endNotices } from './timed'
-import type { Character, EffectDef, Registry } from './types'
+import type { Character, EffectDef, ItemPower, Registry } from './types'
 
 /** What is cast, with the caster's numbers already worked out. */
 export interface CastWhat {
@@ -40,7 +41,8 @@ export const castable = (reg: Registry): EffectDef[] => (reg.rules.effects ?? []
  * gives goes straight on, as the DM can change the sheet anyway; the player can still undo it. */
 export function asksFirst(w: CastWhat, c: Character, reg: Registry, fromDm = false): boolean {
   if (w.condition && !fromDm) return true
-  if (w.effect && !fromDm && !castable(reg).some((e) => e.id === baseEffect(w.effect!) && !e.cast!.harmful)) return true
+  const cast = w.effect ? effectDef(reg, w.effect)?.cast : undefined
+  if (w.effect && !fromDm && (!cast || cast.harmful)) return true
   return !!w.heal && c.hp.current === 0 && (c.deathSaves?.fail ?? 0) >= 3 // the dead aren't healed by most things
 }
 
@@ -50,6 +52,17 @@ export function heal(c: Character, n: number, maxHp: number, reg: Registry): Cha
   if (c.hp.current !== 0) return { ...c, hp }
   return { ...c, hp, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable'),
     conditions: (c.conditions ?? []).some((x) => bare(x) === 'unconscious') ? c.conditions : endCondition(reg, c.conditions, 'unconscious') }
+}
+
+/** End these conditions, however they came about. Exhaustion goes altogether. */
+export function cure(c: Character, ids: string[] | undefined, reg: Registry): Character {
+  return (ids ?? []).reduce((x, id) => (id === 'exhaustion' ? { ...x, exhaustion: 0 } : (x.conditions ?? []).some((k) => bare(k) === id) ? { ...x, conditions: endCondition(reg, x.conditions, id) } : x), c)
+}
+
+/** What using an item does to you at once: `rolled` Hit Points, Temporary Hit Points, conditions that end. */
+export function gain(c: Character, p: ItemPower, name: string, rolled: number, reg: Registry, maxHp: number, mode: TempMode): Character {
+  const next = p.heal && rolled > 0 ? heal(c, rolled, maxHp, reg) : c
+  return cure(p.temp ? { ...next, hp: gainTemp(next.hp, mode, p.temp, name) } : next, p.cures, reg)
 }
 
 export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: TempMode): { char: Character; undo: CastUndo } {
@@ -65,6 +78,8 @@ export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number
     undo.temp = { before: next.hp, after: hp }
     next = { ...next, hp }
   }
+  // someone gave them a potion, or put an ointment on them
+  if (w.effect) next = cure(next, usedUp(reg, w.effect)?.p.cures, reg)
   if (on) {
     const from = next.effectFrom ?? [], id = on.slice(2)
     // it was already on by hand: it stays when this cast ends

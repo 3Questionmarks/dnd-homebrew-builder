@@ -104,58 +104,72 @@
       label: Aberrations
       name: Ammunition of Slaying (Aberrations)
       description: "**Creature Type:** Aberrations."
+      onHit: { name: Slay Aberrations, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_beasts
       label: Beasts
       name: Ammunition of Slaying (Beasts)
       description: "**Creature Type:** Beasts."
+      onHit: { name: Slay Beasts, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_celestials
       label: Celestials
       name: Ammunition of Slaying (Celestials)
       description: "**Creature Type:** Celestials."
+      onHit: { name: Slay Celestials, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_constructs
       label: Constructs
       name: Ammunition of Slaying (Constructs)
       description: "**Creature Type:** Constructs."
+      onHit: { name: Slay Constructs, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_dragons
       label: Dragons
       name: Ammunition of Slaying (Dragons)
       description: "**Creature Type:** Dragons."
+      onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_elementals
       label: Elementals
       name: Ammunition of Slaying (Elementals)
       description: "**Creature Type:** Elementals."
+      onHit: { name: Slay Elementals, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_humanoids
       label: Humanoids
       name: Ammunition of Slaying (Humanoids)
       description: "**Creature Type:** Humanoids."
+      onHit: { name: Slay Humanoids, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_fey
       label: Fey
       name: Ammunition of Slaying (Fey)
       description: "**Creature Type:** Fey."
+      onHit: { name: Slay Fey, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_fiends
       label: Fiends
       name: Ammunition of Slaying (Fiends)
       description: "**Creature Type:** Fiends."
+      onHit: { name: Slay Fiends, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_giants
       label: Giants
       name: Ammunition of Slaying (Giants)
       description: "**Creature Type:** Giants."
+      onHit: { name: Slay Giants, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_monstrosities
       label: Monstrosities
       name: Ammunition of Slaying (Monstrosities)
       description: "**Creature Type:** Monstrosities."
+      onHit: { name: Slay Monstrosities, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_oozes
       label: Oozes
       name: Ammunition of Slaying (Oozes)
       description: "**Creature Type:** Oozes."
+      onHit: { name: Slay Oozes, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_plants
       label: Plants
       name: Ammunition of Slaying (Plants)
       description: "**Creature Type:** Plants."
+      onHit: { name: Slay Plants, dice: 6d10 force, save: half on a DC 17 Constitution save }
     - id: ammunition_of_slaying_undead
       label: Undead
       name: Ammunition of Slaying (Undead)
       description: "**Creature Type:** Undead."
+      onHit: { name: Slay Undead, dice: 6d10 force, save: half on a DC 17 Constitution save }
 - name: Amulet of Health
   id: amulet_of_health
   type: wondrous
@@ -511,9 +525,9 @@
   description: |-
     This heavy cloth bag contains 3d4 dry beans when found. The bag weighs half a pound regardless of how many beans it contains and becomes a nonmagical item when it no longer contains any beans.
 
-    If you dump one or more beans out of the bag, they explode in a 10-foot-radius Sphere centered on them. All the dumped beans are destroyed in the explosion, and each creature in the Sphere, including you, makes a DC 15 Dexterity saving throw, taking 5d4 Force damage on a failed save or half as much damage on a successful one.
+    [use=Dump Beans]If you dump one or more beans out of the bag, they explode in a 10-foot-radius Sphere centered on them. All the dumped beans are destroyed in the explosion, and each creature in the Sphere, including you, makes a DC 15 Dexterity saving throw, taking 5d4 Force damage on a failed save or half as much damage on a successful one.[/use]
 
-    If you remove a bean from the bag, plant it in dirt or sand, and then water it, the bean disappears as it produces an effect 1 minute later from the ground where it was planted. The DM can choose an effect from the following table or determine it randomly.
+    [use=Plant Bean]If you remove a bean from the bag, plant it in dirt or sand, and then water it, the bean disappears as it produces an effect 1 minute later from the ground where it was planted. The DM can choose an effect from the following table or determine it randomly.
     | 1d100 | Effect
     | 01 | 5d4 toadstools sprout. If a creature eats a toadstool, roll any die. On an odd roll, the eater must succeed on a DC 15 Constitution saving throw or take 5d6 Poison damage and have the [c]Poisoned[/c] condition for 1 hour. On an even roll, the eater gains 5d6 [r]Temporary Hit Points[/r] for 1 hour.
     | 02–10 | A geyser erupts and spouts water, beer, mayonnaise, tea, vinegar, wine, or oil (DM’s choice) 30 feet into the air for 1d4 minutes.
@@ -526,7 +540,12 @@
     | 71–80 | A fruit tree grows. It has 1d10 + 20 fruit, 1d8 of which act as randomly determined potions. The tree vanishes after 1 hour. Picked fruit remains, retaining any magic for 30 days.
     | 81–90 | A nest of 1d4 + 3 rainbow-colored eggs springs up. Any creature that eats an egg makes a DC 20 Constitution saving throw. On a successful save, a creature permanently increases its lowest ability score by 1, randomly choosing among equally low scores. On a failed save, the creature takes 10d6 Force damage from an internal explosion.
     | 91–95 | A pyramid with a 60-foot-square base bursts upward. Inside is a burial chamber containing a Mummy, a Mummy Lord, or some other Undead of the DM’s choice. Its sarcophagus contains treasure of the DM’s choice.
-    | 96–00 | A giant beanstalk sprouts, growing to a height of the DM’s choice. The top leads where the DM chooses, such as to a great view, a cloud giant’s castle, or another plane of existence.
+    | 96–00 | A giant beanstalk sprouts, growing to a height of the DM’s choice. The top leads where the DM chooses, such as to a great view, a cloud giant’s castle, or another plane of existence.[/use]
+  charges: 3d4
+  unit: bean
+  powers:
+    - { name: Plant Bean, action: other, charges: 1, carried: true, roll: 1d100 }
+    - { name: Dump Beans, action: other, charges: 1-12, carried: true, roll: 5d4 force }
 - name: Bag of Devouring
   id: bag_of_devouring
   type: wondrous
@@ -629,9 +648,11 @@
   description: |-
     This small black sphere measures 3/4 of an inch in diameter and weighs an ounce. Typically, 1d4 + 4 Beads of Force are found together.
 
-    You can take a [a]Magic[/a] action to throw the bead up to 60 feet. The bead explodes in a 10-foot-radius Sphere on impact and is destroyed. Each creature in the Sphere must succeed on a DC 15 Dexterity saving throw or take 5d4 Force damage. A sphere of transparent force then encloses the area for 1 minute. Any creature that failed the save and is completely within the area is trapped inside this sphere. Creatures that succeeded on the save or are partially within the area are pushed away from the center of the sphere until they are no longer inside it. Only breathable air can pass through the sphere's wall. No attack or other effect can pass through.
+    [use=Throw Bead]You can take a [a]Magic[/a] action to throw the bead up to 60 feet. The bead explodes in a 10-foot-radius Sphere on impact and is destroyed. Each creature in the Sphere must succeed on a DC 15 Dexterity saving throw or take 5d4 Force damage. A sphere of transparent force then encloses the area for 1 minute. Any creature that failed the save and is completely within the area is trapped inside this sphere. Creatures that succeeded on the save or are partially within the area are pushed away from the center of the sphere until they are no longer inside it. Only breathable air can pass through the sphere's wall. No attack or other effect can pass through.
 
-    An enclosed creature can take a [a]Utilize[/a] action to push against the sphere's wall, moving the sphere up to half the creature's Speed. The sphere can be picked up, and its magic causes it to weigh only 1 pound, regardless of the weight of creatures inside.
+    An enclosed creature can take a [a]Utilize[/a] action to push against the sphere's wall, moving the sphere up to half the creature's Speed. The sphere can be picked up, and its magic causes it to weigh only 1 pound, regardless of the weight of creatures inside.[/use]
+  powers:
+    - { name: Throw Bead, action: action, consumes: true, roll: 5d4 force }
 - name: Bead of Nourishment
   id: bead_of_nourishment
   type: wondrous
@@ -641,7 +662,11 @@
     - magic
   page: 421
   value: 100
-  description: This flavorless, gelatinous bead dissolves on your tongue and provides as much nourishment as 1 day of Rations.
+  description: |-
+    [use=Swallow Bead]This flavorless, gelatinous bead dissolves on your tongue and provides as much nourishment as 1 day of Rations.[/use]
+  food: 10
+  powers:
+    - { name: Swallow Bead, action: other, consumes: true }
 - name: Bead of Refreshment
   id: bead_of_refreshment
   type: wondrous
@@ -651,7 +676,10 @@
     - magic
   page: 421
   value: 100
-  description: This flavorless, gelatinous bead dissolves in liquid, transforming up to a pint of the liquid into fresh, cold drinking water. The bead has no effect on magical liquids or harmful substances such as poison.
+  description: |-
+    [use=Dissolve Bead]This flavorless, gelatinous bead dissolves in liquid, transforming up to a pint of the liquid into fresh, cold drinking water. The bead has no effect on magical liquids or harmful substances such as poison.[/use]
+  powers:
+    - { name: Dissolve Bead, action: other, consumes: true }
 - name: Belt of Dwarvenkind
   id: belt_of_dwarvenkind
   type: wondrous
@@ -1283,9 +1311,13 @@
   page: 435
   value: 4000
   description: |-
-    This hollow metal tube measures about 1 foot long and weighs 1 pound. As a [a]Magic[/a] action, you can strike the chime to cast Knock. The spell's customary knocking sound is replaced by the clear, ringing tone of the chime, which is audible out to 300 feet.
+    [use=Strike Chime]This hollow metal tube measures about 1 foot long and weighs 1 pound. As a [a]Magic[/a] action, you can strike the chime to cast Knock. The spell's customary knocking sound is replaced by the clear, ringing tone of the chime, which is audible out to 300 feet.
 
-    The chime can be used 10 times. After the tenth time, it cracks and becomes useless.
+    The chime can be used 10 times. After the tenth time, it cracks and becomes useless.[/use]
+  charges: 10
+  unit: use
+  powers:
+    - { name: Strike Chime, action: action, charges: 1, carried: true }
 - name: Circlet of Blasting
   id: circlet_of_blasting
   type: wondrous
@@ -1651,7 +1683,7 @@
   description: |-
     This box contains a set of cards. A full deck has 34 cards: 32 depicting specific creatures and two with a mirrored surface. A deck found as treasure is usually missing 1d20 − 1 cards.
 
-    The magic of the deck functions only if its cards are drawn at random. You can take a [a]Magic[/a] action to draw a card at random from the deck and throw it to the ground at a point within 30 feet of yourself. An illusion of a creature, determined by rolling on the Deck of Illusions table, forms over the thrown card and remains until dispelled. The illusory creature created by the card looks and behaves like a real creature of its kind, except that it can do no harm. While you are within 120 feet of the illusory creature and can see it, you can take a [a]Magic[/a] action to move it anywhere within 30 feet of its card.
+    [use=Draw Card]The magic of the deck functions only if its cards are drawn at random. You can take a [a]Magic[/a] action to draw a card at random from the deck and throw it to the ground at a point within 30 feet of yourself. An illusion of a creature, determined by rolling on the Deck of Illusions table, forms over the thrown card and remains until dispelled. The illusory creature created by the card looks and behaves like a real creature of its kind, except that it can do no harm. While you are within 120 feet of the illusory creature and can see it, you can take a [a]Magic[/a] action to move it anywhere within 30 feet of its card.
 
     Any physical interaction with the illusory creature reveals it to be false, because objects pass through it. A creature that takes a [a]Study[/a] action to visually inspect the illusory creature identifies it as an illusion with a successful DC 15 Intelligence (Investigation) check. The illusion lasts until its card is moved or the illusion is dispelled (using a Dispel Magic spell or a similar effect). When the illusion ends, the image on its card disappears, and that card can't be used again.
     | 1d100 | Illusion*
@@ -1689,7 +1721,11 @@
     | 94–96 | Wyvern
     | 97–00 | The card drawer
 
-    *Stat blocks for these creatures (except the card drawer) appear in the Monster Manual.
+    *Stat blocks for these creatures (except the card drawer) appear in the Monster Manual.[/use]
+  charges: 1d20 + 14
+  unit: card
+  powers:
+    - { name: Draw Card, action: action, charges: 1, carried: true, roll: 1d100 }
 - name: Deck of Many Things
   id: deck_of_many_things
   type: wondrous
@@ -1990,7 +2026,10 @@
     - magic
   page: 456
   value: 400
-  description: This powder resembles fine sand. There is enough of it for one use. When you take a [a]Utilize[/a] action to throw the dust into the air, you and each creature and object within a 10-foot Emanation originating from you have the [c]Invisible[/c] condition for 2d4 minutes. The duration is the same for all subjects, and the dust is consumed when its magic takes effect. Immediately after an affected creature makes an attack roll, deals damage, or casts a spell, the [c]Invisible[/c] condition ends for that creature.
+  description: |-
+    [use=Throw Dust]This powder resembles fine sand. There is enough of it for one use. When you take a [a]Utilize[/a] action to throw the dust into the air, you and each creature and object within a 10-foot Emanation originating from you have the [c]Invisible[/c] condition for 2d4 minutes. The duration is the same for all subjects, and the dust is consumed when its magic takes effect. Immediately after an affected creature makes an attack roll, deals damage, or casts a spell, the [c]Invisible[/c] condition ends for that creature.[/use]
+  powers:
+    - { name: Throw Dust, action: action, consumes: true, lasts: 2d4 minutes, conditions: [invisible], endsOn: [attack], others: 20, note: "Ends once you make an attack roll, deal damage or cast a spell" }
 - name: Dust of Dryness
   id: dust_of_dryness
   type: wondrous
@@ -2001,11 +2040,16 @@
   page: 456
   value: 400
   description: |-
-    This small packet contains 1d6 + 4 pinches of dust. As a [a]Utilize[/a] action, you can sprinkle a pinch of the dust over water, turning up to a 15-foot Cube of water into one marble-sized pellet, which floats or rests near where the dust was sprinkled.
+    [use=Absorb Water]This small packet contains 1d6 + 4 pinches of dust. As a [a]Utilize[/a] action, you can sprinkle a pinch of the dust over water, turning up to a 15-foot Cube of water into one marble-sized pellet, which floats or rests near where the dust was sprinkled.
 
-    The pellet's weight is negligible. A creature can take a [a]Utilize[/a] action to smash the pellet against a hard surface, causing the pellet to shatter and release the water the dust absorbed. Doing so destroys the pellet and ends its magic.
+    The pellet's weight is negligible. A creature can take a [a]Utilize[/a] action to smash the pellet against a hard surface, causing the pellet to shatter and release the water the dust absorbed. Doing so destroys the pellet and ends its magic.[/use]
 
-    As a [a]Utilize[/a] action, you can sprinkle a pinch of the dust on an Elemental within 5 feet of yourself that is composed mostly of water (such as a Water Elemental or a Water Weird). Such a creature exposed to a pinch of the dust makes a DC 13 Constitution saving throw, taking 10d6 Necrotic damage on a failed save or half as much damage on a successful one.
+    [use=Dry Out Elemental]As a [a]Utilize[/a] action, you can sprinkle a pinch of the dust on an Elemental within 5 feet of yourself that is composed mostly of water (such as a Water Elemental or a Water Weird). Such a creature exposed to a pinch of the dust makes a DC 13 Constitution saving throw, taking 10d6 Necrotic damage on a failed save or half as much damage on a successful one.[/use]
+  charges: 1d6 + 4
+  unit: pinch
+  powers:
+    - { name: Absorb Water, action: action, charges: 1, carried: true }
+    - { name: Dry Out Elemental, action: action, charges: 1, carried: true, roll: 10d6 necrotic }
 - name: Dust of Sneezing and Choking
   id: dust_of_sneezing_and_choking
   type: wondrous
@@ -2018,9 +2062,11 @@
   description: |-
     Found in a small container, this powder resembles Dust of Disappearance, and Identify reveals it to be such. There is enough of it for one use.
 
-    As a [a]Utilize[/a] action, you can throw the dust into the air, forcing yourself and every creature in a 30-foot Emanation originating from you to make a DC 15 Constitution saving throw. Constructs, Elementals, Oozes, Plants, and Undead succeed on the save automatically.
+    [use=Throw Dust]As a [a]Utilize[/a] action, you can throw the dust into the air, forcing yourself and every creature in a 30-foot Emanation originating from you to make a DC 15 Constitution saving throw. Constructs, Elementals, Oozes, Plants, and Undead succeed on the save automatically.
 
-    On a failed save, a creature begins sneezing uncontrollably; it has the [c]Incapacitated[/c] condition and is suffocating. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success. The effect also ends on any creature targeted by a Lesser Restoration spell.
+    On a failed save, a creature begins sneezing uncontrollably; it has the [c]Incapacitated[/c] condition and is suffocating. The creature repeats the save at the end of each of its turns, ending the effect on itself on a success. The effect also ends on any creature targeted by a Lesser Restoration spell.[/use]
+  powers:
+    - { name: Throw Dust, action: action, consumes: true, save: { ability: con, dc: 15 }, conditions: [incapacitated], note: "Sneezing: you are suffocating. Repeat the DC 15 Constitution save at the end of each of your turns" }
 - name: Dwarven Plate
   id: dwarven_plate
   type: magic armor
@@ -2098,26 +2144,28 @@
   page: 459
   value: 400
   description: |-
-    This gem contains a mote of elemental energy. When you take a [a]Utilize[/a] action to break the gem, an elemental is summoned (see the Monster Manual for its stat block), and the gem ceases to be magical. The elemental appears in an unoccupied space as close to the broken gem as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count.
+    [use=Break Gem]This gem contains a mote of elemental energy. When you take a [a]Utilize[/a] action to break the gem, an elemental is summoned (see the Monster Manual for its stat block), and the gem ceases to be magical. The elemental appears in an unoccupied space as close to the broken gem as possible, understands your languages, obeys your commands, and takes its turn immediately after you on your Initiative count.
 
-    The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The type of gem determines the elemental, as shown in the following table.
+    The elemental disappears after 1 hour, when it dies, or when you dismiss it as a [r]Bonus Action[/r]. The type of gem determines the elemental, as shown in the following table.[/use]
   variants:
     - id: elemental_gem_blue_sapphire
       label: Blue sapphire
       name: Elemental Gem (Blue sapphire)
-      description: "**Gem:** Blue sapphire · **Summoned Elemental:** Air Elemental."
+      description: "[use=Break Gem]**Gem:** Blue sapphire · **Summoned Elemental:** Air Elemental.[/use]"
     - id: elemental_gem_emerald
       label: Emerald
       name: Elemental Gem (Emerald)
-      description: "**Gem:** Emerald · **Summoned Elemental:** Water Elemental."
+      description: "[use=Break Gem]**Gem:** Emerald · **Summoned Elemental:** Water Elemental.[/use]"
     - id: elemental_gem_red_corundum
       label: Red corundum
       name: Elemental Gem (Red corundum)
-      description: "**Gem:** Red corundum · **Summoned Elemental:** Fire Elemental."
+      description: "[use=Break Gem]**Gem:** Red corundum · **Summoned Elemental:** Fire Elemental.[/use]"
     - id: elemental_gem_yellow_diamond
       label: Yellow diamond
       name: Elemental Gem (Yellow diamond)
-      description: "**Gem:** Yellow diamond · **Summoned Elemental:** Earth Elemental."
+      description: "[use=Break Gem]**Gem:** Yellow diamond · **Summoned Elemental:** Earth Elemental.[/use]"
+  powers:
+    - { name: Break Gem, action: action, consumes: true, lasts: 600 }
 - name: Elixir of Health
   id: elixir_of_health
   type: potion
@@ -2129,9 +2177,11 @@
   page: 459
   value: 2000
   description: |-
-    When you drink this potion, you are cured of all magical contagions. In addition, the following conditions end on you: [c]Blinded[/c], [c]Deafened[/c], [c]Paralyzed[/c], and [c]Poisoned[/c].
+    [use=Drink Elixir]When you drink this potion, you are cured of all magical contagions. In addition, the following conditions end on you: [c]Blinded[/c], [c]Deafened[/c], [c]Paralyzed[/c], and [c]Poisoned[/c].[/use]
 
     The clear, red liquid has tiny bubbles of light in it.
+  powers:
+    - { name: Drink Elixir, action: bonus, consumes: true, cures: [blinded, deafened, paralyzed, poisoned] }
 - name: Elven Chain
   id: elven_chain
   type: magic armor
@@ -2157,6 +2207,7 @@
   description: This spellbook, along with anything written on its pages, can't be damaged by fire or water. In addition, the spellbook doesn't deteriorate with age.
 - name: Energy Bow
   id: energy_bow
+  ammo: ""
   type: magic weapon
   rarity: very rare
   tags:
@@ -3472,7 +3523,11 @@
   description: |-
     This glass jar, 3 inches in diameter, contains 1d4 + 1 doses of a thick mixture that smells faintly of aloe. The jar and its contents weigh 1/2 pound.
 
-    As a [a]Utilize[/a] action, you can swallow one dose of the ointment or apply it to a creature within 5 feet of yourself. The creature that receives it regains 2d8 + 2 Hit Points and ceases to have the [c]Poisoned[/c] condition.
+    [use=Apply Ointment]As a [a]Utilize[/a] action, you can swallow one dose of the ointment or apply it to a creature within 5 feet of yourself. The creature that receives it regains 2d8 + 2 Hit Points and ceases to have the [c]Poisoned[/c] condition.[/use]
+  charges: 1d4 + 1
+  unit: dose
+  powers:
+    - { name: Apply Ointment, action: action, charges: 1, carried: true, roll: 2d8 + 2, heal: true, cures: [poisoned], others: true }
 - name: Lantern of Revealing
   id: lantern_of_revealing
   type: wondrous
@@ -3799,9 +3854,13 @@
   page: 501
   value: 4000
   description: |-
-    This necklace has 1d6 + 3 beads hanging from it. You can take a [a]Magic[/a] action to detach a bead and throw it up to 60 feet away. When it reaches the end of its trajectory, the bead detonates as a level 3 Fireball (save DC 15).
+    [use=Throw Beads]This necklace has 1d6 + 3 beads hanging from it. You can take a [a]Magic[/a] action to detach a bead and throw it up to 60 feet away. When it reaches the end of its trajectory, the bead detonates as a level 3 Fireball (save DC 15).
 
-    You can hurl multiple beads, or even the whole necklace, at one time. When you do so, increase the damage of the Fireball by 1d6 for each bead after the first (maximum 12d6).
+    You can hurl multiple beads, or even the whole necklace, at one time. When you do so, increase the damage of the Fireball by 1d6 for each bead after the first (maximum 12d6).[/use]
+  charges: 1d6 + 3
+  unit: bead
+  powers:
+    - { name: Throw Beads, action: action, charges: 1-9, carried: true, roll: "{min(12, 7 + charges)}d6 fire" }
 - name: Necklace of Prayer Beads
   id: necklace_of_prayer_beads
   type: wondrous
@@ -3850,7 +3909,7 @@
   description: |-
     This fine wooden box contains 1d4 pots of pigment and a brush (weighing 1 pound in total).
 
-    Using the brush and expending 1 pot of pigment, you can paint any number of three-dimensional objects and terrain features (such as walls, doors, trees, flowers, weapons, webs, and pits), provided these elements are all confined to a 20-foot Cube. The effort takes 10 minutes (regardless of the number of elements you create), during which time you must remain in the Cube, and requires [r]Concentration[/r]. If your [r]Concentration[/r] is broken or you leave the Cube before the work is done, all the painted elements vanish, and the pot of pigment is wasted.
+    [use=Paint]Using the brush and expending 1 pot of pigment, you can paint any number of three-dimensional objects and terrain features (such as walls, doors, trees, flowers, weapons, webs, and pits), provided these elements are all confined to a 20-foot Cube. The effort takes 10 minutes (regardless of the number of elements you create), during which time you must remain in the Cube, and requires [r]Concentration[/r]. If your [r]Concentration[/r] is broken or you leave the Cube before the work is done, all the painted elements vanish, and the pot of pigment is wasted.
 
     When the work is done, all the painted objects and terrain features become real. Thus, painting a door on a wall creates an actual door, which can be opened to whatever is beyond.
 
@@ -3858,7 +3917,11 @@
 
     No object created by a pot of pigment can have a value greater than 25 GP, and the total value of all objects created by a pot of pigment can't exceed 500 GP. If you paint objects of greater value (such as a large pile of gold), they look authentic, but close inspection reveals they're made from paste, cookies, or some other worthless material.
 
-    If you paint a form of energy such as fire or lightning, the energy dissipates as soon as you complete the painting, doing no harm.
+    If you paint a form of energy such as fire or lightning, the energy dissipates as soon as you complete the painting, doing no harm.[/use]
+  charges: 1d4
+  unit: pot
+  powers:
+    - { name: Paint, action: other, charges: 1, carried: true }
 - name: Oathbow
   id: oathbow
   type: magic weapon
@@ -3888,9 +3951,11 @@
   page: 504
   value: 2000
   description: |-
-    One vial of this oil can cover one Medium or smaller creature, along with the equipment it's wearing and carrying (one additional vial is required for each size category above Medium). Applying the oil takes 10 minutes. The affected creature then gains the effect of the Etherealness spell for 1 hour.
+    [use=Apply Oil]One vial of this oil can cover one Medium or smaller creature, along with the equipment it's wearing and carrying (one additional vial is required for each size category above Medium). Applying the oil takes 10 minutes. The affected creature then gains the effect of the Etherealness spell for 1 hour.[/use]
 
     Beads of this cloudy, gray oil form on the outside of its container and quickly evaporate.
+  powers:
+    - { name: Apply Oil, action: other, consumes: true, lasts: 600, note: "You are in the Border Ethereal: you can move in any direction, and you neither affect nor are affected by anything on the plane you left" }
 - name: Oil of Sharpness
   id: oil_of_sharpness
   type: potion
@@ -3902,9 +3967,11 @@
   page: 504
   value: 20000
   description: |-
-    One vial of this oil can coat one Melee weapon or twenty pieces of ammunition, but only ammunition and Melee weapons that are nonmagical and deal Slashing or Piercing damage are affected. Applying the oil takes 1 minute, after which the oil magically seeps into whatever it coats, turning the coated weapon into a +3 Weapon or the coated ammunition into +3 Ammunition.
+    [use=Apply Oil]One vial of this oil can coat one Melee weapon or twenty pieces of ammunition, but only ammunition and Melee weapons that are nonmagical and deal Slashing or Piercing damage are affected. Applying the oil takes 1 minute, after which the oil magically seeps into whatever it coats, turning the coated weapon into a +3 Weapon or the coated ammunition into +3 Ammunition.[/use]
 
     This clear, gelatinous oil sparkles with tiny, ultrathin silver shards.
+  powers:
+    - { name: Apply Oil, action: other, consumes: true, others: false, coats: { weapon: weapon_3, ammunition: ammunition_3 } }
 - name: Oil of Slipperiness
   id: oil_of_slipperiness
   type: potion
@@ -3916,11 +3983,14 @@
   page: 505
   value: 200
   description: |-
-    One vial of this oil can cover one Medium or smaller creature, along with the equipment it's wearing and carrying (one additional vial is required for each size category above Medium). Applying the oil takes 10 minutes. The affected creature then gains the effect of the Freedom of Movement spell for 8 hours.
+    [use=Apply Oil]One vial of this oil can cover one Medium or smaller creature, along with the equipment it's wearing and carrying (one additional vial is required for each size category above Medium). Applying the oil takes 10 minutes. The affected creature then gains the effect of the Freedom of Movement spell for 8 hours.[/use]
 
-    Alternatively, the oil can be poured on the ground as a [a]Magic[/a] action, where it covers a 10-foot square, duplicating the effect of the Grease spell in that area for 8 hours.
+    [use=Pour on the Ground]Alternatively, the oil can be poured on the ground as a [a]Magic[/a] action, where it covers a 10-foot square, duplicating the effect of the Grease spell in that area for 8 hours.[/use]
 
     This sticky, black unguent is thick and heavy, but it flows quickly when poured.
+  powers:
+    - { name: Apply Oil, action: other, consumes: true, lasts: 4800, note: "Difficult Terrain costs you no extra movement, magic can't reduce your Speed or make you Paralyzed or Restrained, and you can spend 5 feet of movement to escape nonmagical restraints or a grapple" }
+    - { name: Pour on the Ground, action: action, consumes: true, others: false }
 - name: Orb of Direction
   id: orb_of_direction
   type: wondrous
@@ -4011,7 +4081,10 @@
     - magic
   page: 508
   value: 100
-  description: This tiny vial contains magic perfume, enough for one use. You can take a [a]Magic[/a] action to apply the perfume to yourself, and its effect lasts 1 hour. For the duration, you have [r]Advantage[/r] on all Charisma (Deception and Persuasion) checks made to influence a creature within 5 feet of yourself.
+  description: |-
+    [use=Apply Perfume]This tiny vial contains magic perfume, enough for one use. You can take a [a]Magic[/a] action to apply the perfume to yourself, and its effect lasts 1 hour. For the duration, you have [r]Advantage[/r] on all Charisma (Deception and Persuasion) checks made to influence a creature within 5 feet of yourself.[/use]
+  powers:
+    - { name: Apply Perfume, action: action, consumes: true, lasts: 600, note: "Advantage on Charisma (Deception and Persuasion) checks to influence a creature within 5 feet of you" }
 - name: Periapt of Health
   id: periapt_of_health
   type: wondrous
@@ -4070,9 +4143,11 @@
   page: 509
   value: 200
   description: |-
-    The next time you see a creature within 10 minutes after drinking this philter, you are charmed by that creature and have the [c]Charmed[/c] condition for 1 hour.
+    [use=Drink Philter]The next time you see a creature within 10 minutes after drinking this philter, you are charmed by that creature and have the [c]Charmed[/c] condition for 1 hour.[/use]
 
     This rose-hued, effervescent liquid contains one easy-to-miss bubble shaped like a heart.
+  powers:
+    - { name: Drink Philter, action: bonus, consumes: true, lasts: 600, conditions: [charmed], harmful: true }
 - name: Pipe of Smoke Monsters
   id: pipe_of_smoke_monsters
   type: wondrous
@@ -4176,9 +4251,11 @@
   page: 511
   value: 200
   description: |-
-    When you drink this potion, you can cast the level 3 version of the Animal Friendship spell (save DC 13).
+    [use=Drink Potion]When you drink this potion, you can cast the level 3 version of the Animal Friendship spell (save DC 13).[/use]
 
     Agitating this potion's muddy liquid brings little bits into view: a fish scale, a hummingbird feather, a cat claw, or a squirrel hair.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, others: false }
 - name: Potion of Clairvoyance
   id: potion_of_clairvoyance
   type: potion
@@ -4190,9 +4267,11 @@
   page: 512
   value: 2000
   description: |-
-    When you drink this potion, you gain the effect of the Clairvoyance spell (no [r]Concentration[/r] required).
+    [use=Drink Potion]When you drink this potion, you gain the effect of the Clairvoyance spell (no [r]Concentration[/r] required).[/use]
 
     An eyeball bobs in this potion's yellowish liquid but vanishes when the potion is opened.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 100, note: "Clairvoyance: you see or hear through an invisible sensor in a place you know within 1 mile, and can switch between the two as a Bonus Action" }
 - name: Potion of Climbing
   id: potion_of_climbing
   type: potion
@@ -4204,9 +4283,11 @@
   page: 512
   value: 50
   description: |-
-    When you drink this potion, you gain a Climb Speed equal to your Speed for 1 hour. During this time, you have [r]Advantage[/r] on Strength (Athletics) checks to climb.
+    [use=Drink Potion]When you drink this potion, you gain a Climb Speed equal to your Speed for 1 hour. During this time, you have [r]Advantage[/r] on Strength (Athletics) checks to climb.[/use]
 
     This potion is separated into brown, silver, and gray layers resembling bands of stone. Shaking the bottle fails to mix the colors.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { speed.climb: speed } }], note: "Advantage on Strength (Athletics) checks to climb" }
 - name: Potion of Comprehension
   id: potion_of_comprehension
   type: potion
@@ -4218,9 +4299,11 @@
   page: 512
   value: 50
   description: |-
-    When you drink this potion, you gain the effect of the Comprehend Languages spell for 1 hour.
+    [use=Drink Potion]When you drink this potion, you gain the effect of the Comprehend Languages spell for 1 hour.[/use]
 
     This potion's liquid is a clear concoction with bits of salt and soot swirling in it.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, note: "You understand any language you hear, or see written while you touch it (1 minute a page)" }
 - name: Potion of Diminution
   id: potion_of_diminution
   type: potion
@@ -4232,9 +4315,11 @@
   page: 512
   value: 2000
   description: |-
-    When you drink this potion, you gain the "reduce" effect of the Enlarge/Reduce spell for 1d4 hours (no [r]Concentration[/r] required).
+    [use=Drink Potion]When you drink this potion, you gain the "reduce" effect of the Enlarge/Reduce spell for 1d4 hours (no [r]Concentration[/r] required).[/use]
 
     The red in the potion's liquid continuously contracts to a tiny bead and then expands to color the clear liquid around it. Shaking the bottle fails to interrupt this process.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 1d4 hours, effects: [{ disadvantage: [check.str, save.str] }], note: "Reduced: you are one size smaller, and your attacks with weapons and Unarmed Strikes deal 1d4 less damage (at least 1)" }
 - name: Potion of Fire Breath
   id: potion_of_fire_breath
   type: potion
@@ -4246,9 +4331,12 @@
   page: 513
   value: 200
   description: |-
-    After drinking this potion, you can take a [r]Bonus Action[/r] to exhale fire at a target within 30 feet of yourself. The target makes a DC 13 Dexterity saving throw, taking 4d6 Fire damage on a failed save or half as much damage on a successful one. The effect ends after you exhale the fire three times or when 1 hour has passed.
+    [use=Drink Potion]After drinking this potion, you can take a [r]Bonus Action[/r] to exhale fire at a target within 30 feet of yourself. The target makes a DC 13 Dexterity saving throw, taking 4d6 Fire damage on a failed save or half as much damage on a successful one. The effect ends after you exhale the fire three times or when 1 hour has passed.[/use]
 
     This potion's orange liquid flickers, and smoke fills the top of the container and wafts out whenever it is opened.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600 }
+    - { name: Exhale Fire, action: bonus, during: drink_potion, uses: 3, roll: 4d6 fire, text: "You can take a [r]Bonus Action[/r] to exhale fire at a target within 30 feet of yourself. The target makes a DC 13 Dexterity saving throw, taking 4d6 Fire damage on a failed save or half as much damage on a successful one. The effect ends after you exhale the fire three times or when 1 hour has passed." }
 - name: Potion of Flying
   id: potion_of_flying
   type: potion
@@ -4260,9 +4348,11 @@
   page: 513
   value: 20000
   description: |-
-    When you drink this potion, you gain a Fly Speed equal to your Speed for 1 hour and can hover. If you're in the air when the potion wears off, you fall unless you have some other means of staying aloft.
+    [use=Drink Potion]When you drink this potion, you gain a Fly Speed equal to your Speed for 1 hour and can hover. If you're in the air when the potion wears off, you fall unless you have some other means of staying aloft.[/use]
 
     This potion's clear liquid floats at the top of its container and has cloudy white impurities drifting in it.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { speed.fly: speed } }], note: You can hover }
 - name: Potion of Gaseous Form
   id: potion_of_gaseous_form
   type: potion
@@ -4274,9 +4364,11 @@
   page: 513
   value: 2000
   description: |-
-    When you drink this potion, you gain the effect of the Gaseous Form spell for 1 hour (no [r]Concentration[/r] required) or until you end the effect as a [r]Bonus Action[/r].
+    [use=Drink Potion]When you drink this potion, you gain the effect of the Gaseous Form spell for 1 hour (no [r]Concentration[/r] required) or until you end the effect as a [r]Bonus Action[/r].[/use]
 
     This potion's container seems to hold fog that moves and pours like water.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { speed.fly: 10 }, atMost: { speed: 0, speed.climb: 0, speed.swim: 0, speed.burrow: 0, speed.fly: 10 }, defense: [resist.bludgeoning, resist.piercing, resist.slashing, conditionImmune.prone], advantage: [save.str, save.dex, save.con] }], note: "Gaseous: you hover, pass through narrow openings, and can't talk, handle objects, attack or cast spells" }
 - name: Potion of Giant Strength
   id: potion_of_giant_strength
   type: potion
@@ -4286,7 +4378,7 @@
     - consumable
   page: 513
   description: |-
-    When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.
+    [use=Drink Potion]When you drink this potion, your Strength score changes for 1 hour. The type of giant determines the score (see the table below). The potion has no effect on you if your Strength is equal to or greater than that score.[/use]
 
     This potion's transparent liquid has floating in it a sliver of light resembling a giant's fingernail.
   variants:
@@ -4295,37 +4387,49 @@
       name: Potion of Giant Strength (Hill)
       rarity: uncommon
       value: 200
-      description: "**This version:** Str.: 21."
+      description: "[use=Drink Potion]**This version:** Str.: 21.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 21 } }] }
     - id: potion_of_giant_strength_frost
       label: Frost
       name: Potion of Giant Strength (Frost)
       rarity: rare
       value: 2000
-      description: "**This version:** Str.: 23."
+      description: "[use=Drink Potion]**This version:** Str.: 23.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 23 } }] }
     - id: potion_of_giant_strength_stone
       label: Stone
       name: Potion of Giant Strength (Stone)
       rarity: rare
       value: 2000
-      description: "**This version:** Str.: 23."
+      description: "[use=Drink Potion]**This version:** Str.: 23.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 23 } }] }
     - id: potion_of_giant_strength_fire
       label: Fire
       name: Potion of Giant Strength (Fire)
       rarity: rare
       value: 2000
-      description: "**This version:** Str.: 25."
+      description: "[use=Drink Potion]**This version:** Str.: 25.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 25 } }] }
     - id: potion_of_giant_strength_cloud
       label: Cloud
       name: Potion of Giant Strength (Cloud)
       rarity: very rare
       value: 20000
-      description: "**This version:** Str.: 27."
+      description: "[use=Drink Potion]**This version:** Str.: 27.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 27 } }] }
     - id: potion_of_giant_strength_storm
       label: Storm
       name: Potion of Giant Strength (Storm)
       rarity: legendary
       value: 100000
-      description: "**This version:** Str.: 29."
+      description: "[use=Drink Potion]**This version:** Str.: 29.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ atLeast: { score.str: 29 } }] }
 - name: Potion of Greater Invisibility
   id: potion_of_greater_invisibility
   type: potion
@@ -4336,7 +4440,10 @@
     - consumable
   page: 513
   value: 20000
-  description: This potion's container looks empty but feels as though it holds liquid. When you drink the potion, you have the [c]Invisible[/c] condition for 1 hour.
+  description: |-
+    [use=Drink Potion]This potion's container looks empty but feels as though it holds liquid. When you drink the potion, you have the [c]Invisible[/c] condition for 1 hour.[/use]
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, conditions: [invisible] }
 - name: Potion of Growth
   id: potion_of_growth
   type: potion
@@ -4348,9 +4455,11 @@
   page: 514
   value: 200
   description: |-
-    When you drink this potion, you gain the "enlarge" effect of the Enlarge/Reduce spell for 10 minutes (no [r]Concentration[/r] required).
+    [use=Drink Potion]When you drink this potion, you gain the "enlarge" effect of the Enlarge/Reduce spell for 10 minutes (no [r]Concentration[/r] required).[/use]
 
     The red in the potion's liquid continuously expands from a tiny bead to color the clear liquid around it and then contracts. Shaking the bottle fails to interrupt this process.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 100, effects: [{ advantage: [check.str, save.str], hitDice: { dice: 1d4 } }], note: "Enlarged: you are one size larger" }
 - name: Potion of Healing
   id: potion_of_healing
   type: potion
@@ -4367,7 +4476,10 @@
       rarity: common
       book: Player's Handbook (2024)
       link: equipment#AdventuringGear
-      description: This potion is a magic item. As a [r]Bonus Action[/r], you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.
+      description: |-
+        [use=Drink Potion]This potion is a magic item. As a [r]Bonus Action[/r], you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.[/use]
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, roll: 2d4 + 2, heal: true }
     - id: potion_of_healing_greater
       label: Greater
       name: Potion of Healing (Greater)
@@ -4375,11 +4487,13 @@
       rarity: uncommon
       value: 200
       description: |-
-        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+        [use=Drink Potion]You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.[/use]
 
         Whatever its potency, the potion's red liquid glimmers when agitated.
 
-        **This version:** HP Regained: 4d4 + 4.
+        [use=Drink Potion]**This version:** HP Regained: 4d4 + 4.[/use]
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, roll: 4d4 + 4, heal: true }
     - id: potion_of_healing_superior
       label: Superior
       name: Potion of Healing (Superior)
@@ -4387,11 +4501,13 @@
       rarity: rare
       value: 2000
       description: |-
-        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+        [use=Drink Potion]You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.[/use]
 
         Whatever its potency, the potion's red liquid glimmers when agitated.
 
-        **This version:** HP Regained: 8d4 + 8.
+        [use=Drink Potion]**This version:** HP Regained: 8d4 + 8.[/use]
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, roll: 8d4 + 8, heal: true }
     - id: potion_of_healing_supreme
       label: Supreme
       name: Potion of Healing (Supreme)
@@ -4399,11 +4515,13 @@
       rarity: very rare
       value: 20000
       description: |-
-        You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.
+        [use=Drink Potion]You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.[/use]
 
         Whatever its potency, the potion's red liquid glimmers when agitated.
 
-        **This version:** HP Regained: 10d4 + 20.
+        [use=Drink Potion]**This version:** HP Regained: 10d4 + 20.[/use]
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, roll: 10d4 + 20, heal: true }
 - name: Potion of Heroism
   id: potion_of_heroism
   type: potion
@@ -4415,9 +4533,11 @@
   page: 514
   value: 2000
   description: |-
-    When you drink this potion, you gain 10 [r]Temporary Hit Points[/r] that last for 1 hour. For the same duration, you are under the effect of the Bless spell (no [r]Concentration[/r] required).
+    [use=Drink Potion]When you drink this potion, you gain 10 [r]Temporary Hit Points[/r] that last for 1 hour. For the same duration, you are under the effect of the Bless spell (no [r]Concentration[/r] required).[/use]
 
     This potion's blue liquid bubbles and steams as if boiling.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, temp: 10, effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
 - name: Potion of Invisibility
   id: potion_of_invisibility
   type: potion
@@ -4428,7 +4548,10 @@
     - consumable
   page: 514
   value: 2000
-  description: This potion's container looks empty but feels as though it holds liquid. When you drink the potion, you have the [c]Invisible[/c] condition for 1 hour. The effect ends early if you make an attack roll, deal damage, or cast a spell.
+  description: |-
+    [use=Drink Potion]This potion's container looks empty but feels as though it holds liquid. When you drink the potion, you have the [c]Invisible[/c] condition for 1 hour. The effect ends early if you make an attack roll, deal damage, or cast a spell.[/use]
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, conditions: [invisible], endsOn: [attack], note: "Ends once you make an attack roll, deal damage or cast a spell" }
 - name: Potion of Invulnerability
   id: potion_of_invulnerability
   type: potion
@@ -4440,9 +4563,11 @@
   page: 515
   value: 2000
   description: |-
-    For 1 minute after you drink this potion, you have [r]Resistance[/r] to all damage.
+    [use=Drink Potion]For 1 minute after you drink this potion, you have [r]Resistance[/r] to all damage.[/use]
 
     This potion's syrupy liquid looks like liquefied iron.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 10, effects: [{ defense: [resist.acid, resist.bludgeoning, resist.cold, resist.fire, resist.force, resist.lightning, resist.necrotic, resist.piercing, resist.poison, resist.psychic, resist.radiant, resist.slashing, resist.thunder] }] }
 - name: Potion of Longevity
   id: potion_of_longevity
   type: potion
@@ -4453,7 +4578,10 @@
     - consumable
   page: 515
   value: 20000
-  description: When you drink this potion, your physical age is reduced by 1d6 + 6 years, to a minimum of 13 years. Each time you subsequently drink a Potion of Longevity, there is 10 percent cumulative chance that you instead age by 1d6 + 6 years. Suspended in this amber liquid is a tiny heart that, against all reason, is still beating. These ingredients vanish when the potion is opened.
+  description: |-
+    [use=Drink Potion]When you drink this potion, your physical age is reduced by 1d6 + 6 years, to a minimum of 13 years. Each time you subsequently drink a Potion of Longevity, there is 10 percent cumulative chance that you instead age by 1d6 + 6 years. Suspended in this amber liquid is a tiny heart that, against all reason, is still beating. These ingredients vanish when the potion is opened.[/use]
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, roll: 1d6 + 6, others: false }
 - name: Potion of Mind Reading
   id: potion_of_mind_reading
   type: potion
@@ -4465,9 +4593,11 @@
   page: 515
   value: 2000
   description: |-
-    When you drink this potion, you gain the effect of the Detect Thoughts spell (save DC 13) for 10 minutes (no [r]Concentration[/r] required).
+    [use=Drink Potion]When you drink this potion, you gain the effect of the Detect Thoughts spell (save DC 13) for 10 minutes (no [r]Concentration[/r] required).[/use]
 
     This potion's dense, purple liquid has an ovoid cloud of pink floating in it.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 100, note: "Detect Thoughts: save DC 13" }
 - name: Potion of Poison
   id: potion_of_poison
   type: potion
@@ -4481,7 +4611,9 @@
   description: |-
     This concoction looks, smells, and tastes like a Potion of Healing or another beneficial potion. However, it is actually poison masked by illusion magic. Identify reveals its true nature.
 
-    If you drink this potion, you take 4d6 Poison damage and must succeed on a DC 13 Constitution saving throw or have the [c]Poisoned[/c] condition for 1 hour.
+    [use=Drink Potion]If you drink this potion, you take 4d6 Poison damage and must succeed on a DC 13 Constitution saving throw or have the [c]Poisoned[/c] condition for 1 hour.[/use]
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, roll: 4d6 poison, hurts: true, save: { ability: con, dc: 13 }, conditions: [poisoned], others: false }
 - name: Potion of Pugilism
   id: potion_of_pugilism
   type: potion
@@ -4493,9 +4625,11 @@
   page: 516
   value: 200
   description: |-
-    After you drink this potion, each Unarmed Strike you make deals an extra 1d6 Force damage on a hit. This effect lasts 10 minutes.
+    [use=Drink Potion]After you drink this potion, each Unarmed Strike you make deals an extra 1d6 Force damage on a hit. This effect lasts 10 minutes.[/use]
 
     This potion is a thick green fluid that tastes like spinach.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 100, effects: [{ hitDice: { dice: 1d6, type: force, only: unarmed } }] }
 - name: Potion of Resistance
   id: potion_of_resistance
   type: potion
@@ -4506,48 +4640,69 @@
     - consumable
   page: 516
   value: 200
-  description: When you drink this potion, you have [r]Resistance[/r] to one type of damage for 1 hour. The DM chooses the type or determines it randomly by rolling on the following table.
+  description: |-
+    [use=Drink Potion]When you drink this potion, you have [r]Resistance[/r] to one type of damage for 1 hour. The DM chooses the type or determines it randomly by rolling on the following table.[/use]
   variants:
     - id: potion_of_resistance_acid
       label: Acid
       name: Potion of Resistance (Acid)
-      description: "**Damage Type:** Acid."
+      description: "[use=Drink Potion]**Damage Type:** Acid.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.acid] }] }
     - id: potion_of_resistance_cold
       label: Cold
       name: Potion of Resistance (Cold)
-      description: "**Damage Type:** Cold."
+      description: "[use=Drink Potion]**Damage Type:** Cold.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.cold] }] }
     - id: potion_of_resistance_fire
       label: Fire
       name: Potion of Resistance (Fire)
-      description: "**Damage Type:** Fire."
+      description: "[use=Drink Potion]**Damage Type:** Fire.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.fire] }] }
     - id: potion_of_resistance_force
       label: Force
       name: Potion of Resistance (Force)
-      description: "**Damage Type:** Force."
+      description: "[use=Drink Potion]**Damage Type:** Force.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.force] }] }
     - id: potion_of_resistance_lightning
       label: Lightning
       name: Potion of Resistance (Lightning)
-      description: "**Damage Type:** Lightning."
+      description: "[use=Drink Potion]**Damage Type:** Lightning.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.lightning] }] }
     - id: potion_of_resistance_necrotic
       label: Necrotic
       name: Potion of Resistance (Necrotic)
-      description: "**Damage Type:** Necrotic."
+      description: "[use=Drink Potion]**Damage Type:** Necrotic.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.necrotic] }] }
     - id: potion_of_resistance_poison
       label: Poison
       name: Potion of Resistance (Poison)
-      description: "**Damage Type:** Poison."
+      description: "[use=Drink Potion]**Damage Type:** Poison.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.poison] }] }
     - id: potion_of_resistance_psychic
       label: Psychic
       name: Potion of Resistance (Psychic)
-      description: "**Damage Type:** Psychic."
+      description: "[use=Drink Potion]**Damage Type:** Psychic.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.psychic] }] }
     - id: potion_of_resistance_radiant
       label: Radiant
       name: Potion of Resistance (Radiant)
-      description: "**Damage Type:** Radiant."
+      description: "[use=Drink Potion]**Damage Type:** Radiant.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.radiant] }] }
     - id: potion_of_resistance_thunder
       label: Thunder
       name: Potion of Resistance (Thunder)
-      description: "**Damage Type:** Thunder."
+      description: "[use=Drink Potion]**Damage Type:** Thunder.[/use]"
+      powers:
+        - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, effects: [{ defense: [resist.thunder] }] }
 - name: Potion of Speed
   id: potion_of_speed
   type: potion
@@ -4559,9 +4714,11 @@
   page: 516
   value: 20000
   description: |-
-    When you drink this potion, you gain the effect of the Haste spell for 1 minute (no [r]Concentration[/r] required) without suffering the wave of lethargy that typically occurs when the effect ends.
+    [use=Drink Potion]When you drink this potion, you gain the effect of the Haste spell for 1 minute (no [r]Concentration[/r] required) without suffering the wave of lethargy that typically occurs when the effect ends.[/use]
 
     This potion's yellow fluid is streaked with black and swirls on its own.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 10, effects: [{ add: { ac: 2 }, scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }] }
 - name: Potion of Vitality
   id: potion_of_vitality
   type: potion
@@ -4573,9 +4730,11 @@
   page: 517
   value: 20000
   description: |-
-    When you drink this potion, it removes any [c]Exhaustion[/c] levels you have and ends the [c]Poisoned[/c] condition on you. For the next 24 hours, you regain the maximum number of Hit Points for any Hit Point Die you spend.
+    [use=Drink Potion]When you drink this potion, it removes any [c]Exhaustion[/c] levels you have and ends the [c]Poisoned[/c] condition on you. For the next 24 hours, you regain the maximum number of Hit Points for any Hit Point Die you spend.[/use]
 
     This potion's crimson liquid regularly pulses with dull light, calling to mind a heartbeat.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 14400, cures: [exhaustion, poisoned], effects: [{ maxHitDice: true }], note: Hit Point Dice you spend heal the most they can }
 - name: Potion of Water Breathing
   id: potion_of_water_breathing
   type: potion
@@ -4587,9 +4746,11 @@
   page: 517
   value: 200
   description: |-
-    You can breathe underwater for 24 hours after drinking this potion.
+    [use=Drink Potion]You can breathe underwater for 24 hours after drinking this potion.[/use]
 
     This potion's cloudy green fluid smells of the sea and has a jellyfish-like bubble floating in it.
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, lasts: 14400, note: You can breathe underwater }
 - name: Pot of Awakening
   id: pot_of_awakening
   type: wondrous
@@ -4626,40 +4787,59 @@
       name: Quaal's Feather Token (Anchor)
       rarity: uncommon
       value: 200
-      description: You can take a [a]Magic[/a] action to touch the token to a boat or ship. For the next 24 hours, the vessel can't be moved by any means. Touching the token to the vessel again ends the effect. When the effect ends, the token disappears.
+      description: |-
+        [use=Touch Token to Ship]You can take a [a]Magic[/a] action to touch the token to a boat or ship. For the next 24 hours, the vessel can't be moved by any means. Touching the token to the vessel again ends the effect. When the effect ends, the token disappears.[/use]
+      powers:
+        - { name: Touch Token to Ship, action: action, consumes: true, lasts: 14400 }
     - id: quaals_feather_token_bird
       label: Bird
       name: Quaal's Feather Token (Bird)
       rarity: rare
       value: 2000
-      description: You can take a [a]Magic[/a] action to toss the token 5 feet into the air. The token disappears and an enormous, multicolored bird takes its place. The bird has the statistics of a Roc, but it can't attack. It obeys your simple commands and can carry up to 500 pounds while flying at its maximum speed (16 miles per hour for a maximum of 144 miles per day, with a 1-hour rest for every 3 hours of flying) or 1,000 pounds at half that speed. The bird disappears after flying its maximum distance for a day or if it drops to 0 Hit Points. You can dismiss the bird as a [a]Magic[/a] action.
+      description: |-
+        [use=Toss Token]You can take a [a]Magic[/a] action to toss the token 5 feet into the air. The token disappears and an enormous, multicolored bird takes its place. The bird has the statistics of a Roc, but it can't attack. It obeys your simple commands and can carry up to 500 pounds while flying at its maximum speed (16 miles per hour for a maximum of 144 miles per day, with a 1-hour rest for every 3 hours of flying) or 1,000 pounds at half that speed. The bird disappears after flying its maximum distance for a day or if it drops to 0 Hit Points. You can dismiss the bird as a [a]Magic[/a] action.[/use]
+      powers:
+        - { name: Toss Token, action: action, consumes: true, lasts: 14400 }
     - id: quaals_feather_token_fan
       label: Fan
       name: Quaal's Feather Token (Fan)
       rarity: uncommon
       value: 200
-      description: If you are on a boat or ship, you can take a [a]Magic[/a] action to toss the token up to 10 feet in the air. The token disappears, and a giant flapping fan takes its place. The fan floats and creates a strong wind. This wind can fill the sails of one ship, increasing its speed by 5 miles per hour for 8 hours. You can dismiss the fan as a [a]Magic[/a] action.
+      description: |-
+        [use=Toss Token]If you are on a boat or ship, you can take a [a]Magic[/a] action to toss the token up to 10 feet in the air. The token disappears, and a giant flapping fan takes its place. The fan floats and creates a strong wind. This wind can fill the sails of one ship, increasing its speed by 5 miles per hour for 8 hours. You can dismiss the fan as a [a]Magic[/a] action.[/use]
+      powers:
+        - { name: Toss Token, action: action, consumes: true, lasts: 4800 }
     - id: quaals_feather_token_swan_boat
       label: Swan Boat
       name: Quaal's Feather Token (Swan Boat)
       rarity: rare
       value: 2000
-      description: You can take a [a]Magic[/a] action to touch the token to a body of water at least 60 feet in diameter. The token disappears, and a 50-foot-long, 20-foot-wide boat shaped like a swan takes its place. The boat is self-propelled and moves across water at a speed of 6 miles per hour. You can take a [a]Magic[/a] action while on the boat to command it to move or to turn up to 90 degrees. The boat remains for 24 hours and then disappears. You can dismiss the boat as a [a]Magic[/a] action.
+      description: |-
+        [use=Touch Token to Water]You can take a [a]Magic[/a] action to touch the token to a body of water at least 60 feet in diameter. The token disappears, and a 50-foot-long, 20-foot-wide boat shaped like a swan takes its place. The boat is self-propelled and moves across water at a speed of 6 miles per hour. You can take a [a]Magic[/a] action while on the boat to command it to move or to turn up to 90 degrees. The boat remains for 24 hours and then disappears. You can dismiss the boat as a [a]Magic[/a] action.[/use]
+      powers:
+        - { name: Touch Token to Water, action: action, consumes: true, lasts: 14400 }
     - id: quaals_feather_token_tree
       label: Tree
       name: Quaal's Feather Token (Tree)
       rarity: uncommon
       value: 200
-      description: You must be outdoors to use this token. You can take a [a]Magic[/a] action to touch it to an unoccupied space on the ground. The token disappears, and in its place a nonmagical oak tree springs into existence. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius.
+      description: |-
+        [use=Touch Token to Ground]You must be outdoors to use this token. You can take a [a]Magic[/a] action to touch it to an unoccupied space on the ground. The token disappears, and in its place a nonmagical oak tree springs into existence. The tree is 60 feet tall and has a 5-foot-diameter trunk, and its branches at the top spread out in a 20-foot radius.[/use]
+      powers:
+        - { name: Touch Token to Ground, action: action, consumes: true }
     - id: quaals_feather_token_whip
       label: Whip
       name: Quaal's Feather Token (Whip)
       rarity: rare
       value: 2000
       description: |-
-        You can take a [a]Magic[/a] action to throw the token to a point within 10 feet of yourself. The token disappears, and a floating whip takes its place. You can then take a [r]Bonus Action[/r] to make a melee spell attack against a creature within 10 feet of the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 Force damage.
+        [use=Throw Token]You can take a [a]Magic[/a] action to throw the token to a point within 10 feet of yourself. The token disappears, and a floating whip takes its place.[/use] [use=Whip Attack]You can then take a [r]Bonus Action[/r] to make a melee spell attack against a creature within 10 feet of the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 Force damage.
 
-        As a [r]Bonus Action[/r], you can direct the whip to fly up to 20 feet and repeat the attack against a creature within 10 feet of the whip. The whip disappears after 1 hour, when you take a [a]Magic[/a] action to dismiss it, or when you die or have the [c]Incapacitated[/c] condition.
+        As a [r]Bonus Action[/r], you can direct the whip to fly up to 20 feet and repeat the attack against a creature within 10 feet of the whip. The whip disappears after 1 hour, when you take a [a]Magic[/a] action to dismiss it, or when you die or have the [c]Incapacitated[/c] condition.[/use]
+      powers:
+        - { name: Throw Token, action: action, consumes: true, lasts: 600, endsWith: [incapacitated] }
+        - { name: Whip Attack, action: bonus, during: throw_token, roll: 1d20 + 9, under: Whip Attack }
+        - { name: Whip Damage, action: other, during: throw_token, under: Whip Attack, roll: 1d6 + 5 force }
 - name: Quarterstaff of the Acrobat
   id: quarterstaff_of_the_acrobat
   type: magic weapon
@@ -4694,6 +4874,7 @@
     - { name: Pole form, under: Change Form, action: bonus, off: bonus, group: form }
 - name: Quiver of Ehlonna
   id: quiver_of_ehlonna
+  atHand: true
   weightless: true
   weight: 2
   type: wondrous
@@ -5256,7 +5437,7 @@
   page: 530
   value: 400
   description: |-
-    This robe has cloth patches of various shapes and colors covering it. While wearing the robe, you can take a [a]Magic[/a] action to detach one of the patches, causing it to become the object or creature it represents. Once the last patch is removed, the robe becomes an ordinary garment.
+    [use=Detach Patch]This robe has cloth patches of various shapes and colors covering it. While wearing the robe, you can take a [a]Magic[/a] action to detach one of the patches, causing it to become the object or creature it represents. Once the last patch is removed, the robe becomes an ordinary garment.
 
     The robe has two of each of the following patches:
     • Bullseye Lantern (filled and lit)
@@ -5280,7 +5461,11 @@
     | 76–83 | Spell Scroll containing one spell of level 1, 2, or 3 (your choice)
     | 84–90 | 2 Mastiffs
     | 91–96 | Window (2 feet by 4 feet, up to 2 feet deep), which you can place on a vertical surface you can reach
-    | 97–00 | Portable Ram
+    | 97–00 | Portable Ram[/use]
+  charges: 4d4 + 12
+  unit: patch
+  powers:
+    - { name: Detach Patch, action: action, charges: 1 }
 - name: Rod of Absorption
   id: rod_of_absorption
   type: rod
@@ -5560,66 +5745,68 @@
   description: |-
     Each Scroll of Protection works against creatures of a specific creature type chosen by the DM or determined by rolling on the following table.
 
-    Using a [a]Magic[/a] action to read the scroll creates a 5-foot Emanation originating from you. For 5 minutes, creatures of the specified type can't enter or affect anything in the area. However, if you move in such a way that a creature of the specified type would be inside the area, the effect ends.
+    [use=Read Scroll]Using a [a]Magic[/a] action to read the scroll creates a 5-foot Emanation originating from you. For 5 minutes, creatures of the specified type can't enter or affect anything in the area. However, if you move in such a way that a creature of the specified type would be inside the area, the effect ends.
 
-    As a [a]Magic[/a] action, a creature within 5 feet of the Emanation can attempt to overcome it, which forces the creature to make a DC 15 Charisma saving throw. On a successful save, the creature ceases to be affected by the Emanation.
+    As a [a]Magic[/a] action, a creature within 5 feet of the Emanation can attempt to overcome it, which forces the creature to make a DC 15 Charisma saving throw. On a successful save, the creature ceases to be affected by the Emanation.[/use]
   variants:
     - id: scroll_of_protection_aberrations
       label: Aberrations
       name: Scroll of Protection (Aberrations)
-      description: "**Creature Type:** Aberrations."
+      description: "[use=Read Scroll]**Creature Type:** Aberrations.[/use]"
     - id: scroll_of_protection_beasts
       label: Beasts
       name: Scroll of Protection (Beasts)
-      description: "**Creature Type:** Beasts."
+      description: "[use=Read Scroll]**Creature Type:** Beasts.[/use]"
     - id: scroll_of_protection_celestials
       label: Celestials
       name: Scroll of Protection (Celestials)
-      description: "**Creature Type:** Celestials."
+      description: "[use=Read Scroll]**Creature Type:** Celestials.[/use]"
     - id: scroll_of_protection_constructs
       label: Constructs
       name: Scroll of Protection (Constructs)
-      description: "**Creature Type:** Constructs."
+      description: "[use=Read Scroll]**Creature Type:** Constructs.[/use]"
     - id: scroll_of_protection_dragons
       label: Dragons
       name: Scroll of Protection (Dragons)
-      description: "**Creature Type:** Dragons."
+      description: "[use=Read Scroll]**Creature Type:** Dragons.[/use]"
     - id: scroll_of_protection_elementals
       label: Elementals
       name: Scroll of Protection (Elementals)
-      description: "**Creature Type:** Elementals."
+      description: "[use=Read Scroll]**Creature Type:** Elementals.[/use]"
     - id: scroll_of_protection_humanoids
       label: Humanoids
       name: Scroll of Protection (Humanoids)
-      description: "**Creature Type:** Humanoids."
+      description: "[use=Read Scroll]**Creature Type:** Humanoids.[/use]"
     - id: scroll_of_protection_fey
       label: Fey
       name: Scroll of Protection (Fey)
-      description: "**Creature Type:** Fey."
+      description: "[use=Read Scroll]**Creature Type:** Fey.[/use]"
     - id: scroll_of_protection_fiends
       label: Fiends
       name: Scroll of Protection (Fiends)
-      description: "**Creature Type:** Fiends."
+      description: "[use=Read Scroll]**Creature Type:** Fiends.[/use]"
     - id: scroll_of_protection_giants
       label: Giants
       name: Scroll of Protection (Giants)
-      description: "**Creature Type:** Giants."
+      description: "[use=Read Scroll]**Creature Type:** Giants.[/use]"
     - id: scroll_of_protection_monstrosities
       label: Monstrosities
       name: Scroll of Protection (Monstrosities)
-      description: "**Creature Type:** Monstrosities."
+      description: "[use=Read Scroll]**Creature Type:** Monstrosities.[/use]"
     - id: scroll_of_protection_oozes
       label: Oozes
       name: Scroll of Protection (Oozes)
-      description: "**Creature Type:** Oozes."
+      description: "[use=Read Scroll]**Creature Type:** Oozes.[/use]"
     - id: scroll_of_protection_plants
       label: Plants
       name: Scroll of Protection (Plants)
-      description: "**Creature Type:** Plants."
+      description: "[use=Read Scroll]**Creature Type:** Plants.[/use]"
     - id: scroll_of_protection_undead
       label: Undead
       name: Scroll of Protection (Undead)
-      description: "**Creature Type:** Undead."
+      description: "[use=Read Scroll]**Creature Type:** Undead.[/use]"
+  powers:
+    - { name: Read Scroll, action: action, consumes: true, lasts: 50 }
 - name: Scroll of Titan Summoning
   id: scroll_of_titan_summoning
   type: scroll
@@ -5631,38 +5818,40 @@
   page: 538
   value: 200000
   description: |-
-    When you take a [a]Magic[/a] action to read this scroll, a particular titan named in the scroll appears in an unoccupied space on the ground or in water that you can see within 1 mile of yourself. The DM picks a suitable titan or determines it randomly by rolling on the table below (see the Monster Manual for the creature's stat block).
+    [use=Read Scroll]When you take a [a]Magic[/a] action to read this scroll, a particular titan named in the scroll appears in an unoccupied space on the ground or in water that you can see within 1 mile of yourself. The DM picks a suitable titan or determines it randomly by rolling on the table below (see the Monster Manual for the creature's stat block).
 
-    The titan is Hostile toward all other creatures and disappears when it drops to 0 Hit Points. If the titan is summoned into a space that isn't large enough to contain it, the summoning fails, and the scroll is wasted.
+    The titan is Hostile toward all other creatures and disappears when it drops to 0 Hit Points. If the titan is summoned into a space that isn't large enough to contain it, the summoning fails, and the scroll is wasted.[/use]
   variants:
     - id: scroll_of_titan_summoning_animal_lord
       label: Animal Lord
       name: Scroll of Titan Summoning (Animal Lord)
-      description: "**Titan:** Animal Lord."
+      description: "[use=Read Scroll]**Titan:** Animal Lord.[/use]"
     - id: scroll_of_titan_summoning_blob_of_annihilation
       label: Blob of Annihilation
       name: Scroll of Titan Summoning (Blob of Annihilation)
-      description: "**Titan:** Blob of Annihilation."
+      description: "[use=Read Scroll]**Titan:** Blob of Annihilation.[/use]"
     - id: scroll_of_titan_summoning_colossus
       label: Colossus
       name: Scroll of Titan Summoning (Colossus)
-      description: "**Titan:** Colossus."
+      description: "[use=Read Scroll]**Titan:** Colossus.[/use]"
     - id: scroll_of_titan_summoning_elemental_cataclysm
       label: Elemental Cataclysm
       name: Scroll of Titan Summoning (Elemental Cataclysm)
-      description: "**Titan:** Elemental Cataclysm."
+      description: "[use=Read Scroll]**Titan:** Elemental Cataclysm.[/use]"
     - id: scroll_of_titan_summoning_empyrean
       label: Empyrean
       name: Scroll of Titan Summoning (Empyrean)
-      description: "**Titan:** Empyrean."
+      description: "[use=Read Scroll]**Titan:** Empyrean.[/use]"
     - id: scroll_of_titan_summoning_kraken
       label: Kraken
       name: Scroll of Titan Summoning (Kraken)
-      description: "**Titan:** Kraken (a kraken requires a body of water large enough to contain it, or the summoning fails and the scroll is wasted)."
+      description: "[use=Read Scroll]**Titan:** Kraken (a kraken requires a body of water large enough to contain it, or the summoning fails and the scroll is wasted).[/use]"
     - id: scroll_of_titan_summoning_tarrasque
       label: Tarrasque
       name: Scroll of Titan Summoning (Tarrasque)
-      description: "**Titan:** Tarrasque."
+      description: "[use=Read Scroll]**Titan:** Tarrasque.[/use]"
+  powers:
+    - { name: Read Scroll, action: action, consumes: true }
 - name: Sending Stones
   id: sending_stones
   type: wondrous
@@ -5803,7 +5992,12 @@
     - magic
   page: 541
   value: 200000
-  description: This viscous, milky-white substance can form a permanent adhesive bond between any two objects. It must be stored in a jar or flask that has been coated inside with Oil of Slipperiness. When found, a container contains 1d6 + 1 ounces. One ounce of the glue can cover a 1-foot square surface. Applying an ounce of Sovereign Glue takes a [a]Utilize[/a] action, and the applied glue takes 1 minute to set. Once it has done so, the bond it creates can be broken only by the application of Universal Solvent or Oil of Etherealness, or with a Wish spell.
+  description: |-
+    [use=Apply Glue]This viscous, milky-white substance can form a permanent adhesive bond between any two objects. It must be stored in a jar or flask that has been coated inside with Oil of Slipperiness. When found, a container contains 1d6 + 1 ounces. One ounce of the glue can cover a 1-foot square surface. Applying an ounce of Sovereign Glue takes a [a]Utilize[/a] action, and the applied glue takes 1 minute to set. Once it has done so, the bond it creates can be broken only by the application of Universal Solvent or Oil of Etherealness, or with a Wish spell.[/use]
+  charges: 1d6 + 1
+  unit: ounce
+  powers:
+    - { name: Apply Glue, action: action, charges: 1, carried: true }
 - name: Spellguard Shield
   id: spellguard_shield
   type: magic armor
@@ -6738,7 +6932,11 @@
   description: |-
     This tube holds milky liquid with a strong alcohol smell. When found, a tube contains 1d6 + 1 ounces.
 
-    You can take a [a]Utilize[/a] action to pour 1 or more ounces of solvent from the tube onto a surface within reach. Each ounce instantly dissolves up to 1 square foot of adhesive it touches, including Sovereign Glue.
+    [use=Pour Solvent]You can take a [a]Utilize[/a] action to pour 1 or more ounces of solvent from the tube onto a surface within reach. Each ounce instantly dissolves up to 1 square foot of adhesive it touches, including Sovereign Glue.[/use]
+  charges: 1d6 + 1
+  unit: ounce
+  powers:
+    - { name: Pour Solvent, action: action, charges: 1-7, carried: true }
 - name: Veteran's Cane
   id: veterans_cane
   type: wondrous
@@ -6788,6 +6986,7 @@
   base: Any Ammunition
   value: 100
   description: A creature hit by this ammunition must succeed on a DC 10 Strength saving throw or have the [c]Prone[/c] condition.
+  onHit: { name: Knock Prone, save: DC 10 Strength save or Prone }
 - name: Wand of Binding
   id: wand_of_binding
   type: wand

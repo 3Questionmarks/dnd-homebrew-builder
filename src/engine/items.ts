@@ -27,7 +27,7 @@ export function applyBase(it: ItemDef, b: ItemDef, many: boolean): ItemDef {
     // stats come from the base item (magic ammunition is single pieces)
     // unless the magic item has its own (Sun Blade: Radiant and Finesse, Dwarven Thrower: Thrown)
     category: b.category, damage: b.damage, damageType: it.damageType ?? b.damageType, versatile: b.versatile,
-    properties: it.properties ? [...new Set([...(b.properties ?? []), ...it.properties])] : b.properties, range: it.range ?? b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: b.ammo,
+    properties: it.properties ? [...new Set([...(b.properties ?? []), ...it.properties])] : b.properties, range: it.range ?? b.range, ranged: b.ranged, mastery: b.mastery, armorType: b.armorType, ammo: it.ammo ?? b.ammo,
     weight: b.bundle ? (b.weight ?? 0) / b.bundle : b.weight, bundle: undefined, cost: it.cost, switchedOff: it.switchedOff,
   }
   if (bonus && (b.type === 'weapon' || b.type === 'ammunition')) out.bonus = bonus

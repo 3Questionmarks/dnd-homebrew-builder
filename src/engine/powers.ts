@@ -1,6 +1,7 @@
 // What an item does when it's used: switched on (Animated Shield, Flame Tongue) or used up until dawn (its charges, a
 // property that works once a day). One that's on is an active effect like any other, so its time counts down, rests
 // and conditions end it and the history has it. Its id says which item it belongs to: "item:<inventory uid>:<power>:<version>:<item>".
+// What a potion does stays on whoever drank it, though the potion is gone: "used:<power>:<item or version>".
 import { spendSlot, takeAction, type Kind } from './actions'
 import { dayOf } from './calendar'
 import { nowOf } from './clock'
@@ -80,12 +81,30 @@ const find = (reg: Registry, id: string) => {
   const at = parts(id), it = at ? resolveItem(reg, at.item, { variant: at.variant }) : undefined, p = powersOf(it).find((x) => x.id === at!.power)
   return it && p ? { uid: at!.uid, it, p } : undefined
 }
+const USED = 'used:'
+const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
+/** The item that was used up, and what for, behind the effect it left. */
+export function usedUp(reg: Registry, id: string): { it: ItemDef; p: Power } | undefined {
+  if (!id.startsWith(USED)) return undefined
+  const [, power, ...item] = id.split(':'), it = resolveItem(reg, item.join(':')), p = powersOf(it).find((x) => x.id === power)
+  return it && p ? { it, p } : undefined
+}
+/** What someone who has used an item up can still do with it: breathe fire, direct the whip. */
+export const powersLeft = (c: Pick<Character, 'activeEffects'>, reg: Registry): PowerOf[] => (c.activeEffects ?? []).flatMap((on) => {
+  const u = usedUp(reg, on)
+  return u ? powersOf(u.it).filter((p) => p.during === u.p.id).map((p) => ({ uid: on, it: u.it, p, id: `${on}/${p.id}`, on: false, works: true })) : []
+})
+/** The entry of what's used. One that's gone has its uses counted with the character's others. */
+export const entryFor = (c: Character, { uid, id, p }: Pick<PowerOf, 'uid' | 'id' | 'p'>): InventoryEntry | undefined =>
+  uid.startsWith(USED) ? { uid, qty: 1, spent: { [p.id]: { n: c.resourcesUsed[id] ?? 0 } } } : c.inventory.find((i) => i.uid === uid)
+
 /** The effect of an item's power that's on. */
 export function powerEffect(reg: Registry, id: string): EffectDef | undefined {
-  const f = find(reg, id)
+  const f = usedUp(reg, id) ?? find(reg, id)
   if (!f) return undefined
   const { it, p } = f, effects: Effect[] = [...(p.effects ?? []), ...(p.note ? [{ note: p.note }] : [])]
-  return { id, name: powersOf(it).filter(isSwitch).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, untilTurn: p.untilTurn, duration: p.lasts ?? p.pool }
+  return { id, name: powersOf(it).filter(isSwitch).length > 1 ? `${it.name}: ${p.name}` : it.name, effects, conditions: p.conditions, endsOn: p.endsOn, untilTurn: p.untilTurn, duration: typeof p.lasts === 'string' ? undefined : p.lasts ?? p.pool,
+    ...(p.consumes ? { description: entriesOf(it, [p])[0]?.text, cast: { name: it.name, harmful: p.harmful } } : {}) }
 }
 /** What of the character's is out of their hands by itself, and works (free) or doesn't (away) as if it were held. */
 export function outOfHand(c: Pick<Character, 'activeEffects'>, reg: Registry): Map<string, 'free' | 'away'> {
@@ -95,7 +114,7 @@ export function outOfHand(c: Pick<Character, 'activeEffects'>, reg: Registry): M
 }
 /** An entry's powers, while the item `held`: worn or in hand, `awake`: attuned if it has to be. */
 export const powersOn = (c: Character, e: InventoryEntry, it: ItemDef, held: boolean, awake: boolean): PowerOf[] =>
-  powersOf(it).map((p) => { const id = powerId(e.uid, it, p); return { uid: e.uid, it, p, id, on: !!c.activeEffects?.includes(id), works: awake && (held || !!p.carried) } })
+  powersOf(it).map((p) => { const id = p.consumes ? usedId(it, p) : powerId(e.uid, it, p); return { uid: e.uid, it, p, id, on: !p.consumes && !!c.activeEffects?.includes(id), works: awake && (held || !!p.carried || !!p.consumes) } })
 
 /** The weapon it is while these are on: other damage, a flaming blade, or another weapon altogether. */
 export function weaponWith(it: ItemDef, on: Power[]): ItemDef {
@@ -115,11 +134,13 @@ function rollFor(seed: string, dice: string): number {
   for (let i = 0; i < +(m[1] ?? 0); i++) n += 1 + Math.floor(next() * +m[2])
   return n
 }
-/** "1d12 hours", "10 days", in seconds */
+/** "2d4 minutes", "1d12 hours", "10 days", in seconds */
 function waitOf(seed: string, wait: string, day: number): number {
-  const m = wait.match(/^(.+?) (hour|day)s?$/)
-  return m ? rollFor(seed, m[1]) * (m[2] === 'day' ? day : 3600) : 0
+  const m = wait.match(/^(.+?) (minute|hour|day)s?$/)
+  return m ? rollFor(seed, m[1]) * (m[2] === 'day' ? day : m[2] === 'hour' ? 3600 : 60) : 0
 }
+/** How many rounds it lasts this time. */
+export const lastsFor = (c: Character, { uid, p }: Pick<PowerOf, 'uid' | 'p'>): number | undefined => (typeof p.lasts === 'string' ? Math.round(waitOf(`${uid}${p.id}${nowOf(c)}`, p.lasts, dayOf(c)) / 6) : p.lasts)
 const change = (c: Character, uid: string, fn: (e: InventoryEntry) => InventoryEntry): Character => ({ ...c, inventory: c.inventory.map((e) => (e.uid === uid ? fn(e) : e)) })
 const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEntry['spent']>[string]): InventoryEntry => {
   const { [power]: _was, ...rest } = e.spent ?? {}, spent = v ? { ...rest, [power]: v } : rest
@@ -128,6 +149,8 @@ const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEnt
 }
 const maxCharges = (it: ItemDef, e: InventoryEntry) => chargesOf(it)?.max ?? e.chargesMax
 export const chargesLeft = (it: ItemDef, e: InventoryEntry) => { const max = maxCharges(it, e); return max === undefined ? undefined : Math.max(0, max - (e.chargesUsed ?? 0)) }
+/** What its charges are called. */
+export const unitsOf = (it: ItemDef, n = 2) => { const u = it.unit ?? 'charge'; return n === 1 ? u : `${u}${/(ch|sh|s|x)$/.test(u) ? 'es' : 's'}` }
 /** The fewest and most charges it takes. */
 export const costOf = (p: ItemPower): [number, number] => { const m = String(p.charges ?? 0).match(/^(\d+)(?:-(\d+))?$/); return m ? [+m[1], +(m[2] ?? m[1])] : [0, 0] }
 
@@ -136,26 +159,48 @@ export const poolLeft = (p: Power, e: InventoryEntry) => Math.max(0, (p.pool ?? 
 const PER = { dawn: 'dawn', short: 'a Short or Long Rest', long: 'a Long Rest' }
 /** Why it can't be used now, or ''. */
 export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
-  const e = c.inventory.find((i) => i.uid === x.uid), { p, it } = x, was = e?.spent?.[p.id]
+  const e = entryFor(c, x), { p, it } = x, was = e?.spent?.[p.id]
   if (!e || x.on) return ''
   if (was?.left) { const h = Math.ceil(was.left / 3600), day = dayOf(c) / 3600; return `Ready again in ${h >= 2 * day ? `${Math.ceil(h / day)} days` : `${h} hr`}` }
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
   const need = costOf(p)[0], left = chargesLeft(it, e)
-  if (need && left === undefined) return 'Set its charges first'
-  if (need > (left ?? 0)) return left ? `It has ${left} charge${left === 1 ? '' : 's'} left` : 'No charges left'
+  if (need && left === undefined) return `Set its ${unitsOf(it)} first`
+  if (need > (left ?? 0)) return left ? `It has ${left} ${unitsOf(it, left)} left` : `No ${unitsOf(it)} left`
   if (p.action === 'other') return ''
   return (comp.economyBlocked[p.action as Kind] ?? []).join(', ')
 }
 
 const pay = (c: Character, comp: Computed, action: Power['action'] | undefined, name?: string) => (!action || action === 'other' ? c : name ? takeAction(c, comp, action, name) : spendSlot(c, comp, action))
-/** Use it, or switch it off if it's on. `charges`: how many, where that's up to the player. */
-export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: number): Character {
+/** One of what's in this entry is gone. */
+export const useUp = (c: Character, uid: string): Character => ({ ...c, inventory: c.inventory.flatMap((e) => (e.uid !== uid ? [e] : e.qty > 1 ? [{ ...e, qty: e.qty - 1 }] : [])) })
+/** Switch an effect on, or start its time over. */
+const putOn = (c: Character, id: string, rounds?: number): Character => {
+  const er = { ...c.effectRounds }
+  if (rounds) er[id] = rounds; else delete er[id]
+  return { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds: er }
+}
+/** Use it, or switch it off if it's on. `charges`: how many, where that's up to the player. `spent`: only what it takes: it
+ *  goes on someone else, or your saving throw kept it off you. */
+export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: number, spent?: boolean): Character {
   const { p, it, uid, id } = x
   if (x.on) return { ...pay(c0, comp, p.off), activeEffects: (c0.activeEffects ?? []).filter((i) => i !== id) }
-  const e0 = c0.inventory.find((i) => i.uid === uid)
+  const e0 = entryFor(c0, x)
   if (!e0 || powerStop(c0, comp, x)) return c0
-  const siblings = powersOf(it), [least, most] = costOf(p), cost = Math.min(most, Math.max(least, charges ?? least)), turnsOn = isSwitch(p), seed = `${uid}${p.id}${nowOf(c0)}`
+  if (uid.startsWith(USED)) {
+    const c = pay(c0, comp, p.action, `${it.name}: ${p.name}`), n = (c0.resourcesUsed[id] ?? 0) + 1
+    if (!p.uses) return c
+    const { [id]: _was, ...others } = c.resourcesUsed
+    void _was
+    return n < p.uses ? { ...c, resourcesUsed: { ...others, [id]: n } } : { ...c, resourcesUsed: others, activeEffects: c.activeEffects!.filter((i) => i !== uid) }
+  }
+  const siblings = powersOf(it), [least, most] = costOf(p), cost = Math.min(most, Math.max(least, charges ?? least)), turnsOn = isSwitch(p) && !spent, lasts = lastsFor(c0, x), seed = `${uid}${p.id}${nowOf(c0)}`
   let c = pay(c0, comp, p.action, `${it.name}: ${p.name}`)
+  if (p.consumes) {
+    c = useUp(c, uid)
+    if (!turnsOn) return c
+    // what it lets you do starts over
+    return { ...putOn(c, id, lasts), resourcesUsed: Object.fromEntries(Object.entries(c.resourcesUsed).filter(([k]) => !k.startsWith(`${id}/`))) }
+  }
   const used = (e0.spent?.[p.id]?.n ?? 0) + 1
   c = change(c, uid, (e0) => {
     let e = e0
@@ -163,7 +208,7 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
     if (p.pool) e = setSpent(e, p.id, { n: p.pool, per: p.burnsUp ? undefined : p.per ?? 'long' })
     else if (p.uses) e = setSpent(e, p.id, { n: used, per: p.during ? undefined : p.per ?? 'dawn' })
     // the wait starts once it's over; one that lasts until it's ended starts then (settlePowers)
-    if (p.wait && (p.lasts || !turnsOn)) e = setSpent(e, p.id, { n: 1, left: (p.lasts ?? 0) * 6 + waitOf(seed, p.wait, dayOf(c0)) })
+    if (p.wait && (p.lasts || !turnsOn)) e = setSpent(e, p.id, { n: 1, left: (lasts ?? 0) * 6 + waitOf(seed, p.wait, dayOf(c0)) })
     if (turnsOn) {
       e = { ...e, running: [...(e.running ?? []).filter((r) => r !== p.id), p.id], ...(p.hands ? { slot: undefined } : {}) }
       for (const s of siblings) if (s.during === p.id) e = setSpent(e, s.id, s.starts ? { n: s.starts } : undefined)
@@ -172,12 +217,26 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   })
   const same = (i: string) => { const at = parts(i); return at?.uid === uid && !!p.group && siblings.some((s) => s.id === at.power && s.group === p.group) }
   if (turnsOn) {
-    const er = { ...c.effectRounds }, left = p.pool ? poolLeft(p, e0) : p.lasts
-    if (left) er[id] = left; else delete er[id]
-    c = { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id && !same(i)), id], effectRounds: er }
+    c = putOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((i) => !same(i)) }, id, p.pool ? poolLeft(p, e0) : lasts)
   } else if (p.during && p.uses && used >= p.uses) c = { ...c, activeEffects: (c.activeEffects ?? []).filter((i) => { const at = parts(i); return at?.uid !== uid || at.power !== p.during }) }
   return c
 }
+/** What an oil that coats a weapon or ammunition works on: nonmagical, and dealing Piercing or Slashing damage. */
+export function coatable(reg: Registry, it: ItemDef): 'weapon' | 'ammunition' | undefined {
+  if (it.rarity || it.bonus || it.tags?.includes('magic')) return undefined
+  const cuts = (w: ItemDef) => w.damageType === 'piercing' || w.damageType === 'slashing'
+  if (it.type === 'weapon') return !it.ranged && cuts(it) ? 'weapon' : undefined
+  return it.type === 'ammunition' && Object.values(reg.items).some((w) => w.ammo === it.name && cuts(w)) ? 'ammunition' : undefined
+}
+/** Coat what's in an entry: one weapon or 20 pieces, as an entry of their own if there are more. */
+export function coat(c: Character, reg: Registry, p: ItemPower, on: string, newUid: string): Character {
+  const e = c.inventory.find((x) => x.uid === on), was = e?.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined, kind = was && coatable(reg, was)
+  if (!e || !kind || !p.coats) return c
+  const to = reg.itemAlias[p.coats[kind]], n = Math.min(e.qty, kind === 'weapon' ? 1 : 20)
+  const made: InventoryEntry = { ...e, itemId: to.itemId, variant: to.variant, baseId: was.id, qty: n }
+  return { ...c, inventory: c.inventory.flatMap((x) => (x !== e ? [x] : n < e.qty ? [{ ...e, qty: e.qty - n }, { ...made, uid: newUid, equipped: false, slot: undefined }] : [made])) }
+}
+
 /** The last charge was just spent, and the item may not survive it. */
 export const lastCharge = (it: ItemDef, before: Character, after: Character, uid: string) => {
   const left = (c: Character) => { const e = c.inventory.find((i) => i.uid === uid); return e ? chargesLeft(it, e) : undefined }
@@ -185,15 +244,17 @@ export const lastCharge = (it: ItemDef, before: Character, after: Character, uid
 }
 
 /** What of the items' powers is over, though nobody switched it off: effect id → why. */
-export function overPowers(c: Character, comp: Computed): Map<string, string> {
+export function overPowers(c: Character, comp: Computed, reg: Registry): Map<string, string> {
   const out = new Map<string, string>()
   for (const id of c.activeEffects ?? []) {
+    const after = usedUp(reg, id), stop = (p: ItemPower) => { const by = comp.conditions.find((k) => p.endsWith?.includes(k.id)); if (by) out.set(id, `ended: ${by.id[0].toUpperCase()}${by.id.slice(1)}`) }
+    if (after) stop(after.p)
     if (!id.startsWith('item:')) continue
     const x = comp.powers.find((i) => i.id === id), e = c.inventory.find((i) => i.uid === x?.uid)
     if (!x || !e) out.set(id, "ended: you don't have the item any more")
     else if (!x.works) out.set(id, "ended: the item isn't in use")
     else if (x.p.hands && /^(hand\d|side$)/.test(e.slot ?? '')) out.set(id, 'ended: you took hold of it')
-    else { const by = comp.conditions.find((k) => x.p.endsWith?.includes(k.id)); if (by) out.set(id, `ended: ${by.id[0].toUpperCase()}${by.id.slice(1)}`) }
+    else stop(x.p)
   }
   return out
 }
@@ -231,13 +292,13 @@ export function settlePowers(c: Character, comp: Computed): Character {
 // ---------- getting them back ----------
 
 /** Mark how many of its uses are spent, by hand. */
-export const setUses = (c: Character, { uid, p }: PowerOf, n: number): Character => change(c, uid, (e) => setSpent(e, p.id, n <= 0 ? undefined
+export const setUses = (c: Character, { uid, p, id }: PowerOf, n: number): Character => uid.startsWith(USED) ? { ...c, resourcesUsed: { ...c.resourcesUsed, [id]: n } } : change(c, uid, (e) => setSpent(e, p.id, n <= 0 ? undefined
   : p.wait ? { n: 1, left: waitOf(`${uid}${p.id}${nowOf(c)}`, p.wait, dayOf(c)) } : { n: Math.min(n, p.uses ?? n), per: p.per ?? 'dawn' }))
 /** How many uses it has in all and how many are spent, and when they're back, for those that are counted by themselves. */
 export function usesOf({ p }: PowerOf, e: InventoryEntry): { max: number; used: number; reset: string } | undefined {
-  if (p.during || p.pool || (!p.uses && !p.wait)) return undefined
+  if ((p.during && !e.uid.startsWith(USED)) || p.pool || p.consumes || (!p.uses && !p.wait)) return undefined
   const max = p.uses ?? 1
-  return { max, used: Math.min(max, e.spent?.[p.id]?.n ?? 0), reset: p.wait ?? RESET[p.per ?? 'dawn'] }
+  return { max, used: Math.min(max, e.spent?.[p.id]?.n ?? 0), reset: p.during ? 'never' : p.wait ?? RESET[p.per ?? 'dawn'] }
 }
 export const RESET = { dawn: 'dawn', short: 'short rest', long: 'long rest' }
 

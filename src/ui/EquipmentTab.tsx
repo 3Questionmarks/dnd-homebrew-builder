@@ -19,6 +19,7 @@ import { roll } from '../engine/dice'
 import { useGear } from './useGear'
 import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
+import { unitsOf } from '../engine/powers'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, weaponIds, type ItemConfig } from '../engine/items'
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
@@ -589,7 +590,7 @@ export function Charges({ it, e, patch }: {
   const regainDice = ch.regain?.match(/\d+d\d+(?: ?[+-] ?\d+)?/)?.[0]
   return (
     <div className="charges" onClick={(ev) => ev.stopPropagation()}>
-      <span className="charges-label">Charges</span>
+      <span className="charges-label">{unitsOf(it).replace(/^./, (c) => c.toUpperCase())}</span>
       {max === undefined ? (
         <label className="muted small">Rolled {ch.dice}:
           <input type="number" min={1} className="qty-in" placeholder="max"

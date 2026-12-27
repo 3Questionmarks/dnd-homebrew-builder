@@ -799,6 +799,12 @@ options:
     name: Items with the same name stack
     description: "Off, only one of them works at a time, such as two Rings of Protection. An item can go its own way under Customize."
     default: false
+  - id: ammunition
+    group: equipment
+    shared: true
+    name: Weapons need ammunition
+    description: "D&D 2024: each attack with a weapon like a bow uses up a piece of its ammunition. It has to be loose or in a Quiver, Case or Pouch, not in a Backpack or Bag of Holding. Off, only magic ammunition is counted."
+    default: true
   - id: encumbrance
     group: carrying
     shared: true

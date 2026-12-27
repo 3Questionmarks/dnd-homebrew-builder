@@ -13,7 +13,7 @@ export const withPick = (id: string, pick?: string) => (pick ? `${id}:${pick}` :
 export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   const defs = reg.rules.effects ?? [], whole = defs.find((d) => d.id === id)
   if (whole || !id.includes(':')) return whole
-  if (id.startsWith('item:')) return powerEffect(reg, id)
+  if (id.startsWith('item:') || id.startsWith('used:')) return powerEffect(reg, id)
   const base = baseEffect(id), pick = id.slice(base.length + 1), d = defs.find((x) => x.id === base)
   if (!d?.pick) return undefined
   const name = profName(pick, reg)

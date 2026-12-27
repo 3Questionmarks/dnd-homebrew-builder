@@ -4,7 +4,10 @@ import { passTime } from '../src/engine/clock'
 import { handsStopSpell, hold } from '../src/engine/equipment'
 import { resolveItem, versionsOf } from '../src/engine/items'
 import { buildRegistry } from '../src/engine/loader'
-import { costOf, isSwitch, lastCharge, entriesOf, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
+import { coat, coatable, costOf, isSwitch, lastCharge, entriesOf, entryFor, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
+import { applyCast, asksFirst, gain } from '../src/engine/casts'
+import { effectDef } from '../src/engine/effects'
+import { mustPick, noAmmo, pickUp, shotsFor, fire } from '../src/engine/ammo'
 import { markUse } from '../src/engine/marks'
 import { newTurn } from '../src/engine/turns'
 import type { Character, InventoryEntry } from '../src/engine/types'
@@ -19,7 +22,7 @@ const get = (c: Character, name: string) => { const x = comp(c).powers.find((p) 
 const use = (c: Character, name: string, n?: number) => usePower(c, comp(c), get(c, name), n)
 /** what the open sheet does after a change */
 const tidy = (c: Character): Character => {
-  const over = overPowers(c, comp(c)), next = over.size ? { ...c, activeEffects: c.activeEffects!.filter((e) => !over.has(e)) } : c
+  const over = overPowers(c, comp(c), reg), next = over.size ? { ...c, activeEffects: c.activeEffects!.filter((e) => !over.has(e)) } : c
   const s = settlePowers(next, comp(next)), rounds = Object.fromEntries(Object.entries(s.effectRounds ?? {}).filter(([k]) => s.activeEffects?.includes(k)))
   return { ...s, effectRounds: rounds }
 }
@@ -50,9 +53,10 @@ describe('every power', () => {
         const after = usePower(c, comp(c), x), now = comp(after)
         expect(now.errors, label).toEqual([])
         expect(now.activeEffects.includes(x.id), label).toBe(isSwitch(p))
+        if (p.consumes) { expect(after.inventory, label).toEqual([]); if (isSwitch(p)) { expect(effectDef(reg, x.id)?.name, label).toContain(v.name); expect(x.id.length, label).toBeLessThanOrEqual(60) } }
         if (costOf(p)[0]) expect(entry(after).chargesUsed, label).toBe(costOf(p)[0])
         for (const a of now.attacks) expect([...a.hitParts, ...a.damageParts].filter((q) => q.label === 'Other'), label).toEqual([])
-        expect(overPowers(after, now).size, label).toBe(0)
+        expect(overPowers(after, now, reg).size, label).toBe(0)
       }
     }
     expect(n).toBeGreaterThan(250)
@@ -207,5 +211,111 @@ describe('actions in a description', () => {
     const c = make({ uid: 'x', qty: 1, custom: { id: 'custom_x', name: 'Whistle', type: 'gear', description: 'Shiny. You can blow it.', powers: [{ id: 'a1', name: 'Blow Whistle', action: 'action', uses: 1, per: 'short', carried: true, text: 'You can blow it.' }] } })
     expect(get(c, 'Blow Whistle').works).toBe(true); expect(stop(use(c, 'Blow Whistle'), 'Blow Whistle')).toMatch(/Short/)
     expect(entriesOf(c.inventory[0].custom!, powersOf(c.inventory[0].custom))[0].text).toBe('You can blow it.')
+  })
+})
+
+describe('things that get used up', () => {
+  const bag = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { equipped: false, attuned: false, ...more })
+  const power = (c: Character, name = 'Drink Potion') => get(c, name)
+  it('leave a stack one at a time, and what they do stays without them', () => {
+    const c = make(bag('Potion of Speed', { qty: 2 })), one = use(c, 'Drink Potion')
+    expect(entry(one).qty).toBe(1); expect(comp(one).stat('speed')).toBe(60); expect(one.effectRounds![one.activeEffects![0]]).toBe(10)
+    const none = tidy(use(one, 'Drink Potion'))
+    expect(none.inventory).toEqual([]); expect(none.activeEffects).toHaveLength(1); expect(comp(none).stat('ac')).toBe(comp(c).stat('ac') + 2)
+    expect(comp(tidy(passTime(none, 60, reg))).stat('speed')).toBe(30)
+  })
+  it('take a Bonus Action', () => {
+    const c = use({ ...make(bag('Potion of Healing', { qty: 2 })), turnBased: true }, 'Drink Potion')
+    expect(c.turnUsed?.bonus).toBe(1)
+  })
+  it('heal, give Temporary Hit Points and end conditions', () => {
+    const down = { ...make(bag('Potion of Healing')), hp: { current: 0, temp: 0 }, deathSaves: { success: 1, fail: 2 } }
+    expect(gain(down, power(down).p, '', 7, reg, 40, 'standard')).toMatchObject({ hp: { current: 7 }, deathSaves: undefined })
+    const hero = make(bag('Potion of Heroism')); expect(gain(hero, power(hero).p, '', 0, reg, 40, 'standard').hp.temp).toBe(10)
+    const ill = { ...make(bag('Potion of Vitality')), conditions: ['poisoned', 'prone'], exhaustion: 3 }
+    expect(gain(ill, power(ill).p, '', 0, reg, 40, 'standard')).toMatchObject({ conditions: ['prone'], exhaustion: 0 })
+    expect(comp(use(ill, 'Drink Potion')).maxHitDice).toBe(true)
+  })
+  it('only do anything after a failed save, or to whoever got it', () => {
+    const c = make(bag('Potion of Poison')), x = power(c)
+    expect(usePower(c, comp(c), x, 0, true)).toMatchObject({ inventory: [] }); expect(usePower(c, comp(c), x, 0, true).activeEffects ?? []).toEqual([])
+    expect(comp(use(c, 'Drink Potion')).conditions.map((k) => k.id)).toContain('poisoned')
+  })
+  it('work on someone else', () => {
+    const c = make(bag('Potion of Giant Strength', { variant: 'potion_of_giant_strength_storm' })), what = { name: 'Potion', effect: power(c).id, rounds: 600 }, them = make()
+    expect(asksFirst(what, them, reg)).toBe(false)
+    const got = applyCast(them, { id: 'x', by: 'Ann', what }, reg, 40, 'standard').char
+    expect(comp(got).stat('score.str')).toBe(29); expect(got.effectRounds![what.effect]).toBe(600)
+    const love = make(bag('Philter of Love')); expect(asksFirst({ name: 'Philter', effect: power(love, 'Drink Philter').id }, them, reg)).toBe(true)
+    const oint = make(bag("Keoghtom's Ointment", { chargesMax: 3 }))
+    expect(applyCast({ ...them, conditions: ['poisoned'] }, { id: 'x', by: '', what: { name: 'Ointment', heal: 5, effect: 'used:apply_ointment:keoghtoms_ointment', rounds: 1 } }, reg, 40, 'standard').char.conditions).toEqual([])
+    expect(entry(use(oint, 'Apply Ointment')).chargesUsed).toBe(1)
+  })
+  it('let you breathe fire three times, and start over with another', () => {
+    let c = use(make(bag('Potion of Fire Breath', { qty: 2 })), 'Drink Potion')
+    const breath = (x: Character) => comp(x).powers.find((p) => p.uid.startsWith('used:'))
+    const blow = (x: Character) => usePower(x, comp(x), breath(x)!)
+    c = blow(blow(c)); expect(usesOf(breath(c)!, entryFor(c, breath(c)!)!)).toMatchObject({ max: 3, used: 2 })
+    expect(blow(c).activeEffects).toEqual([]); expect(breath(blow(c))).toBeUndefined()
+    c = use(c, 'Drink Potion'); expect(entryFor(c, breath(c)!)!.spent!.exhale_fire.n).toBe(0)
+  })
+  it('roll how long they last where the book does', () => {
+    const c = use(make(bag('Dust of Disappearance')), 'Throw Dust'), n = c.effectRounds![c.activeEffects![0]]
+    expect(n).toBeGreaterThanOrEqual(20); expect(n).toBeLessThanOrEqual(80); expect(n % 10).toBe(0)
+  })
+  it('add dice to hits', () => {
+    const fist = (x: Character) => comp(x).attacks.find((a) => a.name === 'Unarmed Strike')!.damage, sword = (x: Character) => comp(x).attacks.find((a) => a.name === 'Longsword')!.damage
+    const big = use(make(bag('Potion of Growth'), item('Longsword')), 'Drink Potion'), box = use(make(bag('Potion of Pugilism'), item('Longsword')), 'Drink Potion')
+    expect(sword(big)).toBe('1d8 + 1d4'); expect(fist(big)).toMatch(/ \+ 1d4$/)
+    expect(fist(box)).toMatch(/bludgeoning \+ 1d6 force$/); expect(sword(box)).toBe('1d8')
+  })
+  it('coat a weapon or 20 pieces of ammunition for good', () => {
+    const c = make(bag('Oil of Sharpness'), item('Longsword'), bag('Arrows', { qty: 25 }), item('Mace')), p = power(c, 'Apply Oil').p
+    expect(comp(coat(c, reg, p, 'Longsword', 'n')).attacks.find((a) => a.name === '+3 Longsword')!.damage).toBe('1d8+3')
+    const arrows = coat(c, reg, p, 'Arrows', 'n').inventory
+    expect(arrows.find((e) => e.uid === 'Arrows')!.qty).toBe(5); expect(arrows.find((e) => e.uid === 'n')).toMatchObject({ qty: 20, variant: 'ammunition_3', baseId: reg.items[arrows.find((e) => e.uid === 'Arrows')!.itemId!].id })
+    expect(coat(c, reg, p, 'Mace', 'n')).toBe(c); expect(coatable(reg, resolveItem(reg, 'weapon_3', { baseId: 'longsword' })!)).toBeUndefined()
+    expect(coatable(reg, Object.values(reg.items).find((i) => i.name === 'Sling Bullets')!)).toBeUndefined()
+  })
+})
+
+describe('magic ammunition', () => {
+  const arrows = item('Ammunition, +1, +2, or +3', { uid: 'a', variant: 'ammunition_2', baseId: Object.values(reg.items).find((i) => i.name === 'Arrows')!.id, qty: 1, equipped: false })
+  const loose = (x: Character): Character => ({ ...x, settings: { options: { equipSlots: 'rules', ammunition: false } } as unknown as Character['settings'] })
+  const c = loose(make(item('Longbow'), arrows, item('Arrows', { qty: 20 })))
+  it('is offered for the weapon that fires it, and gone once fired', () => {
+    expect(shotsFor(c, reg, comp(c).attacks[0].ammo).map((x) => [x.it.name, x.it.bonus])).toEqual([['+2 Arrow', 2]])
+    expect(shotsFor(c, reg, 'Bolts')).toEqual([])
+    const out = fire(c, 'a'); expect(shotsFor(out, reg, 'Arrows')).toEqual([])
+    expect(pickUp(out, arrows).inventory).toHaveLength(3)
+  })
+  it('of Slaying brings its extra damage', () => {
+    const slay = make({ ...arrows,  itemId: 'ammunition_of_slaying', variant: 'ammunition_of_slaying_dragons' })
+    expect(shotsFor(slay, reg, 'Arrows')[0].it.onHit).toMatchObject({ name: 'Slay Dragons', dice: '6d10 force' })
+  })
+})
+
+describe('the ammunition rule', () => {
+  const ammo = (more: Partial<InventoryEntry> = {}) => item('Arrows', { equipped: false, qty: 2, ...more }), names = (c: Character) => shotsFor(c, reg, 'Arrows').map((s) => s.it.name)
+  const box = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { uid: 'box', equipped: false, ...more })
+  it('uses up ordinary pieces and stops the attack without any', () => {
+    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, 'Arrows')).toBe('')
+    expect(noAmmo(fire(c, 'Arrows'), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
+  })
+  it('takes them from a Quiver or loose, not from other containers', () => {
+    for (const q of ['Quiver', 'Quiver of Ehlonna']) expect(names(make(box(q), ammo({ in: 'box' }))), q).toEqual(['Arrows'])
+    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, 'Arrows')).toBe(`no Arrows at hand (2 put away in ${q})`)
+    expect(names(make(item('Bag of Holding', { uid: 'bag' }), box('Quiver', { in: 'bag' }), ammo({ in: 'box' })))).toEqual([])
+    expect(shotsFor(make(box('Pouch'), item('Sling Bullets', { in: 'box' })), reg, 'Sling Bullets')).toHaveLength(1)
+  })
+  it('asks which when there are kinds to choose from, or only magic ones', () => {
+    const magic = item('Ammunition, +1, +2, or +3', { uid: 'a', variant: 'ammunition_1', baseId: reg.items[ammo().itemId!].id, equipped: false })
+    const both = shotsFor(make(magic, ammo()), reg, 'Arrows'); expect(both.map((s) => s.it.name)).toEqual(['Arrows', '+1 Arrow'])
+    expect(mustPick(both)).toBe(true); expect(mustPick(both.slice(1))).toBe(true); expect(mustPick(both.slice(0, 1))).toBe(false)
+  })
+  it('knows renamed ones, and weapons that need none', () => {
+    expect(names(make(ammo({ edits: { name: 'Black arrows' } })))).toEqual(['Black arrows'])
+    expect(comp(make(item('Energy Bow', { baseId: 'longbow' }))).attacks[0].ammo).toBeFalsy()
+    expect(comp(make(item('Longbow'))).attacks[0].ammo).toBe('Arrows')
   })
 })

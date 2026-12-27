@@ -38,6 +38,7 @@ effects:
   - add: { save.con: 1 }          # on an item: works while it's only carried, not just worn or held
     carried: true                 # (a Luckstone, "while it's on your person")
   - unarmed: { damage: 1d8, damageType: slashing }   # what Unarmed Strikes deal
+  - hitDice: { dice: 1d6, type: force, only: unarmed } # on top of every hit; `only: weapon` for weapons, neither for both
   - keepsSpeed: [encumbered]      # effects (rules.yaml ids) that can't change your Speed
 ```
 
@@ -233,6 +234,14 @@ while it's on stays on, as an effect; any other is used up at once.
 - `needed: true`: no weapon to attack with unless it's on. `group`: only one of the group at a time. `during: <power id>` with `uses`:
   only while that one is on, which ends when they're spent. `carried: true`: works from the backpack too.
 - `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
+- Used up: `consumes: true` takes one of them away, and what it does stays on without it. `lasts: 2d4 minutes` rolls the time. Potions
+  can also be given to someone else in the campaign; `others: false` stops that, `others: true` allows it for anything else, and
+  `others: 20` is for you and up to 20 more. `harmful: true` asks the other player first.
+- `temp: 10` Temporary Hit Points, `cures: [poisoned, exhaustion]`, `hurts: true` for a `roll` that is damage to you,
+  `save: { ability: con, dc: 13 }` for a saving throw of yours that keeps the rest off, `coats: { weapon: weapon_3, ammunition: ammunition_3 }` for an oil.
+- Doses, beads and cards are charges with a name of their own: `charges: 1d4 + 1` and `unit: dose` on the item. A `roll` can count
+  the ones spent: `"{7 + charges}d6 fire"`.
+- `during` the power that used the item up works too: fire to breathe after the potion is drunk.
 - `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
 
 Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
@@ -252,6 +261,10 @@ rest (other benefits, lore) stays out. The marks don't show anywhere:
 - The same name can be marked more than once. `[use=Spells]` is for all the `spells`, `[use=Fireball]` for that one.
 - A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
 - Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
+
+With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
+Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`
+is what more it does to what it hits.
 
 ### Loot
 
