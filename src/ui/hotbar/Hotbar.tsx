@@ -233,45 +233,47 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             <label className="hot-line"><span>Squares down</span><input type="number" min={1} max={MOST.rows} value={bar.rows} onChange={(e) => { if (e.target.value) put(resize(bar, cols, +e.target.value)) }} /></label>
             <label className="hot-line"><span>Hotkeys</span><button className={`small ${prefs.keys ? 'on' : ''}`} role="switch" aria-checked={prefs.keys} onClick={() => setHotbarPrefs({ keys: !prefs.keys })}>{prefs.keys ? 'On' : 'Off'}</button></label>
             <div className="row wrap"><button className="small" disabled={cols <= bar.parts.length} onClick={() => put(addDivider(bar))}>Add a divider</button><button className="small" onClick={() => setHotbarPrefs({ x: undefined, y: undefined, size: 42 })}>Back to the middle</button></div>
-            {resources.length > 0 && <><strong className="small">Limited uses on the right</strong><Order all={resources.map((r) => r.name)} shown={shown.map((r) => r.name)} put={(l) => put({ ...bar, resources: l })} /></>}
+            {resources.length > 0 && <><strong className="small">Limited uses shown</strong><Order all={resources.map((r) => r.name)} shown={shown.map((r) => r.name)} put={(l) => put({ ...bar, resources: l })} /></>}
           </div>}
         </div>}
       </div>}
 
       <div className="hot-row" ref={row}>
-        <div className="hot-side">
-          <div className="hot-turn">{char.turnBased && <div className="hot-pips"><EconPips {...{ char, comp, update }} /></div>}<TurnControl {...{ char, comp, reg, update }} /></div>
-          <MoveRing {...{ char, comp, update }} />
-        </div>
-        <div className="hot-bar">
-          {bar.parts.map((p, i) => {
-            const gone = hidden(bar, i), covered = i ? hidden(bar, i - 1).right + gone.left : 0
-            return <Fragment key={i}>
-              {i > 0 && <div className="hot-div" role="separator" aria-orientation="vertical" title={covered ? `${covered} hidden under this` : undefined} onPointerDown={prefs.locked ? undefined : slide(i - 1)}><span />{covered > 0 && <em>{covered}</em>}
-                {!prefs.locked && <button aria-label="Remove this divider" title="Remove this divider" onPointerDown={(e) => e.stopPropagation()} onClick={() => put(removeDivider(bar, i - 1))}>×</button>}</div>}
-              <section style={{ width: p.w * step - GAP }}>
-                {prefs.locked ? <small className="hot-name">{p.name || '\u00a0'}</small> : <input className="hot-name" value={p.name ?? ''} placeholder="Header" aria-label="Header" onChange={(e) => put({ ...bar, parts: bar.parts.map((x, k) => (k === i ? { ...x, name: e.target.value.slice(0, 40) || undefined } : x)) })} />}
-                <div className="hot-grid" style={{ '--w': p.w } as CSSProperties}>{Array.from({ length: bar.rows * p.w }, (_, k) => { const spot = { part: i, r: Math.floor(k / p.w), c: p.start + (k % p.w) }; return square(itemAt(bar, spot), spot) })}</div>
-              </section>
-            </Fragment>
-          })}
-          {(() => { const n = bar.parts.reduce((s, _, i) => s + hidden(bar, i).below, 0) + hidden(bar, bar.parts.length - 1).right; return n > 0 && <em className="hot-more" title="Make the bar bigger to see them">{n} hidden</em> })()}
-          {!prefs.locked && <span className="hot-corner" title="Drag to resize" onPointerDown={stretch} />}
-          {!pop && <button className="hot-fold" title="Fold away" aria-label="Fold away" onClick={() => { if (bookOn) shut(); setHotbarPrefs({ folded: true }) }}><Line d="fold" /></button>}
-          <div className="hot-tools" style={{ '--tr': Math.max(1, Math.min(5, Math.floor((bar.rows * (prefs.size + GAP) + 4) / 30))) } as CSSProperties}>
-            {tool('Book of actions', <Icon name="roleBook" />, () => (bookOn ? shut() : setBookOn(true)), bookOn, !bookOn && book.some(isNew))}
-            {tool('Hotbar settings', <Line d="set" />, (x) => setOpen(open?.kind === 'set' ? null : { kind: 'set', x }), open?.kind === 'set')}
-            {tool(prefs.locked ? 'Unlock' : 'Lock in place', <Line d={prefs.locked ? 'lock' : 'unlock'} />, () => setHotbarPrefs({ locked: !prefs.locked }), prefs.locked)}
-            {!prefs.locked && !pop && <button className="hot-carry" title="Drag to move the hotbar" aria-label="Drag to move the hotbar" onPointerDown={carry}><Line d="move" /></button>}
-            {pop ? <>{tool('Put it back on the sheet', <Line d="back" />, () => { setHotbarPrefs({ folded: false }); pop.close() })}<PinButton pop={pop} t={task} /></>
-              : <>{tool('Pop out into its own window', <Line d="out" />, leave)}</>}
+        <div className="hot-mid">
+          <div className="hot-top">
+            <div className="hot-side hot-turn">{char.turnBased && <div className="hot-pips"><EconPips {...{ char, comp, update }} /></div>}<TurnControl {...{ char, comp, reg, update }} /></div>
+            {shown.length > 0 && <div className="hot-side hot-res">
+              {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
+                <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
+                  <Icon name={resIcon(r.name)} />{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
+            </div>}
+          </div>
+          <div className="hot-bar">
+            {bar.parts.map((p, i) => {
+              const gone = hidden(bar, i), covered = i ? hidden(bar, i - 1).right + gone.left : 0
+              return <Fragment key={i}>
+                {i > 0 && <div className="hot-div" role="separator" aria-orientation="vertical" title={covered ? `${covered} hidden under this` : undefined} onPointerDown={prefs.locked ? undefined : slide(i - 1)}><span />{covered > 0 && <em>{covered}</em>}
+                  {!prefs.locked && <button aria-label="Remove this divider" title="Remove this divider" onPointerDown={(e) => e.stopPropagation()} onClick={() => put(removeDivider(bar, i - 1))}>×</button>}</div>}
+                <section style={{ width: p.w * step - GAP }}>
+                  {prefs.locked ? <small className="hot-name">{p.name || '\u00a0'}</small> : <input className="hot-name" value={p.name ?? ''} placeholder="Header" aria-label="Header" onChange={(e) => put({ ...bar, parts: bar.parts.map((x, k) => (k === i ? { ...x, name: e.target.value.slice(0, 40) || undefined } : x)) })} />}
+                  <div className="hot-grid" style={{ '--w': p.w } as CSSProperties}>{Array.from({ length: bar.rows * p.w }, (_, k) => { const spot = { part: i, r: Math.floor(k / p.w), c: p.start + (k % p.w) }; return square(itemAt(bar, spot), spot) })}</div>
+                </section>
+              </Fragment>
+            })}
+            {(() => { const n = bar.parts.reduce((s, _, i) => s + hidden(bar, i).below, 0) + hidden(bar, bar.parts.length - 1).right; return n > 0 && <em className="hot-more" title="Make the bar bigger to see them">{n} hidden</em> })()}
+            {!prefs.locked && <span className="hot-corner" title="Drag to resize" onPointerDown={stretch} />}
+            {!pop && <button className="hot-fold" title="Fold away" aria-label="Fold away" onClick={() => { if (bookOn) shut(); setHotbarPrefs({ folded: true }) }}><Line d="fold" /></button>}
+            <div className="hot-tools" style={{ '--tr': Math.max(1, Math.min(5, Math.floor((bar.rows * (prefs.size + GAP) + 4) / 30))) } as CSSProperties}>
+              {tool('Book of actions', <Icon name="roleBook" />, () => (bookOn ? shut() : setBookOn(true)), bookOn, !bookOn && book.some(isNew))}
+              {tool('Hotbar settings', <Line d="set" />, (x) => setOpen(open?.kind === 'set' ? null : { kind: 'set', x }), open?.kind === 'set')}
+              {tool(prefs.locked ? 'Unlock' : 'Lock in place', <Line d={prefs.locked ? 'lock' : 'unlock'} />, () => setHotbarPrefs({ locked: !prefs.locked }), prefs.locked)}
+              {!prefs.locked && !pop && <button className="hot-carry" title="Drag to move the hotbar" aria-label="Drag to move the hotbar" onPointerDown={carry}><Line d="move" /></button>}
+              {pop ? <>{tool('Put it back on the sheet', <Line d="back" />, () => { setHotbarPrefs({ folded: false }); pop.close() })}<PinButton pop={pop} t={task} /></>
+                : <>{tool('Pop out into its own window', <Line d="out" />, leave)}</>}
+            </div>
           </div>
         </div>
-        {shown.length > 0 && <div className="hot-side hot-res" style={{ '--rr': Math.max(1, Math.min(4, bar.rows)) } as CSSProperties}>
-          {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
-            <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
-              <Icon name={resIcon(r.name)} />{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
-        </div>}
+        <div className="hot-side"><MoveRing {...{ char, comp, update }} /></div>
       </div>
       {pop && <LastRoll />}
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
