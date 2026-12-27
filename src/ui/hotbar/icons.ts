@@ -15,6 +15,12 @@ export const commonIcon = (name: string): IconName => COMMON[name] ?? 'effect'
 
 export const featureIcon = (f: Feature): IconName => (f.applies && conditionIcon(`e:${f.applies}`)) || (f.use?.heal ? 'hp' : f.tempHp ? 'ac' : 'effect')
 
+const SKILLS: Record<string, IconName> = {
+  acrobatics: 'speed', animal_handling: 'rolePaw', arcana: 'roleStaff', athletics: 'strain', deception: 'dieImp', history: 'roleQuill', insight: 'dieEye', intimidation: 'dieSkull', investigation: 'roleSpyglass',
+  medicine: 'roleHealer', nature: 'roleLeaves', perception: 'opening', performance: 'music', persuasion: 'roleTalk', religion: 'roleHoly', sleight_of_hand: 'roleCoins', stealth: 'hidden', survival: 'roleCompass',
+}
+export const skillIcon = (id: string): IconName => SKILLS[id] ?? 'dice'
+
 const TYPES: Record<string, IconName> = { potion: 'rolePotion', scroll: 'roleQuill', wand: 'wWand', rod: 'wWand', staff: 'wStaff', food: 'rolePot', ring: 'slotRing', shield: 'ac' }
 export function itemIcon(reg: Registry, it: ItemDef, e?: InventoryEntry): IconName {
   const held = e && weaponIcon(reg, e)

@@ -9,11 +9,12 @@ import type { TabProps } from '../common'
 import type { IconName } from '../Icon'
 import { powersFor } from '../ItemPowers'
 import { weaponIcon } from '../weaponIcon'
-import { commonIcon, featureIcon, itemIcon } from './icons'
+import { K } from '../rolls'
+import { commonIcon, featureIcon, itemIcon, skillIcon } from './icons'
 
 // The book: everything the character can do now that can go on the hotbar.
 
-export const GROUPS = ['Attacks', 'Common actions', 'Features', 'Items', 'Potions and supplies'] as const
+export const GROUPS = ['Attacks', 'Common actions', 'Features', 'Items', 'Potions and supplies', 'Checks and saves'] as const
 export type Group = (typeof GROUPS)[number]
 export interface Entry {
   id: string
@@ -41,13 +42,15 @@ export interface Entry {
   act?: Act
   attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean }
   powers?: PowerOf[]
+  /** a D20 Test, with nothing to pay */
+  test?: { mod: number; keys: string[]; label: string }
 }
 
 const plain = (s: string) => s.replace(/\[\/?\w+(=[^\]]*)?\]|\*\*/g, '')
 /** What hovering says: its name and cost, its numbers, what stops it, then the start of its text. */
 export function tipOf(e: Entry, comp: TabProps['comp']): string {
   const text = e.text && plain((e.key ? comp.at(e.key) : comp).interp(e.text)), short = text && text.length > 480 ? `${text.slice(0, text.lastIndexOf(' ', 480))}…` : text
-  return [`${e.name}${e.kind ? ` · ${KIND_NAME[e.kind]}` : ''}`, e.why && `Can't: ${e.why}`, e.attack && e.sub, !e.why && e.act?.effect && e.act.tip.split('\n')[0]].filter(Boolean).join('\n') + (short ? `\n\n${short}` : '')
+  return [`${e.name}${e.kind ? ` · ${KIND_NAME[e.kind]}` : ''}`, e.why && `Can't: ${e.why}`, (e.attack || e.test) && e.sub, !e.why && e.act?.effect && e.act.tip.split('\n')[0]].filter(Boolean).join('\n') + (short ? `\n\n${short}` : '')
 }
 
 export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 'reg'>, acts: Pick<ReturnType<typeof useActs>, 'common' | 'own'>, gripOf: (uid: string) => { two: boolean; can: boolean }): Entry[] {
@@ -103,5 +106,11 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
       })
     }
   }
+
+  const test = (id: string, name: string, mod: number, keys: string[], icon: IconName, mark: string, text?: string) => out.push({ id, group: 'Checks and saves', name, sub: signed(mod), icon, mark, why: '', lit: false, text, test: { mod, keys, label: name } })
+  test('init', 'Initiative', comp.stat('initiative'), K.initiative, 'time', '')
+  for (const s of comp.skills) test(`skill:${s.id}`, s.name, comp.stat(`skill.${s.id}`), K.skill(s.id, s.ability), skillIcon(s.id), '', reg.rules.skills.find((x) => x.id === s.id)?.uses)
+  for (const a of reg.rules.abilities) test(`check:${a.id}`, `${a.name} check`, comp.stat(a.id), K.check(a.id), 'dice', a.abbr)
+  for (const a of reg.rules.abilities) test(`save:${a.id}`, `${a.name} save`, comp.stat(`save.${a.id}`), K.save(a.id), 'ac', a.abbr)
   return out
 }

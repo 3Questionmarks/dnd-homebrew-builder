@@ -3,7 +3,7 @@
 // over squares only covers them, and dragged back shows them again. The same goes for rows below `rows`.
 
 /** Something put on a square, by its id in the book. The rest is for when it isn't there any more. */
-export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string }
+export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string; /** the player's own choice of icon */ icon?: string }
 export interface Folder { folder: string; icon?: string; holds: Placed[] }
 export type Cell = Placed | Folder
 export interface Part { name?: string; start: number; w: number; /** by "row,column" */ cells: Record<string, Cell> }
@@ -127,6 +127,19 @@ export function firstBar(groups: { name: string; list: Placed[] }[], rows = 2): 
     return { name, start: 0, w, cells: Object.fromEntries(list.slice(0, w * rows).map((x, i) => [keyOf(Math.floor(i / w), i % w), x])) }
   })
   return { rows, parts: parts.length ? parts : [{ start: 0, w: 10, cells: {} }] }
+}
+
+/** Give what's at a spot another icon, or (without one) its own back. */
+export function setIcon(bar: HotbarSlots, s: Spot, icon?: string): HotbarSlots {
+  const x = cellAt(bar, s), put = <T extends Cell>({ icon: _, ...rest }: T) => (icon ? { ...rest, icon } : rest) as T
+  if (!x) return bar
+  return setCell(bar, s, s.at !== undefined && isFolder(x) ? { ...x, holds: x.holds.map((y, i) => (i === s.at ? put(y) : y)) } : put(x))
+}
+/** The squares the keys 1 to 9 and then 0 press: the first ten in sight, along the top row and then the next. */
+export function keySpots(bar: HotbarSlots): Spot[] {
+  const out: Spot[] = []
+  for (let r = 0; r < bar.rows; r++) for (let part = 0; part < bar.parts.length; part++) for (let c = bar.parts[part].start; c < bar.parts[part].start + bar.parts[part].w; c++) { if (out.length === 10) return out; out.push({ part, r, c }) }
+  return out
 }
 
 /** Which of what's in the book a square stands for now: itself, or another of the same item once that one is gone. */

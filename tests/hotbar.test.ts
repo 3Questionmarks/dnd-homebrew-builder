@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, moveDivider, MOST, removeDivider, resize, setCell, take, width, type HotbarSlots, type Placed } from '../src/engine/hotbar'
+import { type HotbarSlots, MOST, type Placed, addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, keySpots, moveDivider, removeDivider, resize, setCell, setIcon, take, width } from '../src/engine/hotbar'
 
 const a = (id: string): Placed => ({ id, name: id })
 /** Parts written as rows of letters, "." for an empty square: bar('AB./..C', 'D') */
@@ -83,4 +83,23 @@ it('a square finds another of the same item once its own is gone', () => {
   const book = [{ id: 'item:2:Drink', name: 'Drink', item: 'potion' }, { id: 'item:3:Read', name: 'Read', item: 'scroll' }]
   expect(findEntry(book, { id: 'item:1:Drink', name: 'Drink', item: 'potion' })?.id).toBe('item:2:Drink')
   expect(findEntry(book, { id: 'item:1:Drink', name: 'Drink' })).toBeUndefined()
+})
+
+describe('icons and number keys', () => {
+  const x = { id: 'a', name: 'A' }, two = (): HotbarSlots => ({ rows: 2, parts: [{ start: 1, w: 3, cells: { '0,1': x } }, { start: 0, w: 4, cells: { '0,0': { folder: '', holds: [x, x] } } }] })
+  it('gives a square its own icon, and takes it away', () => {
+    const s = { part: 0, r: 0, c: 1 }, on = setIcon(two(), s, 'hp')
+    expect(itemAt(on, s)).toEqual({ ...x, icon: 'hp' })
+    expect(itemAt(setIcon(on, s), s)).toEqual(x)
+  })
+  it('reaches one thing in a folder, or the folder', () => {
+    const s = { part: 1, r: 0, c: 0 }
+    expect(itemAt(setIcon(two(), { ...s, at: 1 }, 'hp'), s)).toEqual({ folder: '', holds: [x, { ...x, icon: 'hp' }] })
+    expect(itemAt(setIcon(two(), s, 'hp'), s)).toEqual({ folder: '', holds: [x, x], icon: 'hp' })
+  })
+  it('numbers the squares in sight along the top row, then the next', () => {
+    const l = keySpots(two())
+    expect(l.length).toBe(10)
+    expect([l[0], l[3], l[7]]).toEqual([{ part: 0, r: 0, c: 1 }, { part: 1, r: 0, c: 0 }, { part: 0, r: 1, c: 1 }])
+  })
 })
