@@ -44,9 +44,10 @@ describe('how fast it goes', () => {
 
 describe('the hours there are for it', () => {
   it('are 8 a day, and those the character does not sleep', () => {
-    expect(downtimeHours(char(), R, true)).toBe(8); expect(downtimeHours(char(), R, false)).toBe(16)
-    expect(downtimeHours(char(elf), R, true)).toBe(12); expect(downtimeHours(char(), reg({ restHoursLong: 168 }), true)).toBe(8)
-    expect(restWorkHours(char(elf), R, 'long', 8)).toEqual({ inside: 0, spare: 4 }); expect(restWorkHours(char(), reg({ workInRest: 2 }), 'long', 8)).toEqual({ inside: 2, spare: 0 })
+    // reading fits in the light activity of a Long Rest too
+    expect(downtimeHours(char(), R, true)).toEqual({ all: 10, other: 8 }); expect(downtimeHours(char(), R, false)).toEqual({ all: 16, other: 16 })
+    expect(downtimeHours(char(elf), R, true)).toEqual({ all: 12, other: 12 }); expect(downtimeHours(char(), reg({ restHoursLong: 168 }), true)).toEqual({ all: 8, other: 8 })
+    expect(restWorkHours(char(elf), R, 'long', 8)).toEqual({ inside: 0, read: 0, spare: 4 }); expect(restWorkHours(char(), reg({ workInRest: 2 }), 'long', 8)).toEqual({ inside: 2, read: 2, spare: 0 })
   })
   it('go by one after the other', () => {
     const w = [{ id: 'a', hours: 2 }, { id: 'b', hours: 2 }]

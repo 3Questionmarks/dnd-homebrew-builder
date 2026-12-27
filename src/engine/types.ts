@@ -15,6 +15,14 @@ export interface Effect {
   withoutAttunement?: boolean
   /** On an item: also works while it's only carried, as with "while it's on your person" (a Luckstone). */
   carried?: boolean
+  /** On a book that has to be studied (`study`): only once it has been. */
+  studied?: boolean
+  /** Hit Points it gives back as time passes, every so many seconds, while you have at least 1 */
+  regains?: { dice: string; every: number }
+  /** Death Saving Throws come up as at least this much */
+  deathSaveMin?: number
+  /** Hit Point Dice you spend heal twice as much */
+  doubleHitDice?: boolean
   /** Only applies when this formula is truthy, e.g. "armored", "!shield", "level >= 5". */
   when?: Formula
   /** Add to any stat, e.g. { ac: 1, "skill.stealth": "prof" , "score.str": 2 } */
@@ -338,7 +346,39 @@ export interface FeatDef {
   link?: string
 }
 
+/** What being under an item's curse means (engine/curses.ts). */
+export interface ItemCurse {
+  /** putting it on is enough, without attuning */
+  worn?: boolean
+  effects?: Effect[]
+  /** a weapon: Disadvantage on attacks with any other */
+  others?: boolean
+  /** the save you make when another creature damages you while you have the item, and what failing it brings on */
+  hurt?: { name: string; ability: string; dc: number; text?: string }
+}
+/** What reading a book for long enough does (engine/study.ts). */
+export interface ItemStudy {
+  hours: number
+  /** the hours only count if they're all within this many days */
+  within?: number
+  /** ability scores that go up for good, and how high */
+  raises?: Record<string, number>; max?: number
+  /** or the reader picks one that goes up and another that goes down */
+  choose?: { raises: number; max: number; lowers: number; min: number }
+  /** you have to be attuned to it to read it */
+  attuned?: boolean
+  /** it has no magic left afterwards */
+  spent?: boolean
+  /** what it does afterwards stays without being attuned to it */
+  lasts?: boolean
+  /** its powers and spells only work afterwards */
+  first?: boolean
+}
 export interface ItemDef {
+  /** What attuning to it brings with it. */
+  curse?: ItemCurse
+  /** A book that has to be read for hours. */
+  study?: ItemStudy
   kind?: 'item'
   id: string
   name: string
@@ -446,6 +486,8 @@ export interface ItemDef {
   uses?: Record<string, string>
   /** Charges, as a number or dice ("1d3"). Read from the description when not given. */
   charges?: number | string
+  /** How many of them it has when it's new, when that isn't all. */
+  newCharges?: number
   /** What its charges are called: bead, dose, ounce. */
   unit?: string
   /** What it does when it's used or switched on (engine/powers.ts). */
@@ -520,6 +562,10 @@ export interface ItemPower {
   /** weapons: used when it hits, with `roll` as extra damage (20: only when the d20 is a 20) */
   onHit?: boolean | 20
   gives?: OnHit['gives']
+  /** attacks with the weapon itself: `advantage` with Advantage */
+  strikes?: true | 'advantage'
+  /** takes in a spell: its level is added to the charges. all: how many levels it can take in over its existence. over: what happens past its most charges */
+  absorbs?: { all?: number; over?: string }
   /** a saving throw of yours: only a failed one switches it on */
   save?: { ability: string; dc: number }
   /** conditions it ends (exhaustion: every level) */
@@ -719,7 +765,9 @@ export interface Work { id: string; hours: number }
 export interface Project {
   id: string
   name: string
-  kind: 'craft' | 'enchant' | 'train' | 'other'
+  kind: 'craft' | 'enchant' | 'train' | 'study' | 'other'
+  /** study: the inventory entry that's being read, what reading it does, and when how much of it was done */
+  book?: string; study?: ItemStudy; log?: { at: number; hours: number }[]
   /** how long it takes one person at the usual speed, and how much of that is done */
   hours: number; done: number
   conditions?: 'poor' | 'optimal'
@@ -834,6 +882,9 @@ export interface InventoryEntry {
   oneHand?: boolean
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
+  /** the character its curse is on, and the one who has read it, by id */
+  cursed?: string
+  studied?: string
   notes?: string
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number

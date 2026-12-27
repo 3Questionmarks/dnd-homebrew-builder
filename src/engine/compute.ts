@@ -1,3 +1,5 @@
+import { cursesOn } from './curses'
+import { hasStudied } from './study'
 import { baseEffect, effectDef } from './effects'
 import { outOfHand, powersLeft, powersOn, weaponWith, type PowerOf } from './powers'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
@@ -60,6 +62,8 @@ export interface ComputedAttack {
   overridden?: string[]
   /** weapon properties (finesse, light…), for riders that need them */
   properties?: string[]
+  /** what gives this attack Disadvantage and no other */
+  dis?: string[]
   /** what more its weapon can do on a hit */
   hits?: HitSource[]
   /** what the attack bonus, the damage and the two-handed damage are made of */
@@ -100,6 +104,9 @@ export interface Computed {
   rollHelp: (NonNullable<Effect['rollHelp']> & { name: string; source: string })[]
   /** Hit Point Dice heal as much as they can */
   maxHitDice: boolean
+  doubleHitDice: boolean
+  /** the least a Death Saving Throw comes up as */
+  deathSaveMin: number
   /** what can lower damage you take (see Effect.lessDamage) */
   lessDamage: (NonNullable<Effect['lessDamage']> & { name: string; source: string })[]
   economy: { id: string; kind: 'action' | 'bonus' | 'reaction'; source?: string; note?: string; attacks?: number }[]
@@ -382,8 +389,8 @@ export function compute(char: Character, reg: Registry): Computed {
   const limits = limitsOf(settings, effects), gear = limits && gearOf(char, reg, limits)
   // items that require attunement only work while you're attuned to them
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
-  const asleep = (it: ItemDef, entry: Character['inventory'][number]) => attunement && requiresAttunement(it) && !entry.attuned
-  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => !asleep(it, entry) || e.withoutAttunement)
+  const asleep = (it: ItemDef, entry: Character['inventory'][number]) => attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
+  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
   for (const entry of char.inventory) {
     const it = itemOf(reg, entry)
@@ -592,6 +599,8 @@ export function compute(char: Character, reg: Registry): Computed {
   const raw = (name: string): number | undefined => {
     if (name === 'level' || name === 'level.total') return char.level
     if (name === 'exhaustion') return char.exhaustion ?? 0
+    // damaged since your turn started (Cloak of Displacement)
+    if (name === 'hurt') return char.turnUsed?.hurt ? 1 : 0
     if (name === 'hp.current') return char.hp.current ?? vars('hp')
     if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
     if (name === 'deathSaves.fail') return char.deathSaves?.fail ?? 0
@@ -916,6 +925,7 @@ export function compute(char: Character, reg: Registry): Computed {
 
   // what's in your hands comes before your side arms
   const inHand = gear ? [...equippedItems].sort((a, b) => Number(gear.side.includes(a.uid)) - Number(gear.side.includes(b.uid))) : equippedItems
+  const grudges = cursesOn(char, reg).filter((x) => x.curse.others)
   for (const { it: own0, uid } of inHand) {
     const mine = powers.filter((x) => x.uid === uid), lit = mine.filter((x) => x.on && x.works).map((x) => x.p), turned = lit.find((p) => p.becomes), into = turned && reg.items[turned.becomes!]
     if (turned?.becomes === 'nothing' || mine.some((x) => x.p.needed && !(x.on && x.works))) continue
@@ -947,7 +957,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -1070,6 +1080,8 @@ export function compute(char: Character, reg: Registry): Computed {
       const l = effect.lessDamage!
       return { ...l, name: l.name ?? source.split(': ').at(-1)!, reduce: l.reduce === undefined ? undefined : interp(String(l.reduce), at), note: l.note && interp(l.note, at), source }
     }),
+    doubleHitDice: effects.some(({ effect, source, at }) => effect.doubleHitDice && active(effect, source, at)),
+    deathSaveMin: Math.max(0, ...effects.map(({ effect, source, at }) => (effect.deathSaveMin && active(effect, source, at) ? effect.deathSaveMin : 0))),
     maxHitDice: effects.some(({ effect, source, at }) => effect.maxHitDice && active(effect, source, at)),
     economy: [
       ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {

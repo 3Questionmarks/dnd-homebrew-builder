@@ -2,9 +2,11 @@ import { attune, attuneFirst, attuneNow, attuneStop, attuneTime, attunedTo, attu
 import { askText } from '../engine/busy'
 import { passTime } from '../engine/clock'
 import { itemOf, requiresAttunement } from '../engine/compute'
+import { heldBy } from '../engine/curses'
 import { typeLine } from '../engine/items'
 import { hoursOf } from '../engine/projects'
 import type { Attuning, Character, InventoryEntry, ItemDef } from '../engine/types'
+import { askLift } from './askLift'
 import type { TabProps } from './common'
 import { rarityClass } from './EquipmentTab'
 
@@ -20,11 +22,12 @@ export function AttuneBar({ a, waits }: { a: Attuning; waits?: boolean }) {
 /** Attune, how far along it is, or end it. */
 export function AttuneControls({ e, char, reg, comp, update, onEnd }: TabProps & { e: InventoryEntry; onEnd?: () => void }) {
   const slots = Math.max(0, comp.stat('attunementSlots')), list = attuningTo(char), at = list.find((a) => a.uid === e.uid), stop = attuneStop(char, reg, slots, e.uid)
-  const go = (fn: (c: Character) => Character | null) => () => update((c) => fn(c) ?? c), end = () => { update((c) => endAttunement(c, e.uid)); onEnd?.() }
-  if (e.attuned) return <button onClick={end}>End attunement</button>
+  const go = (fn: (c: Character) => Character | null) => () => update((c) => fn(c) ?? c), by = heldBy(char, reg, e.uid)
+  const end = async () => { if (!by) update((c) => endAttunement(c, e.uid)); else if (!await askLift(update, reg, by)) return; onEnd?.() }
+  if (e.attuned) return <button onClick={() => void end()}>End attunement</button>
   if (at) return <span className="attune-going"><AttuneBar a={at} waits={queueOf(char)[0]?.uid !== e.uid} />
     {!reg.campaign?.time && <button onClick={go((c) => passTime(attuneFirst(c, e.uid), at.need - at.done, reg))}>Pass {span(at.need - at.done)}</button>}
-    <button onClick={go((c) => attuneNow(c, e.uid))}>Attune now</button><button onClick={end}>Cancel</button></span>
+    <button onClick={go((c) => attuneNow(c, e.uid))}>Attune now</button><button onClick={() => void end()}>Cancel</button></span>
   return <span className="attune-going" title={stop || undefined}><button disabled={!!stop} onClick={go((c) => attune(c, reg, slots, e.uid))}>Attune</button>
     {attuneTime(char, reg, itemOf(reg, e)) > 0 && <button disabled={!!stop} onClick={go((c) => (attuneStop(c, reg, slots, e.uid) ? null : attuneNow(c, e.uid)))}>Attune now</button>}</span>
 }

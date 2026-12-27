@@ -5,7 +5,8 @@ import { askWork, dropTask, workOf } from '../engine/busy'
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
-import { bookNeeds, bookTraining, canTrainExpertise, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, expertiseIn, expertiseKey, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, linkMaterial, makeItem, materialsCp, missing, mySpeed, needs, openProjects, otherDue, projectsOf, reach, removeProject, required, setProject, spareItems, speedOf, starved, supply, timeLeft, totalCp, TRAINERS, unlinkMaterial, unused, withStock, workHours, workLeft, workOn } from '../engine/projects'
+import { bookNeeds, bookTraining, canTrainExpertise, canWork, carried, conditionPct, craftPlan, dayHours, dayShare, dueCp, expertiseIn, expertiseKey, fades, helperLimit, helping, hoursOf, isDone, isMaterial, lacking, learn, linkMaterial, makeItem, materialsCp, missing, mySpeed, needs, openProjects, otherDue, projectsOf, reach, removeProject, required, setProject, spareItems, speedOf, starved, supply, timeLeft, totalCp, TRAINERS, unlinkMaterial, unused, withStock, workHours, workLeft, workOn, roomFor, type WorkRoom } from '../engine/projects'
+import { studied, studyStop } from '../engine/study'
 import { timeKey } from '../engine/craftTimes'
 import { settingsOf } from '../engine/settings'
 import { usedUp } from '../engine/unfinished'
@@ -29,7 +30,7 @@ import { useTask } from './useTask'
 // Projects: what a character makes, enchants or works on in downtime, and picking how many hours go into them.
 
 type Update = (fn: (c: Character) => Character) => void
-const KINDS: [Project['kind'], string][] = [['craft', 'Crafting'], ['enchant', 'Enchanting'], ['train', 'Training'], ['other', 'Other']]
+const KINDS: [Project['kind'], string][] = [['craft', 'Crafting'], ['enchant', 'Enchanting'], ['train', 'Training'], ['study', 'Studying'], ['other', 'Other']]
 const num = (v: string, max = 1e6) => Math.min(max, Math.max(0, +v || 0))
 const pctText = (n: number) => `×${Math.round(n) / 100}`
 const days = (n: number) => `${n.toLocaleString()} day${n === 1 ? '' : 's'}`
@@ -42,6 +43,7 @@ export function ProjectCard({ char, reg, project }: { char: Character; reg: Regi
 }
 /** Why the character can't work on it, if they can't. */
 function lackText(char: Character, reg: Registry, p: Project) {
+  if (p.kind === 'study') return studyStop(char, reg, p)
   const l = lacking(char, reg, p)
   return [l.profs.length && `Not proficient: ${l.profs.join(', ')}`, l.tools.length && `No tools: ${l.tools.join(', ')}`].filter(Boolean).join('. ')
 }
@@ -110,10 +112,11 @@ function HavePicker({ char, reg, party, material: m, use, onClose }: { char: Cha
 export function ProjectEditor({ char, update, reg, project: p, onGone }: { char: Character; update: Update; reg: Registry; project: Project; onGone: () => void }) {
   const day = dayHours(char, reg), [unit, setUnit] = useState<'days' | 'hours'>(p.hours % day ? 'hours' : 'days'), per = unit === 'days' ? day : 1
   const [pick, setPick] = useState<'item' | 'material' | { use?: string } | null>(null), [work, setWork] = useState(day), list = useCampaigns(), campaign = campaignOf(char.id, list)
+  const [up, setUp] = useState('str'), [down, setDown] = useState('dex'), abilityPick = (label: string, v: string, choose: (a: string) => void) => <select aria-label={label} value={v} onChange={(e) => choose(e.target.value)}>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
   const set = (x: Partial<Project>) => update((c) => setProject(c, p.id, (y) => ({ ...y, ...x }), reg))
   const gold = coinOf('gp') ?? CURRENCIES[0], purse = walletCp(char.currency), makes = p.makes && itemOf(reg, p.makes)
   const helpers = p.helpers ?? [], setHelper = (id: string, x: Partial<(typeof helpers)[number]>) => set({ helpers: helpers.map((h) => (h.id === id ? { ...h, ...x } : h)) })
-  const lack = lacking(char, reg, p), training = p.kind === 'train', plan = training && p.learns && (!expertiseIn(p.learns.key) || canTrainExpertise(char, reg)) && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
+  const lack = lacking(char, reg, p), training = p.kind === 'train', reading = p.kind === 'study', plan = training && p.learns && (!expertiseIn(p.learns.key) || canTrainExpertise(char, reg)) && bookTraining(char, reg, p.learns.key, p), asPlan = !!plan && p.hours === plan.hours && totalCp(p) === plan.cp, rules = settingsOf(char, reg).options, stuck = starved(char, reg, p)
   const counted = helping(char, reg, p), comp = useMemo(() => compute(char, reg), [char, reg]), party = usePartyItems(reg), t = useTask(), looking = !!useAccess()
   const materials = p.materials ?? [], setMat = (id: string, x: Partial<ProjectMaterial>) => set({ materials: materials.map((m) => (m.id === id ? { ...m, ...x } : m)) })
   const book = makes && craftPlan(char, reg, makes, p.makes!.qty), asBook = book && p.hours === book.hours && (book.cp === undefined || totalCp(p) === book.cp)
@@ -171,26 +174,26 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
       else if (it) addToInventory(reg, inventory, it, x.makes!.qty)
       if (box) for (const e of inventory) if (!before.has(e.uid)) e.in = box
       const next = setProject({ ...c, inventory }, p.id, (y) => ({ ...y, finished: true, pinned: undefined }), reg)
-      return x.kind === 'train' && x.learns ? learn(next, reg, x.learns) : next
+      return x.kind === 'train' && x.learns ? learn(next, reg, x.learns) : x.kind === 'study' ? studied(next, reg, x, up, down) : next
     })
   }
   const remove = async () => {
     if ((p.done || p.materials?.length || p.name) && !await ask({ title: `Delete ${p.name || 'this project'}?`, yes: 'Delete', danger: true, body: <p>{projectsOf(char).some((x) => x.id === p.id) && char.inventory.some((e) => e.project?.id === p.id) ? 'The unfinished item goes too. ' : ''}The materials it has used and what you've paid aren't given back.</p> })) return
     update((c) => removeProject(c, p.id)); onGone()
   }
-  const asked = workOf(char, p.id)
+  const asked = workOf(char, p.id), opens = !!p.study?.choose
   if (p.finished) return (
     <div className="q-edit">
       <b className="proj-title">{p.name || 'Untitled project'}</b>
       <p className="muted small">{hours(p.hours)}{totalCp(p) > 0 && <> · <Cp cp={totalCp(p)} /></>}{training ? p.learns && ` · ${p.learns.name}` : makes && ` · ${p.makes!.qty > 1 ? `${p.makes!.qty} × ` : ''}${makes.name}`}</p>
       {p.notes && <p className="proj-notes">{p.notes}</p>}
-      <div className="row"><button onClick={() => set({ finished: undefined })}>Reopen</button><button className="danger" onClick={() => void remove()}>Delete</button></div>
+      <div className="row">{!reading && <button onClick={() => set({ finished: undefined })}>Reopen</button>}<button className="danger" onClick={() => void remove()}>Delete</button></div>
     </div>
   )
   return (
     <div className="q-edit">
       <div className="row"><input className="q-name" placeholder="Project name" aria-label="Project name" maxLength={80} value={p.name} onChange={(e) => set({ name: e.target.value })} />
-        <span className="seg">{KINDS.map(([k, l]) => <button key={k} className={p.kind === k ? 'on' : ''} aria-pressed={p.kind === k} onClick={() => set({ kind: k })}>{l}</button>)}</span></div>
+        {!reading && <span className="seg">{KINDS.filter(([k]) => k !== 'study').map(([k, l]) => <button key={k} className={p.kind === k ? 'on' : ''} aria-pressed={p.kind === k} onClick={() => set({ kind: k })}>{l}</button>)}</span>}</div>
       {training ? <div className="row wrap proj-makes"><span className="field-label">Learns</span>
         <ProfSelect {...{ char, reg }} label="What it teaches" value={p.learns?.key ?? ''} unknown name={p.learns?.name} set={(key, name) => {
           const by = key ? bookTraining(char, reg, key, p) : undefined, fresh = !p.done && ((!p.learns && p.cost === undefined) || asPlan)
@@ -203,13 +206,13 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
           set({ trainerSkill: k, ...(by && asPlan && !p.paid ? { cost: by.cp || undefined } : {}) })
         }}>{l}</button>)}</span>}
         {plan && !asPlan && <button onClick={() => { set({ hours: plan.hours, cost: plan.cp || undefined }); setUnit(plan.hours % day ? 'hours' : 'days') }}>By the rules: {plan.hours % day ? hours(plan.hours) : days(plan.hours / day)}{plan.cp > 0 && `, ${formatCp(plan.cp)}`}</button>}</div>
-      : <div className="row wrap proj-makes"><span className="field-label">Makes</span>
+      : !reading && <div className="row wrap proj-makes"><span className="field-label">Makes</span>
         {makes && <><input type="number" aria-label="How many it makes" min={1} max={9999} value={p.makes!.qty} onChange={(e) => set({ makes: { ...p.makes!, qty: Math.max(1, Math.floor(num(e.target.value, 9999))) } })} /><b className={rarityClass(makes.rarity)}>{makes.name}</b></>}
         <button onClick={() => setPick('item')}>{makes ? 'Change' : 'Choose an item'}</button>{makes && <button onClick={() => set({ makes: undefined })}>Remove</button>}
         {book && !asBook && <button onClick={() => { set({ hours: book.hours, ...(book.cp !== undefined ? { cost: book.cp } : {}) }); setUnit(book.hours % day ? 'hours' : 'days') }}>By the rules: {book.hours % day ? hours(book.hours) : days(book.hours / day)}{book.cp !== undefined && `, ${formatCp(book.cp)}`}</button>}
         {makes && !p.makes!.custom && p.hours > 0 && p.hours !== book?.hours && !looking && rules.itemTimes && !reg.campaign?.required.includes('itemTimes') && <button title={`Saved in your ${char.ownRules ? "character's" : 'general'} rules, under Downtime`} onClick={remember}>Always take this long</button>}</div>}
-      {!training && <Requires {...{ char, reg }} groups={p.requires ?? []} set={(requires) => set({ requires: requires.length ? requires : undefined })} />}
-      {(lack.profs.length > 0 || lack.tools.length > 0) && <p className="warn-text small">{lackText(char, reg, p)}.</p>}
+      {!training && !reading && <Requires {...{ char, reg }} groups={p.requires ?? []} set={(requires) => set({ requires: requires.length ? requires : undefined })} />}
+      {(lack.profs.length > 0 || lack.tools.length > 0 || (reading && lackText(char, reg, p))) && <p className="warn-text small">{lackText(char, reg, p)}.</p>}
       {(lack.tools.length > 0 || p.tools) && !training && <div className="row"><button className={p.tools ? 'on' : ''} aria-pressed={!!p.tools} onClick={() => set({ tools: p.tools ? undefined : true })}>Borrowing the tools</button></div>}
 
       <h4>Time</h4>
@@ -219,21 +222,22 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
           <select aria-label="Unit" title={`A day is ${hoursOf(day)} hours of work`} value={unit} onChange={(e) => setUnit(e.target.value as typeof unit)}><option value="days">days</option><option value="hours">hours</option></select></span></label>
         <label>Hours done<input type="number" min={0} max={p.hours} step="any" value={+p.done.toFixed(2)} onChange={(e) => set({ done: num(e.target.value, p.hours) })} /></label>
       </div>
-      <div className="row wrap">{rules.workConditions !== false && <><span className="field-label">Conditions</span><span className="seg">{([['poor', 'Poor'], [undefined, 'Normal'], ['optimal', 'Optimal']] as const).map(([k, l]) => <button key={l} className={p.conditions === k ? 'on' : ''} aria-pressed={p.conditions === k} onClick={() => set({ conditions: k })}>{l}{k && ` ${pctText(conditionPct(char, reg, { ...p, conditions: k }))}`}</button>)}</span></>}
-        <input aria-label="Where it's worked on" placeholder={training ? 'Where, e.g. a library' : 'Where, e.g. a workshop'} maxLength={80} value={p.place ?? ''} onChange={(e) => set({ place: e.target.value || undefined })} /></div>
+      <div className="row wrap">{rules.workConditions !== false && !reading && <><span className="field-label">Conditions</span><span className="seg">{([['poor', 'Poor'], [undefined, 'Normal'], ['optimal', 'Optimal']] as const).map(([k, l]) => <button key={l} className={p.conditions === k ? 'on' : ''} aria-pressed={p.conditions === k} onClick={() => set({ conditions: k })}>{l}{k && ` ${pctText(conditionPct(char, reg, { ...p, conditions: k }))}`}</button>)}</span></>}
+        <input aria-label="Where it's worked on" placeholder={training || reading ? 'Where, e.g. a library' : 'Where, e.g. a workshop'} maxLength={80} value={p.place ?? ''} onChange={(e) => set({ place: e.target.value || undefined })} /></div>
       <div className="proj-people">
         <div className="proj-person"><span>You</span><SpeedInput value={mySpeed(char, reg, p)} set={(n) => set({ speed: n === mySpeed(char, reg, { ...p, speed: undefined }) ? undefined : n })} /></div>
-        {!training && helpers.map((h) => <div key={h.id} className={`proj-person ${h.away ? 'away' : ''}`}><input aria-label="Helper's name" placeholder="Helper" maxLength={60} list={`help-${p.id}`} value={h.name} onChange={(e) => setHelper(h.id, { name: e.target.value })} />
+        {!training && !reading && helpers.map((h) => <div key={h.id} className={`proj-person ${h.away ? 'away' : ''}`}><input aria-label="Helper's name" placeholder="Helper" maxLength={60} list={`help-${p.id}`} value={h.name} onChange={(e) => setHelper(h.id, { name: e.target.value })} />
           <SpeedInput value={h.speed} set={(speed) => setHelper(h.id, { speed })} />{helpNote(h)}
           <button className={h.away ? '' : 'on'} aria-pressed={!h.away} onClick={() => setHelper(h.id, { away: h.away ? undefined : true })}>Helping</button>
           {required(char, reg, p).length > 0 && <button className={h.skilled ? 'on' : ''} aria-pressed={!!h.skilled} title="Without it their help doesn't count" onClick={() => setHelper(h.id, { skilled: h.skilled ? undefined : true })}>Proficient</button>}
           <button className="linkish" aria-label={`Remove ${h.name || 'helper'}`} onClick={() => set({ helpers: helpers.filter((x) => x.id !== h.id) })}>✕</button></div>)}
         <datalist id={`help-${p.id}`}>{campaign?.members.filter((m) => m.character !== list.ids[char.id]).map((m) => <option key={m.character} value={m.name} />)}</datalist>
-        {!training && <button onClick={() => set({ helpers: [...helpers, { id: uid(), name: '', speed: 1 }] })}>+ Helper</button>}
+        {!training && !reading && <button onClick={() => set({ helpers: [...helpers, { id: uid(), name: '', speed: 1 }] })}>+ Helper</button>}
         {!training && fades(char, reg) && helpers.length > 1 && <button className={p.fullHelp ? '' : 'on'} aria-pressed={!p.fullHelp} onClick={() => set({ fullHelp: p.fullHelp ? undefined : true })}>Diminishing returns</button>}
       </div>
       {canWork(char, reg, p) && <p className="small"><b>{hours(speedOf(char, reg, p))}</b> done for each hour worked. {leftText(char, reg, p)}.</p>}
 
+      {!reading && <>
       <h4>Cost</h4>
       <div className="proj-fields"><label>Total ({gold.short})<input type="number" min={0} step="any" placeholder={`${materialsCp(p) / gold.cp}`} value={p.cost === undefined ? '' : +(p.cost / gold.cp).toFixed(2)} onChange={(e) => set({ cost: e.target.value === '' ? undefined : Math.round(num(e.target.value, 1e8) * gold.cp) })} /></label>
         <div><span className="field-label">Still to pay</span><span className="row wrap"><Cp cp={dueCp(full)} />{dueCp(full) > 0 && <button disabled={!!cant(dueCp(full))} title={cant(dueCp(full))} onClick={() => buy(dueCp(full), all)}>Pay it all</button>}
@@ -274,11 +278,13 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
           <button className={x.settled ? 'on' : ''} aria-pressed={!!x.settled} onClick={() => setIt({ settled: x.settled ? undefined : true })}>Settled</button>
           <button className="linkish" aria-label="Remove complication" onClick={() => set({ complications: p.complications!.filter((z) => z.id !== x.id) })}>✕</button></div> })}
         <div className="row"><button onClick={() => set({ complications: [...(p.complications ?? []), { id: uid(), text: '' }] })}>+ Complication</button></div></>}
+      </>}
 
       <h4>Notes</h4>
       <textarea aria-label="Notes" rows={3} maxLength={5000} value={p.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} />
       <div className="row wrap proj-acts">
-        {isDone(p) ? <button className="on" onClick={() => void finish()}>{training && p.learns ? `Finish and learn ${p.learns.name}` : makes && !training ? 'Finish and add to inventory' : 'Finish'}</button>
+        {isDone(p) && opens && <><label className="row tight">+{p.study!.choose!.raises} to {abilityPick('Score that goes up', up, setUp)}</label><label className="row tight">−{p.study!.choose!.lowers} to {abilityPick('Score that goes down', down, setDown)}</label></>}
+        {isDone(p) ? <button className="on" disabled={opens && up === down} onClick={() => void finish()}>{training && p.learns ? `Finish and learn ${p.learns.name}` : makes && !training ? 'Finish and add to inventory' : 'Finish'}</button>
           : <><label className="row tight"><input type="number" aria-label="Hours to work" min={1} max={24} value={work} onChange={(e) => setWork(Math.max(1, Math.floor(num(e.target.value, 24))))} /></label>
             {reg.campaign?.time ? <><button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => askWork(c, p.id, p.name, work))}>Ask for {hours(work)}</button>
               <button disabled={!canWork(char, reg, p)} title="Party time doesn't move" onClick={() => update((c) => workOn(c, [{ id: p.id, hours: work }], reg))}>Work {hours(work)} now</button>
@@ -342,18 +348,18 @@ export function ItemPicker({ char, reg, title, choose, custom, onClose }: { char
 }
 
 /**
- * How many hours go into which projects, up to `max` together. `days`: each day, for so many days; without it, in one rest.
+ * How many hours go into which projects, up to what there's `room` for together. `days`: each day, for so many days; without it, in one rest.
  * With `update`, projects can be added and opened from here.
  */
-export function WorkPicker({ char, reg, update, work, set, max, days: n }: { char: Character; reg: Registry; update?: Update; work: Work[]; set: (w: Work[]) => void; max: number; days?: number }) {
+export function WorkPicker({ char, reg, update, work, set, room, days: n }: { char: Character; reg: Registry; update?: Update; work: Work[]; set: (w: Work[]) => void; room: WorkRoom; days?: number }) {
   const [openId, setOpen] = useState<string>(), list = openProjects(char), open = projectsOf(char).find((p) => p.id === openId), of = (id: string) => work.find((w) => w.id === id)?.hours ?? 0
-  const total = workHours(work.filter((w) => list.some((p) => p.id === w.id && canWork(char, reg, p))))
+  const live = work.filter((w) => list.some((p) => p.id === w.id && canWork(char, reg, p))), total = workHours(live)
   const put = (id: string, h: number) => set([...work.filter((w) => w.id !== id && w.hours > 0 && list.some((p) => p.id === w.id)), ...(h > 0 ? [{ id, hours: h }] : [])])
   const add = () => { const p = start(char, reg); update!((c) => ({ ...c, projects: [p, ...(c.projects ?? [])] })); setOpen(p.id) }
   return (
     <div className="work-pick">
       {list.map((p) => {
-        const h = of(p.id), free = canWork(char, reg, p) ? Math.max(0, max - total + h) : 0, speed = speedOf(char, reg, p), got = h * speed * (n ?? 1), end = Math.min(Math.max(p.done, reach(char, reg, p)), p.done + got), day = n && end >= p.hours - 0.01 ? Math.ceil(workLeft(p) / (h * speed) - 1e-3) : 0
+        const h = of(p.id), free = canWork(char, reg, p) ? roomFor(char, room, p.id, live) : 0, speed = speedOf(char, reg, p), got = h * speed * (n ?? 1), end = Math.min(Math.max(p.done, reach(char, reg, p)), p.done + got), day = n && end >= p.hours - 0.01 ? Math.ceil(workLeft(p) / (h * speed) - 1e-3) : 0
         return <div key={p.id} className="work-row">
           <span className="work-name">{update ? <button type="button" onClick={() => setOpen(p.id)}>{p.name || 'Untitled project'}</button> : <b>{p.name || 'Untitled project'}</b>}
             <small className="muted">{h > 0 ? `${hoursOf(p.done)} → ${hoursOf(end)} of ${hours(p.hours)}${day ? `, done on day ${day}` : ''}` : leftText(char, reg, p)}</small>
@@ -362,15 +368,14 @@ export function WorkPicker({ char, reg, update, work, set, max, days: n }: { cha
           <button type="button" disabled={h >= free} onClick={() => put(p.id, free)}>Max</button>
         </div>
       })}
-      <div className="row wrap">{list.length > 0 && <span className={`small ${total > max ? 'warn-text' : 'muted'}`}>{hoursOf(total)} of {hours(max)}{n ? ' a day' : ''}</span>}
+      <div className="row wrap">{list.length > 0 && <span className={`small ${total > room.all ? 'warn-text' : 'muted'}`}>{hoursOf(total)} of {hours(list.some((p) => p.kind === 'study') ? room.all : room.other)}{n ? ' a day' : ''}</span>}
         {update && <button type="button" onClick={add}>+ Project</button>}</div>
       {update && open && <SidePanel title="Project" onClose={() => setOpen(undefined)}><ProjectEditor {...{ char, update, reg }} project={open} onGone={() => setOpen(undefined)} /></SidePanel>}
     </div>
   )
 }
-/** The picked hours that still can be worked: for projects that are there, and no more than `max` together. */
-export function fitWork(char: Character, reg: Registry, work: Work[] | undefined, max: number): Work[] | undefined {
-  let left = max
-  const out = (work ?? []).filter((w) => openProjects(char).some((p) => p.id === w.id && canWork(char, reg, p))).map((w) => { const h = Math.min(w.hours, left); left -= h; return { id: w.id, hours: h } }).filter((w) => w.hours > 0)
+/** The picked hours that still can be worked: for projects that are there, and no more than there's `room` for. */
+export function fitWork(char: Character, reg: Registry, work: Work[] | undefined, room: WorkRoom): Work[] | undefined {
+  const out = (work ?? []).filter((w) => openProjects(char).some((p) => p.id === w.id && canWork(char, reg, p))).reduce<Work[]>((done, w) => { const h = Math.min(w.hours, roomFor(char, room, w.id, done)); return h > 0 ? [...done, { id: w.id, hours: h }] : done }, [])
   return out.length ? out : undefined
 }
