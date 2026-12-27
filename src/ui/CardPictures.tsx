@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { allCards } from '../engine/deck'
 import { fileToDataUrl, newImageId, putImage } from '../engine/images'
 import type { Registry } from '../engine/types'
-import type { CardPictures as Pictures } from '../online/engine'
+import { NO_CARDS, type CardPictures as Pictures } from '../online/engine'
 import { useStored } from '../state'
 import { BACK, cardInName } from './cardArt'
 import { Back, Front } from './DeckTable'
 
-// The player's own pictures for cards: all of them can be picked at once, and go to their cards by the files' names.
+// The player's own pictures for cards, instead of the icons: all of them can be picked at once, and go to their cards by the files' names.
 
 /** The longer side, in pixels. A card is never shown bigger, and a whole deck has to fit online. */
 const MOST = 1000
@@ -25,12 +25,16 @@ async function smaller(file: File): Promise<string> {
 }
 
 export function CardPictures({ reg }: { reg: Registry }) {
-  const [open, setOpen] = useState(false)
-  return <><button type="button" onClick={() => setOpen(true)}>Card pictures</button>{open && <Editor reg={reg} close={() => setOpen(false)} />}</>
+  const [open, setOpen] = useState(false), [own, setOwn] = useStored<Pictures>('cardPictures', NO_CARDS), some = Object.keys(own.pics).length > 0
+  return <>
+    {some && <div className="setting-row"><strong>Use your own pictures</strong><button type="button" className={`switch ${own.off ? '' : 'on'}`} aria-pressed={!own.off} aria-label="Use your own pictures" onClick={() => setOwn((o) => ({ ...o, off: !o.off }))}><span /></button></div>}
+    <div className="row"><button type="button" onClick={() => setOpen(true)}>{some ? 'Change the pictures' : 'Add your own pictures'}</button></div>
+    {open && <Editor reg={reg} close={() => setOpen(false)} />}
+  </>
 }
 
 function Editor({ reg, close }: { reg: Registry; close: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), [own, setOwn] = useStored<Pictures>('cardPictures', { pics: {}, credit: '' })
+  const box = useRef<HTMLDialogElement>(null), [own, setOwn] = useStored<Pictures>('cardPictures', NO_CARDS)
   const [loose, setLoose] = useState<{ name: string; url: string }[]>([]), [busy, setBusy] = useState(false), [bad, setBad] = useState<string[]>([])
   useEffect(() => { const d = box.current!; d.showModal(); return () => d.close() }, [])
   const all = allCards(reg).filter((i, n, l) => l.findIndex((x) => x.card!.icon === i.card!.icon) === n).map((i) => ({ key: i.card!.icon, title: i.card!.title, card: i.card! }))
@@ -56,10 +60,9 @@ function Editor({ reg, close }: { reg: Registry; close: () => void }) {
   const picker = (label: string, multiple: boolean, to?: string) => <label className={`button ${busy ? 'off' : ''}`}>{label}<input type="file" accept="image/*" multiple={multiple} hidden disabled={busy} onChange={(e) => { const f = [...e.target.files!]; e.target.value = ''; if (f.length) void add(f, to) }} /></label>
   return (
     <dialog ref={box} className="deck-edit" aria-label="Card pictures" onCancel={(e) => { e.preventDefault(); e.stopPropagation(); close() }} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') e.stopPropagation() }}>
-      <header><h3>Card pictures</h3><span className="muted">Everyone in your campaigns sees them</span></header>
+      <header><h3>Card pictures</h3></header>
       <div className="dk-edit-body">
-        <div className="row wrap">{picker(busy ? 'Adding' : 'Add pictures', true)}<label className="dk-credit">Artist<input maxLength={120} value={own.credit} onChange={(e) => setOwn((o) => ({ ...o, credit: e.target.value }))} /></label>
-          <label className="dk-credit">Website<input type="url" maxLength={300} value={own.link ?? ''} onChange={(e) => setOwn((o) => ({ ...o, link: e.target.value }))} /></label></div>
+        <div className="row wrap">{picker(busy ? 'Adding' : 'Add pictures', true)}</div>
         {bad.length > 0 && <p className="warn" role="alert">Couldn't be read: {bad.join(', ')}</p>}
         {loose.length > 0 && <ul className="dk-loose">{loose.map((p, i) => <li key={`${p.name}${i}`}><img src={p.url} alt="" /><span>{p.name}</span>
           <select aria-label={`The card ${p.name} is of`} value="" onChange={(e) => { void put(e.target.value, p.url); setLoose((l) => l.filter((x) => x !== p)) }}><option value="" disabled>Which card?</option>{slots.map((s) => <option key={s.key} value={s.key}>{s.title}{own.pics[s.key] ? ' (replace)' : ''}</option>)}</select>

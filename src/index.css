@@ -3116,9 +3116,6 @@ tr.side-arm > td { opacity: .75; }
 .dk-own li { display: flex; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line2); }
 .dk-own li > span { flex: 1; overflow-wrap: anywhere; }
 .dk-new { display: flex; flex-direction: column; gap: .6rem; margin-top: .6rem; }
-.dk-by { margin: auto 0 0; }
-.dk-credit { display: flex; align-items: center; gap: .5rem; flex: 1; min-width: 12rem; }
-.dk-credit input { flex: 1; min-width: 0; }
 .dk-pics { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .dk-pics .dk-tile { position: relative; display: block; width: 76px; aspect-ratio: 5 / 7; }
 .dk-pics .button, .dk-pics button { font-size: .75rem; padding: .15rem .45rem; }

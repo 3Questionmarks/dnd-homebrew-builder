@@ -13,7 +13,7 @@ import { RichDoc } from './RichText'
 // Drawing from a deck: how many cards, the shuffle, and then one card after another. Each does what it does as soon as
 // it's turned over, or once the player has chosen what it leaves to them.
 
-type Props = Pick<TabProps, 'char' | 'reg' | 'update'> & { say: (text: string) => void; /** the campaign, whose players can watch */ online?: string }
+type Props = Pick<TabProps, 'char' | 'reg' | 'update'> & { say: (text: string) => void; /** others can watch */ online: boolean }
 
 /** On the sheet of whoever draws. */
 export function OwnDeck(props: Props) {
@@ -70,7 +70,7 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
   const can = !!d && !d.over && w < 0 && (d.left > 0 || d.may > 0) && !mixing, late = d && !d.over && d.left > 0 ? Math.ceil((DRAW_WITHIN - (nowOf(char) - d.last)) / 60) : 60
   const empty = !!e?.deck && !inDeck(e.deck).length
   return (
-    <DeckTable campaign={online} title={name} single={d?.single} at={at} live={live} shuffled={shuffled} cards={(d?.drawn.slice(0, w >= 0 ? Math.max(w, at) + 1 : undefined) ?? []).map((y) => ({ card: cardOf(reg, y), said: y.said }))}
+    <DeckTable title={name} single={d?.single} at={at} live={live} shuffled={shuffled} cards={(d?.drawn.slice(0, w >= 0 ? Math.max(w, at) + 1 : undefined) ?? []).map((y) => ({ card: cardOf(reg, y), said: y.said }))}
       onDeck={can ? draw : undefined} deckLabel="Draw a card" onPick={w < 0 ? (i) => show(i, false) : undefined} onShown={(i) => setSeen((s) => new Set([...s, i]))} onClose={close}>
       {!d ? <form className="dk-declare" onSubmit={(ev) => { ev.preventDefault(); start() }}>
         {empty ? <p>There are no cards left in it.</p> : !e ? <p>The deck is gone.</p> : <>

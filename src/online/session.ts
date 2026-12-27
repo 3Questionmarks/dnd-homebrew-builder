@@ -162,9 +162,6 @@ function load() {
   return mod
 }
 
-/** Something anyone may read, whether or not they're signed in. */
-export async function openly<T>(fn: (c: CloudModule['cloud']) => Promise<T>): Promise<T | undefined> { return HAS_ACCOUNTS ? fn((await load()).cloud) : undefined }
-
 let opening = ''
 function session(u: { id: string; name: string } | null) {
   if (u?.id === state.user?.id && (u || state.phase === 'out')) return

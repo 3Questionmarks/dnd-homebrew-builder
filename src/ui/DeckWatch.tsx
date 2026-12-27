@@ -50,7 +50,7 @@ function Watching({ c, d, name }: { c: Campaign; d: ShownDraw; name: string }) {
   }, [next, last, from, shuffled])
   const cards = d.cards.slice(0, Math.max(0, next - from + 1)).map((x) => ({ card: shownCard(reg, x), said: x.said })), x = d.cards[at - from], up = at >= 0 && x ? shownCard(reg, x) : undefined
   return (
-    <DeckTable campaign={c.id} theirs title={`${name}: ${d.name}`} single={d.single} at={at - from} live={live} shuffled={shuffled} cards={cards} onPick={(i) => { setLive(false); setAt(i + from) }} onShown={(i) => setShown(i + from)} onClose={closeDraw}>
+    <DeckTable theirs title={`${name}: ${d.name}`} single={d.single} at={at - from} live={live} shuffled={shuffled} cards={cards} onPick={(i) => { setLive(false); setAt(i + from) }} onShown={(i) => setShown(i + from)} onClose={closeDraw}>
       {up && <CardText card={up} said={x!.said} shown={shown === at} flew={x!.flew} />}
       {next >= last && <p className="muted">{d.over ? (d.single ? '' : 'All drawn') : x && up && !x.done && !auto(up, !d.single) && shown === at ? `${name} is choosing` : d.left > 0 ? `${d.left} left to draw` : d.may > 0 ? `Up to ${d.may} more` : ''}</p>}
     </DeckTable>

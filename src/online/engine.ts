@@ -14,9 +14,9 @@ export type Pictures = Record<string, string>
 export interface StoredFile { name: string; size: number; created: number }
 type Row = { id: string; data: Character; history: { log?: LogLike[] }; pictures: Pictures; format: number; version: number; /** the DM's last save */ dm_version?: number }
 interface LogLike { time: number; kind: string; text: string; result?: number }
-/** The player's own pictures for cards of a deck, by what's on the card, who made them and that artist's site. */
-export interface CardPictures { pics: Record<string, string>; credit: string; link?: string }
-export const NO_CARDS: CardPictures = { pics: {}, credit: '' }
+/** The player's own pictures for cards of a deck, by what's on the card. `off`: kept, but the icons are shown. */
+export interface CardPictures { pics: Record<string, string>; off?: boolean }
+export const NO_CARDS: CardPictures = { pics: {} }
 export interface AccountData { standard: Record<string, unknown> | null; homebrew: { name: string; text: string }[]; /** missing when an older version of the app saved it */ templates?: RuleTemplate[]; diceTemplates?: DiceTemplate[]; lootTables?: LootTable[]; cardPictures?: CardPictures }
 type AccountRow = { data: AccountData | null; pictures: Pictures | null; format: number | null; version: number | null }
 

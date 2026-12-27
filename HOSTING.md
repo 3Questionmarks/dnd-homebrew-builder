@@ -91,7 +91,6 @@ Send your players `<your site's address>/?join=a-long-code` to fill the code in 
 ## Looking after it
 
 - **Quiet weeks:** Supabase pauses a free project after about a week with hardly any use, and emails you first. You can start it again from the Supabase dashboard for up to 90 days. A paused project can't be signed in to, but characters in people's browsers still work.
-- **Pictures for the Deck of Many Things' cards:** add them in Settings > Display > Decks of cards. Everyone in your campaigns sees them. For everyone who uses the site to see them, run `select private.share_card_pictures('username');` in the SQL Editor. Only add pictures you may share.
 - **Forgotten passwords:** there's no automatic reset. Run `select private.reset_player_password('username');` in the SQL Editor and pass on the new password it gives.
 - **Closing sign-ups:** run `select private.set_signup_code(null);`. Existing accounts carry on.
 - **Getting updates:** first compare `supabase/migrations` in [the original](https://github.com/3Questionmarks/dnd-homebrew-builder/tree/main/supabase/migrations) with yours. If it has files yours doesn't, run only those in the SQL Editor, in order. Then press **Sync fork** on your copy's front page.

@@ -5,7 +5,7 @@ import type { DiceEffect } from '../engine/diceLook'
 import type { CardDef } from '../engine/types'
 import { audible, fetchEarly, play } from '../sound'
 import { effectSound } from '../sound/dice'
-import { BACK, CardCampaign, useCardArt, useCardPictures } from './cardArt'
+import { BACK, useCardArt } from './cardArt'
 import { Icon, iconPath, type IconName } from './Icon'
 
 // The table cards are drawn on, for whoever draws and for those who watch: the deck, the card that's up, and those before it.
@@ -20,17 +20,13 @@ const THEIRS = 0.35
 
 const cardSound = (name: 'card-shuffle' | 'card-draw' | 'card-flip', theirs: boolean) => { if (audible('effects') && (!theirs || audible('others'))) play(name, [{ gain: theirs ? THEIRS : 1, rate: 0.96 + Math.random() * 0.08 }]) }
 
-/** `own`: with the player's own picture, whatever campaign it's in. */
+/** `own`: with the player's own picture, even when they're switched off. */
 export function Back({ own }: { own?: boolean }) {
-  const { src } = useCardArt(BACK, own)
+  const src = useCardArt(BACK, own)
   return <span className={`dk-back ${src ? 'art' : ''}`}>{src ? <img src={src} alt="" draggable={false} /> : <Icon name="deckOwn" />}</span>
 }
-function Credit({ icon }: { icon: string }) {
-  const { credit, link } = useCardArt(icon)
-  return credit || link ? <p className="dk-by muted small">Art: {link ? <a href={link} target="_blank" rel="noreferrer">{credit || link}</a> : credit}</p> : null
-}
 export function Front({ card, own }: { card: CardDef; own?: boolean }) {
-  const { src: art } = useCardArt(card.icon, own), style = { '--cc': card.color } as CSSProperties
+  const art = useCardArt(card.icon, own), style = { '--cc': card.color } as CSSProperties
   return art ? <span className="dk-front art" style={style}><img src={art} alt={card.title} draggable={false} /></span>
     : <span className="dk-front" style={style}><Icon name={(iconPath(card.icon) ? card.icon : 'deckOwn') as IconName} /><b>{card.title}</b></span>
 }
@@ -59,8 +55,8 @@ function Reveal({ card, still, theirs, pile, stage, onShown }: { card: CardDef; 
   return <div ref={box} className={`dk-card ${up ? 'up' : ''}`} style={{ '--cc': card.color } as CSSProperties}><span ref={inner} className="dk-inner"><Back /><Front card={card} /></span></div>
 }
 
-export function DeckTable({ campaign, title, cards, at, live, shuffled, onDeck, deckLabel, single, theirs = false, onPick, onShown, onClose, children }: {
-  /** whose pictures the cards have */ campaign?: string; title: ReactNode; cards: { card: CardDef; said?: string }[]
+export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel, single, theirs = false, onPick, onShown, onClose, children }: {
+  title: ReactNode; cards: { card: CardDef; said?: string }[]
   /** which card is up, and whether it's being drawn now rather than looked back at */ at: number; live: boolean
   /** a new number shuffles the deck. 0: not yet */ shuffled: number
   /** pressing the deck */ onDeck?: () => void; deckLabel?: string
@@ -68,7 +64,6 @@ export function DeckTable({ campaign, title, cards, at, live, shuffled, onDeck, 
   onPick?: (i: number) => void; onShown?: (i: number) => void; onClose: () => void; children?: ReactNode
 }) {
   const pile = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), drawing = useRef<Promise<CardEffects> | null>(null)
-  useCardPictures(campaign)
   const [mixing, setMixing] = useState(false), [glow, setGlow] = useState(0), up = cards[at]
   useEffect(() => {
     fetchEarly(['card-shuffle', 'card-draw', 'card-flip'])
@@ -94,7 +89,7 @@ export function DeckTable({ campaign, title, cards, at, live, shuffled, onDeck, 
     if (shown.length) void effects().then((d) => d.go(shown, card.color, rect)).catch(() => {})
   }
   return createPortal(
-    <CardCampaign value={campaign}><div ref={box} className="deck-screen" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'A deck of cards'} tabIndex={-1} style={{ '--cc': up?.card.color ?? '#7d6bb0' } as CSSProperties}
+    <div ref={box} className="deck-screen" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'A deck of cards'} tabIndex={-1} style={{ '--cc': up?.card.color ?? '#7d6bb0' } as CSSProperties}
       onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); onClose() } }}>
       {glow > 0 && <span key={glow} className="dk-flash" />}
       <header><h2>{title}</h2><button className="linkish" aria-label="Close" onClick={onClose}>✕</button></header>
@@ -102,8 +97,8 @@ export function DeckTable({ campaign, title, cards, at, live, shuffled, onDeck, 
         {!single && <button ref={pile} className={`dk-pile ${mixing ? 'mixing' : ''} ${onDeck && !mixing ? 'ready' : ''}`} disabled={!onDeck || mixing} aria-label={deckLabel ?? 'The deck'} onClick={onDeck}>
           {Array.from({ length: IN_PILE }, (_, i) => <span key={i} className="dk-one" style={{ '--i': i, '--s': i % 2 ? 1 : -1 } as CSSProperties}><Back /></span>)}</button>}
         {(up || single) && <div className="dk-spot">{up && <Reveal key={`${at} ${live}`} card={up.card} still={!live} {...{ theirs, pile }} stage={stage(up.card)} onShown={() => onShown?.(at)} />}</div>}
-        <div className="dk-side">{children}{up && <Credit key={up.card.icon} icon={up.card.icon} />}</div>
+        <div className="dk-side">{children}</div>
       </div>
       {cards.length > 1 && <ol className="dk-strip" aria-label="Cards drawn">{cards.map(({ card, said }, i) => <li key={i}><button className={i === at ? 'on' : ''} disabled={!onPick || i === at} title={said ? `${card.title}: ${said}` : card.title} onClick={() => onPick?.(i)}><Front card={card} /></button></li>)}</ol>}
-    </div></CardCampaign>, document.body)
+    </div>, document.body)
 }

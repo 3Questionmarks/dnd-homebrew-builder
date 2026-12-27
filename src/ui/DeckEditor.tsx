@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { allCards, cardOf, deckOf, MOST_CARDS } from '../engine/deck'
 import type { DeckCard, ItemDef, Registry } from '../engine/types'
 import { uid } from '../state'
-import { useCardPictures } from './cardArt'
-import { CardPictures } from './CardPictures'
 import { Front } from './DeckTable'
 
 // Which cards are in a deck. It's behind a button on the deck itself, so whoever is about to draw doesn't see them by
@@ -17,7 +15,6 @@ export function EditDeck({ reg, it, deck, save, busy }: { reg: Registry; it: Ite
 const same = (a: DeckCard[], ids: string[]) => a.length === ids.length && a.every((c) => !c.own && !c.gone) && a.map((c) => c.id).toSorted().join() === ids.toSorted().join()
 
 function Editor({ reg, it, deck: was, save, close }: { reg: Registry; it: ItemDef; deck?: DeckCard[]; save: (deck?: DeckCard[]) => void; close: () => void }) {
-  useCardPictures()
   const box = useRef<HTMLDialogElement>(null), [deck, setDeck] = useState(was), [title, setTitle] = useState(''), [text, setText] = useState(''), [leaves, setLeaves] = useState(false), [look, setLook] = useState<string>()
   useEffect(() => { const d = box.current!; d.showModal(); return () => d.close() }, [])
   const sets = it.deck!.sets, usual = new Set(sets.flatMap((s) => s.cards)), cards = allCards(reg), have = deck ?? [], full = have.length >= MOST_CARDS
@@ -51,7 +48,7 @@ function Editor({ reg, it, deck: was, save, close }: { reg: Registry; it: ItemDe
               <button type="button" disabled={!title.trim() || full} onClick={() => { set([...have, { id: `own_${uid()}`, own: { title: title.trim(), text: text.trim(), ...(leaves ? { leaves } : {}) } }]); setTitle(''); setText(''); setLeaves(false) }}>Add card</button></div></div></details>
         {others.length > 0 && <details open={others.some((i) => have.some((c) => c.id === i.id)) || undefined}><summary>Cards of other decks</summary><ul className="dk-tiles">{others.map(tile)}</ul></details>}
       </div>
-      <footer className="ask-acts"><CardPictures reg={reg} /><span className="spacer" /><button type="button" onClick={close}>Cancel</button><button type="button" className="on" onClick={() => save(deck)}>Save</button></footer>
+      <footer className="ask-acts"><button type="button" onClick={close}>Cancel</button><button type="button" className="on" onClick={() => save(deck)}>Save</button></footer>
     </dialog>
   )
 }

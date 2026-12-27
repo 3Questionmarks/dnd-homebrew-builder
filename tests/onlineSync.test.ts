@@ -149,12 +149,12 @@ describe('account', () => {
     for (const c of [a, b]) expect(c.acc.homebrew.map((f) => f.name).sort()).toEqual(['a.yaml', 'b.yaml'])
   })
   it("cards' pictures follow the player, and both computers' are kept", async () => {
-    a.acc = { standard: null, homebrew: [], cardPictures: { pics: { cardSun: 'sun1' }, credit: 'An artist' } }; a.pics.set('sun1', 'sun')
-    b.acc = { standard: null, homebrew: [], cardPictures: { pics: { cardKey: 'key1' }, credit: '' } }; b.pics.set('key1', 'key')
+    a.acc = { standard: null, homebrew: [], cardPictures: { pics: { cardSun: 'sun1' } } }; a.pics.set('sun1', 'sun')
+    b.acc = { standard: null, homebrew: [], cardPictures: { pics: { cardKey: 'key1' } } }; b.pics.set('key1', 'key')
     await both()
-    for (const c of [a, b]) expect(c.acc.cardPictures).toEqual({ pics: { cardSun: 'sun1', cardKey: 'key1' }, credit: 'An artist' })
+    for (const c of [a, b]) expect(c.acc.cardPictures).toEqual({ pics: { cardSun: 'sun1', cardKey: 'key1' } })
     expect(b.pics.get('sun1')).toBe('sun')
-    a.acc = { ...a.acc, cardPictures: { pics: { cardKey: 'key1' }, credit: 'An artist' } }
+    a.acc = { ...a.acc, cardPictures: { pics: { cardKey: 'key1' } } }
     await both()
     expect(b.acc.cardPictures!.pics).toEqual({ cardKey: 'key1' })
   })

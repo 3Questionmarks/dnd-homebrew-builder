@@ -177,7 +177,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       ['Theme', <>
         <ThemeColours value={theme} onChange={(themeColors) => setCosmetic({ themeColors })} />
         <section className="card"><h2>Background picture</h2><BackgroundPicker value={saved.sheetBackground} onChange={(sheetBackground) => setCosmetic({ sheetBackground })} /></section>
-        {standalone && <section className="card"><h2>Decks of cards</h2><div className="row"><CardPictures reg={reg} /></div></section>}
+        {standalone && <section className="card"><h2>Decks of cards</h2><CardPictures reg={reg} /></section>}
       </>],
       ['Sheet', <>
         <LayoutCard value={saved.sheetLayout} onChange={(sheetLayout) => setCosmetic({ sheetLayout })} sample={sample ?? { char, reg }} settings={saved} />
