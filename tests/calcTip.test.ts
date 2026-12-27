@@ -40,6 +40,8 @@ it('counts Advantage, from the toggle or an effect', () => {
   const r = comp(['raging'])
   expect(stats(rollTip(r, 'Strength save', r.stat('save.str'), r.explain('save.str'), K.save('str')))[0]).toBe('With Advantage')
   expect(stats(hitTip(c, a, { mode: 'advantage', dis: ['x'] }))[0]).toBe('')
+  // a cursed weapon's own Disadvantage
+  expect(stats(hitTip(c, { ...a, dis: ['Curse'] }))[0]).toBe('With Disadvantage')
 })
 
 it('gives those of damage, and of a critical hit where a formula says it', () => {

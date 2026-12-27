@@ -80,7 +80,7 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
  * Small tags showing what effects do to a roll: ADV / DIS (or both, cancelling), bonus dice, FAIL.
  * `corner`: on a roll button's corner, where only one tag fits, so several modifiers become one MOD tag whose tip lists them.
  */
-export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }: { comp: Computed; keys: string[]; extraAdv?: string[]; except?: string[]; noBonus?: boolean; corner?: boolean }) {
+export function RollTags({ comp, keys, extraAdv = [], extraDis = [], except, noBonus, corner }: { comp: Computed; keys: string[]; extraAdv?: string[]; extraDis?: string[]; except?: string[]; noBonus?: boolean; corner?: boolean }) {
   const all = comp.rollMods(keys)
   // `except`: leave out what already applies to every roll of that kind (shown once in a summary instead)
   const g = except ? comp.rollMods(except) : undefined
@@ -89,7 +89,7 @@ export function RollTags({ comp, keys, extraAdv = [], except, noBonus, corner }:
     autoFail: all.autoFail.filter((s) => !g.autoFail.includes(s)),
     bonus: all.bonus.filter((b) => !g.bonus.some((x) => x.source === b.source && x.expr === b.expr)),
   }
-  const adv = [...m.adv.map(short), ...extraAdv], dis = m.dis.map(short)
+  const adv = [...m.adv.map(short), ...extraAdv], dis = [...m.dis.map(short), ...extraDis]
   if (!adv.length && !dis.length && !m.bonus.length && !m.autoFail.length) return null
   const bonus = noBonus ? [] : m.bonus
   if (corner && Number(m.autoFail.length > 0) + Number(adv.length + dis.length > 0) + bonus.length > 1) {

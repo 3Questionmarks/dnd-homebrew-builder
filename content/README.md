@@ -249,6 +249,33 @@ while it's on stays on, as an effect; any other is used up at once.
 - `during` the power that used the item up works too: fire to breathe after the potion is drunk.
 - `under: Transfer Bonus to Armor Class`: several powers share one entry on the Actions tab, with a button each.
 
+- `strikes: advantage` (or `true`): using it attacks with the weapon itself, with Advantage.
+- `absorbs: { all: 50 }`: takes in a spell, adding its level to the item's charges. `all`: the most it can take in over its existence. `newCharges: 0` on
+  the item: how many charges it has when it's new.
+
+Books that do something once they've been read have a `study`. Reading is a project, and counts as light activity in a Long Rest.
+
+```yaml
+  study: { hours: 48, within: 6, raises: { con: 2 }, max: 30, spent: true }   # within so many days; spent: no magic left afterwards
+  study: { hours: 80, choose: { raises: 2, max: 24, lowers: 2, min: 3 }, attuned: true, first: true }
+```
+
+`first: true`: its powers and spells only work once it has been read, as does an effect with `studied: true`. `lasts: true`: they stay without attunement.
+
+A cursed item has a `curse`. Attuning to it puts the curse on the character until the effect is ended (Remove Curse), whatever happens to the item.
+Its text is the description's `**Curse.**` part.
+
+```yaml
+  curse:
+    worn: true                # putting it on is enough, and it can't be taken off
+    effects: [{ defense: [vulnerable.piercing] }]
+    others: true              # a weapon: Disadvantage on attacks with any other
+    hurt: { name: Berserk, ability: wis, dc: 15, text: What failing means. }   # a save whenever another creature damages you
+```
+
+Item effects can also have `regains: { dice: 1d6, every: 600 }` (Hit Points as time passes, every so many seconds), `deathSaveMin: 10` and
+`doubleHitDice: true`. In a `when`, `hurt` is 1 from taking damage until your next turn starts, in turn-based mode.
+
 What a weapon or ammunition does on some hits, without using anything, is its `onHit`: one or a list. It's offered after the attack.
 
 ```yaml

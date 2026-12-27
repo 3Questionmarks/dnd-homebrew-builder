@@ -26,6 +26,7 @@ import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag, SheetDisguise } from './Identify'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
+import { StudyRow } from './Study'
 import { useGear } from './useGear'
 import { handName, toggle } from '../engine/equipment'
 import { VendorRate } from './VendorRate'
@@ -509,6 +510,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {e.unid && <Identify key={`id${u}`} {...{ char, reg, comp, update }} e={e} />}
       {e.odd && <SheetDisguise key={`odd${u}`} {...{ reg, comp }} e={e} />}
       {comp.attunement && offersAttunement(char, reg, e) && <AttuneRow {...{ char, reg, comp, update }} e={e} />}
+      {it?.study && <StudyRow {...{ char, reg, comp, update, it, e, onProject }} />}
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {e.project && <Progress p={e.project} />}

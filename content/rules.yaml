@@ -344,6 +344,13 @@ options:
     description: "Homebrew: a Long Rest has up to 2 hours of light activity in it. This lets that many of them go into projects."
     type: number
     default: 0
+  - id: studyInRest
+    group: projects
+    shared: true
+    name: "Hours of reading during a Long Rest"
+    description: "D&D 2024: a Long Rest has up to 2 hours of light activity in it, and reading is light activity. That many can go into studying a book such as a Manual of Bodily Health."
+    type: number
+    default: 2
   - id: workConditions
     group: projects
     shared: true

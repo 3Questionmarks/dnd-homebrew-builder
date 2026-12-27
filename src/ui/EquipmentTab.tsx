@@ -19,7 +19,7 @@ import { roll } from '../engine/dice'
 import { useGear } from './useGear'
 import { Offered } from './MoveItem'
 import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
-import { unitsOf } from '../engine/powers'
+import { chargesGone, unitsOf } from '../engine/powers'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, weaponIds, type ItemConfig } from '../engine/items'
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
@@ -584,7 +584,7 @@ export function Charges({ it, e, patch }: {
   const ch = chargesOf(it)
   if (!ch) return null
   const max = ch.max ?? e.chargesMax
-  const used = Math.min(e.chargesUsed ?? 0, max ?? Infinity)
+  const used = Math.min(chargesGone(it, e), max ?? Infinity)
   const setUsed = (n: number) => patch((x) => { x.chargesUsed = Math.max(0, Math.min(max ?? n, n)) })
   const restore = () => { const n = Math.floor(+restoreN); if (n > 0) { setUsed(used - n); setRestoreN(''); setLastRoll('') } }
   const regainDice = ch.regain?.match(/\d+d\d+(?: ?[+-] ?\d+)?/)?.[0]

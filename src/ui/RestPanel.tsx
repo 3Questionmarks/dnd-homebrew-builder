@@ -21,7 +21,7 @@ import { dropMods, longRestLeft, startRest, takeRest, type RestPlan } from '../e
 import { restLength, durLeft, type Dur } from '../engine/timed'
 import { allotted, moveItem, restHours, resumeRest, stopRest, totalPoints, type RestItem } from '../engine/restProgress'
 import { busyWith, pickOf } from '../engine/attunement'
-import { openProjects, projectsOf, restWorkHours, workHours } from '../engine/projects'
+import { openProjects, projectsOf, restWorkHours, workAfter } from '../engine/projects'
 import { AttunePicker } from './Attune'
 import { ClockInput } from './ClockInput'
 import { fitWork, WorkPicker } from './Projects'
@@ -159,7 +159,10 @@ export function RestUses({ char, update, reg }: { char: Character; update: (fn: 
   )
 }
 
-const hdRoll = (hd: number, con: number, most?: boolean) => roll(`${most ? hd : `1d${hd}`}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
+const hdRoll = (hd: number, con: number, { maxHitDice, doubleHitDice }: Computed) => {
+  const r = roll(`${maxHitDice ? hd : `1d${hd}`}${con ? `${con > 0 ? '+' : ''}${con}` : ''}`, `Hit Point Die (d${hd})`)
+  return doubleHitDice ? { ...r, total: Math.max(1, r.total) * 2, detail: `(${r.detail}) × 2` } : r
+}
 
 /** The Hit Dice button on the sheet: see them, spend one to heal now, or mark them spent / recovered by hand. */
 export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller; onClose: () => void }) {
@@ -176,7 +179,7 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
         <HitDiceBlock pools={pools} con={con} rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
           canRoll onBox={(die, i) => setSpent(die, i < pools.find((p) => p.die === die)!.spent ? i : i + 1)}
           onRoll={(hd) => {
-            const r = hdRoll(hd, con, comp.maxHitDice), heal = Math.max(1, r.total)
+            const r = hdRoll(hd, con, comp), heal = Math.max(1, r.total)
             roller.push(r); setRolls((x) => [...x, { id: r.id, total: heal, detail: r.detail }])
             update((c) => {
               const now = c.hp.current ?? maxHp, hp = Math.min(maxHp, now + (autoHeal ? heal : 0))
@@ -327,7 +330,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
 
   const ending = effectsEnding(char, reg, kind, len * 600)
   // effects the rest doesn't end: you can still end them, and the rest counts them down
-  const lasting = (char.activeEffects ?? []).filter((id) => !ending.includes(id))
+  const lasting = (char.activeEffects ?? []).filter((id) => !ending.includes(id) && !id.startsWith('curse:')) // a rest doesn't lift a curse
   const allEff = [...ending, ...lasting]
   const restRounds = len * 600
   const mods = handMods(char, reg)
@@ -344,7 +347,9 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [attuning, setAttuning] = useState<string[]>(had?.attune ?? busyWith(char).map(pickOf))
   const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
   const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
-  const work = fitWork(char, reg, workPicked, workMax)
+  // attuning takes all of a Short Rest
+  const read = kind === 'short' && attuning.length ? 0 : Math.floor(room.read), hoursFree = awake ? { all: workMax, other: workMax } : { all: read + spare, other: workMax }
+  const work = fitWork(char, reg, workPicked, hoursFree)
   const form: Form = { eat, picks, skip: [...skip], rolls, autoHeal, counts, fed, work: workPicked, awake, attune: attuning }
   useEffect(() => { if (together) drafts.set(draft, form) })
   const on = (k: string) => !skip.has(k)
@@ -359,7 +364,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
 
   const diceNow = giveBack(dice, back)
   const spendHitDie = (hd: number) => {
-    const r = hdRoll(hd, con, comp.maxHitDice)
+    const r = hdRoll(hd, con, comp)
     roller.push(r)
     setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail, die: hd }])
   }
@@ -368,7 +373,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const plan = (): RestPlan => {
     const attune = attuning.length ? { attune: attuning } : {}
     if (awake) return { kind, hours: length, awake, work, ...attune, hp: 0, back: 0, spent: 0, exh: 0, res: [], mods: [], effects: [], temps: null, partial: false, counts: false, maxHp }
-    const workAfter = withParty ? 0 : Math.max(0, workHours(work) - inside)
+    const late = withParty ? 0 : workAfter(char, { inside, read }, work)
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
@@ -376,7 +381,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
-      ...(work ? { work, ...(workAfter ? { after: workAfter } : {}) } : {}), food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
+      ...(work ? { work, ...(late ? { after: late } : {}) } : {}), food: foodOn && !nothingBack ? meal() : undefined, partial: isPartial, counts: counts && !nothingBack, maxHp,
       asLong: kind === 'full' ? { hours: ownRestHours(char, reg, 'long'), hpGain: Math.min(Math.max(0, maxHp - cur), lHp), hdBack: lHd, resources: comp.resources.filter((x) => restRegain(x.reset, 'long') === null).map((x) => x.name) } : undefined,
     }
   }
@@ -455,7 +460,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
         {withParty && projects && <div className="seg rest-awake"><button className={awake ? '' : 'on'} aria-pressed={!awake} onClick={() => setAwake(false)}>Rest</button><button className={awake ? 'on' : ''} aria-pressed={awake} onClick={() => setAwake(true)}>Stay up and work</button></div>}
-        {projects && workMax > 0 && <><h4>Projects</h4><WorkPicker {...{ char, reg, update }} work={workPicked} set={setWork} max={workMax} /></>}
+        {projects && (workMax > 0 || (hoursFree.all > 0 && openProjects(char).some((p) => p.kind === 'study'))) && <><h4>Projects</h4><WorkPicker {...{ char, reg, update }} work={workPicked} set={setWork} room={hoursFree} /></>}
         <AttunePicker {...{ char, reg, comp }} picked={attuning} set={setAttuning} />
         {!awake && <>{limited && <>
           <RestUses char={char} update={update} reg={reg} />
