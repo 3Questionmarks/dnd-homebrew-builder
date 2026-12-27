@@ -62,6 +62,7 @@
     - consumable
   page: 408
   base: Any Ammunition
+  fades: hit
   description: |-
     You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical.
 
@@ -95,6 +96,7 @@
   page: 408
   base: Any Ammunition
   value: 20000
+  fades: effect
   description: |-
     This magic ammunition is meant to slay creatures of a particular type, which the DM chooses or determines randomly by rolling on the table below. If a creature of that type takes damage from the ammunition, the creature makes a DC 17 Constitution saving throw, taking an extra 6d10 Force damage on a failed save or half as much extra damage on a successful one.
 

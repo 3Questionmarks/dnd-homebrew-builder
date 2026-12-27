@@ -19,7 +19,7 @@ export function containersFor(inv: InventoryEntry[], e: InventoryEntry, reg: Reg
 }
 
 /** The same but for how many there are and where. */
-function sameThing(a: InventoryEntry, b: InventoryEntry) {
+export function sameThing(a: InventoryEntry, b: InventoryEntry) {
   const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, odd: undefined, equipped: undefined, slot: undefined, oneHand: undefined, attuned: undefined, in: undefined })
     .filter(([, v]) => v !== undefined && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)))
   return key(a) === key(b)
