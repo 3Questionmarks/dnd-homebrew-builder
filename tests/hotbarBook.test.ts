@@ -67,4 +67,9 @@ describe('the book of actions', () => {
     const { list } = book({ inventory: [{ ...bag[1], uid: 'new' }] })
     expect(findEntry(list, { id: 'item:old:Drink', name: 'Potion of Healing', item: list.find((e) => e.group === 'Potions and supplies')!.item })?.id).toMatch(/^item:new:/)
   })
+  it('has every skill, ability check and save, with what is added to it', () => {
+    const { get } = book({ classId: 'fighter', baseScores: { str: 16, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } })
+    expect(get('skill:athletics')).toMatchObject({ name: 'Athletics', sub: '+3' })
+    expect([get('check:dex')!.test!.mod, get('save:str')!.test!.mod, get('save:dex')!.test!.mod, get('init')!.test!.mod]).toEqual([2, 5, 2, 2])
+  })
 })
