@@ -221,7 +221,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             })}
           </div>
         </div>
-        {!only && <>
         <label className="atk-opt atk-crit">
           <span className="atk-opt-name">Critical hit</span>
           <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
@@ -245,7 +244,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
           </div>
           <small className="muted">For this attack only.</small>
         </details>
-        </>}
 
         {(before.length > 0 || foesOf(a).length > 0) && (
           <section>

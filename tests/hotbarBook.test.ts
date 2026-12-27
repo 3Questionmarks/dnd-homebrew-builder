@@ -73,3 +73,13 @@ describe('the book of actions', () => {
     expect([get('check:dex')!.test!.mod, get('save:str')!.test!.mod, get('save:dex')!.test!.mod, get('init')!.test!.mod]).toEqual([2, 5, 2, 2])
   })
 })
+
+it('puts everything on a page of the book, a class\'s by the level it came at', () => {
+  const { get, list } = book({ level: 5, classId: 'fighter', speciesId: 'orc', inventory: bag }), at = (n: string) => { const e = list.find((x) => x.name === n)!; return [e.tab, e.under] }
+  expect(at('Second Wind')).toEqual(['class', 'Fighter level 1'])
+  expect(at('Action Surge')).toEqual(['class', 'Fighter level 2'])
+  expect(at('Adrenaline Rush')).toEqual(['other', 'Orc'])
+  expect(get('std:action:Dash')).toMatchObject({ tab: 'common', under: 'Actions' })
+  expect(list.filter((e) => e.tab === 'items').map((e) => e.under)).toContain('Potions')
+  expect(list.filter((e) => e.tab === 'attacks').map((e) => e.under)).toContain('Weapons')
+})

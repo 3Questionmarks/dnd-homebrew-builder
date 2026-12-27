@@ -5,5 +5,5 @@ import { popOut, type Popped } from '../../popout'
 
 let now: Popped | null = null
 const subs = new Set<() => void>()
-export const popHotbar = (width: number, height: number) => popOut({ title: 'Hotbar', width: Math.min(Math.round(width), window.screen.availWidth), height: Math.min(Math.round(height), window.screen.availHeight) }, (p) => { now = p; subs.forEach((f) => f()) })
+export const popHotbar = (width: number, height: number) => popOut({ title: 'Hotbar', widget: true, width: Math.min(Math.round(width), window.screen.availWidth), height: Math.min(Math.round(height), window.screen.availHeight) }, (p) => { now = p; subs.forEach((f) => f()) })
 export const usePopped = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => now)

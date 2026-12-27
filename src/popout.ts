@@ -3,7 +3,9 @@
 //
 // It's an ordinary window, and pinning keeps it in front of the others with a picture-in-picture window (Chrome, Edge
 // and Firefox). A browser allows one of those at a time, and closes the last when another opens. So the ordinary window
-// stays behind with nothing in it: what was pinned has somewhere to go back to, without asking for a new window.
+// stays behind with nothing in it: what was pinned has somewhere to go back to, without asking for a new window. The
+// hotbar starts out in front (`widget`), without the ordinary window. The strip with the site's name and the solid
+// background are the browser's own, and can't be taken away.
 
 export interface Popped {
   /** where its contents go. Another one after it's pinned or unpinned */ root: HTMLElement
@@ -12,8 +14,8 @@ export interface Popped {
   unpin: () => void
   close: () => void
 }
-export interface PopKind { title: string; width: number; height: number }
-type PipWindow = { requestWindow(o: { width: number; height: number }): Promise<Window> }
+export interface PopKind { title: string; width: number; height: number; /** in front from the start, in as bare a window as the browser has */ widget?: boolean }
+type PipWindow = { requestWindow(o: { width: number; height: number; disallowReturnToOpener?: boolean }): Promise<Window> }
 const pipOf = (w: Window) => (w as { documentPictureInPicture?: PipWindow }).documentPictureInPicture
 
 const setups = new Set<(w: Window) => void>()
@@ -21,10 +23,33 @@ const setups = new Set<(w: Window) => void>()
 export const inEachWindow = (f: (w: Window) => void) => { setups.add(f); f(window) }
 
 /** Has to be called straight from a click. `put` gets it each time it changes, and null once it's closed, by whoever. */
-export async function popOut({ title, width, height }: PopKind, put: (p: Popped | null) => void): Promise<void> {
-  const page = new URL('popout.html', location.href.split(/[?#]/)[0]).href
-  const win = window.open(page, '_blank', `popup,width=${width},height=${height}`)
+export async function popOut(kind: PopKind, put: (p: Popped | null) => void): Promise<void> {
+  if (kind.widget && pipOf(window)) return widget(kind, put)
+  const win = openWindow(window, kind)
   if (!win) throw new Error('Your browser blocked the new window. Allow pop-ups for this site, then try again.')
+  await hold(win, kind, put)
+}
+const pageUrl = () => new URL('popout.html', location.href.split(/[?#]/)[0]).href
+const openWindow = (from: Window, { width, height }: PopKind) => from.open(pageUrl(), '_blank', `popup,width=${width},height=${height}`)
+
+/** Straight into a window in front, with no ordinary one behind it. Closed, or put behind by another one pinned, it's gone. */
+async function widget(kind: PopKind, put: (p: Popped | null) => void) {
+  const win = await pipOf(window)!.requestWindow({ width: kind.width, height: kind.height, disallowReturnToOpener: true }), root = win.document.createElement('div')
+  root.id = 'popout'; win.document.body.className = 'popout-window'; win.document.title = kind.title; win.document.body.append(root)
+  const looks = dress(win.document)
+  setups.forEach((f) => f(win))
+  let over = false
+  const end = (gone: boolean) => { if (over) return; over = true; clearInterval(watch); looks(); if (gone) put(null) }
+  const close = () => { end(true); win.close() }
+  // an ordinary window is asked for from this one, as that's where the click was
+  const unpin = () => { const next = openWindow(win, kind); if (!next) return; void hold(next, kind, (p) => { if (p) end(false); if (p || over) put(p); if (p && !win.closed) win.close() }) }
+  win.addEventListener('pagehide', () => end(true))
+  const watch = setInterval(() => { if (win.closed) end(true) }, 1000)
+  put({ root, pinned: true, unpin, close })
+}
+
+async function hold(win: Window, { title }: PopKind, put: (p: Popped | null) => void): Promise<void> {
+  const page = pageUrl()
   const root = await found(win, win)
   if (!root) { win.close(); throw new Error("The new window didn't open.") }
   const looks = [dress(win.document)]
@@ -37,7 +62,7 @@ export async function popOut({ title, width, height }: PopKind, put: (p: Popped 
   const end = () => { if (over) return; over = true; clearInterval(watch); back(); looks.forEach((f) => f()); window.removeEventListener('pagehide', close); put(null) }
   const close = () => { end(); win.close() }
   const pin = async () => {
-    const w = await pipOf(win)!.requestWindow({ width: win.innerWidth, height: win.innerHeight })
+    const w = await pipOf(win)!.requestWindow({ width: win.innerWidth, height: win.innerHeight, disallowReturnToOpener: true })
     const f = w.document.createElement('iframe')
     f.src = page; f.allow = 'autoplay; encrypted-media; fullscreen'; f.title = title
     f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'
