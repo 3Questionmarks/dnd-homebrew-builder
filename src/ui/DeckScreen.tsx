@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { applyCard, canDrawMore, canLower, canRaise, canUndo, cardOf, declare, DRAW_WITHIN, drawCard, inDeck, leaveExtra, MOST_DRAWS, undecided, undoCard, waiting, type CardChoice, type CardUndo } from '../engine/deck'
+import { applyCard, canDrawMore, canLower, canRaise, canUndo, cardOf, declare, DRAW_WITHIN, drawCard, inDeck, leaveExtra, mostDraws, restLeft, undecided, undoCard, waiting, type CardChoice, type CardUndo } from '../engine/deck'
 import { itemOf } from '../engine/compute'
+import { dayOf } from '../engine/calendar'
 import { nowOf } from '../engine/clock'
 import type { CardDef, Character, Registry } from '../engine/types'
 import { syncNow } from '../online/session'
@@ -34,6 +35,7 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set(d?.drawn.flatMap((x, i) => (x.done ? [i] : [])))), [live, setLive] = useState(w >= 0), [undo, setUndo] = useState<CardUndo>()
   const e = char.inventory.find((x) => x.uid === deck), name = d?.name ?? (e && itemOf(reg, e)?.name) ?? 'Deck'
   const x = d?.drawn[at], card = x && cardOf(reg, x), more = !!d && canDrawMore(reg, d), pending = !!x && !x.done && at === w, ready = pending && seen.has(at)
+  const most = mostDraws(e && itemOf(reg, e)), rest = restLeft(char, e)
   const send = () => { if (online) void syncNow() }
 
   const apply = (k: CardChoice) => {
@@ -73,11 +75,11 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
     <DeckTable title={name} single={d?.single} at={at} live={live} shuffled={shuffled} cards={(d?.drawn.slice(0, w >= 0 ? Math.max(w, at) + 1 : undefined) ?? []).map((y) => ({ card: cardOf(reg, y), said: y.said }))}
       onDeck={can ? draw : undefined} deckLabel="Draw a card" onPick={w < 0 ? (i) => show(i, false) : undefined} onShown={(i) => setSeen((s) => new Set([...s, i]))} onClose={close}>
       {!d ? <form className="dk-declare" onSubmit={(ev) => { ev.preventDefault(); start() }}>
-        {empty ? <p>There are no cards left in it.</p> : !e ? <p>The deck is gone.</p> : <>
+        {empty ? <p>There are no cards left in it.</p> : !e ? <p>The deck is gone.</p> : rest ? <p>It can be drawn from again in {rest > dayOf(char) ? `${Math.ceil(rest / dayOf(char))} days` : `${Math.ceil(rest / 3600)} hr`}.</p> : <>
           <label htmlFor="dk-n">How many cards will you draw?</label>
           <span className="dk-count"><button type="button" aria-label="One fewer" disabled={n <= 1} onClick={() => setN(n - 1)}>−</button>
-            <input id="dk-n" type="number" min={1} max={MOST_DRAWS} value={n} onChange={(ev) => setN(Math.min(MOST_DRAWS, Math.max(1, Math.floor(+ev.target.value) || 1)))} />
-            <button type="button" aria-label="One more" disabled={n >= MOST_DRAWS} onClick={() => setN(n + 1)}>+</button></span>
+            <input id="dk-n" type="number" min={1} max={most} value={n} onChange={(ev) => setN(Math.min(most, Math.max(1, Math.floor(+ev.target.value) || 1)))} />
+            <button type="button" aria-label="One more" disabled={n >= most} onClick={() => setN(n + 1)}>+</button></span>
           <button className="on dk-go">Shuffle</button></>}
       </form> : <>
         {card && <CardText key={at} still={!live} card={card} said={x.said} shown={seen.has(at)} flew={x.flew} />}

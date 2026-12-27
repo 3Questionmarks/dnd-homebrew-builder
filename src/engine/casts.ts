@@ -61,7 +61,7 @@ export function cure(c: Character, ids: string[] | undefined, reg: Registry): Ch
 
 /** What using an item does to you at once: `rolled` Hit Points, Temporary Hit Points, conditions that end. */
 export function gain(c: Character, p: ItemPower, name: string, rolled: number, reg: Registry, maxHp: number, mode: TempMode): Character {
-  const next = p.heal && rolled > 0 ? heal(c, rolled, maxHp, reg) : c
+  const healed = p.heal && rolled > 0 ? heal(c, rolled, maxHp, reg) : c, next = p.gold ? { ...healed, currency: { ...healed.currency, gp: (healed.currency.gp ?? 0) + p.gold } } : healed
   return cure(p.temp ? { ...next, hp: gainTemp(next.hp, mode, p.temp, name) } : next, p.cures, reg)
 }
 

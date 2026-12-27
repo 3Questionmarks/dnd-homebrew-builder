@@ -511,13 +511,13 @@
   tags: [magic, card]
   card:
     title: Donjon
-    text: "You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 minute you return to the space you left or the nearest unoccupied one. You draw no more cards."
+    text: "You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 day you return to the space you left or the nearest unoccupied one. You draw no more cards."
     icon: cardDonjon
     color: "#8d93a6"
     fx: [smoke, shockwave]
     stops: true
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 10, conditions: [incapacitated], note: "In an extradimensional sphere" }
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 day, conditions: [incapacitated], note: "In an extradimensional sphere" }
 
 - name: Lesser Euryale Card
   id: lesser_euryale
@@ -528,7 +528,7 @@
   tags: [magic, card]
   card:
     title: Euryale
-    text: "You take a −1 penalty to saving throws until you finish a Long Rest."
+    text: "You take a −1 penalty to saving throws until you finish a Long Rest. A Remove Curse spell also ends this."
     icon: cardEuryale
     color: "#6fbf73"
     fx: [smoke, cracks]
@@ -544,13 +544,13 @@
   tags: [magic, card]
   card:
     title: Fates
-    text: "Once within the next 7 days, you can reroll one D20 Test you make and use either roll."
+    text: "You gain 1 Luck Point, which lasts until you finish a Long Rest. You can spend it to reroll the d20 of a D20 Test made by you or a creature you can see, and you choose which of the two rolls is used."
     icon: cardFates
     color: "#c79bff"
     fx: [runes, glow]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 7 days, note: "You can reroll one D20 Test" }
-    - { name: Reroll a D20 Test, during: use_card, uses: 1, action: other, text: "You reroll one D20 Test you make and use either roll." }
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, note: "You have 1 Luck Point" }
+    - { name: Spend Luck Point, during: use_card, uses: 1, action: other, text: "You reroll the d20 of a D20 Test made by you or a creature you can see, and choose which of the two rolls is used." }
 
 - name: Lesser Flames Card
   id: lesser_flames
@@ -561,12 +561,13 @@
   tags: [magic, card]
   card:
     title: Flames
-    text: "An Imp takes a dislike to you. For the next 3 days it follows you unseen and plays petty tricks on you, but it never attacks."
+    text: "An Imp takes a dislike to you and follows you unseen until you finish a Long Rest. Three times before then, the DM can give you [r]Disadvantage[/r] on a D20 Test as the imp plays a trick on you."
     icon: cardFlames
     color: "#ff6a2b"
     fx: [flames]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 3 days, note: "An Imp is pestering you" }
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, note: "An Imp is pestering you" }
+    - { name: Imp's Trick, during: use_card, uses: 3, action: other, text: "The DM gives you [r]Disadvantage[/r] on a D20 Test." }
 
 - name: Lesser Fool Card
   id: lesser_fool
@@ -612,12 +613,12 @@
   tags: [magic, card]
   card:
     title: Jester
-    text: "You have [r]Advantage[/r] on D20 Tests for 1 hour, or you can draw one additional card beyond your declared draws."
+    text: "You have [r]Advantage[/r] on D20 Tests for 1 hour, and you can draw up to two additional cards beyond your declared draws."
     icon: cardJester
     color: "#ff5fa2"
     fx: [confetti]
     leaves: true
-    does: { orDraw: 1 }
+    may: 2
   powers:
     - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 hour, effects: [{ advantage: [d20] }] }
 
@@ -630,12 +631,12 @@
   tags: [magic, card]
   card:
     title: Key
-    text: "You gain a +1 bonus to attack rolls and damage rolls made with weapons until you finish a Long Rest."
+    text: "A magic item (chosen by the DM) appears on your person."
     icon: cardKey
     color: "#f0c84a"
     fx: [beam, sparks]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ add: { attack.melee: 1, attack.ranged: 1, damage.melee: 1, damage.ranged: 1 } }] }
+    - { name: Use Card, action: action, consumes: true, others: false, note: "The DM gives you a magic item" }
 
 - name: Lesser Knight Card
   id: lesser_knight
@@ -646,7 +647,7 @@
   tags: [magic, card]
   card:
     title: Knight
-    text: "You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours, then disappears."
+    text: "You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours or until it dies, then disappears."
     icon: cardKnight
     color: "#b9c4d6"
     fx: [shockwave, beam]
@@ -662,13 +663,20 @@
   tags: [magic, card]
   card:
     title: Moon
-    text: "Once within the next 24 hours, you can cast one level 1 spell of your choice without a spell slot or Material components. Your spellcasting ability is Intelligence, Wisdom, or Charisma (your choice)."
+    text: "Roll 1d3. Within the next 24 hours, you can use that many of the following favors, each only once. A target you choose takes 5d10 damage of a type you choose. A target you choose regains 5d10 Hit Points. A D20 Test made by a creature you can see counts as a 20. A D20 Test made by a creature you can see counts as a 1. You cast a spell of level 3 or lower without a spell slot. You gain 100 GP. You gain another small, temporary benefit of similar strength that the DM agrees to."
     icon: cardMoon
     color: "#cfd9ff"
     fx: [stars, glow]
+    does: { uses: { dice: 1d3 } }
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 24 hours, note: "You can cast one level 1 spell of your choice" }
-    - { name: Cast a Level 1 Spell, during: use_card, uses: 1, action: action, text: "You cast one level 1 spell of your choice without a spell slot or Material components." }
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 24 hours, note: "You have favors of the Moon to use" }
+    - { name: Deal Damage, during: use_card, uses: 1, action: other, roll: 5d10, text: "A target you choose takes 5d10 damage of a type you choose." }
+    - { name: Heal, during: use_card, uses: 1, action: other, roll: 5d10, heal: true, others: true, text: "A target you choose regains 5d10 Hit Points." }
+    - { name: Turn to 20, during: use_card, uses: 1, action: other, text: "A D20 Test made by a creature you can see counts as a 20." }
+    - { name: Turn to 1, during: use_card, uses: 1, action: other, text: "A D20 Test made by a creature you can see counts as a 1." }
+    - { name: Cast a Spell, during: use_card, uses: 1, action: other, text: "You cast a spell of level 3 or lower without a spell slot." }
+    - { name: Gain 100 GP, during: use_card, uses: 1, action: other, gold: 100, text: "You gain 100 GP." }
+    - { name: Another Benefit, during: use_card, uses: 1, action: other, text: "You gain another small, temporary benefit of similar strength that the DM agrees to." }
 
 - name: Lesser Puzzle Card
   id: lesser_puzzle
@@ -697,7 +705,7 @@
   tags: [magic, card]
   card:
     title: Rogue
-    text: "An NPC of the DM's choice holds a petty grudge against you for 7 days. You don't know who it is until they or someone else reveals it."
+    text: "An NPC of the DM's choice holds a petty grudge against you for 7 days, and tries once in that time to rob, embarrass, or report you. You don't know who it is until they or someone else reveals it."
     icon: cardRogue
     color: "#7a6a9a"
     fx: [smoke]
@@ -713,11 +721,11 @@
   tags: [magic, card]
   card:
     title: Ruin
-    text: "Half of the coins you carry disappear, to a maximum of 100 GP."
+    text: "Half of the coins you carry disappear, to a maximum of 25 GP times your level."
     icon: cardRuin
     color: "#a8755a"
     fx: [cracks, smoke]
-    does: { ruin: { share: 0.5, max: 100 } }
+    does: { ruin: { share: 0.5, perLevel: 25 } }
   powers:
     - { name: Use Card, action: action, consumes: true, others: false }
 
@@ -747,12 +755,12 @@
   tags: [magic, card]
   card:
     title: Skull
-    text: "A Skeleton appears in an unoccupied space as close to you as possible. It targets only you with its attacks and disappears when it drops to 0 Hit Points or after 1 minute."
+    text: "An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar takes its turn immediately after yours. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life."
     icon: cardSkull
     color: "#dfe6d8"
     fx: [frost, smoke]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 10, note: "A Skeleton attacks only you" }
+    - { name: Use Card, action: action, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, right after your turn, until it drops to 0 or you die" }
 
 - name: Lesser Star Card
   id: lesser_star
@@ -780,13 +788,13 @@
   tags: [magic, card]
   card:
     title: Sun
-    text: "A Common magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r]."
+    text: "A magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r]."
     icon: cardSun
     color: "#ffcf3f"
     fx: [beam, sparks]
     does: { temp: 10 }
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, note: "The DM gives you a Common magic item" }
+    - { name: Use Card, action: action, consumes: true, others: false, note: "The DM gives you a magic item" }
 
 - name: Lesser Talons Card
   id: lesser_talons
@@ -814,12 +822,19 @@
   tags: [magic, card]
   card:
     title: Throne
-    text: "You have [r]Advantage[/r] on Charisma (Persuasion) checks until you finish a Long Rest."
+    text: "You gain proficiency and Expertise in your choice of History, Insight, Intimidation, or Persuasion for 1 day. In addition, a deed of nobility in your name appears on your person and disappears after 7 days."
     icon: cardThrone
     color: "#e0b04a"
     fx: [beam, confetti]
+    does:
+      expertise: [history, insight, intimidation, persuasion]
+      until: true
+      item:
+        name: Deed of Nobility
+        days: 7
+        description: "This deed formally recognizes you as a noble of the crown or another governing body.\n\n**Free Lodging.** It entitles you to one free night at each inn or similar establishment, in its best rooms with food, drink, and service. The governing body pays the establishment.\n\n**Access.** It lets you and your party into places that require an official permit or permission, such as a noble's ball if you meet the dress code."
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ advantage: [skill.persuasion] }] }
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 day, effects: [{ proficiency: ["{pick}"], expertise: ["{pick}"] }] }
 
 - name: Lesser Void Card
   id: lesser_void
@@ -830,13 +845,13 @@
   tags: [magic, card]
   card:
     title: Void
-    text: "You have the [c]Unconscious[/c] condition for 10 minutes. Nothing can wake you. You draw no more cards."
+    text: "You have the [c]Unconscious[/c] condition for 1 hour. Nothing wakes you before then except a Greater Restoration spell or similar magic. You draw no more cards."
     icon: cardVoid
     color: "#8a5cff"
     fx: [shockwave, smoke]
     stops: true
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, lasts: 100, conditions: [unconscious] }
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 hour, conditions: [unconscious] }
 
 - name: Deck of a Few Things
   id: deck_of_a_few_things
@@ -846,16 +861,20 @@
   value: 4000
   tags: [magic]
   deck:
+    most: 3
+    wait: 7
     sets:
       - { name: 22 cards, chance: 100, cards: [lesser_balance, lesser_comet, lesser_donjon, lesser_euryale, lesser_fates, lesser_flames, lesser_fool, lesser_gem, lesser_jester, lesser_key, lesser_knight, lesser_moon, lesser_puzzle, lesser_rogue, lesser_ruin, lesser_sage, lesser_skull, lesser_star, lesser_sun, lesser_talons, lesser_throne, lesser_void] }
   powers:
     - { name: Draw Cards, action: other, carried: true }
   description: |-
-    This worn deck of twenty-two cards is a pale imitation of the Deck of Many Things. Its magic is real, but small and soon over.
+    This worn deck of twenty-two cards is a pale imitation of the Deck of Many Things. Its magic is real, but most of it is small and soon over.
 
     [use=Draw Cards]Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any cards drawn in excess of this number have no effect. Otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck on their own and take effect all at once.
 
-    Once a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice.[/use]
+    Once a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice.
+
+    You can declare no more than three cards. Once you declare, the deck can't be drawn from again for 7 days.[/use]
 
     Each card's effect is described below.
 
@@ -863,42 +882,56 @@
 
     **Comet.** The next time you enter combat, you can select one creature as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you gain Heroic Inspiration. If someone else does, or you don't choose a foe, this card has no effect.
 
-    **Donjon.** You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 minute you return to the space you left or the nearest unoccupied one. You draw no more cards.
+    **Donjon.** You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 day you return to the space you left or the nearest unoccupied one. You draw no more cards.
 
-    **Euryale.** You take a −1 penalty to saving throws until you finish a Long Rest.
+    **Euryale.** You take a −1 penalty to saving throws until you finish a Long Rest. A Remove Curse spell also ends this.
 
-    **Fates.** Once within the next 7 days, you can reroll one D20 Test you make and use either roll.
+    **Fates.** You gain 1 Luck Point, which lasts until you finish a Long Rest. You can spend it to reroll the d20 of a D20 Test made by you or a creature you can see, and you choose which of the two rolls is used.
 
-    **Flames.** An Imp takes a dislike to you. For the next 3 days it follows you unseen and plays petty tricks on you, but it never attacks.
+    **Flames.** An Imp takes a dislike to you and follows you unseen until you finish a Long Rest. Three times before then, the DM can give you [r]Disadvantage[/r] on a D20 Test as the imp plays a trick on you.
 
     **Fool.** You have [r]Disadvantage[/r] on D20 Tests for 1 hour. Draw another card; this draw doesn't count as one of your declared draws.
 
     **Gem.** Four gems worth 50 GP each appear at your feet.
 
-    **Jester.** You have [r]Advantage[/r] on D20 Tests for 1 hour, or you can draw one additional card beyond your declared draws.
+    **Jester.** You have [r]Advantage[/r] on D20 Tests for 1 hour, and you can draw up to two additional cards beyond your declared draws.
 
-    **Key.** You gain a +1 bonus to attack rolls and damage rolls made with weapons until you finish a Long Rest.
+    **Key.** A magic item (chosen by the DM) appears on your person.
 
-    **Knight.** You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours, then disappears.
+    **Knight.** You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours or until it dies, then disappears.
 
-    **Moon.** Once within the next 24 hours, you can cast one level 1 spell of your choice without a spell slot or Material components. Your spellcasting ability is Intelligence, Wisdom, or Charisma (your choice).
+    **Moon.** Roll 1d3. Within the next 24 hours, you can use that many of the following favors, each only once. A target you choose takes 5d10 damage of a type you choose. A target you choose regains 5d10 Hit Points. A D20 Test made by a creature you can see counts as a 20. A D20 Test made by a creature you can see counts as a 1. You cast a spell of level 3 or lower without a spell slot. You gain 100 GP. You gain another small, temporary benefit of similar strength that the DM agrees to.
 
     **Puzzle.** Reduce your Intelligence or Wisdom by 1d4 until you finish a Long Rest. You can draw one additional card beyond your declared draws.
 
-    **Rogue.** An NPC of the DM's choice holds a petty grudge against you for 7 days. You don't know who it is until they or someone else reveals it.
+    **Rogue.** An NPC of the DM's choice holds a petty grudge against you for 7 days, and tries once in that time to rob, embarrass, or report you. You don't know who it is until they or someone else reveals it.
 
-    **Ruin.** Half of the coins you carry disappear, to a maximum of 100 GP.
+    **Ruin.** Half of the coins you carry disappear, to a maximum of 25 GP times your level.
 
     **Sage.** Once within the next 7 days, you can ask a yes-or-no question in meditation and mentally receive a truthful answer to it.
 
-    **Skull.** A Skeleton appears in an unoccupied space as close to you as possible. It targets only you with its attacks and disappears when it drops to 0 Hit Points or after 1 minute.
+    **Skull.** An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar takes its turn immediately after yours. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.
+
+    **Avatar of Death.** Medium Undead, Neutral Evil
+    • **AC** 20
+    • **Initiative** +3 (13)
+    • **HP** Half the HP maximum of its summoner
+    • **Speed** 60 ft., Fly 60 ft. (hover)
+    • **Str, Dex, Con, Int, Wis, Cha** 16 each (modifier +3, save +3)
+    • **Immunities** Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c]
+    • **Senses** [r]Truesight[/r] 60 ft.; Passive Perception 13
+    • **Languages** All languages known to its summoner
+    • **CR** None (XP 0; PB equals its summoner's)
+    • **Incorporeal Movement (Trait).** The avatar can move through other creatures and objects as if they were [r]Difficult Terrain[/r]. It takes 5 (1d10) Force damage if it ends its turn inside an object.
+    • **Multiattack (Action).** The avatar makes a number of Reaping Scythe attacks equal to half the summoner's [r]Proficiency Bonus[/r] (rounded up).
+    • **Reaping Scythe (Action).** *Melee Attack Roll:* Automatic hit, reach 5 ft. *Hit:* 7 (1d8 + 3) Slashing damage plus 4 (1d8) Necrotic damage.
 
     **Star.** Increase one of your ability scores by 2 until you finish a Long Rest.
 
-    **Sun.** A Common magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r].
+    **Sun.** A magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r].
 
     **Talons.** One random magic item you wear or carry loses its magic until the next dawn.
 
-    **Throne.** You have [r]Advantage[/r] on Charisma (Persuasion) checks until you finish a Long Rest.
+    **Throne.** You gain proficiency and Expertise in your choice of History, Insight, Intimidation, or Persuasion for 1 day. In addition, a deed of nobility in your name appears on your person and disappears after 7 days.
 
-    **Void.** You have the [c]Unconscious[/c] condition for 10 minutes. Nothing can wake you. You draw no more cards.
+    **Void.** You have the [c]Unconscious[/c] condition for 1 hour. Nothing wakes you before then except a Greater Restoration spell or similar magic. You draw no more cards.

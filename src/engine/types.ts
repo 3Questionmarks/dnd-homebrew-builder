@@ -427,14 +427,15 @@ export interface CardDoes {
   /** one of these scores goes down by this many */ lower?: { abilities: string[]; dice: string; until?: boolean }
   /** valuables appear: one of these */ valuables?: { n: number; gp: number; tag: 'gem' | 'art' }[]
   /** instead of its effect, you can draw this many more */ orDraw?: number
-  /** you lose every coin and ordinary thing, or this share of your coins up to so many GP */ ruin?: 'all' | { share: number; max: number }
+  /** you lose every coin and ordinary thing, or this share of your coins up to so many GP a level */ ruin?: 'all' | { share: number; perLevel: number }
   /** every magic item is gone, or one at random stops working until dawn */ talons?: 'all' | 'one'
-  /** Expertise in one of these */ expertise?: string[]
-  /** how often the power with this id can be used: dice */ uses?: { power: string; dice: string }
+  /** Expertise in one of these. `until`: only for as long as its effect lasts */ expertise?: string[]; until?: boolean
+  /** how often the power with this id can be used: dice. Without an id, so many of its powers, each once */ uses?: { power?: string; dice: string }
+  /** something ordinary appears, for this many days */ item?: { name: string; description: string; days: number }
   temp?: number
 }
 /** A deck of such cards. */
-export interface DeckDef { sets: { name: string; cards: string[]; /** in 100, how many such decks are like this */ chance: number }[] }
+export interface DeckDef { /** the most cards that can be declared */ most?: number; /** days before it can be drawn from again */ wait?: number; sets: { name: string; cards: string[]; /** in 100, how many such decks are like this */ chance: number }[] }
 /** A card in someone's deck: an item's id, or one the DM made up. */
 export interface DeckCard { id: string; own?: { title: string; text: string; leaves?: boolean }; /** it has left the deck */ gone?: boolean }
 /** Cards being drawn from a deck, one at a time. */
@@ -696,6 +697,8 @@ export interface ItemPower {
   cures?: string[]
   /** Temporary Hit Points it gives */
   temp?: number
+  /** GP it gives */
+  gold?: number
   /** an oil: a nonmagical melee weapon, or up to 20 pieces of ammunition, that deals Piercing or Slashing damage becomes this version of one */
   coats?: { weapon: string; ammunition: string }
   /** rounds it can be on for in all, however often it's switched, until a Long Rest (or `per`). burnsUp: for good, and then the item is gone */
@@ -1090,6 +1093,8 @@ export interface InventoryEntry {
   deck?: DeckCard[]
   /** its magic doesn't work until this time (seconds since the start of day 1) */
   dormant?: number
+  /** a deck that has to rest: from when it can be drawn from again, on the character's clock */
+  restsUntil?: number
   /** Hit Points the item itself has lost, and its parts by name */
   hpLost?: number
   partsLost?: Record<string, number>

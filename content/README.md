@@ -379,8 +379,10 @@ A deck to draw from (Deck of Many Things) has `deck`, and each of its cards is a
 What it leaves on whoever draws it is its power with `consumes`. Without a `description` the card alone is used up for the same effect. With
 `drawn: true` on that power only a deck does it, and the card's other `powers` are what it does by itself. `does` is for what isn't an effect:
 `raise: { by: 2, max: 24, lower: 2 }`, `lower: { abilities: [int, wis], dice: 1d4 + 1 }` (`until: true` for as long as the power lasts, in its effects as
-`{pick}` and `{pick2}`), `valuables: [{ n: 50, gp: 1000, tag: gem }]`, `orDraw: 2`, `ruin: all`, `talons: all`, `expertise: [history]`, `temp: 10`,
-`uses: { power: cast_wish, dice: 1d3 }`.
+`{pick}` and `{pick2}`), `valuables: [{ n: 50, gp: 1000, tag: gem }]`, `orDraw: 2`, `ruin: all`, `talons: all`, `expertise: [history]` (`until: true` as above), `temp: 10`,
+`uses: { power: cast_wish, dice: 1d3 }` (without a `power`: that many of the card's other powers, each once), `item: { name: Deed, description: A deed., days: 7 }`,
+`ruin: { share: 0.5, perLevel: 25 }`. A `deck` can have `most: 3` cards declared at once and `wait: 7` days before it can be drawn from again.
+A power with `gold: 100` gives that many GP.
 
 Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
 rest (other benefits, lore) stays out. The marks don't show anywhere:

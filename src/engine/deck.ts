@@ -6,7 +6,7 @@ import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { roll } from './dice'
 import { effectDef } from './effects'
-import { chosenId, lastsFor, powersOf, rollFor } from './powers'
+import { anyId, anyLeft, chosenId, lastsFor, powersOf, rollFor } from './powers'
 import { nowOf } from './clock'
 import { dayOf } from './calendar'
 import { die, unbiased } from './random'
@@ -51,13 +51,17 @@ const entryOf = (c: Character) => c.inventory.find((e) => e.uid === c.draw?.deck
 export const waiting = (d: Drawing | undefined): number => d?.drawn.findIndex((x) => !x.done) ?? -1
 const settle = (d: Drawing): Drawing => (!d.over && d.left <= 0 && d.may <= 0 && waiting(d) < 0 ? { ...d, over: true } : d)
 
+/** How long a deck still has to rest before it can be drawn from, in seconds. */
+export const restLeft = (c: Character, e?: InventoryEntry): number => Math.max(0, (e?.restsUntil ?? 0) - nowOf(c))
+/** The most cards that can be declared. */
+export const mostDraws = (it?: ItemDef): number => Math.min(MOST_DRAWS, it?.deck?.most ?? MOST_DRAWS)
 /** Shuffle a deck and say how many cards will be drawn. */
 export function declare(c: Character, reg: Registry, uid: string, n: number, id: string, when = Date.now()): Character {
   const e = c.inventory.find((x) => x.uid === uid), it = e && itemOf(reg, e)
-  if (!it?.deck || (c.draw && !c.draw.over)) return c
-  const deck = e!.deck ?? openDeck(it.deck), many = Math.min(MOST_DRAWS, Math.max(1, Math.floor(n)))
+  if (!it?.deck || (c.draw && !c.draw.over) || restLeft(c, e)) return c
+  const deck = e!.deck ?? openDeck(it.deck), many = Math.min(mostDraws(it), Math.max(1, Math.floor(n)))
   if (!inDeck(deck).length) return c
-  return { ...c, inventory: c.inventory.map((x) => (x === e ? { ...x, deck } : x)), draw: { id, when, name: it.name, deck: uid, declared: many, left: many, may: 0, last: nowOf(c), drawn: [] } }
+  return { ...c, inventory: c.inventory.map((x) => (x === e ? { ...x, deck, ...(it.deck!.wait ? { restsUntil: nowOf(c) + it.deck!.wait * dayOf(c) } : {}) } : x)), draw: { id, when, name: it.name, deck: uid, declared: many, left: many, may: 0, last: nowOf(c), drawn: [] } }
 }
 
 /** The next card. `pick`: a number from 1 to n. `flew`: nobody drew it. */
@@ -148,9 +152,9 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
     c = { ...c, currency: Object.fromEntries(Object.keys(c.currency).map((id) => [id, 0])), inventory: c.inventory.filter(keep).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
     said.push(lost.length ? `Lost every coin and ${plural(lost.length, 'ordinary item')}` : 'Lost every coin')
   } else if (does.ruin) {
-    // whole coins of each kind, the most valuable not counted for more than the limit
+    // whole coins of each kind, never worth more than the limit
     const share = does.ruin.share, wallet = c.currency, next = { ...wallet }
-    let room = does.ruin.max * 100, lost = 0
+    let room = does.ruin.perLevel * c.level * 100, lost = 0
     for (const id of Object.keys(wallet)) { const cp = costCp(`1 ${id}`) ?? 0, n = cp ? Math.min(Math.ceil((wallet[id] ?? 0) * share), Math.floor(room / cp)) : 0; next[id] = (wallet[id] ?? 0) - n; room -= n * cp; lost += n * cp }
     c = { ...c, currency: next }; said.push(`Lost ${(lost / 100).toLocaleString('en-US')} GP in coins`)
   }
@@ -168,15 +172,25 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   }
   if (does.expertise && k.skill) {
     const name = reg.rules.skills.find((s) => s.id === k.skill)?.name ?? k.skill
-    c = { ...c, customFeatures: [...c.customFeatures, { id: made, name: it!.name, description: card.text, effects: [{ proficiency: [`skill.${k.skill}`], expertise: [`skill.${k.skill}`] }] }] }
+    if (does.until) chosen = [`skill.${k.skill}`]
+    else c = { ...c, customFeatures: [...c.customFeatures, { id: made, name: it!.name, description: card.text, effects: [{ proficiency: [`skill.${k.skill}`], expertise: [`skill.${k.skill}`] }] }] }
     said.push(`Expertise in ${name}`)
+  }
+  if (does.item) {
+    const { name, description, days } = does.item
+    c = { ...c, inventory: [...c.inventory, { uid: made, qty: 1, custom: { id: `own_${made}`, name, type: 'gear', description }, fades: days * dayOf(c) }] }
+    said.push(name)
   }
   if (does.temp) { c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), does.temp, it!.name) }; said.push(`${does.temp} Temporary Hit Points`) }
   if (power && !nothing && (power.effects || power.note || power.lasts || power.conditions)) {
     const plain = `used:${power.id}:${it!.id}`, id = chosen.length ? chosenId(plain, chosen) : plain, was = (c.activeEffects ?? []).includes(id), rounds = lastsFor(c, { uid: made, p: power })
     const effectRounds = { ...c.effectRounds }, used = Object.fromEntries(Object.entries(c.resourcesUsed).filter(([r]) => !r.startsWith(`${id}/`))), given = { ...c.usesGiven }
     if (rounds) effectRounds[id] = rounds; else delete effectRounds[id]
-    for (const p of powersOf(it)) if (p.during === power.id && p.uses) {
+    if (does.uses && !does.uses.power) {
+      const n = roll(does.uses.dice, '').total
+      given[anyId(id)] = (was ? anyLeft(c, id) ?? 0 : 0) + n
+      said.push(`${n} to use`)
+    } else for (const p of powersOf(it)) if (p.during === power.id && p.uses) {
       const r = does.uses?.power === p.id ? roll(does.uses.dice, '').total : p.uses, key = `${id}/${p.id}`
       // drawn again before it was used up: what's left of the first isn't lost
       const had = was ? (c.usesGiven?.[key] ?? p.uses) - (c.resourcesUsed[key] ?? 0) : 0

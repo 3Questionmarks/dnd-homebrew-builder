@@ -182,7 +182,24 @@ describe('the Deck of a Few Things', () => {
     const b = play('lesser_balance', { up: 'wis', down: 'dex' }); expect([score(b, 'wis'), score(b, 'dex')]).toEqual([score(c, 'wis') + 2, score(c, 'dex') - 2])
     const p = play('lesser_puzzle', { down: 'int' }), n = score(c, 'int') - score(p, 'int'); expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(4)
   })
-  it('takes at most 100 GP', () => { expect(play('lesser_ruin', {}, { currency: { gp: 1000 } }).currency.gp).toBe(900); expect(play('lesser_ruin', {}, { currency: { gp: 50 } }).currency.gp).toBe(25) })
+  it('takes at most 25 GP a level', () => { const { level } = make(); expect(play('lesser_ruin', {}, { currency: { gp: 10000 } }).currency.gp).toBe(10000 - 25 * level); expect(play('lesser_ruin', {}, { currency: { gp: 20 } }).currency.gp).toBe(10) })
+  it('lets you use 1d3 different favors of the Moon', () => {
+    const favors = (c: Character) => comp(c).powers.filter((p) => p.uid === 'used:use_card:lesser_moon')
+    let c = play('lesser_moon'); const n = c.usesGiven!['used:use_card:lesser_moon/any']; expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(3); expect(favors(c)).toHaveLength(7)
+    for (let i = 0; i < n; i++) { expect(favors(c)).toHaveLength(7 - i); c = usePower(c, comp(c), favors(c)[0]) }
+    expect(favors(c)).toEqual([]); expect(c.activeEffects).toEqual([]); expect(c.resourcesUsed).toEqual({})
+  })
+  it('gives the Throne\'s Expertise for a day and its deed for a week', () => {
+    const c = play('lesser_throne', { skill: 'insight' }), more = comp(c).stat('skill.insight') - comp(make()).stat('skill.insight'); expect(more).toBeGreaterThan(0); expect(c.inventory[1].custom!.name).toBe('Deed of Nobility')
+    const day = passTime(c, 24 * 3600, reg); expect(comp(day).stat('skill.insight')).toBe(comp(make()).stat('skill.insight')); expect(day.inventory).toHaveLength(2); expect(passTime(day, 6 * 24 * 3600, reg).inventory).toHaveLength(1)
+  })
+  it('gives both the Jester\'s Advantage and its draws', () => { const c = play('lesser_jester'); expect(c.activeEffects).toHaveLength(1); expect(c.draw!.may).toBe(2) })
+  it('allows three cards, and then rests for 7 days', () => {
+    const c = declare({ ...make(), inventory: [{ uid: 'deck', itemId: few.id, qty: 1 }] }, reg, 'deck', 9, 'a'); expect(c.draw!.declared).toBe(3)
+    const over = { ...c, draw: { ...c.draw!, over: true } }; expect(declare(over, reg, 'deck', 1, 'b')).toBe(over)
+    expect(declare(passTime(over, 7 * 24 * 3600, reg), reg, 'deck', 1, 'b').draw!.id).toBe('b')
+  })
+  it('says the same on the deck as on its cards', () => { for (const id of few.deck!.sets[0].cards) expect(few.description).toContain(`**${reg.items[id].card!.title}.** ${reg.items[id].card!.text}`) })
   it('puts one magic item to sleep until dawn', () => {
     const inventory: InventoryEntry[] = [{ uid: 'ring', itemId: Object.values(reg.items).find((i) => i.name === 'Ring of Protection')!.id, qty: 1, equipped: true, attuned: true }]
     const before = comp(make({ inventory })).stat('ac'), c = play('lesser_talons', {}, { inventory }); expect(comp(c).stat('ac')).toBe(before - 1)
