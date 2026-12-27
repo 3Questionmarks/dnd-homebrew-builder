@@ -56,6 +56,8 @@ import { useHurt } from './useHurt'
 import { Hotbar } from './hotbar/Hotbar'
 import { useSmall } from './hotbar/prefs'
 import { Pips } from './Pips'
+import { HandToggles } from './HandToggles'
+import { DefaultStar } from './DefaultStar'
 import { isShield, attacked } from '../engine/equipment'
 import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
@@ -379,7 +381,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
-      {st.hotbar && <Hotbar {...props} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
+      {st.hotbar && <Hotbar {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
       <section className="s2-top">
@@ -724,6 +726,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
       {gear && <div className="eq-strip">
         <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
+        <HandToggles {...props} words />
         {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
         {gear.afloat.map((u) => <span key={u} className="eq-side"><Icon name={isShield(itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})) ? 'ac' : iconOf(u) ?? 'slotSide'} /> {nameOf(u)}</span>)}
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
@@ -741,10 +744,8 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
             return (
             <tr key={i} className={a.sideArm ? 'side-arm' : undefined}>
               <td className="s2-att-name clickable" onClick={() => (a.itemUid ? setItemPanel(a.itemUid) : setFeatPanel({ kind: 'attack', attack: a }))}>
-                {a.toHit !== null && <button className={`atk-default ${char.defaultAttack === a.name ? 'on' : ''}`} aria-pressed={char.defaultAttack === a.name}
-                  title={char.defaultAttack === a.name ? 'Default for the Attack menu (click to clear)' : 'Make this the default for the Attack menu'}
-                  onClick={(ev) => { ev.stopPropagation(); update((c) => ({ ...c, defaultAttack: c.defaultAttack === a.name ? undefined : a.name })) }}>{char.defaultAttack === a.name ? '★' : '☆'}</button>}
-                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && ' · side arm'}{ammoOn && a.ammo && !(a.makesAmmo && !shotsFor(char, reg, a.ammo).length) && ` · ${shotsFor(char, reg, a.ammo).reduce((n, s) => n + s.e.qty, 0)} ${a.ammo}`}</small></td>
+                {a.toHit !== null && <DefaultStar name={a.name} {...{ char, update }} />}
+                <strong className={a.overridden?.length ? 'ovr' : ''}><ItemText text={a.name} />{a.overridden?.length ? '*' : ''}</strong><small className="muted block"><ItemText text={a.source} />{a.sideArm && (a.sheathed ? ' · sheathed' : ' · side arm')}{ammoOn && a.ammo && !(a.makesAmmo && !shotsFor(char, reg, a.ammo).length) && ` · ${shotsFor(char, reg, a.ammo).reduce((n, s) => n + s.e.qty, 0)} ${a.ammo}`}</small></td>
               <td>{a.range ? comp.units.range(a.range) : <span className="muted">{comp.units.distance(5)} reach</span>}</td>
               <td className="s2-attack-hit">{a.toHit === null ? '—' : (
                 <span className="roll-box"><button className="s2-bonus" data-d20 {...hitTip(comp, a, { mode: roller.mode })} onClick={async () => {

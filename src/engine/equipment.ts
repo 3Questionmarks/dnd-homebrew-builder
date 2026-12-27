@@ -91,6 +91,8 @@ export function placesFor(reg: Registry, limits: Limits, e: InventoryEntry): Slo
 export interface Gear {
   /** what each hand holds, by inventory uid; a Two-Handed weapon is in two of them */
   hands: (string | undefined)[]
+  /** what's sheathed or stowed and goes back in each hand; the hand itself is free */
+  sheathed: (string | undefined)[]
   /** Versatile weapons held in both hands: whenever the other one is empty, unless the player says one */
   both: Set<string>
   side: string[]
@@ -103,7 +105,7 @@ export interface Gear {
 }
 /** Where everything equipped is. */
 export function gearOf(char: Pick<Character, 'inventory' | 'activeEffects'>, reg: Registry, limits: Limits): Gear {
-  const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), side: string[] = [], worn: Gear['worn'] = {}, loose: string[] = [], unplaced: { e: InventoryEntry; takes: SlotDef[] }[] = []
+  const hands: Gear['hands'] = Array.from({ length: limits.hands }, () => undefined), sheathed: Gear['sheathed'] = hands.map(() => undefined), side: string[] = [], worn: Gear['worn'] = {}, loose: string[] = [], unplaced: { e: InventoryEntry; takes: SlotDef[] }[] = []
   const held: { e: InventoryEntry; it: ItemDef }[] = [], out = outOfHand(char, reg), afloat: string[] = []
   for (const e of char.inventory) {
     const it = e.equipped && !e.in ? itemOf(reg, e) : undefined
@@ -126,27 +128,30 @@ export function gearOf(char: Pick<Character, 'inventory' | 'activeEffects'>, reg
     return true
   }
   const wants = ({ e }: { e: InventoryEntry }) => { const n = e.slot?.match(/^hand(\d+)$/)?.[1]; return n !== undefined && +n < hands.length ? +n : undefined }
-  const later = held.filter((h) => { const i = wants(h); return i === undefined || !put(h.e, h.it, i) })
+  const away = held.filter((h) => h.e.sheathed && !isShield(h.it) && wants(h) !== undefined), kept = new Set(away.map(wants))
+  const later = held.filter((h) => !away.includes(h)).filter((h) => { const i = wants(h); return i === undefined || !put(h.e, h.it, i) })
   // without a place of its own: the Shield first, as it counts for Armor Class, then what does something while it's held
   const rank = ({ it }: { it: ItemDef }) => (isShield(it) ? 0 : it.effects?.length ? 1 : 2)
   for (const { e, it } of [...later].sort((a, b) => rank(a) - rank(b))) {
-    const at = e.slot === 'side' ? undefined : free(isShield(it) ? [1, ...hands.map((_, i) => i).filter((i) => i !== 1)].filter((i) => i < hands.length) : undefined)[0]
+    const at = e.slot === 'side' ? undefined : free((isShield(it) ? [1, ...hands.map((_, i) => i).filter((i) => i !== 1)].filter((i) => i < hands.length) : hands.map((_, i) => i)).sort((a, b) => +kept.has(a) - +kept.has(b)))[0]
     if (at === undefined || !put(e, it, at)) side.push(e.uid)
   }
+  // something else in its hand makes it a side arm
+  for (const h of away) { const i = wants(h)!; if (hands[i] === undefined && sheathed[i] === undefined) sheathed[i] = h.e.uid; else side.push(h.e.uid) }
   const both = new Set<string>()
   for (const { e, it } of held) if (it.versatile && !needsTwoHands(it) && !e.oneHand && hands.includes(e.uid) && free().length > both.size) both.add(e.uid)
-  return { hands, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose, afloat }
+  return { hands, sheathed, both, side: held.map((h) => h.e.uid).filter((u) => side.includes(u)), worn, loose, afloat }
 }
 
 /** Every entry says where it is, so what moves next doesn't shift the rest. */
 function settle(char: Character, reg: Registry, limits: Limits): { char: Character; gear: Gear } {
   const gear = gearOf(char, reg, limits), at = new Map(Object.entries(gear.worn).flatMap(([id, all]) => all.map((u) => [u, id] as const)))
   return { gear, char: { ...char, inventory: char.inventory.map((e) => {
-    const hand = gear.hands.indexOf(e.uid), slot = hand >= 0 ? `hand${hand}` : gear.side.includes(e.uid) ? 'side' : at.get(e.uid)
-    if (e.slot === slot) return e
-    const { slot: _was, ...rest } = e
-    void _was
-    return slot ? { ...rest, slot } : rest
+    const away = gear.sheathed.indexOf(e.uid), hand = away >= 0 ? away : gear.hands.indexOf(e.uid), slot = hand >= 0 ? `hand${hand}` : gear.side.includes(e.uid) ? 'side' : at.get(e.uid)
+    if (e.slot === slot && !!e.sheathed === away >= 0) return e
+    const { slot: _was, sheathed: _in, ...rest } = e
+    void _was; void _in
+    return { ...rest, ...(slot ? { slot } : {}), ...(away >= 0 ? { sheathed: true } : {}) }
   }) } }
 }
 const change = (char: Character, uid: string, patch: Partial<InventoryEntry>): Character => ({ ...char, inventory: char.inventory.map((e) => (e.uid === uid ? { ...e, ...patch } : e)) })
@@ -162,7 +167,7 @@ export function wearStop(char: Character, reg: Registry, uid: string, off: (stri
   return `You can only have ${it.most} ${reg.items[kind(it)]?.name ?? it.name}s in use at once`
 }
 /** Take it off, or put it away for good. */
-export const takeOff = (char: Character, reg: Registry, limits: Limits, uid: string): Character => change(settle(char, reg, limits).char, uid, { equipped: false, slot: undefined })
+export const takeOff = (char: Character, reg: Registry, limits: Limits, uid: string): Character => change(settle(char, reg, limits).char, uid, { equipped: false, slot: undefined, sheathed: undefined })
 
 /** Each Versatile weapon's grip, a side arm's as it will be once drawn. `can`: there's a hand for two. */
 export function grips(char: Character, reg: Registry, limits: Limits): Map<string, { two: boolean; can: boolean }> {
@@ -181,29 +186,38 @@ export function grips(char: Character, reg: Registry, limits: Limits): Map<strin
 export function toSide(char: Character, reg: Registry, limits: Limits, uid: string): Character {
   const { char: c, gear } = settle(char, reg, limits), e = entry(c, uid)
   if (!e || e.in || isShield(itemOf(reg, e)) || gear.side.includes(uid) || (limits.side !== null && gear.side.length >= limits.side)) return char
-  return change(c, uid, { equipped: true, slot: 'side' })
+  return change(c, uid, { equipped: true, slot: 'side', sheathed: undefined })
 }
 
-/** Hold it, in hand `at` or wherever it fits best. What was there becomes a side arm (a Shield comes off). Null when there aren't the hands for it. */
-export function hold(char: Character, reg: Registry, limits: Limits, uid: string, at?: number): Character | null {
+/** Sheathe or stow what's in a hand: the hand is free, and it's still where this goes. A Shield can't be. */
+export function sheathe(char: Character, reg: Registry, limits: Limits, uid: string): Character {
+  const { char: c, gear } = settle(char, reg, limits), e = entry(c, uid)
+  return e && gear.hands.includes(uid) && !isShield(itemOf(reg, e)) ? change(c, uid, { sheathed: true }) : char
+}
+
+/** Hold it, in hand `at`, the hand it was sheathed from, or wherever it fits best. What was there becomes a side arm (a Shield comes off). Null when there aren't the hands for it. */
+export function hold(char: Character, reg: Registry, limits: Limits, uid: string, to?: number): Character | null {
   const { char: c, gear } = settle(char, reg, limits), e = entry(c, uid), it = e && itemOf(reg, e)
   if (!it || e.in) return null
+  const home = gear.sheathed.indexOf(uid), at = to ?? (home >= 0 && gear.hands[home] === undefined ? home : undefined), kept = (i: number) => gear.sheathed[i] !== undefined && gear.sheathed[i] !== uid
   const need = needsTwoHands(it) ? 2 : 1, shield = isShield(it), all = gear.hands.map((_, i) => i)
   if (need > all.length) return null
   const who = (i: number) => gear.hands[i], isFree = (i: number) => who(i) === undefined || who(i) === uid
   const shieldAt = (i: number) => { const x = who(i) && entry(c, who(i)!); return !!x && isShield(itemOf(reg, x)) }
   // a Shield takes the other Shield's place, or the off hand; a weapon leaves the Shield alone if it can
-  const cost = (i: number) => (i === at ? -1 : shield && shieldAt(i) ? 0 : isFree(i) ? 1 : shieldAt(i) ? 3 : 2)
+  const cost = (i: number) => (i === at ? -1 : shield && shieldAt(i) ? 0 : isFree(i) ? (kept(i) ? 1.5 : 1) : shieldAt(i) ? 3 : 2)
   const order = [...all].sort((a, b) => cost(a) - cost(b) || (shield ? Math.abs(a - 1) - Math.abs(b - 1) : a - b))
   const take = order.slice(0, need), out = new Set(all.filter((i) => take.includes(i)).map(who).filter((u): u is string => !!u && u !== uid))
+  // and what's sheathed from a hand this goes in
+  for (const i of take) if (kept(i)) out.add(gear.sheathed[i]!)
   if (shield) for (const i of all) if (shieldAt(i) && who(i) !== uid) out.add(who(i)!)
   let next = c, side = gear.side.filter((u) => u !== uid).length
   for (const u of out) {
     const keep = !isShield(itemOf(reg, entry(c, u)!)) && (limits.side === null || side < limits.side)
     if (keep) side++
-    next = change(next, u, keep ? { slot: 'side' } : { equipped: false, slot: undefined })
+    next = change(next, u, { sheathed: undefined, ...(keep ? { slot: 'side' } : { equipped: false, slot: undefined }) })
   }
-  return change(next, uid, { equipped: true, slot: `hand${at !== undefined && take.includes(at) ? at : Math.min(...take)}` })
+  return change(next, uid, { sheathed: undefined, equipped: true, slot: `hand${at !== undefined && take.includes(at) ? at : Math.min(...take)}` })
 }
 
 /** Wear it, in slot `at` or the first with room. A slot for one thing swaps what's in it; `instead` picks what it replaces. Null when there's no room. */

@@ -68,7 +68,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // the weapon with what the ammunition in it is better against
   const own = comp.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
   const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
-  const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
@@ -109,7 +109,20 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
 
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
-  const go = async (force = false) => {
+  /** The damage as it's set up now, and the extras in it. */
+  const setUp = (shot?: Shot) => {
+    const extras = before.filter((r) => chosen.has(r.name) && !why(r, a)), base = dmgSet.trim() || (two && a.altDamage ? a.altDamage : a.damage)
+    return { extras, expr: addDamage([base, dmgSet.trim() || !shot?.it.bonus ? '' : String(shot.it.bonus), dmgAdd, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => r.add!)], mainType(a)),
+      label: `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}` }
+  }
+  /** Only the damage, for an attack that was rolled some other way. It spends nothing but the extras. */
+  const justDamage = () => {
+    const { extras, expr, label } = setUp(picked)
+    roller.push(damageRoll(expr, label, forceCrit))
+    if (extras.length) spend(extras)
+    setChosen(new Set()); setForceCrit(false); setNote('')
+  }
+  const go = async (force = false, only = false) => {
     if (none && !force) { setNote(none); return }
     const action = uses === 'action', ready = await gear.drawn(a.itemUid, action)
     if (!ready) return
@@ -128,17 +141,21 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     roller.push(hit)
     forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
-    const extras = before.filter((r) => chosen.has(r.name) && !why(r, a))
-    const base = dmgSet.trim() || (two && a.altDamage ? a.altDamage : a.damage)
-    const expr = addDamage([base, dmgSet.trim() || !shot?.it.bonus ? '' : String(shot.it.bonus), dmgAdd, ...extras.filter((r) => r.add && r.to !== 'attack').map((r) => r.add!)], mainType(a))
-    const label = `${a.name} damage${two && a.altDamage ? ' (two-handed)' : ''}${extras.length ? ` + ${extras.map((r) => r.name).join(', ')}` : ''}`
-    const dmg = hit.natural === 1 && !forceCrit ? null : damageRoll(expr, label, isCrit)
+    const { extras, expr, label } = setUp(shot), missed = hit.natural === 1 && !forceCrit
+    const dmg = missed || only ? null : damageRoll(expr, label, isCrit)
     if (dmg) { roller.push(dmg); if (extras.length) spend(extras) }
     const faded = shot?.it.fades === 'hit' && (hit.natural !== 1 || forceCrit)
     if (shot) update((c) => fire(c, reg, shot, faded))
     onAttacked?.()
-    setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })) })
+    setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), later: only && !missed ? { expr, extras } : undefined })
     setChosen(new Set()); setForceCrit(false)
+  }
+  const rollLater = () => {
+    if (!res?.later) return
+    const { expr, extras } = res.later, dmg = damageRoll(expr, res.dmg.label, res.crit)
+    roller.push(dmg)
+    if (extras.length) spend(extras)
+    setRes({ ...res, dmg, later: undefined })
   }
   const after = (r: Rider) => {
     if (!res || !r.add) return
@@ -155,11 +172,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const dmgSplit = res ? mergeSplit([...(res.dmg.split ?? plain(res.dmg.total)), ...res.added.filter((x) => x.to === 'damage').flatMap((x) => x.split ?? plain(x.total))]) : []
   // one type: name it (a type of the user's own isn't in the formula, so it comes from the attack)
   const oneType = dmgSplit.length === 1 ? (dmgSplit[0].type === 'other' && res ? mainType(res.a) : dmgSplit[0].type) : ''
-  const miss = res?.hit.natural === 1 && !res.crit
+  const miss = res?.hit.natural === 1 && !res.crit, noDmg = miss || !!res?.later
   // Bardic Inspiration: add the die to the attack roll after seeing it (once, then it's used up)
   const die = char.inspirationDie ?? 6
   const inspired = !!res && comp.activeEffects.includes('inspired') && !res.added.some((x) => x.name === 'Bardic Inspiration')
-  const laters = res ? riders.filter((r) => (miss ? false : r.when === 'hit' || r.when === 'miss') && !res.added.some((x) => x.name === r.name)) : []
+  const laters = res ? riders.filter((r) => (miss ? false : (r.when === 'hit' && !noDmg) || r.when === 'miss') && !res.added.some((x) => x.name === r.name)) : []
 
   // what the weapon and what it fired can do more on this hit; the weapon as it is now, as using one can take a charge
   const offered: { h: HitOption; shot?: boolean }[] = !res ? [] : [
@@ -269,6 +286,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         )}
 
         <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
+        <div className="atk-apart"><button onClick={() => go(false, true)}>Attack roll only</button><button onClick={justDamage}>Damage only</button></div>
         {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
           ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything (${note.replace(/^rolled without an action \((.*)\)$/, '$1')}).` : `This was ${note}.`}</small>}
 
@@ -285,17 +303,17 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               </span>
             </div>
             <div className="atk-num rtip">
-              <span className="s2-label">Damage</span>{miss ? <b>—</b> : res.added.some((x) => x.to === 'damage') ? <b>{dmgTotal}</b> : <RollTotal expr={res.dmg.expr} total={dmgTotal} />}
-              {!miss && oneType && <small className={`dmg-${oneType}`}>{oneType}</small>}
-              {!miss && <small className="atk-split"><SplitTotals split={dmgSplit} /></small>}
-              {!miss && <span className="tip"><strong><ItemText text={res.dmg.label} /></strong>
+              <span className="s2-label">Damage</span>{res.later && !miss ? <button className="primary" onClick={rollLater}>Roll damage{res.crit ? ' (crit)' : ''}</button> : miss ? <b>—</b> : res.added.some((x) => x.to === 'damage') ? <b>{dmgTotal}</b> : <RollTotal expr={res.dmg.expr} total={dmgTotal} />}
+              {!noDmg && oneType && <small className={`dmg-${oneType}`}>{oneType}</small>}
+              {!noDmg && <small className="atk-split"><SplitTotals split={dmgSplit} /></small>}
+              {!noDmg && <span className="tip"><strong><ItemText text={res.dmg.label} /></strong>
                 {lines(res.dmg.detail).map((l, k) => <span key={k} className="tip-body"><DiceDetail text={l} /></span>)}
                 {res.added.filter((x) => x.to === 'damage').map((x) => <span key={x.name} className="tip-body">{x.name}: {x.total}</span>)}
               </span>}
             </div>
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
-            {((!miss && offered.length > 0) || (res.shot && res.shot.it.fades === 'hit')) && <div className="atk-after">
-              {!miss && offered.map(({ h, shot }) => isPress(h)
+            {((!noDmg && offered.length > 0) || (res.shot && res.shot.it.fades === 'hit')) && <div className="atk-after">
+              {!noDmg && offered.map(({ h, shot }) => isPress(h)
                 ? <button key={h.key} disabled={!!h.stop || res.added.some((x) => x.name === h.name)} title={h.stop || h.note} onClick={() => addHit(h, shot)}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}</button>
                 : <small key={h.key}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}{h.note && `. ${h.note}`}</small>)}
               {res.shot?.it.fades === 'hit' && <button onClick={() => { update((c) => setFaded(c, reg, res.shot!, !res.faded)); setRes({ ...res, faded: !res.faded }) }}>{res.faded ? 'Missed? It keeps its magic' : 'Hit? It loses its magic'}</button>}
@@ -328,9 +346,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                   const h = roll(res.hit.expr, `${res.hit.label.replace(/ \(reroll\)$/, '')} (reroll)`); roller.push(h)
                   setRes({ ...res, hit: h, hitHist: [res.hit, ...(res.hitHist ?? [])], crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })
                 }}>↻ Attack roll</button>
-                {!miss && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) }}>↻ All damage</button>}
+                {!noDmg && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) }}>↻ All damage</button>}
               </div>
-              {!miss && diceOf(res.dmg).length > 0 && (
+              {!noDmg && diceOf(res.dmg).length > 0 && (
                 <div className="atk-dice">
                   <small className="muted">Or one damage die:</small>
                   {diceOf(res.dmg).map((d, i) => (

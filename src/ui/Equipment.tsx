@@ -29,7 +29,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
   const slots = Math.max(0, comp.stat('attunementSlots')), attuned = attunedTo(char, reg), going = attuningTo(char), taken = attuned.length + going.length
   const tile = (s: Spot, name: string, icon: IconName, extra?: ReactNode, over?: boolean) => {
     const e = s.uid ? byUid.get(s.uid) : undefined, it = e && itemOf(reg, e), at = going.find((a) => a.uid === s.uid)
-    return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
+    return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${s.slot === 'hand' && e && !gear.hands.includes(e.uid) ? 'away' : ''} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
       <Icon name={isShield(it) ? 'ac' : (e && weaponIcon(reg, e)) ?? icon} className="eq-icon" />
       <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{at && s.slot === 'attune' && <AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} />}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
@@ -50,9 +50,10 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     return <Fragment key={s.id}><h4>{name}{of}</h4><div className="eq-row">{tiles}</div></Fragment>
   }
   const col = (at: SlotDef['at']) => limits.slots.filter((s) => placeOf(s) === at).map(worn)
-  const hands = gear.hands.map((uid, i) => {
-    const it = uid && itemOf(reg, byUid.get(uid)!), first = uid === undefined || gear.hands.indexOf(uid) === i
-    return tile({ slot: 'hand', at: i, uid }, handName(i), 'slotHand', uid && it && (needsTwoHands(it) ? ' · both hands' : first && gear.both.has(uid) ? ' · two-handed grip' : null))
+  const hands = gear.hands.map((held, i) => {
+    const away = held === undefined ? gear.sheathed[i] : undefined, uid = held ?? away
+    const it = uid && itemOf(reg, byUid.get(uid)!), first = uid === undefined || gear.hands.indexOf(uid) === i || !!away
+    return tile({ slot: 'hand', at: i, uid }, handName(i), 'slotHand', uid && it && (away ? ' · sheathed' : needsTwoHands(it) ? ' · both hands' : first && gear.both.has(uid) ? ' · two-handed grip' : null))
   })
   const stuck = handsStopSpell(char, reg, gear, { somatic: true }, comp.somaticHandsFull.length > 0)
 
@@ -74,7 +75,8 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     if (e.in) return `In ${itemOf(reg, byUid.get(e.in) ?? {})?.name ?? 'a container'}`
     const h = gear.hands.indexOf(e.uid)
     const on = limits.slots.find((s) => gear.worn[s.id]?.includes(e.uid))
-    return h >= 0 ? handName(h) : gear.side.includes(e.uid) ? 'Side arm' : gear.afloat.includes(e.uid) ? 'Out of your hands' : on ? nameOfSlot(on) : typeLine(itemOf(reg, e)!)
+    const s = gear.sheathed.indexOf(e.uid)
+    return h >= 0 ? handName(h) : s >= 0 ? `${handName(s)}, sheathed` : gear.side.includes(e.uid) ? 'Side arm' : gear.afloat.includes(e.uid) ? 'Out of your hands' : on ? nameOfSlot(on) : typeLine(itemOf(reg, e)!)
   }
   const choose = (e: InventoryEntry) => {
     if (spot!.slot === 'hand') void g.hold(e.uid, spot!.at)
@@ -120,6 +122,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
           <button className="linkish" aria-label="Close" onClick={() => setSpot(null)}>✕</button></header>
         {cur && <div className="row">
           {spot.slot === 'side' && <button className="good" onClick={does(g.hold)}>Draw</button>}
+          {spot.slot === 'hand' && !isShield(itemOf(reg, cur)) && <span className="seg"><button className={gear.hands.includes(cur.uid) ? 'on' : ''} aria-pressed={gear.hands.includes(cur.uid)} onClick={() => { if (!gear.hands.includes(cur.uid)) void g.hold(cur.uid) }}>Drawn</button><button className={gear.sheathed.includes(cur.uid) ? 'on' : ''} aria-pressed={gear.sheathed.includes(cur.uid)} onClick={() => void g.sheathe(cur.uid)}>Sheathed</button></span>}
           {spot.slot === 'hand' && !isShield(itemOf(reg, cur)) && (limits.side === null || gear.side.length < limits.side) && <button onClick={does(g.side)}>Make it a side arm</button>}
           {spot.slot !== 'attune' && <button onClick={does(g.off)}>{held && !isShield(itemOf(reg, cur)) ? 'Put away' : 'Take off'}</button>}
           <button onClick={() => onItem(cur.uid)}>Details</button>

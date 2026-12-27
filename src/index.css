@@ -3176,7 +3176,9 @@ input.hot-name:hover, input.hot-name:focus { background: var(--sunk); color: var
 .hot-side .hot-ring { box-shadow: none; } .hot-turn { flex-direction: column; gap: 6px; } .hot-turn .econ-turn-wrap { margin: 0; position: relative; display: grid; justify-items: center; gap: 5px; } .hot-turn .econ-reset { top: auto; bottom: calc(100% + .6rem); left: auto; right: 0; } .hot.out .hot-turn .econ-reset { bottom: auto; top: calc(100% + .4rem); z-index: 2; }
 /* the actions top left and the limited uses top right, never wider than the squares under them */
 .hot-mid { display: grid; gap: 6px; } .hot-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px; width: 0; min-width: 100%; }
-.hot-pips { flex-wrap: wrap; gap: 8px; min-height: 38px; } .hot-pips .econ-group { min-height: 0; }
+.hot-pips { gap: 8px; min-height: 38px; } .hot-pips > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .hot-pips > .off { opacity: .4; }
+.hot-card.hot-econ { display: grid; gap: .4rem; width: 15rem; } .hot-card.hot-econ label { display: flex; flex-direction: row; justify-content: space-between; align-items: center; } .hot-econ input { width: 3.5rem; }
+.atk-apart { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .hot-pips .econ-group { min-height: 0; }
 .hot-res { flex-wrap: wrap; justify-content: flex-end; gap: 2px 4px; padding: 2px 6px; margin-left: auto; }
 .hot-fold { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 34px; height: 15px; padding: 0; display: grid; place-items: center; border-radius: 8px; background: var(--panel); z-index: 1; } .hot-fold svg { width: 14px; height: 14px; }
 .hot-use { display: grid; justify-items: center; gap: 3px; padding: 3px 5px; background: none; border-color: transparent; } .hot-use .icon { width: 20px; height: 20px; color: var(--accent2); } .hot-use.spent .icon { opacity: .35; } .hot-use.on { background: var(--gold); border-color: var(--accent2); color: inherit; }
@@ -3193,7 +3195,7 @@ input.hot-name:hover, input.hot-name:focus { background: var(--sunk); color: var
 .atk-menu.atk-only { width: auto; gap: .6rem; } .atk-only .atk-opt { grid-template-columns: 5rem 1fr; } .atk-only .atk-opt .seg button { padding: .3rem .25rem; font-size: .74rem; }
 .hot-line { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: .35rem 0; } .hot-line input[type=number] { width: 4.2rem; }
 .hot-order { list-style: none; margin: .3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; } .hot-order li { display: flex; }
-.hot-folder { border-color: var(--accent2); border-radius: 10px; padding: 10px; } .hot-folder > input { width: 100%; margin-bottom: 8px; } .hot-folder > strong { display: block; margin-bottom: 8px; }
+.hot-folder { border-color: var(--accent2); border-radius: 10px; padding: 10px; } .hot-folder { min-width: 146px; } .hot-folder > input { width: 0; min-width: 100%; margin-bottom: 8px; } .hot-folder > strong { display: block; margin-bottom: 8px; }
 .hot-book { position: relative; display: grid; grid-template-columns: auto minmax(0, 1.35fr) minmax(0, 1fr); flex: none; width: min(680px, calc(100vw - 16px)); height: min(var(--room), 30rem); border-radius: 12px; overflow: hidden; }
 .hot-book > nav { display: flex; flex-direction: column; gap: 4px; padding: 10px 6px; background: var(--sunk); border-right: 1px solid var(--line); } .hot-book > nav button { position: relative; width: 40px; height: 40px; padding: 8px; display: grid; place-items: center; } .hot-book > nav .icon { width: 100%; height: 100%; }
 .hot-page { min-height: 0; display: flex; flex-direction: column; gap: .5rem; padding: .7rem .8rem; } .hot-page > header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; } .hot-page h2 { margin: 0; white-space: nowrap; } .hot-page > header input { min-width: 0; width: 9.5rem; }
@@ -3219,3 +3221,9 @@ input.hot-name:hover, input.hot-name:focus { background: var(--sunk); color: var
 .hot-sq b.mod { top: 1px; bottom: auto; } .hot-card > header > .linkish + .linkish { margin-left: 0; }
 /* no bar at the side when it is a line too low: that would make the squares smaller. The wheel still scrolls it. */
 html:has(> .popout-window .hot) { scrollbar-width: none; }
+
+/* what each hand has: lit while it's drawn */
+.hand-toggles { display: inline-flex; align-items: center; gap: 4px; } .hand-toggles button { display: grid; place-items: center; width: 28px; height: 28px; padding: 4px; } .hand-toggles .icon { width: 100%; height: 100%; } .hand-toggles button:not(.on) .icon { opacity: .4; } .hand-toggles button.on { background: var(--gold); border-color: var(--accent2); color: inherit; }
+.eq-slot.away .eq-icon { opacity: .4; }
+/* room to scroll what's at the bottom of the page out from under it */
+body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }

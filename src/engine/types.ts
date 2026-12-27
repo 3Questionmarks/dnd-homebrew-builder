@@ -1101,6 +1101,8 @@ export interface InventoryEntry {
   slot?: string
   /** a Versatile weapon the player holds in one hand though the other is empty (with equipment slots on) */
   oneHand?: boolean
+  /** its hand is still its place (`slot`), but it's sheathed or stowed and the hand is free */
+  sheathed?: boolean
   /** attuned to it (items that require attunement only work while attuned) */
   attuned?: boolean
   /** the character its curse is on, and the one who has read it, by id */

@@ -83,3 +83,9 @@ it('puts everything on a page of the book, a class\'s by the level it came at', 
   expect(list.filter((e) => e.tab === 'items').map((e) => e.under)).toContain('Potions')
   expect(list.filter((e) => e.tab === 'attacks').map((e) => e.under)).toContain('Weapons')
 })
+
+it('has damage with no attack roll of its own, such as Sneak Attack', () => {
+  const { list } = book({ level: 5, classId: 'rogue', inventory: bag }), e = list.find((x) => x.name === 'Sneak Attack')!
+  expect(e).toMatchObject({ tab: 'attacks', under: 'Damage only', attack: { damage: true } })
+  expect(e.sub).toContain('3d6')
+})

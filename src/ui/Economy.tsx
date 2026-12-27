@@ -78,6 +78,33 @@ export function EconPips({ char, comp, update, names }: Omit<Props, 'reg'> & { n
   </>
 }
 
+/** The free object interaction, with the equipment slots rule. */
+export function ObjectPip({ char, comp, reg, update }: Props) {
+  const spent = !!char.turnUsed?.object
+  return comp.gear && <div className="econ-group">
+    <Pip className={`econ-object ${spent ? 'spent' : ''}`} label={`Free object interaction${spent ? ', used' : ''}`} tip={OBJECT_TIP} back={spent ? () => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), object: 0 } })) : undefined}
+      href={refUrl(reg, PHB, 'playing-the-game#TimeLimitedObjectInteractions')} source="PHB p. 34"><Icon name="slotSide" className="econ-shape" /></Pip></div>
+}
+
+/** How many of each a turn has, over what the rules give. */
+export function EconEdit({ char, comp, update }: Omit<Props, 'reg'>) {
+  return <>
+    <strong>Each turn you get</strong>
+    {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => {
+      const v = char.economyBase?.[k]
+      return (
+        <label key={k}>
+          <span>{KIND_NAME[k]}s</span>
+          <input type="number" min={0} max={9} value={v ?? ''} placeholder={String(comp.economy.filter((s) => s.kind === k && !s.source).length)}
+            className={v != null ? 'ovr-num' : ''}
+            onChange={(e) => update((c) => { const b = { ...(c.economyBase ?? {}) }; if (e.target.value === '') delete b[k]; else b[k] = Math.max(0, Math.min(9, +e.target.value)); return { ...c, economyBase: b } })} />
+        </label>
+      )
+    })}
+    <small className="muted">Blank uses the rules. Extras from Haste or Action Surge come on top.</small>
+  </>
+}
+
 /** Starting and ending turns, on its own or in a fight. */
 export function TurnControl({ char, comp, reg, update }: Props) {
   const used = char.turnUsed ?? {}, tbm = !!char.turnBased, fight = useFight(char.id), mode = useTurnMode(char, update)
@@ -113,7 +140,6 @@ export function TurnControl({ char, comp, reg, update }: Props) {
 /** BG3-style action economy: a green circle per action, an orange triangle per Bonus Action, a purple diamond for the Reaction. */
 export function Economy({ char, comp, reg, update }: Props) {
   const used = char.turnUsed ?? {}
-  const back = (id: string) => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), [id]: 0 } }))
   const [editing, setEditing] = useState(false)
   const tbm = !!char.turnBased
   const { kinds, kind, speed, moved, perFt, unit, left, move } = moveOf(char, comp, update)
@@ -140,9 +166,7 @@ export function Economy({ char, comp, reg, update }: Props) {
       {!tbm && <span className="econ-off-note">Not in turn-based mode: actions and movement aren't counted</span>}
       <div className="econ-body" inert={!tbm || undefined}>
       <EconPips {...{ char, comp, update }} names />
-      {comp.gear && <div className="econ-group">
-        <Pip className={`econ-object ${used.object ? 'spent' : ''}`} label={`Free object interaction${used.object ? ', used' : ''}`} tip={OBJECT_TIP} back={used.object ? () => back('object') : undefined}
-          href={refUrl(reg, PHB, 'playing-the-game#TimeLimitedObjectInteractions')} source="PHB p. 34"><Icon name="slotSide" className="econ-shape" /></Pip></div>}
+      <ObjectPip {...{ char, comp, reg, update }} />
       <div className="econ-move" title={`Movement this turn: ${comp.units.distance(moved)} moved. Switching to another speed takes off what you've already moved.`}>
         <div className="econ-move-bar"><div style={{ width: `${speed ? Math.min(100, (moved / speed) * 100) : 0}%` }} /></div>
         <div className="econ-move-ctl">
@@ -166,19 +190,7 @@ export function Economy({ char, comp, reg, update }: Props) {
         <button className="linkish econ-set" title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={() => setEditing(!editing)}>✎</button>
         {editing && (
           <div className="econ-edit">
-            <strong>Each turn you get</strong>
-            {(['action', 'bonus', 'reaction'] as Kind[]).map((k) => {
-              const v = char.economyBase?.[k]
-              return (
-                <label key={k}>
-                  <span>{KIND_NAME[k]}s</span>
-                  <input type="number" min={0} max={9} value={v ?? ''} placeholder={String(comp.economy.filter((s) => s.kind === k && !s.source).length)}
-                    className={v != null ? 'ovr-num' : ''}
-                    onChange={(e) => update((c) => { const b = { ...(c.economyBase ?? {}) }; if (e.target.value === '') delete b[k]; else b[k] = Math.max(0, Math.min(9, +e.target.value)); return { ...c, economyBase: b } })} />
-                </label>
-              )
-            })}
-            <small className="muted">Blank uses the rules. Extras from Haste or Action Surge come on top.</small>
+            <EconEdit {...{ char, comp, update }} />
           </div>
         )}
       </div>
