@@ -178,7 +178,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
               <strong><ItemText text={w.name} /></strong>
-              <small><span {...hitTip(comp, w)}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
+              <small><span {...hitTip(comp, w, { mode: mode === 'auto' ? roller.mode : mode })}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
           ))}
         </div>

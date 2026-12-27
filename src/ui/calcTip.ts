@@ -1,12 +1,12 @@
 import type { Computed, ComputedAttack } from '../engine/compute'
-import { untyped } from '../engine/dice'
+import { untyped, type RollMode } from '../engine/dice'
 import { round, type Part } from '../engine/explain'
-import { K, short } from './rolls'
+import { d20Test, K, short } from './rolls'
 
 // The tooltip on a worked-out number: what it is, each thing that adds to it, and what it comes to.
 // Goes on an element as {...calcTip(…)}; floatTips.ts draws it.
 
-export interface CalcTip { head: string; total: string; rows: CalcRow[]; /** what only a roll adds */ rolled?: CalcRow[]; note?: string }
+export interface CalcTip { head: string; total: string; rows: CalcRow[]; /** what only a roll adds */ rolled?: CalcRow[]; note?: string; /** the whole roll, for its average, SD and range; `how`: what it's rolled with */ roll?: { expr: string; how?: string } }
 export interface CalcRow { n: string; label: string; sub?: string; cls?: string }
 
 const plus = (n: number, fmt: (n: number) => string = (x) => x.toLocaleString()) => `${n < 0 ? '−' : '+'}${fmt(Math.abs(round(n)))}`
@@ -31,18 +31,22 @@ const rolledRows = (comp: Computed, keys: string[]): CalcRow[] => comp.rollMods(
   return { n, label: short(b.source).split(': ').at(-1)!, cls: n.startsWith('−') ? 'neg' : 'bonus' }
 })
 
+/** How a roll is made, besides what effects do to it: the Advantage toggle, and Advantage or Disadvantage of its own. */
+interface Rolled { mode?: RollMode; adv?: string[]; dis?: string[] }
+
 /** The tooltip of a number you roll with, given its parts. */
-export function rollTip(comp: Computed, head: string, total: number, parts: Part[], keys: string[]) {
-  const how = { bonus: true }
-  return attr({ head, total: plus(total), rows: rowsOf(parts, how), rolled: rolledRows(comp, keys) })
+export function rollTip(comp: Computed, head: string, total: number, parts: Part[], keys: string[], { mode = 'normal', adv, dis }: Rolled = {}) {
+  const t = d20Test(comp, mode, total, keys, adv, dis)
+  return attr({ head, total: plus(total), rows: rowsOf(parts, { bonus: true }), rolled: rolledRows(comp, keys),
+    roll: { expr: t.expr, how: t.mode === 'normal' ? undefined : `With ${t.mode === 'advantage' ? 'Advantage' : 'Disadvantage'}` } })
 }
 
-export const hitTip = (comp: Computed, a: ComputedAttack) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability))
+export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability), how)
 
-/** `two`: held in both hands; `crit`: what the next roll is as a critical hit. */
-export function damageTip(a: ComputedAttack, two = false, crit?: string) {
+/** `two`: held in both hands; `crit`: what the next roll is as a critical hit, null when no formula says it. */
+export function damageTip(a: ComputedAttack, two = false, crit?: string | null) {
   const parts = two && a.altDamageParts ? a.altDamageParts : a.damageParts
   if (!parts.length) return {}
-  const rows = rowsOf(parts, {})
-  return attr({ head: `${a.name} damage`, total: untyped(two && a.altDamage ? a.altDamage : a.damage), rows, rolled: crit ? [{ n: untyped(crit), label: 'Critical hit', cls: 'bonus' }] : undefined })
+  const rows = rowsOf(parts, {}), total = untyped(two && a.altDamage ? a.altDamage : a.damage)
+  return attr({ head: `${a.name} damage`, total, rows, roll: crit === null ? undefined : { expr: crit ?? total, how: crit ? `Critical hit: ${untyped(crit)}` : undefined } })
 }
