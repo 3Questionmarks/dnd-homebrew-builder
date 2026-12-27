@@ -812,6 +812,8 @@ export interface InventoryEntry {
   project?: Project
   /** A magic item nobody has identified yet. */
   unid?: Unidentified
+  /** Marks on pieces of it that the DM handed out, which may not be what they look like (engine/odd.ts). */
+  odd?: string[]
   /** Changes made to this one item on the sheet (name, colour, cost, weight, rarity, damage…). */
   edits?: Partial<ItemDef>
 }

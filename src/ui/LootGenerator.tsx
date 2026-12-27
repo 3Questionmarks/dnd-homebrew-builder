@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CURRENCIES } from '../engine/coins'
 import { itemOf } from '../engine/compute'
+import { markMagic } from '../engine/odd'
 import { typeLine } from '../engine/items'
 import { badDice, bookTables, LEVELS, levelsAt, LOOT_RARITIES, raritiesAt, rollAgain, rollLoot, THEMES, type Found, type Loot, type LootTable, type LootThing, type Theme } from '../engine/loot'
 import type { InventoryEntry } from '../engine/types'
@@ -43,7 +44,7 @@ export function LootGenerator({ campaign: c, onClose }: { campaign: Campaign; on
     if (Object.keys(loot!.coins).length) { await addLoot(at, null, loot!.coins); put((l) => ({ ...l, coins: {} })) }
     for (const f of loot!.found) for (const e of entriesOf(f)) {
       if (e.unid) await setUnidentified(c.id, e.unid.id, f.item, itemOf(reg, f.item)!.name)
-      await addLoot(at, [e], null, thing(reg, [e]).stack)
+      await addLoot(at, [dmKnows(c) ? markMagic(e, itemOf(reg, e)) : e], null, thing(reg, [e]).stack)
       change(f.key, (x) => (x.qty > e.qty ? [{ ...x, qty: x.qty - e.qty }] : []))
     }
     onClose()

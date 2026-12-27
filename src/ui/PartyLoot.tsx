@@ -6,7 +6,7 @@ import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
 import { ItemDetails, rarityClass } from './EquipmentTab'
-import { DmIdentify, realName } from './Identify'
+import { DmDisguise, DmIdentify, realName } from './Identify'
 import { NotesAbout } from './DmNotes'
 import { LootGenerator } from './LootGenerator'
 import { AddItemsPanel } from './PartyInventory'
@@ -90,6 +90,7 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
       {whole && <><h4>Inside</h4><ul className="join-notes">{items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && <ItemDetails item={it} />}
       {e.unid && <DmIdentify campaign={c} e={e} />}
+      {!whole && <DmDisguise campaign={c} e={e} list={l.id} />}
       {c.is_dm && e.custom && <CustomTools campaign={c} item={e.custom} />}
     </SidePanel>
   )

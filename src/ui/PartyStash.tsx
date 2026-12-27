@@ -14,7 +14,7 @@ import { useAccess } from './access'
 import { CustomTools } from './CustomItem'
 import { ItemDetails, rarityClass } from './EquipmentTab'
 import { ask } from './Ask'
-import { DmIdentify } from './Identify'
+import { DmDisguise, DmIdentify } from './Identify'
 import { useTask } from './useTask'
 
 type Coins = Record<string, number>
@@ -161,6 +161,7 @@ function Item({ campaign: c, item, reg, onClose }: { campaign: Campaign; item: P
       {whole && <><h4>Inside</h4><ul className="join-notes">{item.items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
       {it && <ItemDetails item={it} />}
       {e.unid && <DmIdentify campaign={c} e={e} />}
+      <DmDisguise campaign={c} e={e} />
       {e.custom && <CustomTools campaign={c} item={e.custom} />}
     </SidePanel>
   )
