@@ -799,6 +799,8 @@ export interface EffectDef {
   blockedWhen?: { when: Formula; why: string }[]
   /** ends when you start a new turn on the sheet (Dash, Disengage, Dodge, Action Surge…) */
   untilTurn?: boolean
+  /** it can be on several times at once, each adding the same again (Dash). The second is "dashing#2" */
+  stacks?: boolean
   /** ends with a Long Rest, or goes on through one though it has a duration */
   rest?: 'ends' | 'outlasts'
   /** how long it lasts, in rounds (10 = 1 minute); counts down on New turn and can be changed on the sheet */

@@ -482,7 +482,7 @@ export function compute(char: Character, reg: Registry): Computed {
       }, source: `Condition: Exhaustion ${char.exhaustion}` })
     }
   }
-  const effectDefs = reg.rules.effects ?? []
+  const effectDefs = reg.rules.effects ?? [], stacking = new Set(effectDefs.filter((d) => d.stacks).map((d) => `Effect: ${d.name}`))
   for (const id of switchedOn) {
     const d = effectDef(reg, id)
     for (const e of d?.effects ?? []) effects.push({ effect: e, source: `Effect: ${d!.name}` })
@@ -554,7 +554,11 @@ export function compute(char: Character, reg: Registry): Computed {
     const compound = settings.options.speedMultiply !== 'base'
     const steps: { p: number; source: string }[] = []
     for (const { effect, source, at } of effects) {
-      if (effect.scale && stat in effect.scale && active(effect, source, at)) steps.push({ p: ev(effect.scale[stat], source, at), source })
+      if (effect.scale && stat in effect.scale && active(effect, source, at)) {
+        // each Dash adds your Speed, not what the Dash before it made of it: they count as one step
+        const p = ev(effect.scale[stat], source, at), same = stacking.has(source) && steps.find((s) => s.source === source)
+        if (same) same.p += p; else steps.push({ p, source })
+      }
     }
     steps.sort((a, b) => a.p - b.p)
     const round5 = (x: number) => Math.sign(x) * Math.round(Math.abs(x) / 5) * 5

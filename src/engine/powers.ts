@@ -100,7 +100,7 @@ export function anotherId(c: Pick<Character, 'activeEffects' | 'customFeatures'>
   return at()
 }
 /** The same for each time a card's magic is on. A number that was rolled for it makes no difference, something chosen does. */
-export const stackId = (id: string) => (id.startsWith(USED) ? id.replace(/#\d+$/, '').replace(/~\d[^:]*/, '') : id)
+export const stackId = (id: string) => (id.startsWith(USED) ? id.replace(/#\d+$/, '').replace(/~\d[^:]*/, '') : id.includes(':') ? id : id.replace(/#\d+$/, ''))
 /** The id with what was chosen for it: "used:use_card~str:star_card_minor". */
 export const chosenId = (id: string, chosen: string[]) => id.replace(/^(used:[^:~]+)/, `$1~${chosen.join(',')}`)
 /** {pick} and {pick2} in its effects are what was chosen. Without a choice those do nothing. */
