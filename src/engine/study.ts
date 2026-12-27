@@ -29,16 +29,21 @@ export function counted(c: Character, p: Project): Project {
   return log.length === p.log?.length ? p : { ...p, log, done: log.reduce((n, x) => n + x.hours, 0) }
 }
 
+/** How far an ability score can go up (or down) by this much, as far as `limit`, and what that adds to its maximum. */
+export function raiseBy(c: Character, reg: Registry, ability: string, by: number, limit: number): { by: number; max: number } {
+  // the score itself, without what items and effects make of it for now
+  const bare = compute({ ...c, inventory: [], activeEffects: [], conditions: [], exhaustion: 0 }, reg), now = bare.stat(`score.${ability}`), next = raised(now, by, limit)
+  return { by: next - now, max: Math.max(0, next - bare.stat(`max.${ability}`)) }
+}
+const raised = (now: number, by: number, limit: number) => (by > 0 ? Math.max(now, Math.min(limit, now + by)) : Math.min(now, Math.max(limit, now + by)))
 /** An ability score goes up (or down) for good, as far as `limit`. Shown with its calculation under the book's name. */
 export function raise(c: Character, reg: Registry, ability: string, by: number, limit: number, note: string): Character {
   const adj = c.abilityAdjust ?? {}, set = adj.override?.[ability]
-  const to = (now: number) => (by > 0 ? Math.max(now, Math.min(limit, now + by)) : Math.min(now, Math.max(limit, now + by)))
-  if (set != null) return { ...c, abilityAdjust: { ...adj, override: { ...adj.override, [ability]: to(set) } } }
-  // the score itself, without what items and effects make of it for now
-  const bare = compute({ ...c, inventory: [], activeEffects: [], conditions: [], exhaustion: 0 }, reg), now = bare.stat(`score.${ability}`), next = to(now), max = bare.stat(`max.${ability}`)
-  if (next === now) return c
+  if (set != null) return { ...c, abilityAdjust: { ...adj, override: { ...adj.override, [ability]: raised(set, by, limit) } } }
+  const up = raiseBy(c, reg, ability, by, limit)
+  if (!up.by) return c
   const add = (rec: NonNullable<Character['abilityAdjust']>['others'], amount: number) => ({ ...rec, [ability]: [...(rec?.[ability] ?? []), { amount, note }] })
-  return { ...c, abilityAdjust: { ...adj, others: add(adj.others, next - now), ...(next > max ? { maxOthers: add(adj.maxOthers, next - max) } : {}) } }
+  return { ...c, abilityAdjust: { ...adj, others: add(adj.others, up.by), ...(up.max ? { maxOthers: add(adj.maxOthers, up.max) } : {}) } }
 }
 /** Read to the end: the scores change, and the book remembers. `up` and `down`: the scores picked, for one that leaves that open. */
 export function studied(c: Character, reg: Registry, p: Project, up?: string, down?: string, newUid = `${p.id}b`): Character {

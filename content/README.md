@@ -376,7 +376,8 @@ A deck to draw from (Deck of Many Things) has `deck`, and each of its cards is a
     - { name: Use Card, consumes: true, lasts: 1 hours, effects: [{ disadvantage: [check] }] }
 ```
 
-What it leaves on whoever draws it is its power with `consumes`. Without a `description` the card alone is used up for the same effect. With
+What it leaves on whoever draws it is its power with `consumes`. Without a `description` the card alone is used up for the same effect. One
+without an end (`lasts`, `untilRest`, `conditions`) is a feature the player can change or remove, unless it says `passes: true`: soon over, like an attacker. With
 `drawn: true` on that power only a deck does it, and the card's other `powers` are what it does by itself. `does` is for what isn't an effect:
 `raise: { by: 2, max: 24, lower: 2 }`, `lower: { abilities: [int, wis], dice: 1d4 + 1 }` (`until: true` for as long as the power lasts, in its effects as
 `{pick}` and `{pick2}`), `valuables: [{ n: 50, gp: 1000, tag: gem }]`, `orDraw: 2`, `ruin: all`, `talons: all`, `expertise: [history]` (`until: true` as above), `temp: 10`,

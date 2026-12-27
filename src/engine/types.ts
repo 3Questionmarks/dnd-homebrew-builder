@@ -198,6 +198,8 @@ export interface Feature {
   choices?: Choice[]
   /** Classes: only for a character who starts in this class, not one who multiclasses into it (its starting proficiencies). */
   startingOnly?: boolean
+  /** a character's own: the card it's from, as the id its effect would have. What's left to use of it is counted under that. */
+  card?: string
   /** Hide from the feature list (pure mechanics). */
   hidden?: boolean
   /** Shown under Actions on the sheet: what it takes to use it. 'other' = used as part of something else (e.g. Reckless Attack). */
@@ -741,6 +743,8 @@ export interface ItemPower {
   untilTurn?: boolean
   /** ends with your next Long Rest */
   untilRest?: boolean
+  /** a card: it's soon over (an attacker, the next fight), so it stays an effect. Otherwise what has no end is a feature (cardFeatures.ts) */
+  passes?: boolean
   /** while it's on: effects, a reminder, conditions you have, changes to the weapon, or the weapon it turns into (its id, or `nothing` for something you can't attack with) */
   effects?: Effect[]
   note?: string

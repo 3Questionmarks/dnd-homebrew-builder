@@ -1,4 +1,5 @@
 import { settleAlone } from '../engine/attunement'
+import { settleCards } from '../engine/cardFeatures'
 import { settleCurses } from '../engine/curses'
 import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
@@ -114,7 +115,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
-    const settle = (c: Character) => settleAlone(settleCurses(c, reg), reg)
+    const settle = (c: Character) => settleCards(settleAlone(settleCurses(c, reg), reg), reg)
     if (settle(char) !== char) { update(settle); return }
     const over = overPowers(char, comp, reg)
     if (over.size) {
@@ -190,6 +191,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}` })
     }
     for (const k of removed) {
+      if (char.customFeatures.some((f) => `e:${f.card}` === k)) continue // it's a feature now
       const by = endedBy.current.get(k), why = endNotices.ended.get(k)
       endedBy.current.delete(k); endNotices.ended.delete(k)
       if (why && !by) { entries.push({ time: t, kind: 'remove', auto: true, text: `${nameOf(k)} ${why}` }); continue }

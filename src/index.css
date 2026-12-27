@@ -1487,6 +1487,8 @@ button.econ-pip:hover .econ-shape { transform-origin: center; scale: 1.08; }
 .feature summary .feat-pick.todo { color: var(--c-danger); }
 .feature summary > .muted:last-child { margin-left: auto; }
 .feat-choice { margin: .5rem 0 .3rem; padding: .4rem .6rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 0 6px 6px 0; }
+.own-feat { margin: .3rem .5rem .6rem; }
+.own-feat-form { display: grid; gap: .5rem; margin: .5rem; } .own-feat-form label { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; text-align: left; gap: .3rem .5rem; } .own-feat-form input[type=number] { width: 5rem; } .own-feat-form textarea { width: 100%; box-sizing: border-box; }
 .feat-choice-head { display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; }
 .feat-choice-head button { margin-left: auto; }
 .s2-bonus .in-bonus { display: inline-block; margin-left: .25rem; font-size: .68rem; font-weight: 600; color: var(--c-bonus); vertical-align: middle; }

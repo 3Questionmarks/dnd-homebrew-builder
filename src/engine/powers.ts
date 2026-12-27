@@ -93,10 +93,10 @@ const find = (reg: Registry, id: string) => {
 const USED = 'used:'
 export const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
 /** A card's magic that comes again while it's still on is on once more beside it, with a time and uses of its own: "used:use_card:card_fool#2". */
-export function anotherId(c: Pick<Character, 'activeEffects'>, id: string): string {
+export function anotherId(c: Pick<Character, 'activeEffects' | 'customFeatures'>, id: string): string {
   let n = 1
   const at = () => (n > 1 ? `${id}#${n}` : id)
-  while (c.activeEffects?.includes(at())) n++
+  while (c.activeEffects?.includes(at()) || c.customFeatures.some((f) => f.card === at())) n++
   return at()
 }
 /** The same for each time a card's magic is on. A number that was rolled for it makes no difference, something chosen does. */
@@ -123,7 +123,7 @@ export function anyLeft(c: Pick<Character, 'usesGiven' | 'resourcesUsed'>, on: s
   return all === undefined ? undefined : Math.max(0, all - Object.entries(c.resourcesUsed).filter(([k, n]) => n > 0 && k.startsWith(`${on}/`)).length)
 }
 /** What someone who has used an item up can still do with it: breathe fire, direct the whip. */
-export const powersLeft = (c: Pick<Character, 'activeEffects' | 'usesGiven' | 'resourcesUsed'>, reg: Registry): PowerOf[] => (c.activeEffects ?? []).flatMap((on) => {
+export const powersLeft = (c: Pick<Character, 'activeEffects' | 'customFeatures' | 'usesGiven' | 'resourcesUsed'>, reg: Registry): PowerOf[] => [...(c.activeEffects ?? []), ...c.customFeatures.flatMap((f) => f.card ?? [])].flatMap((on) => {
   const u = usedUp(reg, on), any = anyLeft(c, on)
   return u ? powersOf(u.it).filter((p) => p.during === u.p.id && (any === undefined || (any > 0 && !c.resourcesUsed[`${on}/${p.id}`]))).map((p) => { const id = `${on}/${p.id}`; return { uid: on, it: u.it, p: c.usesGiven?.[id] ? { ...p, uses: c.usesGiven[id] } : p, id, on: false, works: true } }) : []
 })
@@ -231,6 +231,8 @@ export const effectOn = (c: Character, id: string, rounds?: number): Character =
   if (rounds) er[id] = rounds; else delete er[id]
   return { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds: er }
 }
+/** Nothing is left to use of what a used-up item or a card gave. */
+const over = (c: Character, on: string): Character => ({ ...c, activeEffects: c.activeEffects?.filter((i) => i !== on), customFeatures: c.customFeatures.filter((f) => f.card !== on) })
 /** Use it, or switch it off if it's on. `charges`: how many, where that's up to the player. `spent`: only what it takes: it
  *  goes on someone else, or your saving throw kept it off you. */
 export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: number, spent?: boolean): Character {
@@ -248,9 +250,9 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
     if (anyLeft(c0, uid) !== undefined) {
       const used = { ...c, resourcesUsed: { ...others, [id]: n } }
       if (anyLeft(used, uid)) return used
-      return { ...c, resourcesUsed: Object.fromEntries(Object.entries(others).filter(([k]) => !k.startsWith(`${uid}/`))), activeEffects: c.activeEffects!.filter((i) => i !== uid) }
+      return over({ ...c, resourcesUsed: Object.fromEntries(Object.entries(others).filter(([k]) => !k.startsWith(`${uid}/`))) }, uid)
     }
-    return n < p.uses ? { ...c, resourcesUsed: { ...others, [id]: n } } : { ...c, resourcesUsed: others, activeEffects: c.activeEffects!.filter((i) => i !== uid) }
+    return n < p.uses ? { ...c, resourcesUsed: { ...others, [id]: n } } : over({ ...c, resourcesUsed: others }, uid)
   }
   const siblings = powersOf(it), [least, most] = costOf(p), cost = Math.min(most, Math.max(least, charges ?? least)), turnsOn = isSwitch(p) && !spent, lasts = lastsFor(c0, x), seed = `${uid}${p.id}${nowOf(c0)}`
   let c = pay(c0, comp, p.action, `${it.name}: ${p.name}`)
