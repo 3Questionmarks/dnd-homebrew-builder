@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
+import type { InventoryEntry, ItemDef, ItemTrait, Registry } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
+import { uid as newUid } from '../state'
 import { addLoot, deleteLoot, giveAllLoot, giveLoot, removeLoot, saveLoot } from '../online/party'
 import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
+import { ItemTraits } from './ItemTraits'
 import { ItemDetails, rarityClass } from './EquipmentTab'
 import { DmDisguise, DmIdentify, realName } from './Identify'
 import { NotesAbout } from './DmNotes'
@@ -88,12 +91,25 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
       {t.error && <p className="err" role="alert">{t.error}</p>}
       {e.notes && <p>{e.notes}</p>}
       {whole && <><h4>Inside</h4><ul className="join-notes">{items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
+      {it && c.is_dm && !whole && !e.unid && <LootTraits key={e.uid} {...{ reg, it, e }} busy={t.busy} save={(traits) => t.run(async () => {
+        // the new one goes first and the old one last, so nothing is lost if the connection is
+        await addLoot(l.id, [{ ...e, uid: newUid(), traits }], null, false)
+        await removeLoot(l.id, e.uid, null, null)
+      })} onDone={onClose} />}
       {it && <ItemDetails item={it} />}
       {e.unid && <DmIdentify campaign={c} e={e} />}
       {!whole && <DmDisguise campaign={c} e={e} list={l.id} />}
       {c.is_dm && e.custom && <CustomTools campaign={c} item={e.custom} />}
     </SidePanel>
   )
+}
+
+/** For the DM: the beneficial and detrimental properties of something before it's handed out. */
+function LootTraits({ reg, it, e, busy, save, onDone }: { reg: Registry; it: ItemDef; e: InventoryEntry; busy: boolean; save: (t: ItemTrait[] | undefined) => Promise<boolean>; onDone: () => void }) {
+  const [traits, setTraits] = useState(e.traits)
+  if (!it.rarity && !e.custom) return null
+  return <><ItemTraits any={!it.randomProperties} {...{ reg, it, traits }} set={setTraits} />
+    {traits !== e.traits && <div className="row"><button className="good" disabled={busy} onClick={() => void save(traits).then((ok) => { if (ok) onDone() })}>Save properties</button><button disabled={busy} onClick={() => setTraits(e.traits)}>Undo</button></div>}</>
 }
 
 function Coins({ campaign: c, list: l, onClose }: { campaign: Campaign; list: LootList; onClose: () => void }) {

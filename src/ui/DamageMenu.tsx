@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../App'
 import { slotLeft, takeAction } from '../engine/actions'
+import { bodyDefences, bodyTakes, hpLeft, hurtItem, wornBodies } from '../engine/body'
 import { DAMAGE_TYPES, type Computed } from '../engine/compute'
 import { damageTaken, defencesOf, reductionFits, type DamageFrom, type DamagePart, type Defence, type LessDamage } from '../engine/damageTaken'
 import { roll } from '../engine/dice'
@@ -52,12 +53,14 @@ export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClo
   }
   const res = damageTaken(parts, src, using.map((by) => ({ by, amount: rolled[key(by)] })), (t) => defencesOf(comp, t), parseInt(other, 10) || 0)
   const entered = parts.some((p) => p.amount > 0)
+  // what you wear that has Hit Points of its own
+  const worn = wornBodies(char, reg).map((w) => ({ ...w, takes: bodyTakes(w.body, parts, src) })), [struck, setStruck] = useState<Record<string, boolean>>({})
   const take = () => {
     if (!entered) return
     onTake(res.total, (c) => using.reduce((n, l) => {
       const m = l.reaction ? takeAction(n, comp, 'reaction', l.name) : n
       return l.resource ? { ...m, resourcesUsed: { ...m.resourcesUsed, [l.resource]: (m.resourcesUsed[l.resource] ?? 0) + 1 } } : m
-    }, c))
+    }, worn.reduce((n, w) => (struck[w.e.uid] ? hurtItem(n, reg, w.e.uid, w.takes) : n), c)))
   }
   const seg = <T,>(label: string, value: T, options: [T, string][], pick: (v: T) => void) => (
     <div className="atk-opt"><span className="atk-opt-name">{label}</span>
@@ -100,6 +103,16 @@ export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClo
               <button type="button" className={`switch ${on(l) && !no ? 'on' : ''}`} disabled={!!no} aria-pressed={on(l) && !no} aria-label={l.name} onClick={() => toggle(l)}><span /></button>
               <span><strong>{l.name}</strong> <span className="muted">{[l.halve && 'half', l.reduce && (rolled[k] !== undefined && on(l) ? `−${rolled[k]}` : `−(${l.reduce})`), l.types?.map(cap).join(', ')].filter(Boolean).join(' · ')}</span>
                 <small className="muted block">{no || [l.note, l.reaction && 'Reaction', l.resource && `uses 1 of ${l.resource}`].filter(Boolean).join(' · ')}</small></span>
+            </div>
+          )
+        })}</div>}
+        {worn.length > 0 && <div><span className="atk-opt-name">Also hits</span>{worn.map(({ e, it, body, takes }) => {
+          const hit = !!struck[e.uid], hp = hpLeft(body, e)
+          return (
+            <div key={e.uid} className="dmg-less">
+              <button type="button" className={`switch ${hit ? 'on' : ''}`} aria-pressed={hit} aria-label={it.name} onClick={() => setStruck({ ...struck, [e.uid]: !hit })}><span /></button>
+              <span><strong>{it.name}</strong> <span className="muted">{hp} of {body.hp} Hit Points{hit && entered && <> · {takes >= hp ? <b className="err">destroyed ({takes} damage)</b> : `takes ${takes}`}</>}</span>
+                {parts.some((p) => bodyDefences(body, p.type).length > 0) && <small className="muted block">{[...new Set(parts.flatMap((p) => bodyDefences(body, p.type).map((d) => MARK[d][1])))].join(', ')}</small>}</span>
             </div>
           )
         })}</div>}

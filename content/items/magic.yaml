@@ -239,6 +239,7 @@
     - magic
   page: 410
   value: 200000
+  body: { ac: 20, hp: 200, immune: [poison, psychic] }
   description: |-
     This item first appears to be a sealed iron barrel weighing 500 pounds. The barrel has a hidden catch, which can be found with a successful DC 20 Intelligence (Investigation) check. Releasing the catch unlocks a hatch at one end of the barrel, allowing two Medium or smaller creatures to crawl inside. Ten levers are set in a row at the far end, each in a neutral position, able to move up or down. When certain levers are used, the apparatus transforms to resemble a giant lobster.
 
@@ -476,6 +477,7 @@
     - { name: Thrown, dice: 1d8 force, group: thrown }
     - { name: Thrown at a Giant, dice: 2d8 force, group: thrown }
     - { name: Extra Damage, dice: 20 slashing, on20: true }
+  randomProperties: { minorGood: 2, majorGood: 1, minorBad: 2 }
   description: |-
     A young dwarf prince set out to forge a weapon that would be regarded as a symbol of unity among his people. Venturing deep under the mountains, deeper than any dwarf had ever delved, the prince came to the blazing heart of a great volcano. With the aid of Moradin, a god of creation, he first crafted four mighty tools: the Starmetal Pick, the Earthheart Forge, the Anvil of Songs, and the Shaping Hammer. With these tools, he forged the Axe of the Dwarvish Lords.
 
@@ -873,6 +875,7 @@
     - { name: Halo, action: bonus, off: bonus, carried: true, effects: [{ advantage: [skill.persuasion] }], note: Fiends and Undead within 10 feet of you have Disadvantage on attack rolls against you }
   effects:
     - { defense: [conditionImmune.charmed, conditionImmune.frightened, resist.psychic], carried: true }
+  randomProperties: { minorGood: 2, majorGood: 2 }
   description: |-
     The definitive treatise on all that is good in the multiverse, the Book of Exalted Deeds figures prominently in many religions. Rather than being a scripture devoted to a particular faith, the book's authors filled the pages with their own visions of true virtue, providing guidance for defeating evil.
 
@@ -906,10 +909,12 @@
     - magic
   page: 426
   attunement: Requires Attunement
+  attuneSave: { name: Transformed into a Larva, ability: cha, dc: 17, text: You're magically transformed into a Larva under the DM's control. Only a Wish spell can reverse this vile transformation., spares: [Fiend, Undead] }
   study: { hours: 80, choose: { raises: 2, max: 24, lowers: 2, min: 3 }, attuned: true, first: true }
   effects:
     - { studied: true, carried: true, defense: [conditionImmune.exhaustion], note: "Advantage on Intelligence checks about some aspect of evil" }
   spells: { Animate Dead: dawn, Circle of Death: dawn, Dominate Monster: dawn, Finger of Death: dawn }
+  randomProperties: { minorGood: 3, majorGood: 1, minorBad: 3, majorBad: 2 }
   description: |-
     The contents of this foul manuscript are the meat and drink of the wicked. It contains knowledge so horrid that to even glimpse the scrawled pages invites doom.
 
@@ -1842,7 +1847,21 @@
 
     **Skull.** An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life.
 
-    Avatar of Death Medium Undead, Neutral Evil AC 20        Initiative +3 (13) HP Half the HP maximum of its summoner Immunities Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c] Senses [r]Truesight[/r] 60 ft.; Passive Perception 13 Languages All languages known to its summoner CR None (XP 0; PB equals its summoner's) Star Increase one of your ability scores by 2, to a maximum of 24.
+    **Avatar of Death.** Medium Undead, Neutral Evil
+    • **AC** 20
+    • **Initiative** +3 (13)
+    • **HP** Half the HP maximum of its summoner
+    • **Speed** 60 ft., Fly 60 ft. (hover)
+    • **Str, Dex, Con, Int, Wis, Cha** 16 each (modifier +3, save +3)
+    • **Immunities** Necrotic, Poison; [c]Charmed[/c], [c]Exhaustion[/c], [c]Frightened[/c], [c]Paralyzed[/c], [c]Petrified[/c], [c]Poisoned[/c], [c]Unconscious[/c]
+    • **Senses** [r]Truesight[/r] 60 ft.; Passive Perception 13
+    • **Languages** All languages known to its summoner
+    • **CR** None (XP 0; PB equals its summoner's)
+    • **Incorporeal Movement (Trait).** The avatar can move through other creatures and objects as if they were [r]Difficult Terrain[/r]. It takes 5 (1d10) Force damage if it ends its turn inside an object.
+    • **Multiattack (Action).** The avatar makes a number of Reaping Scythe attacks equal to half the summoner's [r]Proficiency Bonus[/r] (rounded up).
+    • **Reaping Scythe (Action).** *Melee Attack Roll:* Automatic hit, reach 5 ft. *Hit:* 7 (1d8 + 3) Slashing damage plus 4 (1d8) Necrotic damage.
+
+    **Star.** Increase one of your ability scores by 2, to a maximum of 24.
 
     **Sun.** A magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r] daily at dawn until you die.
 
@@ -1896,6 +1915,7 @@
     - magic
   page: 451
   attunement: Requires Attunement
+  randomProperties: { minorGood: 2, minorBad: 1, majorBad: 1 }
   description: |-
     This treatise, composed by Iggwilv the archmage, documents the Abyss's layers and inhabitants and is widely regarded as the most thorough and blasphemous tome of demonology in the multiverse. The tome recounts both the oldest and most current profanities of the Abyss and demons. Demons have attempted to censor the text, and while sections have been ripped from the book's spine, the general chapters remain, ever revealing demonic secrets. Caged behind lines of script roils a secret piece of the Abyss itself, which keeps the book up-to-date, no matter how many pages are removed, and it longs to be more than mere reference material.
 
@@ -2541,6 +2561,15 @@
 
     The Eye of Vecna and the Hand of Vecna are separate Artifacts that might be found together or separately. The eye looks like a bloodshot organ torn free from the socket. The hand is a shriveled left extremity.
 
+    **Random Properties of the Eye and Hand.** The Eye of Vecna and the Hand of Vecna each have the following random properties (see "Artifacts" in this chapter):
+    • 1 minor beneficial property
+    • 1 major beneficial property
+    • 1 minor detrimental property
+
+    **Attuning to the Eye.** To attune to the eye, you must press it into your empty socket. The eye grafts itself to your head and remains there until you die. If the eye is ever removed, you die.
+
+    **Properties of the Eye.** While you are attuned to the eye, your alignment is Neutral Evil, and you gain the following benefits:
+
     **Truesight.** You have [r]Truesight[/r] out to 240 feet.
 
     **Spellcasting.** The eye has 8 charges and regains 1d4 + 4 expended charges daily at dawn. You can cast a spell on the Eye of Vecna Spells table from the eye (save DC 18). The table indicates how many charges you must expend to cast the spell. Each time you cast a spell from the eye, there is a 5 percent chance that Vecna tears your soul from your body, devours it, and then takes control of the body like a puppet. If that happens, you become an NPC under the DM's control.
@@ -2584,6 +2613,9 @@
   variants:
     - id: eye_and_hand_of_vecna
       label: Both
+      randomProperties: { minorGood: 2, majorGood: 2, minorBad: 2 }
+      pools: [{ id: eye, name: Eye, max: 8, regain: 1d4 + 4 }, { id: hand, name: Hand, max: 8, regain: 1d4 + 4 }]
+      spells: { Clairvoyance: 2 eye, Crown of Madness: 1 eye, Disintegrate: 4 eye, Dominate Monster: 5 eye, Eyebite: 4 eye, Finger of Death: 5 hand, Sleep: 1 hand, Slow: 2 hand, Teleport: 3 hand }
       powers:
         - { name: X-ray Vision, action: action, lasts: 10, note: X-ray vision out to 30 feet }
         - { name: Necrotic Reduction, action: action, roll: "7d6 necrotic", forces: { ability: con, dc: 18, saved: half } }
@@ -2598,6 +2630,7 @@
         - { regains: { dice: 1d10, every: 6 } }
     - id: eye_of_vecna
       label: Eye
+      randomProperties: { minorGood: 1, majorGood: 1, minorBad: 1 }
       powers:
         - { name: X-ray Vision, action: action, lasts: 10, note: X-ray vision out to 30 feet }
       spells: { Clairvoyance: 2, Crown of Madness: 1, Disintegrate: 4, Dominate Monster: 5, Eyebite: 4 }
@@ -2606,6 +2639,7 @@
         - { atLeast: { sense.truesight: 240 } }
     - id: hand_of_vecna
       label: Hand
+      randomProperties: { minorGood: 1, majorGood: 1, minorBad: 1 }
       spells: { Finger of Death: 5, Sleep: 1, Slow: 2, Teleport: 3 }
       name: Hand of Vecna
       effects:
@@ -2950,7 +2984,9 @@
   attunement: Requires Attunement
   value: 200000
   bonus: 1
-  onHit: { name: Against a Giant, on20: true, save: { ability: con, dc: 17, fail: die } }
+  effects:
+    - { carried: true, strengthens: { items: [belt_of_giant_strength, gauntlets_of_ogre_power], stat: score.str, add: 4, max: 30 } }
+  onHit: { name: Against a Giant, on20: true, with: [belt_of_giant_strength, gauntlets_of_ogre_power], save: { ability: con, dc: 17, fail: die } }
   description: |-
     You gain a +1 bonus to attack rolls and damage rolls made with this magic weapon.
 
@@ -3377,6 +3413,7 @@
     - magic
   page: 484
   attunement: Requires Attunement
+  most: 3
   description: |-
     Roughly marble sized, Ioun Stones are named after Ioun, a god of knowledge and prophecy revered on some worlds. Many types of Ioun Stones exist, each type a distinct combination of shape and color.
 
@@ -3822,6 +3859,7 @@
     - magic
   page: 497
   value: 40000
+  body: { ac: 11, hp: 10, immune: [poison, psychic], vulnerable: [bludgeoning] }
   description: |-
     When this 4-foot-tall, 2-foot-wide mirror is viewed indirectly, its surface shows faint images of creatures. The mirror weighs 50 pounds, and it has AC 11, HP 10, [r]Immunity[/r] to Poison and Psychic damage, and [r]Vulnerability[/r] to Bludgeoning damage. It shatters and is destroyed when reduced to 0 Hit Points.
 
@@ -4100,6 +4138,7 @@
     - magic
   page: 505
   attunement: Requires Attunement
+  randomProperties: { minorGood: 2, minorBad: 1, majorBad: 1 }
   description: |-
     Long ago, in the Dragonlance setting, elves and humans waged a terrible war against chromatic dragons. When the world seemed doomed, the wizards of the Towers of High Sorcery came together and forged five Orbs of Dragonkind to help defeat the dragons. One orb was taken to each of the five towers, and there they were used to speed the war toward a victorious end. The wizards used the orbs to lure dragons to them, then destroyed the dragons with powerful magic.
 
@@ -5743,6 +5782,7 @@
     - magic
   page: 535
   value: 400
+  body: { ac: 20, hp: 20, immune: [poison, psychic], mends: 300 }
   description: |-
     This 60-foot length of rope can hold up to 3,000 pounds. While holding one end of the rope, you can take a [a]Magic[/a] action to command the other end of the rope to animate and move toward a destination you choose, up to the rope's length away from you. That end moves 10 feet on your turn when you first command it and 10 feet at the start of each of your subsequent turns until reaching its destination or until you tell it to stop. You can also tell the rope to fasten itself securely to an object or to unfasten itself, to knot or unknot itself, or to coil itself for carrying.
 
@@ -5758,6 +5798,7 @@
     - magic
   page: 535
   value: 4000
+  body: { ac: 20, hp: 20, immune: [poison, psychic], mends: 300 }
   description: |-
     This rope is 30 feet long. [use=Entangle]While holding one end of the rope, you can take a [a]Magic[/a] action to command the other end to dart forward and entangle one creature you can see within 20 feet of yourself. The target must succeed on a DC 15 Dexterity saving throw or have the [c]Restrained[/c] condition. You can release the target by letting go of your end of the rope (causing the rope to coil up in the target's space) or by using a [r]Bonus Action[/r] to repeat the command (causing the rope to coil up in your hand).[/use]
 
@@ -6771,6 +6812,7 @@
   effects:
     - { rollBonus: { initiative: 1d10 }, defense: [resist.necrotic], carried: true }
   onHit: { name: Against Undead, dice: 2d10 slashing }
+  randomProperties: { minorGood: 1, majorGood: 1, minorBad: 1, majorBad: 1 }
   description: |-
     Kas was a powerful warrior who served Vecna and whose loyalty was rewarded with this sword. As Kas's power grew, so did his hubris. The sword urged Kas to destroy Vecna and usurp his throne. Legend says Vecna's destruction came at Kas's hand, but Vecna also wrought his rebellious lieutenant's doom, leaving only Kas's sword behind.
 
@@ -7276,6 +7318,7 @@
   wieldAs: Mace
   effects:
     - { add: { ac: 3 } }
+  randomProperties: { minorGood: 2, majorGood: 1, minorBad: 2, majorBad: 1 }
   description: |-
     Crafted and wielded by Orcus, this ghastly wand slips from the demon lord's grasp from time to time. When it does, it magically appears wherever the demon lord senses an opportunity to achieve some fell goal.
 

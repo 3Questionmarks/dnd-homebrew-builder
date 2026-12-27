@@ -270,6 +270,11 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.features) into.features = from.features
   if (from.xpTable) into.xpTable = from.xpTable
   if (from.conditionRules) into.conditionRules = { ...into.conditionRules, ...from.conditionRules }
+  if (from.itemProperties) {
+    const byId = new Map((into.itemProperties ?? []).map((p) => [p.id, p]))
+    for (const p of from.itemProperties) byId.set(p.id, p)
+    into.itemProperties = [...byId.values()]
+  }
   if (from.effects) {
     const byId = new Map((into.effects ?? []).map((e) => [e.id, e]))
     for (const e of from.effects) byId.set(e.id, e)

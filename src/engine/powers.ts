@@ -24,13 +24,15 @@ const CAST: Record<string, 'bonus' | 'reaction' | 'other'> = {
   Shield: 'reaction', 'Feather Fall': 'reaction', 'Shining Smite': 'bonus', "Leomund's Tiny Hut": 'other', "Mordenkainen's Private Sanctum": 'other', 'Magic Circle': 'other', 'Magic Jar': 'other',
   'Planar Ally': 'other', 'Planar Binding': 'other', Clairvoyance: 'other', Scrying: 'other', Augury: 'other', Commune: 'other', Resurrection: 'other', Awaken: 'other', 'Conjure Elemental': 'other', 'Animate Dead': 'other', 'Wind Walk': 'other',
 }
+/** "2 eye": 2 charges from the pool called eye */
+const costFrom = (cost: number | string) => { const [charges, from] = String(cost).split(' '); return from ? { charges, from } : { charges: cost } }
 const all = new WeakMap<ItemDef, Power[]>()
 /** Everything the item can be used for, its spells last. */
 export function powersOf(it?: ItemDef): Power[] {
   if (!it?.powers && !it?.spells && !it?.uses) return []
   let out = all.get(it)
   if (!out) {
-    const spells = Object.entries(it.spells ?? {}).map(([name, cost]): Power => ({ id: `cast_${idOf(name)}`, spell: true, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : { charges: cost }) }))
+    const spells = Object.entries(it.spells ?? {}).map(([name, cost]): Power => ({ id: `cast_${idOf(name)}`, spell: true, name, action: CAST[name.replace(/ \(.*/, '')] ?? 'action', ...(cost === 'dawn' ? { uses: 1 } : cost === 0 ? {} : costFrom(cost)) }))
     const own = it.powers ?? [], known = new Set([SPELLS, ...own.flatMap((p) => [p.name, p.under ?? p.name]), ...spells.map((p) => bare(p.name))])
     // a part marked as an action that has nothing more to it still gets its entry
     const marked = Object.entries(it.uses ?? {}).filter(([name]) => !known.has(name)).map(([name, text]) => guessPower(name, text))
@@ -69,10 +71,11 @@ export function entriesOf(it: ItemDef, list: Power[]): PowerEntry[] {
     if (same) same.ids.push(p.id)
     else out.push({ name, text: text ?? first(), ids: [p.id], unmarked: text === undefined || undefined })
   }
-  if (spells.length) {
-    const naming = parts.filter((x) => x.head && spells.some((p) => x.text.includes(bare(p.name)))), listed = parts.filter((x) => /^(Spells|Spellcasting)$/.test(x.head)), told = listed.length ? listed : naming
+  for (const from of [...new Set(spells.map((p) => p.from))]) {
+    const own = spells.filter((p) => p.from === from), pool = it.pools?.find((x) => x.id === from)
+    const naming = parts.filter((x) => x.head && own.some((p) => x.text.includes(bare(p.name)))), listed = (pool ? naming : parts).filter((x) => /^(Spells|Spellcasting)$/.test(x.head)), told = listed.length ? listed : naming
     const text = it.uses?.[SPELLS] ?? (told.map((x) => x.text).join('\n\n') || undefined)
-    out.push({ name: spells.length > 1 ? 'Cast a Spell' : `Cast ${spells[0].name}`, text: text ?? first(), ids: spells.map((p) => p.id), unmarked: text === undefined || undefined })
+    out.push({ name: `${own.length > 1 ? 'Cast a Spell' : `Cast ${own[0].name}`}${pool ? ` (${pool.name})` : ''}`, text: text ?? first(), ids: own.map((p) => p.id), unmarked: text === undefined || undefined })
   }
   return out
 }
@@ -149,10 +152,14 @@ const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEnt
   void _was
   return { ...e, spent: Object.keys(spent).length ? spent : undefined }
 }
-/** How many of its charges are spent. */
-export const chargesGone = (it: ItemDef, e: InventoryEntry) => e.chargesUsed ?? (it.newCharges === undefined ? 0 : Math.max(0, (maxCharges(it, e) ?? 0) - it.newCharges))
-const maxCharges = (it: ItemDef, e: InventoryEntry) => chargesOf(it)?.max ?? e.chargesMax
-export const chargesLeft = (it: ItemDef, e: InventoryEntry) => { const max = maxCharges(it, e); return max === undefined ? undefined : Math.max(0, max - chargesGone(it, e)) }
+const POOL = 'pool:'
+/** How many of its charges are spent. `from`: of that pool. */
+export const chargesGone = (it: ItemDef, e: InventoryEntry, from?: string) => from ? e.spent?.[POOL + from]?.n ?? 0 : e.chargesUsed ?? (it.newCharges === undefined ? 0 : Math.max(0, (maxCharges(it, e) ?? 0) - it.newCharges))
+export const maxCharges = (it: ItemDef, e: InventoryEntry, from?: string) => from ? it.pools?.find((p) => p.id === from)?.max : chargesOf(it)?.max ?? e.chargesMax
+export const chargesLeft = (it: ItemDef, e: InventoryEntry, from?: string) => { const max = maxCharges(it, e, from); return max === undefined ? undefined : Math.max(0, max - chargesGone(it, e, from)) }
+/** Mark how many are spent. */
+export const setGone = (it: ItemDef, e: InventoryEntry, n: number, from?: string): InventoryEntry =>
+  from ? setSpent(e, POOL + from, n > 0 ? { n: Math.min(n, maxCharges(it, e, from) ?? n) } : undefined) : { ...e, chargesUsed: n || (it.newCharges === undefined ? undefined : 0) }
 /** What its charges are called. */
 export const unitsOf = (it: ItemDef, n = 2) => { const u = it.unit ?? 'charge'; return n === 1 ? u : `${u}${/(ch|sh|s|x)$/.test(u) ? 'es' : 's'}` }
 /** Its dice: `charges` is how many are spent, `left` how many it has. */
@@ -171,7 +178,7 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
   if (it.study?.first && !hasStudied(c, it, e)) return 'Study it first'
   if (p.absorbs?.all && (was?.n ?? 0) >= p.absorbs.all) return "It can't absorb any more"
-  const need = costOf(p)[0], left = chargesLeft(it, e)
+  const need = costOf(p)[0], left = chargesLeft(it, e, p.from)
   if (need && left === undefined) return `Set its ${unitsOf(it)} first`
   if (need > (left ?? 0)) return left ? `It has ${left} ${unitsOf(it, left)} left` : `No ${unitsOf(it)} left`
   if (p.action === 'other') return ''
@@ -212,7 +219,7 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   const used = (e0.spent?.[p.id]?.n ?? 0) + 1
   c = change(c, uid, (e0) => {
     let e = e0
-    if (cost) e = { ...e, chargesUsed: chargesGone(it, e) + cost }
+    if (cost) e = setGone(it, e, chargesGone(it, e, p.from) + cost, p.from)
     if (p.absorbs) e = setSpent({ ...e, chargesUsed: Math.max(0, chargesGone(it, e) - (charges ?? 1)) }, p.id, p.absorbs.all ? { n: (e.spent?.[p.id]?.n ?? 0) + (charges ?? 1) } : undefined)
     if (p.pool) e = setSpent(e, p.id, { n: p.pool, per: p.burnsUp ? undefined : p.per ?? 'long' })
     else if (p.uses) e = setSpent(e, p.id, { n: used, per: p.during ? undefined : p.per ?? 'dawn' })
@@ -312,7 +319,8 @@ export function usesOf({ p }: PowerOf, e: InventoryEntry): { max: number; used: 
 export const RESET = { dawn: 'dawn', short: 'short rest', long: 'long rest' }
 
 /** What it regains at dawn: dice, or everything. */
-export function dawnCharges(it: ItemDef): string | 'all' | undefined {
+export function dawnCharges(it: ItemDef, from?: string): string | 'all' | undefined {
+  if (from) return it.pools?.find((p) => p.id === from)?.regain
   const m = chargesOf(it)?.regain?.match(/^Regains (.+?) charges? .*\bdawn\b/i)?.[1]
   if (!m) return undefined
   return /^(all|its|their)\b/i.test(m) ? 'all' : /^(\d+|\d+d\d+( ?\+ ?\d+)?)$/.test(m) ? m : undefined
@@ -327,6 +335,12 @@ export function tickPowers(c: Character, seconds: number, itemOf: (e: InventoryE
     for (const [k, s] of Object.entries(e.spent ?? {})) {
       if (s.left) next = setSpent(next, k, s.left > seconds ? { ...s, left: s.left - seconds } : undefined)
       else if (dawns > 0 && s.per === 'dawn') next = setSpent(next, k)
+    }
+    if (dawns > 0) for (const p of (e.spent && itemOf(e)?.pools) || []) {
+      const was = chargesGone(itemOf(e)!, e, p.id)
+      let used = was
+      if (p.regain) for (let d = 0; d < dawns && used > 0; d++) used = Math.max(0, used - rollFor(`${e.uid}${p.id}${first + d}`, p.regain))
+      if (used !== was) { next = setGone(itemOf(e)!, next, used, p.id); endNotices.say.add(`${itemOf(e)!.name} (${p.name}) regained ${was - used} charge${was - used === 1 ? '' : 's'}`) }
     }
     if (dawns > 0 && e.chargesUsed) {
       const it = itemOf(e), gain = it && dawnCharges(it)

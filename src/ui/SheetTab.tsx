@@ -56,6 +56,7 @@ import { AttackMenu, trueShot } from './AttackMenu'
 import { DamageMenu } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
+import { AttuneSave } from './AttuneSave'
 import { RollAsked } from './RollAsked'
 import { blockedEffects, HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -366,6 +367,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} onProject={openProject} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
       <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />
+      <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>

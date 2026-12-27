@@ -6,7 +6,7 @@ import { gain, gainBack } from '../engine/casts'
 import { compute, itemOf } from '../engine/compute'
 import { saveText } from '../engine/hits'
 import { chargesOf } from '../engine/items'
-import { chargesGone, chargesLeft, coat, coatable, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, useUp, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesGone, chargesLeft, coat, coatable, maxCharges, setGone, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, useUp, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import { eatNow } from '../engine/daily'
 import { tempModeOf } from '../engine/temphp'
@@ -50,7 +50,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
   const { it, uid } = list[0], e = entryFor(char, list[0]), gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
   const [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
   if (!e) return null
-  const max = chargesOf(it)?.max ?? e.chargesMax, left = chargesLeft(it, e)
+  const left = chargesLeft(it, e)
   const diceFor = (x: PowerOf, n: number) => rollOf(comp, x, x.p.roll!, n, left)
   // what an oil can coat
   const coats = list.some((x) => x.p.coats) ? char.inventory.flatMap((x) => { const w = x.unid ? undefined : itemOf(reg, x); return w && coatable(reg, w) ? [{ uid: x.uid, name: w.name }] : [] }) : [], coated = coats.find((x) => x.uid === onto) ?? coats[0]
@@ -76,6 +76,8 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
       if (p.forces) out.label = `${title} (${savedNote(reg, p, out.total)})`
       roller.push(out)
     }
+    const luck = p.again && !x.on ? rollDice('1d6', '') : undefined, back = !!luck && luck.total >= p.again!
+    if (luck) { luck.label = `${title}: ${back ? 'can be cast again' : 'gone until dawn'}`; roller.push(luck) }
     let safe = !!spent
     // what using it can do to you
     const risk = x.on ? undefined : p.risk, chance = risk?.chance ? rollDice('1d100', '') : null, struck = !!risk && (!chance || chance.total <= risk.chance!), harm = struck ? rollDice(rollOf(comp, x, risk.roll, n, left), `${it.name}: ${risk.name}`) : null
@@ -92,7 +94,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     if (!isSwitch(p) || spent || who) say(`${title}${p.absorbs ? ` (level ${n})` : n ? ` (${n} ${unitsOf(it, n)})` : ''}${who ? ` on ${who}` : ''}${p.forces && !out ? `: ${savedNote(reg, p)}` : ''}`)
     if (lastCharge(it, char, next, uid)) roller.push(rollDice('1d20', `${it.name}: last charge`))
     update((c) => {
-      const paid = spendPower(c, comp, x, n, safe), done = struck && risk.destroys ? useUp(paid, uid) : paid
+      const used = spendPower(c, comp, x, n, safe), paid = back ? setUses(used, x, 0) : used, done = struck && risk.destroys ? useUp(paid, uid) : paid
       if (x.on || spent) return done
       if (p.consumes && it.food) return eatNow(done, it.food)
       return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gainBack(gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options)), p.gives, out?.total ?? 0, it.name, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
@@ -127,27 +129,27 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     return <button key={i} className={`pip ${has ? 'on' : ''}`} aria-label={`${what} ${i + 1}`} title={has ? 'Click to spend' : 'Click to restore'} onClick={() => set(has ? total - i : total - i - 1)} />
   })}</span>
   const resetText = (reset: string) => <small className="muted" title={reset.startsWith('dawn') ? dawn : undefined}>/ {reset}</small>
-  const regain = dawnCharges(it), setCharges = (n: number) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === uid ? { ...x, chargesUsed: n || (it.newCharges === undefined ? undefined : 0) } : x)) }))
+  const setCharges = (from?: string) => (n: number) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === uid ? setGone(it, x, n, from) : x)) }))
   /** what an entry's powers have left, and when it's back */
   const limits = (own: PowerOf[]) => {
     const counted = own.flatMap((x) => { const u = usesOf(x, e); return u ? [{ x, u }] : [] }), resets = [...new Set(counted.map((k) => k.u.reset))]
     const pools = own.filter((x) => x.p.pool)
     if (own.some((x) => x.p.consumes)) return <div className="act-uses"><small className="muted">{e.qty} left</small></div>
-    const rolled = chargesOf(it)?.dice
+    const rolled = chargesOf(it)?.dice, from = own.find((x) => x.p.from)?.p.from, max = maxCharges(it, e, from), left = chargesLeft(it, e, from), regain = dawnCharges(it, from)
     if (own.some((x) => costOf(x.p)[1]) && left === undefined && rolled) return <div className="act-uses"><button className="small" onClick={() => {
       const r = rollDice(rolled, `${it.name}: ${units}`)
       roller.push(r)
       update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === uid ? { ...x, chargesMax: r.total, chargesUsed: undefined } : x)) }))
     }}>Roll {rolled} for its {units}</button></div>
     if (own.some((x) => costOf(x.p)[1] || x.p.absorbs) && left !== undefined && max !== undefined) return <div className="act-uses">
-      {max <= 20 ? pips(max, max - left, Unit, setCharges) : <small>{left} of {max}</small>}<small className="muted">{units}</small>{own.map((x) => x.p.absorbs?.all && <small key={x.p.id} className="muted">· {e.spent?.[x.p.id]?.n ?? 0} of {x.p.absorbs.all} absorbed in all</small>)}{resetText(regain ? `dawn${regain === 'all' ? '' : ` (${regain})`}` : 'never')}</div>
+      {max <= 20 ? pips(max, max - left, Unit, setCharges(from)) : <small>{left} of {max}</small>}<small className="muted">{units}</small>{own.map((x) => x.p.absorbs?.all && <small key={x.p.id} className="muted">· {e.spent?.[x.p.id]?.n ?? 0} of {x.p.absorbs.all} absorbed in all</small>)}{resetText(regain ? `dawn${regain === 'all' ? '' : ` (${regain})`}` : 'never')}</div>
     if (counted.length) return <div className="act-uses">
       {counted.map(({ x, u }, i) => <span key={x.p.id} className="act-uses">{own.length > 1 && <small>{x.p.name}</small>}{pips(u.max, u.used, x.p.name, (n) => update((c) => setUses(c, x, n)))}{(resets.length > 1 || i === counted.length - 1) && resetText(u.reset)}</span>)}</div>
     return pools.map(({ p }) => <div key={p.id} className="act-uses"><small>{roundsText(poolLeft(p, e), timeUnits)} left</small>{resetText(p.burnsUp ? 'never' : RESET[p.per ?? 'long'])}</div>)
   }
   /** what a power's button shows and does now */
   const state = (x: PowerOf) => {
-    const { p, on } = x, [least, most] = p.absorbs ? [1, Math.min(9, p.absorbs.all ? p.absorbs.all - (e.spent?.[p.id]?.n ?? 0) : 9)] : costOf(p), cap = p.absorbs ? most : left ?? most, n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, cap)))
+    const { p, on } = x, left = chargesLeft(it, e, p.from), [least, most] = p.absorbs ? [1, Math.min(9, p.absorbs.all ? p.absorbs.all - (e.spent?.[p.id]?.n ?? 0) : 9)] : costOf(p), cap = p.absorbs ? most : left ?? most, n = Math.min(Math.max(spend[p.id] ?? least, least), Math.max(least, Math.min(most, cap)))
     const kind = on ? p.off : p.action === 'other' ? undefined : p.action, why = powerStop(char, comp, x) || (p.coats && !coated ? 'you have nothing it can coat' : '')
     const rounds = on ? char.effectRounds?.[x.id] ?? 0 : 0, uses = p.uses && p.during && !gone ? p.uses - (e.spent?.[p.id]?.n ?? 0) : 0
     const tip = why || [on ? `End ${p.name}` : p.attack !== undefined ? `${p.attacks ? `${p.attacks} attacks` : 'Attack'}, ${signed(p.attack)} to hit, ${diceFor(x, n)}` : p.strikes ? `Attack with it${p.strikes === 'advantage' ? ' with Advantage' : ''}` : p.roll ? `Roll ${diceFor(x, n)}${p.heal ? ' and regain that many Hit Points' : ''}` : isSwitch(p) && !p.consumes ? 'Switch it on' : 'Use it', !on && p.consumes && 'It is used up', !on && p.forces && saveText(reg, p.forces), p.note && comp.interp(p.note), kind && char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')

@@ -1,9 +1,11 @@
 // Looking effects up. An effect with `pick` is about one skill or tool, chosen when it goes on, and the choice is part
 // of its id: "helped:skill.athletics". So the same effect can be on twice for two skills, each with its own time left
 // and its own giver, and everything that keeps ids works as it does for any other.
+import { attuneEffect } from './attunement'
 import { curseEffect } from './curses'
 import { profName } from './describe'
 import { powerEffect } from './powers'
+import { fillPick } from './traits'
 import type { EffectDef, Registry } from './types'
 
 /** "helped:skill.athletics" → "helped" */
@@ -15,14 +17,12 @@ export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   const defs = reg.rules.effects ?? [], whole = defs.find((d) => d.id === id)
   if (whole || !id.includes(':')) return whole
   if (id.startsWith('item:') || id.startsWith('used:')) return powerEffect(reg, id)
+  if (id.startsWith('attune:') || id.startsWith('drain:')) return attuneEffect(reg, id)
   if (id.startsWith('curse:')) return curseEffect(reg, id)
   const base = baseEffect(id), pick = id.slice(base.length + 1), d = defs.find((x) => x.id === base)
   if (!d?.pick) return undefined
   const name = profName(pick, reg)
-  const fill = <T>(v: T): T => (typeof v === 'string' ? v.replaceAll('{pick}', pick).replaceAll('{pickName}', name)
-    : Array.isArray(v) ? v.map(fill)
-    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fill(k), fill(x)])) : v) as T
-  return { ...fill(d), id, name: `${d.name} (${name})`, pick: undefined }
+  return { ...fillPick(d, pick, name), id, name: `${d.name} (${name})`, pick: undefined }
 }
 export const effectName = (reg: Registry, id: string) => effectDef(reg, id)?.name ?? id
 

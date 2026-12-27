@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { handling, hold, payFor, takeOff, toggle, toSide, wear } from '../engine/equipment'
+import { handling, hold, payFor, takeOff, toggle, toSide, wear, wearStop } from '../engine/equipment'
 import { itemOf } from '../engine/compute'
 import { heldBy } from '../engine/curses'
 import { askLift } from './askLift'
@@ -52,6 +52,8 @@ export function useGear({ char, update, reg, comp }: TabProps) {
       if (limits) { const t = toggle(char, reg, limits, u); return void go(t.char, t.why) }
       const by = char.inventory.find((e) => e.uid === u)?.equipped ? heldBy(char, reg, u) : undefined
       if (by?.curse.worn) return void askLift(update, reg, by)
+      const why = wearStop(char, reg, u)
+      if (why) { setNote(why); return }
       update((c) => {
         const e = c.inventory.find((x) => x.uid === u)!, it = itemOf(reg, e), on = !e.equipped
         if (on && e.in) return c // must be on your person to equip
@@ -61,10 +63,10 @@ export function useGear({ char, update, reg, comp }: TabProps) {
       })
     },
     /** Why the Equip button wouldn't do anything, or ''. */
-    blocked: (u: string) => (limits && !char.inventory.find((e) => e.uid === u)?.equipped ? toggle(char, reg, limits, u).why ?? '' : ''),
+    blocked: (u: string) => (char.inventory.find((e) => e.uid === u)?.equipped ? '' : limits ? toggle(char, reg, limits, u).why ?? '' : wearStop(char, reg, u)),
     hold: (u: string, at?: number) => limits && go(hold(char, reg, limits, u, at), "You don't have enough hands to hold it"),
     side: (u: string) => limits && go(toSide(char, reg, limits, u), 'There is no room for another side arm'),
-    wear: (u: string, at?: string, instead?: string) => limits && go(wear(char, reg, limits, u, at, instead), 'There is no room for it'),
+    wear: (u: string, at?: string, instead?: string) => limits && go(wear(char, reg, limits, u, at, instead), wearStop(char, reg, u, [instead]) || 'There is no room for it'),
     off: (u: string) => limits && go(takeOff(char, reg, limits, u)),
   }
 }

@@ -273,6 +273,28 @@ Its text is the description's `**Curse.**` part.
     hurt: { name: Berserk, ability: wis, dc: 15, text: What failing means. }   # a save whenever another creature damages you
 ```
 
+An item can have an Armor Class and Hit Points of its own. While it's equipped, the damage menu offers to hit it too. At 0 it's destroyed: unequipped, and no longer attuned to.
+
+```yaml
+- name: Brittle Ioun Stone
+  body: { ac: 24, hp: 10, resist: [all] }          # also `immune` and `vulnerable`; `mends: 300`: 1 Hit Point back every so many seconds
+  most: 3                                         # at most this many in use at once, whatever the version
+```
+
+`randomProperties: { minorGood: 2, majorGood: 1, minorBad: 2, majorBad: 1 }`: how many beneficial and detrimental properties an artifact has. They're rolled or
+chosen in the item's panel, or by the DM in the loot. The tables are `itemProperties` in `rules.yaml`; a homebrew rules file can add to them:
+
+```yaml
+kind: rules
+itemProperties:                                   # from, to: the 1d100 roll. {pick}: what's chosen (skill, damage, ability, creature or spell)
+  - { id: my_ward, kind: minorGood, from: 1, to: 5, pick: damage, effects: [{ defense: ["resist.{pick}"] }], text: You have Resistance to one damage type. }
+  - { id: my_shock, kind: majorBad, from: 1, to: 5, onAttune: { damage: 4d10 lightning }, text: Attuning to it hurts. }   # also `save`, `chance` + `name`, `drain`
+```
+
+`attuneSave: { name: Transformed, ability: cha, dc: 17, text: What failing does., spares: [Fiend, Undead] }`: a save when someone attunes to it.
+The effect `strengthens: { items: [belt_of_giant_strength], stat: score.str, add: 4, max: 30 }` raises the score those items give while they're in use too.
+`pools: [{ id: eye, name: Eye, max: 8, regain: 1d4 + 4 }]` keeps several sets of charges apart: a spell takes them with `2 eye`, a power with `from: eye`.
+
 Item effects can also have `regains: { dice: 1d6, every: 600 }` (Hit Points as time passes, every so many seconds), `deathSaveMin: 10` and
 `doubleHitDice: true`. In a `when`, `hurt` is 1 from taking damage until your next turn starts, in turn-based mode.
 
@@ -281,6 +303,8 @@ What a weapon or ammunition does on some hits, without using anything, is its `o
 ```yaml
 - name: Dragon Slayer
   onHit: { name: Against Dragons, dice: 3d6 }     # no damage type: the weapon's. Also `save` (as `forces`), `note`, `gives`
+- name: Hammer of Thunderbolts                     # `with`: only while one of these items is in use too
+  onHit: { name: Against a Giant, on20: true, with: [belt_of_giant_strength], save: { ability: con, dc: 17, fail: die } }
 - name: Mace of Smiting
   onHit: { name: Against Constructs, bonus: 2 }   # to hit and damage, picked before the attack
 - name: Dwarven Thrower

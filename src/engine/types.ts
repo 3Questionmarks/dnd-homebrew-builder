@@ -17,6 +17,8 @@ export interface Effect {
   carried?: boolean
   /** On a book that has to be studied (`study`): only once it has been. */
   studied?: boolean
+  /** While these items (ids) are in use too, the score they give is `add` higher, up to `max` (Hammer of Thunderbolts) */
+  strengthens?: { items: string[]; stat: string; add: number; max: number }
   /** Hit Points it gives back as time passes, every so many seconds, while you have at least 1 */
   regains?: { dice: string; every: number }
   /** Death Saving Throws come up as at least this much */
@@ -374,7 +376,29 @@ export interface ItemStudy {
   /** its powers and spells only work afterwards */
   first?: boolean
 }
+/** An item's own Armor Class and Hit Points (engine/body.ts). */
+export interface ItemBody {
+  ac: number
+  hp: number
+  /** damage types, or `all` */
+  immune?: string[]
+  resist?: string[]
+  vulnerable?: string[]
+  /** it regains 1 Hit Point every so many seconds */
+  mends?: number
+}
+/** Charges kept apart from the item's others: a power or spell takes them with `from` its id. */
+export interface ChargePool { id: string; name: string; max: number; /** dice regained at dawn */ regain?: string }
+/** The save you make on attuning to it. */
+export interface AttuneSave { name: string; ability: string; dc: number; /** what failing it does */ text: string; /** creature types that don't make it */ spares?: string[] }
 export interface ItemDef {
+  body?: ItemBody
+  pools?: ChargePool[]
+  attuneSave?: AttuneSave
+  /** How many random properties of each kind it has. */
+  randomProperties?: Partial<Record<PropertyKind, number>>
+  /** How many of this item, whatever the version, can be in use at once. */
+  most?: number
   /** What attuning to it brings with it. */
   curse?: ItemCurse
   /** A book that has to be read for hours. */
@@ -492,7 +516,7 @@ export interface ItemDef {
   unit?: string
   /** What it does when it's used or switched on (engine/powers.ts). */
   powers?: ItemPower[]
-  /** Spells cast from it, with the charges each takes: 2, "1-3" for up to the player, 0 for as often as you like, or `dawn` for once a day. */
+  /** Spells cast from it, with the charges each takes: 2, "1-3" for up to the player, 0 for as often as you like, or `dawn` for once a day. "2 eye": from the pool with that id. */
   spells?: Record<string, number | string>
   /** Tools: the ability their checks use, what Utilize does, what they craft. */
   toolKind?: 'artisan' | 'gaming' | 'musical' | 'other' | string
@@ -524,6 +548,8 @@ export interface OnHit {
   /** only while this power of the item is on. ends: which this ends */
   during?: string
   ends?: boolean
+  /** only while one of these items (ids) is in use too */
+  with?: string[]
 }
 
 /** Something an item does when it's used, or while it's switched on. */
@@ -539,6 +565,10 @@ export interface ItemPower {
   off?: 'action' | 'bonus' | 'reaction'
   /** charges it spends: 1, or "1-3" for up to the player */
   charges?: number | string
+  /** the pool they come from (`pools`), when it has several */
+  from?: string
+  /** once used, a d6 that comes up at least this gives the use back at once */
+  again?: number
   /** how often it can be used, until: dawn (default), short or long (a rest) */
   uses?: number
   per?: 'dawn' | 'short' | 'long'
@@ -712,7 +742,31 @@ export interface StartingWealthRow {
   magicItems?: Record<string, number>
 }
 
+/** Beneficial and detrimental properties that artifacts have besides their own (DMG "Artifact Properties"). */
+export type PropertyKind = 'minorGood' | 'majorGood' | 'minorBad' | 'majorBad'
+export interface ItemProperty {
+  id: string
+  kind: PropertyKind
+  /** what it's rolled on, on 1d100 */
+  from: number; to: number
+  text: string
+  /** what has to be chosen for it; {pick} in the effects is that */
+  pick?: 'skill' | 'damage' | 'ability' | 'creature' | 'spell'
+  effects?: Effect[]
+  /** the spell chosen can be cast: whenever, or until dawn unless a d6 comes up 6 */
+  cast?: 'free' | 'daily'
+  /** no attunement to anything else */
+  alone?: boolean
+  /** nothing about the item works until its quest is done */
+  quest?: boolean
+  /** what happens each time someone attunes to it; chance: in percent */
+  onAttune?: { save?: AttuneSave; damage?: string; chance?: number; name?: string; drain?: boolean }
+}
+/** A property an item has: one of those, or `own` with a text. */
+export interface ItemTrait { id: string; kind?: PropertyKind; pick?: string; text?: string; /** its quest is done */ done?: boolean }
+
 export interface RulesDef {
+  itemProperties?: ItemProperty[]
   /** Extra starting equipment for characters who start above level 1 (PHB "Starting Equipment at Higher Levels"). */
   startingWealth?: StartingWealthRow[]
   /** Known source books, with the short name shown next to features. */
@@ -885,6 +939,12 @@ export interface InventoryEntry {
   /** the character its curse is on, and the one who has read it, by id */
   cursed?: string
   studied?: string
+  /** what attuning to it brought that's been faced, and by whom (character id) */
+  braved?: { by: string; did: string[] }
+  /** its beneficial and detrimental properties (engine/traits.ts) */
+  traits?: ItemTrait[]
+  /** Hit Points the item itself has lost */
+  hpLost?: number
   notes?: string
   /** Charges spent, and the maximum when the item's own is rolled (e.g. "1d3 charges"). */
   chargesUsed?: number

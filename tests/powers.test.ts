@@ -4,7 +4,7 @@ import { passTime } from '../src/engine/clock'
 import { handsStopSpell, hold } from '../src/engine/equipment'
 import { resolveItem, versionsOf } from '../src/engine/items'
 import { buildRegistry } from '../src/engine/loader'
-import { coat, coatable, costOf, isSwitch, lastCharge, entriesOf, entryFor, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
+import { chargesGone, coat, coatable, costOf, isSwitch, lastCharge, entriesOf, entryFor, overPowers, powersOf, powerStop, setUses, usesOf, restPowers, settlePowers, usePower } from '../src/engine/powers'
 import { applyCast, asksFirst, gain } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
 import { bestOf, findable, fire, leaveSpent, mustPick, noAmmo, recover, setFaded, shotsFor, spentAmmo, type Spent } from '../src/engine/ammo'
@@ -57,7 +57,7 @@ describe('every power', () => {
         expect(now.errors, label).toEqual([])
         expect(now.activeEffects.includes(x.id), label).toBe(isSwitch(p))
         if (p.consumes) { expect(after.inventory, label).toEqual([]); if (isSwitch(p)) { expect(effectDef(reg, x.id)?.name, label).toContain(v.name); expect(x.id.length, label).toBeLessThanOrEqual(60) } }
-        if (costOf(p)[0]) expect(entry(after).chargesUsed, label).toBe(costOf(p)[0])
+        if (costOf(p)[0]) expect(chargesGone(v, entry(after), p.from), label).toBe(costOf(p)[0])
         for (const a of now.attacks) expect([...a.hitParts, ...a.damageParts].filter((q) => q.label === 'Other'), label).toEqual([])
         expect(overPowers(after, now, reg).size, label).toBe(0)
       }
@@ -187,8 +187,8 @@ describe('charges and daily uses', () => {
   it('refill for every item that says it regains charges at dawn', () => {
     for (const fam of Object.values(reg.items)) for (const v of versionsOf(reg, fam)) {
       if (!/regains? [^.]*charges? [^.]*dawn/i.test(v.description ?? '')) continue
-      const c = make({ uid: 'a', itemId: fam.id, variant: v.variantId, qty: 1, chargesUsed: 1 })
-      expect(entry(passTime(c, 86400, reg)).chargesUsed, v.name).toBeUndefined()
+      const c = make({ uid: 'a', itemId: fam.id, variant: v.variantId, qty: 1, ...(v.pools ? { spent: Object.fromEntries(v.pools.map((p) => [`pool:${p.id}`, { n: 1 }])) } : { chargesUsed: 1 }) }), after = entry(passTime(c, 86400, reg))
+      for (const from of v.pools?.map((p) => p.id) ?? [undefined]) expect(chargesGone(v, after, from), v.name).toBe(0)
     }
     expect(resolveItem(reg, 'wand_of_fireballs')).toBeTruthy()
   })

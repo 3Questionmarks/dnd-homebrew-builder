@@ -27,7 +27,7 @@ export interface HitOption {
 /** What these come to now; one that takes 1 to 3 charges is there once for each. */
 export function hitOptions(c: Character, comp: Computed, reg: Registry, list: HitSource[], mainType?: string): HitOption[] {
   return list.flatMap((h) => {
-    const x = h.x, e = x && entryFor(c, x), left = x && e ? chargesLeft(x.it, e) : undefined, [least, most] = x ? costOf(x.p) : [0, 0], stop = x ? powerStop(c, comp, x) : ''
+    const x = h.x, e = x && entryFor(c, x), left = x && e ? chargesLeft(x.it, e, x.p.from) : undefined, [least, most] = x ? costOf(x.p) : [0, 0], stop = x ? powerStop(c, comp, x) : ''
     return Array.from({ length: most - least + 1 }, (_, i) => least + i).filter((n) => n === least || left === undefined || n <= left).map((n): HitOption => {
       const dice = h.dice && addDamage([rollOf(comp, x, h.dice, n, left)], mainType)
       return { key: `${x?.p.id ?? ''}:${h.name}:${n}`, name: most > least ? `${h.name}, ${n} ${unitsOf(x!.it, n)}` : h.name, dice, save: saveText(reg, h.save), note: h.note, on20: !!h.on20,
