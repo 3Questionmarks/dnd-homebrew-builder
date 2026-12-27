@@ -1,4 +1,5 @@
-import { attune, attuneFirst, attuneNow, attuneStop, attuneTime, attunedTo, attuningTo, busyWith, endAttunement, IDENTIFY, identifyTime, mysteries, offersAttunement } from '../engine/attunement'
+import { attune, attuneFirst, attuneNow, attuneStop, attuneTime, attunedTo, attuningTo, busyWith, endAttunement, IDENTIFY, identifyTime, mysteries, offersAttunement, queueOf } from '../engine/attunement'
+import { askText } from '../engine/busy'
 import { passTime } from '../engine/clock'
 import { itemOf, requiresAttunement } from '../engine/compute'
 import { typeLine } from '../engine/items'
@@ -10,9 +11,10 @@ import { rarityClass } from './EquipmentTab'
 /** "1 hour", "30 minutes" */
 export const span = (s: number) => { const m = Math.ceil(s / 60); return m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${hoursOf(s / 3600)} hour${s === 3600 ? '' : 's'}` }
 
+const DOING = { ammo: 'Recovering', work: 'Working', other: 'Doing it' }
 export function AttuneBar({ a, waits }: { a: Attuning; waits?: boolean }) {
-  const doing = a.identify ? 'Identifying' : 'Attuning'
-  return <span className="proj-bar" role="progressbar" aria-label={`${a.identify ? doing : 'Attuning to'} ${a.name}`} aria-valuemin={0} aria-valuemax={a.need} aria-valuenow={a.done}><i style={{ width: `${(a.done / a.need) * 100}%` }} /><span>{waits && !a.done ? 'Next' : doing} · {span(a.need - a.done)} left</span></span>
+  const doing = a.task ? DOING[a.task.kind] : a.identify ? 'Identifying' : 'Attuning'
+  return <span className="proj-bar" role="progressbar" aria-label={askText(a)} aria-valuemin={0} aria-valuemax={a.need} aria-valuenow={a.done}><i style={{ width: `${(a.done / a.need) * 100}%` }} /><span>{waits && !a.done ? 'Next' : doing} · {span(a.need - a.done)} left</span></span>
 }
 
 /** Attune, how far along it is, or end it. */
@@ -20,7 +22,7 @@ export function AttuneControls({ e, char, reg, comp, update, onEnd }: TabProps &
   const slots = Math.max(0, comp.stat('attunementSlots')), list = attuningTo(char), at = list.find((a) => a.uid === e.uid), stop = attuneStop(char, reg, slots, e.uid)
   const go = (fn: (c: Character) => Character | null) => () => update((c) => fn(c) ?? c), end = () => { update((c) => endAttunement(c, e.uid)); onEnd?.() }
   if (e.attuned) return <button onClick={end}>End attunement</button>
-  if (at) return <span className="attune-going"><AttuneBar a={at} waits={busyWith(char)[0]?.uid !== e.uid} />
+  if (at) return <span className="attune-going"><AttuneBar a={at} waits={queueOf(char)[0]?.uid !== e.uid} />
     {!reg.campaign?.time && <button onClick={go((c) => passTime(attuneFirst(c, e.uid), at.need - at.done, reg))}>Pass {span(at.need - at.done)}</button>}
     <button onClick={go((c) => attuneNow(c, e.uid))}>Attune now</button><button onClick={end}>Cancel</button></span>
   return <span className="attune-going" title={stop || undefined}><button disabled={!!stop} onClick={go((c) => attune(c, reg, slots, e.uid))}>Attune</button>
@@ -70,7 +72,7 @@ export function Attunement({ words, onItem, onSlots, ...props }: TabProps & { wo
         <ul className="attune-slots">
           {used.map(({ e, it }, i) => { const at = going.find((a) => a.uid === e.uid)
             return <li key={e.uid} className={`attune-slot filled ${i >= slots ? 'over' : ''}`} onClick={() => onItem(e.uid)}>
-              {name(e, it)}{at ? <AttuneBar a={at} waits={busyWith(char)[0]?.uid !== at.uid} /> : it && <small className="muted block">{typeLine(it)}{i >= slots ? ' · over the limit' : ''}</small>}
+              {name(e, it)}{at ? <AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} /> : it && <small className="muted block">{typeLine(it)}{i >= slots ? ' · over the limit' : ''}</small>}
             </li> })}
           {Array.from({ length: Math.max(0, slots - used.length) }, (_, i) => <li key={`empty${i}`} className="attune-slot empty muted small">Empty slot</li>)}
         </ul>

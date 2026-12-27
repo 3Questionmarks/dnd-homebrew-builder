@@ -41,6 +41,7 @@ import { PartySheet } from './PartySheet'
 import { PartyInventory } from './PartyInventory'
 import { useCampaignView } from './PartyStash'
 import { PartyTimePage } from './PartyTime'
+import { allAsks } from '../online/timeAsks'
 import { SettingsTab } from './SettingsTab'
 import { ask } from './Ask'
 import { askLeave } from './askLeave'
@@ -181,7 +182,7 @@ function One({ campaign: c, chars, homebrew, roller, part: asked, character }: C
   useEffect(() => { if (part === 'history' && !looking) return () => markSeen(c.id) }, [part, c.id, last, looking])
   if (part === 'party' && character) return <PartySheet key={character} campaign={c} character={character} roller={roller} onClose={() => setOpen(null)} />
   const news = unread(c).length, waiting = c.waiting ?? 0
-  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', 0], ...(c.fights ? [['combat', 'Combat', 0] as [Part, string, number]] : []), ['quests', 'Quests', 0], ...(c.is_dm && typeof c.notes === 'number' ? [['notes', 'Notes', 0] as [Part, string, number]] : []), ...(music ? [['music', 'Music', 0] as [Part, string, number]] : []), ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
+  const parts: [Part, string, number][] = [['party', 'Party', 0], ['inventory', 'Inventory', 0], ['time', 'Time', c.time ? allAsks(c).length : 0], ...(c.fights ? [['combat', 'Combat', 0] as [Part, string, number]] : []), ['quests', 'Quests', 0], ...(c.is_dm && typeof c.notes === 'number' ? [['notes', 'Notes', 0] as [Part, string, number]] : []), ...(music ? [['music', 'Music', 0] as [Part, string, number]] : []), ['roles', 'Roles', 0], ...(c.is_dm ? [['settings', 'Settings', 0] as [Part, string, number]] : []), ['rules', 'Rules', 0], ['homebrew', 'Homebrew', waiting], ['history', 'History', news], ['manage', c.is_dm ? 'Manage' : 'Leave', 0]]
   const openMember = (m: Member) => { const local = Object.keys(links).find((k) => links[k].id === m.character); if (m.mine && local) openOwn(local); else setOpen(m.character) }
   return (
     <>

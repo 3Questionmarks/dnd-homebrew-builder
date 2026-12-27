@@ -63,7 +63,7 @@ export function putClock(c: Character, now: number): Character {
 export function advanceClock(c0: Character, seconds: number, opts?: Record<string, unknown>, reg?: Registry): Character {
   const st = reg && settingsOf(c0, reg), c = st ? fitDay(c0, dayLength(st.calendar)) : c0, by = Math.max(0, Math.round(seconds))
   const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
-  let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds))
+  let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds), reg)
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)
     next = restCheck(next, nowOf(next), opts)

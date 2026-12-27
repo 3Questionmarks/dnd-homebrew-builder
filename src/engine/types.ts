@@ -774,7 +774,10 @@ export interface Registry {
 // ---- Character save data ----
 
 /** An item being attuned to: seconds of it done, and needed. */
-export interface Attuning { uid: string; name: string; done: number; need: number; /** studying it to find out what it is, not attuning */ identify?: true }
+export interface Attuning { uid: string; name: string; done: number; need: number; /** studying it to find out what it is, not attuning */ identify?: true
+  /** not about an item: something else the character needs time for (engine/busy.ts). `uid` is then its own */ task?: TimeTask }
+/** ammo: recovering what was fired, `take` of each as picked when `of` pieces lay there. work: on a project. other: whatever the player says. */
+export type TimeTask = { kind: 'ammo'; take?: number[]; of?: number } | { kind: 'work'; project: string } | { kind: 'other' }
 /** What's known of a magic item that isn't identified (engine/unidentified.ts). */
 export interface Unidentified {
   /** its own: what the DM says it is goes by this */ id: string
@@ -1028,7 +1031,7 @@ export interface CharacterSettings {
   rng: import('./random').RngConfig
   /** Per-skill ability lists (rules step); missing = rules.yaml's. */
   skillAbilities: Record<string, string[]>
-  /** The character's own, not a rule: magic items it's attuning to, the one it's busy with first (engine/attunement.ts). */
+  /** The character's own, not a rule: what it gives its time to, attuning above all, the one it's busy with first (engine/attunement.ts, engine/busy.ts). */
   attuning?: Attuning[]
   /** The character's own, not a rule: ammunition it has fired and not picked up (engine/ammo.ts). */
   spentAmmo?: (InventoryEntry & { keep?: boolean })[]

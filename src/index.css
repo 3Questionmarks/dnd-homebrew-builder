@@ -3006,3 +3006,10 @@ tr.side-arm > td { opacity: .75; }
 .lo-times .row { gap: .4rem; }
 .lo-times input { width: 7rem; color: var(--text); font-size: 14px; }
 .mu-reading { width: 200px; height: 200px; border-radius: 6px; overflow: hidden; background: #000; }
+
+/* time requests: everyone's in the menu and on the Time page */
+.time-asks { margin-top: .8rem; max-width: 34rem; }
+.ta-all button { width: 100%; margin-bottom: .8rem; }
+.ta-form { display: grid; gap: .4rem; border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .4rem; }
+.ta-form h4 { margin: 0; } .ta-form input { box-sizing: border-box; min-width: 0; }
+.tl-pop .gifts-button { justify-content: center; }

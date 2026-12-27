@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { attuneFirst, becomes, busyWith, identify, identifyNow, identifyTime, mysteries, stopIdentifying } from '../engine/attunement'
+import { attuneFirst, becomes, busyWith, identify, identifyNow, identifyTime, mysteries, queueOf, stopIdentifying } from '../engine/attunement'
 import { marked, marksOf } from '../engine/odd'
 import { passTime } from '../engine/clock'
 import { itemOf, type Computed } from '../engine/compute'
@@ -175,7 +175,7 @@ export function Identify({ char, reg, comp, update, e }: Pick<TabProps, 'char' |
   return <>
     {dm && c && <DmIdentify campaign={c} e={e} character={reg.party!.character} reg={reg} comp={comp} />}
     {!e.unid!.done ? <div className="attune-row"><span className="attune-going">
-      {at ? <><AttuneBar a={at} waits={list[0] !== at} />
+      {at ? <><AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} />
         {!reg.campaign?.time && <button onClick={go((x) => passTime(attuneFirst(x, e.uid), at.need - at.done, reg))}>Pass {span(at.need - at.done)}</button>}
         <button onClick={go((x) => stopIdentifying(x, e.uid))}>Cancel</button></>
         : study && <button onClick={go((x) => identify(x, reg, e.uid))}>Identify <small>{span(identifyTime(char, reg))}</small></button>}
@@ -189,5 +189,5 @@ export function Identify({ char, reg, comp, update, e }: Pick<TabProps, 'char' |
 /** In the inventory list: how far along it is. */
 export function IdentifyTag({ e, char }: { e: InventoryEntry; char: Character }) {
   const list = busyWith(char), at = list.find((a) => a.identify && a.uid === e.uid)
-  return at ? <AttuneBar a={at} waits={list[0] !== at} /> : e.unid?.done ? <small className="block choose-base">identified: choose what it is</small> : null
+  return at ? <AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} /> : e.unid?.done ? <small className="block choose-base">identified: choose what it is</small> : null
 }
