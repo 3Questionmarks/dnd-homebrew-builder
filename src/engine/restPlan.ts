@@ -200,3 +200,13 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   }
   return out
 }
+
+/** How many uses of a resource a rest gives back (null: all of them, 0: none). "short rest (1) / long rest" = 1 on a Short Rest. */
+export function restRegain(reset: string | undefined, kind: RestKind): number | null {
+  const r = (reset ?? '').toLowerCase()
+  if (kind === 'full') return r.includes('full') || r.includes('long') || r.includes('short') ? null : 0
+  if (kind === 'long') return r.includes('long') || r.includes('short') ? null : 0
+  if (!r.includes('short')) return 0
+  const n = r.match(/short rest\s*\((\d+)\)/)
+  return n ? +n[1] : null
+}

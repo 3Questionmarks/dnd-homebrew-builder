@@ -427,8 +427,10 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   }
   const rollSave = () => {
     const t = d20Test(comp, roller.mode, 0, K.deathSave)
-    const r = rollDice(t.expr, 'Death saving throw' + t.suffix)
-    const nat = Math.max(r.natural ?? r.total, comp.deathSaveMin), d = nat === 20 || nat === 1 ? nat : Math.max(r.total, comp.deathSaveMin)
+    const roll = () => rollDice(t.expr, 'Death saving throw' + t.suffix)
+    const valueOf = (r: ReturnType<typeof roll>) => { const nat = Math.max(r.natural ?? r.total, comp.deathSaveMin); return nat === 20 || nat === 1 ? nat : Math.max(r.total, comp.deathSaveMin) }
+    let r = roll(), d = valueOf(r)
+    if (d < 10 && comp.deathSaveAgain) { roller.push({ ...r, label: `Death saving throw${t.suffix}: failure, rolled again` }); r = roll(); d = valueOf(r) }
     if (d === 20) {
       update((c) => healed(c, 1, maxHp, reg))
       roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP` })

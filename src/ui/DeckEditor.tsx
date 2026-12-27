@@ -35,7 +35,7 @@ function Editor({ reg, it, deck: was, save, close }: { reg: Registry; it: ItemDe
       <div className="dk-edit-body">
         <div className="opt-chips">
           {sets.map((s, i) => { const on = !!deck && same(deck, s.cards); return <button key={s.name} type="button" className={`opt-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set(deckOf(it.deck!, i))}>{s.name}</button> })}
-          {sets.length > 1 && <button type="button" className={`opt-chip ${deck ? '' : 'on'}`} aria-pressed={!deck} title={sets.map((s) => `${s.chance}%: ${s.name}`).join('\n')} onClick={() => setDeck(undefined)}>By chance</button>}
+          {sets.length > 1 && <button type="button" className={`opt-chip ${deck ? '' : 'on'}`} aria-pressed={!deck} title={sets.filter((s) => s.chance).map((s) => `${s.chance}%: ${s.name}`).join('\n')} onClick={() => setDeck(undefined)}>By chance</button>}
           <button type="button" className={`opt-chip ${deck && !deck.length ? 'on' : ''}`} aria-pressed={!!deck && !deck.length} onClick={() => set([])}>Empty</button>
         </div>
         <ul className="dk-tiles">{cards.filter((i) => usual.has(i.id)).map(tile)}</ul>
