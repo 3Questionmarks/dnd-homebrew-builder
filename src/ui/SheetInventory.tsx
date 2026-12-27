@@ -23,10 +23,13 @@ import type { TabProps } from './common'
 import { Tint, TintDot } from './Tint'
 import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
-import { AddUnidentified, Identify, IdentifyTag, SheetDisguise } from './Identify'
+import { AddUnidentified, Identify, IdentifyTag, SheetDisguise, dmKnows, useCampaignOf } from './Identify'
 import { BodyEdit, BodyRow } from './ItemBody'
 import { EditDeck } from './DeckEditor'
 import { ItemTraits } from './ItemTraits'
+import { ItemContents, Phrases, PoolSizes } from './ItemContents'
+import { useUp as oneLess } from '../engine/powers'
+import { MixRow } from './Mixing'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { StudyRow } from './Study'
@@ -479,7 +482,7 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
 function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, onProject }: TabProps & {
   onProject?: (id: string) => void; u: string; patch: (u: string, fn: (e: Inv) => void) => void; toggleEquip: (u: string) => void; onClose: () => void
 }) {
-  const e = char.inventory.find((x) => x.uid === u)
+  const e = char.inventory.find((x) => x.uid === u), campaign = useCampaignOf(reg)
   if (!e) return <PanelHead title="Item removed" onClose={onClose} />
   const it = itemOf(reg, e)
   const base = itemOf(reg, { ...e, edits: undefined })
@@ -517,6 +520,12 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       <MoveItem key={u} {...{ char, reg, update, comp, e }} onGone={onClose} />
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <BodyRow {...{ it, e, reg, update }} />}
+      {it && !e.unid && !e.project && <>
+        <ItemContents {...{ it, e }} dm={dmKnows(campaign)} set={(n) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === u ? n : x)) }))} />
+        <PoolSizes {...{ it, e }} set={(n) => patch(u, (x) => { x.poolMax = n.poolMax; x.spent = n.spent })} />
+        <Phrases {...{ it, e }} set={(n) => patch(u, (x) => { x.phrases = n.phrases })} />
+        <MixRow key={`mix${u}`} {...{ reg, it, e, char, campaign }} set={(n) => patch(u, (x) => { x.edits = n.edits; x.odd = n.odd })} take={(uid) => update((c) => oneLess(c, uid))} />
+      </>}
       {it && !e.unid && !e.project && <ItemTraits key={`tr${u}`} {...{ reg, it }} traits={e.traits} set={(t) => patch(u, (x) => { x.traits = t })} />}
       {it?.deck && !e.unid && <EditDeck key={`dk${u}`} {...{ reg, it }} deck={e.deck} save={(deck) => patch(u, (x) => { x.deck = deck })} />}
       {e.project && <Progress p={e.project} />}

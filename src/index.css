@@ -3064,8 +3064,15 @@ tr.side-arm > td { opacity: .75; }
 .dk-side { width: min(360px, 90vw); min-height: calc(var(--cw) * 1.5); display: flex; flex-direction: column; justify-content: center; gap: .7rem; }
 .dk-side p { margin: 0; line-height: 1.5; }
 .dk-text { display: contents; }
-.dk-text > * { animation: dk-rise .4s ease-out backwards; }
+.dk-text > :not(.dk-words) { animation: dk-rise .4s ease-out backwards; }
 .dk-text h3 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.7rem; color: color-mix(in srgb, var(--cc) 45%, #fff); }
+.dk-words { display: flex; flex-direction: column; gap: .65rem; cursor: default; }
+.dk-words p:first-child { font-size: 1.12rem; }
+.dk-word { animation: dk-word .32s var(--at) ease-out backwards; } .dk-after { animation: dk-rise .4s var(--at) ease-out backwards; }
+.dk-word.good { color: #86dfa0; font-weight: 600; } .dk-word.bad { color: #ff8f86; font-weight: 600; } .dk-word.amount { color: #f2cf74; font-weight: 600; }
+.dk-word .kw { color: inherit; }
+.dk-words.still .dk-word, .dk-words.still .dk-after { animation: none; }
+@keyframes dk-word { from { opacity: 0; filter: blur(3px); color: var(--cc); } }
 .dk-said { padding: .5rem .8rem; border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 14%, transparent); border-radius: 0 6px 6px 0; font-weight: 600; }
 .dk-side .linkish { align-self: flex-start; }
 .dk-go { align-self: flex-start; font-size: 1.05rem; padding: .55rem 1.3rem; }
@@ -3092,7 +3099,7 @@ tr.side-arm > td { opacity: .75; }
   .dk-area.has .dk-pile { width: calc(var(--cw) * .6); }
   .dk-side { min-height: 0; width: 100%; justify-content: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { .deck-screen, .dk-text > *, .dk-card.up .dk-front svg, .dk-flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .deck-screen, .dk-text > *, .dk-word, .dk-after, .dk-card.up .dk-front svg, .dk-flash { animation: none; } }
 
 /* choosing a deck's cards */
 .deck-edit { width: min(760px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); overflow: hidden; }
@@ -3124,3 +3131,8 @@ tr.side-arm > td { opacity: .75; }
 .dk-loose span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dk-loose img { height: 64px; border-radius: 4px; }
 :root:has(.deck-screen) { overflow: hidden; }
+.mix-step { margin: .4rem 0 .6rem; } .mix-step select { min-width: 0; max-width: 100%; flex: 1 1 12rem; } .mix-step p { margin: .4rem 0; }
+.mix-note { display: block; margin-top: .6rem; } .mix-note textarea { display: block; width: 100%; margin-top: .2rem; }
+.item-traits.mix > * + * { margin-top: .5rem; } .item-traits > select { max-width: 100%; margin-top: .4rem; }
+.phrase { display: grid; gap: .3rem; }
+.item-body .qty-in { width: 4.4rem; } .mix-step .row select[aria-label^="Is"], .mix-step .row select[aria-label^="Loses"] { flex: 0 1 auto; }

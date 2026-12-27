@@ -62,8 +62,9 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
   if (globalMode === 'advantage') adv.push('')
   if (globalMode === 'disadvantage') dis.push('')
   const mode = resolveAdv(adv.length, dis.length, comp.advStacking)
-  const expr = d20(mod, mode) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
+  const expr = (m.is ? `${m.is.n}${mod < 0 ? '-' : '+'}${Math.abs(mod)}` : d20(mod, mode)) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
   const notes: string[] = []
+  if (m.is) notes.push(`the d20 counts as a ${m.is.n}: ${short(m.is.source)}`)
   if (m.autoFail.length) notes.push(`automatic failure: ${m.autoFail.map(short).join(', ')}`)
   const named = (l: string[]) => l.filter(Boolean).join(', ')
   const both = `Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''}`
@@ -90,6 +91,7 @@ export function RollTags({ comp, keys, extraAdv = [], extraDis = [], except, noB
     bonus: all.bonus.filter((b) => !g.bonus.some((x) => x.source === b.source && x.expr === b.expr)),
   }
   const adv = [...m.adv.map(short), ...extraAdv], dis = [...m.dis.map(short), ...extraDis]
+  if (m.is) return <span className="roll-tags" onClick={(e) => e.stopPropagation()}><span className="adv-tag dis" title={`The d20 counts as a ${m.is.n}\nFrom ${short(m.is.source)}`}>{m.is.n}</span></span>
   if (!adv.length && !dis.length && !m.bonus.length && !m.autoFail.length) return null
   const bonus = noBonus ? [] : m.bonus
   if (corner && Number(m.autoFail.length > 0) + Number(adv.length + dis.length > 0) + bonus.length > 1) {

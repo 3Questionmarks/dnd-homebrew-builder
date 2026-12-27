@@ -9,7 +9,7 @@ import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { attacked } from '../engine/equipment'
 import { ammoCounts, fire, isSpecial, noAmmo, setFaded, shotsFor, type Shot } from '../engine/ammo'
 import { findOut } from '../online/party'
-import { against, attackHits, foesOf, hitOptions, isPress, type HitOption } from '../engine/hits'
+import { against, attackHits, beforeText, foesOf, hitOptions, isBefore, isPress, withShot, type HitOption } from '../engine/hits'
 import { flip, takeHitExtra } from './hitExtra'
 import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
@@ -26,6 +26,7 @@ type Rider = Computed['riders'][number]
 /** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
 const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? ls.slice(1) : ls }
 
+const on20 = (h: HitOption) => (h.on20 === 20 ? 'A 20' : `${h.on20} or higher`)
 /** " (+2d10 radiant, DC 15 Wisdom save or Prone)" */
 const hitWords = (h: HitOption) => { const t = [h.dice && `+${h.dice}`, h.save].filter(Boolean).join(', '); return t && ` (${t})` }
 
@@ -46,11 +47,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   /** what the weapons are used against, as "weapon:what" */ foes: Set<string>; setFoes: (s: Set<string>) => void
   onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string
 }) {
-  const attacks = comp.attacks.filter((a) => a.toHit !== null).map((w) => against(w, (n) => foes.has(`${w.name}:${n}`)))
+  const pickedFor = (w: ComputedAttack) => against(w, (n) => foes.has(`${w.name}:${n}`), comp), attacks = comp.attacks.filter((a) => a.toHit !== null).map(pickedFor)
   const [pick, setPick] = useState((attacks.find((x) => x.name === initialAttack) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
-  const a = attacks.find((x) => x.name === pick) ?? attacks[0]
+  const bare = attacks.find((x) => x.name === pick) ?? attacks[0]
   // the grip picked for this attack, or else how it's held
-  const [grip, setTwo] = useState<boolean | null>(null), held2 = a?.itemUid ? gripOf(a.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
+  const [grip, setTwo] = useState<boolean | null>(null), held2 = bare?.itemUid ? gripOf(bare.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
   const [mode, setMode] = useState<'auto' | RollMode>('auto')
@@ -62,13 +63,15 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding(), gear = useGear({ char, update, comp, reg })
   // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
-  const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, a?.ammo), picked = shots.find((x) => x.e.uid === ammo) ?? (counted && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
-  const none = noAmmo(char, reg, a?.ammo) || (counted && shots.length && !picked ? 'no ammunition picked' : '')
+  const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, bare?.ammo), picked = shots.find((x) => x.e.uid === ammo) ?? (counted && !bare?.makesAmmo && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
+  // the weapon with what the ammunition in it is better against
+  const own = comp.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
+  const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
-  const critOf = (w?: ComputedAttack) => (w && char.attackOverrides?.[w.name]?.critRange) || baseCrit
+  const critOf = (w?: ComputedAttack) => (w && char.attackOverrides?.[w.name]?.critRange) || Math.min(baseCrit, w?.crit ?? 20)
 
   const used = char.turnUsed ?? {}
   const left = (r: Rider) => {
@@ -119,7 +122,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     const shot = await trueShot(reg, comp, picked)
     const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
-    const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability), [], a.dis)
+    const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability), a.adv, a.dis)
     const hit = roll(t.expr, `${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
     roller.push(hit)
     forcedRef.current = forceCrit
@@ -159,8 +162,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // what the weapon and what it fired can do more on this hit; the weapon as it is now, as using one can take a charge
   const offered: { h: HitOption; shot?: boolean }[] = !res ? [] : [
     ...attackHits(char, comp, reg, attacks.find((w) => w.name === res.a.name && w.itemUid === res.a.itemUid) ?? res.a).map((h) => ({ h })),
-    ...hitOptions(char, comp, reg, [res.shot?.it.onHit ?? []].flat(), mainType(res.a)).map((h) => ({ h, shot: true })),
-  ].filter(({ h }) => (!h.on20 || res.hit.natural === 20) && !(h.group && res.groups?.includes(h.group) && !res.added.some((x) => x.name === h.name)))
+    ...hitOptions(char, comp, reg, [res.shot?.it.onHit ?? []].flat().filter((h) => !isBefore(h)), mainType(res.a)).map((h) => ({ h, shot: true })),
+  ].filter(({ h }) => (!h.on20 || (res.hit.natural ?? 0) >= h.on20) && !(h.group && (res.groups?.includes(h.group) || foesOf(res.a).some((f) => f.group === h.group && foes.has(`${res.a.name}:${f.name}`))) && !res.added.some((x) => x.name === h.name)))
   const addHit = (h: HitOption, shot?: boolean) => {
     if (!res) return
     const out = takeHitExtra(h, `${shot ? res.shot!.it.name : res.a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => damageRoll(expr, label, res.crit) })
@@ -178,7 +181,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
               <strong><ItemText text={w.name} /></strong>
-              <small><span {...hitTip(comp, w, { mode: mode === 'auto' ? roller.mode : mode })}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} extraDis={w.dis} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
+              <small><span {...hitTip(comp, w, { mode: mode === 'auto' ? roller.mode : mode })}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attack(w.ranged, w.ability)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attack(w.ranged, w.ability)} extraAdv={w.adv} extraDis={w.dis} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
           ))}
         </div>
@@ -195,7 +198,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
           <label className="atk-opt">
             <span className="atk-opt-name">Ammunition</span>
             <select value={picked?.e.uid ?? ''} onChange={(e) => { setAmmo(e.target.value); setNote('') }}>
-              {(!counted || !picked) && <option value="">{counted ? 'Choose one…' : `Ordinary ${a.ammo}`}</option>}
+              {(!counted || !picked || a.makesAmmo) && <option value="">{a.makesAmmo ? 'Its own' : counted ? 'Choose one…' : `Ordinary ${a.ammo}`}</option>}
               {shots.map(({ it, e }) => <option key={e.uid} value={e.uid}>{it.name} ({e.qty})</option>)}
             </select>
           </label>
@@ -250,7 +253,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             {foesOf(a).map((h) => (
               <label key={h.name} className="atk-rider">
                 <input type="checkbox" checked={foes.has(`${a.name}:${h.name}`)} onChange={() => setFoes(flip(foes, `${a.name}:${h.name}`))} />
-                <span><strong>{h.name}</strong> <span className="muted">{signed(h.bonus!)} to hit and damage</span></span>
+                <span><strong>{h.name}</strong> <span className="muted">{beforeText(comp, h)}</span></span>
               </label>
             ))}
             {before.map((r) => {
@@ -295,8 +298,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
             {((!miss && offered.length > 0) || (res.shot && res.shot.it.fades === 'hit')) && <div className="atk-after">
               {!miss && offered.map(({ h, shot }) => isPress(h)
-                ? <button key={h.key} disabled={!!h.stop || res.added.some((x) => x.name === h.name)} title={h.stop || h.note} onClick={() => addHit(h, shot)}>{h.on20 ? 'A 20: ' : 'Hit? '}{h.name}{hitWords(h)}</button>
-                : <small key={h.key}>{h.on20 ? 'A 20: ' : 'Hit? '}{h.name}{hitWords(h)}{h.note && `. ${h.note}`}</small>)}
+                ? <button key={h.key} disabled={!!h.stop || res.added.some((x) => x.name === h.name)} title={h.stop || h.note} onClick={() => addHit(h, shot)}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}</button>
+                : <small key={h.key}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}{h.note && `. ${h.note}`}</small>)}
               {res.shot?.it.fades === 'hit' && <button onClick={() => { update((c) => setFaded(c, reg, res.shot!, !res.faded)); setRes({ ...res, faded: !res.faded }) }}>{res.faded ? 'Missed? It keeps its magic' : 'Hit? It loses its magic'}</button>}
             </div>}
             {(laters.length > 0 || inspired) && (

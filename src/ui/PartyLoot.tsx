@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
-import type { InventoryEntry, ItemDef, ItemTrait, Registry } from '../engine/types'
+import type { InventoryEntry, ItemDef, Registry } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { uid as newUid } from '../state'
 import { addLoot, deleteLoot, giveAllLoot, giveLoot, removeLoot, saveLoot } from '../online/party'
@@ -8,7 +8,9 @@ import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
 import { EditDeck } from './DeckEditor'
+import { ItemContents, PoolSizes } from './ItemContents'
 import { ItemTraits } from './ItemTraits'
+import { MixRow } from './Mixing'
 import { ItemDetails, rarityClass } from './EquipmentTab'
 import { DmDisguise, DmIdentify, realName } from './Identify'
 import { NotesAbout } from './DmNotes'
@@ -82,6 +84,8 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
   if (!items) return <SidePanel title="No longer there" onClose={onClose}><p className="muted">Someone took it.</p></SidePanel>
   const e = items[0], it = itemOf(reg, e), whole = items.length > 1, qty = whole ? e.qty : Math.min(want ?? e.qty, e.qty), n = qty < e.qty ? qty : null
   const go = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) onClose() })
+  // the new one goes first and the old one last, so nothing is lost if the connection is
+  const change = async (next: InventoryEntry) => { await addLoot(l.id, [{ ...next, uid: newUid() }], null, false); await removeLoot(l.id, e.uid, null, null) }, swap = (next: InventoryEntry) => t.run(() => change(next))
   return (
     <SidePanel title={<span className={rarityClass(it?.rarity)}>{nameOf(reg, e)}</span>} onClose={onClose}>
       <div className="party-act">
@@ -92,11 +96,8 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
       {t.error && <p className="err" role="alert">{t.error}</p>}
       {e.notes && <p>{e.notes}</p>}
       {whole && <><h4>Inside</h4><ul className="join-notes">{items.slice(1).map((x) => <li key={x.uid}>{nameOf(reg, x)}{x.qty > 1 ? ` × ${x.qty}` : ''}</li>)}</ul></>}
-      {it && c.is_dm && !whole && !e.unid && <LootTraits key={e.uid} {...{ reg, it, e }} busy={t.busy} save={(traits) => t.run(async () => {
-        // the new one goes first and the old one last, so nothing is lost if the connection is
-        await addLoot(l.id, [{ ...e, uid: newUid(), traits }], null, false)
-        await removeLoot(l.id, e.uid, null, null)
-      })} onDone={onClose} />}
+      {it && c.is_dm && !whole && !e.unid && <LootEdit key={e.uid} {...{ reg, it, e }} busy={t.busy} save={swap} onDone={onClose} />}
+      {it && c.is_dm && !whole && !e.unid && <MixRow {...{ reg, it, e }} campaign={c} set={async (n) => { await change(n); onClose() }} />}
       {it?.deck && c.is_dm && !whole && !e.unid && <EditDeck {...{ reg, it }} deck={e.deck} busy={t.busy} save={(deck) => go(async () => {
         await addLoot(l.id, [{ ...e, uid: newUid(), deck }], null, false)
         await removeLoot(l.id, e.uid, null, null)
@@ -109,12 +110,13 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
   )
 }
 
-/** For the DM: the beneficial and detrimental properties of something before it's handed out. */
-function LootTraits({ reg, it, e, busy, save, onDone }: { reg: Registry; it: ItemDef; e: InventoryEntry; busy: boolean; save: (t: ItemTrait[] | undefined) => Promise<boolean>; onDone: () => void }) {
-  const [traits, setTraits] = useState(e.traits)
+/** For the DM: what can be set about something before it's handed out: its properties and runes, what's in it, its gems. */
+function LootEdit({ reg, it, e, busy, save, onDone }: { reg: Registry; it: ItemDef; e: InventoryEntry; busy: boolean; save: (e: InventoryEntry) => Promise<boolean>; onDone: () => void }) {
+  const [draft, setDraft] = useState(e), now = itemOf(reg, draft) ?? it
   if (!it.rarity && !e.custom) return null
-  return <><ItemTraits any={!it.randomProperties} {...{ reg, it, traits }} set={setTraits} />
-    {traits !== e.traits && <div className="row"><button className="good" disabled={busy} onClick={() => void save(traits).then((ok) => { if (ok) onDone() })}>Save properties</button><button disabled={busy} onClick={() => setTraits(e.traits)}>Undo</button></div>}</>
+  return <><ItemTraits any={!it.randomProperties} {...{ reg, it }} traits={draft.traits} set={(traits) => setDraft({ ...draft, traits })} />
+    <ItemContents it={now} e={draft} set={setDraft} dm /><PoolSizes it={now} e={draft} set={setDraft} />
+    {draft !== e && <div className="row"><button className="good" disabled={busy} onClick={() => void save(draft).then((ok) => { if (ok) onDone() })}>Save</button><button disabled={busy} onClick={() => setDraft(e)}>Undo</button></div>}</>
 }
 
 function Coins({ campaign: c, list: l, onClose }: { campaign: Campaign; list: LootList; onClose: () => void }) {

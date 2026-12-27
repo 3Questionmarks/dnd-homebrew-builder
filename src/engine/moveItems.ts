@@ -18,6 +18,21 @@ export function containersFor(inv: InventoryEntry[], e: InventoryEntry, reg: Reg
   return inv.filter((c) => c.uid === e.in || (!own.has(c.uid) && isContainer(itemOf(reg, c)) && fitsIn(itemOf(reg, c), it)))
 }
 
+/** Something with an extradimensional space about to go into another one: the one it would go into, however deep. */
+export function clash(inv: InventoryEntry[], e: InventoryEntry, to: string | undefined, reg: Registry): InventoryEntry | undefined {
+  const deep = (x: InventoryEntry) => !!itemOf(reg, x)?.extradimensional
+  if (!to || !withInside(inv, e).some(deep)) return undefined
+  const seen = new Set<string>()
+  for (let at = inv.find((x) => x.uid === to); at && !seen.has(at.uid); at = inv.find((x) => x.uid === at!.in)) { if (deep(at)) return at; seen.add(at.uid) }
+  return undefined
+}
+/** Both are destroyed, with everything in them. */
+export function destroyBoth(inv: InventoryEntry[], e: InventoryEntry, into: InventoryEntry): InventoryEntry[] {
+  const gone = new Set([...withInside(inv, e), ...withInside(inv, into)].map((x) => x.uid)), left = inv.filter((x) => !gone.has(x.uid))
+  // of a stack, only the one that went in
+  return e.qty > 1 && !inv.some((x) => x.in === e.uid) ? [...left, { ...splitStack(e, 1)[1], in: e.in && gone.has(e.in) ? undefined : e.in }] : left
+}
+
 /** The same but for how many there are and where. */
 export function sameThing(a: InventoryEntry, b: InventoryEntry) {
   const key = (e: InventoryEntry) => JSON.stringify(Object.entries({ ...e, uid: undefined, qty: undefined, odd: undefined, equipped: undefined, slot: undefined, oneHand: undefined, attuned: undefined, in: undefined })

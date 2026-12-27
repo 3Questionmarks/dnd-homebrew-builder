@@ -1,4 +1,5 @@
 import { mendOver } from './body'
+import { fadeOver } from './brew'
 import { regainOver } from './regain'
 import { tickAttuning } from './attunement'
 import { effectDef } from './effects'
@@ -69,7 +70,7 @@ export function advanceClock(c0: Character, seconds: number, opts?: Record<strin
   const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
   let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds), reg)
   if (reg && st) next = tickDeck(next, nowOf(c), by, reg, dawnsFrom(st.calendar, st.startDate))
-  if (reg) next = mendOver(regainOver(next, nowOf(c), by, reg), nowOf(c), by, reg)
+  if (reg) next = fadeOver(mendOver(regainOver(next, nowOf(c), by, reg), nowOf(c), by, reg), by, reg)
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)
     next = restCheck(next, nowOf(next), opts)

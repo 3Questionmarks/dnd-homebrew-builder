@@ -34,7 +34,7 @@ export const realName = (c: Campaign, e: InventoryEntry) => {
 /** For the DM: the pieces of this that aren't what they look like, by their mark. */
 const disguises = (c: Campaign, e: InventoryEntry) => (dmKnows(c) ? marksOf(e).flatMap(([mark, n]) => { const real = c.things!.unidentified![mark]; return real ? [{ mark, n, ...real }] : [] }) : [])
 /** The campaign a sheet is in. */
-const useCampaignOf = (reg: Registry) => useOwnCampaigns().campaigns.find((c) => c.id === reg.party?.campaign)
+export const useCampaignOf = (reg: Registry) => useOwnCampaigns().campaigns.find((c) => c.id === reg.party?.campaign)
 
 /** What a real item looks like while nobody knows what it is: what it's made from, or its kind and the word for it in its name. */
 export function looksLike(it: ItemDef, reg: Registry): { base?: string; kind?: string; look?: string } {
@@ -135,6 +135,7 @@ export function DmDisguise({ campaign: c, e, character = null, list, reg, comp }
     await addLoot(list!, [entry], null, false)
     await removeLoot(list!, e.uid, null, null)
   }).then(done)
+  const like = itemOf(r, e)?.looksLike, to = like ? resolveItem(r, r.itemAlias[like]?.itemId ?? like, { variant: r.itemAlias[like]?.variant }) : undefined
   const plain = !!list && !all.length && Number.isInteger(e.qty) && e.qty <= 100 && v.st.options.unidentified !== false
   if (!all.length && !plain) return null
   return (
@@ -145,7 +146,7 @@ export function DmDisguise({ campaign: c, e, character = null, list, reg, comp }
           <button disabled={t.busy} aria-expanded={picking === mark} onClick={() => setPicking(picking === mark ? undefined : mark)}>{picking === mark ? 'Cancel' : 'Change'}</button></div>
         {picking === mark && <PickReal reg={r} comp={comp ?? v.comp} busy={t.busy} onPick={change(mark)} />}
       </div>)}
-      {plain && <><div className="row wrap"><button disabled={t.busy} aria-expanded={!!picking} onClick={() => setPicking(picking ? undefined : 'new')}>{picking ? 'Cancel' : 'Make it look like another item'}</button></div>
+      {plain && <><div className="row wrap">{to && !picking && <button className="good" disabled={t.busy} onClick={() => void disguise({ item: refOf(to), name: to.name })}>Make it look like a {to.name}</button>}<button disabled={t.busy} aria-expanded={!!picking} onClick={() => setPicking(picking ? undefined : 'new')}>{picking ? 'Cancel' : 'Make it look like another item'}</button></div>
         {picking && <PickReal reg={r} comp={comp ?? v.comp} busy={t.busy} onPick={disguise} />}</>}
       {t.error && <p className="err" role="alert">{t.error}</p>}
     </section>

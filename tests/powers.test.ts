@@ -48,7 +48,7 @@ describe('every power', () => {
       expect(new Set(its.map((p) => p.id)).size, v.name).toBe(its.length)
       for (const p of its) {
         n++
-        const e: InventoryEntry = { uid: 'a', itemId: fam.id, variant: v.variantId, baseId: fam.baseOptions?.[0], qty: 1, equipped: true, attuned: true, chargesMax: 9, ...(v.study ? { studied: 'me' } : {}) }
+        const e: InventoryEntry = { uid: 'a', itemId: fam.id, variant: v.variantId, baseId: fam.baseOptions?.[0], qty: 1, equipped: true, attuned: true, chargesMax: 9, poolMax: Object.fromEntries((v.pools ?? []).map((q) => [q.id, 9])), ...(v.study ? { studied: 'me' } : {}) }
         if (p.becomes && p.becomes !== 'nothing') expect(reg.items[p.becomes], v.name).toBeTruthy()
         if (p.during) { expect(powersOf(v).some((x) => x.id === p.during), v.name).toBe(true); continue }
         const c = { ...make(e), id: 'me' }, x = comp(c).powers.find((y) => y.p.id === p.id)!, label = `${v.name}: ${p.name}`
@@ -63,7 +63,7 @@ describe('every power', () => {
       }
     }
     expect(n).toBeGreaterThan(250)
-  })
+  }, 30_000) // hundreds of them, with a sheet worked out for each
 })
 
 describe('Animated Shield', () => {
@@ -301,12 +301,12 @@ describe('the ammunition rule', () => {
   const ammo = (more: Partial<InventoryEntry> = {}) => item('Arrows', { equipped: false, qty: 2, ...more }), names = (c: Character) => shotsFor(c, reg, 'Arrows').map((s) => s.it.name)
   const box = (name: string, more: Partial<InventoryEntry> = {}) => item(name, { uid: 'box', equipped: false, ...more })
   it('uses up ordinary pieces and stops the attack without any', () => {
-    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, 'Arrows')).toBe('')
-    expect(noAmmo(fire(c, reg, shotsFor(c, reg, 'Arrows')[0]), reg, 'Arrows')).toBe('no Arrows at hand'); expect(noAmmo(c, reg, 'Bolts')).toBe('no Bolts at hand'); expect(noAmmo(c, reg, undefined)).toBe('')
+    const c = make(item('Longbow'), ammo({ qty: 1 })); expect(noAmmo(c, reg, { ammo: 'Arrows' })).toBe('')
+    expect(noAmmo(fire(c, reg, shotsFor(c, reg, 'Arrows')[0]), reg, { ammo: 'Arrows' })).toBe('no Arrows at hand'); expect(noAmmo(c, reg, { ammo: 'Bolts' })).toBe('no Bolts at hand'); expect(noAmmo(c, reg, {})).toBe('')
   })
   it('takes them from a Quiver or loose, not from other containers', () => {
     for (const q of ['Quiver', 'Quiver of Ehlonna']) expect(names(make(box(q), ammo({ in: 'box' }))), q).toEqual(['Arrows'])
-    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, 'Arrows')).toBe(`no Arrows at hand (2 put away in ${q})`)
+    for (const q of ['Backpack', 'Bag of Holding']) expect(noAmmo(make(box(q), ammo({ in: 'box' })), reg, { ammo: 'Arrows' })).toBe(`no Arrows at hand (2 put away in ${q})`)
     expect(names(make(item('Bag of Holding', { uid: 'bag' }), box('Quiver', { in: 'bag' }), ammo({ in: 'box' })))).toEqual([])
     expect(shotsFor(make(box('Pouch'), item('Sling Bullets', { in: 'box' })), reg, 'Sling Bullets')).toHaveLength(1)
   })

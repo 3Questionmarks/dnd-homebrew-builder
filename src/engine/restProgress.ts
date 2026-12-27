@@ -1,7 +1,8 @@
 import { restPowers } from './powers'
+import { brew } from './brew'
 import { advanceClock, nowOf } from './clock'
 import { eatFood, markRest } from './daily'
-import type { Character, Registry, Work } from './types'
+import type { Brewed, Character, Registry, Work } from './types'
 import { workHours, workOn, workWithin } from './projects'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
 import { setSources } from './temphp'
@@ -54,6 +55,7 @@ export interface RestProgress {
     endEffects: string[]
     /** temp HP: source names to clear, or 'all' */
     temps: string[] | 'all' | null
+    brew?: Brewed[]
   }
   /** hours of it that go into projects, the last ones (only in a rest taken alone) */
   work?: Work[]
@@ -146,7 +148,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   else next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: rp.kind === 'full' ? (next.longRestsTaken ?? 0) + 1 : next.longRestsTaken }
   if (f.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (f.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (f.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  return next
+  return brew(next, f.brew)
 }
 
 /**

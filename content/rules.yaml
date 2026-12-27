@@ -813,6 +813,12 @@ options:
     name: Weapons need ammunition
     description: "D&D 2024: each attack with a weapon like a bow uses up a piece of its ammunition. It has to be loose or in a Quiver, Case or Pouch, not in a Backpack or Bag of Holding. Off, only magic ammunition is counted."
     default: true
+  - id: potionMixing
+    group: equipment
+    shared: true
+    name: Potions mix
+    description: "D&D 2024: drinking a potion while another still works on you gives a result from the Potion Miscibility table. Off, each works as normal."
+    default: false
   - id: encumbrance
     group: carrying
     shared: true
@@ -1213,8 +1219,25 @@ features:
     effects:
       - attack: { name: Unarmed Strike, ability: str, damage: "1", damageType: bludgeoning, notes: "Or grapple/shove" }
 
+# mixing potions (D&D 2024: Potion Miscibility); what `does` means is in src/engine/mixing.ts
+potionMix:
+  - { id: explode, from: 1, to: 1, does: explode, text: "Both potions lose their effects, and the mixture creates a magical explosion in a 5-foot-radius Sphere centered on itself. Each creature in that area takes 4d10 Force damage." }
+  - { id: poison, from: 2, to: 8, does: poison, text: "Both potions lose their effects, and the mixture becomes an ingested poison of your choice." }
+  - { id: none, from: 9, to: 15, does: none, text: "Both potions lose their effects." }
+  - { id: one, from: 16, to: 25, does: one, text: "One potion loses its effect." }
+  - { id: half, from: 26, to: 35, does: half, text: "Both potions work, but with their numerical effects and durations halved. If a potion has no numerical effect and no duration, it instead loses its effect." }
+  - { id: both, from: 36, to: 90, does: both, text: "Both potions work normally." }
+  - { id: double, from: 91, to: 99, does: double, text: "Both potions work, but the numerical effects and duration of one potion are doubled. If neither potion has anything to double in this way, they work normally." }
+  - { id: forever, from: 100, to: 100, does: forever, text: "Only one potion works, but its effects are permanent. Choose the simplest effect to make permanent or the one that seems the most fun. For example, a Potion of Healing might increase the drinker's Hit Point maximum by 2d4 + 2, or a Potion of Invisibility might give the drinker the Invisible condition indefinitely. At your discretion, a Dispel Magic spell or similar magic might end this lasting effect." }
 # Artifact Properties (DMG 2024). `from`-`to`: the 1d100 roll. {pick} is what was chosen for it. See content/README.md.
 itemProperties:
+  - { id: rune_bonus, kind: rune, from: 1, to: 60, most: 2, item: { bonus: 1 }, text: "Increase the weapon's bonus to attack rolls and damage rolls by 1, to a maximum of +3." }
+  - { id: rune_force, kind: rune, from: 61, to: 75, most: 3, item: { extraDamage: [{ dice: 1d6, type: force }] }, text: "When you hit with an attack roll using the Moonblade, you deal an extra 1d6 Force damage. Each time the weapon gains this property after the first, the extra damage increases by 1d6, to a maximum of 3d6." }
+  - { id: rune_thrown, kind: rune, from: 76, to: 80, item: { properties: [thrown], range: 20/60 }, text: "The Moonblade gains the Thrown property with a normal range of 20 feet and a long range of 60 feet. Each time you throw the weapon, it flies back to your hand after the attack." }
+  - { id: rune_crit, kind: rune, from: 81, to: 85, item: { crit: 19 }, text: "The Moonblade scores a Critical Hit on a roll of 19 or 20 on the d20." }
+  - { id: rune_flash, kind: rune, from: 86, to: 95, powers: [{ name: Flash Brightly, action: bonus, uses: 1, per: short, forces: { ability: con, dc: 15, fail: Blinded for 1 minute } }], text: "You can take a Bonus Action to cause the Moonblade to flash brightly. Each other creature that is within 30 feet of you and not behind Total Cover must succeed on a DC 15 Constitution saving throw or have the Blinded condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success. You can't use this property again until you finish a Short or Long Rest." }
+  - { id: rune_spells, kind: rune, from: 96, to: 99, text: "The Moonblade has the properties of a Ring of Spell Storing." }
+  - { id: rune_elf, kind: rune, from: 100, to: 100, powers: [{ name: Conjure Spectral Elf, action: action, off: action, note: A spectral elf serves you }], text: "You can take a Magic action to conjure a spectral entity that resembles a shadowy elf if you don't already have one serving you. The entity appears in an unoccupied space within 120 feet of you. It uses the Shadow stat block with these changes: it is a Fey, has a Neutral alignment, and doesn't create new shadows. You control this entity, deciding how it acts and moves. It remains until it drops to 0 Hit Points or you dismiss it as a Magic action." }
   - { id: minorGood_skill, kind: minorGood, from: 1, to: 20, pick: skill, effects: [{ proficiency: ["skill.{pick}"] }], text: "While attuned to the Artifact, you gain proficiency in one skill of the DM's choice." }
   - { id: minorGood_no_poison, kind: minorGood, from: 21, to: 30, effects: [{ defense: [conditionImmune.poisoned] }], text: "While attuned to the Artifact, you have Immunity to the Poisoned condition." }
   - { id: minorGood_no_fear, kind: minorGood, from: 31, to: 40, effects: [{ defense: [conditionImmune.charmed, conditionImmune.frightened] }], text: "While attuned to the Artifact, you have Immunity to the Charmed and Frightened conditions." }

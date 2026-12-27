@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { itemOf } from '../engine/compute'
-import { containersFor, store, withInside } from '../engine/moveItems'
+import { clash, containersFor, destroyBoth, store, withInside } from '../engine/moveItems'
+import { splitStack } from '../engine/odd'
 import type { InventoryEntry, Registry } from '../engine/types'
 import type { PartyGift } from '../online/campaigns'
 import { outOnOffer } from '../online/gifts'
@@ -9,6 +10,7 @@ import { may, type Place } from '../online/stash'
 import { useOwnCampaigns } from '../online/view'
 import { uid } from '../state'
 import { useAccess } from './access'
+import { ask } from './Ask'
 import type { TabProps } from './common'
 import { GiftText } from './Gifts'
 import { TintDot } from './Tint'
@@ -33,16 +35,32 @@ export function MoveItem({ char, reg, update, comp, e, onGone }: Pick<TabProps, 
   const toParty = !!p && (items.every(made) || may(p.c, 'items_add')) && (!items.some(made) || may(p.c, 'custom_add'))
   const load = { items: [{ ...items[0], qty }, ...items.slice(1)] }
   if (!p && !boxes.length) return null
-  const put = (box: string | undefined) => { update((c) => ({ ...c, inventory: store(c.inventory, e.uid, qty, box, reg, uid()) })); setWant(undefined) }
+  const put = async (box: string | undefined) => {
+    const place = () => { update((c) => ({ ...c, inventory: store(c.inventory, e.uid, qty, box, reg, uid()) })); setWant(undefined) }
+    const into = clash(char.inventory, e, box, reg), to = char.inventory.find((x) => x.uid === box), it = itemOf(reg, e), nameOf = (x?: InventoryEntry) => (x && itemOf(reg, x)?.name) ?? 'it'
+    if (into) {
+      const what = items.find((x) => itemOf(reg, x)?.extradimensional)!
+      if (await ask({ title: `${nameOf(what)} inside ${nameOf(into)}?`, yes: 'Destroy both', danger: true, also: { label: 'Put it in anyway', run: place },
+        body: <p>Putting one extradimensional space inside another instantly destroys both items and opens a gate to the Astral Plane. Any creature within 10 feet of the gate is sucked through it. Everything in both is lost.</p> })) {
+        update((c) => { const x = c.inventory.find((y) => y.uid === e.uid), at = c.inventory.find((y) => y.uid === into.uid); return x && at ? { ...c, inventory: destroyBoth(c.inventory, x, at) } : c })
+        onGone()
+      }
+    } else if (to && it?.food && itemOf(reg, to)?.devours) {
+      if (await ask({ title: `Devour ${it.name}?`, yes: 'Devoured', danger: true, also: { label: 'Put it in anyway', run: place }, body: <p>Animal or vegetable matter placed wholly in the bag is devoured and lost forever.</p> })) {
+        update((c) => ({ ...c, inventory: c.inventory.flatMap((x) => (x.uid !== e.uid ? [x] : x.qty > qty ? [splitStack(x, qty)[1]] : [])) }))
+        if (part === null) onGone()
+      }
+    } else place()
+  }
   const send = (fn: () => Promise<void>) => void t.run(fn).then((ok) => { if (ok) setWant(undefined) })
   return (
     <section className="move-item">
       <h4>Move or give</h4>
       {whole ? <p className="muted small">What's inside goes with it.</p> : e.qty > 1 && <div className="move-line"><span>How many</span><Qty value={qty} max={e.qty} onChange={setWant} /></div>}
       {boxes.length > 0 && <div className="move-line"><span>Keep it</span><div className="move-to">
-        <button className={`role-chip ${e.in ? '' : 'on'}`} aria-pressed={!e.in} disabled={!e.in} onClick={() => put(undefined)}>On you</button>
+        <button className={`role-chip ${e.in ? '' : 'on'}`} aria-pressed={!e.in} disabled={!e.in} onClick={() => void put(undefined)}>On you</button>
         {boxes.map((b) => { const it = itemOf(reg, b), here = e.in === b.uid, holds = it?.capacity !== undefined ? `Holds ${comp.units.weight(it.capacity)}` : it?.holds ? `Holds ${it.holds.count ?? ''} ${it.holds.label}` : ''
-          return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => put(b.uid)}>{b.tint && <TintDot color={b.tint} />}In {it?.name}</button> })}
+          return <button key={b.uid} className={`role-chip ${here ? 'on' : ''}`} aria-pressed={here} disabled={here} title={[holds, !b.equipped && 'Not equipped'].filter(Boolean).join(' · ') || undefined} onClick={() => void put(b.uid)}>{b.tint && <TintDot color={b.tint} />}In {it?.name}</button> })}
       </div></div>}
       {p && toParty && <div className="move-line"><span>Party</span><div className="move-to">
         <button className="role-chip" disabled={t.busy || roomAt(p.c, to, load).full} onClick={() => send(async () => { await giveItem(p.me, e.uid, part, to, thing(reg, items)); if (part === null) onGone() })}>Party inventory</button>

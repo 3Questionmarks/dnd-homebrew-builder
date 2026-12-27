@@ -1,3 +1,4 @@
+import { brews } from '../engine/brew'
 import { effectDef } from '../engine/effects'
 import { exhRestLevels } from '../engine/exhaustion'
 import { clockOf, nowOf, passTime, putClock } from '../engine/clock'
@@ -48,6 +49,8 @@ function effectsEnding(char: Character, reg: Registry, kind: Kind, restRounds = 
     if (d?.rest === 'ends') return kind !== 'short'
     const n = char.effectRounds?.[id]
     if (d?.rest === 'outlasts') return n != null && n > 0 && n <= restRounds
+    // what takes days (a shrub growing in its pot) goes on
+    if (id.startsWith('item:') && n != null && n > 14400) return n <= restRounds
     return n != null && n > 0 && (kind !== 'short' || n <= restRounds)
   })
 }
@@ -371,6 +374,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     setRolls((x) => [...x, { id: r.id, total: Math.max(1, r.total), detail: r.detail, die: hd }])
   }
 
+  const canBrew = long && !awake ? brews(char, reg) : [], brewing = canBrew.filter((b) => on(`brew:${b.by}`))
   // hour by hour (Rules option): recovery comes in as the hours pass
   const plan = (): RestPlan => {
     const attune = attuning.length ? { attune: attuning } : {}
@@ -379,7 +383,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     const lHp = Math.ceil((maxHp * (fullOn ? num('longRestHpPct', 50) : 100)) / 100)
     const lHd = Math.min(hdSpent, Math.max(1, Math.floor((hdMax * (fullOn ? num('longRestHdPct', 50) : 100)) / 100)))
     return {
-      ...attune, kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, ...(!nothingBack && dice.length > 1 && rolls.length ? { spentBy: Object.fromEntries(dice.map((p) => [p.die, rolled(rolls, p, dice)])) } : {}), exh: nothingBack ? 0 : pick('exh'),
+      ...attune, ...(brewing.length ? { brew: brewing } : {}), kind, hours: len, hp: nothingBack ? 0 : Math.max(0, after - cur), back: nothingBack ? 0 : back, spent: nothingBack ? 0 : rolls.length, ...(!nothingBack && dice.length > 1 && rolls.length ? { spentBy: Object.fromEntries(dice.map((p) => [p.die, rolled(rolls, p, dice)])) } : {}), exh: nothingBack ? 0 : pick('exh'),
       res: nothingBack ? [] : resources.map(({ r, used }) => ({ name: r.name, n: Math.min(pick(`res:${r.name}`), used), cost: costOf(r.reset) })).filter((x) => x.n > 0),
       mods: mods.map((m) => m.k).filter(on), effects: allEff.filter((id) => on(`eff:${id}`)),
       temps: temps.length ? temps.filter((t) => on(`temp:${t.name}`)).map((t) => t.name) : char.hp.temp > 0 && on('temp') ? 'all' : null,
@@ -538,6 +542,8 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
           {mods.map((m) => row(m.k, m.label, m.dur ? durLeft(m.dur) : 'until removed'))}
         </>}
 
+        {canBrew.length > 0 && <><h4>When it ends</h4>{canBrew.map((b) => row(`brew:${b.by}`, <>Brew a {b.name}</>, `lasts ${b.hours} hours`))}</>}
+
         {canSpendHd && !nothingBack && (
           <HitDiceBlock pools={diceNow} con={con} pending rolls={rolls} autoHeal={autoHeal} setAutoHeal={setAutoHeal}
             onRoll={spendHitDie} canRoll={!(after >= maxHp && autoHeal)}
@@ -606,7 +612,7 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
             <span className="rp-n">{x.given}/{x.units} {unitText(x)}{!rp.paused && rp.hours < rp.total && (next[x.k] ?? 0) > x.given ? <small className="good"> +{(next[x.k] ?? 0) - x.given} next hour</small> : null}</span>
           </div>
         ))}
-        <p className="muted small">When the rest finishes: {[rp.finish.exhaustion > 0 && `Exhaustion −${rp.finish.exhaustion}`, rp.kind === 'full' ? 'your Long Rests come back' : !rp.finish.partial && 'your Short Rests come back', rp.finish.endEffects.length > 0 && 'timed effects end', rp.finish.dropMods.length > 0 && 'the modifiers you picked are removed'].filter(Boolean).join(', ') || 'nothing more'}.</p>
+        <p className="muted small">When the rest finishes: {[rp.finish.exhaustion > 0 && `Exhaustion −${rp.finish.exhaustion}`, rp.kind === 'full' ? 'your Long Rests come back' : !rp.finish.partial && 'your Short Rests come back', rp.finish.endEffects.length > 0 && 'timed effects end', ...(rp.finish.brew ?? []).map((b) => `you brew a ${b.name}`), rp.finish.dropMods.length > 0 && 'the modifiers you picked are removed'].filter(Boolean).join(', ') || 'nothing more'}.</p>
         {led ? <><p className="small">{led} moves this rest on for everyone.</p>
           <div className="row mt"><button onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }} title="The hours still pass for you">{asLong ? 'Stop resting: counts as a Long Rest' : 'Stop resting, and keep what you recovered'}</button></div></> : rp.paused ? (
           <div className="row mt">

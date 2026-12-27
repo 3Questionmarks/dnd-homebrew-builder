@@ -7,8 +7,8 @@ import { syncNow } from '../online/session'
 import { uid } from '../state'
 import type { TabProps } from './common'
 import { closeDraw, openDraw, useOpenDraw } from './deckOpen'
+import { CardWords } from './CardWords'
 import { DeckTable, SHUFFLE } from './DeckTable'
-import { RichDoc } from './RichText'
 
 // Drawing from a deck: how many cards, the shuffle, and then one card after another. Each does what it does as soon as
 // it's turned over, or once the player has chosen what it leaves to them.
@@ -80,7 +80,7 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
             <button type="button" aria-label="One more" disabled={n >= MOST_DRAWS} onClick={() => setN(n + 1)}>+</button></span>
           <button className="on dk-go">Shuffle</button></>}
       </form> : <>
-        {card && <CardText card={card} said={x.said} shown={seen.has(at)} flew={x.flew} />}
+        {card && <CardText key={at} still={!live} card={card} said={x.said} shown={seen.has(at)} flew={x.flew} />}
         {ready && !alone && <Choices key={at} {...{ card: card!, char, reg, more, apply }} />}
         {!pending && w >= 0 && <button className="on dk-go" onClick={() => show(w, true)}>Next card</button>}
         {can && <div className="row wrap"><button className="on dk-go" autoFocus onClick={draw}>{d.left > 0 ? 'Draw a card' : 'Draw another'}</button>{d.left <= 0 && <button onClick={() => { update(leaveExtra); send() }}>Stop here</button>}</div>}
@@ -93,8 +93,8 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
 }
 
 /** What the card that's up says, and what came of it. */
-export function CardText({ card, said, shown, flew }: { card: CardDef; said?: string; shown: boolean; flew?: boolean }) {
-  return <div className={`dk-text ${shown ? 'shown' : ''}`} aria-live="polite">{shown && <><h3>{card.title}</h3>{flew && <p className="muted small">It flew from the deck.</p>}<RichDoc text={card.text} />{said && <p className="dk-said">{said}</p>}</>}</div>
+export function CardText({ card, said, shown, flew, still }: { card: CardDef; said?: string; shown: boolean; flew?: boolean; /** looked back at */ still?: boolean }) {
+  return <div className={`dk-text ${shown ? 'shown' : ''}`} aria-live="polite">{shown && <><h3>{card.title}</h3>{flew && <p className="muted small">It flew from the deck.</p>}<CardWords text={card.text} still={still} after={said && <p className="dk-said">{said}</p>} /></>}</div>
 }
 
 function Choices({ card, char, reg, more, apply }: { card: CardDef; char: Character; reg: Registry; more: boolean; apply: (k: CardChoice) => void }) {

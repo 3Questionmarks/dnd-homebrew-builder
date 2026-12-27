@@ -3,7 +3,7 @@ import { onQuest, withTraits } from './traits'
 import { cursesOn } from './curses'
 import { hasStudied } from './study'
 import { baseEffect, effectDef } from './effects'
-import { outOfHand, powersLeft, powersOn, weaponWith, type PowerOf } from './powers'
+import { outOfHand, powersLeft, powersOn, chargesLeft, powersOf, weaponWith, type PowerOf } from './powers'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn, weaponIds, wieldedAs } from './items'
@@ -39,7 +39,7 @@ export interface SourcedEffect { effect: Effect; source: string; key?: string; /
 /** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
 export interface Contribution { source: string; amount: number; group: string; label: string }
 
-export interface RollMods { adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
+export interface RollMods { /** what the d20 counts as, whatever it shows */ is?: { n: number; source: string }; adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
 
 export interface ComputedAttack {
   name: string
@@ -53,8 +53,12 @@ export interface ComputedAttack {
   source: string
   /** the inventory entry this attack comes from (weapons) */
   itemUid?: string
+  /** it's a Critical Hit on this or higher, when that's lower than usual */
+  crit?: number
   /** the ammunition its weapon fires */
   ammo?: string
+  /** it makes its own when there's none in it */
+  makesAmmo?: boolean
   /** its weapon is a side arm, so it has to be drawn first */
   sideArm?: boolean
   /** attacks from features: the feature that grants it, the ability used, proficiency, and what was set by hand */
@@ -64,8 +68,9 @@ export interface ComputedAttack {
   overridden?: string[]
   /** weapon properties (finesse, light…), for riders that need them */
   properties?: string[]
-  /** what gives this attack Disadvantage and no other */
+  /** what gives this attack Disadvantage, or Advantage, and no other */
   dis?: string[]
+  adv?: string[]
   /** what more its weapon can do on a hit */
   hits?: HitSource[]
   /** what the attack bonus, the damage and the two-handed damage are made of */
@@ -222,8 +227,12 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
 
 /** A magic item whose magic isn't working for now: what it's made of is all that's left. */
 const asleepItem = (it: ItemDef): ItemDef => ({ ...it, name: `${it.name} (dormant)`, effects: undefined, powers: undefined, spells: undefined, uses: undefined, bonus: undefined, extraDamage: undefined, onHit: undefined })
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; dormant?: number }): ItemDef | undefined {
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; running?: string[]; dormant?: number }): ItemDef | undefined {
   if (e.dormant !== undefined) { const it = itemOf(reg, { ...e, dormant: undefined }); return it && asleepItem(it) }
+  const own = plainItem(reg, e), form = e.running?.length ? powersOf(own).find((p) => p.body && e.running!.includes(p.id)) : undefined
+  return own && form ? { ...own, body: form.body } : own
+}
+function plainItem(reg: Registry, e: Parameters<typeof itemOf>[1]): ItemDef | undefined {
   const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.unid ? unidentifiedItem(e.unid, (id) => resolveItem(reg, id)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (it && e.traits?.length && !e.project && !e.unid) return withTraits(reg, e.edits ? itemOf(reg, { ...e, traits: undefined })! : it, e.traits)
   if (!it || !e.edits) return it
@@ -396,7 +405,7 @@ export function compute(char: Character, reg: Registry): Computed {
   // items that require attunement only work while you're attuned to them
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
-  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)))
+  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)) && (!e.needs || !!chargesLeft(it, entry, e.needs)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
   for (const entry of char.inventory) {
     const it = itemOf(reg, entry)
@@ -649,6 +658,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (name.startsWith('class.')) return levelIn(name.slice(6))
     if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
     if (name.startsWith('species.')) return char.speciesId === name.slice(8) ? 1 : 0
+    if (name.startsWith('expert.')) return profs().x.has(name.slice(7)) ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
     // the carrying limits can be changed on the sheet, so effects see the changed values
@@ -947,7 +957,7 @@ export function compute(char: Character, reg: Registry): Computed {
     const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
-    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
+    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined, crit: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
     const passive = held === awake && !into ? [own0.onHit ?? []].flat().filter((h) => !h.with || withIt(h.with)) : []
     const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
@@ -972,7 +982,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, makesAmmo: it.makesAmmo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }
@@ -1046,9 +1056,11 @@ export function compute(char: Character, reg: Registry): Computed {
     const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
     const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
     for (const { effect, source, at } of effects) {
-      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail) || !active(effect, source, at)) continue
+      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail || effect.d20Is) || !active(effect, source, at)) continue
       if (hit(effect.advantage) && !out.adv.includes(source)) out.adv.push(source)
       if (hit(effect.disadvantage) && !out.dis.includes(source)) out.dis.push(source)
+      const is = Object.entries(effect.d20Is ?? {}).find(([k]) => ks.has(k))
+      if (is) out.is = { n: is[1], source }
       if (hit(effect.autoFail) && !out.autoFail.includes(source)) out.autoFail.push(source)
       for (const [k, f] of Object.entries(effect.rollBonus ?? {})) {
         if (!ks.has(k)) continue

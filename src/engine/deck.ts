@@ -146,7 +146,7 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   if (does.ruin === 'all') {
     const keep = (e: InventoryEntry) => e.uid === d0.deck || !!e.unid || isMagic(itemOf(reg, e)), lost = c.inventory.filter((e) => !keep(e)), gone = new Set(lost.map((e) => e.uid))
     c = { ...c, currency: Object.fromEntries(Object.keys(c.currency).map((id) => [id, 0])), inventory: c.inventory.filter(keep).map((e) => (e.in && gone.has(e.in) ? { ...e, in: undefined } : e)) }
-    said.push(`Lost every coin and ${plural(lost.length, 'ordinary item')}`)
+    said.push(lost.length ? `Lost every coin and ${plural(lost.length, 'ordinary item')}` : 'Lost every coin')
   } else if (does.ruin) {
     // whole coins of each kind, the most valuable not counted for more than the limit
     const share = does.ruin.share, wallet = c.currency, next = { ...wallet }

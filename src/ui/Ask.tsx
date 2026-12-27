@@ -11,6 +11,8 @@ interface Question {
   danger?: boolean
   /** this name has to be typed before the button works */
   typeName?: string
+  /** another way out, instead of both */
+  also?: { label: string; run: () => void }
 }
 type Asked = Question & { id: number; only?: boolean; answer: (ok: boolean) => void }
 
@@ -53,6 +55,7 @@ function Popup({ q }: { q: Asked }) {
           <input autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
         <div className="ask-acts">
           {!q.only && <button type="button" autoFocus={q.danger && q.typeName === undefined} onClick={() => q.answer(false)}>Cancel</button>}
+          {q.also && <button type="button" onClick={() => { q.also!.run(); q.answer(false) }}>{q.also.label}</button>}
           <button className={q.danger ? 'ask-danger' : 'on'} autoFocus={!q.danger} disabled={!ready}>{q.yes}</button>
         </div>
       </form>

@@ -59,7 +59,7 @@ describe('rolling', () => {
     const names = (r: typeof reg) => new Set(many(40, t, r).flatMap((l) => l.found.map((f) => nameOf(f.item, r))))
     expect(names(brew(text))).toContain('Moon Cheese')
     expect(names(brew(text, ['item:moon_cheese']))).not.toContain('Moon Cheese')
-    const without = brew('', ["@Dungeon Master's Guide (2024)/item"])
+    const without = brew('', ["@Dungeon Master's Guide (2024)/item", '@The Book of Many Things/item'])
     expect(many(5, t, without).flatMap((l) => l.found)).toEqual([])
   })
   it('gives any artifact there is, as the book has no table for them', () => {
