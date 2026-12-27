@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gainBack } from '../src/engine/casts'
 import { compute } from '../src/engine/compute'
 import { roll } from '../src/engine/dice'
-import { attackHits, hitOptions, saveText, spendHit } from '../src/engine/hits'
+import { against, attackHits, hitOptions, saveText, spendHit } from '../src/engine/hits'
 import { versionsOf } from '../src/engine/items'
 import { buildRegistry } from '../src/engine/loader'
 import { guessPower } from '../src/engine/marks'
@@ -33,6 +33,7 @@ describe('what items do to others', () => {
       for (const p of powers) {
         save(p.forces, `${v.name}: ${p.name}`)
         const m = comp(make('Longsword')), x = { uid: 'a', it: v, p, id: '', on: false, works: true }
+        if (p.risk) { expect(roll(rollOf(m, x, p.risk.roll, 1, 5), '').total, v.name).toBeGreaterThan(0); if (p.risk.chance) expect(p.risk.chance, v.name).toBeLessThan(100) }
         if (p.roll) expect(roll(rollOf(m, x, p.roll, Math.max(1, costOf(p)[0]), 5), '').total, `${v.name}: ${p.name}`).toBeGreaterThan(0)
       }
     }
@@ -53,7 +54,13 @@ describe('extra damage on a hit', () => {
   it('needs the attunement', () => { expect(hits(make('Holy Avenger', { attuned: false }))).toEqual([]) })
   it('is for a 20 only where the item says so', () => {
     expect(hits(make('Vorpal Sword', { baseId: 'longsword' })).every((h) => h.on20)).toBe(true)
-    expect(hits(make('Mace of Smiting')).map((h) => h.on20)).toEqual([false, true, true])
+    expect(hits(make('Mace of Smiting')).map((h) => h.on20)).toEqual([true, true])
+  })
+  it('of the Mace of Smiting against Constructs counts for the attack roll too, and is explained', () => {
+    const c = make('Mace of Smiting'), a = comp(c).attacks.find((x) => x.itemUid)!, foe = against(a, () => true), sum = (l: { amount: number }[]) => l.reduce((n, p) => n + p.amount, 0)
+    expect(against(a, () => false)).toBe(a)
+    expect(foe.toHit).toBe(a.toHit! + 2); expect(sum(foe.hitParts) - sum(a.hitParts)).toBe(2); expect(sum(foe.damageParts) - sum(a.damageParts)).toBe(2)
+    expect(against({ ...a, damage: '1d6+4 bludgeoning' }, () => true).damage).toBe('1d6+6 bludgeoning'); expect(against({ ...a, damage: '1d6-1' }, () => true).damage).toBe('1d6+1')
   })
   it('of a coated dagger is there while it is coated, and ends it', () => {
     const c = make('Dagger of Venom'), coated = use(c, 'Coat Blade in Poison'), [h] = hits(coated)

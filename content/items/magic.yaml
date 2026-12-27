@@ -930,7 +930,7 @@
 
     A creature attuned to the book for 100 years can unearth a phrase hidden in the original text that, when translated to Celestial and spoken aloud, destroys both the speaker and the book in a flash of radiance. However, as long as evil exists in the multiverse, the book re-forms 1d10 × 100 years later.
   powers:
-    - { name: Vile Speech, action: action, carried: true, roll: "3d6 psychic" }
+    - { name: Vile Speech, action: action, carried: true, roll: "3d6 psychic", risk: { name: it hurts you, roll: 1d12 psychic } }
 - name: Boots of Elvenkind
   id: boots_of_elvenkind
   type: wondrous
@@ -3147,12 +3147,11 @@
   page: 480
   value: 4000
   description: |-
-    [use=Blow Horn]You can take a [a]Magic[/a] action to blow the horn, which emits a thunderous blast in a 30-foot Cone that is audible out to 600 feet. Each creature in the Cone makes a DC 15 Constitution saving throw. On a failed save, a creature takes 5d8 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only. Glass or crystal objects in the Cone that aren't being worn or carried take 10d8 Thunder damage.[/use]
+    [use=Blow Horn]You can take a [a]Magic[/a] action to blow the horn, which emits a thunderous blast in a 30-foot Cone that is audible out to 600 feet. Each creature in the Cone makes a DC 15 Constitution saving throw. On a failed save, a creature takes 5d8 Thunder damage and has the [c]Deafened[/c] condition for 1 minute. On a successful save, a creature takes half as much damage only. Glass or crystal objects in the Cone that aren't being worn or carried take 10d8 Thunder damage.
 
-    [use=Horn Explodes]Each use of the horn's magic has a 20 percent chance of causing the horn to explode. The explosion deals 10d6 Force damage to the user and destroys the horn.[/use]
+    Each use of the horn's magic has a 20 percent chance of causing the horn to explode. The explosion deals 10d6 Force damage to the user and destroys the horn.[/use]
   powers:
-    - { name: Blow Horn, action: action, roll: 5d8 thunder, forces: { ability: con, dc: 15, fail: Deafened for 1 minute, saved: half }, carried: true }
-    - { name: Horn Explodes, consumes: true, roll: 10d6 force, hurts: true, carried: true }
+    - { name: Blow Horn, action: action, roll: 5d8 thunder, forces: { ability: con, dc: 15, fail: Deafened for 1 minute, saved: half }, risk: { name: it explodes, chance: 20, roll: 10d6 force, destroys: true }, carried: true }
 
 - name: Horn of Silent Alarm
   id: horn_of_silent_alarm
@@ -3652,7 +3651,7 @@
   value: 4000
   bonus: 1
   onHit:
-    - { name: Against Constructs, dice: "2", note: "Its bonus is +3 against them, so add 2 to the attack roll too" }
+    - { name: Against Constructs, bonus: 2 }
     - { name: Extra Damage, dice: 7 bludgeoning, on20: true, group: smite }
     - { name: Extra Damage to a Construct, dice: 14 bludgeoning, on20: true, group: smite, note: "A Construct with 25 Hit Points or fewer after this is destroyed" }
   description: |-
@@ -6438,7 +6437,7 @@
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 4 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
   spells: { Cone of Cold: 5, Fireball (level 5): 5, Globe of Invulnerability: 6, Hold Monster: 5, Levitate: 2, Lightning Bolt (level 5): 5, Magic Missile: 1, Ray of Enfeeblement: 1, Wall of Force: 5 }
   powers:
-    - { name: Retributive Strike, action: action, consumes: true, roll: "{4 * left} force", forces: { ability: dex, dc: 17, saved: half } }
+    - { name: Retributive Strike, action: action, consumes: true, roll: "{4 * left} force", forces: { ability: dex, dc: 17, saved: half }, risk: { name: you fail to escape the explosion, chance: 50, roll: "{16 * left} force" } }
 
 - name: Staff of Striking
   id: staff_of_striking
@@ -6550,7 +6549,7 @@
     **Retributive Strike.** You can take a [a]Magic[/a] action to break the staff over your knee or against a solid surface. The staff is destroyed and releases its magic in an explosion that fills a 30-foot Emanation originating from itself. You have a 50 percent chance to instantly travel to a random plane of existence, avoiding the explosion. If you fail to avoid the effect, you take Force damage equal to 16 times the number of charges in the staff. Each other creature in the area makes a DC 17 Dexterity saving throw. On a failed save, a creature takes Force damage equal to 6 times the number of charges in the staff. On a successful save, a creature takes half as much damage.
   spells: { Arcane Lock: 0, Conjure Elemental: 7, Detect Magic: 0, Dispel Magic: 3, Enlarge/Reduce: 0, Fireball (level 7): 7, Flaming Sphere: 2, Ice Storm: 4, Invisibility: 2, Knock: 2, Light: 0, Lightning Bolt (level 7): 7, Mage Hand: 0, Passwall: 5, Plane Shift: 7, Protection from Evil and Good: 0, Telekinesis: 5, Wall of Fire: 4, Web: 2 }
   powers:
-    - { name: Retributive Strike, action: action, consumes: true, roll: "{6 * left} force", forces: { ability: dex, dc: 17, saved: half } }
+    - { name: Retributive Strike, action: action, consumes: true, roll: "{6 * left} force", forces: { ability: dex, dc: 17, saved: half }, risk: { name: you fail to escape the explosion, chance: 50, roll: "{16 * left} force" } }
 
 - name: Staff of the Python
   id: staff_of_the_python

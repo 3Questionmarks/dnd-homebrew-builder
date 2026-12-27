@@ -65,8 +65,8 @@ import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
 import { ItemText } from './ItemText'
-import { isPress } from '../engine/hits'
-import { tableHits, takeHitExtra } from './hitExtra'
+import { against, foesOf, isPress } from '../engine/hits'
+import { flip, tableHits, takeHitExtra } from './hitExtra'
 import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
@@ -673,6 +673,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
   const [armed, setArmed] = useState<Set<string>>(new Set())
   const arm = (name: string, on: boolean) => setArmed((s) => { const n = new Set(s); if (on) n.add(name); else n.delete(name); return n })
   // what's added to a critical hit is one too
+  const [foes, setFoes] = useState<Set<string>>(new Set())
   const [wasCrit, setWasCrit] = useState('')
   const critRange = comp.stat('critRange') || 20
   // with the setting on, an attack roll that crits switches on crit for that attack's damage
@@ -713,11 +714,12 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
       </div>}
       <SpentAmmo {...props} />
       {equipping && <EquipmentPanel {...props} onItem={(u) => { setEquipping(false); setItemPanel(u) }} onSlots={() => { setEquipping(false); onSlots() }} onClose={() => setEquipping(false)} />}
-      {atkMenu && <AttackMenu {...props} onAct={props.onAct} gripOf={gripOf} initialUses={atkMenu} initialAttack={menuFor} onClose={() => { setAtkMenu(false); setMenuFor(undefined) }} />}
+      {atkMenu && <AttackMenu {...props} foes={foes} setFoes={setFoes} onAct={props.onAct} gripOf={gripOf} initialUses={atkMenu} initialAttack={menuFor} onClose={() => { setAtkMenu(false); setMenuFor(undefined) }} />}
       <table className="s2-attacks">
         <thead><tr><th>Attack</th><th>Range</th><th>Hit / DC</th><th>Damage</th><th>Notes</th></tr></thead>
         <tbody>
-          {comp.attacks.map((a, i) => {
+          {comp.attacks.map((plain, i) => {
+            const a = against(plain, (n) => foes.has(`${plain.name}:${n}`))
             const grip = a.altDamage && a.itemUid ? gripOf(a.itemUid) : undefined, two = !!grip?.two
             const dmg = two ? a.altDamage! : a.damage
             return (
@@ -748,6 +750,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
                 </span>
               </td>
               <td><small><DmgText text={a.notes ?? ''} /></small>
+                {foesOf(a).map((h) => { const on = foes.has(`${a.name}:${h.name}`); return <button key={h.name} className={`s2-extra ${on ? 'on' : ''}`} aria-pressed={on} title="To hit and damage" onClick={() => setFoes(flip(foes, `${a.name}:${h.name}`))}>{h.name} {signed(h.bonus!)}</button> })}
                 {tableHits(char, comp, reg, a).map((h) => <Fragment key={h.key}>{isPress(h)
                   ? <button className="s2-extra" disabled={!!h.stop} title={[h.save, h.note, 'Roll it when it applies'].filter(Boolean).join('\n')} onClick={() => takeHitExtra(h, `${a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => {
                     if (!h.on20 && !armed.has(a.name) && wasCrit !== a.name) return rollDice(expr, label)

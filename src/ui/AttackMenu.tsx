@@ -9,8 +9,8 @@ import { bonusText, d20Test, K, RollTags, useHolding } from './rolls'
 import { attacked } from '../engine/equipment'
 import { ammoCounts, fire, isSpecial, noAmmo, setFaded, shotsFor, type Shot } from '../engine/ammo'
 import { findOut } from '../online/party'
-import { attackHits, hitOptions, isPress, type HitOption } from '../engine/hits'
-import { takeHitExtra } from './hitExtra'
+import { against, attackHits, foesOf, hitOptions, isPress, type HitOption } from '../engine/hits'
+import { flip, takeHitExtra } from './hitExtra'
 import { put, useGear } from './useGear'
 import { takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
@@ -41,11 +41,12 @@ export const trueShot = async <T extends Shot | undefined>(reg: Registry, comp: 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, initialUses = 'action', initialAttack }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, foes, setFoes, initialUses = 'action', initialAttack }: {
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
+  /** what the weapons are used against, as "weapon:what" */ foes: Set<string>; setFoes: (s: Set<string>) => void
   onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string
 }) {
-  const attacks = comp.attacks.filter((a) => a.toHit !== null)
+  const attacks = comp.attacks.filter((a) => a.toHit !== null).map((w) => against(w, (n) => foes.has(`${w.name}:${n}`)))
   const [pick, setPick] = useState((attacks.find((x) => x.name === initialAttack) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
   const a = attacks.find((x) => x.name === pick) ?? attacks[0]
   // the grip picked for this attack, or else how it's held
@@ -243,9 +244,15 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
           <small className="muted">For this attack only.</small>
         </details>
 
-        {before.length > 0 && (
+        {(before.length > 0 || foesOf(a).length > 0) && (
           <section>
             <h4>Add to this attack</h4>
+            {foesOf(a).map((h) => (
+              <label key={h.name} className="atk-rider">
+                <input type="checkbox" checked={foes.has(`${a.name}:${h.name}`)} onChange={() => setFoes(flip(foes, `${a.name}:${h.name}`))} />
+                <span><strong>{h.name}</strong> <span className="muted">{signed(h.bonus!)} to hit and damage</span></span>
+              </label>
+            ))}
             {before.map((r) => {
               const no = why(r, a)
               return (

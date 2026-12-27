@@ -35,8 +35,19 @@ export function hitOptions(c: Character, comp: Computed, reg: Registry, list: Hi
     })
   })
 }
+/** What a weapon is better against, picked before the attack. */
+export const foesOf = (a: ComputedAttack) => (a.hits ?? []).filter((h) => h.bonus)
+/** The attack against the ones picked. */
+export function against(a: ComputedAttack, picked: (name: string) => boolean): ComputedAttack {
+  const on = foesOf(a).filter((h) => picked(h.name)), n = on.reduce((t, h) => t + h.bonus!, 0)
+  if (!n) return a
+  const parts = on.map((h) => ({ amount: h.bonus!, label: h.name }))
+  const more = (dmg: string) => dmg.replace(/^([^+-]*?d\d+|\d+)\s*([+-]\s*\d+)?(?![\dd])/, (_, dice: string, b?: string) => { const t = +(b ?? '0').replace(/\s/g, '') + n; return t ? `${dice}${t > 0 ? '+' : ''}${t}` : dice })
+  return { ...a, toHit: a.toHit === null ? null : a.toHit + n, damage: more(a.damage), altDamage: a.altDamage && more(a.altDamage),
+    hitParts: [...a.hitParts, ...parts], damageParts: [...a.damageParts, ...parts], altDamageParts: a.altDamageParts && [...a.altDamageParts, ...parts] }
+}
 /** The extras of an attack. */
-export const attackHits = (c: Character, comp: Computed, reg: Registry, a: ComputedAttack) => hitOptions(c, comp, reg, a.hits ?? [], (a.damageType ?? '').split(' + ')[0].trim())
+export const attackHits = (c: Character, comp: Computed, reg: Registry, a: ComputedAttack) => hitOptions(c, comp, reg, (a.hits ?? []).filter((h) => !h.bonus), (a.damageType ?? '').split(' + ')[0].trim())
 /** There's something to press, not only something to read. */
 export const isPress = (h: HitOption) => !!(h.dice || h.source.x || h.source.while)
 /** What using it takes: its charges or its use, and the power it ends. */

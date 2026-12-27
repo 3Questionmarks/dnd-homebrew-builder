@@ -236,6 +236,7 @@ while it's on stays on, as an effect; any other is used up at once.
 - `roll: 2d4 + 2`, with `heal: true` to regain that many Hit Points.
 - `forces: { ability: dex, dc: 15, saved: half, fail: Prone }` for a saving throw others make. `saved` is what a success does to the
   `roll`: `half`, `none`, or `only` for damage that only those who succeed take. `attack: 7` rolls to hit first (`attacks: 3` times).
+- `risk: { name: it explodes, chance: 20, roll: 10d6 force, destroys: true }`: what using it can do to you. No `chance`: it always does.
 - `onHit: true`: used when the weapon hits, with `roll` as extra damage (`onHit: 20` only on a 20). `gives: temp` for as many Temporary
   Hit Points as it dealt, `halfHeal` for half as many Hit Points. `left` in a `roll` is how many charges the item has.
 - Used up: `consumes: true` takes one of them away, and what it does stays on without it. `lasts: 2d4 minutes` rolls the time. Potions
@@ -253,6 +254,8 @@ What a weapon or ammunition does on some hits, without using anything, is its `o
 ```yaml
 - name: Dragon Slayer
   onHit: { name: Against Dragons, dice: 3d6 }     # no damage type: the weapon's. Also `save` (as `forces`), `note`, `gives`
+- name: Mace of Smiting
+  onHit: { name: Against Constructs, bonus: 2 }   # to hit and damage, picked before the attack
 - name: Dwarven Thrower
   onHit:                                          # `group`: only one of them applies. `on20: true`: only when the d20 is a 20
     - { name: Thrown, dice: 1d8 force, group: thrown }

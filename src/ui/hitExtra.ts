@@ -16,6 +16,7 @@ export function takeHitExtra(h: HitOption, label: string, { char, comp, reg, upd
   if (h.gives || x || h.source.while) update((c) => gainBack(spendHit(c, comp, h), h.gives, out?.total ?? 0, h.name, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options)))
   return out
 }
+export const flip = (s: Set<string>, x: string) => { const n = new Set(s); if (!n.delete(x)) n.add(x); return n }
 const withSave = (label: string, save: string) => (save ? `${label} (${save})` : label)
 
 /** "DC 15 Dexterity" */

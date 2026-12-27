@@ -471,6 +471,8 @@ export interface OnHit {
   dice?: string
   save?: string | ForcedSave
   note?: string
+  /** instead, this much more to hit and to damage, chosen before the attack */
+  bonus?: number
   /** only when the d20 is a 20 */
   on20?: boolean
   /** of the ones in a group only one applies */
@@ -513,6 +515,8 @@ export interface ItemPower {
   attacks?: number
   /** a saving throw it makes others roll */
   forces?: ForcedSave
+  /** what it can do to you. chance: how likely in 100, always if it says none; roll: the damage; destroys: the item is gone too */
+  risk?: { name: string; chance?: number; roll: string; destroys?: boolean }
   /** weapons: used when it hits, with `roll` as extra damage (20: only when the d20 is a 20) */
   onHit?: boolean | 20
   gives?: OnHit['gives']

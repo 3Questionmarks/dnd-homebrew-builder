@@ -6,7 +6,7 @@ import { gain, gainBack } from '../engine/casts'
 import { compute, itemOf } from '../engine/compute'
 import { saveText } from '../engine/hits'
 import { chargesOf } from '../engine/items'
-import { chargesLeft, coat, coatable, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesLeft, coat, coatable, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, useUp, usePower as spendPower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import { eatNow } from '../engine/daily'
 import { tempModeOf } from '../engine/temphp'
@@ -75,6 +75,10 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
       roller.push(out)
     }
     let safe = !!spent
+    // what using it can do to you
+    const risk = x.on ? undefined : p.risk, chance = risk?.chance ? rollDice('1d100', '') : null, struck = !!risk && (!chance || chance.total <= risk.chance!), harm = struck ? rollDice(rollOf(comp, x, risk.roll, n, left), `${it.name}: ${risk.name}`) : null
+    if (risk && chance) { chance.label = `${it.name}: ${risk.name} on ${risk.chance} or lower (${struck ? 'happens' : "doesn't happen"})`; roller.push(chance) }
+    if (harm) { roller.push(harm); say(`${it.name}: ${risk!.name}`) }
     if (p.save && !x.on && !spent) {
       const { ability, dc } = p.save, keys = K.save(ability), t = d20Test(comp, roller.mode, comp.stat(`save.${ability}`), keys), save = rollDice(t.expr, '')
       safe = !t.autoFail && save.total >= dc
@@ -86,12 +90,13 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     if (!isSwitch(p) || spent || who) say(`${title}${n ? ` (${n} ${unitsOf(it, n)})` : ''}${who ? ` on ${who}` : ''}${p.forces && !out ? `: ${savedNote(reg, p)}` : ''}`)
     if (lastCharge(it, char, next, uid)) roller.push(rollDice('1d20', `${it.name}: last charge`))
     update((c) => {
-      const done = spendPower(c, comp, x, n, safe)
+      const paid = spendPower(c, comp, x, n, safe), done = struck && risk.destroys ? useUp(paid, uid) : paid
       if (x.on || spent) return done
       if (p.consumes && it.food) return eatNow(done, it.food)
       return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gainBack(gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options)), p.gives, out?.total ?? 0, it.name, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
     })
-    if (p.hurts && out && !spent) hurt(out.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: out.total }])
+    const taken = [...(p.hurts && out && !spent ? [out] : []), ...(harm ? [harm] : [])]
+    if (taken.length) hurt(taken.flatMap((r) => r.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: r.total }]))
   }
   /** Whether what's used is really something else: that's known now, with what it does as an item that's used up. */
   const unmask = async (who?: string): Promise<{ now: InventoryEntry; name: string; x?: PowerOf; char: Character; comp: TabProps['comp'] } | null> => {
