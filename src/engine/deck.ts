@@ -6,7 +6,7 @@ import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { roll } from './dice'
 import { effectDef } from './effects'
-import { anyId, anyLeft, chosenId, lastsFor, powersOf, rollFor } from './powers'
+import { anotherId, anyId, chosenId, lastsFor, powersOf, rollFor } from './powers'
 import { nowOf } from './clock'
 import { dayOf } from './calendar'
 import { die, unbiased } from './random'
@@ -234,21 +234,19 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   }
   if (does.temp) { c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), does.temp, it!.name) }; said.push(`${does.temp} Temporary Hit Points`) }
   if (power && !nothing && (power.effects || power.note || power.lasts || power.conditions)) {
-    const plain = `used:${power.id}:${it!.id}`, id = chosen.length ? chosenId(plain, chosen) : plain, was = (c.activeEffects ?? []).includes(id), rounds = lastsFor(c, { uid: made, p: power })
+    const plain = `used:${power.id}:${it!.id}`, id = anotherId(c, chosen.length ? chosenId(plain, chosen) : plain), rounds = lastsFor(c, { uid: made, p: power })
     const effectRounds = { ...c.effectRounds }, used = Object.fromEntries(Object.entries(c.resourcesUsed).filter(([r]) => !r.startsWith(`${id}/`))), given = { ...c.usesGiven }
     if (rounds) effectRounds[id] = rounds; else delete effectRounds[id]
     if (does.uses && !does.uses.power) {
       const n = roll(does.uses.dice, '').total
-      given[anyId(id)] = (was ? anyLeft(c, id) ?? 0 : 0) + n
+      given[anyId(id)] = n
       said.push(`${n} to use`)
     } else for (const p of powersOf(it)) if (p.during === power.id && p.uses) {
       const r = does.uses?.power === p.id ? roll(does.uses.dice, '').total : p.uses, key = `${id}/${p.id}`
-      // drawn again before it was used up: what's left of the first isn't lost
-      const had = was ? (c.usesGiven?.[key] ?? p.uses) - (c.resourcesUsed[key] ?? 0) : 0
-      given[key] = Math.max(0, had) + r
+      given[key] = r
       if (does.uses?.power === p.id) said.push(`${p.name}: ${plural(r, 'time')}`)
     }
-    c = { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds, resourcesUsed: used, ...(Object.keys(given).length ? { usesGiven: given } : {}) }
+    c = { ...c, activeEffects: [...(c.activeEffects ?? []), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds, resourcesUsed: used, ...(Object.keys(given).length ? { usesGiven: given } : {}) }
   }
   const drawn: DrawnCard[] = d0.drawn.map((y, i) => (i === index ? { ...y, done: true, ...(said.length ? { said: said.join(', ').slice(0, 300) } : {}) } : y))
   const stop = does.halts && k.draw, next: Character = { ...c, draw: { ...d0, left: stop ? 0 : Math.max(0, d0.left - (instead ? does.fewer ?? 0 : 0)), may: stop ? 0 : d0.may + (canDrawMore(reg, d0) ? more : 0), drawn } }

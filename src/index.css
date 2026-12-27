@@ -3026,13 +3026,14 @@ tr.side-arm > td { opacity: .75; }
 .item-trait { display: flex; gap: .5rem; align-items: flex-start; padding: .35rem 0; } .item-trait > div { flex: 1; min-width: 0; } .item-trait textarea { width: 100%; } .item-trait > div > div { margin-top: .3rem; }
 
 /* drawing from a deck of cards: always a dark table, whatever the theme */
-.deck-screen { --cw: clamp(150px, min(23vw, 31vh), 270px); position: fixed; inset: 0 auto auto 0; width: 100vw; height: 100dvh; box-sizing: border-box; /* not the page's width: on a phone that can be wider than the screen */ z-index: 1160; /* over the notices, which would give a card away while it's still turning */ display: flex; flex-direction: column; overflow: auto; outline: 0; color: #ece8f2; color-scheme: dark;
+.deck-over { position: fixed; inset: 0 auto auto 0; width: 100vw; height: 100dvh; box-sizing: border-box; /* not the page's width: on a phone that can be wider than the screen */ z-index: 1160; /* over the notices, which would give a card away while it's still turning */ display: grid; place-items: center; background: #0003; animation: dk-in .25s ease-out; }
+.deck-screen { --cw: clamp(130px, min(20vw, 28vh), 210px); width: min(900px, calc(100vw - 3rem)); min-height: min(540px, calc(100dvh - 4rem)); max-height: calc(100dvh - 4rem); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden auto; outline: 0; border: 1px solid color-mix(in srgb, var(--cc) 45%, #2a2538); border-radius: 14px; box-shadow: 0 14px 44px #000a; color: #ece8f2; color-scheme: dark;
   --text: #ece8f2; --muted: #a9a3b8; --line: #4a4460; --panel2: #2a2538; --c-good-text: #9fe0b0;
-  background: radial-gradient(ellipse 75% 65% at 50% 45%, color-mix(in srgb, var(--cc) 26%, #17131f), #0c0a12 78%); animation: dk-in .25s ease-out; }
-.deck-screen > header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.3rem; }
+  background: radial-gradient(ellipse 75% 65% at 50% 45%, color-mix(in srgb, var(--cc) 26%, #17131f), #0c0a12 78%); }
+.deck-screen > header { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1.1rem; }
 .deck-screen > header h2 { margin: 0; color: inherit; }
 .deck-screen > header button { font-size: 1.2rem; padding: .3rem .6rem; color: inherit; }
-.dk-area { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(1.5rem, 5vw, 5rem); padding: 1rem 1.5rem; }
+.dk-area { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(1.2rem, 3vw, 2.6rem); padding: .6rem 1.5rem 1.4rem; }
 .dk-pile, .dk-spot { flex: none; position: relative; }
 .dk-pile { width: calc(var(--cw) * .72); aspect-ratio: 2 / 3; padding: 0; border: 0; background: none; opacity: 1 !important; }
 .dk-area:not(.has) .dk-pile { width: var(--cw); }
@@ -3096,12 +3097,12 @@ tr.side-arm > td { opacity: .75; }
 @keyframes dk-in { from { opacity: 0; } }
 @keyframes dk-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 760px) {
-  .deck-screen { --cw: min(44vw, 30vh); }
+  .deck-screen { --cw: min(38vw, 25vh); width: calc(100vw - 1.6rem); }
   .dk-area { flex-wrap: wrap; align-content: center; gap: 1.2rem; padding: .5rem 1rem 1rem; }
   .dk-area.has .dk-pile { width: calc(var(--cw) * .6); }
   .dk-side { min-height: 0; width: 100%; justify-content: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { .deck-screen, .dk-text > *, .dk-word, .dk-after, .dk-card.up .dk-front svg, .dk-flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .deck-over, .dk-text > *, .dk-word, .dk-after, .dk-card.up .dk-front svg, .dk-flash { animation: none; } }
 
 /* choosing a deck's cards */
 .deck-edit { width: min(760px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); overflow: hidden; }

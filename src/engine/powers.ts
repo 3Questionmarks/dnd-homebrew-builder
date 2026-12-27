@@ -92,6 +92,15 @@ const find = (reg: Registry, id: string) => {
 }
 const USED = 'used:'
 export const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
+/** A card's magic that comes again while it's still on is on once more beside it, with a time and uses of its own: "used:use_card:card_fool#2". */
+export function anotherId(c: Pick<Character, 'activeEffects'>, id: string): string {
+  let n = 1
+  const at = () => (n > 1 ? `${id}#${n}` : id)
+  while (c.activeEffects?.includes(at())) n++
+  return at()
+}
+/** The same for each time a card's magic is on. A number that was rolled for it makes no difference, something chosen does. */
+export const stackId = (id: string) => (id.startsWith(USED) ? id.replace(/#\d+$/, '').replace(/~\d[^:]*/, '') : id)
 /** The id with what was chosen for it: "used:use_card~str:star_card_minor". */
 export const chosenId = (id: string, chosen: string[]) => id.replace(/^(used:[^:~]+)/, `$1~${chosen.join(',')}`)
 /** {pick} and {pick2} in its effects are what was chosen. Without a choice those do nothing. */
@@ -103,7 +112,7 @@ function withChosen(effects: Effect[], chosen: string[]): Effect[] {
 /** The item that was used up, and what for, behind the effect it left. */
 export function usedUp(reg: Registry, id: string): { it: ItemDef; p: Power } | undefined {
   if (!id.startsWith(USED)) return undefined
-  const [, power, ...item] = id.split(':'), [name, chosen] = power.split('~'), it = resolveItem(reg, item.join(':')), p = powersOf(it).find((x) => x.id === name)
+  const [, power, ...item] = id.replace(/#\d+$/, '').split(':'), [name, chosen] = power.split('~'), it = resolveItem(reg, item.join(':')), p = powersOf(it).find((x) => x.id === name)
   return it && p ? { it, p: p.effects ? { ...p, effects: withChosen(p.effects, chosen?.split(',') ?? []) } : p } : undefined
 }
 /** The id its number is kept under when only so many of what it lets you do can be done, each once. */
@@ -232,7 +241,7 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   if (uid.startsWith(USED)) {
     const paid = pay(c0, comp, p.action, `${it.name}: ${p.name}`), n = (c0.resourcesUsed[id] ?? 0) + 1
     // it can leave an effect of its own (Comet: Advantage on Death Saving Throws)
-    const c = isSwitch(p) && !spent ? effectOn(paid, usedId(it, p), lastsFor(c0, x)) : paid
+    const c = isSwitch(p) && !spent ? effectOn(paid, it.card ? anotherId(paid, usedId(it, p)) : usedId(it, p), lastsFor(c0, x)) : paid
     if (!p.uses) return c
     const { [id]: _was, ...others } = c.resourcesUsed
     void _was

@@ -2,7 +2,8 @@ import { weaponIcon } from './weaponIcon'
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
-import { ConditionLabel } from './ConditionTag'
+import { ConditionLabel, timesLeft } from './ConditionTag'
+import { stackId } from '../engine/powers'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
@@ -624,7 +625,10 @@ export const roundsText = (n: number, units = 2) => {
 const castBy = (char: Character, on: string) => { const by = (char.effectFrom ?? []).filter((f) => f.on === on && f.by).map((f) => f.by); return by.length ? by : undefined }
 
 function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: () => void }) {
-  const effs = comp.activeEffects.flatMap((id) => effectDef(reg, id) ?? []).sort((a, b) => a.name.localeCompare(b.name))
+  // one that's on more than once is one tag, the time that ends first in front
+  const left = (id: string) => char.effectRounds?.[id] ?? 0, stacks = new Map<string, string[]>()
+  for (const id of comp.activeEffects) { const key = stackId(id); stacks.set(key, [...(stacks.get(key) ?? []), id]) }
+  const effs = [...stacks.values()].flatMap((l) => { const ids = [...l].sort((a, b) => left(a) - left(b)), d = effectDef(reg, ids[0]); return d ? [{ d, ids }] : [] }).sort((a, b) => a.d.name.localeCompare(b.d.name))
   const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
   const removeCond = (id: string) => update((c) => id === 'exhaustion'
@@ -644,11 +648,11 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
               onClick={(e) => { e.stopPropagation(); removeCond(c.id) }}>{label}<span className="x">×</span></button>
             : <span key={c.id} className="def-chip cond-chip brought" {...tip}>{label}</span>
         })}
-        {effs.map((d) => {
+        {effs.map(({ d, ids }) => {
           const manual = (char.activeEffects ?? []).includes(d.id)
-          const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), rounds = char.effectRounds?.[d.id] ?? 0
-          const tip = effectTip(reg, d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', rounds > 0 ? `${roundsText(rounds, st.durationUnits)} left` : undefined)
-          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} look={look} own={d.icon} />
+          const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), times = ids.length
+          const tip = effectTip(reg, times > 1 ? { ...d, name: `${d.name} ×${times}` } : d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', timesLeft(ids.map(left), st.durationUnits))
+          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} times={times} look={look} own={d.icon} />
           return manual
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{label}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{label}</span>
