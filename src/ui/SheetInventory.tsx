@@ -27,8 +27,8 @@ import { AddUnidentified, Identify, IdentifyTag, SheetDisguise, dmKnows, useCamp
 import { BodyEdit, BodyRow } from './ItemBody'
 import { ItemTraits } from './ItemTraits'
 import { ItemContents, Phrases, PoolSizes } from './ItemContents'
+import { useUp as oneLess } from '../engine/powers'
 import { MixRow } from './Mixing'
-import { useUp as takeOne } from '../engine/powers'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
 import { StudyRow } from './Study'
@@ -523,7 +523,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <ItemContents {...{ it, e }} dm={dmKnows(campaign)} set={(n) => update((c) => ({ ...c, inventory: c.inventory.map((x) => (x.uid === u ? n : x)) }))} />
         <PoolSizes {...{ it, e }} set={(n) => patch(u, (x) => { x.poolMax = n.poolMax; x.spent = n.spent })} />
         <Phrases {...{ it, e }} set={(n) => patch(u, (x) => { x.phrases = n.phrases })} />
-        <MixRow key={`mix${u}`} {...{ reg, it, e, char, campaign }} set={(n) => patch(u, (x) => { x.edits = n.edits; x.odd = n.odd })} take={(uid) => update((c) => takeOne(c, uid))} />
+        <MixRow key={`mix${u}`} {...{ reg, it, e, char, campaign }} set={(n) => patch(u, (x) => { x.edits = n.edits; x.odd = n.odd })} take={(uid) => update((c) => oneLess(c, uid))} />
       </>}
       {it && !e.unid && !e.project && <ItemTraits key={`tr${u}`} {...{ reg, it }} traits={e.traits} set={(t) => patch(u, (x) => { x.traits = t })} />}
       {e.project && <Progress p={e.project} />}

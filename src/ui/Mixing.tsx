@@ -29,7 +29,7 @@ export function StepPick({ reg, step, set, old, now, unknown }: { reg: Registry;
         <select aria-label="Result" value={step?.row ?? ''} onChange={(e) => set(e.target.value ? { row: e.target.value, ...(picksOne(mixRow(reg, e.target.value)) ? { which: 'old' } : {}) } : undefined)}>
           <option value="">{unknown}</option>{(reg.rules.potionMix ?? []).map((r) => <option key={r.id} value={r.id}>{range(r.from, r.to)} {short(r.text)}</option>)}</select></div>
       {row && <p className="small">{row.text}</p>}
-      {step && picksOne(row) && <label className="row wrap"><span>{WHICH[row!.does]}</span><select value={step.which} onChange={(e) => set({ ...step, which: e.target.value as 'old' })}><option value="old">{old}</option><option value="new">{now}</option></select></label>}
+      {step && picksOne(row) && <div className="row wrap"><span>{WHICH[row!.does]}</span><select aria-label={WHICH[row!.does]} value={step.which} onChange={(e) => set({ ...step, which: e.target.value as 'old' })}><option value="old">{old}</option><option value="new">{now}</option></select></div>}
     </div>
   )
 }
@@ -72,7 +72,7 @@ export function MixRow({ reg, it, e, set, char, take, campaign: c }: { reg: Regi
   const dm = dmKnows(c), mark = dm ? marksOf(e).find(([m]) => c!.things!.unidentified![m]?.item.custom?.mix)?.[0] : undefined, kept = mark ? c!.things!.unidentified![mark]!.item.custom!.mix : undefined
   const [draft, setDraft] = useState<Mix>(), [secret, setSecret] = useState(true), t = useTask()
   if (!it.mix) return null
-  const now = kept ?? it.mix, mix = draft ?? now, hides = dm && (!!kept || secret) && (!!mix.steps || !!mix.note)
+  const now = kept ?? it.mix, mix = draft ?? now, hides = dm && (!!kept || (secret && (!!mix.steps || !!mix.note)))
   const plain = (m: Mix): InventoryEntry => ({ ...e, edits: { ...e.edits, mix: m } })
   const save = () => t.run(async () => {
     if (hides) {

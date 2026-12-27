@@ -178,6 +178,7 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
   if (it.study?.first && !hasStudied(c, it, e)) return 'Study it first'
   if (p.absorbs?.all && (was?.n ?? 0) >= p.absorbs.all) return "It can't absorb any more"
+  if (p.needs && chargesLeft(it, e, p.needs) === undefined) return `Set its ${unitsOf(it)} first`
   if (p.needs && !chargesLeft(it, e, p.needs)) return `It has no ${it.pools?.find((x) => x.id === p.needs)?.name.toLowerCase() ?? p.needs} left`
   const need = costOf(p)[0], left = chargesLeft(it, e, p.from)
   if (need && left === undefined) return `Set its ${unitsOf(it)} first`

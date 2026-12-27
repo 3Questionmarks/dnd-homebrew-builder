@@ -95,7 +95,7 @@ export function pull(it: ItemDef, e: InventoryEntry, d: Die, id?: string): Pulle
   if (!e.holds) e = startContents(it, e, d)
   const all = pieces(it, e), top = e.order?.length === all.length ? e.order : undefined, at = id ?? top?.[0] ?? (all.length ? all[d(all.length) - 1] : undefined)
   if (at === undefined) return undefined
-  const kind = kindsOf(it).find((k) => k.id === (at === '?' ? rollRow(it, d)?.id : at)), rest = { ...e.holds }
+  const is = at === '?' ? rollRow(it, d)?.id : at, kind = kindsOf(it).find((k) => k.id === is), rest = { ...e.holds }
   if (!kind) return undefined
   if (at !== '?') { rest[at] = (rest[at] ?? 1) - 1; if (rest[at] <= 0) delete rest[at] }
   return { kind, rolled: at === '?', after: { holds: rest, order: top && id === undefined && top.length > 1 ? top.slice(1) : undefined } }

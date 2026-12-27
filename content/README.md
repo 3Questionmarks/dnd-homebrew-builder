@@ -295,6 +295,39 @@ itemProperties:                                   # from, to: the 1d100 roll. {p
 The effect `strengthens: { items: [belt_of_giant_strength], stat: score.str, add: 4, max: 30 }` raises the score those items give while they're in use too.
 `pools: [{ id: eye, name: Eye, max: 8, regain: 1d4 + 4 }]` keeps several sets of charges apart: a spell takes them with `2 eye`, a power with `from: eye`.
 
+An item whose charges are different things (beans, cards, patches) has an `inside`. The kinds are the rows of the table in its description. The player or the DM can
+set exactly what's in it; the rest is rolled as it comes out.
+
+```yaml
+- name: Bag of Tricks and Traps
+  charges: 3d4
+  unit: bean
+  inside:                                         # {} is enough
+    each: 1                                       # a deck: one of each row, which can be shuffled. `counts: { "97": 2 }` for rows with more
+    fixed: [{ name: Dagger, n: 2, gives: { items: [{ item: dagger }] } }]          # what it always has
+    gives: { "01": { coins: { gp: 100 } } }       # what a row turns into when it comes out
+    hidden: true                                  # the owner isn't shown what the DM put in it
+  powers:
+    - { name: Pull, action: action, charges: 1, pulls: chance }                    # or `pulls: pick`; `tips: true` takes them out unseen
+```
+
+More for `powers`: `chance: { of: 50, name: Pulled inside }` rolls whether it happens (`destroys: true`: the item is gone then), `check: { skill: athletics, dc: 15 }`
+a check of yours, `sides: 6` a die whose number you pick, `empties: true` destroys what was put in the item, `body` gives the item an Armor Class and Hit Points while
+it's on, and `needs: ruby` (on an effect too) works only while that pool has any left.
+`gamble: { ask: How many before?, per: 10, name: Younger, instead: Older }` asks for a number, and each is 10 in 100 for the other result.
+
+More for items:
+
+- `extradimensional: true`: putting it in another one asks first, and can destroy both. `devours: true`: food put in it is gone.
+- `looksLike: bag_of_holding`: what the DM is offered to disguise it as.
+- `brews: { item: potion_of_healing_greater, hours: 24 }`: made at the end of a Long Rest, and good for that long.
+- `phrases: { most: 6, words: 6 }`: things it can be told to say. `crit: 19`: a weapon's Critical Hit range.
+- A `pools` entry can roll its size with `dice: 2d10` instead of `max`.
+- `body` can also have `parts: [Roof, Door]` with Hit Points each, a `threshold` and a `note`.
+- `randomProperties: { rune: 1d6 }`: runes, from the `itemProperties` of kind `rune`. Those can change the item with `item: { bonus: 1 }`, add `powers`, and be had more than once with `most`.
+
+`potionMix` in `rules.yaml` is the Potion Miscibility table, used by the rule `potionMixing` and by the Mixed Potion.
+
 Item effects can also have `regains: { dice: 1d6, every: 600 }` (Hit Points as time passes, every so many seconds), `deathSaveMin: 10` and
 `doubleHitDice: true`. In a `when`, `hurt` is 1 from taking damage until your next turn starts, in turn-based mode.
 

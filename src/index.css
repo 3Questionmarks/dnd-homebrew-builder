@@ -3022,3 +3022,8 @@ tr.side-arm > td { opacity: .75; }
 .tl-pop .gifts-button { justify-content: center; }
 .item-traits { margin: .6rem 0; } .item-trait-kind { margin-top: .5rem; } .item-trait-kind select { max-width: 11rem; }
 .item-trait { display: flex; gap: .5rem; align-items: flex-start; padding: .35rem 0; } .item-trait > div { flex: 1; min-width: 0; } .item-trait textarea { width: 100%; } .item-trait > div > div { margin-top: .3rem; }
+.mix-step { margin: .4rem 0 .6rem; } .mix-step select { min-width: 0; max-width: 100%; flex: 1 1 12rem; } .mix-step p { margin: .4rem 0; }
+.mix-note { display: block; margin-top: .6rem; } .mix-note textarea { display: block; width: 100%; margin-top: .2rem; }
+.item-traits.mix > * + * { margin-top: .5rem; } .item-traits > select { max-width: 100%; margin-top: .4rem; }
+.phrase { display: grid; gap: .3rem; }
+.item-body .qty-in { width: 4.4rem; } .mix-step .row select[aria-label^="Is"], .mix-step .row select[aria-label^="Loses"] { flex: 0 1 auto; }
