@@ -87,7 +87,7 @@ const find = (reg: Registry, id: string) => {
   return it && p ? { uid: at!.uid, it, p } : undefined
 }
 const USED = 'used:'
-const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
+export const usedId = (it: ItemDef, p: Power) => `${USED}${p.id}:${it.variantId ?? it.id}`
 /** The item that was used up, and what for, behind the effect it left. */
 export function usedUp(reg: Registry, id: string): { it: ItemDef; p: Power } | undefined {
   if (!id.startsWith(USED)) return undefined
@@ -155,7 +155,7 @@ const setSpent = (e: InventoryEntry, power: string, v?: NonNullable<InventoryEnt
 const POOL = 'pool:'
 /** How many of its charges are spent. `from`: of that pool. */
 export const chargesGone = (it: ItemDef, e: InventoryEntry, from?: string) => from ? e.spent?.[POOL + from]?.n ?? 0 : e.chargesUsed ?? (it.newCharges === undefined ? 0 : Math.max(0, (maxCharges(it, e) ?? 0) - it.newCharges))
-export const maxCharges = (it: ItemDef, e: InventoryEntry, from?: string) => from ? it.pools?.find((p) => p.id === from)?.max : chargesOf(it)?.max ?? e.chargesMax
+export const maxCharges = (it: ItemDef, e: InventoryEntry, from?: string) => from ? it.pools?.find((p) => p.id === from)?.max ?? e.poolMax?.[from] : chargesOf(it)?.max ?? e.chargesMax
 export const chargesLeft = (it: ItemDef, e: InventoryEntry, from?: string) => { const max = maxCharges(it, e, from); return max === undefined ? undefined : Math.max(0, max - chargesGone(it, e, from)) }
 /** Mark how many are spent. */
 export const setGone = (it: ItemDef, e: InventoryEntry, n: number, from?: string): InventoryEntry =>
@@ -178,6 +178,7 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
   if (p.pool ? !poolLeft(p, e) : p.uses && !p.during && (was?.n ?? 0) >= p.uses) return p.burnsUp ? 'Burned up' : `Used until ${PER[p.per ?? (p.pool ? 'long' : 'dawn')]}`
   if (it.study?.first && !hasStudied(c, it, e)) return 'Study it first'
   if (p.absorbs?.all && (was?.n ?? 0) >= p.absorbs.all) return "It can't absorb any more"
+  if (p.needs && !chargesLeft(it, e, p.needs)) return `It has no ${it.pools?.find((x) => x.id === p.needs)?.name.toLowerCase() ?? p.needs} left`
   const need = costOf(p)[0], left = chargesLeft(it, e, p.from)
   if (need && left === undefined) return `Set its ${unitsOf(it)} first`
   if (need > (left ?? 0)) return left ? `It has ${left} ${unitsOf(it, left)} left` : `No ${unitsOf(it)} left`
@@ -186,10 +187,16 @@ export function powerStop(c: Character, comp: Computed, x: PowerOf): string {
 }
 
 const pay = (c: Character, comp: Computed, action: Power['action'] | undefined, name?: string) => (!action || action === 'other' ? c : name ? takeAction(c, comp, action, name) : spendSlot(c, comp, action))
+/** Without what's in this container, or in anything in it. */
+export function withoutInside(inv: InventoryEntry[], uid: string): InventoryEntry[] {
+  const gone = new Set([uid])
+  for (let n = 0; n !== gone.size;) { n = gone.size; for (const x of inv) if (x.in && gone.has(x.in)) gone.add(x.uid) }
+  return inv.filter((x) => x.uid === uid || !gone.has(x.uid))
+}
 /** One of what's in this entry is gone. */
 export const useUp = (c: Character, uid: string): Character => ({ ...c, inventory: c.inventory.flatMap((e) => (e.uid !== uid ? [e] : e.qty > 1 ? [splitStack(e, 1)[1]] : [])) })
 /** Switch an effect on, or start its time over. */
-const putOn = (c: Character, id: string, rounds?: number): Character => {
+export const effectOn = (c: Character, id: string, rounds?: number): Character => {
   const er = { ...c.effectRounds }
   if (rounds) er[id] = rounds; else delete er[id]
   return { ...c, activeEffects: [...(c.activeEffects ?? []).filter((i) => i !== id), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds: er }
@@ -214,8 +221,9 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
     c = useUp(c, uid)
     if (!turnsOn) return c
     // what it lets you do starts over
-    return { ...putOn(c, id, lasts), resourcesUsed: Object.fromEntries(Object.entries(c.resourcesUsed).filter(([k]) => !k.startsWith(`${id}/`))) }
+    return { ...effectOn(c, id, lasts), resourcesUsed: Object.fromEntries(Object.entries(c.resourcesUsed).filter(([k]) => !k.startsWith(`${id}/`))) }
   }
+  if (p.empties) c = { ...c, inventory: withoutInside(c.inventory, uid) }
   const used = (e0.spent?.[p.id]?.n ?? 0) + 1
   c = change(c, uid, (e0) => {
     let e = e0
@@ -233,7 +241,7 @@ export function usePower(c0: Character, comp: Computed, x: PowerOf, charges?: nu
   })
   const same = (i: string) => { const at = parts(i); return at?.uid === uid && !!p.group && siblings.some((s) => s.id === at.power && s.group === p.group) }
   if (turnsOn) {
-    c = putOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((i) => !same(i)) }, id, p.pool ? poolLeft(p, e0) : lasts)
+    c = effectOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((i) => !same(i)) }, id, p.pool ? poolLeft(p, e0) : lasts)
   } else if (p.during && p.uses && used >= p.uses) c = { ...c, activeEffects: (c.activeEffects ?? []).filter((i) => { const at = parts(i); return at?.uid !== uid || at.power !== p.during }) }
   return c
 }
@@ -285,11 +293,15 @@ export function settlePowers(c: Character, comp: Computed): Character {
     next = change(next, e.uid, (x) => ({ ...x, running: running.length ? running : undefined }))
     for (const { p, it, id } of mine) {
       if (!done.includes(p.id)) continue
+      const burn = (y: Character): Character => ({ ...y, inventory: y.inventory.flatMap((x) => (x.uid !== e.uid ? [x] : x.qty > 1 ? [setSpent({ ...x, qty: x.qty - 1 }, p.id)] : [])) })
       const left = c.effectRounds?.[id] ?? 0
       if (p.pool && left > 0) next = change(next, e.uid, (x) => setSpent(x, p.id, { n: p.pool! - left, per: p.burnsUp ? undefined : p.per ?? 'long' }))
       else if (p.pool && p.burnsUp) {
         endNotices.say.add(`${it.name} burned up`)
-        next = { ...next, inventory: next.inventory.flatMap((x) => (x.uid !== e.uid ? [x] : x.qty > 1 ? [setSpent({ ...x, qty: x.qty - 1 }, p.id)] : [])) }
+        next = burn(next)
+      } else if (p.burnsUp && !p.pool && left <= 0) {
+        endNotices.say.add(typeof p.burnsUp === 'string' ? p.burnsUp : `${it.name} burned up`)
+        next = burn(next)
       }
       if (p.wait) next = change(next, e.uid, (x) => {
         const was = x.spent?.[p.id]?.left

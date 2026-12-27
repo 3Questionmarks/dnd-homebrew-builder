@@ -684,7 +684,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
     const on = (e: Event) => {
       const r = (e as CustomEvent<{ label: string; natural?: number }>).detail
       const a = comp.attacks.find((x) => r.label.startsWith(`${x.name} attack`))
-      if (a && r.natural !== undefined) arm(a.name, r.natural >= critRange)
+      if (a && r.natural !== undefined) arm(a.name, r.natural >= Math.min(critRange, a.crit ?? 20))
     }
     window.addEventListener('dnd-roll', on)
     return () => window.removeEventListener('dnd-roll', on)

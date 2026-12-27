@@ -249,7 +249,7 @@
 
     The apparatus floats on water. It can also go underwater to a depth of 900 feet. Below that, the vehicle takes 2d6 Bludgeoning damage each minute from pressure.
 
-    A creature in the compartment can take a [a]Utilize[/a] action to move as many as two of the apparatus's levers up or down. After each use, a lever goes back to its neutral position. Each lever, from left to right, functions as shown in the Apparatus of Kwalish Levers table.
+    [use=Move Levers]A creature in the compartment can take a [a]Utilize[/a] action to move as many as two of the apparatus's levers up or down. After each use, a lever goes back to its neutral position. Each lever, from left to right, functions as shown in the Apparatus of Kwalish Levers table.
     | Lever | Up | Down
     | 1 | Legs extend, allowing the apparatus to walk and swim. | Legs retract, reducing the apparatus’s Speed and Swim Speed to 0 and making it unable to benefit from bonuses to speed.
     | 2 | Forward window shutter opens. | Forward window shutter closes.
@@ -260,7 +260,16 @@
     | 7 | The apparatus turns 90 degrees counterclockwise provided its legs are extended. | The apparatus turns 90 degrees clockwise provided its legs are extended.
     | 8 | Eyelike fixtures emit Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. | The light turns off.
     | 9 | The apparatus sinks up to 20 feet if it’s in liquid. | The apparatus rises up to 20 feet if it’s in liquid.
-    | 10 | The rear hatch unseals and opens. | The rear hatch closes and seals.
+    | 10 | The rear hatch unseals and opens. | The rear hatch closes and seals.[/use]
+  powers:
+    - { name: Extend Legs, action: other, carried: true, under: Move Levers, note: "Apparatus: Speed 30 ft., Swim 30 ft.", off: other }
+    - { name: Open Front Shutter, action: other, carried: true, under: Move Levers, off: other }
+    - { name: Open Side Shutters, action: other, carried: true, under: Move Levers, off: other }
+    - { name: Extend Claws, action: other, carried: true, under: Move Levers, off: other }
+    - { name: Claw Attack, action: other, carried: true, under: Move Levers, during: extend_claws, attack: 8, attacks: 2, roll: 2d6 bludgeoning }
+    - { name: Claw Grapple, action: other, carried: true, under: Move Levers, during: extend_claws, attack: 8, attacks: 2 }
+    - { name: Lights On, action: other, carried: true, under: Move Levers, note: "Apparatus: Bright Light 30 ft., Dim Light 30 ft. more", off: other }
+    - { name: Seal Hatch, action: other, carried: true, under: Move Levers, lasts: 6000, note: "Air for 10 hours, divided by the creatures inside", off: other }
 - name: Armor, +1, +2, or +3
   id: armor_1_2_or_3
   type: magic armor
@@ -562,8 +571,9 @@
   charges: 3d4
   unit: bean
   powers:
-    - { name: Plant Bean, action: other, charges: 1, carried: true, roll: 1d100 }
-    - { name: Dump Beans, action: other, charges: 1-12, carried: true, roll: 5d4 force, forces: { ability: dex, dc: 15, saved: half } }
+    - { name: Plant Bean, action: other, charges: 1, carried: true, pulls: chance }
+    - { name: Dump Beans, action: other, charges: 1-12, carried: true, tips: true, roll: 5d4 force, forces: { ability: dex, dc: 15, saved: half } }
+  inside: { hidden: true }
 - name: Bag of Devouring
   id: bag_of_devouring
   type: wondrous
@@ -571,12 +581,28 @@
   rarity: very rare
   tags:
     - magic
+    - container
   page: 418
   value: 40000
   description: |-
     This bag resembles a Bag of Holding but is a feeding orifice for a gigantic extradimensional creature. Turning the bag inside out closes the orifice.
 
-    The extradimensional creature attached to the bag can sense whatever is placed inside the bag. Animal or vegetable matter placed wholly in the bag is devoured and lost forever. When part of a living creature is placed in the bag, as happens when someone reaches inside it, there is a 50 percent chance that the creature is pulled inside the bag. A creature inside the bag can take an action to try to escape, doing so with a successful DC 15 Strength (Athletics) check. Another creature can take an action to reach into the bag to pull a creature out, doing so with a successful DC 20 Strength (Athletics) check, provided the puller isn't pulled inside the bag first. Any creature that starts its turn inside the bag is devoured, its body destroyed. Inanimate objects can be stored in the bag, which can hold a cubic foot of such material. However, once each day, the bag swallows any objects inside it and spits them out into another plane of existence. The DM determines the time and plane. If the bag is pierced or torn, it is destroyed, and anything contained within it is transported to a random location on the Astral Plane.
+    The extradimensional creature attached to the bag can sense whatever is placed inside the bag. Animal or vegetable matter placed wholly in the bag is devoured and lost forever.
+
+    [use=Reach Inside]When part of a living creature is placed in the bag, as happens when someone reaches inside it, there is a 50 percent chance that the creature is pulled inside the bag. A creature inside the bag can take an action to try to escape, doing so with a successful DC 15 Strength (Athletics) check. Another creature can take an action to reach into the bag to pull a creature out, doing so with a successful DC 20 Strength (Athletics) check, provided the puller isn't pulled inside the bag first.[/use]
+
+    Any creature that starts its turn inside the bag is devoured, its body destroyed.
+
+    [use=Swallow Contents]Inanimate objects can be stored in the bag, which can hold a cubic foot of such material. However, once each day, the bag swallows any objects inside it and spits them out into another plane of existence. The DM determines the time and plane.[/use]
+
+    If the bag is pierced or torn, it is destroyed, and anything contained within it is transported to a random location on the Astral Plane.
+  looksLike: bag_of_holding
+  devours: true
+  powers:
+    - { name: Reach Inside, action: other, carried: true, chance: { of: 50, name: Pulled inside } }
+    - { name: Escape, action: action, carried: true, under: Reach Inside, check: { skill: athletics, dc: 15 } }
+    - { name: Pull a Creature Out, action: action, carried: true, under: Reach Inside, check: { skill: athletics, dc: 20 }, chance: { of: 50, name: Pulled inside } }
+    - { name: Swallow Contents, action: other, carried: true, uses: 1, empties: true }
 - name: Bag of Holding
   id: bag_of_holding
   capacity: 500
@@ -595,6 +621,7 @@
     If the bag is overloaded, pierced, or torn, it is destroyed, and its contents are scattered in the Astral Plane. If the bag is turned inside out, its contents spill forth unharmed, but the bag must be put right before it can be used again. The bag holds enough air for 10 minutes of breathing, divided by the number of breathing creatures inside.
 
     Placing a Bag of Holding inside an extradimensional space created by a Heward's Handy Haversack, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within a 10-foot-radius Sphere centered on the gate is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way and can't be reopened.
+  extradimensional: true
 - name: Bag of Tricks
   id: bag_of_tricks
   type: wondrous
@@ -1314,6 +1341,7 @@
     If you place the corpse of a Humanoid into the cauldron and cover the corpse with 200 pounds of salt (which costs 10 GP) for at least 8 hours, the salt is consumed and the creature returns to life as if by Raise Dead at the next dawn. Once used, this property can't be used again for 7 days.
   powers:
     - { name: Raise Dead, wait: "7 days", carried: true }
+  brews: { item: potion_of_healing_greater, hours: 24 }
 - name: Censer of Controlling Air Elementals
   id: censer_of_controlling_air_elementals
   type: wondrous
@@ -1337,7 +1365,9 @@
   page: 435
   attunement: Requires Attunement
   value: 100
-  description: Whenever you roll this six-sided die, you can control which number it rolls.
+  description: [use=Roll the Die]Whenever you roll this six-sided die, you can control which number it rolls.[/use]
+  powers:
+    - { name: Roll the Die, action: other, carried: true, sides: 6 }
 - name: Chime of Opening
   id: chime_of_opening
   type: wondrous
@@ -1637,9 +1667,15 @@
   attunement: Requires Attunement
   value: 4000
   description: |-
-    As a [a]Magic[/a] action, you can place this 1-inch adamantine statuette on the ground and, using a command word, cause it to grow rapidly into a square adamantine tower. Repeating the command word causes the tower to revert to statuette form, which works only if the tower is empty. Each creature in the area where the tower appears is pushed to an unoccupied space outside but next to the tower. Objects in the area that aren't being worn or carried are also pushed clear of the tower. The tower is 20 feet on a side and 30 feet high, with arrow slits on all sides and a battlement atop it. Its interior is divided into two floors, with a ladder, staircase, or ramp (your choice) connecting them. This ladder, staircase, or ramp ends at a trapdoor leading to the roof. When created, the tower has a single door at ground level on the side facing you. The door opens only at your command, which you can issue as a [r]Bonus Action[/r]. It is immune to the Knock spell and similar magic.
+    [use=Grow or Shrink Tower]As a [a]Magic[/a] action, you can place this 1-inch adamantine statuette on the ground and, using a command word, cause it to grow rapidly into a square adamantine tower. Repeating the command word causes the tower to revert to statuette form, which works only if the tower is empty. Each creature in the area where the tower appears is pushed to an unoccupied space outside but next to the tower. Objects in the area that aren't being worn or carried are also pushed clear of the tower.[/use]
+
+    The tower is 20 feet on a side and 30 feet high, with arrow slits on all sides and a battlement atop it. Its interior is divided into two floors, with a ladder, staircase, or ramp (your choice) connecting them. This ladder, staircase, or ramp ends at a trapdoor leading to the roof. [use=Open or Close Door]When created, the tower has a single door at ground level on the side facing you. The door opens only at your command, which you can issue as a [r]Bonus Action[/r]. It is immune to the Knock spell and similar magic.[/use]
 
     Magic prevents the tower from being tipped over. The roof, the door, and the walls each have AC 20; HP 100; [r]Immunity[/r] to Bludgeoning, Piercing, and Slashing damage except that which is dealt by siege equipment; and [r]Resistance[/r] to all other damage. Shrinking the tower back down to statuette form doesn't repair damage to the tower. Only a Wish spell can repair the tower (this use of the spell counts as replicating a spell of level 8 or lower). Each casting of Wish causes the tower to regain all its Hit Points.
+  body: { ac: 20, hp: 100, parts: [Roof, Door, Walls], immune: [bludgeoning, piercing, slashing], resist: [all], note: Siege equipment ignores the Immunity }
+  powers:
+    - { name: Grow or Shrink Tower, action: action, off: action, carried: true }
+    - { name: Open or Close Door, action: bonus, carried: true, during: grow_or_shrink_tower }
 - name: Dagger of Venom
   id: dagger_of_venom
   type: magic weapon
@@ -1770,7 +1806,8 @@
   charges: 1d20 + 14
   unit: card
   powers:
-    - { name: Draw Card, action: action, charges: 1, carried: true, roll: 1d100 }
+    - { name: Draw Card, action: action, charges: 1, carried: true, pulls: chance }
+  inside: { each: 1, counts: { "97": 2 } }
 - name: Deck of Many Things
   id: deck_of_many_things
   type: wondrous
@@ -2811,6 +2848,9 @@
     **Third Command Word.** The Folding Boat folds back into a box if no creatures are aboard. Any objects in the vessel that can't fit inside the box remain outside the box as it folds. Any objects in the vessel that can fit inside the box do so. When the box becomes a vessel, its weight becomes that of a normal vessel its size, and anything that was stored in the box remains in the boat.
 
     Statistics for the Rowboat and Keelboat appear in the Player's Handbook. If either vessel is reduced to 0 Hit Points, the Folding Boat is destroyed.
+  powers:
+    - { name: First Command Word, action: action, off: action, carried: true, group: boat, body: { id: Rowboat, ac: 11, hp: 50 }, note: Unfolded into a Rowboat }
+    - { name: Second Command Word, action: action, off: action, carried: true, group: boat, body: { id: Keelboat, ac: 15, hp: 100, threshold: 10 }, note: Unfolded into a Keelboat }
 - name: Frost Brand
   id: frost_brand
   type: magic weapon
@@ -3097,7 +3137,7 @@
   attunement: Requires Attunement
   value: 40000
   effects:
-    - { defense: [resist.fire] }
+    - { defense: [resist.fire], needs: ruby }
   description: |-
     This helm is set with 1d10 diamonds, 2d10 rubies, 3d10 fire opals, and 4d10 opals. Any gem pried from the helm crumbles to dust. When all the gems are removed or destroyed, the helm loses its magic.
 
@@ -3113,8 +3153,15 @@
 
     **Taking Fire Damage.** Roll 1d20 if you are wearing the helm and take Fire damage as a result of failing a saving throw against a spell. On a roll of 1, the helm emits beams of light from its remaining gems and is then destroyed. Each creature within a 60-foot Emanation originating from you must succeed on a DC 17 Dexterity saving throw or be struck by a beam, taking Radiant damage equal to the number of gems in the helm.
   powers:
-    - { name: Fire Opal Flames, action: action, off: bonus, effects: [{ hitDice: { dice: 1d6, type: fire, only: weapon } }] }
-
+    - { name: Fire Opal Flames, action: action, off: bonus, needs: fire_opal, effects: [{ hitDice: { dice: 1d6, type: fire, only: weapon } }] }
+    - { name: Taking Fire Damage, action: other, chance: { of: 1, die: 20, name: Beams of light, destroys: true }, forces: { ability: dex, dc: 17 } }
+  unit: gem
+  pools:
+    - { id: diamond, name: Diamonds, dice: 1d10 }
+    - { id: ruby, name: Rubies, dice: 2d10 }
+    - { id: fire_opal, name: Fire opals, dice: 3d10 }
+    - { id: opal, name: Opals, dice: 4d10 }
+  spells: { Daylight: 1 opal, Fireball: 1 fire_opal, Prismatic Spray: 1 diamond, Wall of Fire: 1 ruby }
 - name: Helm of Comprehending Languages
   id: helm_of_comprehending_languages
   type: wondrous
@@ -3173,6 +3220,7 @@
     Each pouch of the haversack holds enough air for 10 minutes of breathing, divided by the number of breathing creatures inside.
 
     Placing the haversack inside an extradimensional space created by a Bag of Holding, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within 10 feet of the gate and not behind Total Cover is sucked through it and deposited in a random location on the Astral Plane. The gate then closes. The gate is one-way only and can't be reopened.
+  extradimensional: true
 - name: Heward's Handy Spice Pouch
   id: hewards_handy_spice_pouch
   type: wondrous
@@ -3874,7 +3922,7 @@
     Placing the mirror inside an extradimensional space created by a Bag of Holding, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within 10 feet of the gate and not behind Total Cover is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way only and can't be reopened.
   powers:
     - { name: Activate Mirror, action: action, off: action, forces: { ability: cha, dc: 15, fail: trapped in the mirror }, carried: true }
-
+  extradimensional: true
 - name: Mithral Armor
   id: mithral_armor
   type: magic armor
@@ -3885,6 +3933,31 @@
   base: Any Medium or Heavy, Except Hide Armor
   value: 400
   description: Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes [r]Disadvantage[/r] on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn't.
+- name: Mixed Potion
+  id: mixed_potion
+  type: potion
+  generic: generic_potion
+  rarity: varies
+  tags:
+    - magic
+    - consumable
+  page: 387
+  description: |-
+    [use=Drink Potion]Several potions poured into a single container. The strange ingredients used in creating potions can result in unpredictable interactions.[/use]
+
+    When a character mixes two potions together, roll on the Potion Miscibility table. If more than two are combined, roll again for each subsequent potion, combining the results. Unless the effects are immediately obvious, reveal them only when they become evident.
+    | 1d100 | Result
+    | 01 | Both potions lose their effects, and the mixture creates a magical explosion in a 5-foot-radius Sphere centered on itself. Each creature in that area takes 4d10 Force damage.
+    | 02–08 | Both potions lose their effects, and the mixture becomes an ingested poison of your choice.
+    | 09–15 | Both potions lose their effects.
+    | 16–25 | One potion loses its effect.
+    | 26–35 | Both potions work, but with their numerical effects and durations halved. If a potion has no numerical effect and no duration, it instead loses its effect.
+    | 36–90 | Both potions work normally.
+    | 91–99 | Both potions work, but the numerical effects and duration of one potion are doubled. If neither potion has anything to double in this way, they work normally.
+    | 00 | Only one potion works, but its effects are permanent. Choose the simplest effect to make permanent or the one that seems the most fun. For example, a Potion of Healing might increase the drinker's Hit Point maximum by 2d4 + 2, or a Potion of Invisibility might give the drinker the Invisible condition indefinitely. At your discretion, a Dispel Magic spell or similar magic might end this lasting effect.
+  mix: { parts: [] }
+  powers:
+    - { name: Drink Potion, action: bonus, consumes: true, others: false }
 - name: Moonblade
   id: moonblade
   type: magic weapon
@@ -3892,6 +3965,7 @@
   tags:
     - magic
   page: 498
+  attunement: Requires Attunement by a Creature of the Weapon's Choice
   base: Greatsword, Longsword, Rapier, Scimitar, or Shortsword
   value: 200000
   bonus: 1
@@ -3917,6 +3991,7 @@
     | 86–95 | You can take a [r]Bonus Action[/r] to cause the Moonblade to flash brightly. Each other creature that is within 30 feet of you and not behind Total Cover must succeed on a DC 15 Constitution saving throw or have the [c]Blinded[/c] condition for 1 minute. A creature repeats the save at the end of each of its turns, ending the effect on itself on a success. You can’t use this property again until you finish a Short or [r]Long Rest[/r].
     | 96–99 | The Moonblade has the properties of a Ring of Spell Storing.
     | 00 | You can take a [a]Magic[/a] action to conjure a spectral entity that resembles a shadowy elf if you don’t already have one serving you. The entity appears in an unoccupied space within 120 feet of you. It uses the Shadow stat block with these changes: it is a Fey, has a Neutral alignment, and doesn’t create new shadows. You control this entity, deciding how it acts and moves. It remains until it drops to 0 Hit Points or you dismiss it as a [a]Magic[/a] action.
+  randomProperties: { rune: 1d6 }
 - name: Moon-Touched Sword
   id: moon_touched_sword
   type: magic weapon
@@ -3935,7 +4010,9 @@
     - magic
   page: 500
   value: 100
-  description: A question mark is worked into the head of this key. The key has a 5 percent chance of unlocking any lock into which it's inserted. Once it unlocks something, the key disappears.
+  description: A question mark is worked into the head of this key. [use=Try a Lock]The key has a 5 percent chance of unlocking any lock into which it's inserted. Once it unlocks something, the key disappears.[/use]
+  powers:
+    - { name: Try a Lock, action: other, carried: true, chance: { of: 5, name: It unlocks, destroys: true } }
 - name: Nature's Mantle
   id: natures_mantle
   type: wondrous
@@ -4368,6 +4445,7 @@
     You can take a [a]Magic[/a] action to close a Portable Hole by taking hold of the edges of the cloth and folding it up. Folding the cloth closes the hole, and any creatures or objects within remain in the extradimensional space. No matter what's in it, the hole weighs next to nothing.
 
     If the hole is folded up, a creature within the hole's extradimensional space can take an action to make a DC 10 Strength (Athletics) check. On a successful check, the creature forces its way out and appears within 5 feet of the Portable Hole. A closed Portable Hole holds enough air for 1 hour of breathing, divided by the number of breathing creatures inside. Placing a Portable Hole inside an extradimensional space created by a Bag of Holding, Heward's Handy Haversack, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within 10 feet of the gate and not behind Total Cover is sucked through it and deposited in a random location on the Astral Plane. The gate then closes. The gate is one-way only and can't be reopened.
+  extradimensional: true
 - name: Potion of Animal Friendship
   id: potion_of_animal_friendship
   type: potion
@@ -4709,7 +4787,7 @@
   description: |-
     [use=Drink Potion]When you drink this potion, your physical age is reduced by 1d6 + 6 years, to a minimum of 13 years. Each time you subsequently drink a Potion of Longevity, there is 10 percent cumulative chance that you instead age by 1d6 + 6 years. Suspended in this amber liquid is a tiny heart that, against all reason, is still beating. These ingredients vanish when the potion is opened.[/use]
   powers:
-    - { name: Drink Potion, action: bonus, consumes: true, roll: 1d6 + 6, others: false }
+    - { name: Drink Potion, action: bonus, consumes: true, roll: 1d6 + 6, gamble: { ask: How many have you drunk before?, per: 10, name: Years younger, instead: Years older }, others: false }
 - name: Potion of Mind Reading
   id: potion_of_mind_reading
   type: potion
@@ -4742,6 +4820,7 @@
     [use=Drink Potion]If you drink this potion, you take 4d6 Poison damage and must succeed on a DC 13 Constitution saving throw or have the [c]Poisoned[/c] condition for 1 hour.[/use]
   powers:
     - { name: Drink Potion, action: bonus, consumes: true, lasts: 600, roll: 4d6 poison, hurts: true, save: { ability: con, dc: 13 }, conditions: [poisoned], others: false }
+  looksLike: potion_of_healing
 - name: Potion of Pugilism
   id: potion_of_pugilism
   type: potion
@@ -4888,9 +4967,11 @@
   page: 517
   value: 100
   description: |-
-    If you plant an ordinary shrub in this 10-pound clay pot and let it grow for 30 days, the shrub magically transforms into an Awakened Shrub at the end of that time. When the shrub awakens, its roots break the pot, destroying it.
+    [use=Plant a Shrub]If you plant an ordinary shrub in this 10-pound clay pot and let it grow for 30 days, the shrub magically transforms into an Awakened Shrub at the end of that time. When the shrub awakens, its roots break the pot, destroying it.[/use]
 
     The awakened shrub is Friendly toward you and obeys your commands. Absent commands from you, it does nothing.
+  powers:
+    - { name: Plant a Shrub, action: other, carried: true, lasts: 30 days, burnsUp: The shrub awakened and broke its pot }
 - name: Prosthetic Limb
   id: prosthetic_limb
   type: wondrous
@@ -5603,7 +5684,22 @@
   charges: 4d4 + 12
   unit: patch
   powers:
-    - { name: Detach Patch, action: action, charges: 1 }
+    - { name: Detach Patch, action: action, charges: 1, pulls: pick }
+  inside:
+    fixed:
+      - { name: Bullseye Lantern, n: 2, gives: { items: [{ item: bullseye_lantern }] } }
+      - { name: Dagger, n: 2, gives: { items: [{ item: dagger }] } }
+      - { name: Mirror, n: 2, gives: { items: [{ item: mirror }] } }
+      - { name: Pole, n: 2, gives: { items: [{ item: pole }] } }
+      - { name: Rope, n: 2, gives: { items: [{ item: rope }] } }
+      - { name: Sack, n: 2, gives: { items: [{ item: sack }] } }
+    gives:
+      "1": { coins: { gp: 100 } }
+      "9": { items: [{ custom: { name: Silver Coffer, type: treasure, cost: 500 gp, description: "1 foot long, 6 inches wide and deep." } }] }
+      "23": { items: [{ item: gem_pearl, qty: 10 }] }
+      "31": { items: [{ custom: { name: Wooden Ladder, type: gear, description: 24 feet long. } }] }
+      "60": { items: [{ item: potion_of_healing, qty: 4 }] }
+      "97": { items: [{ item: portable_ram }] }
 - name: Rod of Absorption
   id: rod_of_absorption
   type: rod
@@ -6992,6 +7088,7 @@
   attunement: Requires Attunement
   value: 100
   description: While this doll is within 5 feet of you, you can spend a [r]Short Rest[/r] telling it to say up to six phrases, none of which can be more than six words long, and set a condition under which the doll speaks each phrase. You can also replace old phrases with new ones. Whatever the condition, it must occur within 5 feet of the doll to make it speak. For example, whenever someone picks up the doll, it might say, "I want a piece of candy." The doll's phrases are lost when your [r]Attunement[/r] to the doll ends.
+  phrases: { most: 6, words: 6 }
 - name: Tankard of Sobriety
   id: tankard_of_sobriety
   type: wondrous

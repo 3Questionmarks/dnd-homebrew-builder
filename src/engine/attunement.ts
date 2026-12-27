@@ -48,7 +48,7 @@ const change = (c: Character, uid: string, fn: (e: InventoryEntry) => InventoryE
 /** It's known, or can be, what this is: the DM says so (online/identify.ts), or it's picked on the sheet. */
 const known = (e: InventoryEntry): InventoryEntry => (e.unid ? { ...e, unid: { ...e.unid, done: true } } : e)
 // attuning to something tells you what it is
-const mark = (c: Character, uid: string, attuned: boolean): Character => change(c, uid, (e) => ({ ...(attuned ? known(e) : e), attuned: attuned || undefined, ...(attuned ? {} : { braved: undefined }) }))
+const mark = (c: Character, uid: string, attuned: boolean): Character => change(c, uid, (e) => ({ ...(attuned ? known(e) : e), attuned: attuned || undefined, ...(attuned ? {} : { phrases: undefined }), ...(attuned ? {} : { braved: undefined }) }))
 export const setList = (c: Character, list: Attuning[]): Character => ({ ...c, settings: { ...c.settings, attuning: list.length ? list : undefined } })
 /** End attunement, or stop attuning. */
 export const endAttunement = (c: Character, uid: string): Character => setList(mark(c, uid, false), queueOf(c).filter((a) => a.uid !== uid))

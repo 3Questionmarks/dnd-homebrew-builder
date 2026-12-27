@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DAMAGE_TYPES } from '../engine/compute'
 import { roll } from '../engine/dice'
-import { kindOfTrait, missing, OWN, PROPERTY_KINDS, propertyOf, rollTrait } from '../engine/traits'
+import { full, kindOfTrait, missing, OWN, PROPERTY_KINDS, propertyOf, rollTrait, RUNES } from '../engine/traits'
 import type { ItemDef, ItemProperty, ItemTrait, PropertyKind, Registry } from '../engine/types'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -21,18 +21,19 @@ export function ItemTraits({ reg, it, traits = [], set, any }: { reg: Registry; 
   if (!any && !has) return null
   const put = (l: ItemTrait[]) => set(l.length ? l : undefined), change = (i: number, to: Partial<ItemTrait>) => put(traits.map((t, j) => (j === i ? { ...t, ...to } : t)))
   const rolled = (kinds: PropertyKind[]) => kinds.reduce((l, k) => { const t = rollTrait(reg, l, k, d100); return t ? [...l, t] : l }, traits)
-  const lacks = PROPERTY_KINDS.flatMap(([k]) => Array.from({ length: missing(reg, it, traits, k) }, () => k))
+  const dice = it.randomProperties?.rune, runes = dice !== undefined, KINDS = runes ? [...RUNES, ...PROPERTY_KINDS.filter(([k]) => it.randomProperties?.[k] || traits.some((t) => kindOfTrait(reg, t) === k))] : PROPERTY_KINDS
+  const lacks = KINDS.flatMap(([k]) => Array.from({ length: missing(reg, it, traits, k) }, () => k))
   return (
     <section className="item-traits">
-      <div className="row wrap"><b>Beneficial and detrimental properties</b><span className="spacer" />{lacks.length > 1 && <button type="button" onClick={() => put(rolled(lacks))}>Roll all {lacks.length}</button>}</div>
-      {PROPERTY_KINDS.map(([kind, name]) => {
+      <div className="row wrap"><b>{runes ? 'Runes beyond the first' : 'Beneficial and detrimental properties'}</b><span className="spacer" />{typeof dice === 'string' && !traits.length && <button type="button" onClick={() => put(rolled(Array.from({ length: roll(dice, '').total }, () => 'rune' as const)))}>Roll {dice} runes</button>}{lacks.length > 1 && <button type="button" onClick={() => put(rolled(lacks))}>Roll all {lacks.length}</button>}</div>
+      {KINDS.map(([kind, name]) => {
         const own = traits.flatMap((t, i) => (kindOfTrait(reg, t) === kind ? [{ t, i, p: propertyOf(reg, t.id) }] : [])), of = it.randomProperties?.[kind]
         if (!own.length && !of && !any && it.randomProperties) return null
         return <div key={kind} className="item-trait-kind">
-          <div className="row wrap"><span className="lbl">{name}{of ? ` (${own.length} of ${of})` : ''}</span><span className="spacer" />
+          <div className="row wrap"><span className="lbl">{kind === 'rune' ? own.length || 'None yet' : name}{typeof of === 'number' ? ` (${own.length} of ${of})` : ''}</span><span className="spacer" />
             <button type="button" className="small" onClick={() => put(rolled([kind]))}>Roll</button>
-            <select aria-label={`Choose a ${name.toLowerCase()} property`} value="" onChange={(e) => put([...traits, e.target.value === OWN ? { id: OWN, kind, text: '' } : { id: e.target.value }])}>
-              <option value="">Choose…</option>{(reg.rules.itemProperties ?? []).filter((p) => p.kind === kind && !traits.some((t) => t.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.text.length > 110 ? `${p.text.slice(0, 107)}…` : p.text}</option>)}<option value={OWN}>Write your own</option></select></div>
+            <select aria-label={kind === 'rune' ? 'Choose a rune' : `Choose a ${name.toLowerCase()} property`} value="" onChange={(e) => put([...traits, e.target.value === OWN ? { id: OWN, kind, text: '' } : { id: e.target.value }])}>
+              <option value="">Choose…</option>{(reg.rules.itemProperties ?? []).filter((p) => p.kind === kind && !full(p, traits)).map((p) => <option key={p.id} value={p.id}>{p.text.length > 110 ? `${p.text.slice(0, 107)}…` : p.text}</option>)}<option value={OWN}>Write your own</option></select></div>
           {own.map(({ t, i, p }) => <div key={i} className="item-trait">
             <div>{p ? p.text : t.id === OWN ? <textarea aria-label="What it does" rows={2} maxLength={1000} value={t.text ?? ''} onChange={(e) => change(i, { text: e.target.value })} /> : <span className="muted">This property isn't in your content any more.</span>}
               {p?.pick && <div><Pick reg={reg} p={p} value={t.pick} set={(pick) => change(i, { pick })} /></div>}
