@@ -12,6 +12,7 @@ import { Link } from './Link'
 import { SoloDowntime } from './Downtime'
 import { groupOf, mostOf, PartyClockButtons, SetPartyClock } from './PartyTime'
 import { restIn, RestMenu } from './Rest'
+import { TimeAsksButton } from './TimeAsks'
 import { settingsOf } from '../engine/settings'
 import { absDay, dateText, dayOf, fromAbs, partOfDay, SECONDS_PER_DAY, sunIn, timeText } from '../engine/calendar'
 import { clockOf, nowOf, passTime, putClock } from '../engine/clock'
@@ -89,6 +90,7 @@ export function Timeline({ char, update, reg, campaign }: { campaign?: Campaign;
           {waiting && <p className="small warn-text">Party time is further on than you. Answer the question at the top of the page to catch up.</p>}
           {away && <p className="small">You've split off: <b>{away.name}</b>.</p>}
           <PartyClockButtons campaign={party} group={group} character={me} />
+          <TimeAsksButton campaign={party} character={me} />
           <Link to={['campaigns', party.id, 'time']}>{away ? 'Rejoin the main party' : 'Split off from the party'}</Link>
         </> : <>
         <div className="tl-steps">{STEPS.map(([l, s]) => <button key={l} onClick={() => pass(s)}>+{l}</button>)}</div>

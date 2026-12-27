@@ -19,6 +19,7 @@ import { RestPanel, type RestKind } from './RestPanel'
 import { ask } from './Ask'
 import { Link } from './Link'
 import { PartyGroups } from './PartyGroups'
+import { TimeAskList } from './TimeAsks'
 import { useTask } from './useTask'
 
 const STEPS: [string, number][] = [['1 rd', 6], ['1 min', 60], ['10 min', 600], ['1 hr', 3600], ['8 hr', 8 * 3600]]
@@ -50,14 +51,21 @@ export function clockText(c: Campaign, clock: number) {
 export const groupOf = (c: Campaign, group: string | null) => c.time?.groups?.find((g) => g.id === group)
 const clockIn = (c: Campaign, group: string | null) => groupOf(c, group)?.clock ?? c.time!.clock
 
-/** Let time pass, or start a rest, for a group or the main party (null). */
-export function PartyClockButtons({ campaign: c, group, character }: { campaign: Campaign; group: string | null; /** on a sheet, whose it is: they can also go off on their own */ character?: string }) {
-  const t = useTask(), len = dayIn(c), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState<'rest' | 'downtime'>()
-  const passes = mayTime(c, group, 'time_pass'), rests = mayTime(c, group, 'rest_start'), who = groupOf(c, group)?.name ?? 'the whole party'
-  const pass = async (s: number, what: string) => {
-    if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for ${who}?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
+/** Let time pass for a group or the main party (null). A long while is asked about first. */
+export function usePass(c: Campaign) {
+  const t = useTask()
+  const pass = async (group: string | null, s: number, what: string) => {
+    if (s >= 8 * 3600 && !await ask({ title: `Let ${what} pass for ${groupOf(c, group)?.name ?? 'the whole party'}?`, yes: 'Let it pass', danger: true, body: <p>Effects run out, and going without food or rest counts. It can't be undone.</p> })) return
     void t.run(() => moveTime(c.id, group, 'pass', s))
   }
+  return { ...t, pass }
+}
+
+/** Let time pass, or start a rest, for a group or the main party (null). */
+export function PartyClockButtons({ campaign: c, group, character }: { campaign: Campaign; group: string | null; /** on a sheet, whose it is: they can also go off on their own */ character?: string }) {
+  const { pass: letPass, ...t } = usePass(c), len = dayIn(c), [custom, setCustom] = useState({ n: 1, unit: 3600 }), [resting, setResting] = useState<'rest' | 'downtime'>()
+  const passes = mayTime(c, group, 'time_pass'), rests = mayTime(c, group, 'rest_start'), who = groupOf(c, group)?.name ?? 'the whole party'
+  const pass = (s: number, what: string) => letPass(group, s, what)
   const unit = { 6: 'round', 60: 'minute', 3600: 'hour' }[custom.unit]
   return (
     <>
@@ -125,6 +133,7 @@ export function PartyTimePage({ campaign: c }: { campaign: Campaign }) {
       {groups.length > 0 && <div className="seg group-tabs" role="group" aria-label="Whose clock">{[{ id: null, name: 'Main party' }, ...groups].map((g) => <button key={g.id ?? ''} className={group === g.id ? 'on' : ''} aria-pressed={group === g.id} onClick={() => setPicked(g.id)}>{g.name}</button>)}</div>}
       <p className="pt-now"><b>{timeText(now.sec)}</b> <span>{dateText(cal, fromAbs(cal, first + now.day))}</span> <span className="muted">Day {now.day + 1}</span></p>
       <PartyClockButtons key={group} campaign={c} group={group} />
+      <TimeAskList campaign={c} group={group} />
       {behind.length > 0 && <p className="muted small">Not caught up yet: {behind.map((m) => m.name).join(', ')}</p>}
       {mayTime(c, group, 'time_set') && <details><summary>Put the clock right</summary><SetPartyClock key={`${group} ${clockIn(c, group)}`} campaign={c} group={group} /></details>}
       {!c.fights && <p className="muted small">New turns in combat don't move this clock. Let the time pass here after the fight; nothing is counted twice.</p>}

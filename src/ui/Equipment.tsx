@@ -2,7 +2,7 @@ import { statTip } from './calcTip'
 import { Fragment, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { itemOf, requiresAttunement } from '../engine/compute'
-import { attune, attunedTo, attuningTo, busyWith, offersAttunement } from '../engine/attunement'
+import { attune, attunedTo, attuningTo, offersAttunement, queueOf } from '../engine/attunement'
 import { handName, handsStopSpell, isShield, needsTwoHands, placesFor, SLOT_NAMES, slotOfEntry, type SlotDef, type SlotId, type WornKind } from '../engine/equipment'
 import { typeLine } from '../engine/items'
 import type { InventoryEntry } from '../engine/types'
@@ -32,7 +32,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
       <Icon name={isShield(it) ? 'ac' : (e && weaponIcon(reg, e)) ?? icon} className="eq-icon" />
-      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{at && s.slot === 'attune' && <AttuneBar a={at} waits={busyWith(char)[0]?.uid !== at.uid} />}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
+      <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{at && s.slot === 'attune' && <AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} />}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
     </button>
   }
   const nameOfSlot = (s: SlotDef) => s.name || s.accepts.map((k) => SLOT_NAMES[k]).join(', ')

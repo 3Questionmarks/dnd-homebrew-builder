@@ -81,7 +81,7 @@ function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean
 export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = false): Character {
   const o = dayOpts(c0, reg), begun = attuneInRest(unfinished(c0, o), p.attune, reg), long = p.kind !== 'short'
   // a rest that moves no clock still gives its hours to attuning
-  const c = still ? tickAttuning(begun, p.hours * 3600) : begun
+  const c = still ? tickAttuning(begun, p.hours * 3600, reg) : begun
   if (p.awake) return workOn(still ? c : passTime(c, p.hours * 3600, reg), p.work, reg)
   const res = { ...c.resourcesUsed }
   for (const r of p.res) { const left = (res[r.name] ?? 0) - r.n; if (left > 0) res[r.name] = left; else delete res[r.name] }

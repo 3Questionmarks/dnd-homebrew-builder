@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { coinOf, costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
+import { queueOf } from '../engine/attunement'
+import { askWork, dropTask, workOf } from '../engine/busy'
 import { compute, itemOf } from '../engine/compute'
 import { passTime } from '../engine/clock'
 import { profName } from '../engine/describe'
@@ -16,6 +18,7 @@ import { useOwnCampaigns } from '../online/view'
 import { useAccess } from './access'
 import { uid } from '../state'
 import { ask } from './Ask'
+import { AttuneBar } from './Attune'
 import { Cp } from './Coin'
 import { CustomForm } from './CustomItem'
 import { addToInventory, ItemCatalog, rarityClass } from './EquipmentTab'
@@ -175,6 +178,7 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
     if ((p.done || p.materials?.length || p.name) && !await ask({ title: `Delete ${p.name || 'this project'}?`, yes: 'Delete', danger: true, body: <p>{projectsOf(char).some((x) => x.id === p.id) && char.inventory.some((e) => e.project?.id === p.id) ? 'The unfinished item goes too. ' : ''}The materials it has used and what you've paid aren't given back.</p> })) return
     update((c) => removeProject(c, p.id)); onGone()
   }
+  const asked = workOf(char, p.id)
   if (p.finished) return (
     <div className="q-edit">
       <b className="proj-title">{p.name || 'Untitled project'}</b>
@@ -276,8 +280,10 @@ export function ProjectEditor({ char, update, reg, project: p, onGone }: { char:
       <div className="row wrap proj-acts">
         {isDone(p) ? <button className="on" onClick={() => void finish()}>{training && p.learns ? `Finish and learn ${p.learns.name}` : makes && !training ? 'Finish and add to inventory' : 'Finish'}</button>
           : <><label className="row tight"><input type="number" aria-label="Hours to work" min={1} max={24} value={work} onChange={(e) => setWork(Math.max(1, Math.floor(num(e.target.value, 24))))} /></label>
-            <button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => workOn(reg.campaign?.time ? c : passTime(c, work * 3600, reg), [{ id: p.id, hours: work }], reg))}>Work {hours(work)}</button>
-            {reg.campaign?.time && <span className="muted small">Party time doesn't move.</span>}</>}
+            {reg.campaign?.time ? <><button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => askWork(c, p.id, p.name, work))}>Ask for {hours(work)}</button>
+              <button disabled={!canWork(char, reg, p)} title="Party time doesn't move" onClick={() => update((c) => workOn(c, [{ id: p.id, hours: work }], reg))}>Work {hours(work)} now</button>
+              {asked && <span className="attune-going"><AttuneBar a={asked} waits={queueOf(char)[0]?.uid !== asked.uid} /><button onClick={() => update((c) => dropTask(c, asked.uid, reg))}>Stop</button></span>}</>
+              : <button className="on" disabled={!canWork(char, reg, p)} onClick={() => update((c) => workOn(passTime(c, work * 3600, reg), [{ id: p.id, hours: work }], reg))}>Work {hours(work)}</button>}</>}
         <span className="spacer" /><button className={p.pinned ? 'on' : ''} aria-pressed={!!p.pinned} title="Show it down the left side" onClick={() => set({ pinned: p.pinned ? undefined : true })}>📌 {p.pinned ? 'Pinned' : 'Pin'}</button><button className="danger" onClick={() => void remove()}>Delete</button></div>
       {pick === 'item' && <ItemPicker {...{ char, reg }} title="What does it make?" custom={(it) => choose(it, 1, true)} choose={(it) => choose(it, it.bundle || 1)} onClose={() => setPick(null)} />}
       {pick === 'material' && <ItemPicker {...{ char, reg }} title="Add a material" choose={(it) => addMat(it)} custom={(it) => addMat(it, true)} onClose={() => setPick(null)} />}

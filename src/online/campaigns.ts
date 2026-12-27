@@ -18,6 +18,7 @@ import type { Fight } from './fights'
 import type { Tunes } from './music'
 import type { Who } from './sections'
 import { coinsAt, type Stash } from './stash'
+import { cardAsks } from './timeAsks'
 import type { Viewing } from './view'
 
 // What this browser knows about the player's campaigns. It's kept between visits, so a character has its campaign's
@@ -27,7 +28,9 @@ export interface Card { hp: number; max: number; temp: number; ac: number; level
   /** more about each of the conditions, then the effects, in the same order. Missing on older cards */
   tags?: Pick<CardTag, 'id' | 'rounds' | 'on'>[]
   /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
-  speed?: number; passive?: number; /** initiative bonus */ init?: number; scores?: { id: string; score: number; mod: number }[] }
+  speed?: number; passive?: number; /** initiative bonus */ init?: number; scores?: { id: string; score: number; mod: number }[]
+  /** the time it asks the party for, and the party's clock at that moment (timeAsks.ts) */
+  asks?: { at: number; list: { uid: string; name: string; left: number }[] } }
 export interface Member { character: string; player: string; mine: boolean; name: string; folder: string; version: number; card: Card | null; visibility: Record<string, Who> | null
   /** for the player's own characters: how gifts are taken from each other player (by `folder`), when not as usual */
   gift_from?: Record<string, GiftFrom> | null
@@ -220,7 +223,7 @@ export const maxHpOf = (char: Character, full: Registry) => compute(char, viewFo
 export function cardOf(char: Character, full: Registry): Card {
   const reg = viewFor(full, settingsOf(char, full)), comp = compute(char, reg), max = comp.stat('hp'), hp = char.hp.current ?? max
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
-  const conds = comp.conditions.slice(0, 30), effs = comp.activeEffects.slice(0, 30)
+  const asks = cardAsks(char), conds = comp.conditions.slice(0, 30), effs = comp.activeEffects.slice(0, 30)
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
     speed: comp.stat('speed'), passive: comp.stat('passive.perception'), init: comp.stat('initiative'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
@@ -231,5 +234,6 @@ export function cardOf(char: Character, full: Registry): Card {
       ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
       ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
     ...(hp <= 0 ? { dying: ds.fail >= 3 ? 'Dead' : ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
+    ...(asks ? { asks } : {}),
   }
 }

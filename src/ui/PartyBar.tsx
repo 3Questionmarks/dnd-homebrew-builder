@@ -9,6 +9,7 @@ import { hpClass, PartyTags } from './ConditionTag'
 import { initials, useMemberPicture } from './Face'
 import { GiftsButton } from './GiftMenu'
 import { Icon } from './Icon'
+import { TimeAsksButton } from './TimeAsks'
 
 /** Above a character that's in a campaign: the rest of the party at a glance. */
 export function PartyBar({ campaign: c, reg, settings, character, open, openHistory, children }: { campaign: Campaign; reg: Registry; settings: CharacterSettings; /** the one on screen */ character?: string; children?: ReactNode; open: (character?: string) => void; openHistory: () => void }) {
@@ -20,6 +21,7 @@ export function PartyBar({ campaign: c, reg, settings, character, open, openHist
       {others.length === 0 && <span className="muted small">Nobody else has joined yet.</span>}
       {news > 0 && <button className="pb-news" onClick={openHistory}>{news} new in the history</button>}
       <GiftsButton campaign={c} character={character} />
+      <TimeAsksButton campaign={c} character={character} />
       {children}
     </div>
   )
