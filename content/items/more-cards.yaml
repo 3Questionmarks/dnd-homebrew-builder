@@ -253,7 +253,7 @@
     fx: [stars, confetti]
     stops: true
   powers:
-    - { name: Use Card, action: action, consumes: true, others: False, note: You are in the Feywild }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: False, note: You are in the Feywild }
 
 - name: Fiend Card
   id: more_fiend
@@ -269,7 +269,7 @@
     color: "#d8432e"
     fx: [flames, smoke]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: False, note: A Fiend offers you a deal }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: False, note: A Fiend offers you a deal }
 
 - name: Giant Card
   id: more_giant
@@ -404,7 +404,7 @@
     color: "#6fa36a"
     fx: [cracks, smoke]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: False, note: A Monstrosity attacks you }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: False, note: A Monstrosity attacks you }
 
 - name: Ooze Card
   id: more_ooze
@@ -420,7 +420,7 @@
     color: "#7fd06a"
     fx: [bubbles]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: False, note: A gelatinous cube engulfs you }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: False, note: A gelatinous cube engulfs you }
 
 - name: Path Card
   id: more_path

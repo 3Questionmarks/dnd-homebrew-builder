@@ -5,7 +5,10 @@ import { allCards, applyCard, canRaise, canUndo, cardOf, declare, drawCard, hold
 import { heal } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
-import { powerStop, stackId, usePower } from '../src/engine/powers'
+import { isLasting, settleCards } from '../src/engine/cardFeatures'
+import { raise } from '../src/engine/study'
+import { inShort } from '../src/ui/OwnFeature'
+import { powersOf, powerStop, stackId, usedId, usePower } from '../src/engine/powers'
 import type { CardDef, Character, DeckCard, InventoryEntry } from '../src/engine/types'
 import { EFFECTS } from '../src/engine/diceLook'
 import { cardOf as partyCard } from '../src/online/campaigns'
@@ -238,7 +241,7 @@ describe('the Deck of Many More Things, its milder one and the Deck of Wonder', 
   const topOf = (c: Character, n: number) => drawCard(declare(c, reg, 'deck', n, 'd'), reg, first)
   it('stops with the Humanoid, and draws fewer with the Stairway', () => {
     const c = topOf(deckOf3('more_humanoid', 'more_path'), 5); expect(applyCard(c, reg, 0, { draw: true }, 'm').draw).toMatchObject({ left: 0, over: true }); expect(applyCard(c, reg, 0, { draw: false }, 'm').draw!.left).toBe(4)
-    const s = topOf(deckOf3('more_stairway'), 5), fewer = applyCard(s, reg, 0, { draw: true }, 'm'); expect(fewer.draw!.left).toBe(2); expect(fewer.activeEffects ?? []).toEqual([]); expect(applyCard(s, reg, 0, { draw: false }, 'm').activeEffects).toHaveLength(1)
+    const s = topOf(deckOf3('more_stairway'), 5), fewer = applyCard(s, reg, 0, { draw: true }, 'm'); expect(fewer.draw!.left).toBe(2); expect(fewer.activeEffects ?? []).toEqual([]); expect(applyCard(s, reg, 0, { draw: false }, 'm').customFeatures).toHaveLength(1)
   })
   it('lets the Tower keep one of two, which then does what it does', () => {
     const c = topOf(deckOf3('more_tower', 'more_path', 'more_prisoner'), 3), offers = c.draw!.drawn[0].offers!; expect(new Set(offers.map((o) => o.id)).size).toBe(2); expect(c.draw!.left).toBe(2)
@@ -275,5 +278,45 @@ describe('the same card again', () => {
   })
   it('works for every card', () => {
     for (const it of allCards(reg)) { const c = times(it.id, 2, 0, choice(it.card!)); expect(comp(c).errors, it.id).toEqual([]); for (const id of c.activeEffects ?? []) { expect(effectDef(reg, id), id).toBeTruthy(); expect(id.length).toBeLessThanOrEqual(60) } }
+  })
+})
+
+describe('what a card does for good', () => {
+  const lasting = allCards(reg).flatMap((it) => powersOf(it).filter((p) => isLasting(it, p)).map((p) => ({ it, p })))
+  it('is a feature, and never an effect', () => {
+    for (const { it: card } of lasting) {
+      const c = play(card.id, choice(card.card!)); expect(c.activeEffects ?? [], card.id).toEqual([]); expect(c.customFeatures, card.id).toHaveLength(1); expect(comp(c).errors, card.id).toEqual([])
+    }
+    // what's left without an end is a condition, or soon over
+    const tags = allCards(reg).filter((x) => !x.card!.offers).flatMap((x) => { const c = play(x.id, choice(x.card!)); return (c.activeEffects ?? []).filter((id) => effectDef(reg, id)!.rest === 'outlasts' && !c.effectRounds?.[id]).map(() => x.id) })
+    expect(tags.sort()).toEqual(['card_comet', 'card_donjon', 'card_skull', 'card_void', 'fewer_pit', 'lesser_comet', 'lesser_skull', 'more_fey', 'more_fiend', 'more_monstrosity', 'more_ooze', 'more_pit', 'more_prisoner', 'more_statue'])
+  })
+  it('says what was chosen, and goes when it is removed', () => {
+    const base = make(), star = play('card_star', { up: 'str' }), throne = play('card_throne', { skill: 'history' })
+    expect(star.abilityAdjust).toBeUndefined(); expect(inShort(star.customFeatures[0], reg)).toBe('Strength +2'); expect(inShort(throne.customFeatures[0], reg)).toBe('Expertise in History')
+    expect(inShort(play('card_euryale').customFeatures[0], reg)).toBe('Saving throws −2'); expect(inShort(play('more_elemental', { pick: 'fire' }).customFeatures[0], reg)).toBe('Immunity to Fire')
+    expect(score({ ...star, customFeatures: [] }, 'str')).toBe(score(base, 'str'))
+  })
+  it('can go past the usual maximum', () => {
+    const high = make({ baseScores: { ...make().baseScores, str: 20 } }), now = score(high, 'str'), c = play('card_star', { up: 'str' }, { baseScores: high.baseScores }); expect(score(c, 'str')).toBe(Math.min(24, now + 2))
+  })
+  it('is gone with its last use', () => {
+    let c = play('card_fates'); expect(c.customFeatures).toHaveLength(1); const x = comp(c).powers.find((y) => y.p.during)!
+    c = usePower(c, comp(c), x); expect(c.customFeatures).toEqual([]); expect(comp(c).powers.filter((y) => y.p.during)).toEqual([])
+  })
+  it('is carried over from characters who drew it before', () => {
+    const stats = (c: Character) => { const k = comp(c); return [...reg.rules.abilities.map((a) => k.stat(`score.${a.id}`)), k.stat('ac'), k.stat('hp'), k.stat('speed'), k.stat('speed.fly'), k.stat('speed.climb'), k.stat('save.wis'), [...k.notes].map((n) => JSON.stringify(n)).length] }
+    for (const { it: card, p } of lasting) {
+      const ids = [usedId(card, p), `${usedId(card, p)}#2`], old = make({ activeEffects: ids }), next = settleCards(old, reg)
+      expect(next.activeEffects, card.id).toEqual([]); expect(next.customFeatures.map((f) => f.card)).toEqual(ids); expect(stats(next), card.id).toEqual(stats(old)); expect(settleCards(next, reg)).toBe(next)
+      expect(comp(next).powers.map((x) => x.id).sort()).toEqual(comp(old).powers.map((x) => x.id).sort())
+    }
+    let old = make({ baseScores: { ...make().baseScores, str: 20 } })
+    for (const [a, n, max, name] of [['str', 2, 24, 'Star Card'], ['str', 2, 24, 'Star Card'], ['dex', 2, 22, 'Balance Card'], ['con', -2, 1, 'Balance Card'], ['wis', 2, 24, 'Tome of Understanding']] as const) old = raise(old, reg, a, n, max, name)
+    const next = settleCards(old, reg); expect(stats(next)).toEqual(stats(old)); expect(next.customFeatures.map((f) => f.name).sort()).toEqual(['Balance Card', 'Star Card', 'Star Card'])
+    expect(next.abilityAdjust!.others!.wis).toHaveLength(1); expect(settleCards(next, reg)).toBe(next)
+    // the Throne's skill was a feature already, and its keep an effect
+    const card = reg.items.card_throne, was = make({ activeEffects: ['used:use_card:card_throne'], customFeatures: [{ id: 'k', name: card.name, description: card.card!.text, effects: [{ proficiency: ['skill.history'], expertise: ['skill.history'] }] }] })
+    const t = settleCards(was, reg); expect(t.customFeatures).toHaveLength(1); expect(t.customFeatures[0]).toMatchObject({ id: 'k', card: 'used:use_card:card_throne' }); expect(inShort(t.customFeatures[0], reg)).toBe('Expertise in History')
   })
 })

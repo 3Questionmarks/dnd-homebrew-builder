@@ -14,10 +14,11 @@ import { cardRest } from './cardRest'
 import { damageTaken, defencesOf } from './damageTaken'
 import { exhMax } from './exhaustion'
 import { settingsOf } from './settings'
-import { raise } from './study'
+import { cardFeature, isLasting } from './cardFeatures'
+import { raise, raiseBy } from './study'
 import { damageTemp, gainTemp, tempModeOf } from './temphp'
 import { endNotices } from './timed'
-import type { CardDef, CardDoes, Character, DeckCard, DeckDef, Drawing, DrawnCard, InventoryEntry, ItemDef, Registry } from './types'
+import type { CardDef, CardDoes, Character, DeckCard, DeckDef, Drawing, DrawnCard, Effect, InventoryEntry, ItemDef, Registry } from './types'
 
 /** Within how long of the last card the next has to be drawn, in seconds. */
 export const DRAW_WITHIN = 3600
@@ -151,6 +152,13 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   const it = x.own ? undefined : reg.items[x.id], card = cardOf(reg, x), does = k.none ? {} : card.does ?? {}, said: string[] = []
   if (undecided(card, k, x.offers)) return c0
   let c = c0, chosen: string[] = [], more = 0
+  // what's for good is a feature, so it can be seen and taken back
+  const lasting: Effect[] = []
+  const score = (a: string, by: number, limit: number) => {
+    if (c.abilityAdjust?.override?.[a] != null) { c = raise(c, reg, a, by, limit, it!.name); return }
+    const up = raiseBy(c, reg, a, by, limit)
+    if (up.by) lasting.push({ add: { [`score.${a}`]: up.by, ...(up.max ? { [`max.${a}`]: up.max } : {}) } })
+  }
   const comp = compute(c0, reg), most = comp.stat('hp'), instead = (!!does.orDraw || !!does.fewer) && !!k.draw, power = instead ? undefined : powersOf(it).find((p) => p.consumes)
   // nothing chosen where that's allowed: the card does nothing
   const nothing = !!k.none || (!!does.raise?.lower && !k.up)
@@ -159,14 +167,14 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   if (does.halts) said.push(k.draw ? 'Stops drawing' : 'Goes on')
   if (does.scores) {
     const { abilities, by, max } = does.scores, up = abilities.filter((a) => comp.stat(`score.${a}`) < max)
-    for (const a of up) c = raise(c, reg, a, by, max, it!.name)
+    for (const a of up) score(a, by, max)
     said.push(up.length ? up.map((a) => `${nameOf(reg, a)} +${by}`).join(', ') : 'No effect')
   }
   if (does.pick) { chosen = [k.pick!]; said.push(k.pick![0].toUpperCase() + k.pick!.slice(1)) }
   if (does.skills || does.saves) {
     const keys = does.saves ? [`save.${k.pick}`] : k.skills!.map((s) => `skill.${s}`)
     if (does.until) chosen = keys
-    else c = { ...c, customFeatures: [...c.customFeatures, { id: made, name: it!.name, description: card.text, effects: [{ proficiency: keys }] }] }
+    else lasting.push({ proficiency: keys })
     said.push(`Proficiency in ${does.saves ? `${nameOf(reg, k.pick!)} saving throws` : k.skills!.map((s) => reg.rules.skills.find((y) => y.id === s)?.name ?? s).join(', ')}`)
   }
   if (does.count) { const n = roll(does.count.dice, '').total; chosen = [String(n)]; said.push(`${n} ${does.count.name}`) }
@@ -184,17 +192,17 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   if (does.exhaustion) { const n = roll(does.exhaustion, '').total; c = { ...c, exhaustion: Math.min(exhMax(settingsOf(c, reg).options), (c.exhaustion ?? 0) + n) }; said.push(plural(n, 'Exhaustion level')) }
   if (does.rest) { const r = cardRest(c, reg, does.rest, k.dice ?? 0); c = r.char; said.push(...r.said) }
   if (does.raise && k.up) {
-    const r = does.raise, name = it!.name
+    const r = does.raise
     if (r.until) chosen = [k.up, ...(k.down ? [k.down] : [])]
     else {
-      c = raise(c, reg, k.up, r.by, r.max ?? 30, name)
-      if (r.lower && k.down) c = raise(c, reg, k.down, -r.lower, 1, name)
+      score(k.up, r.by, r.max ?? 30)
+      if (r.lower && k.down) score(k.down, -r.lower, 1)
     }
     said.push(`${nameOf(reg, k.up)} +${r.by}`); if (r.lower && k.down) said.push(`${nameOf(reg, k.down)} −${r.lower}`)
   } else if (nothing) said.push('No effect')
   if (does.lower && k.down) {
     const n = roll(does.lower.dice, '').total
-    if (does.lower.until) chosen = [k.down, String(n)]; else c = raise(c, reg, k.down, -n, 1, it!.name)
+    if (does.lower.until) chosen = [k.down, String(n)]; else score(k.down, -n, 1)
     said.push(`${nameOf(reg, k.down)} −${n}`)
   }
   if (does.valuables) for (const [i, one] of (does.allValuables ? does.valuables : [does.valuables[k.which ?? 0] ?? does.valuables[0]]).entries()) { const v = valuables(c, reg, one, i ? `${made}${i}` : made); c = v.char; said.push(v.said) }
@@ -224,7 +232,7 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
   if (does.expertise && k.skill) {
     const name = reg.rules.skills.find((s) => s.id === k.skill)?.name ?? k.skill
     if (does.until) chosen = [`skill.${k.skill}`]
-    else c = { ...c, customFeatures: [...c.customFeatures, { id: made, name: it!.name, description: card.text, effects: [{ proficiency: [`skill.${k.skill}`], expertise: [`skill.${k.skill}`] }] }] }
+    else lasting.push({ proficiency: [`skill.${k.skill}`], expertise: [`skill.${k.skill}`] })
     said.push(`Expertise in ${name}`)
   }
   if (does.item) {
@@ -233,6 +241,7 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
     said.push(name)
   }
   if (does.temp) { c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), does.temp, it!.name) }; said.push(`${does.temp} Temporary Hit Points`) }
+  let on: string | undefined
   if (power && !nothing && (power.effects || power.note || power.lasts || power.conditions)) {
     const plain = `used:${power.id}:${it!.id}`, id = anotherId(c, chosen.length ? chosenId(plain, chosen) : plain), rounds = lastsFor(c, { uid: made, p: power })
     const effectRounds = { ...c.effectRounds }, used = Object.fromEntries(Object.entries(c.resourcesUsed).filter(([r]) => !r.startsWith(`${id}/`))), given = { ...c.usesGiven }
@@ -246,8 +255,11 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
       given[key] = r
       if (does.uses?.power === p.id) said.push(`${p.name}: ${plural(r, 'time')}`)
     }
-    c = { ...c, activeEffects: [...(c.activeEffects ?? []), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds, resourcesUsed: used, ...(Object.keys(given).length ? { usesGiven: given } : {}) }
+    c = { ...c, resourcesUsed: used, ...(Object.keys(given).length ? { usesGiven: given } : {}) }
+    if (isLasting(it!, power)) on = id
+    else c = { ...c, activeEffects: [...(c.activeEffects ?? []), id], effectsOff: (c.effectsOff ?? []).filter((i) => i !== id), effectRounds }
   }
+  if (on || lasting.length) c = { ...c, customFeatures: [...c.customFeatures, cardFeature(reg, it!, made, on, lasting)] }
   const drawn: DrawnCard[] = d0.drawn.map((y, i) => (i === index ? { ...y, done: true, ...(said.length ? { said: said.join(', ').slice(0, 300) } : {}) } : y))
   const stop = does.halts && k.draw, next: Character = { ...c, draw: { ...d0, left: stop ? 0 : Math.max(0, d0.left - (instead ? does.fewer ?? 0 : 0)), may: stop ? 0 : d0.may + (canDrawMore(reg, d0) ? more : 0), drawn } }
   const kept = x.offers?.[k.keep ?? -1]
@@ -286,7 +298,7 @@ export function tickDeck(c0: Character, from: number, seconds: number, reg: Regi
   const len = dayOf(c), day = (s: number) => { const n = Math.floor(s / len); return s - n * len < dawn(n) ? n - 1 : n }
   if (day(from + seconds) <= day(from)) return c
   if (c.inventory.some((e) => e.dormant !== undefined)) c = { ...c, inventory: c.inventory.map((e) => { if (e.dormant === undefined) return e; const { dormant: _was, ...rest } = e; void _was; return rest }) }
-  for (const id of c.activeEffects ?? []) if (id.startsWith('used:')) for (const f of effectDef(reg, id)?.effects ?? []) if (f.dawnTemp)
-    c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), f.dawnTemp, effectDef(reg, id)!.name) }
+  for (const x of [...(c.activeEffects ?? []).flatMap((id) => (id.startsWith('used:') ? effectDef(reg, id) ?? [] : [])), ...c.customFeatures]) for (const f of x.effects ?? []) if (f.dawnTemp)
+    c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), f.dawnTemp, x.name) }
   return c
 }

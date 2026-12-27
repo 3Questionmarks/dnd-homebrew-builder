@@ -44,7 +44,7 @@
     odds: [0, 5]
   powers:
     - { name: Call Down Meteor, action: action, uses: 1, carried: true, roll: 6d6 bludgeoning + 6d6 fire, forces: { ability: dex, dc: 17, saved: half } }
-    - { name: Use Card, drawn: true, consumes: true, others: false, note: "Choose a foe when you next roll Initiative against Hostile creatures" }
+    - { name: Use Card, drawn: true, passes: true, consumes: true, others: false, note: "Choose a foe when you next roll Initiative against Hostile creatures" }
     - { name: Defeat Your Foe, during: use_card, uses: 1, action: other, lasts: 365 days, effects: [{ advantage: [deathSave] }], text: "If you reduce your chosen foe to 0 Hit Points during that combat, you have [r]Advantage[/r] on Death [r]Saving Throws[/r] for 1 year." }
 
 - name: Donjon Card
@@ -358,7 +358,7 @@
     odds: [8, 4]
   powers:
     - { name: Cast Spirit of Death, action: action, uses: 1, carried: true }
-    - { name: Use Card, drawn: true, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, until it drops to 0 or you die" }
+    - { name: Use Card, drawn: true, passes: true, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, until it drops to 0 or you die" }
 
 - name: Star Card
   id: card_star
@@ -500,7 +500,7 @@
     color: "#7cc4ff"
     fx: [stars, lightning]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, note: "Choose a foe when you next roll Initiative. Reduce it to 0 Hit Points yourself to gain Heroic Inspiration" }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: false, note: "Choose a foe when you next roll Initiative. Reduce it to 0 Hit Points yourself to gain Heroic Inspiration" }
 
 - name: Lesser Donjon Card
   id: lesser_donjon
@@ -760,7 +760,7 @@
     color: "#dfe6d8"
     fx: [frost, smoke]
   powers:
-    - { name: Use Card, action: action, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, right after your turn, until it drops to 0 or you die" }
+    - { name: Use Card, action: action, passes: true, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, right after your turn, until it drops to 0 or you die" }
 
 - name: Lesser Star Card
   id: lesser_star

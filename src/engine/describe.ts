@@ -9,6 +9,7 @@ export function statName(stat: string, reg: Registry): string {
   const sk = (id: string) => reg.rules.skills.find((s) => s.id === id)?.name ?? pretty(id)
   switch (head) {
     case 'score': return `${ab(rest)} score`
+    case 'max': return `Maximum ${ab(rest)}`
     case 'mod': return `${ab(rest)} modifier`
     case 'save': return `${ab(rest)} saving throws`
     case 'skill': return sk(rest)

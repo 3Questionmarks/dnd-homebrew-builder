@@ -2,6 +2,7 @@ import { weaponIcon } from './weaponIcon'
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
+import { inShort, OwnFeature } from './OwnFeature'
 import { ConditionLabel, timesLeft } from './ConditionTag'
 import { stackId } from '../engine/powers'
 import { NoticeTray } from './Notices'
@@ -959,11 +960,12 @@ function FeatureList(props: TabProps) {
         <div key={src}>
           <h3 className="s2-sec">{src}</h3>
           {list.map((f) => {
-            const desc = descOf(f), chs = choicesOf(f)
+            const desc = descOf(f), chs = choicesOf(f), own = f.key.startsWith('custom/') ? f.feature : undefined, short = own && inShort(own, reg)
             return (
               <details key={f.key} className="feature">
                 <summary>
                   <span>{f.feature.name}</span>
+                  {short && <small className="feat-pick">{short}</small>}
                   {chs.map((c) => {
                     const n = c.choice.choose ?? 1, picked = c.selected.map((x) => optName(c, x))
                     return <small key={c.key} className={`feat-pick ${picked.length < n ? 'todo' : ''}`}>{picked.length ? picked.join(', ') : `${n} to choose`}</small>
@@ -984,6 +986,7 @@ function FeatureList(props: TabProps) {
                   )
                 })}
                 {!desc && chs.length === 0 && <p className="muted small">No description.</p>}
+                {own?.id && <OwnFeature {...props} id={own.id} />}
               </details>
             )
           })}
