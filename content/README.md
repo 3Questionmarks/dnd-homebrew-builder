@@ -315,6 +315,34 @@ What a weapon or ammunition does on some hits, without using anything, is its `o
   onHit: { name: Poison, dice: 2d10 poison, during: coat_blade_in_poison, ends: true }
 ```
 
+A deck to draw from (Deck of Many Things) has `deck`, and each of its cards is an item with a `card`:
+
+```yaml
+- name: Small Deck
+  deck: { sets: [{ name: 3 cards, chance: 100, cards: [my_luck, my_curse, card_sun] }] }   # several sets: how many decks in 100 are like each
+  powers:
+    - { name: Draw Cards, action: other, carried: true }
+- name: Curse Card
+  id: my_curse
+  card:
+    title: Curse
+    text: You have Disadvantage on ability checks for 1 hour.
+    icon: cardSkull                               # a name from src/ui/Icon.tsx
+    color: "#9b59b6"
+    fx: [smoke, runes]                            # what goes off around it, as around dice
+    odds: [8, 5]                                  # how likely it is next to others, in a deck of 13 cards and a larger one
+    leaves: true                                  # it doesn't go back in the deck. `stops`: no more draws after it
+    draws: 1                                      # draws that have to be made on top of those declared. `may: 2`: that can be
+  powers:
+    - { name: Use Card, consumes: true, lasts: 1 hours, effects: [{ disadvantage: [check] }] }
+```
+
+What it leaves on whoever draws it is its power with `consumes`. Without a `description` the card alone is used up for the same effect. With
+`drawn: true` on that power only a deck does it, and the card's other `powers` are what it does by itself. `does` is for what isn't an effect:
+`raise: { by: 2, max: 24, lower: 2 }`, `lower: { abilities: [int, wis], dice: 1d4 + 1 }` (`until: true` for as long as the power lasts, in its effects as
+`{pick}` and `{pick2}`), `valuables: [{ n: 50, gp: 1000, tag: gem }]`, `orDraw: 2`, `ruin: all`, `talons: all`, `expertise: [history]`, `temp: 10`,
+`uses: { power: cast_wish, dice: 1d3 }`.
+
 Each power is an entry on the Actions tab with its own name. Mark the part of the description that tells of it with its name, so the
 rest (other benefits, lore) stays out. The marks don't show anywhere:
 

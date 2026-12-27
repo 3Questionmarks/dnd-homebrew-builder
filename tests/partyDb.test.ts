@@ -147,12 +147,13 @@ describe('roles', () => {
   })
 })
 
-it('every change is announced, and only signed-in players can call anything', async () => {
+it('every change is announced, and only signed-in players can call anything but what is for everyone', async () => {
   const before = (await call(ann, 'party_state'))[0].stash
   await add(ann)
   expect((await call(bob, 'party_state'))[0].stash).toBeGreaterThan(before)
-  const fns = (await db.query<{ f: string }>(`select p.oid::regprocedure::text as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')`)).rows
-  expect(fns).toEqual([])
+  const fns = (await db.query<{ f: string }>(`select p.oid::regprocedure::text as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') order by 1`)).rows
+  // but the pictures the site's owner shares with everyone
+  expect(fns.map((x) => x.f)).toEqual(['get_site_cards()', 'is_site_card(text)'])
   const open = (await db.query<{ f: string }>(`select p.proname as f from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)).rows
   expect(open.map((x) => x.f)).toEqual(['may_add_music', 'may_add_picture', 'may_hear_music', 'may_listen', 'may_remove_music', 'may_see_picture'])
   await expect(as(db, ann, 'select * from private.party_items')).rejects.toThrow('permission denied')

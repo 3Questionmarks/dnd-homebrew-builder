@@ -11,6 +11,7 @@ const LOOK: Record<string, { icon: IconName; color: string; name: string }> = {
   ask: { icon: 'dice', color: 'var(--accent)', name: 'Rolls' },
   gift: { icon: 'gift', color: 'var(--accent2)', name: 'Gifts' },
   on: { icon: 'effect', color: 'var(--good)', name: 'On your sheet' },
+  deck: { icon: 'deckDraw', color: 'color-mix(in srgb, #b57bff 80%, var(--text))', name: 'Cards' },
   off: { icon: 'effect', color: 'var(--bad)', name: 'On your sheet' },
 }
 /** Kinds that draw their own line instead of the text and result. Who it's about is already above it or before it. */

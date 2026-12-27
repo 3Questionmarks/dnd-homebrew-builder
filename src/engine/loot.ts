@@ -82,7 +82,7 @@ const isHomebrew = (it: ItemDef) => !!it.source?.startsWith('Homebrew') || it.bo
 const versions = (reg: Registry, it: ItemDef, rarity: string): ItemDef[] =>
   (it.variants?.length ? it.variants.map((v) => resolveItem(reg, it.id, { variant: v.id })) : [resolveItem(reg, it.id)]).filter((x): x is ItemDef => x?.rarity?.toLowerCase() === rarity)
 
-/** A theme's table for a rarity, with the homebrew of that rarity in it, as likely as the book's items are on average. */
+/** A theme's table for a rarity, with the homebrew of that rarity in it, as likely as the book's items are on average. A deck's cards are left to the DM to hand out. */
 function magicRows(reg: Registry, theme: Theme, rarity: string): [ItemDef[], number][] {
   const seen = new Set<string>(), family = (id: string) => (reg.items[id] ? id : reg.itemAlias[id]?.itemId)
   const rows = rowsOf(theme, rarity).flatMap(({ weight, ids }): [ItemDef[], number][] => {
@@ -95,7 +95,7 @@ function magicRows(reg: Registry, theme: Theme, rarity: string): [ItemDef[], num
     return its.length ? [[its, weight]] : []
   })
   const mean = rows.length ? rows.reduce((n, [, w]) => n + w, 0) / rows.length : 1
-  const others = Object.values(reg.items).filter((it) => usable(it) && !seen.has(it.id) && (isHomebrew(it) || !rows.length))
+  const others = Object.values(reg.items).filter((it) => usable(it) && !it.card && !seen.has(it.id) && (isHomebrew(it) || !rows.length))
   return [...rows, ...others.flatMap((it): [ItemDef[], number][] => { const v = versions(reg, it, rarity); return v.length ? [[v, mean]] : [] })]
 }
 

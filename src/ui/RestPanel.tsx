@@ -45,7 +45,9 @@ function effectsEnding(char: Character, reg: Registry, kind: Kind, restRounds = 
   return (char.activeEffects ?? []).filter((id) => {
     const d = effectDef(reg, id)
     if (d?.untilTurn) return true
+    if (d?.rest === 'ends') return kind !== 'short'
     const n = char.effectRounds?.[id]
+    if (d?.rest === 'outlasts') return n != null && n > 0 && n <= restRounds
     return n != null && n > 0 && (kind !== 'short' || n <= restRounds)
   })
 }

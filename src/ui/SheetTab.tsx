@@ -68,6 +68,7 @@ import type { TabProps } from './common'
 import { ItemText } from './ItemText'
 import { against, foesOf, isPress } from '../engine/hits'
 import { flip, tableHits, takeHitExtra } from './hitExtra'
+import { OwnDeck } from './DeckScreen'
 import { ItemPowers, powersFor } from './ItemPowers'
 import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
@@ -367,6 +368,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <Timeline char={char} update={update} reg={reg} campaign={campaign} />
       <QuestOverlay char={char} update={update} reg={reg} onOpen={openQuest} onProject={openProject} party={partyQuests && { ...partyQuests, char: { ...partyQuests.char, quests: partyQuests.char.quests?.filter((q) => !q.for || q.for === online) } }} />
       <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />
+      <OwnDeck {...{ char, reg, update }} say={history.say} online={campaign?.id} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       </>}

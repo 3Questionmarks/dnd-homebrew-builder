@@ -2,6 +2,7 @@ import { useContext, useState } from 'react'
 import { KIND_NAME, slotLeft } from '../engine/actions'
 import { sunIn, timeText } from '../engine/calendar'
 import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
+import { holdUp } from '../engine/deck'
 import { gain, gainBack } from '../engine/casts'
 import { compute, itemOf } from '../engine/compute'
 import { saveText } from '../engine/hits'
@@ -17,6 +18,7 @@ import type { Campaign } from '../online/campaigns'
 import { getStored, uid as newUid } from '../state'
 import { useAccess } from './access'
 import { tell } from './Ask'
+import { openDraw } from './deckOpen'
 import { dcText, savedNote } from './hitExtra'
 import type { TabProps } from './common'
 import { calOf } from './CalendarView'
@@ -60,8 +62,15 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
   }
   /** `who`: those it's used on. `spent`: it does nothing to you. */
   const applyUse = (x: PowerOf, n: number, who?: string, spent?: boolean, char = char0, comp = comp0) => {
+    if (x.it.deck && x.p.action === 'other' && !isSwitch(x.p)) { if (theirs) tell(`Only ${char.name || 'the player'} can draw`, null); else openDraw(char.id, x.uid); return }
     const { p, it, uid } = x, kind = x.on ? p.off : p.action === 'other' ? undefined : p.action
     if (kind && !slotLeft(char, comp, kind)) { say(`${it.name}: ${p.name}: you had no ${KIND_NAME[kind]}s left this turn`, true); return }
+    // a card does what it does when it comes out of a deck
+    if (it.card && p.consumes && !uid.startsWith('used:')) {
+      if (theirs) { tell(`Only ${char.name || 'the player'} can use it`, null); return }
+      if (!char.draw || char.draw.over) { const id = newUid(); update((c) => holdUp(spendPower(c, comp, x, 0, true), it, id)) }
+      openDraw(char.id); return
+    }
     const title = p.consumes && !powersOf(it).some((y) => y.id !== p.id && y.during !== p.id) ? it.name : `${it.name}: ${p.name}`
     // one that attacks rolls to hit and its damage, as often as it does
     const own = p.strikes ? comp.attacks.find((a) => a.itemUid === uid) : undefined, bonus = own?.toHit ?? p.attack, attacks = bonus !== undefined

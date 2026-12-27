@@ -220,7 +220,10 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[] }): ItemDef | undefined {
+/** A magic item whose magic isn't working for now: what it's made of is all that's left. */
+const asleepItem = (it: ItemDef): ItemDef => ({ ...it, name: `${it.name} (dormant)`, effects: undefined, powers: undefined, spells: undefined, uses: undefined, bonus: undefined, extraDamage: undefined, onHit: undefined })
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; dormant?: number }): ItemDef | undefined {
+  if (e.dormant !== undefined) { const it = itemOf(reg, { ...e, dormant: undefined }); return it && asleepItem(it) }
   const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.unid ? unidentifiedItem(e.unid, (id) => resolveItem(reg, id)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (it && e.traits?.length && !e.project && !e.unid) return withTraits(reg, e.edits ? itemOf(reg, { ...e, traits: undefined })! : it, e.traits)
   if (!it || !e.edits) return it

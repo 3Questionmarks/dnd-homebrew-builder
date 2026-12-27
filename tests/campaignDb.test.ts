@@ -118,6 +118,28 @@ describe('what others can see', () => {
   })
 })
 
+describe("cards' pictures", () => {
+  const save = (who: string, credit: string) => call(who, 'save_account', { p_base: 0, p_data: { cardPictures: { pics: { cardSun: 'imgsun', cardKey: 'imgkey' }, credit, link: 'https://art.example' } }, p_pictures: { imgsun: 'imgsun-1', imgother: 'imgother-1' }, p_format: 1 })
+  const add = (who: string, file: string) => as(db, who, `insert into storage.objects (bucket_id, name, metadata) values ('pictures', $1, '{"size": 1}')`, [`${who}/account/${file}`])
+  const seen = async (who: string | null, whose: string) => (await as<{ name: string }>(db, who, `select name from storage.objects where name like $1 order by name`, [`${whose}/account/%`])).map((r) => r.name.split('/')[2])
+  it("are the DM's, or another player's, and only for those they play with", async () => {
+    expect(await call(ann, 'get_card_pictures', { p_campaign: camp })).toBeNull()
+    await save(bob, 'Bob')
+    expect((await call(ann, 'get_card_pictures', { p_campaign: camp })).credit).toBe('Bob')
+    await save(dm, 'An artist'); await add(dm, 'imgsun-1'); await add(dm, 'imgother-1')
+    expect(await call(ann, 'get_card_pictures', { p_campaign: camp })).toEqual({ credit: 'An artist', link: 'https://art.example', pics: { cardSun: { img: 'imgsun', file: `${dm}/account/imgsun-1` } } })
+    expect(await seen(ann, dm)).toEqual(['imgsun-1'])
+    expect(await call(stranger, 'get_card_pictures', { p_campaign: camp })).toBeNull(); expect(await seen(stranger, dm)).toEqual([])
+    expect(await call(stranger, 'get_site_cards')).toBeNull(); expect(await seen(null, dm)).toEqual([])
+    await db.query(`select private.share_card_pictures((select username from private.profiles where user_id = $1))`, [dm])
+    for (const who of [stranger, null]) { expect((await call(who, 'get_site_cards')).pics.cardSun.img).toBe('imgsun'); expect(await seen(who, dm)).toEqual(['imgsun-1']) }
+    await db.query(`select private.share_card_pictures(null)`)
+    expect(await seen(null, dm)).toEqual([])
+    await call(ann, 'leave_campaign', { p_character: annChar })
+    expect(await seen(ann, dm)).toEqual([]); expect(await call(ann, 'get_card_pictures', { p_campaign: camp })).toBeNull()
+  })
+})
+
 describe('the new privacy defaults', () => {
   it('leave notes, journal and quests private for characters that joined before, and keep what a player chose', async () => {
     const next = '20261222194334', old = await makeDb(next)

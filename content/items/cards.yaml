@@ -1,0 +1,904 @@
+# The cards of the Deck of Many Things, and of the Deck of a Few Things, a milder one. `card` is
+# what it does when it comes out of a deck: the effect of `Use Card` goes on whoever draws it, and `does` is the rest (README.md).
+# The first ones are magic items with a property of their own, from The Book of Many Things. The others are used up for their effect.
+
+- defaults:
+    book: The Book of Many Things
+
+- name: Balance Card
+  id: card_balance
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Drain Life]As an action, you can brandish this card at one creature you can see within 30 feet of yourself and drain its life force. The target must succeed on a DC 17 Constitution saving throw or take 4d8 necrotic damage. You then regain a number of hit points equal to the necrotic damage the target takes. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Balance
+    text: "You can increase one of your ability scores by 2, to a maximum of 22, provided you also decrease another one of your ability scores by 2. You can't decrease an ability that has a score of 5 or lower. Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect."
+    icon: cardBalance
+    color: "#c9b37a"
+    fx: [runes]
+    odds: [0, 5]
+    does: { raise: { by: 2, max: 22, lower: 2 } }
+  powers:
+    - { name: Drain Life, action: action, uses: 1, carried: true, roll: 4d8 necrotic, forces: { ability: con, dc: 17, saved: none } }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Comet Card
+  id: card_comet
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Call Down Meteor]As an action, you can hold this card aloft and call down a fiery meteor to a point you can see within 120 feet of yourself. Each creature within a 20-foot-radius sphere centered on that point must make a DC 17 Dexterity saving throw. On a failed save, a creature takes 6d6 bludgeoning damage and 6d6 fire damage, or half as much damage on a successful save. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Comet
+    text: "The next time you enter combat against one or more Hostile creatures, you can select one of them as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you have [r]Advantage[/r] on Death [r]Saving Throws[/r] for 1 year. If someone else reduces your chosen foe to 0 Hit Points or you don't choose a foe, this card has no effect."
+    icon: cardComet
+    color: "#7cc4ff"
+    fx: [stars, lightning]
+    odds: [0, 5]
+  powers:
+    - { name: Call Down Meteor, action: action, uses: 1, carried: true, roll: 6d6 bludgeoning + 6d6 fire, forces: { ability: dex, dc: 17, saved: half } }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "Choose a foe when you next roll Initiative against Hostile creatures" }
+    - { name: Defeat Your Foe, during: use_card, uses: 1, action: other, lasts: 365 days, effects: [{ advantage: [deathSave] }], text: "If you reduce your chosen foe to 0 Hit Points during that combat, you have [r]Advantage[/r] on Death [r]Saving Throws[/r] for 1 year." }
+
+- name: Donjon Card
+  id: card_donjon
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Imprison]As an action, you can brandish this card at one creature you can see within 30 feet of yourself. The target must succeed on a DC 17 Charisma saving throw, or it vanishes, transported to a prison on another plane of existence. After 1 minute, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Donjon
+    text: "You disappear and become entombed in a state of suspended animation in an extradimensional sphere. Everything you're wearing and carrying disappears with you except for Artifacts, which stay behind in the space you occupied when you disappeared. You remain imprisoned until you are found and removed from the sphere. You can't be located by any Divination magic, but a Wish spell can reveal the location of your prison. You draw no more cards."
+    icon: cardDonjon
+    color: "#8d93a6"
+    fx: [smoke, shockwave]
+    odds: [0, 4]
+    stops: true
+  powers:
+    - { name: Imprison, action: action, uses: 1, carried: true, forces: { ability: cha, dc: 17, fail: imprisoned on another plane for 1 minute } }
+    - { name: Use Card, drawn: true, consumes: true, others: false, conditions: [incapacitated], note: "Entombed in an extradimensional sphere until you are found and removed. Artifacts you had stay where you disappeared" }
+
+- name: Euryale Card
+  id: card_euryale
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Turn to Stone]As an action, you can brandish this card at one creature you can see within 30 feet of yourself and attempt to turn it to stone. The target must succeed on a DC 17 Constitution saving throw, or it begins to turn to stone and has the [c]Restrained[/c] condition. The affected target must repeat the saving throw at the end of its next turn. On a successful save, the effect ends on the target. On a failed save, the target has the [c]Petrified[/c] condition (instead of the [c]Restrained[/c] condition) until it is removed by the Greater Restoration spell or similar magic. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Euryale
+    text: "The card's medusa-like visage curses you. You take a −2 penalty to saving throws while cursed in this way. Only a god or the magic of the Fates card can end this curse."
+    icon: cardEuryale
+    color: "#6fbf73"
+    fx: [smoke, cracks]
+    odds: [8, 4]
+  powers:
+    - { name: Turn to Stone, action: action, uses: 1, carried: true, forces: { ability: con, dc: 17, fail: "Restrained, then Petrified on a second failed save" } }
+    - { name: Use Card, drawn: true, consumes: true, others: false, effects: [{ rollBonus: { save: -2 } }], note: "Cursed: only a god or the Fates card can end this" }
+
+- name: Fates Card
+  id: card_fates
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Glimpse the Future]As a bonus action, you can brandish this card at one willing creature you can see within 30 feet of yourself, granting the creature a brief glimpse of the future. Until the start of your next turn, the creature has [r]Advantage[/r] on attack rolls, ability checks, and saving throws. Additionally, other creatures have [r]Disadvantage[/r] on attack rolls against the target for the duration. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Fates
+    text: "Reality's fabric unravels and spins anew, allowing you to avoid or erase one event as if it never happened. You can use the card's magic as soon as you draw the card or at any other time before you die."
+    icon: cardFates
+    color: "#c79bff"
+    fx: [runes, glow]
+    odds: [0, 5]
+  powers:
+    - { name: Glimpse the Future, action: bonus, uses: 1, carried: true, others: true, lasts: 1, effects: [{ advantage: [d20] }], note: "Attack rolls against you have Disadvantage" }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "You can avoid or erase one event as if it never happened" }
+    - { name: Erase an Event, during: use_card, uses: 1, action: other, text: "Reality's fabric unravels and spins anew, allowing you to avoid or erase one event as if it never happened." }
+
+- name: Flames Card
+  id: card_flames
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Summon Devil]You can use this card to summon a devil. The card is attuned to a specific devil with a challenge rating of 8 or lower. As an action, you can hold this card aloft and summon that devil, which appears in an unoccupied space you can see within 30 feet of you. The devil is initially unfriendly toward you and your companions. Roll initiative for the devil, which has its own turns. The DM has the creature's stat block. On each of your turns, you can issue a verbal command to the devil (no action required by you), and as long as you are holding this card, the devil obeys your commands. Otherwise, it is under the DM's control and acts according to its nature—it might attack you if it thinks it can prevail or try to tempt you to undertake an evil act in exchange for further service. After 1 minute or when the devil's hit points drop to 0, the devil returns to the Lower Planes. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Flames
+    text: "A powerful devil becomes your enemy. The devil seeks your ruin and torments you, savoring your suffering before attempting to slay you. This enmity lasts until either you or the devil dies."
+    icon: cardFlames
+    color: "#ff6a2b"
+    fx: [flames]
+    odds: [8, 4]
+  powers:
+    - { name: Summon Devil, action: action, uses: 1, carried: true, lasts: 10, note: "A devil obeys your commands as long as you hold the card" }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "A powerful devil is your enemy until one of you dies" }
+
+- name: Fool Card
+  id: card_fool
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Befuddle]As an action, you can brandish this card at one creature you can see within 30 feet of yourself. The target must succeed on a DC 17 Wisdom saving throw, or for the next minute, the target can't cast spells or activate magic items, it has [r]Disadvantage[/r] on all saving throws, and other creatures have [r]Resistance[/r] to all damage it deals. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Fool
+    text: "You have [r]Disadvantage[/r] on D20 Tests for the next 72 hours. Draw another card; this draw doesn't count as one of your declared draws."
+    icon: cardFool
+    color: "#d9a441"
+    fx: [bubbles]
+    odds: [0, 4]
+    leaves: true
+    draws: 1
+  powers:
+    - { name: Befuddle, action: action, uses: 1, carried: true, forces: { ability: wis, dc: 17, fail: befuddled for 1 minute } }
+    - { name: Use Card, drawn: true, consumes: true, others: false, lasts: 72 hours, effects: [{ disadvantage: [d20] }] }
+
+- name: Gem Card
+  id: card_gem
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Stored Spell]This card holds one 6th-level spell (chosen by the DM). As an action, you can brandish this card and use it to cast the spell stored inside (spell attack bonus +9, save DC 17). Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Gem
+    text: "Twenty-five pieces of jewelry worth 2,000 GP each or fifty gems worth 1,000 GP each appear at your feet."
+    icon: cardGem
+    color: "#4fd1c5"
+    fx: [sparks, stars]
+    odds: [0, 5]
+    does: { valuables: [{ n: 25, gp: 2000, tag: art }, { n: 50, gp: 1000, tag: gem }] }
+  powers:
+    - { name: Cast Stored Spell, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Jester Card
+  id: card_jester
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Otto's Irresistible Dance]As an action, you can brandish this card and use it to cast the Otto's Irresistible Dance spell (save DC 17), and you have [r]Advantage[/r] on Constitution saving throws to maintain concentration on it. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Jester
+    text: "You have [r]Advantage[/r] on D20 Tests for the next 72 hours, or you can draw two additional cards beyond your declared draws."
+    icon: cardJester
+    color: "#ff5fa2"
+    fx: [confetti]
+    odds: [8, 5]
+    leaves: true
+    does: { orDraw: 2 }
+  powers:
+    - { name: "Cast Otto's Irresistible Dance", action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false, lasts: 72 hours, effects: [{ advantage: [d20] }] }
+
+- name: Key Card
+  id: card_key
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Knock]As an action, you can brandish this card and use it to cast the Knock spell, with no sound made by the spell. This property can be used five times, and it regains all expended uses at dawn.[/use]
+  card:
+    title: Key
+    text: "A Rare or rarer magic weapon with which you are proficient appears on your person. The DM chooses the weapon."
+    icon: cardKey
+    color: "#f0c84a"
+    fx: [beam, sparks]
+    odds: [8, 5]
+  powers:
+    - { name: Cast Knock, action: action, uses: 5, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "The DM gives you a Rare or rarer magic weapon" }
+
+- name: Knight Card
+  id: card_knight
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Summon Deck Defender]As an action, you can throw this card to an unoccupied space on the ground within 60 feet of yourself while speaking a command word, whereupon the card magically transforms into a deck defender for up to 1 minute or until you use an action to speak the command word again, whereupon it transforms back into a card. The deck defender obeys your spoken commands. If you issue no commands, it takes the Dodge action and moves to avoid danger. The deck defender reverts to a card early if it drops to 0 hit points. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Knight
+    text: "You gain the service of a Knight, who magically appears in an unoccupied space you choose within 30 feet of yourself. The knight has the same alignment as you and serves you loyally until death, believing the two of you have been drawn together by fate. Work with your DM to create a name and backstory for this NPC. The DM can use a different stat block to represent the knight, as desired."
+    icon: cardKnight
+    color: "#b9c4d6"
+    fx: [shockwave, beam]
+    odds: [8, 5]
+  powers:
+    - { name: Summon Deck Defender, action: action, off: action, uses: 1, carried: true, lasts: 10, note: "A deck defender obeys your spoken commands" }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "A Knight serves you loyally until death" }
+
+- name: Moon Card
+  id: card_moon
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Wolf Form]As an action, you can speak a command word while touching this card and transform into a wolflike biped for 1 minute. For that duration, you have [r]Resistance[/r] to bludgeoning, piercing, and slashing damage, and when you hit a target with a weapon or an unarmed strike, the target takes an extra 1d6 force damage. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Moon
+    text: "You gain the ability to cast Wish 1d3 times."
+    icon: cardMoon
+    color: "#cfd9ff"
+    fx: [stars, glow]
+    odds: [8, 5]
+    does: { uses: { power: cast_wish, dice: 1d3 } }
+  powers:
+    - { name: Wolf Form, action: action, uses: 1, carried: true, lasts: 10, effects: [{ defense: [resist.bludgeoning, resist.piercing, resist.slashing], hitDice: { dice: 1d6, type: force } }] }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "You can cast Wish" }
+    - { name: Cast Wish, during: use_card, uses: 1, action: action, text: "You cast Wish." }
+
+- name: Puzzle Card
+  id: card_puzzle
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Disable Traps]As an action, you can hold this card aloft and magically disable each trap within 60 feet of you that isn't behind total cover. A trap, for the purpose of this property, includes any object or mechanism that would inflict a sudden effect that was intended by its maker to cause harm or inconvenience. If the trap is the effect of a spell, such as Alarm, that trap is suppressed for 10 minutes instead of being disabled. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Puzzle
+    text: "Permanently reduce your Intelligence or Wisdom by 1d4 + 1 (to a minimum score of 1). You can draw one additional card beyond your declared draws."
+    icon: cardPuzzle
+    color: "#5fa8a0"
+    fx: [runes]
+    odds: [0, 4]
+    may: 1
+    does: { lower: { abilities: [int, wis], dice: 1d4+1 } }
+  powers:
+    - { name: Disable Traps, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Rogue Card
+  id: card_rogue
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Force Strike]When you hit a target with a weapon attack while holding this card, you can deal an extra 6d6 force damage to that target. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Rogue
+    text: "An NPC of the DM's choice becomes Hostile toward you. You don't know the identity of this NPC until they or someone else reveals it. Nothing less than a Wish spell or divine intervention can end the NPC's hostility toward you."
+    icon: cardRogue
+    color: "#7a6a9a"
+    fx: [smoke]
+    odds: [8, 4]
+  powers:
+    - { name: Force Strike, uses: 1, carried: true, onHit: true, roll: 6d6 force }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "An NPC of the DM's choice is Hostile toward you" }
+
+- name: Ruin Card
+  id: card_ruin
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Disintegrate]As an action, you can brandish this card and use it to cast the Disintegrate spell (save DC 17). Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Ruin
+    text: "All forms of wealth that you carry or own, other than magic items, are lost to you. Portable property vanishes. Businesses, buildings, and land you own are lost in a way that alters reality the least. If you have a Bastion (see chapter 8), it is destroyed by some calamity beyond your control. Any documentation that proves you should own something lost to this card also disappears."
+    icon: cardRuin
+    color: "#a8755a"
+    fx: [cracks, smoke]
+    odds: [8, 4]
+    does: { ruin: all }
+  powers:
+    - { name: Cast Disintegrate, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Sage Card
+  id: card_sage
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Contact Other Plane]As an action, you can brandish this card and use it to cast the Contact Other Plane spell. When you cast the spell in this way, your questions are answered by the mysterious figure depicted on the card. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Sage
+    text: "At any time you choose within one year of drawing this card, you can ask a question in meditation and mentally receive a truthful answer to that question."
+    icon: cardSage
+    color: "#6fb7ff"
+    fx: [glow, runes]
+    odds: [0, 5]
+  powers:
+    - { name: Cast Contact Other Plane, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false, lasts: 365 days, note: "You can ask one question and receive a truthful answer" }
+    - { name: Ask a Question, during: use_card, uses: 1, action: other, text: "You ask a question in meditation and mentally receive a truthful answer to that question." }
+
+- name: Skull Card
+  id: card_skull
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Spirit of Death]As an action, you can brandish this card and use it to cast Spirit of Death as a 6th-level spell (spell attack bonus +9, save DC 17). Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Skull
+    text: "An Avatar of Death (see the accompanying stat block) appears in an unoccupied space as close to you as possible. The avatar targets only you with its attacks, appearing as a ghostly skeleton clad in a tattered black robe and carrying a spectral scythe. The avatar disappears when it drops to 0 Hit Points or you die. If an ally of yours deals damage to the avatar, that ally summons another Avatar of Death. The new avatar appears in an unoccupied space as close to that ally as possible and targets only that ally with its attacks. You and your allies can each summon only one avatar as a consequence of this draw. A creature slain by an avatar can't be restored to life."
+    icon: cardSkull
+    color: "#dfe6d8"
+    fx: [frost, smoke]
+    odds: [8, 4]
+  powers:
+    - { name: Cast Spirit of Death, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "An Avatar of Death with {floor(hp / 2)} Hit Points attacks only you, until it drops to 0 or you die" }
+
+- name: Star Card
+  id: card_star
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Star Ward]As a bonus action, you can speak a command word while holding this card aloft to gain [r]Advantage[/r] on all saving throws you make for the next 10 minutes. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Star
+    text: "Increase one of your ability scores by 2, to a maximum of 24."
+    icon: cardStar
+    color: "#ffe58a"
+    fx: [stars, beam]
+    odds: [8, 5]
+    does: { raise: { by: 2, max: 24 } }
+  powers:
+    - { name: Star Ward, action: bonus, uses: 1, carried: true, lasts: 100, effects: [{ advantage: [save] }] }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Sun Card
+  id: card_sun
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Cast Sunbeam]As an action, you can brandish this card and use it to cast the Sunbeam spell (save DC 17), projecting the light from the card's face. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Sun
+    text: "A magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r] daily at dawn until you die."
+    icon: cardSun
+    color: "#ffcf3f"
+    fx: [beam, sparks]
+    odds: [8, 5]
+  powers:
+    - { name: Cast Sunbeam, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false, effects: [{ dawnTemp: 10 }], note: "The DM gives you a magic item. You gain 10 Temporary Hit Points at each dawn" }
+
+- name: Talons Card
+  id: card_talons
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Suppress Magic Item]As an action, you can brandish this card and target one magic item you can see within 120 feet of yourself. If the item isn't an artifact, its magical properties are suppressed for 1 minute. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Talons
+    text: "Every magic item you wear or carry disintegrates. Artifacts in your possession vanish instead."
+    icon: cardTalons
+    color: "#d8574a"
+    fx: [cracks, sparks]
+    odds: [0, 4]
+    does: { talons: all }
+  powers:
+    - { name: Suppress Magic Item, action: action, uses: 1, carried: true }
+    - { name: Use Card, drawn: true, consumes: true, others: false }
+
+- name: Throne Card
+  id: card_throne
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Speak with Authority]As an action, you can speak a command word while holding this card to gain [r]Advantage[/r] on Charisma (Intimidation or Persuasion) checks for 1 minute. In addition, for that duration, you can use this card to cast the Command spell (save DC 17) as an action. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Throne
+    text: "You gain proficiency and Expertise in your choice of History, Insight, Intimidation, or Persuasion. In addition, you gain rightful ownership of a small keep somewhere in the world. However, the keep is currently home to one or more monsters, which must be cleared out before you can claim the keep as yours."
+    icon: cardThrone
+    color: "#e0b04a"
+    fx: [beam, confetti]
+    odds: [8, 5]
+    does: { expertise: [history, insight, intimidation, persuasion] }
+  powers:
+    - { name: Speak with Authority, action: action, uses: 1, carried: true, lasts: 10, effects: [{ advantage: [skill.intimidation, skill.persuasion] }] }
+    - { name: Cast Command, during: speak_with_authority, action: action, carried: true, forces: { ability: wis, dc: 17, fail: follows the command }, text: "You can use this card to cast the Command spell (save DC 17) as an action." }
+    - { name: Use Card, drawn: true, consumes: true, others: false, note: "You own a small keep, once its monsters are cleared out" }
+
+- name: Void Card
+  id: card_void
+  type: wondrous
+  rarity: legendary
+  value: 50000
+  weight: 0
+  tags: [magic, card]
+  description: |-
+    [use=Banish]As an action, you can brandish this card and attempt to banish up to three creatures you can see within 120 feet of yourself. If the target is from a different plane of existence than the plane you're on, the target must succeed on a DC 17 Charisma saving throw or be banished, returning to that other plane. Once this property is used, it can't be used again until the next dawn.[/use]
+  card:
+    title: Void
+    text: "Your soul is drawn from your body and contained in an object in a place of the DM's choice. One or more powerful beings guard the place. While your soul is trapped in this way, your body is inert, ceases aging, and requires no food, air, or water. A Wish spell can't return your soul to your body, but the spell reveals the location of the object that holds your soul. You draw no more cards."
+    icon: cardVoid
+    color: "#8a5cff"
+    fx: [shockwave, smoke]
+    odds: [4, 4]
+    stops: true
+  powers:
+    - { name: Banish, action: action, uses: 1, carried: true, forces: { ability: cha, dc: 17, fail: banished to its own plane } }
+    - { name: Use Card, drawn: true, consumes: true, others: false, conditions: [incapacitated], note: "Your soul is trapped in an object, guarded by powerful beings" }
+
+- defaults:
+    book: Homebrew
+    page: null
+
+- name: Lesser Balance Card
+  id: lesser_balance
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Balance
+    text: "Until you finish a Long Rest, one of your ability scores increases by 2, provided another one of your ability scores decreases by 2. You can't decrease an ability that has a score of 5 or lower. Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect."
+    icon: cardBalance
+    color: "#c9b37a"
+    fx: [runes]
+    does: { raise: { by: 2, lower: 2, until: true } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ add: { "score.{pick}": 2 } }, { add: { "score.{pick2}": -2 } }] }
+
+- name: Lesser Comet Card
+  id: lesser_comet
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Comet
+    text: "The next time you enter combat, you can select one creature as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you gain Heroic Inspiration. If someone else does, or you don't choose a foe, this card has no effect."
+    icon: cardComet
+    color: "#7cc4ff"
+    fx: [stars, lightning]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, note: "Choose a foe when you next roll Initiative. Reduce it to 0 Hit Points yourself to gain Heroic Inspiration" }
+
+- name: Lesser Donjon Card
+  id: lesser_donjon
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Donjon
+    text: "You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 minute you return to the space you left or the nearest unoccupied one. You draw no more cards."
+    icon: cardDonjon
+    color: "#8d93a6"
+    fx: [smoke, shockwave]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 10, conditions: [incapacitated], note: "In an extradimensional sphere" }
+
+- name: Lesser Euryale Card
+  id: lesser_euryale
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Euryale
+    text: "You take a −1 penalty to saving throws until you finish a Long Rest."
+    icon: cardEuryale
+    color: "#6fbf73"
+    fx: [smoke, cracks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ rollBonus: { save: -1 } }] }
+
+- name: Lesser Fates Card
+  id: lesser_fates
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fates
+    text: "Once within the next 7 days, you can reroll one D20 Test you make and use either roll."
+    icon: cardFates
+    color: "#c79bff"
+    fx: [runes, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 7 days, note: "You can reroll one D20 Test" }
+    - { name: Reroll a D20 Test, during: use_card, uses: 1, action: other, text: "You reroll one D20 Test you make and use either roll." }
+
+- name: Lesser Flames Card
+  id: lesser_flames
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Flames
+    text: "An Imp takes a dislike to you. For the next 3 days it follows you unseen and plays petty tricks on you, but it never attacks."
+    icon: cardFlames
+    color: "#ff6a2b"
+    fx: [flames]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 3 days, note: "An Imp is pestering you" }
+
+- name: Lesser Fool Card
+  id: lesser_fool
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Fool
+    text: "You have [r]Disadvantage[/r] on D20 Tests for 1 hour. Draw another card; this draw doesn't count as one of your declared draws."
+    icon: cardFool
+    color: "#d9a441"
+    fx: [bubbles]
+    leaves: true
+    draws: 1
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 hour, effects: [{ disadvantage: [d20] }] }
+
+- name: Lesser Gem Card
+  id: lesser_gem
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Gem
+    text: "Four gems worth 50 GP each appear at your feet."
+    icon: cardGem
+    color: "#4fd1c5"
+    fx: [sparks, stars]
+    does: { valuables: [{ n: 4, gp: 50, tag: gem }] }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false }
+
+- name: Lesser Jester Card
+  id: lesser_jester
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Jester
+    text: "You have [r]Advantage[/r] on D20 Tests for 1 hour, or you can draw one additional card beyond your declared draws."
+    icon: cardJester
+    color: "#ff5fa2"
+    fx: [confetti]
+    leaves: true
+    does: { orDraw: 1 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 1 hour, effects: [{ advantage: [d20] }] }
+
+- name: Lesser Key Card
+  id: lesser_key
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Key
+    text: "You gain a +1 bonus to attack rolls and damage rolls made with weapons until you finish a Long Rest."
+    icon: cardKey
+    color: "#f0c84a"
+    fx: [beam, sparks]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ add: { attack.melee: 1, attack.ranged: 1, damage.melee: 1, damage.ranged: 1 } }] }
+
+- name: Lesser Knight Card
+  id: lesser_knight
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Knight
+    text: "You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours, then disappears."
+    icon: cardKnight
+    color: "#b9c4d6"
+    fx: [shockwave, beam]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 24 hours, note: "A Guard serves you" }
+
+- name: Lesser Moon Card
+  id: lesser_moon
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Moon
+    text: "Once within the next 24 hours, you can cast one level 1 spell of your choice without a spell slot or Material components. Your spellcasting ability is Intelligence, Wisdom, or Charisma (your choice)."
+    icon: cardMoon
+    color: "#cfd9ff"
+    fx: [stars, glow]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 24 hours, note: "You can cast one level 1 spell of your choice" }
+    - { name: Cast a Level 1 Spell, during: use_card, uses: 1, action: action, text: "You cast one level 1 spell of your choice without a spell slot or Material components." }
+
+- name: Lesser Puzzle Card
+  id: lesser_puzzle
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Puzzle
+    text: "Reduce your Intelligence or Wisdom by 1d4 until you finish a Long Rest. You can draw one additional card beyond your declared draws."
+    icon: cardPuzzle
+    color: "#5fa8a0"
+    fx: [runes]
+    may: 1
+    does: { lower: { abilities: [int, wis], dice: 1d4, until: true } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ add: { "score.{pick}": "-{pick2}" } }] }
+
+- name: Lesser Rogue Card
+  id: lesser_rogue
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Rogue
+    text: "An NPC of the DM's choice holds a petty grudge against you for 7 days. You don't know who it is until they or someone else reveals it."
+    icon: cardRogue
+    color: "#7a6a9a"
+    fx: [smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 7 days, note: "Someone holds a petty grudge against you" }
+
+- name: Lesser Ruin Card
+  id: lesser_ruin
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Ruin
+    text: "Half of the coins you carry disappear, to a maximum of 100 GP."
+    icon: cardRuin
+    color: "#a8755a"
+    fx: [cracks, smoke]
+    does: { ruin: { share: 0.5, max: 100 } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false }
+
+- name: Lesser Sage Card
+  id: lesser_sage
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Sage
+    text: "Once within the next 7 days, you can ask a yes-or-no question in meditation and mentally receive a truthful answer to it."
+    icon: cardSage
+    color: "#6fb7ff"
+    fx: [glow, runes]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 7 days, note: "You can ask one yes-or-no question" }
+    - { name: Ask a Question, during: use_card, uses: 1, action: other, text: "You ask a yes-or-no question in meditation and mentally receive a truthful answer to it." }
+
+- name: Lesser Skull Card
+  id: lesser_skull
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Skull
+    text: "A Skeleton appears in an unoccupied space as close to you as possible. It targets only you with its attacks and disappears when it drops to 0 Hit Points or after 1 minute."
+    icon: cardSkull
+    color: "#dfe6d8"
+    fx: [frost, smoke]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 10, note: "A Skeleton attacks only you" }
+
+- name: Lesser Star Card
+  id: lesser_star
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Star
+    text: "Increase one of your ability scores by 2 until you finish a Long Rest."
+    icon: cardStar
+    color: "#ffe58a"
+    fx: [stars, beam]
+    does: { raise: { by: 2, until: true } }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ add: { "score.{pick}": 2 } }] }
+
+- name: Lesser Sun Card
+  id: lesser_sun
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Sun
+    text: "A Common magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r]."
+    icon: cardSun
+    color: "#ffcf3f"
+    fx: [beam, sparks]
+    does: { temp: 10 }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, note: "The DM gives you a Common magic item" }
+
+- name: Lesser Talons Card
+  id: lesser_talons
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Talons
+    text: "One random magic item you wear or carry loses its magic until the next dawn."
+    icon: cardTalons
+    color: "#d8574a"
+    fx: [cracks, sparks]
+    does: { talons: one }
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false }
+
+- name: Lesser Throne Card
+  id: lesser_throne
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Throne
+    text: "You have [r]Advantage[/r] on Charisma (Persuasion) checks until you finish a Long Rest."
+    icon: cardThrone
+    color: "#e0b04a"
+    fx: [beam, confetti]
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, untilRest: true, effects: [{ advantage: [skill.persuasion] }] }
+
+- name: Lesser Void Card
+  id: lesser_void
+  type: wondrous
+  rarity: uncommon
+  value: 400
+  weight: 0
+  tags: [magic, card]
+  card:
+    title: Void
+    text: "You have the [c]Unconscious[/c] condition for 10 minutes. Nothing can wake you. You draw no more cards."
+    icon: cardVoid
+    color: "#8a5cff"
+    fx: [shockwave, smoke]
+    stops: true
+  powers:
+    - { name: Use Card, action: action, consumes: true, others: false, lasts: 100, conditions: [unconscious] }
+
+- name: Deck of a Few Things
+  id: deck_of_a_few_things
+  type: wondrous
+  generic: generic_cards
+  rarity: rare
+  value: 4000
+  tags: [magic]
+  deck:
+    sets:
+      - { name: 22 cards, chance: 100, cards: [lesser_balance, lesser_comet, lesser_donjon, lesser_euryale, lesser_fates, lesser_flames, lesser_fool, lesser_gem, lesser_jester, lesser_key, lesser_knight, lesser_moon, lesser_puzzle, lesser_rogue, lesser_ruin, lesser_sage, lesser_skull, lesser_star, lesser_sun, lesser_talons, lesser_throne, lesser_void] }
+  powers:
+    - { name: Draw Cards, action: other, carried: true }
+  description: |-
+    This worn deck of twenty-two cards is a pale imitation of the Deck of Many Things. Its magic is real, but small and soon over.
+
+    [use=Draw Cards]Before you draw a card, you must declare how many cards you intend to draw and then draw them randomly. Any cards drawn in excess of this number have no effect. Otherwise, as soon as you draw a card from the deck, its magic takes effect. You must draw each card no more than 1 hour after the previous draw. If you fail to draw the chosen number, the remaining number of cards fly from the deck on their own and take effect all at once.
+
+    Once a card is drawn, it disappears. Unless the card is the Fool or Jester, the card reappears in the deck, making it possible to draw the same card twice.[/use]
+
+    Each card's effect is described below.
+
+    **Balance.** Until you finish a Long Rest, one of your ability scores increases by 2, provided another one of your ability scores decreases by 2. You can't decrease an ability that has a score of 5 or lower. Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect.
+
+    **Comet.** The next time you enter combat, you can select one creature as your foe when you roll Initiative. If you reduce your foe to 0 Hit Points during that combat, you gain Heroic Inspiration. If someone else does, or you don't choose a foe, this card has no effect.
+
+    **Donjon.** You vanish into a harmless extradimensional sphere, where you have the [c]Incapacitated[/c] condition. After 1 minute you return to the space you left or the nearest unoccupied one. You draw no more cards.
+
+    **Euryale.** You take a −1 penalty to saving throws until you finish a Long Rest.
+
+    **Fates.** Once within the next 7 days, you can reroll one D20 Test you make and use either roll.
+
+    **Flames.** An Imp takes a dislike to you. For the next 3 days it follows you unseen and plays petty tricks on you, but it never attacks.
+
+    **Fool.** You have [r]Disadvantage[/r] on D20 Tests for 1 hour. Draw another card; this draw doesn't count as one of your declared draws.
+
+    **Gem.** Four gems worth 50 GP each appear at your feet.
+
+    **Jester.** You have [r]Advantage[/r] on D20 Tests for 1 hour, or you can draw one additional card beyond your declared draws.
+
+    **Key.** You gain a +1 bonus to attack rolls and damage rolls made with weapons until you finish a Long Rest.
+
+    **Knight.** You gain the service of a Guard, who magically appears in an unoccupied space you choose within 30 feet of yourself. The guard serves you loyally for 24 hours, then disappears.
+
+    **Moon.** Once within the next 24 hours, you can cast one level 1 spell of your choice without a spell slot or Material components. Your spellcasting ability is Intelligence, Wisdom, or Charisma (your choice).
+
+    **Puzzle.** Reduce your Intelligence or Wisdom by 1d4 until you finish a Long Rest. You can draw one additional card beyond your declared draws.
+
+    **Rogue.** An NPC of the DM's choice holds a petty grudge against you for 7 days. You don't know who it is until they or someone else reveals it.
+
+    **Ruin.** Half of the coins you carry disappear, to a maximum of 100 GP.
+
+    **Sage.** Once within the next 7 days, you can ask a yes-or-no question in meditation and mentally receive a truthful answer to it.
+
+    **Skull.** A Skeleton appears in an unoccupied space as close to you as possible. It targets only you with its attacks and disappears when it drops to 0 Hit Points or after 1 minute.
+
+    **Star.** Increase one of your ability scores by 2 until you finish a Long Rest.
+
+    **Sun.** A Common magic item (chosen by the DM) appears on your person. In addition, you gain 10 [r]Temporary Hit Points[/r].
+
+    **Talons.** One random magic item you wear or carry loses its magic until the next dawn.
+
+    **Throne.** You have [r]Advantage[/r] on Charisma (Persuasion) checks until you finish a Long Rest.
+
+    **Void.** You have the [c]Unconscious[/c] condition for 10 minutes. Nothing can wake you. You draw no more cards.

@@ -1,9 +1,10 @@
 import { campaigns, onCampaigns, type Campaign } from '../online/campaigns'
 import { toAnswer } from '../online/gifts'
+import { othersDraws } from '../online/draws'
 import { asksToPass } from '../online/timeAsks'
 import { alertSound, type Alert } from './index'
 
-// Says so when the party's game is waiting for this player: their turn, a roll the DM asks for, a rest, a gift, or time to pass.
+// Says so when the party's game is waiting for this player: their turn, a roll the DM asks for, a rest, a gift, or time to pass. And when someone draws from a deck.
 
 const RANKED: Alert[] = ['turn', 'ask', 'notice']
 /** Everything that waits for this player, each with a key of its own. `gifts`: the ones to answer. */
@@ -16,6 +17,7 @@ export function waitingFor(cs: Campaign[], gifts: string[] = []): Map<string, Al
     for (const k of c.checks ?? []) for (const a of k.answers) if (a.state === 'asked' && mine(a.character)) all.set(`roll ${k.id} ${a.character}`, 'ask')
     for (const r of c.rests ?? []) if (!r.done) for (const a of r.answers) if (a.state === 'asked' && mine(a.character)) all.set(`rest ${r.id} ${a.character}`, 'ask')
     for (const { m, asks } of asksToPass(c)) for (const a of asks) all.set(`time ${m.character} ${a.uid}`, 'notice')
+    for (const { d } of othersDraws(c)) all.set(`draw ${d.id}`, 'notice')
   }
   return all
 }

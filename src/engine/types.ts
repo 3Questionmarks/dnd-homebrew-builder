@@ -21,6 +21,8 @@ export interface Effect {
   strengthens?: { items: string[]; stat: string; add: number; max: number }
   /** Hit Points it gives back as time passes, every so many seconds, while you have at least 1 */
   regains?: { dice: string; every: number }
+  /** Temporary Hit Points it gives at each dawn (Sun card) */
+  dawnTemp?: number
   /** Death Saving Throws come up as at least this much */
   deathSaveMin?: number
   /** Hit Point Dice you spend heal twice as much */
@@ -391,7 +393,48 @@ export interface ItemBody {
 export interface ChargePool { id: string; name: string; max: number; /** dice regained at dawn */ regain?: string }
 /** The save you make on attuning to it. */
 export interface AttuneSave { name: string; ability: string; dc: number; /** what failing it does */ text: string; /** creature types that don't make it */ spares?: string[] }
+/** One card of a deck like the Deck of Many Things, which is a magic item of its own too (engine/deck.ts). */
+export interface CardDef {
+  /** what's on the card: "Sun" */ title: string
+  text: string
+  /** its picture (ui/Icon.tsx), its colour, and what goes off when it's revealed (dice3d/effects.ts) */
+  icon: string; color: string; fx: string[]
+  /** how likely it is to come up next to the others: in a deck of thirteen cards, and in a larger one. The same as any other without it */
+  odds?: [number, number]
+  /** it doesn't go back in the deck */ leaves?: boolean
+  /** no more cards are drawn after it */ stops?: boolean
+  /** draws that don't count towards those declared: ones you have to make, and ones you may */ draws?: number; may?: number
+  does?: CardDoes
+}
+/** What a card does besides its power's effect (`powers`). `until`: only for as long as that effect lasts. */
+export interface CardDoes {
+  /** a score goes up, and another down */ raise?: { by: number; max?: number; lower?: number; until?: boolean }
+  /** one of these scores goes down by this many */ lower?: { abilities: string[]; dice: string; until?: boolean }
+  /** valuables appear: one of these */ valuables?: { n: number; gp: number; tag: 'gem' | 'art' }[]
+  /** instead of its effect, you can draw this many more */ orDraw?: number
+  /** you lose every coin and ordinary thing, or this share of your coins up to so many GP */ ruin?: 'all' | { share: number; max: number }
+  /** every magic item is gone, or one at random stops working until dawn */ talons?: 'all' | 'one'
+  /** Expertise in one of these */ expertise?: string[]
+  /** how often the power with this id can be used: dice */ uses?: { power: string; dice: string }
+  temp?: number
+}
+/** A deck of such cards. */
+export interface DeckDef { sets: { name: string; cards: string[]; /** in 100, how many such decks are like this */ chance: number }[] }
+/** A card in someone's deck: an item's id, or one the DM made up. */
+export interface DeckCard { id: string; own?: { title: string; text: string; leaves?: boolean }; /** it has left the deck */ gone?: boolean }
+/** Cards being drawn from a deck, one at a time. */
+export interface Drawing {
+  id: string; /** the deck's name, or the card's when it's a single one */ name: string; /** the deck, by inventory uid */ deck?: string; single?: boolean; /** when that was, on a real clock */ when: number
+  declared: number; /** draws still to make, and extra ones the player can make or leave */ left: number; may: number
+  /** the character's clock when it was declared or the last card was drawn */ last: number
+  drawn: DrawnCard[]; /** it's finished */ over?: boolean
+}
+export interface DrawnCard { id: string; own?: DeckCard['own']; /** it flew from the deck by itself */ flew?: boolean; /** its magic has happened, and what came of it */ done?: boolean; said?: string }
+
 export interface ItemDef {
+  /** it's a card from a deck, or a deck */
+  card?: CardDef
+  deck?: DeckDef
   body?: ItemBody
   pools?: ChargePool[]
   attuneSave?: AttuneSave
@@ -578,6 +621,8 @@ export interface ItemPower {
   lasts?: number | string
   /** using it uses the item up. What it does stays on whoever drank it, without the item */
   consumes?: boolean
+  /** a card: what it does when it's drawn from a deck, which having the card alone doesn't give */
+  drawn?: boolean
   /** who else it can be used on: nobody (false), someone else instead of you (true: potions, unless they say otherwise), or you and up to this many others */
   others?: boolean | number
   /** another player is asked before it goes on their character */
@@ -609,6 +654,8 @@ export interface ItemPower {
   burnsUp?: boolean
   /** ends at the start of your next turn */
   untilTurn?: boolean
+  /** ends with your next Long Rest */
+  untilRest?: boolean
   /** while it's on: effects, a reminder, conditions you have, changes to the weapon, or the weapon it turns into (its id, or `nothing` for something you can't attack with) */
   effects?: Effect[]
   note?: string
@@ -661,6 +708,8 @@ export interface EffectDef {
   blockedWhen?: { when: Formula; why: string }[]
   /** ends when you start a new turn on the sheet (Dash, Disengage, Dodge, Action Surge…) */
   untilTurn?: boolean
+  /** ends with a Long Rest, or goes on through one though it has a duration */
+  rest?: 'ends' | 'outlasts'
   /** how long it lasts, in rounds (10 = 1 minute); counts down on New turn and can be changed on the sheet */
   duration?: number
   /** conditions you have while this is on (Hidden gives Invisible) */
@@ -943,6 +992,10 @@ export interface InventoryEntry {
   braved?: { by: string; did: string[] }
   /** its beneficial and detrimental properties (engine/traits.ts) */
   traits?: ItemTrait[]
+  /** a deck: the cards in it. Missing until someone has looked or drawn */
+  deck?: DeckCard[]
+  /** its magic doesn't work until this time (seconds since the start of day 1) */
+  dormant?: number
   /** Hit Points the item itself has lost */
   hpLost?: number
   notes?: string
@@ -1034,6 +1087,10 @@ export interface Character {
   inspiration?: boolean
   /** Sheet "other modifiers" and set values for any stat (save.dex, skill.stealth, passive.perception, tool.x, initiative, ac, speed, prof, hp). */
   statAdjust?: { others?: Record<string, { amount: number; note: string; dur?: Dur }[]>; override?: Record<string, number | null>; overrideDur?: Record<string, Dur>; /** speeds: replaces the base, before every modifier */ baseSet?: Record<string, number | null>; /** speed.<kind> whose base follows walking speed */ matchWalk?: Record<string, boolean> }
+  /** Cards being drawn from a deck (engine/deck.ts), or the last that were. */
+  draw?: Drawing
+  /** How often what a used-up item left behind can be used, where that was rolled: by the power's id on the sheet. */
+  usesGiven?: Record<string, number>
   /** Free effects typed in by the player on the sheet. */
   customFeatures: Feature[]
   settings?: Partial<CharacterSettings>

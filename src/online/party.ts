@@ -625,6 +625,9 @@ export async function getPartyPicture(path: string) {
   if (!c) throw new Error('offline')
   return c.download(path)
 }
+/** The pictures this campaign's cards have. */
+export interface SentCards { credit: string; link?: string; pics: Record<string, { img: string; file: string }> | null }
+export const getCardPictures = (campaign: string) => call<SentCards | null>('get_card_pictures', { p_campaign: campaign })
 export const editPartySheet = (character: string, base: number, change: { set: Record<string, unknown>; unset: string[] }, summary: string, format: number) =>
   call<{ version?: number; conflict?: boolean; newer_format?: boolean }>('edit_party_sheet', { p_character: character, p_base: base, p_set: change.set, p_unset: change.unset, p_summary: summary, p_format: format })
 export const publishDmCard = (character: string, version: number, card: unknown) => call<void>('publish_card', { p_character: character, p_version: version, p_card: card, p_rules: null })

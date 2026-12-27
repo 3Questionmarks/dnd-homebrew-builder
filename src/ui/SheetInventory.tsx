@@ -25,6 +25,7 @@ import { Attunement, AttuneRow } from './Attune'
 import { offersAttunement } from '../engine/attunement'
 import { AddUnidentified, Identify, IdentifyTag, SheetDisguise } from './Identify'
 import { BodyEdit, BodyRow } from './ItemBody'
+import { EditDeck } from './DeckEditor'
 import { ItemTraits } from './ItemTraits'
 import { ItemActions } from './ItemActions'
 import { ItemSlot } from './ItemSlot'
@@ -517,6 +518,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {it && <Charges it={it} e={e} patch={(fn) => patch(u, fn)} />}
       {it && <BodyRow {...{ it, e, reg, update }} />}
       {it && !e.unid && !e.project && <ItemTraits key={`tr${u}`} {...{ reg, it }} traits={e.traits} set={(t) => patch(u, (x) => { x.traits = t })} />}
+      {it?.deck && !e.unid && <EditDeck key={`dk${u}`} {...{ reg, it }} deck={e.deck} save={(deck) => patch(u, (x) => { x.deck = deck })} />}
       {e.project && <Progress p={e.project} />}
       {it && <ItemDetails item={it} />}
 

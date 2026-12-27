@@ -14,7 +14,7 @@ export type DiceMaterial = 'resin' | 'wood' | 'metal' | 'stone' | 'glass'
 /** `notice`: something happened in the party. `ask`: something waits for an answer. */
 export type Alert = 'notice' | 'ask' | 'turn' | 'level' | 'coins'
 /** Each has a file and a line in credits.ts. A dice effect's sound has its name. */
-export type SoundName = `dice-${DiceMaterial}` | 'dice-roll' | DiceEffect | Alert
+export type SoundName = `dice-${DiceMaterial}` | 'dice-roll' | DiceEffect | 'card-shuffle' | 'card-draw' | 'card-flip' | Alert
 
 // ---------- this browser's choices ----------
 

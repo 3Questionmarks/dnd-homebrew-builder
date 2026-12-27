@@ -7,6 +7,7 @@ import { addLoot, deleteLoot, giveAllLoot, giveLoot, removeLoot, saveLoot } from
 import { may, type LootList, type Place } from '../online/stash'
 import { ask } from './Ask'
 import { CustomsPanel, CustomTools } from './CustomItem'
+import { EditDeck } from './DeckEditor'
 import { ItemTraits } from './ItemTraits'
 import { ItemDetails, rarityClass } from './EquipmentTab'
 import { DmDisguise, DmIdentify, realName } from './Identify'
@@ -96,6 +97,10 @@ function Thing({ campaign: c, list: l, uid, onClose }: { campaign: Campaign; lis
         await addLoot(l.id, [{ ...e, uid: newUid(), traits }], null, false)
         await removeLoot(l.id, e.uid, null, null)
       })} onDone={onClose} />}
+      {it?.deck && c.is_dm && !whole && !e.unid && <EditDeck {...{ reg, it }} deck={e.deck} busy={t.busy} save={(deck) => go(async () => {
+        await addLoot(l.id, [{ ...e, uid: newUid(), deck }], null, false)
+        await removeLoot(l.id, e.uid, null, null)
+      })} />}
       {it && <ItemDetails item={it} />}
       {e.unid && <DmIdentify campaign={c} e={e} />}
       {!whole && <DmDisguise campaign={c} e={e} list={l.id} />}
