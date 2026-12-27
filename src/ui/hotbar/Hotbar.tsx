@@ -241,7 +241,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       <div className="hot-row" ref={row}>
         <div className="hot-mid">
           <div className="hot-top">
-            <div className="hot-side hot-turn">{char.turnBased && <div className="hot-pips"><EconPips {...{ char, comp, update }} /></div>}<TurnControl {...{ char, comp, reg, update }} /></div>
+            {char.turnBased && <div className="hot-side hot-pips"><EconPips {...{ char, comp, update }} /></div>}
             {shown.length > 0 && <div className="hot-side hot-res">
               {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
@@ -273,7 +273,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             </div>
           </div>
         </div>
-        <div className="hot-side"><MoveRing {...{ char, comp, update }} /></div>
+        <div className="hot-side hot-turn"><TurnControl {...{ char, comp, reg, update }} /><MoveRing {...{ char, comp, update }} /></div>
       </div>
       {pop && <LastRoll />}
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
