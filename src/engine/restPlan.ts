@@ -1,4 +1,5 @@
 import { restPowers } from './powers'
+import { brew } from './brew'
 import { attuneInRest, busyWith, tickAttuning } from './attunement'
 import { advanceClock, nowOf, passTime } from './clock'
 import { eatFood, markRest } from './daily'
@@ -12,7 +13,7 @@ import { restHours, stopRest, type RestItem, type RestProgress } from './restPro
 import { setSources } from './temphp'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
 import { usedUp } from './unfinished'
-import type { Character, Registry, Work } from './types'
+import type { Brewed, Character, Registry, Work } from './types'
 
 // What a player picked for a rest, and taking it. In a campaign the plan is sent with the rest, so it can happen to the
 // sheet later, on another computer, or an hour at a time: it says what changes, not what the sheet ends up as.
@@ -43,6 +44,8 @@ export interface RestPlan {
   work?: Work[]; after?: number
   /** inventory uids of what to attune to meanwhile, in that order */
   attune?: string[]
+  /** made at the end of it (Cauldron of Rebirth) */
+  brew?: Brewed[]
   /** stays up the whole time instead of resting */
   awake?: boolean
   /** for a Full Rest that's stopped after a Long Rest's hours */
@@ -107,6 +110,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   if (long) next = { ...next, shortRestsTaken: p.partial ? c.shortRestsTaken : undefined, longRestsTaken: p.kind === 'full' ? undefined : o.fullRests === true && p.counts ? (c.longRestsTaken ?? 0) + 1 : c.longRestsTaken }
   if (p.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (p.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (p.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
+  next = brew(next, p.brew)
   return workOn(p.after && !still ? passTime(next, p.after * 3600, reg) : next, p.work, reg)
 }
 
@@ -127,7 +131,7 @@ export function startRest(c0: Character, p: RestPlan, reg: Registry, party?: str
     longAt: p.kind === 'full' ? p.asLong?.hours ?? 8 : undefined, foodAt: p.kind === 'full' ? Math.max(1, Math.floor(p.hours / 2)) : undefined,
     items: items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.k) - rank(b.x.k) || a.i - b.i).map(({ x }) => x), interruptions: 0, maxHp: p.maxHp,
     foodLater: p.food?.later, foodLaterValue: p.food?.laterValue, prevRestEnd: c.lastRestEnd, prevDaysNoRest: c.daysNoRest,
-    finish: { exhaustion: p.exh, exhAsLong: Math.min(p.exh, exhRestLevels(o, 'long')), partial: p.partial, dropMods: p.mods, endEffects: p.effects, temps: p.temps },
+    finish: { exhaustion: p.exh, exhAsLong: Math.min(p.exh, exhRestLevels(o, 'long')), partial: p.partial, dropMods: p.mods, endEffects: p.effects, temps: p.temps, ...(p.brew ? { brew: p.brew } : {}) },
     asLong: p.asLong, ...(p.work && !party ? { work: p.work } : {}),
   }
   return { ...next, restProgress: rp }
@@ -180,6 +184,8 @@ export function restResult(was: Character, now: Character, reg: Registry): strin
   const ended = (was.activeEffects ?? []).filter((e) => !(now.activeEffects ?? []).includes(e)).map((e) => effectDef(reg, e)?.name ?? e)
   if (ended.length) out.push(`Ended: ${ended.join(', ')}`)
   const ate = was.inventory.flatMap((e) => { const n = e.qty - (now.inventory.find((x) => x.uid === e.uid)?.qty ?? 0), it = itemOf(reg, e); return n > 0 && it?.food ? [`${n} × ${it.name}`] : [] })
+  const made = now.inventory.filter((e) => e.fades !== undefined && !was.inventory.some((x) => x.uid === e.uid))
+  if (made.length) out.push(`Brewed: ${made.map((e) => itemOf(reg, e)?.name).join(', ')}`)
   if (ate.length) out.push(`Eaten: ${ate.join(', ')}`)
   const bond = now.inventory.filter((e) => e.attuned && was.inventory.some((x) => x.uid === e.uid && !x.attuned)).map((e) => itemOf(reg, e)?.name ?? '')
   if (bond.length) out.push(`Attuned to: ${bond.join(', ')}`)

@@ -1,4 +1,4 @@
-import { bodyOf, hpLeft, setBodyHp } from '../engine/body'
+import { bodyOf, hpLeft, partsOf, setBodyHp } from '../engine/body'
 import { DAMAGE_TYPES } from '../engine/compute'
 import type { InventoryEntry, ItemBody, ItemDef } from '../engine/types'
 import type { TabProps } from './common'
@@ -7,21 +7,28 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const KINDS = [['resist', 'Resistance'], ['immune', 'Immunity'], ['vulnerable', 'Vulnerability']] as const
 const typeName = (t: string) => (t === 'all' ? 'all damage' : cap(t))
 
-/** An item's own Armor Class and Hit Points, for those that have them. */
+/** An item's own Armor Class and Hit Points, or those of each of its parts, for those that have them. */
 export function BodyRow({ it, e, reg, update }: Pick<TabProps, 'reg' | 'update'> & { it: ItemDef; e: InventoryEntry }) {
-  const b = bodyOf(it)
-  if (!b) return null
-  const hp = hpLeft(b, e), set = (n: number) => update((c) => setBodyHp(c, reg, e.uid, n)), defences = KINDS.flatMap(([k, name]) => (b[k]?.length ? [`${name} to ${b[k]!.map(typeName).join(', ')}`] : []))
+  const whole = bodyOf(it)
+  if (!whole) return null
+  const defences = KINDS.flatMap(([k, name]) => (whole[k]?.length ? [`${name} to ${whole[k]!.map(typeName).join(', ')}`] : []))
+  if (whole.threshold) defences.push(`Damage Threshold ${whole.threshold}`)
+  if (whole.note) defences.push(whole.note)
   return (
-    <div className="charges item-body" onClick={(ev) => ev.stopPropagation()}>
-      <span className="charges-label">AC {b.ac}</span><span className="charges-label">Hit Points</span>
-      <span className="qty">
-        <button aria-label="Lose 1 Hit Point" onClick={() => set(hp - 1)}>−</button>
-        <input type="number" className="qty-in" aria-label="Its Hit Points" value={hp} min={0} max={b.hp} onChange={(ev) => { if (ev.target.value !== '') set(+ev.target.value) }} />
-        <span className="muted small">/ {b.hp}</span>
-        <button aria-label="Regain 1 Hit Point" onClick={() => set(hp + 1)}>+</button>
-      </span>
-      {hp <= 0 && <span className="err">Destroyed</span>}
+    <div className="item-body" onClick={(ev) => ev.stopPropagation()}>
+      {partsOf(whole).map((b) => {
+        const hp = hpLeft(b, e), set = (n: number) => update((c) => setBodyHp(c, reg, e.uid, n, b.id)), of = b.id ? `${b.id}: ` : ''
+        return <div key={b.id ?? ''} className="charges">
+          {b.id && <b>{b.id}</b>}<span className="charges-label">AC {b.ac}</span><span className="charges-label">Hit Points</span>
+          <span className="qty">
+            <button aria-label={`${of}Lose 1 Hit Point`} onClick={() => set(hp - 1)}>−</button>
+            <input type="number" className="qty-in" aria-label={`${of}Its Hit Points`} value={hp} min={0} max={b.hp} onChange={(ev) => { if (ev.target.value !== '') set(+ev.target.value) }} />
+            <span className="muted small">/ {b.hp}</span>
+            <button aria-label={`${of}Regain 1 Hit Point`} onClick={() => set(hp + 1)}>+</button>
+          </span>
+          {hp <= 0 && <span className="err">Destroyed</span>}
+        </div>
+      })}
       {defences.length > 0 && <span className="muted small">{defences.join('. ')}</span>}
     </div>
   )

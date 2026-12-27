@@ -3,7 +3,7 @@ import { onQuest, withTraits } from './traits'
 import { cursesOn } from './curses'
 import { hasStudied } from './study'
 import { baseEffect, effectDef } from './effects'
-import { outOfHand, powersLeft, powersOn, weaponWith, type PowerOf } from './powers'
+import { outOfHand, powersLeft, powersOn, chargesLeft, powersOf, weaponWith, type PowerOf } from './powers'
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn, weaponIds, wieldedAs } from './items'
@@ -53,6 +53,8 @@ export interface ComputedAttack {
   source: string
   /** the inventory entry this attack comes from (weapons) */
   itemUid?: string
+  /** it's a Critical Hit on this or higher, when that's lower than usual */
+  crit?: number
   /** the ammunition its weapon fires */
   ammo?: string
   /** its weapon is a side arm, so it has to be drawn first */
@@ -220,7 +222,11 @@ export function weightOf(reg: Registry, entries: InventoryEntry[]): number {
   return entries.reduce((w, e) => { if (hidden(e)) return w; const it = itemOf(reg, e); return w + ((it?.weight ?? 0) / (it?.bundle || 1)) * e.qty }, 0)
 }
 
-export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[] }): ItemDef | undefined {
+export function itemOf(reg: Registry, e: { itemId?: string; custom?: ItemDef; variant?: string; baseId?: string; edits?: Partial<ItemDef>; project?: Project; unid?: Unidentified; traits?: ItemTrait[]; running?: string[] }): ItemDef | undefined {
+  const own = plainItem(reg, e), form = e.running?.length ? powersOf(own).find((p) => p.body && e.running!.includes(p.id)) : undefined
+  return own && form ? { ...own, body: form.body } : own
+}
+function plainItem(reg: Registry, e: Parameters<typeof itemOf>[1]): ItemDef | undefined {
   const it = e.project ? unfinishedItem(e.project, (x) => itemOf(reg, x)) : e.unid ? unidentifiedItem(e.unid, (id) => resolveItem(reg, id)) : e.custom ?? (e.itemId ? resolveItem(reg, e.itemId, { variant: e.variant, baseId: e.baseId }) : undefined)
   if (it && e.traits?.length && !e.project && !e.unid) return withTraits(reg, e.edits ? itemOf(reg, { ...e, traits: undefined })! : it, e.traits)
   if (!it || !e.edits) return it
@@ -393,7 +399,7 @@ export function compute(char: Character, reg: Registry): Computed {
   // items that require attunement only work while you're attuned to them
   // (an effect marked `withoutAttunement: true` works anyway), unless the attunement rule is off
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
-  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)))
+  const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)) && (!e.needs || !!chargesLeft(it, entry, e.needs)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
   for (const entry of char.inventory) {
     const it = itemOf(reg, entry)
@@ -944,7 +950,7 @@ export function compute(char: Character, reg: Registry): Computed {
     const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
-    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
+    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined, crit: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
     const passive = held === awake && !into ? [own0.onHit ?? []].flat().filter((h) => !h.with || withIt(h.with)) : []
     const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
@@ -969,7 +975,7 @@ export function compute(char: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
-      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
+      source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, sideArm: gear?.side.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
   }

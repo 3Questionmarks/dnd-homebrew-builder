@@ -68,7 +68,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
-  const critOf = (w?: ComputedAttack) => (w && char.attackOverrides?.[w.name]?.critRange) || baseCrit
+  const critOf = (w?: ComputedAttack) => (w && char.attackOverrides?.[w.name]?.critRange) || Math.min(baseCrit, w?.crit ?? 20)
 
   const used = char.turnUsed ?? {}
   const left = (r: Rider) => {
