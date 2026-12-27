@@ -5,9 +5,11 @@ import { allCards, applyCard, canRaise, canUndo, cardOf, declare, drawCard, hold
 import { heal } from '../src/engine/casts'
 import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
-import { powerStop, usePower } from '../src/engine/powers'
+import { powerStop, stackId, usePower } from '../src/engine/powers'
 import type { CardDef, Character, DeckCard, InventoryEntry } from '../src/engine/types'
 import { EFFECTS } from '../src/engine/diceLook'
+import { cardOf as partyCard } from '../src/online/campaigns'
+import { tagsOf } from '../src/online/cardTags'
 import { newCharacter } from '../src/state'
 
 const reg = buildRegistry([]), many = reg.items.deck_of_many_things, few = reg.items.deck_of_a_few_things
@@ -163,11 +165,11 @@ describe('the Deck of Many Things', () => {
     const t = play('card_throne', { skill: 'history' }); expect(comp(t).stat('skill.history')).toBe(comp(make()).stat('int') + 2 * comp(t).stat('prof'))
   })
   it('counts Wishes, and adds those of a second Moon', () => {
-    const wishes = (c: Character) => comp(c).powers.find((p) => p.p.name === 'Cast Wish')
-    let c = play('card_moon'); const n = wishes(c)!.p.uses!; expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(3)
-    c = applyCard({ ...c, draw: { ...c.draw!, over: undefined, drawn: [{ id: 'card_moon' }] } }, reg, 0, {}, 'z'); const all = wishes(c)!.p.uses!; expect(all).toBeGreaterThan(n)
-    for (let i = 0; i < all; i++) c = usePower({ ...c, turnUsed: {} }, comp({ ...c, turnUsed: {} }), wishes(c)!)
-    expect(wishes(c)).toBeUndefined()
+    const wishes = (c: Character) => comp(c).powers.filter((p) => p.p.name === 'Cast Wish'), count = (c: Character) => wishes(c).reduce((n, p) => n + p.p.uses!, 0)
+    let c = play('card_moon'); const n = count(c); expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(3)
+    c = applyCard({ ...c, draw: { ...c.draw!, over: undefined, drawn: [{ id: 'card_moon' }] } }, reg, 0, {}, 'z'); const all = count(c); expect(all).toBeGreaterThan(n)
+    for (let i = 0; i < all; i++) c = usePower({ ...c, turnUsed: {} }, comp({ ...c, turnUsed: {} }), wishes(c)[0])
+    expect(wishes(c)).toEqual([])
   })
   it('gives the Sun\'s Temporary Hit Points at every dawn', () => { const c = play('card_sun'); expect(c.hp.temp).toBe(0); expect(passTime(c, 24 * 3600, reg).hp.temp).toBe(10) })
   it('lasts 72 hours for the Fool, and the Comet leaves a year of Advantage', () => {
@@ -243,5 +245,35 @@ describe('the Deck of Many More Things, its milder one and the Deck of Wonder', 
     expect(applyCard(c, reg, 0, {}, 'm')).toBe(c)
     const kept = applyCard(c, reg, 0, { keep: 1 }, 'm'); expect(kept.draw!.drawn.map((x) => [x.id, !!x.done])).toEqual([['more_tower', true], [offers[1].id, false]]); expect(kept.draw!.over).toBeUndefined()
     expect(applyCard(kept, reg, 1, {}, 'n').draw!.drawn[1].done).toBe(offers[1].id === 'more_tower' ? undefined : true)
+  })
+})
+
+describe('the same card again', () => {
+  /** draw a card this often, with hours in between */
+  const times = (id: string, n: number, hours = 0, k: CardChoice = {}) => {
+    let c = make({ inventory: [deckEntry(only(id, id, id))] })
+    for (let i = 0; i < n; i++) { c = applyCard(drawCard(declare({ ...c, draw: undefined }, reg, 'deck', 1, `d${i}`), reg, first), reg, 0, k, `n${i}`); if (hours) c = passTime(c, hours * 3600, reg) }
+    return c
+  }
+  const tags = (c: Character) => tagsOf(partyCard(c, reg), reg).filter((t) => !t.condition)
+  it('runs beside the first, each for its own time', () => {
+    const c = times('card_jester', 2, 24); expect(c.activeEffects).toEqual(['used:use_card:card_jester', 'used:use_card:card_jester#2'])
+    expect(tags(c)).toMatchObject([{ name: 'Jester Card', times: 2, each: [24 * 600, 48 * 600] }])
+    const later = passTime(c, 24 * 3600, reg); expect(tags(later)).toHaveLength(1); expect(tags(later)[0]).toMatchObject({ rounds: 24 * 600 }); expect(tags(later)[0].times).toBeUndefined()
+    expect(comp(later).errors).toEqual([]); expect(passTime(later, 24 * 3600, reg).activeEffects).toEqual([])
+  })
+  it('adds up numbers', () => {
+    const speed = (n: number) => comp(times('more_path', n)).stat('speed'); expect(speed(2) - speed(1)).toBe(10); expect(speed(3) - speed(1)).toBe(20)
+  })
+  it('gives its uses again, spent one by one', () => {
+    let c = times('fewer_celestial', 2); const wings = () => comp(c).powers.filter((x) => x.p.name === 'Sprout Wings'); expect(wings()).toHaveLength(2)
+    c = usePower(c, comp(c), wings()[0]); expect(wings()).toHaveLength(1); expect(c.activeEffects).toContain('used:sprout_wings:fewer_celestial')
+    c = usePower(c, comp(c), wings()[0]); expect(wings()).toHaveLength(0); expect(tags(c)).toMatchObject([{ times: 2 }])
+  })
+  it('keeps what was chosen apart, but not what was rolled', () => {
+    expect(new Set(['used:use_card~fire:more_elemental', 'used:use_card~cold:more_elemental', 'used:use_card~3:wonder_end', 'used:use_card~8:wonder_end#2'].map(stackId)).size).toBe(3)
+  })
+  it('works for every card', () => {
+    for (const it of allCards(reg)) { const c = times(it.id, 2, 0, choice(it.card!)); expect(comp(c).errors, it.id).toEqual([]); for (const id of c.activeEffects ?? []) { expect(effectDef(reg, id), id).toBeTruthy(); expect(id.length).toBeLessThanOrEqual(60) } }
   })
 })

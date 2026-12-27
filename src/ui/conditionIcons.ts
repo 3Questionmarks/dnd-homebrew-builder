@@ -1,4 +1,4 @@
-import type { IconName } from './Icon'
+import { iconPath, type IconName } from './Icon'
 import { baseEffect } from '../engine/effects'
 
 // Which icon stands for each condition (c:) and effect (e:), and the tags for days without rest or food (d:). One that
@@ -14,4 +14,5 @@ const ICONS: Record<string, IconName> = {
   'e:blessed': 'blessed', 'e:inspired': 'inspired', 'e:helped': 'helped', 'e:distracting': 'opening', 'e:distracted': 'distracted', 'e:stable': 'stable',
   'd:norest': 'norest', 'd:nofood': 'hungry',
 }
-export const conditionIcon = (key: string): IconName | undefined => ICONS[key.slice(0, 2) + baseEffect(key.slice(2))]
+/** `own`: the icon of the card an effect comes from. */
+export const conditionIcon = (key: string, own?: string): IconName | undefined => (own && iconPath(own) ? own as IconName : ICONS[key.slice(0, 2) + baseEffect(key.slice(2))])

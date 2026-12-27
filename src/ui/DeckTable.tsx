@@ -63,7 +63,7 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
   /** there's no deck, only a card */ single?: boolean; theirs?: boolean
   onPick?: (i: number) => void; onShown?: (i: number) => void; onClose: () => void; children?: ReactNode
 }) {
-  const pile = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), drawing = useRef<Promise<CardEffects> | null>(null)
+  const pile = useRef<HTMLButtonElement>(null), over = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), drawing = useRef<Promise<CardEffects> | null>(null)
   const [mixing, setMixing] = useState(false), [glow, setGlow] = useState(0), up = cards[at]
   useEffect(() => {
     fetchEarly(['card-shuffle', 'card-draw', 'card-flip'])
@@ -72,7 +72,7 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
     return () => { void drawing.current?.then((d) => d.close()).catch(() => {}); drawing.current = null; back?.focus?.() }
   }, [])
   // the drawing is big, so it's only fetched for those who draw cards
-  const effects = () => (drawing.current ??= import('../dice3d/cardEffects').then(({ CardEffects }) => new CardEffects(box.current!)))
+  const effects = () => (drawing.current ??= import('../dice3d/cardEffects').then(({ CardEffects }) => new CardEffects(over.current!)))
   useEffect(() => { void effects().catch(() => {}) }, [])
   useEffect(() => {
     if (!shuffled) return
@@ -89,9 +89,9 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
     if (shown.length) void effects().then((d) => d.go(shown, card.color, rect)).catch(() => {})
   }
   return createPortal(
-    <div ref={box} className="deck-screen" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'A deck of cards'} tabIndex={-1} style={{ '--cc': up?.card.color ?? '#7d6bb0' } as CSSProperties}
+    <div ref={over} className="deck-over" style={{ '--cc': up?.card.color ?? '#7d6bb0' } as CSSProperties} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div ref={box} className="deck-screen" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'A deck of cards'} tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.stopPropagation(); onClose() } }}>
-      {glow > 0 && <span key={glow} className="dk-flash" />}
       <header><h2>{title}</h2><button className="linkish" aria-label="Close" onClick={onClose}>✕</button></header>
       <div className={`dk-area ${up ? 'has' : ''} ${single ? 'single' : ''}`}>
         {!single && <button ref={pile} className={`dk-pile ${mixing ? 'mixing' : ''} ${onDeck && !mixing ? 'ready' : ''}`} disabled={!onDeck || mixing} aria-label={deckLabel ?? 'The deck'} onClick={onDeck}>
@@ -100,5 +100,7 @@ export function DeckTable({ title, cards, at, live, shuffled, onDeck, deckLabel,
         <div className="dk-side">{children}</div>
       </div>
       {cards.length > 1 && <ol className="dk-strip" aria-label="Cards drawn">{cards.map(({ card, said }, i) => <li key={i}><button className={i === at ? 'on' : ''} disabled={!onPick || i === at} title={said ? `${card.title}: ${said}` : card.title} onClick={() => onPick?.(i)}><Front card={card} /></button></li>)}</ol>}
+    </div>
+    {glow > 0 && <span key={glow} className="dk-flash" />}
     </div>, document.body)
 }
