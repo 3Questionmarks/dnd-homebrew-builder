@@ -30,7 +30,7 @@ describe('death', () => {
   })
   it('takes the penalty of Raise Dead down with each Long Rest', () => {
     let c = does(kill(make({ conditions: ['poisoned'] })), 'raise_dead')
-    expect(c).toMatchObject({ hp: { current: 1 }, conditions: [] })
+    expect(c).toMatchObject({ hp: { current: 1 }, conditions: ['prone'] }) // Raise Dead ends poison; you still have to get up
     expect(compute(c, reg).rollMods(['d20', 'save']).bonus.map((b) => b.expr)).toEqual(['-4'])
     expect(restRaised(c, 'short').settings?.raised).toBe(4)
     for (let i = 0; i < 4; i++) c = restRaised(c, 'long')

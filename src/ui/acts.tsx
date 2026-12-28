@@ -15,11 +15,14 @@ import type { TabProps } from './common'
 import { ReadyAsk } from './ReadyAsk'
 import { d20Test, K } from './rolls'
 import { reachable, UseOn, usesOf, waysFor } from './UseOn'
+import { standUp } from '../engine/standUp'
 
 // What a character can do besides attacking and using items, and what doing it does. The sheet's Actions and the
 // hotbar both work from this, so an action does the same wherever it's taken from.
 
 /** The actions everyone has (PHB Rules Glossary), listed like D&D Beyond's "Actions in Combat". */
+/** Standing up from Prone, which takes movement rather than an action */
+export const STAND = 'Stand Up'
 export const STD_ACTIONS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide', 'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize']
 
 type Res = TabProps['comp']['resources'][number]
@@ -56,7 +59,7 @@ export interface Act {
 }
 
 /** `dialog` has to be shown: it asks who an action is used on. */
-export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign }: TabProps & ActDoing): { common: (name: string, kind: Kind) => Act; own: (a: OwnAction, kind?: Kind) => Act; dialog: ReactNode } {
+export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign }: TabProps & ActDoing): { common: (name: string, kind: Kind) => Act; own: (a: OwnAction, kind?: Kind) => Act; stand: () => Act; dialog: ReactNode } {
   const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; key?: string; done: (on?: string) => void } | null>(null)
   const [readying, setReadying] = useState<{ name: string; done: (r: Readied) => void } | null>(null)
   const effName = (id: string) => effectName(reg, id)
@@ -160,7 +163,14 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
 
   const dialog = readying ? <ReadyAsk {...{ char, update, reg, comp }} name={readying.name} onReady={readying.done} onClose={() => setReadying(null)} />
     : asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />
-  return { common, own, dialog }
+  /** Getting up from Prone, with half your Speed. */
+  const stand = (): Act => {
+    const s = standUp(char, comp, reg), why = s ? s.why : "you aren't Prone"
+    const tip = why ? `Can't: ${why}` : char.turnBased ? `Uses ${comp.units.distance(s!.cost)} of movement and ends Prone` : 'Ends Prone'
+    return { name: STAND, tip, why, none: false, on: false, times: 0, toggles: false, did: false, left: Infinity, others: false, use: () => { if (s && !why) update(s.stand) } }
+  }
+
+  return { common, own, stand, dialog }
 }
 
 /** Whether a feature gets a button: it takes an action, does something or has uses. What only adds to something else doesn't. */

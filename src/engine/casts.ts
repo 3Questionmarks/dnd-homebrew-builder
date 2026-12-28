@@ -61,8 +61,10 @@ export function heal(c: Character, n: number, maxHp: number, reg: Registry): Cha
   const hp = { ...c.hp, current: Math.min(maxHp, (c.hp.current ?? maxHp) + n) }
   if (c.hp.current !== 0) return { ...c, hp }
   return { ...c, hp, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable' && !effectDef(reg, x)?.effects?.some((e) => e.deathSaveAgain)),
-    conditions: (c.conditions ?? []).some((x) => bare(x) === 'unconscious') ? c.conditions : endCondition(reg, c.conditions, 'unconscious') }
+    conditions: woken(c, reg) }
 }
+/** The conditions once you come round: Unconscious ends, unless you added it yourself, and you're still Prone. */
+export const woken = (c: Character, reg: Registry) => ((c.conditions ?? []).some((x) => bare(x) === 'unconscious') ? c.conditions : endCondition(reg, c.conditions, 'unconscious'))
 
 /** End these conditions, however they came about. Exhaustion goes altogether. */
 export function cure(c: Character, ids: string[] | undefined, reg: Registry): Character {

@@ -5,7 +5,7 @@ import { signed } from '../../engine/dice'
 import { featureText, type TextPart } from '../../engine/featureText'
 import { entriesOf, entryFor, powerStop, usesOf, type PowerOf } from '../../engine/powers'
 import { chargesLeft } from '../../engine/powers'
-import { STD_ACTIONS, usable, type Act, type useActs } from '../acts'
+import { STAND, STD_ACTIONS, usable, type Act, type useActs } from '../acts'
 import type { TabProps } from '../common'
 import type { IconName } from '../Icon'
 import { powersFor } from '../ItemPowers'
@@ -70,7 +70,7 @@ export interface Entry {
 
 const say = (text?: string): TextPart[] | undefined => (text ? [{ text }] : undefined)
 
-export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 'reg'>, acts: Pick<ReturnType<typeof useActs>, 'common' | 'own'>, gripOf: (uid: string) => { two: boolean; can: boolean }): Entry[] {
+export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 'reg'>, acts: Pick<ReturnType<typeof useActs>, 'common' | 'own' | 'stand'>, gripOf: (uid: string) => { two: boolean; can: boolean }): Entry[] {
   const out: Entry[] = [], ammo = ammoCounts(char, reg)
   const spent = (k?: Kind) => (k && !slotLeft(char, comp, k) ? `no ${KIND_NAME[k]}s ${blockedKind(comp, k) ? `(${blockedKind(comp, k)})` : 'left this turn'}` : '')
   const attackOff = (char.turnUsed?.attacksLeft ?? 0) > 0 && !blockedKind(comp, 'action') ? '' : spent('action')
@@ -110,6 +110,9 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
   }
   for (const n of STD_ACTIONS) common(n, 'action')
   common('Opportunity Attack', 'reaction')
+  const stand = acts.stand(), prone = reg.glossary['condition:prone']
+  out.push({ id: `std:move:${STAND}`, group: 'Common actions', tab: 'common', under: 'Movement', about: { rule: prone?.name ?? 'Prone' }, name: STAND, sub: 'Half your Speed', icon: 'prone', tint: TINTS.common,
+    text: say('Spend half your Speed to stand up and end the [c]Prone[/c] condition.'), why: stand.why, lit: false, act: stand })
 
   for (const a of comp.actions) {
     const f = a.feature.feature, kind = a.type === 'other' ? undefined : a.type

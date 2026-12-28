@@ -51,4 +51,5 @@
 - The dead character's player is asked before every revive, as a spirit can refuse in 2024.
 - Code: `src/engine/restore.ts`; spell fields `restores` and `dispels`.
 - A Short Rest given as an effect (Prayer of Healing) never uses up a limited Short Rest: `restores: { rest: true }`.
+- Coming round from 0 Hit Points or from the dead leaves you Prone, however it happens (`because()` sees to the rest): you have to stand up, with the Stand Up action. Only something whose text says you get up ends it, with `restores: { rises: true }`. Power Word Heal doesn't: it lets you stand with your Reaction, which is your choice.
 - Not confirmed: undoing a mistaken death doesn't count as a revive.

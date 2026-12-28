@@ -15,9 +15,19 @@ function gained(was: Character, now: Character, max?: number): { dir: number; n?
   return { dir: was.hp.current === now.hp.current ? 0 : now.hp.current === null ? 1 : -1 }
 }
 
+const bareIds = (l?: string[]) => (l ?? []).map((x) => x.replace(/^condition:/, ''))
+/** Coming round from 0 Hit Points leaves you Prone, as being Unconscious did: you have to get up. Unless whatever did it changed the conditions itself (one that gets you to your feet). */
+function stillProne(was: Character, now: Character): Character {
+  if (was.hp.current !== 0 || now.hp.current === 0) return now
+  const a = bareIds(was.conditions), b = bareIds(now.conditions)
+  if (b.includes('prone') || a.length !== b.length || a.some((x, i) => x !== b[i])) return now
+  return { ...now, conditions: [...(now.conditions ?? []), 'prone'] }
+}
+
 /** `now`, noting what made it differ from `was`. What something inside it has already explained isn't said again. */
 export function because(was: Character, now: Character, what: string, { by, more, max }: { /** who did it, when it wasn't the character */ by?: string; more?: string[]; /** the Hit Point maximum */ max?: number } = {}): Character {
   if (now === was) return now
+  now = stillProne(was, now)
   const inside = (now.why ?? []).filter((w) => w.id > (was.why?.at(-1)?.id ?? 0)), said = new Set(inside.flatMap((w) => w.did))
   const did: string[] = [], hp = gained(was, now, max), temp = now.hp.temp - was.hp.temp
   const rest = hp.n === undefined ? undefined : hp.n - inside.reduce((n, w) => n + (w.hp ?? 0), 0)

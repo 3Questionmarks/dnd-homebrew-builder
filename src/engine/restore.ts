@@ -1,7 +1,8 @@
 // Death and coming back, and what spells take off a creature: conditions, curses, poisons, other spells. A spell that
 // does it at once is sent to others as its effect ("spell:revivify@3"), which never stays on: applyCast sees to it here.
 import { cardRest } from './cardRest'
-import { cure } from './casts'
+import { cure, woken } from './casts'
+import { endCondition } from './compute'
 import { cursesOn, liftCurse } from './curses'
 import { exhMax } from './exhaustion'
 import { settingsOf } from './settings'
@@ -20,7 +21,7 @@ export const setRevived = (c: Character, n: number): Character => own(c, { reviv
 export function revive(c: Character, hp: number, maxHp: number, reg: Registry): Character {
   // one level of Exhaustion fewer, and no longer attuned to anything but what has cursed them
   const back = undie({ ...c, exhaustion: (c.exhaustion ?? 0) - 1 }, reg), now = Math.min(maxHp, Math.max(1, hp))
-  return setRevived({ ...back, hp: { ...c.hp, current: now >= maxHp ? null : now }, deathSaves: undefined, inventory: c.inventory.some((e) => e.attuned && !e.cursed) ? c.inventory.map((e) => (e.attuned && !e.cursed ? { ...e, attuned: undefined } : e)) : c.inventory,
+  return setRevived({ ...back, conditions: woken(back, reg), hp: { ...c.hp, current: now >= maxHp ? null : now }, deathSaves: undefined, inventory: c.inventory.some((e) => e.attuned && !e.cursed) ? c.inventory.map((e) => (e.attuned && !e.cursed ? { ...e, attuned: undefined } : e)) : c.inventory,
     activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable' && x !== 'dead') }, timesRevived(c) + 1)
 }
 /** A Long Rest takes 1 off what being raised from the dead costs. */
@@ -53,7 +54,8 @@ export function restore(c0: Character, d: SpellDef, pick: string | undefined, le
   else if (dead) return c0
   if (r.rest && !rested(c, d)) c = own({ ...c, activeEffects: [...(c.activeEffects ?? []), restedId(d)] }, { restGiven: d.name })
   if (r.stable && c.hp.current === 0) c = { ...c, deathSaves: { success: 3, fail: c.deathSaves?.fail ?? 0 } }
-  if (r.full) c = { ...c, hp: { ...c.hp, current: null }, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }
+  if (r.full) c = { ...c, ...(c.hp.current === 0 ? { conditions: woken(c, reg) } : {}), hp: { ...c.hp, current: null }, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }
+  if (r.rises) c = { ...c, conditions: endCondition(reg, c.conditions, 'prone') }
   const ends = (r.conditions ?? []).map((x) => (x === '{pick}' ? pick ?? '' : x))
   if (ends.includes('exhaustion')) c = { ...c, exhaustion: Math.max(0, (c.exhaustion ?? 0) - 1) || undefined }
   if (ends.includes('scores')) c = { ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !x.startsWith('drain:')), abilityAdjust: c.abilityAdjust && { ...c.abilityAdjust, others: lost(c.abilityAdjust.others, () => false) } }
