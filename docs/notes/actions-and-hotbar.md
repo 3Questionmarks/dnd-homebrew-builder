@@ -1,0 +1,36 @@
+# Actions, the hotbar and combat
+
+## Hotbar and book of actions
+- Modelled on Baldur's Gate 3: a grid of adjustable size, folders, draggable dividers, and a book of every action to drag from, with a tab per kind, divided by source, with search.
+- **Everything the Actions tab does, the hotbar does too.** One list feeds both: `src/ui/acts.tsx`. The grid is `src/engine/hotbar.ts`, the screens `src/ui/hotbar/`.
+- Layout: actions above the squares at the left, class resources above them at the right with spell slots in their own box left of those, movement beside the squares on the right with New turn and turn-based mode, spell save DC and to hit beside the slots.
+- Normal spell slots are blue and pact slots purple. For a Warlock, give the resource `pact: true` beside `slot`.
+- Icon buttons rather than words. The fold-away button is a small one on the bar's bottom edge. Folders show no spare empty square.
+- Contents are in `char.settings.hotbarSlots`. Place and size are per browser. Styles start with `hot-`; `hb-` is the Homebrew page's. `actionBar` is the older action tracker's setting.
+- It can replace the sheet's own actions (`hotbarOnly`, off by default), and pop out to another window (`src/popout.ts`). Browsers allow one always-in-front window per tab, so opening a second closes the first. Its title strip and background can't be removed by a site.
+- Using something asks first, with a setting to skip that.
+- Not confirmed: on by default but folded to a small tab; hidden on phone-sized screens; folders one level deep.
+
+## Taking actions
+- Clicking any combat action uses it up. The target is optional.
+- Dash can be taken several times in a turn, adding Speed each time.
+- Things you've used can be clicked to get them back, but not marked as used by hand.
+- Item actions, spells and features on others start from something the character has, never a general "cast on" menu.
+- `target` (`TargetUse` in `src/engine/types.ts`) and `src/ui/UseOn.tsx` handle others. Look effects up with `effectDef(reg, id)`, as ids can carry more, such as `helped:skill.athletics`.
+- Help on a check lists only what the helper is proficient with. Distracting an enemy targets no player: it puts a "Distracting" effect on the helper as a reminder.
+
+## Ready
+- Ready gives a real readied action to use, with a visible reminder. An effect with `readies: true` asks what to ready; the choice is in `char.settings.readied`. Code: `src/engine/readied.ts`, `src/ui/ReadyAsk.tsx`, `src/ui/useReadied.tsx`.
+- A readied spell is cast at once, spends its slot, and is held with Concentration.
+- Not confirmed: the trigger is optional text; using it needs a Reaction.
+
+## Concentration
+- Damage while concentrating opens a menu of its own (`src/ui/Concentration.tsx`) with what could influence the roll. Failing ends the effect.
+- Whatever would end Concentration shows `ConcWarning` (`src/ui/ConcWarning.tsx`), an obvious warning rather than a line of small text.
+- A feature that changes a save after the roll (Indomitable, Lucky) should get a button in that menu. Today only Heroic and Bardic Inspiration have one.
+
+## Taking damage
+- The ▾ beside Damage opens damage by type, so Resistance, saves for half and Evasion apply: `src/ui/DamageMenu.tsx`, `src/engine/damageTaken.ts`.
+- Anything that lowers damage needs a `lessDamage` effect. Damage from anywhere goes through `src/ui/useDamage.tsx`.
+- Use `rollHit` in `src/engine/dice.ts` for a hit's damage: a hit deals at least 1.
+- Not confirmed: half damage rounds down once, on the total; a flat reduction comes off the least resisted type first.

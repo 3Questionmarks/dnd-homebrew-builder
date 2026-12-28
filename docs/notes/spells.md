@@ -1,0 +1,52 @@
+# Spells, summons, forms and revives
+
+3Questionmarks wants everything that exists working before new spells are added, and the 2024 rules working before homebrew versions.
+
+## What's there
+- 339 spells from the SRD 5.2.1 (CC BY 4.0, credited on the homepage) in `content/spells`. How to write one: `content/README.md`. Others are added by hand or as homebrew.
+- `src/engine/spells.ts` decides which spells a character has, what they roll, and casting. `spellEffects.ts` is what lasts, `spellTargets.ts` targets, `components.ts` components, `itemSpells.ts` spells on weapons, `ongoing.ts` lasting spells. Screens: `src/ui/spells/`.
+- A character's own spells are in `char.settings.spells`. Slot counts are the stats `slots.1` to `slots.9`.
+
+## For a casting class, when it's time
+- `spellcasting: <ability>`, `add: { slots.1: … }`, and `spellFocus: [arcane]` or similar. Not built: the multiclass slot table, prepared and known spells, spell lists by class level.
+- The casting ability is locked to the class or feature that gives the spell. Changing it belongs only in override menus. With several casting classes, each spell uses its own class's, with a tab per class for DC and to hit (`src/engine/casters.ts`).
+- Things that aren't classes, such as Fey Touched, get no tab: their numbers show in the table beside the spell.
+
+## The Spells tab and Cast menu
+- The list follows D&D Beyond: range and area apart, filters on your own list too, and each spell links to its own page.
+- The save's ability shows with its number, short and in the ability's colour. Damage is in its type's colour.
+- Slots show only beside each level's heading. A row of all slots at the top was tried and found messy.
+- The Cast menu puts a heading over each choice and uses tiles for slots and targets, with casting time, range, area, duration and components split up (`CastFacts.tsx`). Keep new choices to that.
+- Add spell and Edit slots are in a small settings menu. The tab can be turned off for hotbar only (`spellsTab`).
+- No "Countered" button and no ways to undo a cast for it: the DM decides a counterspell while the spell is being cast.
+- Every ray or dart is rolled and shown separately, always. Clicking to hit gives attack and damage together, with bonuses picked first, like weapons.
+- Using a lasting spell's roll again opens no results window when the Rolls bar already shows it all.
+- An item's spells are in the spell menu with the item as source.
+
+## How spells work here
+- **Targets:** a spell on certain party members opens a menu of who's in range, with "Other targets" for anyone else. Area healing has no targets to pick: roll, then choose who's healed.
+- **Weapons:** spells such as Magic Weapon go on a weapon, yours or an ally's, with a countdown and an owner. Effect ids are `on:<item uid>:<spell>@<level>`.
+- **Lasting spells** give the caster an effect of their own, besides Concentration, with what they can do on later turns. Those are behind one icon, not an always-open box.
+- **Smites** are an option in the attack menu after a hit, not a normal cast.
+- **Components:** material ones must be within reach, in a component pouch and not a Bag of Holding, or replaced by an equipped focus that works for that class. Costly ones are still needed.
+- **Focuses** are a tag any item can have. Holy Symbol: Cleric, Paladin. Druidic: Druid, Ranger. Arcane: Wizard, Sorcerer, Warlock, Eldritch Knight, Arcane Trickster. Bards use instruments; Artificers artisan's tools and infused items. Magic rods and wands count as Arcane. A plain Quarterstaff doesn't count.
+- Full hands stop Somatic components (`handsStopSpell()`), unless something has `somaticHandsFull: true`.
+- Not confirmed: missing components and other things that stop a cast only warn; healing is rolled once for all targets; an item without numbers of its own uses your best casting ability.
+- Left out so far: picking the spell on a Spell Scroll, the Identify spell identifying items (it should call `identifyNow`, and `revealItem` for disguised ones), the War Caster feat, spell attack and DC bonuses from some items.
+
+## Extras and summons
+- Summons live in an Extras tab like D&D Beyond's. Add creatures or your own stat blocks there; casting a summon adds one or picks one already there; track HP there.
+- Creatures are in `content/creatures/`. `src/engine/statblock.ts` reads pasted blocks, with rolls taken from the words of the text. `src/engine/extras.ts`, `src/ui/extras/`.
+- Not built: others in the party seeing or healing summons, their place in the turn order, magic items that summon.
+- Not confirmed: a Long Rest heals living extras fully; one at 0 HP stays, crossed out, until removed; Find Familiar's animal can't attack.
+
+## Forms
+- `shape` on a spell, `src/engine/shape.ts`, `src/ui/shape/Form.tsx`. A form is the effect `spell:polymorph~<creature>`.
+- 3Questionmarks won't play with the 2024 rules for Polymorph and Wild Shape: `shape: { pool: true }` swaps your Hit Points for the form's and gives yours back after. That homebrew comes later.
+
+## Death and revives
+- A dead character has a status that says so, which revive spells target by themselves, and a count of times revived for homebrew where that matters (`char.settings.revived`, `revived` in formulas). A failure chance hasn't been asked for.
+- The dead character's player is asked before every revive, as a spirit can refuse in 2024.
+- Code: `src/engine/restore.ts`; spell fields `restores` and `dispels`.
+- A Short Rest given as an effect (Prayer of Healing) never uses up a limited Short Rest: `restores: { rest: true }`.
+- Not confirmed: undoing a mistaken death doesn't count as a revive.

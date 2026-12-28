@@ -75,6 +75,10 @@ select private.set_site_owner('username');            -- can read what players s
 
 Send players `<site address>/?join=a-long-code` to fill the code in for them.
 
+## Changing the code
+
+[CLAUDE.md](CLAUDE.md) has the rules for working on this with others and with the live database, and `docs/notes` has what was decided about each part and why. AI assistants should read it first, and add to the notes when something new is decided.
+
 ## Where a rule shows up
 
 Each option in `content/rules.yaml` has a `group`, which picks its card on the rules page; `RULE_GROUPS` in `src/engine/campaignRules.ts` lists the cards and headings. Options with `showIf` sit under the rule they depend on, whatever their order in the file. One without a group goes under "Other rules".
