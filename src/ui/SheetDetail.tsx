@@ -1,3 +1,4 @@
+import { because, BY_HAND } from '../engine/why'
 import { effectDef, timesOn, withPick } from '../engine/effects'
 import { ColorInput } from './ColorInput'
 import { PickSkill } from './UseOn'
@@ -302,11 +303,11 @@ function TempHp({ char, update, reg, start }: TabProps & { start?: number }) {
   const [amount, setAmount] = useState(start ? String(start) : '')
   const list = tempSourcesOf(char.hp)
   const n = parseInt(amount, 10) || 0
-  const add = () => { if (n) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n, name) })); setAmount('') } }
+  const add = () => { if (n) { update((c) => because(c, { ...c, hp: gainTemp(c.hp, mode, n, name) }, name.trim() || BY_HAND)); setAmount('') } }
   const act = activeSource(list)
   const edit = (i: number, patch: Partial<{ name: string; amount: number; max: number | null; color: string }>) =>
-    update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).map((s, j) => (j === i ? { ...s, ...patch } : s))) }))
-  const remove = (i: number) => update((c) => ({ ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).filter((_, j) => j !== i)) }))
+    update((c) => because(c, { ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).map((s, j) => (j === i ? { ...s, ...patch } : s))) }, BY_HAND))
+  const remove = (i: number) => update((c) => because(c, { ...c, hp: setSources(c.hp, tempSourcesOf(c.hp).filter((_, j) => j !== i)) }, BY_HAND))
   const known = [...new Set(list.map((s) => s.name))]
   const same = list.find((s) => s.name.toLowerCase() === (name.trim() || 'Temporary hit points').toLowerCase())
   const preview = !n ? '' : mode === 'standard' ? (n > char.hp.temp ? `Temp HP becomes ${n}` : `You keep your ${char.hp.temp} (higher)`)
@@ -732,7 +733,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
     if (id === 'dead' && comp.activeEffects.includes(id)) return undie(c, reg)
     if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => !timesOn(on, id).includes(x)) }
     if (d?.auto && comp.activeEffects.includes(id)) return { ...c, effectsOff: [...off, id] }
-    if (id === 'dead') return kill(c)
+    if (id === 'dead') return because(c, kill(c), BY_HAND)
     if (off.includes(id)) return { ...c, effectsOff: off.filter((x) => x !== id) }
     return { ...c, activeEffects: [...on, id] }
   })

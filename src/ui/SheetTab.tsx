@@ -1,3 +1,4 @@
+import { because, BY_HAND } from '../engine/why'
 import { weaponIcon } from './weaponIcon'
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
@@ -68,7 +69,7 @@ import { HandToggles } from './HandToggles'
 import { DefaultStar } from './DefaultStar'
 import { isShield, attacked } from '../engine/equipment'
 import { AttackMenu, trueShot } from './AttackMenu'
-import { DamageMenu } from './DamageMenu'
+import { DamageMenu, type Cause } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
 import { AttuneSave } from './AttuneSave'
@@ -459,10 +460,10 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
   const [amount, setAmount] = useState('')
   const maxHp = comp.stat('hp')
-  const set = (d: { success: number; fail: number }) => update((c) => ({ ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }))
+  const set = (d: { success: number; fail: number }, why = BY_HAND) => update((c) => because(c, { ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }, why))
   const heal = () => {
     const n = parseInt(amount, 10) || 0; if (!n) return
-    update((c) => healed(c, n, maxHp, reg))
+    update((c) => because(c, healed(c, n, maxHp, reg), BY_HAND, { max: maxHp }))
     setAmount('')
   }
   const rollSave = () => {
@@ -472,12 +473,12 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
     let r = roll(), d = valueOf(r)
     if (d < 10 && comp.deathSaveAgain) { roller.push({ ...r, label: `Death saving throw${t.suffix}: failure, rolled again` }); r = roll(); d = valueOf(r) }
     if (d === 20) {
-      update((c) => healed(c, 1, maxHp, reg))
+      update((c) => because(c, healed(c, 1, maxHp, reg), 'A 20 on a death save', { max: maxHp }))
       roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP` })
       return
     }
     const next = d === 1 ? { ...ds, fail: ds.fail + 2 } : d >= 10 ? { ...ds, success: ds.success + 1 } : { ...ds, fail: ds.fail + 1 }
-    set(next)
+    set(next, `Death save roll: ${r.total}`)
     roller.push({ ...r, label: `Death saving throw${t.suffix} — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
   }
   const dead = isDead(char, reg), stable = !dead && ds.success >= 3
@@ -491,7 +492,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
         <button className="good" onClick={heal} title={dead ? 'Come back from the dead with this many Hit Points' : "Regain hit points: you're back up and the saves reset"}>{dead ? 'Revive' : 'Heal'}</button>
         <button className="temp" disabled title="Temporary hit points don't wake you up: heal first">Temp</button>
         <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount" onKeyDown={(e) => e.key === 'Enter' && heal()} />
-        <button className="danger" disabled={dead} onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a death save failure (a critical hit is two)">Damage</button>
+        <button className="danger" disabled={dead} onClick={() => set({ ...ds, fail: ds.fail + 1 }, 'Damage at 0 Hit Points')} title="Taking damage at 0 HP is a death save failure (a critical hit is two)">Damage</button>
       </div>
       <div className="ds-body">
         {dead ? <div className="ds-state dead">Dead</div> : stable ? <div className="ds-state stable">Stable</div> : (
@@ -521,11 +522,11 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
   const cur = char.hp.current ?? maxHp
   const [amount, setAmount] = useState('')
   const setHp = (current: number, temp = char.hp.temp) =>
-    update((c) => ({ ...c, hp: { ...c.hp, current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }))
+    update((c) => because(c, { ...c, hp: { ...c.hp, current: Math.max(0, Math.min(maxHp, current)), temp: Math.max(0, temp) } }, BY_HAND, { max: maxHp }))
   const n = () => parseInt(amount, 10) || 0
   const { damage: take, dialogs } = useDamage({ char, update, comp, reg, roller, history })
   const [byType, setByType] = useState(false)
-  const damage = (d = n()) => { if (d) { setAmount(''); take(d) } }
+  const damage = (d = n(), why?: Cause) => { if (d) { setAmount(''); take(d, why) } }
   const heal = () => { if (n()) { setHp(cur + n()); setAmount('') } }
   // standard: keep the higher; source modes: open the panel to say where it comes from
   const [pick, setPick] = useState(false)
@@ -542,7 +543,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
       if (sources.length === 0) { onDetails(n() || undefined); setAmount('') } else setPick(!pick)
       return
     }
-    if (n()) { update((c) => ({ ...c, hp: gainTemp(c.hp, mode, n()) })); setAmount('') }
+    if (n()) { update((c) => because(c, { ...c, hp: gainTemp(c.hp, mode, n()) }, BY_HAND)); setAmount('') }
   }
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   const pct = maxHp > 0 ? cur / maxHp : 0
@@ -552,7 +553,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
       onClick={() => onDetails()} onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && onDetails()}>
       {dialogs}
       {byType && <DamageMenu start={amount} char={char} comp={comp} reg={reg} roller={roller} onClose={() => setByType(false)}
-        onTake={(d, spend) => { setByType(false); update(spend); damage(d) }} />}
+        onTake={(d, spend, why) => { setByType(false); update(spend); damage(d, why) }} />}
       <div className="s2-hp-ctl" onClick={stop}>
         <button className="good" onClick={heal}>Heal</button>
         {pick && mode !== 'standard' && (
@@ -560,7 +561,7 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
             <div className="muted small">{n() ? `Add ${n()} to…` : 'Type an amount, then pick a source'}</div>
             {sources.map((s, i) => (
               <button key={i} disabled={!n()} style={{ '--src': sourceColor(sources, i) } as React.CSSProperties}
-                onClick={() => { update((c) => ({ ...c, hp: gainInto(c.hp, mode, i, n()) })); setAmount(''); setPick(false) }}>
+                onClick={() => { update((c) => because(c, { ...c, hp: gainInto(c.hp, mode, i, n()) }, s.name)); setAmount(''); setPick(false) }}>
                 <span className="dot" /> {s.name} <b>{s.amount}{mode === 'stacking' && s.max ? `/${s.max}` : ''}</b>
               </button>
             ))}
@@ -835,7 +836,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
 function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem, hurt, readied }: TabProps & Omit<Doing, 'history'> & {
   readied?: ReadiedNow
-  hurt: (damage: DamagePart[]) => void
+  hurt: (damage: DamagePart[], name: string) => void
   onItem: (uid: string) => void
   onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
 }) {

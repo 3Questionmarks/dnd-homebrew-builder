@@ -105,7 +105,7 @@ describe('what others can see', () => {
   it('every field the app saves has a section, and every section a setting in the app', async () => {
     const src = readFileSync(new URL('../src/engine/types.ts', import.meta.url), 'utf8')
     const body = src.slice(src.indexOf('export interface Character {'), src.indexOf('export interface RolledDie'))
-    const keys = [...body.matchAll(/^ {2}(?:\/\*\*.*\*\/ )?(\w+)\??:/gm)].map((m) => m[1]).filter((k) => k !== 'id' && k !== 'details')
+    const keys = [...body.matchAll(/^ {2}(?:\/\*\*.*\*\/ )?(\w+)\??:/gm)].map((m) => m[1]).filter((k) => k !== 'id' && k !== 'details' && k !== 'why') // `why` isn't saved online
     expect(keys.length).toBeGreaterThan(60)
     const { rows } = await db.query<{ k: string }>(`select k from unnest($1::text[]) k where private.section_of(k) is null`, [keys])
     expect(rows).toEqual([])

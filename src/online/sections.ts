@@ -54,7 +54,7 @@ export function changes(from: Omit<Character, 'id'>, to: Omit<Character, 'id'>, 
   const set: Data = {}, unset: string[] = []
   const look = (a: Data, b: Data, prefix: string) => {
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (same(a[k], b[k])) continue
+      if (same(a[k], b[k]) || (!prefix && k === 'why')) continue
       if (!prefix && (k === 'details' || k === 'settings')) { look((a[k] ?? {}) as Data, (b[k] ?? {}) as Data, `${k}.`); continue }
       if (b[k] === undefined) unset.push(prefix + k)
       else set[prefix + k] = b[k]

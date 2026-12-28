@@ -8,6 +8,7 @@ import { atOnce, isDead, rested, restedId, restore, restoring, revive, skipGiven
 import { endShape } from './shape'
 import { sameSpell, spellOfEffect } from './spellEffects'
 import { endNotices } from './timed'
+import { because } from './why'
 import type { Character, EffectDef, ItemPower, Registry } from './types'
 
 /** What is cast, with the caster's numbers already worked out. */
@@ -71,19 +72,23 @@ export function cure(c: Character, ids: string[] | undefined, reg: Registry): Ch
 /** What using an item does to you at once: `rolled` Hit Points, Temporary Hit Points, conditions that end. */
 export function gain(c: Character, p: ItemPower, name: string, rolled: number, reg: Registry, maxHp: number, mode: TempMode): Character {
   const healed = p.heal && rolled > 0 ? heal(c, rolled, maxHp, reg) : c, next = p.gold ? { ...healed, currency: { ...healed.currency, gp: (healed.currency.gp ?? 0) + p.gold } } : healed
-  return cure(p.temp ? { ...next, hp: gainTemp(next.hp, mode, p.temp, name) } : next, p.cures, reg)
+  return because(c, cure(p.temp ? { ...next, hp: gainTemp(next.hp, mode, p.temp, name) } : next, p.cures, reg), name, { max: maxHp })
 }
 
 /** What damage an item dealt gives back: as many Temporary Hit Points, or half as many Hit Points. */
 export function gainBack(c: Character, gives: ItemPower['gives'], dealt: number, name: string, reg: Registry, maxHp: number, mode: TempMode): Character {
   if (!gives || dealt <= 0) return c
-  return gives === 'temp' ? { ...c, hp: gainTemp(c.hp, mode, dealt, name) } : heal(c, Math.floor(dealt / 2), maxHp, reg)
+  return because(c, gives === 'temp' ? { ...c, hp: gainTemp(c.hp, mode, dealt, name) } : heal(c, Math.floor(dealt / 2), maxHp, reg), name, { max: maxHp })
 }
 
 /** Whether the effect adds to the Hit Point maximum. */
 export const raisesMax = (reg: Registry, effect: string) => !!effectDef(reg, effect)?.effects?.some((e) => e.add?.hp)
 
 export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: TempMode): { char: Character; undo: CastUndo } {
+  const r = castOnto(c, cast, reg, maxHp, mode)
+  return { ...r, char: because(c, r.char, cast.what.name, { by: cast.by, max: maxHp }) }
+}
+function castOnto(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: TempMode): { char: Character; undo: CastUndo } {
   // Aid: the maximum goes up with it, and is what the healing goes up to
   const w = cast.what, undo: CastUndo = {}, on = keyOf(w), more = !!w.heal && !!w.effect && raisesMax(reg, w.effect)
   let next = c
@@ -180,7 +185,7 @@ export function undoCast(c: Character, cast: Cast, undo: CastUndo, reg: Registry
     next = { ...next, hp: { ...next.hp, current } }
     if (current === 0) next = { ...next, deathSaves: undo.down?.deathSaves ?? { success: 0, fail: 0 }, ...(undo.down && { conditions: undo.down.conditions, activeEffects: [...(next.activeEffects ?? []), ...(undo.down.stable ? ['stable'] : [])] }) }
   }
-  return next
+  return because(c, next, `${cast.what.name} undone`, { max: maxHp })
 }
 
 /** Take off what the spell being concentrated on put on yourself, unless someone else's cast keeps it there. */

@@ -1,3 +1,4 @@
+import { because } from '../../engine/why'
 import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
 import { heal, type CastWhat } from '../../engine/casts'
@@ -101,7 +102,7 @@ export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellD
     return list
   }
   /** What the attacks lead to: life drained, or another target. */
-  const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => heal(c, n, comp.stat('hp'), reg)) })
+  const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), def.name, { max: comp.stat('hp') })) })
   const rollOnly = () => { const list = rollAll(); onDone(); showHits(def.name, list, undefined, after(list)) }
   /** Rolled once for everyone, and not again when sending it has to be tried again. */
   const amount = (k: 'heal' | 'temp') => {
@@ -129,7 +130,7 @@ export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellD
   /** Those in its area, after the roll. */
   const healArea = async (n: number, name: string, t: Targets) => {
     if (t.party.length) await castOn(campaign!.id, char.id, t.party, { name: name.slice(0, 80), heal: n }, false, crypto.randomUUID())
-    if (t.me) update((c) => heal(c, n, comp.stat('hp'), reg))
+    if (t.me) update((c) => because(c, heal(c, n, comp.stat('hp'), reg), name, { max: comp.stat('hp') }))
   }
   /** Who it's on, for keeping track of it. */
   const whom = (self: boolean, on?: string) => (any ? [on ?? (self ? 'yourself' : ''), to.others ? (to.others === 1 ? 'someone else' : `${to.others} others`) : ''].filter(Boolean).join(', ') || undefined : undefined)
@@ -150,7 +151,7 @@ export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellD
       if (self && fixes) next = restore(next, def, pick, level, reg, comp.stat('hp'))
       if (self && def.dispels) next = [undefined, ...ended?.beat.map((x) => x.spell) ?? []].reduce<Character>((x, spell) => dispel(x, reg, level, spell), next)
       if (temp > 0) next = { ...next, hp: gainTemp(next.hp, tempModeOf(st.options), temp, def.name) }
-      return next
+      return because(c, next, def.name, { max: comp.stat('hp') })
     })
     const saves = rolls.parts.find((p) => p.save && !p.damage)
     say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on)
