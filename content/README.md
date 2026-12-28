@@ -35,6 +35,7 @@ improvement in the other feature's text.
     description: ...          # its whole description from now on; without it, this one's is added under its name
 ```
 
+Leave it out for one with an action of its own, as that's listed beside the other already.
 If several improvements set `short`, the one from the highest level is used. Every `adds` is kept.
 
 **Effect**: the mechanics. All keys are optional and can be combined in one effect.

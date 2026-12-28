@@ -818,8 +818,8 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
   const known = (std ?? []).filter((n) => Object.values(reg.glossary).some((g) => g.name === n))
   const acts = useActs({ char, update, reg, comp, roller, onRoll, say, campaign })
   const tips = useRichTip((key) => {
-    const at = key.indexOf(':'), k = key.slice(0, at) as Kind, n = key.slice(at + 1), g = Object.values(reg.glossary).find((x) => x.name === n), opens = n === 'Attack' || n === 'Opportunity Attack'
-    return <TipCard name={n} sub={KIND_NAME[k]} text={g && <RichDoc text={g.short ?? g.description} />} from={opens ? 'Opens the attack menu' : acts.common(n, k).tip} />
+    const at = key.indexOf(':'), k = key.slice(0, at) as Kind, n = key.slice(at + 1), g = Object.values(reg.glossary).find((x) => x.name === n), a = n === 'Attack' || n === 'Opportunity Attack' ? undefined : acts.common(n, k)
+    return <TipCard name={n} sub={KIND_NAME[k]} text={g && <RichDoc text={g.short ?? g.description} />} lines={[a?.tip]} from={!a && 'Opens the attack menu'} note={a?.toggles && 'Toggleable'} />
   })
   const minus = (a: Act) => a.end && <button className="act-info" title={`Undo one ${a.name}`} aria-label={`Undo one ${a.name}`} onClick={a.end}>−</button>
   const count = (a: Act) => (a.times > 1 ? ` ×${a.times}` : '')

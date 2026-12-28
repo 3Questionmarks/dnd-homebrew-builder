@@ -51,11 +51,11 @@ function Tip({ el, stay, leave, shut, children }: { el: HTMLElement; stay: () =>
 }
 
 /** How one is laid out: what it is, then lines about it now, its text, and where it's from. */
-export function TipCard({ name, sub, lines, text, from }: { name: ReactNode; sub?: string; lines?: ReactNode[]; text?: ReactNode; from?: ReactNode }) {
+export function TipCard({ name, sub, lines, text, from, note }: { name: ReactNode; sub?: string; lines?: ReactNode[]; text?: ReactNode; from?: ReactNode; /** greyed at the bottom */ note?: string | false }) {
   return <>
     <div className="ttip-head"><strong>{name}</strong>{sub && <span className="ttip-sub">{sub}</span>}</div>
     {lines?.filter(Boolean).map((l, i) => <div key={i} className="ttip-body">{l}</div>)}
     {text && <div className="ttip-body rich-tip-text">{text}</div>}
-    {from && <div className="ttip-src">{from}</div>}
+    {(from || note) && <div className="ttip-src ttip-foot">{from && <span>{from}</span>}{note && <span>{note}</span>}</div>}
   </>
 }
