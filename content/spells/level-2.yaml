@@ -16,7 +16,9 @@
   heal: "5"
   upcast: "5"
   effects: [ { add: { hp: 5 * (slot - 1) } } ]
-  link: spells#Aid
+  tags: [buff, healing]
+  page: 402
+  link: https://www.dndbeyond.com/spells/2618845-aid
   description: |-
     Choose up to three creatures within range. Each target's Hit Point maximum and current Hit Points increase by 5 for the duration.
 
@@ -32,7 +34,9 @@
   duration: 1 hour
   rounds: 600
   on: self
-  link: spells#AlterSelf
+  tags: [shapechanging, exploration]
+  page: 402
+  link: https://www.dndbeyond.com/spells/2618846-alter-self
   description: |-
     You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one.
 
@@ -54,7 +58,9 @@
   rounds: 14400
   save: cha
   saved: none
-  link: spells#AnimalMessenger
+  tags: [communication]
+  page: 403
+  link: https://www.dndbeyond.com/spells/2618850-animal-messenger
   description: |-
     A Tiny Beast of your choice that you can see within range must succeed on a Charisma saving throw, or it attempts to deliver a message for you (if the target's Challenge Rating isn't 0, it automatically succeeds). You specify a location you have visited and a recipient who matches a general description, such as "a person dressed in the uniform of the town guard" or "a red-haired dwarf wearing a pointed hat." You also communicate a message of up to twenty-five words. The Beast travels for the duration toward the specified location, covering about 25 miles per 24 hours or 50 miles if the Beast can fly.
 
@@ -70,7 +76,9 @@
   components: VSM
   material: gold dust worth 25+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#ArcaneLock
+  tags: [utility, warding]
+  page: 408
+  link: https://www.dndbeyond.com/spells/2618868-arcane-lock
   description: You touch a closed door, window, gate, container, or hatch and magically lock it for the duration. This lock can't be unlocked by any nonmagical means. You and any creatures you designate when you cast the spell can open and close the object despite the lock. You can also set a password that, when spoken within 5 feet of the object, unlocks it for 1 minute.
 - name: Augury
   level: 2
@@ -82,7 +90,9 @@
   components: VSM
   material: specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP
   duration: Instantaneous
-  link: spells#Augury
+  tags: [foreknowledge]
+  page: 410
+  link: https://www.dndbeyond.com/spells/2618882-augury
   description: |-
     You receive an omen from an otherworldly entity about the results of a course of action that you plan to take within the next 30 minutes. The GM chooses the omen from the Omens table.
 
@@ -109,7 +119,9 @@
   rounds: 600
   on: any
   effects: [ { atLeast: { ac: 17 } } ]
-  link: spells#Barkskin
+  tags: [warding, buff]
+  page: 413
+  link: https://www.dndbeyond.com/spells/2618907-barkskin
   description: You touch a willing creature. Until the spell ends, the target's skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.
 - name: Blindness/Deafness
   level: 2
@@ -123,7 +135,10 @@
   save: con
   saved: none
   targetsUp: 1
-  link: spells#BlindnessDeafness
+  inflicts: [blinded, deafened]
+  tags: [debuff]
+  page: 418
+  link: https://www.dndbeyond.com/spells/2618938-blindness-deafness
   description: |-
     One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or [c]Deafened[/c] condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 
@@ -140,7 +155,9 @@
   rounds: 10
   on: self
   effects: [ { note: "Blur: attack rolls against you have Disadvantage" } ]
-  link: spells#Blur
+  tags: [warding, buff]
+  page: 418
+  link: https://www.dndbeyond.com/spells/2618945-blur
   description: Your body becomes blurred. For the duration, any creature has [r]Disadvantage[/r] on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.
 - name: Calm Emotions
   level: 2
@@ -155,7 +172,9 @@
   rounds: 10
   save: cha
   saved: none
-  link: spells#CalmEmotions
+  tags: [social, control]
+  page: 420
+  link: https://www.dndbeyond.com/spells/2618959-calm-emotions
   description: |-
     Each Humanoid in a 20-foot-radius Sphere centered on a point you choose within range must succeed on a Charisma saving throw or be affected by one of the following effects (choose for each creature):
 
@@ -170,7 +189,9 @@
   components: VSM
   material: ruby dust worth 50+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#ContinualFlame
+  tags: [utility, creation]
+  page: 432
+  link: https://www.dndbeyond.com/spells/2619065-continual-flame
   description: A flame springs from an object that you touch. The effect casts Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. It looks like a regular flame, but it creates no heat and consumes no fuel. The flame can be covered or hidden but not smothered or quenched.
 - name: Darkness
   level: 2
@@ -184,7 +205,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#Darkness
+  tags: [control, environment]
+  page: 439
+  link: https://www.dndbeyond.com/spells/2619080-darkness
   description: |-
     For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can't see through it, and nonmagical light can't illuminate it.
 
@@ -203,7 +226,9 @@
   rounds: 4800
   on: any
   effects: [ { atLeast: { sense.darkvision: 150 } } ]
-  link: spells#Darkvision
+  tags: [buff, exploration]
+  page: 439
+  link: https://www.dndbeyond.com/spells/2619082-darkvision
   description: For the duration, a willing creature you touch has Darkvision with a range of 150 feet.
 - name: Detect Thoughts
   level: 2
@@ -216,7 +241,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  link: spells#DetectThoughts
+  tags: [detection, social]
+  page: 443
+  link: https://www.dndbeyond.com/spells/2619099-detect-thoughts
   description: |-
     You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.
 
@@ -245,7 +272,9 @@
   upcast: 1d6
   types: [ acid, cold, fire, lightning, poison ]
   on: any
-  link: spells#DragonsBreath
+  tags: [buff, damage]
+  page: 449
+  link: https://www.dndbeyond.com/spells/2619150-dragons-breath
   description: |-
     You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one.
 
@@ -265,7 +294,9 @@
   on: any
   picks: [ str, dex, int, wis, cha ]
   effects: [ { advantage: [ "check.{pick}" ] } ]
-  link: spells#EnhanceAbility
+  tags: [buff]
+  page: 453
+  link: https://www.dndbeyond.com/spells/2619165-enhance-ability
   description: |-
     You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has [r]Advantage[/r] on ability checks using the chosen ability.
 
@@ -285,7 +316,9 @@
   saved: none
   on: any
   effects: [ { advantage: [ check.str, save.str ], note: "Enlarge: Large size, and your weapon and Unarmed Strike hits deal an extra 1d4 damage" } ]
-  link: spells#EnlargeReduce
+  tags: [buff, debuff]
+  page: 454
+  link: https://www.dndbeyond.com/spells/2619170-enlarge-reduce
   description: |-
     For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect.
 
@@ -306,7 +339,9 @@
   rounds: 10
   save: wis
   saved: none
-  link: spells#Enthrall
+  tags: [social, debuff]
+  page: 455
+  link: https://www.dndbeyond.com/spells/2619192-enthrall
   description: You weave a distracting string of words, causing creatures of your choice that you can see within range to make a Wisdom saving throw. Any creature you or your companions are fighting automatically succeeds on this save. On a failed save, a target has a −10 penalty to Wisdom (Perception) checks and Passive Perception until the spell ends.
 - name: Find Steed
   level: 2
@@ -316,7 +351,10 @@
   range: 30 feet
   components: VS
   duration: Instantaneous
-  link: spells#FindSteed
+  inflicts: [frightened]
+  tags: [summoning, movement]
+  page: 460
+  link: https://www.dndbeyond.com/spells/2618879-find-steed
   description: |-
     You summon an otherworldly being that appears as a loyal steed in an unoccupied space of your choice within range. This creature uses the Otherworldly Steed stat block. If you already have a steed from this spell, the steed is replaced by the new one.
 
@@ -375,7 +413,9 @@
   range: 120 feet
   components: VS
   duration: Instantaneous
-  link: spells#FindTraps
+  tags: [detection, exploration]
+  page: 462
+  link: https://www.dndbeyond.com/spells/2618883-find-traps
   description: |-
     You sense any trap within range that is within line of sight. A trap, for the purpose of this spell, includes any object or mechanism that was created to cause damage or other danger. Thus, the spell would sense the Alarm or Glyph of Warding spell or a mechanical pit trap, but it wouldn't reveal a natural weakness in the floor, an unstable ceiling, or a hidden sinkhole.
 
@@ -395,7 +435,9 @@
   damage: 3d6 fire
   addMod: true
   upcast: 1d6 fire
-  link: spells#FlameBlade
+  tags: [damage]
+  page: 464
+  link: https://www.dndbeyond.com/spells/2618899-flame-blade
   description: |-
     You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action.
 
@@ -419,7 +461,9 @@
   saved: half
   damage: 2d6 fire
   upcast: 1d6 fire
-  link: spells#FlamingSphere
+  tags: [damage, control]
+  page: 465
+  link: https://www.dndbeyond.com/spells/2618919-flaming-sphere
   description: |-
     You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one.
 
@@ -439,7 +483,9 @@
   material: 2 Copper Pieces, which the spell consumes
   duration: 10 days
   rounds: 144000
-  link: spells#GentleRepose
+  tags: [utility]
+  page: 470
+  link: https://www.dndbeyond.com/spells/2618942-gentle-repose
   description: |-
     You touch a corpse or other remains. For the duration, the target is protected from decay and can't become Undead.
 
@@ -458,7 +504,9 @@
   rounds: 10
   save: str
   saved: none
-  link: spells#GustofWind
+  tags: [control, environment]
+  page: 477
+  link: https://www.dndbeyond.com/spells/2619137-gust-of-wind
   description: |-
     A Line of strong wind 60 feet long and 10 feet wide blasts from you in a direction you choose for the duration. Each creature in the Line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the Line. A creature that ends its turn in the Line must make the same save.
 
@@ -482,7 +530,9 @@
   upcast: 1d8 fire
   save: con
   saved: full
-  link: spells#HeatMetal
+  tags: [damage, debuff]
+  page: 480
+  link: https://www.dndbeyond.com/spells/2619145-heat-metal
   description: |-
     Choose a manufactured metal object, such as a metal weapon or a suit of Heavy or Medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 Fire damage when you cast the spell. Until the spell ends, you can take a Bonus Action on each of your later turns to deal this damage again if the object is within range.
 
@@ -502,8 +552,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: paralyzed
-  link: spells#HoldPerson
+  inflicts: [paralyzed]
+  tags: [control, debuff]
+  page: 482
+  link: https://www.dndbeyond.com/spells/2619153-hold-person
   description: |-
     Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the [c]Paralyzed[/c] condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 
@@ -519,12 +571,14 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  condition: invisible
   targetsUp: 1
   on: any
   conditions: [ invisible ]
   endsOn: [ attack, spell ]
-  link: spells#Invisibility
+  inflicts: [invisible]
+  tags: [buff, exploration]
+  page: 488
+  link: https://www.dndbeyond.com/spells/2619116-invisibility
   description: |-
     A creature you touch has the [c]Invisible[/c] condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.
 
@@ -537,7 +591,9 @@
   range: 60 feet
   components: V
   duration: Instantaneous
-  link: spells#Knock
+  tags: [utility, exploration]
+  page: 491
+  link: https://www.dndbeyond.com/spells/2618992-knock
   description: |-
     Choose an object that you can see within range. The object can be a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access.
 
@@ -554,7 +610,9 @@
   range: Touch
   components: VS
   duration: Instantaneous
-  link: spells#LesserRestoration
+  tags: [healing]
+  page: 493
+  link: https://www.dndbeyond.com/spells/2619016-lesser-restoration
   description: "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned."
 - name: Levitate
   level: 2
@@ -568,7 +626,9 @@
   duration: 10 minutes
   rounds: 100
   on: any
-  link: spells#Levitate
+  tags: [movement, control]
+  page: 493
+  link: https://www.dndbeyond.com/spells/2618994-levitate
   description: |-
     One creature or loose object of your choice that you can see within range rises vertically up to 20 feet and remains suspended there for the duration. The spell can levitate an object that weighs up to 500 pounds. An unwilling creature that succeeds on a Constitution saving throw is unaffected.
 
@@ -585,7 +645,9 @@
   components: VSM
   material: fur from a bloodhound
   duration: Instantaneous
-  link: spells#LocateAnimalsorPlants
+  tags: [detection, exploration]
+  page: 495
+  link: https://www.dndbeyond.com/spells/2619000-locate-animals-or-plants
   description: Describe or name a specific kind of Beast, Plant creature, or nonmagical plant. You learn the direction and distance to the closest creature or plant of that kind within 5 miles, if any are present.
 - name: Locate Object
   level: 2
@@ -598,7 +660,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#LocateObject
+  tags: [detection, exploration]
+  page: 495
+  link: https://www.dndbeyond.com/spells/2619002-locate-object
   description: |-
     Describe or name an object that is familiar to you. You sense the direction to the object's location if that object is within 1,000 feet of you. If the object is in motion, you know the direction of its movement.
 
@@ -615,7 +679,9 @@
   components: VSM
   material: jade dust worth 10+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#MagicMouth
+  tags: [communication, utility]
+  page: 499
+  link: https://www.dndbeyond.com/spells/2619023-magic-mouth
   description: |-
     You implant a message within an object in range—a message that is uttered when a trigger condition is met. Choose an object that you can see and that isn't being worn or carried by another creature. Then speak the message, which must be 25 words or fewer, though it can be delivered over as long as 10 minutes. Finally, determine the circumstance that will trigger the spell to deliver your message.
 
@@ -631,7 +697,9 @@
   components: VS
   duration: 1 hour
   rounds: 600
-  link: spells#MagicWeapon
+  tags: [buff]
+  page: 500
+  link: https://www.dndbeyond.com/spells/2619024-magic-weapon
   description: |-
     You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again.
 
@@ -650,7 +718,9 @@
   damage: 4d4 acid
   upcast: 1d4 acid
   also: [ { name: End of its next turn, damage: 2d4 acid, upcast: 1d4 acid } ]
-  link: spells#MelfsAcidArrow
+  tags: [damage]
+  page: 503
+  link: https://www.dndbeyond.com/spells/2619032-melfs-acid-arrow
   description: |-
     A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.
 
@@ -669,7 +739,9 @@
   saved: half
   damage: 3d8 psychic
   upcast: 1d8 psychic
-  link: spells#MindSpike
+  tags: [damage, detection]
+  page: 505
+  link: https://www.dndbeyond.com/spells/2619038-mind-spike
   description: |-
     You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the [c]Invisible[/c] condition, it gains no benefit from that condition against you.
 
@@ -685,7 +757,9 @@
   rounds: 10
   on: self
   effects: [ { note: "Mirror Image: roll 1d6 for each duplicate left when you are hit; on a 3 or higher one is hit instead" } ]
-  link: spells#MirrorImage
+  tags: [warding]
+  page: 506
+  link: https://www.dndbeyond.com/spells/2619060-mirror-image
   description: |-
     Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real.
 
@@ -700,7 +774,9 @@
   range: Self
   components: V
   duration: Instantaneous
-  link: spells#MistyStep
+  tags: [teleportation, movement]
+  page: 507
+  link: https://www.dndbeyond.com/spells/2619133-misty-step
   description: Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.
 - name: Moonbeam
   level: 2
@@ -718,7 +794,9 @@
   saved: half
   damage: 2d10 radiant
   upcast: 1d10 radiant
-  link: spells#Moonbeam
+  tags: [damage]
+  page: 508
+  link: https://www.dndbeyond.com/spells/2619134-moonbeam
   description: |-
     A silvery beam of pale light shines down in a 5-foot-radius, 40-foot-high Cylinder centered on a point within range. Until the spell ends, Dim Light fills the Cylinder, and you can take a Magic action on later turns to move the Cylinder up to 60 feet.
 
@@ -736,7 +814,9 @@
   material: a small square of silk
   duration: 24 hours
   rounds: 14400
-  link: spells#NystulsMagicAura
+  tags: [deception]
+  page: 512
+  link: https://www.dndbeyond.com/spells/2619124-nystuls-magic-aura
   description: |-
     With a touch, you place an illusion on a willing creature or an object that isn't being worn or carried. A creature gains the Mask effect below, and an object gains the False Aura effect below. The effect lasts for the duration. If you cast the spell on the same target every day for 30 days, the illusion lasts until dispelled.
 
@@ -758,7 +838,9 @@
   on: any
   targets: 20
   effects: [ { add: { skill.stealth: 10 } } ]
-  link: spells#PasswithoutTrace
+  tags: [buff, exploration]
+  page: 515
+  link: https://www.dndbeyond.com/spells/2618849-pass-without-trace
   description: You radiate a concealing aura in a 30-foot Emanation for the duration. While in the aura, you and each creature you choose have a +10 bonus to Dexterity (Stealth) checks and leave no tracks.
 - name: Phantasmal Force
   level: 2
@@ -774,7 +856,9 @@
   save: int
   saved: none
   damage: 2d8 psychic
-  link: spells#PhantasmalForce
+  tags: [control, damage]
+  page: 515
+  link: https://www.dndbeyond.com/spells/2618854-phantasmal-force
   description: |-
     You attempt to craft an illusion in the mind of a creature you can see within range. The target makes an Intelligence saving throw. On a failed save, you create a phantasmal object, creature, or other phenomenon that is no larger than a 10-foot Cube and that is perceivable only to the target for the duration. The phantasm includes sound, temperature, and other stimuli.
 
@@ -793,7 +877,9 @@
   duration: Instantaneous
   heal: 2d8
   upcast: 1d8
-  link: spells#PrayerofHealing
+  tags: [healing]
+  page: 520
+  link: https://www.dndbeyond.com/spells/2618892-prayer-of-healing
   description: |-
     Up to five creatures of your choice who remain within range for the spell’s entire casting gain the benefits of a Short Rest and also regain 2d8 Hit Points. A creature can’t be affected by this spell again until that creature finishes a Long Rest.
 
@@ -809,7 +895,9 @@
   rounds: 600
   on: any
   effects: [ { defense: [ resist.poison ], note: "Protection from Poison: Advantage on saves to avoid or end the Poisoned condition" } ]
-  link: spells#ProtectionfromPoison
+  tags: [warding, buff]
+  page: 525
+  link: https://www.dndbeyond.com/spells/2618915-protection-from-poison
   description: You touch a creature and end the [c]Poisoned[/c] condition on it. For the duration, the target has [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition, and it has [r]Resistance[/r] to Poison damage.
 - name: Ray of Enfeeblement
   level: 2
@@ -823,7 +911,9 @@
   rounds: 10
   save: con
   saved: none
-  link: spells#RayofEnfeeblement
+  tags: [debuff]
+  page: 527
+  link: https://www.dndbeyond.com/spells/2618926-ray-of-enfeeblement
   description: |-
     A beam of enervating energy shoots from you toward a creature within range. The target must make a Constitution saving throw. On a successful save, the target has [r]Disadvantage[/r] on the next attack roll it makes until the start of your next turn.
 
@@ -838,7 +928,9 @@
   material: a segment of rope
   duration: 1 hour
   rounds: 600
-  link: spells#RopeTrick
+  tags: [utility, exploration]
+  page: 530
+  link: https://www.dndbeyond.com/spells/2618962-rope-trick
   description: |-
     You touch a rope. One end of it hovers upward until the rope hangs perpendicular to the ground or the rope reaches a ceiling. At the rope’s upper end, an Invisible 3-foot-by-5-foot portal opens to an extradimensional space that lasts until the spell ends. That space can be reached by climbing the rope, which can be pulled into or dropped out of it.
 
@@ -856,7 +948,9 @@
   times: 3
   timesUp: 1
   timesName: ray
-  link: spells#ScorchingRay
+  tags: [damage]
+  page: 531
+  link: https://www.dndbeyond.com/spells/2619005-scorching-ray
   description: |-
     You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.
 
@@ -873,7 +967,9 @@
   rounds: 600
   on: self
   effects: [ { note: "See Invisibility: you see Invisible creatures and into the Ethereal Plane" } ]
-  link: spells#SeeInvisibility
+  tags: [detection, buff]
+  page: 533
+  link: https://www.dndbeyond.com/spells/2619011-see-invisibility
   description: For the duration, you see creatures and objects that have the [c]Invisible[/c] condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly.
 - name: Shatter
   level: 2
@@ -889,7 +985,9 @@
   saved: half
   damage: 3d8 thunder
   upcast: 1d8 thunder
-  link: spells#Shatter
+  tags: [damage]
+  page: 535
+  link: https://www.dndbeyond.com/spells/2619017-shatter
   description: |-
     A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has [r]Disadvantage[/r] on the save.
 
@@ -909,7 +1007,9 @@
   rounds: 10
   damage: 2d6 radiant
   upcast: 1d6 radiant
-  link: spells#ShiningSmite
+  tags: [damage, debuff]
+  page: 537
+  link: https://www.dndbeyond.com/spells/2618838-shining-smite
   description: |-
     The target hit by the strike takes an extra 2d6 Radiant damage from the attack. Until the spell ends, the target sheds Bright Light in a 5-foot radius, attack rolls against it have [r]Advantage[/r], and it can’t benefit from the [c]Invisible[/c] condition.
 
@@ -926,7 +1026,10 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#Silence
+  inflicts: [deafened]
+  tags: [control]
+  page: 537
+  link: https://www.dndbeyond.com/spells/2619061-silence
   description: For the duration, no sound can be created within or pass through a 20-foot-radius Sphere centered on a point you choose within range. Any creature or object entirely inside the Sphere has [r]Immunity[/r] to Thunder damage, and creatures have the [c]Deafened[/c] condition while entirely inside it. Casting a spell that includes a Verbal component is impossible there.
 - name: Spider Climb
   level: 2
@@ -942,7 +1045,9 @@
   targetsUp: 1
   on: any
   effects: [ { atLeast: { speed.climb: speed } } ]
-  link: spells#SpiderClimb
+  tags: [movement, buff]
+  page: 542
+  link: https://www.dndbeyond.com/spells/2619071-spider-climb
   description: |-
     Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed.
 
@@ -960,7 +1065,9 @@
   duration: 10 minutes
   rounds: 100
   damage: 2d4 piercing
-  link: spells#SpikeGrowth
+  tags: [control, damage, environment]
+  page: 542
+  link: https://www.dndbeyond.com/spells/2619075-spike-growth
   description: |-
     The ground in a 20-foot-radius Sphere centered on a point within range sprouts hard spikes and thorns. The area becomes [r]Difficult Terrain[/r] for the duration. When a creature moves into or within the area, it takes 2d4 Piercing damage for every 5 feet it travels.
 
@@ -979,7 +1086,9 @@
   damage: 1d8 force
   addMod: true
   upcast: 1d8 force
-  link: spells#SpiritualWeapon
+  tags: [damage]
+  page: 543
+  link: https://www.dndbeyond.com/spells/2619081-spiritual-weapon
   description: |-
     You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier.
 
@@ -999,8 +1108,10 @@
   rounds: 4800
   save: wis
   saved: none
-  condition: charmed
-  link: spells#Suggestion
+  inflicts: [charmed]
+  tags: [control, social]
+  page: 546
+  link: https://www.dndbeyond.com/spells/2619101-suggestion
   description: |-
     You suggest a course of activity—described in no more than 25 words—to one creature you can see within range that can hear and understand you. The suggestion must sound achievable and not involve anything that would obviously deal damage to the target or its allies. For example, you could say, “Fetch the key to the cult’s treasure vault, and give the key to me.” Or you could say, “Stop fighting, leave this library peacefully, and don’t return.”
 
@@ -1017,7 +1128,9 @@
   rounds: 600
   on: any
   effects: [ { add: { ac: 1, save.str: 1, save.dex: 1, save.con: 1, save.int: 1, save.wis: 1, save.cha: 1 }, defense: [ resist.acid, resist.bludgeoning, resist.cold, resist.fire, resist.force, resist.lightning, resist.necrotic, resist.piercing, resist.poison, resist.psychic, resist.radiant, resist.slashing, resist.thunder ] } ]
-  link: spells#WardingBond
+  tags: [warding, buff]
+  page: 574
+  link: https://www.dndbeyond.com/spells/2619203-warding-bond
   description: |-
     You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a +1 bonus to AC and saving throws, and it has [r]Resistance[/r] to all damage. Also, each time it takes damage, you take the same amount of damage.
 
@@ -1036,8 +1149,10 @@
   rounds: 600
   save: dex
   saved: none
-  condition: restrained
-  link: spells#Web
+  inflicts: [restrained]
+  tags: [control, environment]
+  page: 575
+  link: https://www.dndbeyond.com/spells/2619208-web
   description: |-
     You conjure a mass of sticky webbing at a point within range. The webs fill a 20-foot Cube there for the duration. The webs are [r]Difficult Terrain[/r], and the area within them is Lightly Obscured.
 
@@ -1060,7 +1175,9 @@
   rounds: 100
   save: cha
   saved: none
-  link: spells#ZoneofTruth
+  tags: [social, control]
+  page: 581
+  link: https://www.dndbeyond.com/spells/2619221-zone-of-truth
   description: |-
     You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell’s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can’t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save.
 

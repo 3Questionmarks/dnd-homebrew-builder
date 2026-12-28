@@ -176,7 +176,7 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
   if (e.kind === 'glossary') return about
   if (e.kind === 'spell') {
     const s = e.def as SpellDef
-    return <><Facts list={[['', kindText(s)], ['Casting time', s.time && timeOf(s) + (s.ritual ? ' or Ritual' : '')], ['Range', [s.range, s.area].filter(Boolean).join(', ')], ['Components', s.components?.split('').join(', ')], ['Material', s.material], ['Duration', s.duration && `${s.concentration ? 'Concentration, ' : ''}${s.duration}`], ['Classes', s.classes?.map((c) => className(reg, c)).join(', ')]]} />{about}</>
+    return <><Facts list={[['', kindText(s)], ['Casting time', s.time && timeOf(s) + (s.ritual ? ' or Ritual' : '')], ['Range', s.range], ['Area', s.area], ['Components', s.components?.split('').join(', ')], ['Material', s.material], ['Duration', s.duration && `${s.concentration ? 'Concentration, ' : ''}${s.duration}`], ['Classes', s.classes?.map((c) => className(reg, c)).join(', ')]]} />{about}</>
   }
   if (e.kind === 'class') {
     const c = e.def as ClassDef, subs = Object.values(reg.subclasses).filter((s) => s.class === c.id)

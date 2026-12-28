@@ -10,7 +10,7 @@ import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
 import { RichDoc, SourceSuffix } from '../RichText'
-import { abilityName, capital, fromText, kindText, rangeOf, timeOf } from './show'
+import { abilityName, capital, fromText, kindText, areaOf, rangeOf, timeOf } from './show'
 import { AbilityOptions, MadeFields, num, OwnFields, words } from './SpellForm'
 
 export function useEscape(onClose: () => void) {
@@ -86,7 +86,8 @@ export function SpellFacts({ s, comp, reg, rolls }: Pick<TabProps, 'comp' | 'reg
     <dl className="feat-stats">
       {from && <><dt>Source</dt><dd><ItemText text={from} /></dd></>}
       {def.time && <><dt>Casting time</dt><dd>{timeOf(def)}{def.ritual && ' or Ritual'}{def.trigger && <small className="muted block">{def.trigger}</small>}</dd></>}
-      {(def.range || def.area) && <><dt>Range</dt><dd>{rangeOf(def, comp)}</dd></>}
+      {def.range && <><dt>Range</dt><dd>{rangeOf(def, comp)}</dd></>}
+      {def.area && <><dt>Area</dt><dd>{areaOf(def, comp)}</dd></>}
       {comps && <><dt>Components</dt><dd>{comps}</dd></>}
       {def.duration && <><dt>Duration</dt><dd>{def.concentration && 'Concentration, '}{def.concentration ? def.duration.replace(/^./, (x) => x.toLowerCase()) : def.duration}</dd></>}
       {attack && <><dt>To hit</dt><dd><span {...partsTip(`${def.name} to hit`, s.hit.total, s.hit.parts, { bonus: true })}>{s.hit.total < 0 ? '−' : '+'}{Math.abs(s.hit.total)}</span></dd></>}

@@ -2,6 +2,7 @@ import { DAMAGE_TYPES } from '../../engine/dice'
 import { FREE_PER, levelName, LEVELS } from '../../engine/spells'
 import type { FreeUses, OwnSpell, Registry, SpellDef } from '../../engine/types'
 import { RichEditor } from '../RichEditor'
+import { SPELL_TAGS } from '../../engine/spellFilter'
 import { givenAbility, type Caster } from '../../engine/casters'
 import { abilityName, capital, classIds, className, SCHOOL_NAMES } from './show'
 
@@ -58,6 +59,7 @@ export function MadeFields({ reg, def, set }: { reg: Registry; def: Made; set: (
       <label>Healing<input value={def.heal ?? ''} placeholder="2d8" onChange={(e) => set({ heal: words(e.target.value) })} /></label>
       <label>Each higher slot level adds<input value={def.upcast ?? ''} placeholder="1d8" onChange={(e) => set({ upcast: words(e.target.value) })} /></label>
       {(def.damage || def.heal) && <div className="wide cast-kinds">{yes('addMod', 'Add your spellcasting modifier')}</div>}
+      <div className="wide"><span className="lbl">Tags</span><div className="cast-kinds">{SPELL_TAGS.map((t) => { const on = !!def.tags?.includes(t), next = on ? def.tags!.filter((x) => x !== t) : [...(def.tags ?? []), t]; return <button type="button" key={t} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ tags: next.length ? next : undefined })}>{capital(t)}</button> })}</div></div>
       <div className="wide"><span className="lbl">Description</span><div className="rich-field"><RichEditor value={def.description ?? ''} minRows={4} placeholder="What it does" onChange={(v) => set({ description: words(v) })} /></div></div>
     </div>
   )

@@ -9,9 +9,11 @@ import { Pips } from '../Pips'
 import { DmgLabel } from '../DmgText'
 import { d20Test, K, RollTags } from '../rolls'
 import { ItemSidePanel } from '../SheetInventory'
+import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter'
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
-import { abbrOf, fromText, rangeOf, spellIcon, timeOf } from './show'
+import { abbrOf, areaOf, capital, foundOf, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
+import { SpellFilters } from './SpellFilters'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
 
@@ -36,8 +38,11 @@ export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: Spell
 /** The Spells part of the sheet: your numbers, your slots, and every spell you can cast, whatever it's from. */
 export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: string) => void }) {
   const { char, comp, reg, update, roller, onAct, onRoll } = props, all = spellsOf(char, comp, reg), notes = char.settings?.spells?.slotNotes ?? {}
-  const [find, setFind] = useState(''), [open, setOpen] = useState<string | null>(null), [casting, setCasting] = useState<string | null>(null), [adding, setAdding] = useState(false), [slotsOpen, setSlotsOpen] = useState(false), [item, setItem] = useState<string | null>(null)
-  const q = find.trim().toLowerCase(), shown = all.filter((s) => !q || `${s.def.name} ${fromText(s, reg)} ${s.def.school ?? ''} ${levelName(s.def.level)}`.toLowerCase().includes(q)), levels = [...new Set(shown.map((s) => s.def.level))], slots = comp.resources.filter((r) => r.slot), cast = all.find((s) => s.key === casting)
+  const [find, setFind] = useState(''), [filter, setFilter] = useState<SpellFilter>({}), [open, setOpen] = useState<string | null>(null), [casting, setCasting] = useState<string | null>(null), [adding, setAdding] = useState(false), [slotsOpen, setSlotsOpen] = useState(false), [item, setItem] = useState<string | null>(null)
+  const shown = all.filter((s) => passes(foundOf(s, reg), filter) && fits(foundOf(s, reg), find, reg)), slots = comp.resources.filter((r) => r.slot), cast = all.find((s) => s.key === casting)
+  // a level with slots is there without spells of its own, unless something is being looked for
+  const looking = !!find.trim() || Object.values(filter).some((x) => x.length), levels = [...new Set([...shown.map((s) => s.def.level), ...(looking ? [] : slots.map((r) => r.slot!))])].sort((a, b) => a - b)
+  const dash = <small className="muted">—</small>
   const row = (s: MySpell) => {
     const { def } = s, rolls = rollsAt(s, s.level, comp, char.level), p = rolls.parts[0], ways = waysToPay(s, char, comp), out = !ways.some((w) => !w.why), left = s.item && ways.length ? ways[0].why : '', from = fromText(s, reg)
     return (
@@ -48,26 +53,26 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
           <small className="muted block">{s.item ? <button className="linkish" onClick={(e) => { e.stopPropagation(); setItem(s.item!.uid) }}><ItemText text={from} /></button> : from}{left && ` · ${left}`}{s.edit.note && ` · ${s.edit.note}`}</small>
           {s.free && <span className="act-uses" onClick={(e) => e.stopPropagation()}><Pips r={s.free} char={char} update={update} /><small className="muted">free{s.free.reset ? ` / ${s.free.reset}` : ''}</small></span>}</td>
         <td><small>{timeOf(def).replace('Bonus Action', 'Bonus')}</small></td>
-        <td><small>{rangeOf(def, comp)}</small></td>
-        <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller, onAct, onRoll }} r={p} />}</td>
+        <td>{def.range ? <small>{inShort(rangeOf(def, comp))}</small> : dash}</td>
+        <td>{def.area ? <small>{inShort(areaOf(def, comp))}</small> : dash}</td>
+        <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller, onAct, onRoll }} r={p} />}{!p?.attack && !p?.save && dash}</td>
         <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => roller.roll(p.damage!, `${def.name} damage`)}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
           : p?.heal ? <button className="s2-dmg" {...diceTip(`${def.name} healing`, p.heal)} onClick={() => roller.roll(untyped(p.heal!), `${def.name} healing`)}>{untyped(p.heal)} HP</button>
-          : p?.temp ? <button className="s2-dmg" {...diceTip(`${def.name}: Temporary Hit Points`, p.temp)} onClick={() => roller.roll(untyped(p.temp!), `${def.name}: Temporary Hit Points`)}>{untyped(p.temp)} temp</button> : null}</td>
+          : p?.temp ? <button className="s2-dmg" {...diceTip(`${def.name}: Temporary Hit Points`, p.temp)} onClick={() => roller.roll(untyped(p.temp!), `${def.name}: Temporary Hit Points`)}>{untyped(p.temp)} temp</button> : <small className="muted">{capital(tagsOf(def).find((x) => x !== 'damage') ?? '') || '—'}</small>}</td>
       </tr>)
   }
   return (
     <div className="sp-tab">
       <div className="sp-head">
         <SpellNumbers {...props} onStat={onStat} />
-        <div className="sp-slots">
-          <h3 className="s2-sec s2-sec-row">Spell slots <button className="linkish" title="Set your spell slots" aria-label="Set your spell slots" onClick={() => setSlotsOpen(true)}>✎</button></h3>
-          {slots.length ? <div className="sp-slot-row">{slots.map((r) => <span key={r.name} className="sp-slot" title={notes[r.slot!]}><b>{r.slot}</b><Pips r={r} char={char} update={update} />{notes[r.slot!] && <small className="muted">{notes[r.slot!]}</small>}</span>)}</div> : <p className="muted small">None.</p>}
-        </div>
       </div>
-      <div className="row sp-bar">{all.length > 6 && <input type="search" value={find} placeholder="Search" aria-label="Search your spells" onChange={(e) => setFind(e.target.value)} />}<button onClick={() => setAdding(true)}>Add a spell</button></div>
+      <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
+        <button onClick={() => setSlotsOpen(true)}>Spell slots</button><button onClick={() => setAdding(true)}>Add a spell</button>
+      </SpellFilters>
       {comp.noSpells.length > 0 && all.length > 0 && <p className="hot-why">You can't cast spells: {comp.noSpells.join(', ')}</p>}
-      {levels.map((l) => <section key={l}><h3 className="s2-sec">{l ? levelName(l) : 'Cantrips'}</h3>
-        <table className="s2-attacks sp-table"><thead><tr><th /><th>Spell</th><th>Time</th><th>Range</th><th>Hit / DC</th><th>Effect</th></tr></thead><tbody>{shown.filter((s) => s.def.level === l).map(row)}</tbody></table></section>)}
+      {levels.map((l) => { const own = shown.filter((s) => s.def.level === l), r = slots.find((x) => x.slot === l); return <section key={l}>
+        <h3 className="s2-sec s2-sec-row sp-level">{l ? levelName(l) : 'Cantrips'}{r && <span className="sp-slot"><Pips r={r} char={char} update={update} />{notes[l] && <small className="muted" title={notes[l]}>{notes[l]}</small>}</span>}</h3>
+        {own.length > 0 && <table className="s2-attacks sp-table"><thead><tr><th /><th>Spell</th><th>Time</th><th>Range</th><th>Area</th><th>Hit / DC</th><th>Effect</th></tr></thead><tbody>{own.map(row)}</tbody></table>}</section> })}
       {!all.length && <p className="muted">No spells yet.</p>}
       {all.length > 0 && !shown.length && <p className="muted">Nothing found.</p>}
       {cast && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}

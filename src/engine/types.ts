@@ -709,8 +709,10 @@ export interface SpellDef extends SpellPart {
   timesCantrip?: boolean
   /** more things it rolls */
   also?: SpellPart[]
-  /** a condition it gives its targets */
-  condition?: string
+  /** the conditions it can give its targets, to search by */
+  inflicts?: string[]
+  /** what it's for, to search by: SPELL_TAGS in spellFilter.ts */
+  tags?: string[]
   /** who what it does while it lasts goes on: only yourself, or anyone it's cast on */
   on?: 'self' | 'any'
   /** how many it reaches, and how many more with each level above its own */

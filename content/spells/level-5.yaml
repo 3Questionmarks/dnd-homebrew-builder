@@ -11,7 +11,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  link: spells#AnimateObjects
+  tags: [summoning]
+  page: 405
+  link: https://www.dndbeyond.com/spells/2618855-animate-objects
   description: |-
     Objects animate at your command. Choose a number of nonmagical objects within range that aren't being worn or carried, aren't fixed to a surface, and aren't Gargantuan. The maximum number of objects is equal to your spellcasting ability modifier; for this number, a Medium or smaller target counts as one object, a Large target counts as two, and a Huge target counts as three.
 
@@ -55,7 +57,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  link: spells#AntilifeShell
+  tags: [warding]
+  page: 406
+  link: https://www.dndbeyond.com/spells/2618856-antilife-shell
   description: |-
     An aura extends from you in a 10-foot Emanation for the duration. The aura prevents creatures other than Constructs and Undead from passing or reaching through it. An affected creature can cast spells or make attacks with Ranged or Reach weapons through the barrier.
 
@@ -69,7 +73,10 @@
   components: VSM
   material: an agate worth 1,000+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#Awaken
+  inflicts: [charmed]
+  tags: [utility, social]
+  page: 411
+  link: https://www.dndbeyond.com/spells/2618897-awaken
   description: |-
     You spend the casting time tracing magical pathways within a precious gemstone, and then touch the target. The target must be either a Beast or Plant creature with an Intelligence of 3 or less or a natural plant that isn't a creature. The target gains an Intelligence of 10 and the ability to speak one language you know. If the target is a natural plant, it becomes a Plant creature and gains the ability to move its limbs, roots, vines, creepers, and so forth, and it gains senses similar to a human's. The GM chooses statistics appropriate for the awakened Plant, such as the statistics for the Awakened Shrub or Awakened Tree in "Monsters."
 
@@ -90,7 +97,10 @@
   damage: 5d8 force
   upcast: 2d8 force
   also: [ { name: Grasping Hand, damage: 4d6 bludgeoning, addMod: true, upcast: 2d6 bludgeoning } ]
-  link: spells#BigbysHand
+  inflicts: [grappled]
+  tags: [damage, control]
+  page: 415
+  link: https://www.dndbeyond.com/spells/2618928-bigbys-hand
   description: |-
     You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand.
 
@@ -122,7 +132,9 @@
   saved: half
   damage: 5d8 poison
   upcast: 1d8 poison
-  link: spells#Cloudkill
+  tags: [damage]
+  page: 424
+  link: https://www.dndbeyond.com/spells/2618976-cloudkill
   description: |-
     You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured.
 
@@ -142,7 +154,9 @@
   material: incense
   duration: 1 minute
   rounds: 10
-  link: spells#Commune
+  tags: [foreknowledge]
+  page: 425
+  link: https://www.dndbeyond.com/spells/2618987-commune
   description: |-
     You contact a deity or a divine proxy and ask up to three questions that can be answered with yes or no. You must ask your questions before the spell ends. You receive a correct answer for each question.
 
@@ -158,7 +172,9 @@
   range: Self
   components: VS
   duration: Instantaneous
-  link: spells#CommunewithNature
+  tags: [detection, exploration]
+  page: 426
+  link: https://www.dndbeyond.com/spells/2618989-commune-with-nature
   description: |-
     You commune with nature spirits and gain knowledge of the surrounding area. In the outdoors, the spell gives you knowledge of the area within 3 miles of you. In caves and other natural underground settings, the radius is limited to 300 feet. The spell doesn't function where nature has been replaced by construction, such as in castles and settlements.
 
@@ -185,7 +201,9 @@
   saved: half
   damage: 8d8 cold
   upcast: 1d8 cold
-  link: spells#ConeofCold
+  tags: [damage]
+  page: 427
+  link: https://www.dndbeyond.com/spells/2619042-cone-of-cold
   description: |-
     You unleash a blast of cold air. Each creature in a 60-foot Cone originating from you makes a Constitution saving throw, taking 8d8 Cold damage on a failed save or half as much damage on a successful one. A creature killed by this spell becomes a frozen statue until it thaws.
 
@@ -205,7 +223,10 @@
   damage: 8d8
   upcast: 1d8
   types: [ lightning, thunder, fire, cold ]
-  link: spells#ConjureElemental
+  inflicts: [restrained]
+  tags: [summoning, damage]
+  page: 429
+  link: https://www.dndbeyond.com/spells/2619047-conjure-elemental
   description: |-
     You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit's element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration.
 
@@ -222,7 +243,9 @@
   components: V
   duration: 1 minute
   rounds: 10
-  link: spells#ContactOtherPlane
+  tags: [foreknowledge]
+  page: 431
+  link: https://www.dndbeyond.com/spells/2619052-contact-other-plane
   description: |-
     You mentally contact a demigod, the spirit of a long-dead sage, or some other knowledgeable entity from another plane. Contacting this otherworldly intelligence can break your mind. When you cast this spell, make a DC 15 Intelligence saving throw. On a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as "yes," "no," "maybe," "never," "irrelevant," or "unclear" (if the entity doesn't know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer.
 
@@ -239,7 +262,10 @@
   save: con
   saved: none
   damage: 11d8 necrotic
-  link: spells#Contagion
+  inflicts: [poisoned]
+  tags: [damage, debuff]
+  page: 431
+  link: https://www.dndbeyond.com/spells/2619063-contagion
   description: |-
     Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the [c]Poisoned[/c] condition. Also, choose one ability when you cast the spell. While Poisoned, the target has [r]Disadvantage[/r] on saving throws made with the chosen ability.
 
@@ -255,7 +281,9 @@
   components: VSM
   material: a paintbrush
   duration: Special
-  link: spells#Creation
+  tags: [creation]
+  page: 437
+  link: https://www.dndbeyond.com/spells/2619077-creation
   description: |-
     You pull wisps of shadow material from the Shadowfell to create an object within range. It is either an object of vegetable matter (soft goods, rope, wood, and the like) or mineral matter (stone, crystal, metal, and the like). The object must be no larger than a 5-foot Cube, and the object must be of a form and material that you have seen.
 
@@ -282,7 +310,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  link: spells#DispelEvilandGood
+  tags: [warding, negation]
+  page: 445
+  link: https://www.dndbeyond.com/spells/2619096-dispel-evil-and-good
   description: |-
     For the duration, Celestials, Elementals, Fey, Fiends, and Undead have [r]Disadvantage[/r] on attack rolls against you. You can end the spell early by using either of the following special functions.
 
@@ -301,8 +331,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: charmed
-  link: spells#DominatePerson
+  inflicts: [charmed]
+  tags: [control]
+  page: 449
+  link: https://www.dndbeyond.com/spells/2619148-dominate-person
   description: |-
     One Humanoid you can see within range must succeed on a Wisdom saving throw or have the [c]Charmed[/c] condition for the duration. The target has [r]Advantage[/r] on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success.
 
@@ -321,7 +353,9 @@
   material: a handful of sand
   duration: 8 hours
   rounds: 4800
-  link: spells#Dream
+  tags: [communication]
+  page: 450
+  link: https://www.dndbeyond.com/spells/2619156-dream
   description: |-
     You target a creature you know on the same plane of existence. You or a willing creature you touch enters a trance state to act as a dream messenger. While in the trance, the messenger is Incapacitated and has a Speed of 0.
 
@@ -344,7 +378,9 @@
   saved: half
   damage: 5d6 fire + 5d6 radiant
   upcast: 1d6 fire + 1d6 radiant
-  link: spells#FlameStrike
+  tags: [damage]
+  page: 465
+  link: https://www.dndbeyond.com/spells/2618920-flame-strike
   description: |-
     A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one.
 
@@ -360,8 +396,10 @@
   rounds: 432000
   save: wis
   saved: none
-  condition: charmed
-  link: spells#Geas
+  inflicts: [charmed]
+  tags: [control]
+  page: 470
+  link: https://www.dndbeyond.com/spells/2618940-geas
   description: |-
     You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity as you decide. The target must succeed on a Wisdom saving throw or have the [c]Charmed[/c] condition for the duration. The target automatically succeeds if it can't understand your command.
 
@@ -381,7 +419,9 @@
   components: VSM
   material: diamond dust worth 100+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#GreaterRestoration
+  tags: [healing]
+  page: 474
+  link: https://www.dndbeyond.com/spells/2618961-greater-restoration
   description: |-
     You touch a creature and magically remove one of the following effects from it:
 
@@ -400,7 +440,10 @@
   components: VSM
   material: incense worth 1,000+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#Hallow
+  inflicts: [frightened]
+  tags: [warding]
+  page: 478
+  link: https://www.dndbeyond.com/spells/2619138-hallow
   description: |-
     You touch a point and infuse an area around it with holy or unholy power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect of Hallow. The affected area has the following effects.
 
@@ -431,8 +474,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: paralyzed
-  link: spells#HoldMonster
+  inflicts: [paralyzed]
+  tags: [control, debuff]
+  page: 482
+  link: https://www.dndbeyond.com/spells/2619152-hold-monster
   description: |-
     Choose a creature that you can see within range. The target must succeed on a Wisdom saving throw or have the [c]Paralyzed[/c] condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.
 
@@ -453,7 +498,9 @@
   saved: half
   damage: 4d10 piercing
   upcast: 1d10 piercing
-  link: spells#InsectPlague
+  tags: [damage, control]
+  page: 487
+  link: https://www.dndbeyond.com/spells/2619183-insect-plague
   description: |-
     Swarming locusts fill a 20-foot-radius Sphere centered on a point you choose within range. The Sphere remains for the duration, and its area is Lightly Obscured and [r]Difficult Terrain[/r].
 
@@ -469,7 +516,9 @@
   components: VSM
   material: incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each
   duration: Instantaneous
-  link: spells#LegendLore
+  tags: [foreknowledge]
+  page: 492
+  link: https://www.dndbeyond.com/spells/2619010-legend-lore
   description: |-
     Name or describe a famous person, place, or object. The spell brings to your mind a brief summary of the significant lore about that famous thing, as described by the GM.
 
@@ -488,7 +537,9 @@
   heal: 5d8
   addMod: true
   upcast: 1d8
-  link: spells#MassCureWounds
+  tags: [healing]
+  page: 500
+  link: https://www.dndbeyond.com/spells/2619026-mass-cure-wounds
   description: |-
     A wave of healing energy washes out from a point you can see within range. Choose up to six creatures in a 30-foot-radius Sphere centered on that point. Each target regains Hit Points equal to 5d8 plus your spellcasting ability modifier.
 
@@ -503,7 +554,10 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  link: spells#Mislead
+  inflicts: [invisible]
+  tags: [deception]
+  page: 506
+  link: https://www.dndbeyond.com/spells/2619131-mislead
   description: |-
     You gain the [c]Invisible[/c] condition at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends immediately after you make an attack roll, deal damage, or cast a spell.
 
@@ -522,8 +576,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: charmed
-  link: spells#ModifyMemory
+  inflicts: [charmed, incapacitated]
+  tags: [control, social]
+  page: 507
+  link: https://www.dndbeyond.com/spells/2619109-modify-memory
   description: |-
     You attempt to reshape another creature's memories. One creature that you can see within range makes a Wisdom saving throw. If you are fighting the creature, it has [r]Advantage[/r] on the save. On a failed save, the target has the [c]Charmed[/c] condition for the duration. While Charmed in this way, the target also has the [c]Incapacitated[/c] condition and is unaware of its surroundings, though it can hear you. If it takes any damage or is targeted by another spell, this spell ends, and no memories are modified.
 
@@ -546,7 +602,9 @@
   material: a pinch of sesame seeds
   duration: 1 hour
   rounds: 600
-  link: spells#Passwall
+  tags: [exploration, utility]
+  page: 515
+  link: https://www.dndbeyond.com/spells/2618852-passwall
   description: |-
     A passage appears at a point that you can see on a wooden, plaster, or stone surface (such as a wall, ceiling, or floor) within range and lasts for the duration. You choose the opening's dimensions: up to 5 feet wide, 8 feet tall, and 20 feet deep. The passage creates no instability in a structure surrounding it.
 
@@ -563,7 +621,9 @@
   rounds: 14400
   save: cha
   saved: none
-  link: spells#PlanarBinding
+  tags: [control]
+  page: 517
+  link: https://www.dndbeyond.com/spells/2618864-planar-binding
   description: |-
     You attempt to bind a Celestial, an Elemental, a Fey, or a Fiend to your service. The creature must be within range for the entire casting of the spell. (Typically, the creature is first summoned into the center of the inverted version of the Magic Circle spell to trap it while this spell is cast.) At the completion of the casting, the target must succeed on a Charisma saving throw or be bound to serve you for the duration. If the creature was summoned or created by another spell, that spell’s duration is extended to match the duration of this spell.
 
@@ -579,7 +639,9 @@
   components: VSM
   material: a diamond worth 500+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#RaiseDead
+  tags: [healing]
+  page: 526
+  link: https://www.dndbeyond.com/spells/2618922-raise-dead
   description: |-
     With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn’t Undead when it died.
 
@@ -600,7 +662,9 @@
   material: two eggs
   duration: 1 hour
   rounds: 600
-  link: spells#RarysTelepathicBond
+  tags: [communication]
+  page: 526
+  link: https://www.dndbeyond.com/spells/2618925-rarys-telepathic-bond
   description: |-
     You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the duration. Creatures that can’t communicate in any languages aren’t affected by this spell.
 
@@ -614,7 +678,9 @@
   components: VSM
   material: rare oils worth 1,000+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#Reincarnate
+  tags: [healing]
+  page: 528
+  link: https://www.dndbeyond.com/spells/2618941-reincarnate
   description: |-
     You touch a dead Humanoid or a piece of one. If the creature has been dead no longer than 10 days, the spell forms a new body for it and calls the soul to enter that body. Roll 1d10 and consult the table below to determine the body’s species, or the GM chooses another playable species.
 
@@ -644,7 +710,9 @@
   rounds: 100
   save: wis
   saved: none
-  link: spells#Scrying
+  tags: [scrying]
+  page: 532
+  link: https://www.dndbeyond.com/spells/2619007-scrying
   description: |-
     You can see and hear a creature you choose that is on the same plane of existence as you. The target makes a Wisdom saving throw, which is modified (see the tables below) by how well you know the target and the sort of physical connection you have to it. The target doesn’t know what it is making the save against, only that it feels uneasy.
 
@@ -674,7 +742,9 @@
   rounds: 4800
   save: cha
   saved: none
-  link: spells#Seeming
+  tags: [deception]
+  page: 533
+  link: https://www.dndbeyond.com/spells/2619014-seeming
   description: |-
     You give an illusory appearance to each creature of your choice that you can see within range. An unwilling target can make a Charisma saving throw, and if it succeeds, it is unaffected by this spell.
 
@@ -694,7 +764,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  link: spells#SummonDragon
+  tags: [summoning]
+  page: 550
+  link: https://www.dndbeyond.com/spells/2618843-summon-dragon
   description: |-
     You call forth a Dragon spirit. It manifests in an unoccupied space that you can see within range and uses the **Draconic Spirit** stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.
 
@@ -753,8 +825,10 @@
   rounds: 100
   save: str
   saved: none
-  condition: restrained
-  link: spells#Telekinesis
+  inflicts: [restrained]
+  tags: [control, utility]
+  page: 560
+  link: https://www.dndbeyond.com/spells/2619157-telekinesis
   description: |-
     You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell and as a Magic action on your later turns before the spell ends, you can exert your will on one creature or object that you can see within range, causing the appropriate effect below. You can affect the same target round after round or choose a new one at any time. If you switch targets, the prior target is no longer affected by the spell.
 
@@ -776,7 +850,9 @@
   material: rare inks worth 50+ GP, which the spell consumes
   duration: 1 round
   rounds: 1
-  link: spells#TeleportationCircle
+  tags: [teleportation, movement]
+  page: 562
+  link: https://www.dndbeyond.com/spells/2619167-teleportation-circle
   description: |-
     As you cast the spell, you draw a 5-foot-radius circle on the ground inscribed with sigils that link your location to a permanent teleportation circle of your choice whose sigil sequence you know and that is on the same plane of existence as you. A shimmering portal opens within the circle you drew and remains open until the end of your next turn. Any creature that enters the portal instantly appears within 5 feet of the destination circle or in the nearest unoccupied space if that space is occupied.
 
@@ -795,7 +871,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  link: spells#TreeStride
+  tags: [teleportation, movement]
+  page: 566
+  link: https://www.dndbeyond.com/spells/2619197-tree-stride
   description: |-
     You gain the ability to enter a tree and move from inside it to inside another tree of the same kind within 500 feet. Both trees must be living and at least the same size as you. You must use 5 feet of movement to enter a tree. You instantly know the location of all other trees of the same kind within 500 feet and, as part of the move used to enter the tree, can either pass into one of those trees or step out of the tree you’re in. You appear in a spot of your choice within 5 feet of the destination tree, using another 5 feet of movement. If you have no movement left, you appear within 5 feet of the tree you entered.
 
@@ -811,7 +889,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#WallofForce
+  tags: [control, warding]
+  page: 572
+  link: https://www.dndbeyond.com/spells/2619194-wall-of-force
   description: |-
     An Invisible wall of force springs into existence at a point you choose within range. The wall appears in any orientation you choose, as a horizontal or vertical barrier or at an angle. It can be free floating or resting on a solid surface. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. In any form, the wall is 1/4 inch thick and lasts for the duration. If the wall cuts through a creature’s space when it appears, the creature is pushed to one side of the wall (you choose which side).
 
@@ -827,7 +907,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#WallofStone
+  tags: [control, environment]
+  page: 573
+  link: https://www.dndbeyond.com/spells/2619200-wall-of-stone
   description: |-
     A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. Alternatively, you can create 10-foot-by-20-foot panels that are only 3 inches thick.
 

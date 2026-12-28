@@ -14,7 +14,9 @@
   save: dex
   saved: half
   damage: 6d10 force
-  link: spells#BladeBarrier
+  tags: [damage, control]
+  page: 416
+  link: https://www.dndbeyond.com/spells/2618929-blade-barrier
   description: |-
     You create a wall of whirling blades made of magical energy. The wall appears within range and lasts for the duration. You make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick. The wall provides Three-Quarters Cover, and its space is [r]Difficult Terrain[/r].
 
@@ -31,7 +33,9 @@
   save: dex
   saved: half
   damage: 10d8 lightning
-  link: spells#ChainLightning
+  tags: [damage]
+  page: 420
+  link: https://www.dndbeyond.com/spells/2618960-chain-lightning
   description: |-
     You launch a lightning bolt toward a target you can see within range. Three bolts then leap from that target to as many as three other targets of your choice, each of which must be within 30 feet of the first target. A target can be a creature or an object and can be targeted by only one of the bolts.
 
@@ -52,7 +56,9 @@
   saved: half
   damage: 8d8 necrotic
   upcast: 2d8 necrotic
-  link: spells#CircleofDeath
+  tags: [damage]
+  page: 422
+  link: https://www.dndbeyond.com/spells/2618969-circle-of-death
   description: |-
     Negative energy ripples out in a 60-foot-radius Sphere from a point you choose within range. Each creature in that area makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one.
 
@@ -71,7 +77,10 @@
   damage: 3d12 psychic
   addMod: true
   upcast: 1d12 psychic
-  link: spells#ConjureFey
+  inflicts: [frightened]
+  tags: [summoning, damage]
+  page: 430
+  link: https://www.dndbeyond.com/spells/2619048-conjure-fey
   description: |-
     You conjure a Medium spirit from the Feywild in an unoccupied space you can see within range. The spirit lasts for the duration, and it looks like a Fey creature of your choice. When the spirit appears, you can make one melee spell attack against a creature within 5 feet of it. On a hit, the target takes Psychic damage equal to 3d12 plus your spellcasting ability modifier, and the target has the [c]Frightened[/c] condition until the start of your next turn, with both you and the spirit as the source of the fear.
 
@@ -88,7 +97,9 @@
   material: a gem-encrusted statuette of yourself worth 1,500+ GP
   duration: 10 days
   rounds: 144000
-  link: spells#Contingency
+  tags: [utility]
+  page: 432
+  link: https://www.dndbeyond.com/spells/2619053-contingency
   description: |-
     Choose a spell of level 5 or lower that you can cast, that has a casting time of an action, and that can target you. You cast that spell—called the contingent spell—as part of casting Contingency, expending spell slots for both, but the contingent spell doesn't come into effect. Instead, it takes effect when a certain trigger occurs. You describe that trigger when you cast the two spells. For example, a Contingency cast with Water Breathing might stipulate that Water Breathing comes into effect when you are engulfed in water or a similar liquid.
 
@@ -104,7 +115,9 @@
   components: VSM
   material: one 150+ GP black onyx stone for each corpse
   duration: Instantaneous
-  link: spells#CreateUndead
+  tags: [summoning]
+  page: 436
+  link: https://www.dndbeyond.com/spells/2619076-create-undead
   description: |-
     You can cast this spell only at night. Choose up to three corpses of Medium or Small Humanoids within range. Each one becomes a Ghoul under your control (see "Monsters" for its stat block).
 
@@ -126,7 +139,9 @@
   saved: none
   damage: 10d6 + 40 force
   upcast: 3d6 force
-  link: spells#Disintegrate
+  tags: [damage]
+  page: 444
+  link: https://www.dndbeyond.com/spells/2619094-disintegrate
   description: |-
     You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force.
 
@@ -146,7 +161,9 @@
   components: VSM
   material: a sapphire worth 1,000+ GP
   duration: Until dispelled
-  link: spells#DrawmijsInstantSummons
+  tags: [teleportation, utility]
+  page: 449
+  link: https://www.dndbeyond.com/spells/2619154-drawmijs-instant-summons
   description: |-
     You touch the sapphire used in the casting and an object weighing 10 pounds or less whose longest dimension is 6 feet or less. The spell leaves an Invisible mark on that object and invisibly inscribes the object's name on the sapphire. Each time you cast this spell, you must use a different sapphire.
 
@@ -165,7 +182,10 @@
   rounds: 10
   save: wis
   saved: none
-  link: spells#Eyebite
+  inflicts: [frightened, poisoned, unconscious]
+  tags: [debuff, control]
+  page: 457
+  link: https://www.dndbeyond.com/spells/2619191-eyebite
   description: |-
     For the duration, your eyes become an inky void. One creature of your choice within 60 feet of you that you can see must succeed on a Wisdom saving throw or be affected by one of the following effects of your choice for the duration.
 
@@ -187,7 +207,9 @@
   concentration: true
   duration: 1 day
   rounds: 14400
-  link: spells#FindthePath
+  tags: [exploration, detection]
+  page: 461
+  link: https://www.dndbeyond.com/spells/2618881-find-the-path
   description: |-
     You magically sense the most direct physical route to a location you name. You must be familiar with the location, and the spell fails if you name a destination on another plane of existence, a moving destination (such as a mobile fortress), or an unspecific destination (such as "a green dragon's lair").
 
@@ -205,8 +227,10 @@
   rounds: 10
   save: con
   saved: none
-  condition: restrained
-  link: spells#FleshtoStone
+  inflicts: [petrified, restrained]
+  tags: [control, debuff]
+  page: 465
+  link: https://www.dndbeyond.com/spells/2618905-flesh-to-stone
   description: |-
     You attempt to turn one creature that you can see within range into stone. The target makes a Constitution saving throw. On a failed save, it has the [c]Restrained[/c] condition for the duration. On a successful save, its Speed is 0 until the start of your next turn. Constructs automatically succeed on the save.
 
@@ -226,7 +250,9 @@
   rounds: 14400
   damage: 5d10
   types: [ radiant, necrotic ]
-  link: spells#Forbiddance
+  tags: [warding, damage]
+  page: 466
+  link: https://www.dndbeyond.com/spells/2618913-forbiddance
   description: |-
     You create a ward against magical travel that protects up to 40,000 square feet of floor space to a height of 30 feet above the floor. For the duration, creatures can't teleport into the area or use portals, such as those created by the Gate spell, to enter the area. The spell proofs the area against planar travel, and therefore prevents creatures from accessing the area by way of the Astral Plane, the Ethereal Plane, the Feywild, the Shadowfell, or the Plane Shift spell.
 
@@ -247,7 +273,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  link: spells#GlobeofInvulnerability
+  tags: [warding, negation]
+  page: 472
+  link: https://www.dndbeyond.com/spells/2618950-globe-of-invulnerability
   description: |-
     An immobile, shimmering barrier appears in a 10-foot Emanation around you and remains for the duration.
 
@@ -264,7 +292,9 @@
   material: a silver rod worth 10+ GP
   duration: 24 hours
   rounds: 14400
-  link: spells#GuardsandWards
+  tags: [warding]
+  page: 475
+  link: https://www.dndbeyond.com/spells/2618968-guards-and-wards
   description: |-
     You create a ward that protects up to 2,500 square feet of floor space. The warded area can be up to 20 feet tall, and you shape it as one 50-foot square, one hundred 5-foot squares that are contiguous, or twenty-five 10-foot squares that are contiguous.
 
@@ -296,7 +326,9 @@
   save: con
   saved: half
   damage: 14d6 necrotic
-  link: spells#Harm
+  tags: [damage]
+  page: 479
+  link: https://www.dndbeyond.com/spells/2618977-harm
   description: You unleash virulent magic on a creature you can see within range. The target makes a Constitution saving throw. On a failed save, it takes 14d6 Necrotic damage, and its Hit Point maximum is reduced by an amount equal to the Necrotic damage it took. On a successful save, it takes half as much damage only. This spell can't reduce a target's Hit Point maximum below 1.
 - name: Heal
   level: 6
@@ -308,7 +340,9 @@
   duration: Instantaneous
   heal: "70"
   upcast: "10"
-  link: spells#Heal
+  tags: [healing]
+  page: 480
+  link: https://www.dndbeyond.com/spells/2618979-heal
   description: |-
     Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and [c]Poisoned[/c] conditions on the target.
 
@@ -326,7 +360,9 @@
   targets: 12
   effects: [ { defense: [ resist.poison, conditionImmune.frightened, conditionImmune.poisoned ] } ]
   rounds: 14400
-  link: spells#HeroesFeast
+  tags: [buff, creation]
+  page: 481
+  link: https://www.dndbeyond.com/spells/2618983-heroes-feast
   description: |-
     You conjure a feast that appears on a surface in an unoccupied 10-foot Cube next to you. The feast takes 1 hour to consume and disappears at the end of that time, and the beneficial effects don't set in until this hour is over. Up to twelve creatures can partake of the feast.
 
@@ -340,7 +376,9 @@
   components: VSM
   material: a gem, crystal, or reliquary worth 500+ GP
   duration: Until dispelled
-  link: spells#MagicJar
+  tags: [control, deception]
+  page: 498
+  link: https://www.dndbeyond.com/spells/2619021-magic-jar
   description: |-
     Your body falls into a catatonic state as your soul leaves it and enters the container you used for the spell's Material component. While your soul inhabits the container, you are aware of your surroundings as if you were in the container's space. You can't move or take Reactions. The only action you can take is to project your soul up to 100 feet out of the container, either returning to your living body (and ending the spell) or attempting to possess a Humanoid's body.
 
@@ -367,8 +405,10 @@
   rounds: 14400
   save: wis
   saved: none
-  condition: charmed
-  link: spells#MassSuggestion
+  inflicts: [charmed]
+  tags: [control, social]
+  page: 501
+  link: https://www.dndbeyond.com/spells/2619029-mass-suggestion
   description: |-
     You suggest a course of activity—described in no more than 25 words—to twelve or fewer creatures you can see within range that can hear and understand you. The suggestion must sound achievable and not involve anything that would obviously deal damage to any of the targets or their allies. For example, you could say, "Walk to the village down that road, and help the villagers there harvest crops until sunset." Or you could say, "Now is not the time for violence. Drop your weapons, and dance! Stop in an hour."
 
@@ -386,7 +426,9 @@
   concentration: true
   duration: 2 hours
   rounds: 1200
-  link: spells#MoveEarth
+  tags: [environment]
+  page: 510
+  link: https://www.dndbeyond.com/spells/2619120-move-earth
   description: |-
     Choose an area of terrain no larger than 40 feet on a side within range. You can reshape dirt, sand, or clay in the area in any manner you choose for the duration. You can raise or lower the area's elevation, create or fill in a trench, erect or flatten a wall, or form a pillar. The extent of any such changes can't exceed half the area's largest dimension. For example, if you affect a 40-foot square, you can create a pillar up to 20 feet high, raise or lower the square's elevation by up to 20 feet, dig a trench up to 20 feet deep, and so on. It takes 10 minutes for these changes to complete. Because the terrain's transformation occurs slowly, creatures in the area can't usually be trapped or injured by the ground's movement.
 
@@ -410,7 +452,10 @@
   saved: half
   damage: 10d6 cold
   upcast: 1d6 cold
-  link: spells#OtilukesFreezingSphere
+  inflicts: [restrained]
+  tags: [damage]
+  page: 513
+  link: https://www.dndbeyond.com/spells/2619126-otilukes-freezing-sphere
   description: |-
     A frigid globe streaks from you to a point of your choice within range, where it explodes in a 60-foot-radius Sphere. Each creature in that area makes a Constitution saving throw, taking 10d6 Cold damage on failed save or half as much damage on a successful one.
 
@@ -432,8 +477,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: charmed
-  link: spells#OttosIrresistibleDance
+  inflicts: [charmed]
+  tags: [control, debuff]
+  page: 513
+  link: https://www.dndbeyond.com/spells/2619130-ottos-irresistible-dance
   description: |-
     One creature that you can see within range must make a Wisdom saving throw. On a successful save, the target dances comically until the end of its next turn, during which it must spend all its movement to dance in place.
 
@@ -446,7 +493,9 @@
   range: 60 feet
   components: VS
   duration: Instantaneous
-  link: spells#PlanarAlly
+  tags: [summoning]
+  page: 517
+  link: https://www.dndbeyond.com/spells/2618861-planar-ally
   description: |-
     You beseech an otherworldly entity for aid. The being must be known to you: a god, a demon prince, or some other being of cosmic power. That entity sends a Celestial, an Elemental, or a Fiend loyal to it to aid you, making the creature appear in an unoccupied space within range. If you know a specific creature’s name, you can speak that name when you cast this spell to request that creature, though you might get a different creature anyway (GM’s choice).
 
@@ -466,7 +515,9 @@
   components: VSM
   material: jade dust worth 25+ GP
   duration: Until dispelled
-  link: spells#ProgrammedIllusion
+  tags: [deception]
+  page: 523
+  link: https://www.dndbeyond.com/spells/2618902-programmed-illusion
   description: |-
     You create an illusion of an object, a creature, or some other visible phenomenon within range that activates when a specific trigger occurs. The illusion is imperceptible until then. It must be no larger than a 30-foot Cube, and you decide when you cast the spell how the illusion behaves and what sounds it makes. This scripted performance can last up to 5 minutes.
 
@@ -490,8 +541,10 @@
   save: con
   saved: half
   damage: 6d8 radiant
-  condition: blinded
-  link: spells#Sunbeam
+  inflicts: [blinded]
+  tags: [damage, debuff]
+  page: 556
+  link: https://www.dndbeyond.com/spells/2619121-sunbeam
   description: |-
     You launch a sunbeam in a 5-foot-wide, 60-foot-long Line. Each creature in the Line makes a Constitution saving throw. On a failed save, a creature takes 6d8 Radiant damage and has the [c]Blinded[/c] condition until the start of your next turn. On a successful save, it takes half as much damage only.
 
@@ -507,7 +560,9 @@
   components: VS
   duration: 1 minute
   rounds: 10
-  link: spells#TransportviaPlants
+  tags: [teleportation, movement]
+  page: 566
+  link: https://www.dndbeyond.com/spells/2619196-transport-via-plants
   description: This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.
 - name: True Seeing
   level: 6
@@ -521,7 +576,9 @@
   rounds: 600
   on: any
   effects: [ { atLeast: { sense.truesight: 120 } } ]
-  link: spells#TrueSeeing
+  tags: [detection, buff]
+  page: 568
+  link: https://www.dndbeyond.com/spells/2619201-true-seeing
   description: For the duration, the willing creature you touch has Truesight with a range of 120 feet.
 - name: Wall of Ice
   level: 6
@@ -538,7 +595,9 @@
   saved: half
   damage: 10d6 cold
   upcast: 2d6 cold
-  link: spells#WallofIce
+  tags: [damage, control]
+  page: 572
+  link: https://www.dndbeyond.com/spells/2619195-wall-of-ice
   description: |-
     You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration.
 
@@ -564,7 +623,9 @@
   saved: half
   damage: 7d8 piercing
   upcast: 1d8 piercing
-  link: spells#WallofThorns
+  tags: [damage, control]
+  page: 573
+  link: https://www.dndbeyond.com/spells/2619202-wall-of-thorns
   description: |-
     You create a wall of tangled brush bristling with needle-sharp thorns. The wall appears within range on a solid surface and lasts for the duration. You choose to make the wall up to 60 feet long, 10 feet high, and 5 feet thick or a circle that has a 20-foot diameter and is up to 20 feet high and 5 feet thick. The wall blocks line of sight.
 
@@ -586,7 +647,9 @@
   on: any
   targets: 11
   effects: [ { atLeast: { speed.fly: 300 }, defense: [ resist.bludgeoning, resist.piercing, resist.slashing, conditionImmune.prone ] } ]
-  link: spells#WindWalk
+  tags: [movement, shapechanging]
+  page: 576
+  link: https://www.dndbeyond.com/spells/2619211-wind-walk
   description: |-
     You and up to ten willing creatures of your choice within range assume gaseous forms for the duration, appearing as wisps of cloud. While in this cloud form, a target has a Fly Speed of 300 feet and can hover; it has [r]Immunity[/r] to the [c]Prone[/c] condition; and it has [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage. The only actions a target can take in this form are the Dash action or a Magic action to begin reverting to its normal form. Reverting takes 1 minute, during which the target has the [c]Stunned[/c] condition. Until the spell ends, the target can revert to cloud form, which also requires a Magic action followed by a 1-minute transformation.
 
@@ -599,7 +662,9 @@
   range: 5 feet
   components: V
   duration: Instantaneous
-  link: spells#WordofRecall
+  tags: [teleportation, movement]
+  page: 579
+  link: https://www.dndbeyond.com/spells/2619218-word-of-recall
   description: |-
     You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with you appear in the nearest unoccupied space to the spot you designated when you prepared your sanctuary (see below). If you cast this spell without first preparing a sanctuary, the spell has no effect.
 

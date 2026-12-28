@@ -6,6 +6,10 @@ import { ItemText } from '../ItemText'
 import { FeatureSource, PartsText } from '../RichText'
 import { useRichTip } from '../RichTip'
 import { EntryTip } from './EntryTip'
+import { fits, passes, type SpellFilter } from '../../engine/spellFilter'
+import type { Registry } from '../../engine/types'
+import { foundOf } from '../spells/show'
+import { SpellFilters } from '../spells/SpellFilters'
 import { TABS, type Entry, type TabId } from './book'
 
 /** Entries under their headings, in the order they come, with a class's by level. */
@@ -17,12 +21,13 @@ function underOf(list: Entry[]): [string, Entry[]][] {
 }
 
 /** The book of actions: a page for each kind of thing, and beside it what the one picked does. Everything in it drags onto the bar. */
-export function Book({ spells, book, picked, isNew, placed, grab, pick, details, close }: {
-  /** what's at the top of the Spells page */ spells?: ReactNode; book: Entry[]; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
+export function Book({ reg, spells, book, picked, isNew, placed, grab, pick, details, close }: {
+  reg: Registry; /** what's at the top of the Spells page */ spells?: ReactNode; book: Entry[]; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
   grab: (e: Entry) => (ev: ReactPointerEvent<HTMLElement>) => void; pick: (e: Entry) => void; /** open its own panel, where it's customized */ details: (e: Entry) => (() => void) | undefined; close: () => void
 }) {
-  const [find, setFind] = useState(''), [tab, setTab] = useState<TabId>('attacks'), [over, setOver] = useState<string>()
-  const q = find.trim().toLowerCase(), found = q ? book.filter((e) => `${e.name} ${e.sub} ${e.under}`.toLowerCase().includes(q)) : [], tabs = TABS.filter((t) => t.id === 'spells' || book.some((e) => e.tab === t.id)), at = tabs.find((t) => t.id === tab) ?? tabs[0]
+  const [find, setFind] = useState(''), [tab, setTab] = useState<TabId>('attacks'), [over, setOver] = useState<string>(), [filter, setFilter] = useState<SpellFilter>({})
+  const q = find.trim().toLowerCase(), found = q ? book.filter((e) => `${e.name} ${e.sub} ${e.under}`.toLowerCase().includes(q) || (e.spell && fits(foundOf(e.spell, reg), q, reg))) : [], tabs = TABS.filter((t) => t.id === 'spells' || book.some((e) => e.tab === t.id)), at = tabs.find((t) => t.id === tab) ?? tabs[0]
+  const mine = book.flatMap((e) => (e.spell ? [foundOf(e.spell, reg)] : []))
   const pages = q ? tabs.filter((t) => found.some((e) => e.tab === t.id)) : at ? [at] : []
   const shown = picked ?? book.find((e) => e.id === over) ?? (q ? found[0] : book.find((e) => e.tab === at?.id)), open = shown && details(shown)
   const tips = useRichTip((id) => { const e = book.find((x) => x.id === id); return e && <EntryTip e={e} /> })
@@ -35,7 +40,7 @@ export function Book({ spells, book, picked, isNew, placed, grab, pick, details,
       <div className="hot-page">
         <header><h2>{q ? 'Search' : at?.name}</h2><input type="search" value={find} placeholder="Search" aria-label="Search" onChange={(e) => setFind(e.target.value)} /></header>
         <div className="hot-pages">
-          {pages.map((t) => <div key={t.id}>{q ? <h3>{t.name}</h3> : t.id === 'spells' && spells}{underOf((q ? found : book).filter((e) => e.tab === t.id)).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
+          {pages.map((t) => <div key={t.id}>{q ? <h3>{t.name}</h3> : t.id === 'spells' && <>{spells}{mine.length > 0 && <SpellFilters reg={reg} list={mine} value={filter} onChange={setFilter} clsName="Source" nameOf={(x) => x} />}</>}{underOf((q ? found : book).filter((e) => e.tab === t.id && (q || !e.spell || passes(foundOf(e.spell, reg), filter)))).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
             <button key={e.id} className={`hot-entry ${picked?.id === e.id ? 'on' : ''} ${placed.has(e.id) ? 'has' : ''}`} aria-pressed={picked?.id === e.id} onPointerDown={grab(e)} {...both(e)} onClick={() => pick(e)}>
               <span className={`hot-sq ${e.kind ?? 'free'}`}><Icon name={e.icon} />{e.mark && <i>{e.mark}</i>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{isNew(e) && <span className="hot-dot" title="New" />}</span>
               <span className="hot-entry-name">{e.tab === 'items' ? <ItemText text={e.name} /> : e.name}</span>
