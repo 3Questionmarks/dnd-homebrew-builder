@@ -1,3 +1,4 @@
+import type { Caster } from '../../engine/casters'
 import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
 import { levelName, rollsAt, spellsOf, waysToPay, type CastRolls, type MySpell } from '../../engine/spells'
@@ -24,10 +25,15 @@ import { showHits } from './SpellHits'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
 
+/** One caster's save DC and attack bonus: the stats they are, and rolling the attack. */
+export function castStats(who: Caster | undefined, { comp, roller, onAct, onRoll }: Pick<SpellDoing, 'comp' | 'roller' | 'onAct' | 'onRoll'>) {
+  const by = who?.id ? `.${who.id}` : '', hit = `spell.attack${by}`, keys = K.attack(true, who?.ability)
+  return { dc: `spell.dc${by}`, hit, keys, roll: () => { const t = d20Test(comp, roller.mode, comp.stat(hit), keys); roller.roll(t.expr, `${who?.name ? `${who.name} spell` : 'Spell'} attack${t.suffix}`); onAct('attack', 'your spell attack roll'); onRoll(keys, 'your spell attack roll') } }
+}
 /** The save DC, to hit and spellcasting ability of your spells, with a tab for each class. What a feature gives has its own beside each spell. */
 export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: SpellDoing & { onStat: (id: string) => void }) {
-  const [picked, setPicked] = useState(''), who = comp.casters.find((x) => x.id === picked) ?? comp.casters[0], by = who?.id ? `.${who.id}` : '', dc = `spell.dc${by}`, hit = `spell.attack${by}`, label = `${who?.name ? `${who.name} spell` : 'Spell'} attack`
-  const keys = K.attack(true, who?.ability), changed = !!who?.given && who.ability !== who.given
+  const [picked, setPicked] = useState(''), who = comp.casters.find((x) => x.id === picked) ?? comp.casters[0], { dc, hit, keys, roll } = castStats(who, { comp, roller, onAct, onRoll })
+  const changed = !!who?.given && who.ability !== who.given
   if (!who) return null
   return (
     <div className="sp-who">
@@ -35,7 +41,7 @@ export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: Spell
       <div className="sp-nums">
         <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Save DC</span><span className="s2-big" {...statTip(comp, dc, 'Spell save DC')}>{comp.stat(dc)}</span></div>
         <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(hit)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onStat(hit) }}><span className="s2-label">Spell attack</span>
-          <span className="roll-box"><button className="s2-big" data-d20 {...statTip(comp, hit, 'Spell attack bonus', { bonus: true })} onClick={(e) => { e.stopPropagation(); const t = d20Test(comp, roller.mode, comp.stat(hit), keys); roller.roll(t.expr, `${label}${t.suffix}`); onAct('attack', 'your spell attack roll'); onRoll(keys, 'your spell attack roll') }}>{signed(comp.stat(hit))}</button><RollTags comp={comp} keys={keys} corner /></span></div>
+          <span className="roll-box"><button className="s2-big" data-d20 {...statTip(comp, hit, 'Spell attack bonus', { bonus: true })} onClick={(e) => { e.stopPropagation(); roll() }}>{signed(comp.stat(hit))}</button><RollTags comp={comp} keys={keys} corner /></span></div>
         <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Modifier</span><span className={`s2-big ${changed ? 'ovr' : ''}`} style={who.ability ? { color: comp.colors[who.ability] } : undefined} {...(who.ability ? statTip(comp, who.ability, `${abilityName(reg, who.ability)} modifier`, { bonus: true }) : {})}>{who.ability ? signed(comp.stat(who.ability)) : '—'}{changed && '*'}</span></div>
       </div>
     </div>

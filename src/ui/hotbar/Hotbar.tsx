@@ -17,6 +17,7 @@ import { useActs } from '../acts'
 import { AttackMenu } from '../AttackMenu'
 import type { TabProps } from '../common'
 import { EconEdit, EconPips, ObjectPip, TurnControl } from '../Economy'
+import { rollTip, statTip } from '../calcTip'
 import { Icon, iconPath, type IconName } from '../Icon'
 import { shownColour } from '../iconTint'
 import { d20Test, RollTags } from '../rolls'
@@ -44,7 +45,7 @@ import { EditCard } from './EditCard'
 import { AddSpell } from '../spells/AddSpell'
 import { CastCard } from '../spells/CastCard'
 import { Line } from '../Line'
-import { SpellMenu, SpellNumbers } from '../spells/SpellsTab'
+import { castStats, SpellMenu, SpellNumbers } from '../spells/SpellsTab'
 import { SpellPanel } from '../spells/SpellPanel'
 import { SpellSlots } from '../spells/SpellSlots'
 import { MoveRing } from './MoveRing'
@@ -216,7 +217,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const task = useTask(), leave = () => { popHotbar(Math.min(extra + cols * (prefs.size + GAP), window.screen.availWidth - 40) + 2 * EDGE, box.h + 2 * EDGE).then(undefined, (e: Error) => void tell('Pop out', <p>{e.message}</p>)) }
   const [foes, setFoes] = useState<Set<string>>(new Set())
 
-  const resources = comp.resources.filter((r) => r.max > 0), slots = resources.filter((r) => r.slot).sort((a, b) => +!!a.pact - +!!b.pact || a.slot! - b.slot!), limited = resources.filter((r) => !r.slot)
+  const resources = comp.resources.filter((r) => r.max > 0), slots = resources.filter((r) => r.slot).sort((a, b) => +!!a.pact - +!!b.pact || a.slot! - b.slot!), limited = resources.filter((r) => !r.slot), casters = comp.casters.filter((x) => x.ability || slots.length)
   const shown = bar.resources ? bar.resources.flatMap((n) => limited.find((r) => r.name === n) ?? []) : limited.filter((r) => !r.spell)
   const resIcon = (name: string): IconName => book.find((e) => e.res === name)?.icon ?? 'effect'
   const about2: FeatureTarget | undefined = !about || 'spell' in about ? undefined : 'attack' in about ? (() => { const a = comp.attacks.find((x) => x.name === about.attack); return a && { kind: 'attack' as const, attack: a } })()
@@ -256,6 +257,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             <label className="hot-line"><span>Squares down</span><input type="number" min={1} max={MOST.rows} value={bar.rows} onChange={(e) => { if (e.target.value) put(resize(bar, cols, +e.target.value)) }} /></label>
             <label className="hot-line"><span>Hotkeys</span><button className={`small ${prefs.keys ? 'on' : ''}`} role="switch" aria-checked={prefs.keys} onClick={() => setHotbarPrefs({ keys: !prefs.keys })}>{prefs.keys ? 'On' : 'Off'}</button></label>
             <div className="row wrap"><button className="small" disabled={cols <= bar.parts.length} onClick={() => put(addDivider(bar))}>Add a divider</button><button className="small" onClick={() => setHotbarPrefs({ x: undefined, y: undefined, size: 42 })}>Back to the middle</button></div>
+            {casters.length > 0 && <label className="hot-line"><span>Spell save DC and to hit</span><button className={`small ${bar.noCast ? '' : 'on'}`} role="switch" aria-checked={!bar.noCast} onClick={() => put({ ...bar, noCast: bar.noCast ? undefined : true })}>{bar.noCast ? 'Off' : 'On'}</button></label>}
             {slots.length > 0 && <label className="hot-line"><span>Spell slots</span><button className={`small ${bar.noSlots ? '' : 'on'}`} role="switch" aria-checked={!bar.noSlots} onClick={() => put({ ...bar, noSlots: bar.noSlots ? undefined : true })}>{bar.noSlots ? 'Off' : 'On'}</button></label>}
             {limited.length > 0 && <><strong className="small">Limited uses shown</strong><Order all={limited.map((r) => r.name)} shown={shown.map((r) => r.name)} put={(l) => put({ ...bar, resources: l })} /></>}
           </div>}
@@ -277,7 +279,12 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             {readied && <div className="hot-side hot-readied" role="status">
               <button className="hot-use on" disabled={!!readied.why} title={[`Readied: ${readied.name}`, readied.when && `When ${readied.when}`, readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'].filter(Boolean).join('\n')} onClick={readied.use}><Icon name={readied.icon} tint={readied.tint} /><span>Readied: <ItemText text={readied.name} /></span></button>
               <button className="linkish" aria-label="Let it go" title="Let it go" onClick={readied.end}>✕</button></div>}
-            <div className="hot-have">{[bar.noSlots ? [] : slots, shown].map((list, k) => list.length > 0 && <div key={k} className={`hot-side hot-res ${k ? '' : 'hot-slots'}`} role="group" aria-label={k ? 'Limited uses' : 'Spell slots'}>
+            <div className="hot-have">
+              {casters.length > 0 && !bar.noCast && <div className="hot-side hot-res hot-slots hot-cast" role="group" aria-label="Spell save DC and to hit">{casters.map((x) => { const { dc, hit, keys, roll } = castStats(x, { comp, roller, onAct, onRoll }); return <Fragment key={x.id}>
+                {casters.length > 1 && <small className="hot-who">{x.name}</small>}
+                <button className="hot-use" onClick={() => props.onStat(dc)} {...statTip(comp, dc, `${x.name ? `${x.name} spell` : 'Spell'} save DC`)}><b>{comp.stat(dc)}</b><small>Save DC</small></button>
+                <button className="hot-use" data-d20 onClick={roll} {...rollTip(comp, `${x.name ? `${x.name} spell` : 'Spell'} attack`, comp.stat(hit), comp.explain(hit), keys, { mode: roller.mode })}><b>{signed(comp.stat(hit))}</b><small>To hit</small></button></Fragment> })}</div>}
+              {[bar.noSlots ? [] : slots, shown].map((list, k) => list.length > 0 && <div key={k} className={`hot-side hot-res ${k ? '' : 'hot-slots'}`} role="group" aria-label={k ? 'Limited uses' : 'Spell slots'}>
               {list.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${r.pact ? 'pact' : ''} ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
                   {r.slot ? <b className="hot-slot">{r.slot}</b> : <Icon name={resIcon(r.name)} tint={book.find((e) => e.res === r.name)?.tint} />}{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}

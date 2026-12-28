@@ -3203,6 +3203,7 @@ input.hot-name:hover, input.hot-name:focus { background: var(--sunk); color: var
 .hot-have { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; } .hot-have:empty { display: none; }
 .hot-slots, .hot-slot-card { --slot: var(--c-slot); } .hot-slot-card.pact { --slot: var(--c-pact); } .hot-slots { border-color: color-mix(in srgb, var(--slot) 45%, var(--line)); } .hot-slots .pact { --slot: var(--c-pact); }
 .hot-slots .hot-use .hot-slot { color: var(--slot); } .hot-slots .hot-boxes u { border-color: color-mix(in srgb, var(--slot) 60%, var(--muted)); } .hot-slots .hot-boxes u.has { background: var(--slot); border-color: var(--slot); box-shadow: 0 0 5px color-mix(in srgb, var(--slot) 60%, transparent); }
+.hot-cast .hot-use { gap: 1px; } .hot-cast b { height: 20px; font-size: 1rem; line-height: 20px; color: var(--text); } .hot-cast small { color: var(--muted); white-space: nowrap; } .hot-who { align-self: center; color: var(--slot); font-weight: 600; padding-left: 4px; }
 .hot-slot-card .pip { border-color: var(--slot); } .hot-slot-card .pip.on { background: var(--slot); }
 .hot-slots .hot-use.on { background: color-mix(in srgb, var(--slot) 16%, var(--panel)); border-color: var(--slot); }
 .hot-fold { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 34px; height: 15px; padding: 0; display: grid; place-items: center; border-radius: 8px; background: var(--panel); z-index: 1; } .hot-fold svg { width: 14px; height: 14px; }
