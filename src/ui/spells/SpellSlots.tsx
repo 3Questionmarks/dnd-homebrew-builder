@@ -15,7 +15,7 @@ export function SpellSlots({ char, update, comp, onStat, onClose }: TabProps & {
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel sp-slots-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spell slots">
         <header><h3>Spell slots</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
-        <table className="sd-calc"><thead><tr><th>Level</th><th>Slots</th><th>Notes</th></tr></thead><tbody>
+        <table className="sd-calc"><thead><tr><th>Level</th><th>Max</th><th>Notes</th></tr></thead><tbody>
           {LEVELS.map((l) => { const id = `slots.${l}`, r = comp.resources.find((x) => x.slot === l), base = comp.baseStat(id); return (
             <tr key={l}>
               <td><button className="linkish" onClick={() => onStat(id)} {...statTip(comp, id, slotName(l))}>{levelName(l)}</button></td>

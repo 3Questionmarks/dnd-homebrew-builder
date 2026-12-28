@@ -785,13 +785,13 @@ options:
     group: spells
     shared: true
     name: One spell slot per turn
-    description: "On your turn you can only expend one spell slot to cast a spell. Reactions, cantrips, free uses and magic items don't count."
+    description: "You can only expend one spell slot per turn. Reactions, cantrips, free casts and magic items don't count."
     default: true
   - id: spellHands
     group: spells
     shared: true
     showIf: { equipSlots: [rules, rai, homebrew, custom] }
-    name: Full hands stop spells
+    name: Spellcasting needs a free hand
     description: "Somatic and Material components need a free hand, or a hand holding a Spellcasting Focus."
     default: true
   - id: freeDrawing

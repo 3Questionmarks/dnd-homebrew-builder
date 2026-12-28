@@ -14,7 +14,7 @@ export function SpellFilters({ reg, list, value, onChange, find, onFind, onEnter
 }) {
   const [open, setOpen] = useState(false)
   const toggle = (k: FilterKey, v: string) => { const was = value[k] ?? []; onChange({ ...value, [k]: was.includes(v) ? was.filter((x) => x !== v) : [...was, v] }) }
-  const name = (k: FilterKey, v: string) => (k === 'cls' ? (nameOf ?? ((id: string) => className(reg, id)))(v) : k === 'save' ? abbrOf(reg, v) : v === 'bonus' ? 'Bonus Action' : capital(v))
+  const name = (k: FilterKey, v: string) => (k === 'cls' ? (nameOf ?? ((id: string) => className(reg, id)))(v) : k === 'save' ? abbrOf(reg, v) : v === 'bonus' ? 'Bonus Action' : k === 'time' && (v === 'minute' || v === 'hour') ? `${capital(v)}s` : capital(v))
   const chip = (k: FilterKey, v: string, label = name(k, v)) => { const on = !!value[k]?.includes(v); return <button type="button" key={`${k}:${v}`} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggle(k, v)}>{label}</button> }
   const levels = choicesOf(list, 'level'), keep = choicesOf(list, 'keep'), groups = GROUPS.map(([k, label]) => [k, k === 'cls' ? clsName : label, choicesOf(list, k)] as const).filter(([k, , c]) => c.length > 1 || (c.length > 0 && k !== 'cls' && k !== 'school') || value[k]?.length)
   const picked = GROUPS.reduce((n, [k]) => n + (value[k]?.length ?? 0), 0), any = picked + (value.level?.length ?? 0) + (value.keep?.length ?? 0) > 0

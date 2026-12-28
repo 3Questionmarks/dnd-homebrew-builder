@@ -46,7 +46,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   const party = given && any && reachable(campaign, reg, [use]), [onMe, setOnMe] = useState(true), [asking, setAsking] = useState(false)
   const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating'))
   const none = !held && !way ? ways.map((w) => w.why).filter(Boolean)[0] : undefined
-  const out = !held && !way ? (ways.length ? (s.item ? `Can't: ${none}` : 'Nothing left to cast it with') : 'No spell slots for it') : ''
+  const out = !held && !way ? (ways.length ? (s.item ? `Can't: ${none}` : 'No uses left') : 'No spell slots left') : ''
 
   const damage = (expr: string, label: string, crit: boolean) => {
     if (!crit) return roll(expr, label)
@@ -103,19 +103,19 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
         {!i && rolls.times > 1 && <b>{rolls.times} ×</b>}
         <HitOrDc {...{ s, comp, reg, roller, onAct, onRoll }} r={p} />
         {p.damage && <DmgLabel expr={p.damage} />}
-        {p.damage && p.save && p.saved === 'half' && <small className="muted">half on a success</small>}
+        {p.damage && p.save && p.saved === 'half' && <small className="muted">half on save</small>}
         {p.heal && <span>{untyped(p.heal)} Hit Points</span>}
         {p.temp && <span>{untyped(p.temp)} Temporary Hit Points</span>}
       </div>)}</div>}
-      {!held && ways.length > 1 && chips(s.item ? 'Charges' : 'Cast with', ways.map((w) => ({ v: w.pay, name: w.label, why: w.why, left: s.item ? undefined : w.left })), (v) => !!way && samePay(v, way.pay), setPicked)}
-      {types && types.length > 1 && chips('Damage', types.map((v) => ({ v, name: v[0].toUpperCase() + v.slice(1) })), (v) => v === type, setType)}
+      {!held && ways.length > 1 && chips(s.item ? 'Charges' : 'Spell slot', ways.map((w) => ({ v: w.pay, name: w.label, why: w.why, left: s.item ? undefined : w.left })), (v) => !!way && samePay(v, way.pay), setPicked)}
+      {types && types.length > 1 && chips('Damage type', types.map((v) => ({ v, name: v[0].toUpperCase() + v.slice(1) })), (v) => v === type, setType)}
       {def.picks && chips('Choose', def.picks.map((v, i) => ({ v, name: def.pickNames?.[i] ?? reg.rules.abilities.find((a) => a.id === v)?.name ?? v[0].toUpperCase() + v.slice(1) })), (v) => v === pick, setPick)}
-      {any && !s.item?.on && chips('On', [{ v: true, name: 'You' }, { v: false, name: party ? 'The party' : 'Someone else' }], (v) => v === onMe, setOnMe)}
-      {def.concentration && char.concentratingOn && !held && <small>This ends your Concentration on {char.concentratingOn.name}.</small>}
+      {any && !s.item?.on && chips('Target', [{ v: true, name: 'Yourself' }, { v: false, name: party ? 'Party member' : 'Someone else' }], (v) => v === onMe, setOnMe)}
+      {def.concentration && char.concentratingOn && !held && <small>Ends Concentration on {char.concentratingOn.name}</small>}
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}
       <div className="row">
-        <button type="button" className="hot-go on" autoFocus onClick={go}>{s.item?.on ? 'End it' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as a Ritual' : 'Cast'}</button>
+        <button type="button" className="hot-go on" autoFocus onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as Ritual' : 'Cast'}</button>
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
       </div>
       {asking && <UseOn {...{ campaign, reg, char, comp, roller }} name={def.name} uses={[use]} onUse={(on) => cast(false, on)} onClose={() => setAsking(false)} />}

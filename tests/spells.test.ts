@@ -115,7 +115,7 @@ describe('slots', () => {
     c = cast(c, 'Fireball', p)
     expect(c.turnUsed).toMatchObject({ action: 1, slotCast: 1 })
     const after = { ...c, turnUsed: { slotCast: 1 } }
-    expect(castStops(after, comp(after), reg, get(after, 'Fireball'), p)).toEqual(['You already used a spell slot this turn'])
+    expect(castStops(after, comp(after), reg, get(after, 'Fireball'), p)).toEqual(['Already cast with a slot this turn'])
     expect(castStops(after, comp(after), reg, get(after, 'Shield'), { by: 'slot', level: 1 })).toEqual([])
     const off = { ...after, settings: { ...after.settings, options: { oneSlotSpell: false } } as Character['settings'] }
     expect(castStops(off, comp(off), reg, get(off, 'Fireball'), p)).toEqual([])
@@ -207,7 +207,7 @@ describe('casting', () => {
     const w = add(make({ classId: '', inventory: [item('Plate Armor')] }), { spell: 'fire_bolt' })
     expect(castStops(w, comp(w), reg, get(w, 'Fire Bolt'), p)[0]).toMatch(/no training with Plate/)
     const h = add(make({ inventory: [item('Longsword', { slot: 'hand0' }), item('Shield', { slot: 'hand1' })] }, { equipSlots: 'rules' }), { spell: 'fire_bolt' })
-    expect(castStops(h, comp(h), reg, get(h, 'Fire Bolt'), p)).toEqual(['No free hand for its Somatic components'])
+    expect(castStops(h, comp(h), reg, get(h, 'Fire Bolt'), p)).toEqual(['No free hand (Somatic)'])
   })
 })
 

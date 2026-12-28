@@ -47,9 +47,9 @@ describe('the book of actions', () => {
       inventory: [{ uid: 'w', itemId: 'wand_of_fireballs', qty: 1, equipped: true, attuned: true }], statAdjust: { override: { 'slots.1': 1 } }, turnUsed: { slotCast: 1 },
       settings: { spells: { list: [{ id: 'a', spell: 'fire_bolt' }, { id: 'b', spell: 'magic_missile' }, { id: 'c', spell: 'misty_step', from: 'Fey Touched', free: { by: 'number', n: 1, per: 'long' } }] } } as never,
     })
-    expect(list.filter((e) => e.spell).map((e) => [e.name, e.under, e.kind])).toEqual([['Fire Bolt', 'Cantrips', 'action'], ['Magic Missile', 'Level 1', 'action'], ['Misty Step', 'Level 2', 'bonus'], ['Fireball', 'Level 3', 'action']])
+    expect(list.filter((e) => e.spell).map((e) => [e.name, e.under, e.kind])).toEqual([['Fire Bolt', 'Cantrips', 'action'], ['Magic Missile', '1st level', 'action'], ['Misty Step', '2nd level', 'bonus'], ['Fireball', '3rd level', 'action']])
     expect(get('spell:own:a')!.why).toBe('')
-    expect(get('spell:own:b')).toMatchObject({ why: 'You already used a spell slot this turn', res: 'Level 1 Spell Slots' })
+    expect(get('spell:own:b')).toMatchObject({ why: 'Already cast with a slot this turn', res: 'Level 1 Spell Slots' })
     expect(get('spell:own:c')).toMatchObject({ why: '', count: 1 })
     expect(list.find((e) => e.name === 'Fireball')).toMatchObject({ count: 7, spell: { source: 'Wand of Fireballs' } })
     expect(list.filter((e) => e.tab === 'items')).toEqual([])

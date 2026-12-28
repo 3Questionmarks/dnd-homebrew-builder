@@ -27,18 +27,18 @@ export function AddSpell({ char, update, comp, reg, onClose }: TabProps & { onCl
   }
   return inBody(
     <div className="trig-back" onClick={onClose}>
-      <form className="trig-card sp-add" role="dialog" aria-label="Add a spell" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); add() }}>
-        <header><h3>{def ? def.name || 'New spell' : 'Add a spell'}</h3><button type="button" className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+      <form className="trig-card sp-add" role="dialog" aria-label="Add spell" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); add() }}>
+        <header><h3>{def ? def.name || 'New spell' : 'Add spell'}</h3><button type="button" className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {!def ? <>
           <SpellFilters reg={reg} list={every} value={filter} onChange={setFilter} find={find} onFind={setFind} autoFocus onEnter={() => { if (list.length === 1 || (q && list.length)) setPicked(list[0]) }} />
-          <div className="sp-list">{list.map((s) => <button type="button" key={s.id} className="sp-pick" onClick={() => setPicked(s)}><Icon name={spellIcon(s)} /><span>{s.name}</span><small className="muted">{has.has(s.id) ? 'Added · ' : ''}{[kindText(s), capital(timeName(s)), s.range && inShort(rangeOf(s, comp))].filter(Boolean).join(' · ')}</small></button>)}{!list.length && <p className="muted">Nothing found.</p>}</div>
-          <div className="row"><button type="button" onClick={() => setMade({ name: find.trim(), level: 1, time: 'action' })}>Make your own</button></div>
+          <div className="sp-list">{list.map((s) => <button type="button" key={s.id} className="sp-pick" onClick={() => setPicked(s)}><Icon name={spellIcon(s)} /><span>{s.name}</span><small className="muted">{has.has(s.id) ? 'Known · ' : ''}{[kindText(s), capital(timeName(s)), s.range && inShort(rangeOf(s, comp))].filter(Boolean).join(' · ')}</small></button>)}{!list.length && <p className="muted">No spells match.</p>}</div>
+          <div className="row"><button type="button" onClick={() => setMade({ name: find.trim(), level: 1, time: 'action' })}>Create custom spell</button></div>
         </> : <>
           <div className="sp-scroll">
             {made ? <MadeFields reg={reg} def={made} set={(p) => setMade({ ...made, ...p })} /> : <p className="muted">{kindText(picked!)}</p>}
-            {made && <h4>How you have it</h4>}
+            {made && <h4>Casting options</h4>}
             <OwnFields {...{ reg }} casters={comp.casters} own={{ id: '', ...own }} cantrip={def.level === 0} best={comp.spellAbility} set={(p) => setOwn((o) => ({ ...o, ...p }))} />
-            {picked && <details><summary>What it does</summary><RichDoc text={picked.description} /></details>}
+            {picked && <details><summary>Description</summary><RichDoc text={picked.description} /></details>}
           </div>
           <div className="row"><button className="on" disabled={!def.name.trim()}>Add</button><button type="button" onClick={() => { setPicked(null); setMade(null) }}>Back</button></div>
         </>}

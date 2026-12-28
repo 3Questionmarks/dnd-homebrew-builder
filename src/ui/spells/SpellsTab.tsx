@@ -12,7 +12,7 @@ import { ItemSidePanel } from '../SheetInventory'
 import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter'
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
-import { abbrOf, areaOf, capital, foundOf, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
+import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
 import { SpellFilters } from './SpellFilters'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
@@ -27,9 +27,9 @@ export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: Spell
       {comp.casters.length > 1 && <span className="seg" role="tablist" aria-label="Spells from">{comp.casters.map((x) => <button key={x.id} role="tab" aria-selected={x === who} className={x === who ? 'on' : ''} onClick={() => setPicked(x.id)}>{x.name}</button>)}</span>}
       <div className="sp-nums">
         <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Save DC</span><span className="s2-big" {...statTip(comp, dc, 'Spell save DC')}>{comp.stat(dc)}</span></div>
-        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(hit)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onStat(hit) }}><span className="s2-label">To hit</span>
+        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(hit)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onStat(hit) }}><span className="s2-label">Spell attack</span>
           <span className="roll-box"><button className="s2-big" data-d20 {...statTip(comp, hit, 'Spell attack bonus', { bonus: true })} onClick={(e) => { e.stopPropagation(); const t = d20Test(comp, roller.mode, comp.stat(hit), keys); roller.roll(t.expr, `${label}${t.suffix}`); onAct('attack', 'your spell attack roll'); onRoll(keys, 'your spell attack roll') }}>{signed(comp.stat(hit))}</button><RollTags comp={comp} keys={keys} corner /></span></div>
-        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Ability</span><span className={`s2-big ${changed ? 'ovr' : ''}`} style={who.ability ? { color: comp.colors[who.ability] } : undefined}>{who.ability ? abbrOf(reg, who.ability) : '—'}{changed && '*'}</span></div>
+        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Modifier</span><span className={`s2-big ${changed ? 'ovr' : ''}`} style={who.ability ? { color: comp.colors[who.ability] } : undefined} {...(who.ability ? statTip(comp, who.ability, `${abilityName(reg, who.ability)} modifier`, { bonus: true }) : {})}>{who.ability ? signed(comp.stat(who.ability)) : '—'}{changed && '*'}</span></div>
       </div>
     </div>
   )
@@ -47,11 +47,11 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
     const { def } = s, rolls = rollsAt(s, s.level, comp, char.level), p = rolls.parts[0], ways = waysToPay(s, char, comp), out = !ways.some((w) => !w.why), left = s.item && ways.length ? ways[0].why : '', from = fromText(s, reg)
     return (
       <tr key={s.key} className={out ? 'sp-out' : undefined}>
-        <td className="sp-go"><button className={`act-use ${s.item?.on ? 'on' : ''}`} onClick={() => setCasting(s.key)}>{s.item?.on ? '✓ On' : 'Cast'}</button></td>
+        <td className="sp-go"><button className={`act-use ${s.item?.on ? 'on' : ''}`} onClick={() => setCasting(s.key)}>{s.item?.on ? 'Active' : 'Cast'}</button></td>
         <td className="s2-att-name clickable" onClick={() => setOpen(s.key)}><Icon name={spellIcon(def)} /> <strong className={Object.keys(s.edit).some((k) => k !== 'note' && k !== 'ability') ? 'ovr' : ''}>{def.name}</strong>
           {def.concentration && <abbr className="sp-tag" title="Concentration">C</abbr>}{def.ritual && <abbr className="sp-tag" title="Ritual">R</abbr>}
           <small className="muted block">{s.item ? <button className="linkish" onClick={(e) => { e.stopPropagation(); setItem(s.item!.uid) }}><ItemText text={from} /></button> : from}{left && ` · ${left}`}{s.edit.note && ` · ${s.edit.note}`}</small>
-          {s.free && <span className="act-uses" onClick={(e) => e.stopPropagation()}><Pips r={s.free} char={char} update={update} /><small className="muted">free{s.free.reset ? ` / ${s.free.reset}` : ''}</small></span>}</td>
+          {s.free && <span className="act-uses" onClick={(e) => e.stopPropagation()}><Pips r={s.free} char={char} update={update} /><small className="muted">{freeText(s.free)}</small></span>}</td>
         <td><small>{timeOf(def).replace('Bonus Action', 'Bonus')}</small></td>
         <td>{def.range ? <small>{inShort(rangeOf(def, comp))}</small> : dash}</td>
         <td>{def.area ? <small>{inShort(areaOf(def, comp))}</small> : dash}</td>
@@ -67,14 +67,14 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <SpellNumbers {...props} onStat={onStat} />
       </div>
       <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
-        <button onClick={() => setSlotsOpen(true)}>Spell slots</button><button onClick={() => setAdding(true)}>Add a spell</button>
+        <button onClick={() => setSlotsOpen(true)}>Edit slots</button><button onClick={() => setAdding(true)}>Add spell</button>
       </SpellFilters>
       {comp.noSpells.length > 0 && all.length > 0 && <p className="hot-why">You can't cast spells: {comp.noSpells.join(', ')}</p>}
       {levels.map((l) => { const own = shown.filter((s) => s.def.level === l), r = slots.find((x) => x.slot === l); return <section key={l}>
         <h3 className="s2-sec s2-sec-row sp-level">{l ? levelName(l) : 'Cantrips'}{r && <span className="sp-slot"><Pips r={r} char={char} update={update} />{notes[l] && <small className="muted" title={notes[l]}>{notes[l]}</small>}</span>}</h3>
         {own.length > 0 && <table className="s2-attacks sp-table"><thead><tr><th /><th>Spell</th><th>Time</th><th>Range</th><th>Area</th><th>Hit / DC</th><th>Effect</th></tr></thead><tbody>{own.map(row)}</tbody></table>}</section> })}
       {!all.length && <p className="muted">No spells yet.</p>}
-      {all.length > 0 && !shown.length && <p className="muted">Nothing found.</p>}
+      {all.length > 0 && !shown.length && <p className="muted">No spells match.</p>}
       {cast && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}
       {open && <SpellPanel {...props} id={open} onClose={() => setOpen(null)} />}
       {adding && <AddSpell {...props} onClose={() => setAdding(false)} />}

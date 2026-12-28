@@ -88,7 +88,7 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     const does = p && [p.attack && `${signed(s.hit.total)} to hit`, saveText(reg, p, s.dc.total), p.damage ?? p.heal ?? p.temp].filter(Boolean).join(' · ')
     out.push({
       id: `spell:${s.key}`, group: 'Spells', tab: 'spells', under: def.level ? levelName(def.level) : 'Cantrips', about: { spell: s.key }, name: def.name, sub: does || fromText(s, reg), icon: spellIcon(def), kind, count: free?.left ?? charges,
-      why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots for it') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s,
+      why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots left') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s,
     })
   }
 
