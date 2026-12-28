@@ -14,14 +14,15 @@ export interface RollChanges { mode?: RollMode; toHit?: number; damage?: string;
 /** One attack, dart or other part of the spell, as it was rolled. */
 export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string }
 
+/** Damage, on a critical hit by the rule for those. */
+export function rollDamage(expr: string, label: string, crit: boolean, char: Character, reg: Registry): RollResult {
+  if (!crit) return roll(expr, label)
+  const rule = critRuleOf(settingsOf(char, reg).options), ex = critExpr(expr, rule.rule)
+  return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, rule.rule, rule.floor)
+}
 /** Rolls the spell's attacks and damage. `only`: just the damage of what hits first, without attack rolls. */
 export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }: { s: MySpell; rolls: CastRolls; char: Character; comp: Computed; reg: Registry; mode: RollMode; change?: RollChanges; only?: 'damage' }): SpellHit[] {
-  const { def } = s, rule = critRuleOf(settingsOf(char, reg).options), out: SpellHit[] = []
-  const damageOf = (expr: string, label: string, crit: boolean) => {
-    if (!crit) return roll(expr, label)
-    const ex = critExpr(expr, rule.rule)
-    return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, rule.rule, rule.floor)
-  }
+  const { def } = s, out: SpellHit[] = [], damageOf = (expr: string, label: string, crit: boolean) => rollDamage(expr, label, crit, char, reg)
   for (const [i, p] of rolls.parts.entries()) {
     if (only ? i > 0 || !p.damage : !p.attack && !p.damage) continue
     const base = p.name && p.name !== def.name ? `${def.name}: ${p.name}` : def.name, times = i ? 1 : rolls.times

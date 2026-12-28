@@ -21,6 +21,7 @@ maxLevel: 20
 books:
   - { name: "Player's Handbook (2024)", abbr: PHB, required: true, url: "https://www.dndbeyond.com/sources/dnd/phb-2024" }
   - { name: "Dungeon Master's Guide (2024)", abbr: DMG, required: true, url: "https://www.dndbeyond.com/sources/dnd/dmg-2024" }
+  - { name: "Basic Rules (2024)", abbr: BR, required: true, url: "https://www.dndbeyond.com/sources/dnd/br-2024" }
   - { name: The Book of Many Things, abbr: BMT, url: "https://www.dndbeyond.com/sources/dnd/tbomt" }
   - { name: Homebrew, abbr: HB }
 

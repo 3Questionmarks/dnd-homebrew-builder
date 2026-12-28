@@ -10,10 +10,10 @@ export interface SourceEntry { key: string; kind: string; name: string; /** a fe
 export interface Source { id: string; name: string; prefix: string; /** always on as a whole */ required?: boolean; /** listed under Homebrew rather than Sources */ homebrew: boolean; entries: SourceEntry[] }
 
 export const SOURCE_KINDS: [kind: string, name: string][] = [
-  ['class', 'Classes'], ['subclass', 'Subclasses'], ['species', 'Species'], ['background', 'Backgrounds'], ['feat', 'Feats'], ['item', 'Items'], ['spell', 'Spells'],
+  ['class', 'Classes'], ['subclass', 'Subclasses'], ['species', 'Species'], ['background', 'Backgrounds'], ['feat', 'Feats'], ['item', 'Items'], ['spell', 'Spells'], ['creature', 'Creatures'],
   ['rules', 'Core rules'], ['glossary', 'Conditions and terms'],
 ]
-const COLL = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', spell: 'spells' } as const
+const COLL = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', spell: 'spells', creature: 'creatures' } as const
 type CollKind = keyof typeof COLL
 type Thing = { name: string; book?: string; source?: string; switchedOff?: boolean; class?: string; type?: string; rarity?: string }
 const collOf = (reg: Registry, kind: string) => (kind in COLL ? reg[COLL[kind as CollKind]] : {}) as unknown as Record<string, Thing>

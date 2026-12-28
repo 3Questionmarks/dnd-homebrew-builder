@@ -763,10 +763,71 @@ export interface SpellDef extends SpellPart {
   conditions?: string[]
   endsOn?: string[]
   untilTurn?: boolean
+  /** the creatures it brings, which go in Extras: which can be picked, how many (a formula of slot and mod), and how they differ from their stat block.
+   *  `as`: creature types to pick from. `one`: a new one replaces the last. `peaceful`: it can't attack. `fragile`: any damage ends the spell.
+   *  `either`: groups of its own number each, only one of which can be picked from, `slot` being the lowest spell slot for it. */
+  summons?: { either?: { from: string[]; count: string; slot?: number }[]; from?: string[]; cr?: string; as?: string[]; count?: string; change?: Partial<CreatureDef>; one?: boolean; peaceful?: boolean; fragile?: boolean }
+  /** it goes on a weapon instead of a creature (itemSpells.ts) */
+  onWeapon?: {
+    /** only one that isn't magical, one of these (item ids), or one that's in its caster's hand for as long as it lasts */ nonmagical?: boolean; only?: string[]; held?: boolean
+    /** to attack and damage rolls, and what it is from these slot levels on */ bonus?: number; bonusAt?: Record<number, number>
+    /** it can use the caster's spellcasting ability */ ability?: boolean
+    /** its damage die, and what it is from these character levels on */ die?: string; dieAt?: Record<number, string>
+    /** the damage type it can deal instead */ type?: string
+    /** more damage of that type from these character levels on */ extraAt?: Record<number, string>
+    /** casting it is an attack with the weapon, from the attack menu */ strike?: boolean
+  }
   /** it ends curses on whoever it's cast on */
   liftsCurses?: boolean
   /** an effect from rules.yaml it gives instead (Haste: hasted) */
   gives?: string
+}
+
+/** One line of a stat block. `only`: just in these of its forms. */
+export interface BlockEntry { name: string; text: string; only?: string[] }
+/** content/creatures: a stat block. In numbers and texts {slot}, {attack}, {dc}, {mod} and {pb} are those of whoever summoned it
+ *  and the spell slot, and other names in braces are its form's `words`. */
+export interface CreatureDef {
+  id: string
+  name: string
+  book?: string
+  page?: number
+  link?: string
+  source?: string
+  switchedOff?: boolean
+  size?: string
+  type?: string
+  alignment?: string
+  /** a number, or one worked out from what's above: "11 + {slot}" */
+  ac?: number | string
+  hp?: number | string
+  hpDice?: string
+  init?: number
+  speed?: string
+  scores?: Record<string, number>
+  /** saving throws that aren't just the ability's modifier */
+  saves?: Record<string, number>
+  skills?: string
+  gear?: string
+  resist?: string
+  immune?: string
+  vulnerable?: string
+  senses?: string
+  languages?: string
+  cr?: string
+  pb?: number
+  traits?: BlockEntry[]
+  actions?: BlockEntry[]
+  bonusActions?: BlockEntry[]
+  reactions?: BlockEntry[]
+  legendary?: BlockEntry[]
+  /** its Speed when the spell is of this level or more */
+  fast?: { level: number; speed: string }
+  /** kinds of it to pick from when it's summoned; each can change anything above. `cost`: how many it counts as */
+  forms?: (Partial<Omit<CreatureDef, 'id' | 'forms'>> & { name: string; words?: Record<string, string>; cost?: number })[]
+  /** only comes from its spell, so it isn't offered by itself */
+  spellOnly?: boolean
+  description?: string
 }
 
 /** What a player has changed about one of their spells. */
@@ -1263,6 +1324,8 @@ export interface Registry {
   feats: Record<string, FeatDef>
   items: Record<string, ItemDef>
   spells: Record<string, SpellDef>
+  /** content/creatures: stat blocks for summons, familiars and mounts */
+  creatures: Record<string, CreatureDef>
   /** Old item ids -> entry + version (from before versions were merged into one entry). */
   itemAlias: Record<string, { itemId: string; variant?: string; baseId?: string }>
   glossary: Record<string, GlossaryEntry>
@@ -1344,6 +1407,8 @@ export interface InventoryEntry {
   chargesMax?: number
   /** Powers used (engine/powers.ts): times used, or rounds spent of a pool, until `per`; or `left`, the seconds before it works again. */
   spent?: Record<string, { n: number; per?: 'dawn' | 'short' | 'long'; left?: number; /** what it rolled (`records`) */ rolled?: number }>
+  /** The spells on it with the rounds they have left, as of when it was this entry (engine/itemSpells.ts). */
+  spells?: { uid: string; on: { id: string; left: number }[] }
   /** Its powers that were on, so what follows from their end isn't missed. */
   running?: string[]
   /** The container (inventory uid) this item is stored in. */
@@ -1608,6 +1673,8 @@ export interface CharacterSettings {
   readied?: import('./readied').Readied
   /** The character's own, not a rule: the spells it has going, by the effect each is tracked by (engine/ongoing.ts). */
   casting?: Record<string, import('./ongoing').Casting>
+  /** The character's own, not a rule: familiars, mounts and summoned creatures (engine/extras.ts). */
+  extras?: import('./extras').Extra[]
   /** Off: no music icon, and none of the music is heard. */
   jukebox: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */

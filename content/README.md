@@ -508,6 +508,8 @@ One list per level in `content/spells`. The texts are from the System Reference 
   page: 455                 # with link: its own page on D&D Beyond
   targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
   onHit: melee              # cast right after a hit, from the attack menu (Divine Smite): with a melee attack, or `any`. Its damage joins the attack's, unless there's a save
+  onWeapon: { nonmagical: true, bonus: 1, bonusAt: { 3: 2 } }   # goes on a weapon you or an ally carries (Magic Weapon). bonusAt goes by the slot's level.
+                            # also only: [club], held: true, ability: true (can use your spellcasting ability), die and dieAt, type, extraAt (these by character level), strike: true (it is the attack: True Strike)
   split: true               # what it heals is shared out between them (Mass Heal)
   roundsAt: { 3: 4800 }     # how long it lasts from these levels on (-1: no limit); freeAt: 5 = no Concentration from this level
   quiet: true               # casting it rolls nothing yet (Dragon's Breath); what it rolls comes with `later`
@@ -523,6 +525,36 @@ What a spell does while it lasts is `effects` (or `conditions`), the same as any
 
 Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
 those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
+
+## Creatures
+
+`content/creatures/*.yaml`, or `kind: creature` in a homebrew file. They can be added in the sheet's Extras tab, and spells can bring them.
+
+```yaml
+- name: Dire Badger
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  hp: 30
+  hpDice: 4d10 + 8
+  speed: 30 ft., Burrow 10 ft.
+  scores: { str: 17, dex: 10, con: 15, int: 2, wis: 12, cha: 5 }
+  saves: { con: 4 }          # only those that aren't just the modifier
+  skills: Perception +3
+  senses: Darkvision 60 ft.; Passive Perception 13
+  cr: 1
+  traits:
+    - { name: Keen Smell, text: "..." }
+  actions:
+    - { name: Bite, text: "Melee Attack Roll: +5, reach 5 ft. Hit: 8 (1d10 + 3) Piercing damage." }
+```
+
+Also `init`, `gear`, `vulnerable`, `resist`, `immune`, `languages`, `bonusActions`, `reactions` and `legendary`. The buttons that roll come from the words of the text, written as in the books: "Melee Attack Roll: +5 … Hit: 8 (1d10 + 3) Piercing damage", "Dexterity Saving Throw: DC 13 … Failure: 7 (2d6) Fire damage. Success: Half damage". A name with "(Recharge 5–6)", "(1/Day)" or "(Recharges after a Long Rest)" can be marked as used.
+
+One that a spell brings (`spellOnly: true`) can go by its caster: `ac` and `hp` can be formulas of `slot`, `attack`, `dc`, `mod` and `pb`, and texts can have them in braces, such as `{attack}` or `{3 + slot}`. `forms` are kinds of it to pick from. Each has a `name` and whatever is different, and `only: [Fey]` keeps a line to some of them.
+
+A spell brings creatures with `summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }`. When it's so many of one or so many of another, `either: [{ from: [ghoul], count: slot - 3 }, { from: [ghast, wight], count: slot - 6, slot: 8 }]` has each with its own number and the lowest slot for it. The rest of what it can have is in `src/engine/types.ts`.
 
 ## Overriding core mechanics
 

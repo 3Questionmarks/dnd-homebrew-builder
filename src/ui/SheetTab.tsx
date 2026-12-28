@@ -48,6 +48,7 @@ import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
 import { STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
+import { itemSpellName } from '../engine/itemSpells'
 import { effectDef, effectName } from '../engine/effects'
 import type { Part } from '../engine/explain'
 import { Equipment, EquipmentPanel } from './Equipment'
@@ -87,8 +88,9 @@ import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
 import { inBody } from './InBody'
 import { SpellsTab } from './spells/SpellsTab'
+import { ExtrasTab } from './extras/ExtrasTab'
 
-type SheetTabId = 'actions' | 'spells' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
+type SheetTabId = 'actions' | 'spells' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes' | 'extras'
 
 // Laid out like D&D Beyond's sheet: abilities and vitals across the top, saves/senses/proficiencies on the
 // left, skills and tools in the middle, combat and tabs on the right. Everything with a bonus rolls on click.
@@ -345,7 +347,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     tabs: (
       <section className="card s2-tabs">
         <nav>
-          {([...(barOnly ? [] : [['actions', 'Actions']]), ...(spellsOn ? [['spells', 'Spells']] : []), ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+          {([...(barOnly ? [] : [['actions', 'Actions']]), ...(spellsOn ? [['spells', 'Spells']] : []), ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes'], ['extras', 'Extras']] as [SheetTabId, string][]).map(([id, label]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
@@ -357,6 +359,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
         {tab === 'equipment' && wornItem && <ItemSidePanel {...props} u={wornItem} onClose={() => setWornItem(null)} />}
         {tab === 'features' && <FeatureList {...props} />}
         {tab === 'background' && <CharacterDetails {...props} sheet />}
+        {tab === 'extras' && <ExtrasTab {...props} />}
         {tab === 'notes' && <>
           <span className="seg notes-sub">{([['notes', 'Notes & journal'], ['quests', `Quests (${activeOf(mine.char) + activeOf(partys?.char)})`], ['projects', `Projects (${projectsOf(char).filter((p) => !p.finished).length})`]] as const).map(([k, n]) =>
             <button key={k} className={notesSub === k ? 'on' : ''} onClick={() => setNotesSub(k)}>{n}</button>)}</span>
@@ -654,7 +657,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   // one that's on more than once is one tag, the time that ends first in front
   const left = (id: string) => char.effectRounds?.[id] ?? 0, stacks = new Map<string, string[]>()
   for (const id of comp.activeEffects) { const key = stackId(id); stacks.set(key, [...(stacks.get(key) ?? []), id]) }
-  const effs = [...stacks.values()].flatMap((l) => { const ids = [...l].sort((a, b) => left(a) - left(b)), d = effectDef(reg, ids[0]); return d ? [{ d, ids }] : [] }).sort((a, b) => a.d.name.localeCompare(b.d.name))
+  const effs = [...stacks.values()].flatMap((l) => { const ids = [...l].sort((a, b) => left(a) - left(b)), d = effectDef(reg, ids[0]); return d ? [{ d: { ...d, name: itemSpellName(char, reg, ids[0]) ?? d.name }, ids }] : [] }).sort((a, b) => a.d.name.localeCompare(b.d.name))
   const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
   const removeCond = (id: string) => update((c) => id === 'exhaustion'

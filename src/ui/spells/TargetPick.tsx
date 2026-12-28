@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { fitsKind } from '../../engine/itemSpells'
 import { countOf, pickTarget, setOthers, type Targets } from '../../engine/spellTargets'
+import type { SpellDef } from '../../engine/types'
 import type { Member } from '../../online/campaigns'
 import { useTask } from '../useTask'
 
@@ -16,6 +18,20 @@ export function TargetPick({ value: t, set, limit, party, range }: { value: Targ
       <span className="cast-kinds">{chip('me', t.me, 'You', 'me')}{party.map((m) => chip(m.character, t.party.includes(m.character), m.name, { party: m.character }, hpOf(m)))}
         {chip('others', t.others > 0, limit > 1 ? 'Other targets' : 'Other target', 'others')}
         {limit > 1 && t.others > 0 && <input type="number" min={1} max={limit} aria-label="How many other targets" value={t.others} onChange={(e) => set(setOthers(t, +e.target.value, limit))} />}</span></div>)
+}
+
+/** A weapon to put a spell on: one of yours, one a party member carries, or someone else's. `uid` "?" is whatever they hold. */
+export interface OnWeapon { who: 'me' | 'other' | { party: string }; uid: string; name: string }
+export function WeaponPick({ def, own, party, value, set, range }: { def: SpellDef; own: { uid: string; name: string }[]; party: PartyMember[]; value?: OnWeapon; set: (w: OnWeapon) => void; range?: string }) {
+  const key = (w: OnWeapon) => `${typeof w.who === 'string' ? w.who : w.who.party}:${w.uid}`
+  const row = (id: string, name: string, list: OnWeapon[]) => <div key={id} className="cast-line sp-targets"><span>{name}</span><span className="cast-kinds">{list.map((w) => { const on = !!value && key(value) === key(w); return <button type="button" key={key(w)} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set(w)}>{w.name}</button> })}
+    {!list.length && <small className="muted">{def.onWeapon?.held ? 'Nothing in your hands it works on' : 'No weapon it works on'}</small>}</span></div>
+  return <>
+    {range && <div className="cast-line"><span>Range</span><span>{range}</span></div>}
+    {row('me', 'Your weapons', own.map((w) => ({ who: 'me', ...w })))}
+    {!def.onWeapon?.held && <>{party.map((m) => row(m.character, m.name, m.card?.weapons ? m.card.weapons.filter((w) => fitsKind(def, w)).map((w) => ({ who: { party: m.character }, uid: w.uid, name: w.name })) : [{ who: { party: m.character }, uid: '?', name: 'Weapon in hand' }]))}
+      {row('other', 'Other', [{ who: 'other', uid: '', name: "Someone else's weapon" }])}</>}
+  </>
 }
 
 /** Shares out what a spell heals between those picked. */

@@ -1,0 +1,98 @@
+# Creatures that only come from a spell. {slot} is the spell's level, {attack} and {dc} the caster's, {mod} their spellcasting modifier, {pb} their Proficiency Bonus.
+# Text from the System Reference Document 5.2.1 by Wizards of the Coast LLC, CC BY 4.0 (https://www.dndbeyond.com/srd).
+- defaults: { book: "Player's Handbook (2024)", spellOnly: true }
+- name: Otherworldly Steed
+  size: Large
+  alignment: Neutral
+  ac: 10 + slot
+  hp: 5 + 10 * slot
+  speed: 60 ft.
+  scores: { str: 18, dex: 12, con: 14, int: 6, wis: 12, cha: 8 }
+  senses: Passive Perception 11
+  languages: Telepathy 1 mile (works only with you)
+  page: 460
+  fast: { level: 4, speed: "60 ft., Fly 60 ft." }
+  forms:
+    - { name: Celestial, type: Celestial, words: { kind: Radiant } }
+    - { name: Fey, type: Fey, words: { kind: Psychic } }
+    - { name: Fiend, type: Fiend, words: { kind: Necrotic } }
+  traits:
+    - { name: Life Bond, text: "When you regain Hit Points from a level 1+ spell, the steed regains the same number of Hit Points if you're within 5 feet of it." }
+  actions:
+    - { name: Otherworldly Slam, text: "Melee Attack Roll: {attack}, reach 5 ft. Hit: 1d8 + {slot} {kind} damage." }
+  bonusActions:
+    - { name: Fell Glare (Recharges after a Long Rest), only: [Fiend], text: "Wisdom Saving Throw: DC {dc}, one creature within 60 feet the steed can see. Failure: The target has the Frightened condition until the end of your next turn." }
+    - { name: Fey Step (Recharges after a Long Rest), only: [Fey], text: "The steed teleports, along with its rider, to an unoccupied space of your choice up to 60 feet away from itself." }
+    - { name: Healing Touch (Recharges after a Long Rest), only: [Celestial], text: "One creature within 5 feet of the steed regains a number of Hit Points equal to 2d8 + {slot}." }
+- name: Giant Insect
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 11 + slot
+  hp: 30 + 10 * (slot - 4)
+  speed: 40 ft., Climb 40 ft.
+  scores: { str: 17, dex: 13, con: 15, int: 4, wis: 14, cha: 3 }
+  senses: Darkvision 60 ft.; Passive Perception 12
+  languages: Understands the languages you know
+  page: 471
+  forms:
+    - { name: Centipede }
+    - { name: Spider }
+    - { name: Wasp, speed: "40 ft., Climb 40 ft., Fly 40 ft." }
+  traits:
+    - { name: Spider Climb, text: "The insect can climb difficult surfaces, including along ceilings, without needing to make an ability check." }
+  actions:
+    - { name: Multiattack, text: "The insect makes a number of attacks equal to half this spell's level (round down): {floor(slot / 2)}." }
+    - { name: Poison Jab, text: "Melee Attack Roll: {attack}, reach 10 ft. Hit: 1d6 + {3 + slot} Piercing damage plus 1d4 Poison damage." }
+    - { name: Web Bolt, only: [Spider], text: "Ranged Attack Roll: {attack}, range 60 ft. Hit: 1d10 + {3 + slot} Bludgeoning damage, and the target's Speed is reduced to 0 until the start of the insect's next turn." }
+  bonusActions:
+    - { name: Venomous Spew, only: [Centipede], text: "Constitution Saving Throw: DC {dc}, one creature the insect can see within 10 feet. Failure: The target has the Poisoned condition until the start of the insect's next turn." }
+- name: Animated Object
+  type: Construct
+  alignment: Unaligned
+  ac: 15
+  speed: 30 ft.
+  scores: { str: 16, dex: 10, con: 10, int: 3, wis: 3, cha: 1 }
+  immune: Poison, Psychic; Charmed, Exhaustion, Frightened, Paralyzed, Poisoned
+  senses: Blindsight 30 ft.; Passive Perception 6
+  languages: Understands the languages you know
+  page: 405
+  forms:
+    - { name: Medium or Smaller, size: Medium, hp: 10, actions: [{ name: Slam, text: "Melee Attack Roll: {attack}, reach 5 ft. Hit: {slot - 4}d4 + 3 Force damage." }] }
+    - { name: Large, size: Large, hp: 20, cost: 2, actions: [{ name: Slam, text: "Melee Attack Roll: {attack}, reach 5 ft. Hit: {slot - 4 + 1}d6 + {3 + mod} Force damage." }] }
+    - { name: Huge, size: Huge, hp: 40, cost: 3, actions: [{ name: Slam, text: "Melee Attack Roll: {attack}, reach 5 ft. Hit: {slot - 4 + 1}d12 + {3 + mod} Force damage." }] }
+- name: Draconic Spirit
+  size: Large
+  type: Dragon
+  alignment: Neutral
+  ac: 14 + slot
+  hp: 50 + 10 * (slot - 5)
+  speed: 30 ft., Fly 60 ft., Swim 30 ft.
+  scores: { str: 19, dex: 14, con: 17, int: 10, wis: 14, cha: 14 }
+  resist: Acid, Cold, Fire, Lightning, Poison
+  immune: Charmed, Frightened, Poisoned
+  senses: Blindsight 30 ft., Darkvision 60 ft.; Passive Perception 12
+  languages: Draconic, understands the languages you know
+  page: 550
+  forms:
+    - { name: Acid }
+    - { name: Cold }
+    - { name: Fire }
+    - { name: Lightning }
+    - { name: Poison }
+  traits:
+    - { name: Shared Resistances, text: "When you summon the spirit, choose one of its Resistances. You have Resistance to the chosen damage type until the spell ends." }
+  actions:
+    - { name: Multiattack, text: "The spirit makes a number of Rend attacks equal to half the spell's level (round down), {floor(slot / 2)}, and it uses Breath Weapon." }
+    - { name: Rend, text: "Melee Attack Roll: {attack}, reach 10 feet. Hit: 1d6 + {4 + slot} Piercing damage." }
+    - { name: Breath Weapon, text: "Dexterity Saving Throw: DC {dc}, each creature in a 30-foot Cone. Failure: 2d6 {form} damage. Success: Half damage." }
+- name: Unseen Servant
+  size: Medium
+  type: Force
+  ac: 10
+  hp: 1
+  speed: 15 ft.
+  scores: { str: 2 }
+  page: 569
+  traits:
+    - { name: Servant, text: "Invisible, mindless and shapeless. It can't attack. If it drops to 0 Hit Points, the spell ends." }

@@ -6,25 +6,27 @@ import { homebrewEntries, isHomebrew, type HomebrewEntry } from '../engine/homeb
 import { buildRegistry, slug, type LocalFile } from '../engine/loader'
 import { standardSettings } from '../engine/settings'
 import { levelName } from '../engine/spells'
-import type { BackgroundDef, Choice, ClassDef, FeatDef, Feature, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
+import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
 import { campaignRegistry, useCampaigns } from '../online/campaigns'
 import { ItemDetails, ItemMeta } from './EquipmentTab'
 import { categoryName } from './FeatPicker'
 import { Link } from './Link'
+import { resolveBlock } from '../engine/extras'
+import { StatBlock } from './extras/StatBlock'
 import { className, kindText, timeOf } from './spells/show'
 import { anchorOf, bookLabel, glossLink, refUrl, RichCtx, RichDoc, RichText } from './RichText'
 
 export const SECTIONS = [
   { id: 'homebrew', name: 'Homebrew' }, { id: 'classes', name: 'Classes' }, { id: 'species', name: 'Species' }, { id: 'backgrounds', name: 'Backgrounds' },
-  { id: 'feats', name: 'Feats' }, { id: 'spells', name: 'Spells' }, { id: 'equipment', name: 'Equipment' }, { id: 'magic-items', name: 'Magic items' },
+  { id: 'feats', name: 'Feats' }, { id: 'spells', name: 'Spells' }, { id: 'creatures', name: 'Creatures' }, { id: 'equipment', name: 'Equipment' }, { id: 'magic-items', name: 'Magic items' },
   { id: 'glossary', name: 'Actions, conditions & terms' }, { id: 'options', name: 'Optional & house rules' },
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
 
-type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | ItemDef | SpellDef | GlossaryEntry) & { source?: string }
+type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | ItemDef | CreatureDef | SpellDef | GlossaryEntry) & { source?: string }
 interface Entry { key: string; kind: string; section: Section; name: string; def: Any; /** explained here in full, rather than linked to a book */ homebrew: boolean; /** the player's (or campaign's) own, not the app's */ own: boolean }
 
-const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', spell: 'Spell', glossary: 'Term' }
+const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', spell: 'Spell', creature: 'Creature', glossary: 'Term' }
 const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic')
 
 function entriesOf(reg: Registry): Entry[] {
@@ -34,7 +36,7 @@ function entriesOf(reg: Registry): Entry[] {
   }
   add('class', reg.classes, () => 'classes'); add('subclass', reg.subclasses, () => 'classes'); add('species', reg.species, () => 'species')
   add('background', reg.backgrounds, () => 'backgrounds'); add('feat', reg.feats, () => 'feats')
-  add('spell', reg.spells, () => 'spells'); add('item', reg.items, (d) => (isMagic(d as ItemDef) ? 'magic-items' : 'equipment')); add('glossary', reg.glossary, () => 'glossary')
+  add('spell', reg.spells, () => 'spells'); add('creature', Object.fromEntries(Object.entries(reg.creatures).filter(([, d]) => !d.spellOnly)), () => 'creatures'); add('item', reg.items, (d) => (isMagic(d as ItemDef) ? 'magic-items' : 'equipment')); add('glossary', reg.glossary, () => 'glossary')
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -174,6 +176,7 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
   const about = <div className="entry-desc"><RichDoc text={e.def.description} /></div>
   const ability = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id
   if (e.kind === 'glossary') return about
+  if (e.kind === 'creature') { const d = e.def as CreatureDef; return <>{about}{d.forms ? d.forms.map((f) => <div key={f.name}><h4>{f.name}</h4><StatBlock b={resolveBlock(d, f.name)} reg={reg} /></div>) : <StatBlock b={resolveBlock(d)} reg={reg} />}</> }
   if (e.kind === 'spell') {
     const s = e.def as SpellDef
     return <><Facts list={[['', kindText(s)], ['Casting time', s.time && timeOf(s) + (s.ritual ? ' or Ritual' : '')], ['Range', s.range], ['Area', s.area], ['Components', s.components?.split('').join(', ')], ['Material', s.material], ['Duration', s.duration && `${s.concentration ? 'Concentration, ' : ''}${s.duration}`], ['Classes', s.classes?.map((c) => className(reg, c)).join(', ')]]} />{about}</>

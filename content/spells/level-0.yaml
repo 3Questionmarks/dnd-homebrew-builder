@@ -381,6 +381,7 @@
   material: mistletoe
   duration: 1 minute
   rounds: 10
+  onWeapon: { only: [club, quarterstaff], held: true, ability: true, die: 1d8, dieAt: { 5: 1d10, 11: 1d12, 17: 2d6 }, type: force }
   tags: [buff]
   page: 536
   link: https://www.dndbeyond.com/spells/2618984-shillelagh
@@ -497,6 +498,7 @@
   components: SM
   material: a weapon with which you have proficiency and that is worth 1+ CP
   duration: Instantaneous
+  onWeapon: { strike: true, ability: true, type: radiant, extraAt: { 5: 1d6, 11: 2d6, 17: 3d6 } }
   tags: [buff, damage]
   page: 568
   link: https://www.dndbeyond.com/spells/2619204-true-strike

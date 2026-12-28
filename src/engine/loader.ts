@@ -11,13 +11,13 @@ const bundled = import.meta.glob(['/content/**/*.{yaml,yml,json}', '!/content/lo
 
 export interface LocalFile { name: string; text: string }
 
-type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'item' | 'spell' | 'glossary'
+type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'item' | 'spell' | 'creature' | 'glossary'
 const FOLDER_KIND: Record<string, Kind> = {
-  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', items: 'item', spells: 'spell', glossary: 'glossary',
+  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', items: 'item', spells: 'spell', creatures: 'creature', glossary: 'glossary',
 }
 const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds',
-  feat: 'feats', item: 'items', spell: 'spells', glossary: 'glossary',
+  feat: 'feats', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
 }
 
 /** Work out what a file is from its path, e.g. /content/classes/fighter/champion.yaml -> subclass of fighter. */
@@ -85,7 +85,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   const off = new Set(sourcesOff)
   const reg: Registry = {
     rules: { abilities: [], skills: [], maxLevel: 20, formulas: {} },
-    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, spells: {}, itemAlias: {}, glossary: {},
+    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, spells: {}, creatures: {}, itemAlias: {}, glossary: {},
     errors: [], files: [], local,
   }
 
@@ -125,7 +125,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
       const kind = (d.kind as Kind | undefined) ?? inferred.kind
       fileKind = kind ?? fileKind
       if (!kind || (kind !== 'rules' && !(kind in COLLECTION))) {
-        reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|item|spell|rules`.' })
+        reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|item|spell|creature|rules`.' })
         continue
       }
       const key = src.origin === 'local' ? entryKey({ ...d, kind }) : undefined, isLocalOff = !!key && isOff(off, '', key)
@@ -175,7 +175,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
         d.category = (d.category as string) ?? 'rule'
         d.id = `${d.category}:${slug(String(d.name))}`
       }
-      if (kind !== 'item' && kind !== 'spell' && kind !== 'glossary' && !Array.isArray(d.features)) d.features = []
+      if (kind !== 'item' && kind !== 'spell' && kind !== 'creature' && kind !== 'glossary' && !Array.isArray(d.features)) d.features = []
       if (kind === 'item' && !d.type) d.type = 'gear'
       if (kind === 'spell') d.level = Math.max(0, Math.min(9, Math.round(Number(d.level) || 0)))
       // a card says what it does once, for the deck and for the item

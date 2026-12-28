@@ -509,6 +509,7 @@
   components: VSM
   material: burning incense worth 10+ GP, which the spell consumes
   duration: Instantaneous
+  summons: { cr: "0", as: [Celestial, Fey, Fiend], one: true, peaceful: true }
   tags: [summoning, exploration]
   page: 459
   link: https://www.dndbeyond.com/spells/2618877-find-familiar
@@ -1120,6 +1121,7 @@
   rounds: 600
   later:
     - { name: Command, takes: bonus, note: "Move it up to 15 feet and use an object" }
+  summons: { from: [unseen_servant] }
   tags: [summoning, utility]
   page: 569
   link: https://www.dndbeyond.com/spells/2619209-unseen-servant

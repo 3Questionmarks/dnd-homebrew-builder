@@ -11,6 +11,7 @@ import type { RestKind } from '../engine/needs'
 import { clockFor, type PartyClock } from '../engine/partyTime'
 import type { RestPlan } from '../engine/restPlan'
 import { settingsOf, viewFor } from '../engine/settings'
+import { weaponsOn } from '../engine/itemSpells'
 import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
 import { getStored, type LocalFile } from '../state'
 import type { CardTag } from './cardTags'
@@ -30,6 +31,7 @@ export interface Card { hp: number; max: number; temp: number; ac: number; level
   tags?: Pick<CardTag, 'id' | 'rounds' | 'on'>[]
   /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
   speed?: number; passive?: number; /** initiative bonus */ init?: number; scores?: { id: string; score: number; mod: number }[]
+  /** the weapons it carries, for spells that go on one. `ids`: what they are */ weapons?: { uid: string; name: string; magic?: true; ids: string[] }[]
   /** the time it asks the party for, and the party's clock at that moment (timeAsks.ts) */
   asks?: { at: number; list: { uid: string; name: string; left: number }[] }
   /** the cards it's drawing from a deck, or has just drawn (draws.ts) */
@@ -237,6 +239,7 @@ export function cardOf(char: Character, full: Registry): Card {
       ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
       ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
     ...(hp <= 0 ? { dying: ds.fail >= 3 ? 'Dead' : ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
+    weapons: weaponsOn(char, comp, reg),
     ...(asks ? { asks } : {}), ...(draw ? { draw } : {}),
   }
 }
