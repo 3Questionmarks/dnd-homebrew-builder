@@ -3195,7 +3195,12 @@ input.hot-name:hover, input.hot-name:focus { background: var(--sunk); color: var
 .hot-pips { gap: 8px; min-height: 38px; } .hot-pips > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .hot-pips > .off { opacity: .4; }
 .hot-card.hot-econ { display: grid; gap: .4rem; width: 15rem; } .hot-card.hot-econ label { display: flex; flex-direction: row; justify-content: space-between; align-items: center; } .hot-econ input { width: 3.5rem; }
 .atk-apart { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .hot-pips .econ-group { min-height: 0; }
-.hot-res { flex-wrap: wrap; justify-content: flex-end; gap: 2px 4px; padding: 2px 6px; margin-left: auto; }
+.hot-res { flex-wrap: wrap; justify-content: flex-end; gap: 2px 4px; padding: 2px 6px; }
+.hot-have { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; } .hot-have:empty { display: none; }
+.hot-slots, .hot-slot-card { --slot: var(--c-slot); } .hot-slot-card.pact { --slot: var(--c-pact); } .hot-slots { border-color: color-mix(in srgb, var(--slot) 45%, var(--line)); } .hot-slots .pact { --slot: var(--c-pact); }
+.hot-slots .hot-use .hot-slot { color: var(--slot); } .hot-slots .hot-boxes u { border-color: color-mix(in srgb, var(--slot) 60%, var(--muted)); } .hot-slots .hot-boxes u.has { background: var(--slot); border-color: var(--slot); box-shadow: 0 0 5px color-mix(in srgb, var(--slot) 60%, transparent); }
+.hot-slot-card .pip { border-color: var(--slot); } .hot-slot-card .pip.on { background: var(--slot); }
+.hot-slots .hot-use.on { background: color-mix(in srgb, var(--slot) 16%, var(--panel)); border-color: var(--slot); }
 .hot-fold { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 34px; height: 15px; padding: 0; display: grid; place-items: center; border-radius: 8px; background: var(--panel); z-index: 1; } .hot-fold svg { width: 14px; height: 14px; }
 .hot-use { display: grid; justify-items: center; gap: 3px; padding: 3px 5px; background: none; border-color: transparent; } .hot-use .icon { width: 20px; height: 20px; color: var(--accent2); } .hot-use.spent .icon { opacity: .35; } .hot-use.on { background: var(--gold); border-color: var(--accent2); color: inherit; }
 .hot-readied { border-color: var(--accent2); gap: 4px; } .hot-readied .hot-use { display: flex; align-items: center; gap: 6px; }

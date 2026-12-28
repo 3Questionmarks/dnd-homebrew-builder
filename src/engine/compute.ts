@@ -106,7 +106,7 @@ export interface Computed {
   /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
-  resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** free uses of the added spell with this id */ spell?: string }[]
+  resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** slots from Pact Magic, which have their own colour */ pact?: boolean; /** free uses of the added spell with this id */ spell?: string }[]
   /** the classes the character has spells from, each with its ability. None when only features with different ones give any */
   casters: Caster[]
   /** the ability of spells that have none of their own, '' without one */
