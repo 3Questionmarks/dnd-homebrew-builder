@@ -3,7 +3,7 @@ import { signed } from '../../engine/dice'
 import { saveBonus, type Block } from '../../engine/extras'
 import { modOf, PARTS, rollsOf, skillsOf, type EntryRolls } from '../../engine/statblock'
 import type { Registry } from '../../engine/types'
-import { DmgLabel, DmgText } from '../DmgText'
+import { DmgLabel, DmgText, Heals } from '../DmgText'
 import { abilityName } from '../spells/show'
 
 /** What the rolls in a stat block do. Without it, it's only to read. */
@@ -39,7 +39,7 @@ export function StatBlock({ b, reg, rolls }: { b: Block; reg: Registry; rolls?: 
       {PARTS.map(([k, title]) => !!b[k]?.length && <Fragment key={k}><h4>{title}</h4>{b[k]!.map((e, i) => { const r = rollsOf(e), gone = rolls?.used.includes(e.name), limits = limited(e.name) || /Recharges after/i.test(e.name), no = r.attack && rolls?.peaceful
         return <div key={i} className={`stb-entry ${gone ? 'stb-gone' : ''}`}><p>{e.name && <b>{e.name}. </b>}<DmgText text={e.text} /></p>
           {rolls && (r.attack || r.damage || r.heal || limits) && <span className="stb-do">
-            {(r.attack ? !rolls.elsewhere : r.damage || r.heal) && <button type="button" className="going-act" disabled={!!no} title={no || undefined} onClick={() => rolls.entry(e.name, r)}>{r.attack ? `Attack ${signed(r.attack.bonus)}` : r.heal ? 'Heal' : 'Damage'}{r.damage && <small><DmgLabel expr={r.damage} /></small>}{r.heal && <small>{r.heal}</small>}{r.save && <small className="muted">DC {r.save.dc} {abilityName(reg, r.save.ability)}</small>}</button>}
+            {(r.attack ? !rolls.elsewhere : r.damage || r.heal) && <button type="button" className="going-act" disabled={!!no} title={no || undefined} onClick={() => rolls.entry(e.name, r)}>{r.attack ? `Attack ${signed(r.attack.bonus)}` : r.heal ? 'Heal' : 'Damage'}{r.damage && <small><DmgLabel expr={r.damage} /></small>}{r.heal && <small><Heals>{r.heal}</Heals></small>}{r.save && <small className="muted">DC {r.save.dc} {abilityName(reg, r.save.ability)}</small>}</button>}
             {limits && <button type="button" className={`role-chip ${gone ? 'on' : ''}`} aria-pressed={gone} onClick={() => rolls.use(e.name)}>Used</button>}
           </span>}</div> })}</Fragment>)}
     </div>

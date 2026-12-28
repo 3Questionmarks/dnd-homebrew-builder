@@ -9,6 +9,7 @@ import type { Campaign } from '../online/campaigns'
 import { castOn } from '../online/party'
 import { may } from '../online/stash'
 import { blockedEffects } from './changeLog'
+import { ConcWarning } from './ConcWarning'
 import { RichDoc } from './RichText'
 import { useTask } from './useTask'
 import { inBody } from './InBody'
@@ -105,7 +106,7 @@ export function UseOn({ campaign, reg, char, comp, roller, name, uses, spends, b
         {!u.applies && <div className="cast-line"><span>On</span><PickTargets members={members} me={reg.party?.character} to={picked} setTo={setTo} limit={limit} /></div>}
         {!u.applies && picked.length > limit && <p className="err small">It reaches up to {limit} creatures.</p>}
         {blocked && <p className="err small">You can't concentrate now: {blocked}.</p>}
-        {now && !blocked && <p className="small">This ends your concentration on {now}.</p>}
+        {now && !blocked && <ConcWarning on={now} />}
         {lasts && <p className="muted small">It lasts {lasts}, or until it's used.</p>}
         {(u.condition || def?.cast?.harmful) && <p className="muted small">They have to accept it before it goes on their sheet.</p>}
         {t.error && <p className="err small" role="alert">{t.error}</p>}

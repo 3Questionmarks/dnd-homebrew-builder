@@ -6,6 +6,7 @@ import type { Character } from '../engine/types'
 import { useActs } from './acts'
 import type { TabProps } from './common'
 import { bookOf, type Entry } from './hotbar/book'
+import { ConcWarning } from './ConcWarning'
 import { Icon } from './Icon'
 import { inBody } from './InBody'
 import { ItemText } from './ItemText'
@@ -40,7 +41,8 @@ export function ReadyAsk({ name, onReady, onClose, ...props }: TabProps & { name
           {groups.map((g) => <div key={g}><b className="small">{g}</b><div className="cast-kinds">{list.filter((e) => e.group === g).map((e) => chip(e.id, e.name, e.icon, e.why || (e.lit && !e.act?.end ? "it's already on" : ''), e.tint))}</div></div>)}
         </div>
         {ways.length > 1 && way && <div className="cast-line"><span>Cast with</span><span className="cast-kinds">{ways.map((w, i) => <button type="button" key={i} className={`role-chip ${samePay(w.pay, way.pay) ? 'on' : ''}`} aria-pressed={samePay(w.pay, way.pay)} onClick={() => setPay(w.pay)}>{w.label}</button>)}</span></div>}
-        {spell && <small>You cast it now and hold it with Concentration until it's released{char.concentratingOn ? `, which ends your Concentration on ${char.concentratingOn.name}` : ''}.</small>}
+        {spell && <small>You cast it now and hold it with Concentration until it's released.</small>}
+        {spell && char.concentratingOn && <ConcWarning on={char.concentratingOn.name} />}
         <div className="row"><button className="on" disabled={!what}>{what ? <>Ready: <ItemText text={what.name} /></> : 'Ready'}</button><button type="button" onClick={onClose}>Cancel</button></div>
       </form>
     </div>)

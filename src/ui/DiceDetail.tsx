@@ -50,7 +50,8 @@ function rangeOf(expr: string) {
 export function RollTotal({ expr, total, className = '', label }: { expr: string; total: number; className?: string; /** what it was for, to show what a save makes of it */ label?: string }) {
   const r = rangeOf(expr)
   const cls = r && r.max !== r.min ? (total === r.max ? 'die-max' : total === r.min ? 'die-min' : '') : ''
-  const num = <b className={`${className} ${cls}`.trim()}>{total}</b>
+  const heals = label && /\bhealing\b/i.test(label) && !/\b(damage|attack|to hit|check|save)\b/i.test(label) ? 'dmg-heal' : ''
+  const num = <b className={[className, cls || heals].filter(Boolean).join(' ')}>{total}</b>
   return label && halfOf(label, total) !== undefined ? <span className="roll-both">{num}<RollHalf label={label} total={total} /></span> : num
 }
 /** Beside the damage: what's left of it on a successful save. */

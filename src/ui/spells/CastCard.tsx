@@ -21,13 +21,13 @@ import type { Roller } from '../../App'
 import { partsTip, rollTip } from '../calcTip'
 import { blockedEffects } from '../changeLog'
 import type { TabProps } from '../common'
-import { DmgLabel } from '../DmgText'
+import { ConcWarning } from '../ConcWarning'
 import { d20Test, K, RollTags } from '../rolls'
 import { changesOf, PLAIN, RollTweaks, type Tweaks } from './RollTweaks'
 import { reachable } from '../UseOn'
 import { useTask } from '../useTask'
 import { attackKeys, resultsOf, rollSpell, type SpellHit } from './rollSpell'
-import { abbrOf, abilityName, rangeOf, saveText } from './show'
+import { abbrOf, abilityName, saveText } from './show'
 import { showHits } from './SpellHits'
 import { afterHits, pushAll, RollOnce, TableResults } from './SpellTables'
 import { rollTable, tablesFor } from '../../engine/spellTables'
@@ -35,6 +35,7 @@ import { compute } from '../../engine/compute'
 import { fitsChoice, SummonPick, summonOptions } from '../extras/SummonPick'
 import type { Summoned } from '../../engine/extras'
 import { formFor, FormPick } from '../shape/Form'
+import { CastDoes, CastFacts, CastText } from './CastFacts'
 import { PayPick } from './PayPick'
 import { HealArea, ShareHeal, TargetPick, WeaponPick, type OnWeapon, type PartyMember } from './TargetPick'
 
@@ -53,7 +54,7 @@ export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'co
 /** The spell, cast in one of its ways: only the first gives a new form. */
 const castAs = (d: MySpell['def'], way: string | undefined): MySpell['def'] => (d.ways ? { ...d, ...(way === d.ways[0] ? {} : { shape: undefined }), ...(d.summons?.way && d.summons.way !== way ? { summons: undefined } : {}) } : d)
 /** Casting a spell: what pays for it, what's chosen for it, who it's for. `held`: it was readied, and is only let go. */
-export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; /** its range is already shown above */ headed?: boolean; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
+export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
   const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
   const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(null), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
   const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, castWays = s.def.ways, [castWay, setCastWay] = useState(castWays?.[0]), def = atLevel(formOf(castAs(s.def, castWay), pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
@@ -192,25 +193,20 @@ export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellD
   }
   const chips = <T,>(label: string, list: { v: T; name: string; why?: string }[], on: (v: T) => boolean, set: (v: T) => void) => (
     <div className="cast-line"><span>{label}</span><span className="cast-kinds">{list.map((x, i) => <button type="button" key={i} className={`role-chip ${on(x.v) ? 'on' : ''}`} aria-pressed={on(x.v)} disabled={!!x.why} title={x.why || undefined} onClick={() => set(x.v)}>{x.name}</button>)}</span></div>)
+  const shown = { ...s, def }
   return (
     <div className="sp-cast">
-      {(rolls.parts.length > 0) && <div className="sp-rolls">{rolls.parts.map((p, i) => <div key={i}>
-        {p.name && p.name !== def.name && <small className="muted">{p.name}</small>}
-        {!i && rolls.times > 1 && <b>{rolls.times} ×</b>}
-        <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={quiet ? undefined : rollOnly} />
-        {p.damage && <DmgLabel expr={p.damage} />}
-        {p.damage && p.save && p.saved === 'half' && <small className="muted">half on save</small>}
-        {p.heal && <span><b>{untyped(p.heal)}</b> Hit Points</span>}
-        {p.temp && <span><b>{untyped(p.temp)}</b> Temporary Hit Points</span>}
-      </div>)}</div>}
+      <CastFacts s={shown} comp={comp} />
+      <CastDoes s={shown} rolls={rolls} hit={(p) => <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={quiet ? undefined : rollOnly} />} />
+      <CastText s={shown} rolls={rolls} />
       {!held && ways.length > 1 && (s.item ? chips('Charges', ways.map((w) => ({ v: w.pay, name: w.label, why: w.why })), (v) => !!way && samePay(v, way.pay), setPicked) : <PayPick ways={ways} value={way?.pay} set={setPicked} />)}
       {types && types.length > 1 && chips('Damage type', types.map((v) => ({ v, name: v[0].toUpperCase() + v.slice(1) })), (v) => v === type, setType)}
       {def.picks && (def.picks.length > 8 ? <div className="cast-line"><span>Choose</span><select aria-label="Choose" value={pick} onChange={(e) => setPick(e.target.value)}>{def.picks.map((v) => <option key={v} value={v}>{pickName(reg, def, v)}</option>)}</select></div>
         : chips('Choose', def.picks.map((v) => ({ v, name: pickName(reg, def, v) })), (v) => v === pick, setPick))}
       {castWays && chips('Cast as', castWays.map((v) => ({ v, name: v })), (v) => v === castWay, setCastWay)}
       {natures && chips('Damage type', natures.map((v) => ({ v, name: v === 'normal' ? "The weapon's own" : v[0].toUpperCase() + v.slice(1) })), (v) => v === nature, setNature)}
-      {def.onWeapon && !s.item?.on && <WeaponPick {...{ def, party, own: arms, value: arm, set: setArm }} range={headed || def.onWeapon.held ? undefined : rangeOf(def, comp)} />}
-      {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} own={{ hp: char.hp.current ?? comp.stat('hp'), max: comp.stat('hp') }} range={headed ? undefined : rangeOf(def, comp)} notMe={notMe} wont={wont} />}
+      {def.onWeapon && !s.item?.on && <WeaponPick {...{ def, party, own: arms, value: arm, set: setArm }} />}
+      {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} own={{ hp: char.hp.current ?? comp.stat('hp'), max: comp.stat('hp') }} notMe={notMe} wont={wont} />}
       {shape && [...(to.me ? ['me'] : []), ...to.party].map((who) => <FormPick key={who} rule={shape} reg={reg} level={levelOf(who)} char={who === 'me' ? char : undefined} value={formOn(who)} set={(id) => setForms({ ...forms, [who]: id })} name={countOf(to) > 1 ? who === 'me' ? 'Your form' : `${party.find((m) => m.character === who)?.name}'s form` : 'Form'} />)}
       {def.dispels && !to.others && <div className="cast-line"><span>Spells on {to.me ? 'you' : party.find((m) => m.character === to.party[0])?.name}</span><span>{onThem.map((x) => <span key={x.id} className="block">{x.name} <small className="muted">level {x.level}{x.level > level ? `, DC ${10 + x.level} check` : ''}</small></span>)}{!onThem.length && <small className="muted">None</small>}</span></div>}
       {def.dispels && !!to.others && <small className="muted">Spells above level {level} need an ability check, DC 10 + the spell's level</small>}
@@ -219,9 +215,9 @@ export function CastCard({ s, held, headed, onDone, onCancel, ...props }: SpellD
       {!s.item?.on && !quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} />}
       {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
         {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
-      {def.concentration && char.concentratingOn && !held && <small>Ends Concentration on {char.concentratingOn.name}</small>}
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}
+      {def.concentration && char.concentratingOn && !held && !s.item?.on && <ConcWarning on={char.concentratingOn.name} />}
       <div className="row cast-go">
         <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!choice?.options.length && !summon?.length) || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as Ritual' : 'Cast'}</button>
         {hits && !held && !s.item?.on && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll without casting</button>}

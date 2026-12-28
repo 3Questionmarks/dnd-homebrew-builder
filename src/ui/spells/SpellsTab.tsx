@@ -9,7 +9,7 @@ import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Line } from '../Line'
 import { Pips } from '../Pips'
-import { DmgLabel } from '../DmgText'
+import { DmgLabel, Heals } from '../DmgText'
 import { d20Test, K, RollTags } from '../rolls'
 import { ItemSidePanel } from '../SheetInventory'
 import { useGrip } from '../useGrip'
@@ -17,7 +17,7 @@ import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
 import { spellTint } from '../iconTint'
-import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
+import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, kindText, rangeOf, spellIcon, timeOf } from './show'
 import { Ongoing, OngoingButton } from './Ongoing'
 import { resultsOf, rollSpell } from './rollSpell'
 import { SpellFilters } from './SpellFilters'
@@ -87,7 +87,7 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <td>{def.area ? <small>{inShort(areaOf(def, comp))}</small> : dash}</td>
         <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={() => setCasting(s.key)} />}{!p?.attack && !p?.save && dash}</td>
         <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => rollDamage(s, rolls)}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
-          : p?.heal ? <button className="s2-dmg" {...diceTip(`${def.name} healing`, p.heal)} onClick={() => roller.roll(untyped(p.heal!), `${def.name} healing`)}>{untyped(p.heal)} HP</button>
+          : p?.heal ? <button className="s2-dmg" {...diceTip(`${def.name} healing`, p.heal)} onClick={() => roller.roll(untyped(p.heal!), `${def.name} healing`)}><Heals>{untyped(p.heal)} HP</Heals></button>
           : p?.temp ? <button className="s2-dmg" {...diceTip(`${def.name}: Temporary Hit Points`, p.temp)} onClick={() => roller.roll(untyped(p.temp!), `${def.name}: Temporary Hit Points`)}>{untyped(p.temp)} temp</button> : <small className="muted">{capital(tagsOf(def).find((x) => x !== 'damage') ?? '') || '—'}</small>}</td>
       </tr>)
   }
@@ -129,8 +129,8 @@ export function CastDialog({ s, onClose, onName, held, ...props }: SpellDoing & 
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="trig-card cast-card" role="dialog" aria-label={`Cast ${s.def.name}`} onClick={(e) => e.stopPropagation()}>
         <header className="cast-head"><Icon name={spellIcon(s.def)} tint={spellTint(s.def)} /><div><h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
-          <small className="muted">{[timeOf(s.def), inShort(rangeOf(s.def, props.comp)), inShort(areaOf(s.def, props.comp)), s.def.concentration && 'Concentration'].filter(Boolean).join(' · ')}</small></div></header>
-        <CastCard {...props} s={s} held={held} headed onDone={onClose} onCancel={onClose} />
+          <small className="muted">{[!s.bare && kindText(s.def), fromText(s, props.reg)].filter(Boolean).join(' · ')}</small></div></header>
+        <CastCard {...props} s={s} held={held} onDone={onClose} onCancel={onClose} />
       </div>
     </div>)
 }
