@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Computed } from '../engine/compute'
 import { SLOT_NAMES, slotOf } from '../engine/equipment'
-import { classNamed, focusClasses, focusNames } from '../engine/components'
+import { classNamed, focusClasses, focusNames, focusOf } from '../engine/components'
 import type { ItemDef, Registry } from '../engine/types'
 import { canEquip } from './EquipmentTab'
 
@@ -25,8 +25,8 @@ export function ItemSlot({ it, base = it, comp, reg, set, mark }: { it: ItemDef;
 
 /** What it counts as for casting spells, as tags to add and take off. */
 function FocusTags({ it, base, reg, set, mark }: Pick<Parameters<typeof ItemSlot>[0], 'it' | 'reg' | 'set' | 'mark'> & { base: ItemDef }) {
-  const now = it.focus === true ? ['any'] : it.focus ?? [], names = focusNames(it, reg), kinds = reg.rules.focuses ?? []
-  const save = (l: string[]) => { const v = l.includes('any') ? true : l, same = !!mark && JSON.stringify(v) === JSON.stringify(base.focus ?? []); set('focus', same || (!mark && !l.length) ? undefined : v) }
+  const is = focusOf(it, reg), now = is === true ? ['any'] : is, names = focusNames(it, reg), kinds = reg.rules.focuses ?? []
+  const save = (l: string[]) => { const v = l.includes('any') ? true : l, own = focusOf(mark ? base : { ...it, focus: undefined }, reg); set('focus', JSON.stringify(v) === JSON.stringify(own) ? undefined : v) }
   return <div className="focus-tags"><span>Spellcasting Focus {mark?.('focus')}</span><span className="cast-kinds">
     {now.map((x, i) => <span key={x} className="role-chip on">{names[i]} <button type="button" className="linkish" aria-label={`Remove ${names[i]}`} onClick={() => save(now.filter((y) => y !== x))}>✕</button></span>)}
     <select aria-label="Counts as a Spellcasting Focus" value="" onChange={(e) => save(e.target.value === 'any' ? ['any'] : [...now.filter((x) => x !== 'any'), e.target.value])}>

@@ -1121,7 +1121,7 @@ export interface RulesDef {
   effects?: EffectDef[]
   abilities: AbilityDef[]
   /** kinds of Spellcasting Focus, and the classes whose spells each works for */
-  focuses?: { id: string; name: string; classes?: string[] }[]
+  focuses?: { id: string; name: string; classes?: string[]; /** item types that count as it by themselves */ types?: string[] }[]
   skills: SkillDef[]
   languages?: LanguageDef[]
   alignments?: { id?: string; name: string; abbr?: string; description?: string }[]

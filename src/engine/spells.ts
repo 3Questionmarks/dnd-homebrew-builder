@@ -240,7 +240,7 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
     if (!priced.length && !mats.ok) out.push(`No Component Pouch${kinds.map((k, i) => `${i === kinds.length - 1 ? ' or' : ','} ${kindNamed(reg, k) ?? k}`).join('')} at hand (Material)`)
   }
   if (!s.item && comp.gear && opt.spellHands !== false) {
-    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls, kinds) }, comp.somaticHandsFull.length > 0)
+    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls, kinds, reg) }, comp.somaticHandsFull.length > 0)
     if (no) out.push(no)
   }
   return out

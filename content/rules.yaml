@@ -1102,10 +1102,10 @@ effects:
   - { id: stable, name: Stable, auto: "hp.current == 0 && deathSaves.success >= 3 && deathSaves.fail < 3", autoWhy: "three death save successes", link: "rules-glossary#Stable", description: "At 0 Hit Points but no longer making Death Saving Throws. You regain 1 Hit Point after 1d4 hours." }
 
 # What a spell can be cast with instead of its Material components, and whose spells each kind works for. A class or subclass
-# can add kinds with `spellFocus`, and an item says what it counts as with `focus`.
+# can add kinds with `spellFocus`, and an item says what it counts as with `focus`. Without one, its type decides (`types`).
 focuses:
-  - { id: arcane, name: Arcane Focus, classes: [sorcerer, warlock, wizard] }
-  - { id: druidic, name: Druidic Focus, classes: [druid, ranger] }
+  - { id: arcane, name: Arcane Focus, classes: [sorcerer, warlock, wizard], types: [rod, staff, wand] }
+  - { id: druidic, name: Druidic Focus, classes: [druid, ranger], types: [staff] }
   - { id: holy, name: Holy Symbol, classes: [cleric, paladin] }
   - { id: musical, name: Musical Instrument, classes: [bard] }
   - { id: artisan, name: Artisan's Tools, classes: [artificer] }

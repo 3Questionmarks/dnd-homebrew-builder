@@ -434,7 +434,7 @@ rest (other benefits, lore) stays out. The marks don't show anywhere:
 - A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
 - Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
 
-`focus` makes an item count as a Spellcasting Focus: kinds from `focuses` in rules.yaml (`arcane`, `druidic`, `holy`, `musical`, `artisan`, `infused`), classes whose spells it works for (`[warlock]`), or `true` for any spell. A spell's `material` is read for prices: "a diamond worth 300+ GP, which the spell consumes" needs one at hand and uses it up.
+`focus` makes an item count as a Spellcasting Focus: kinds from `focuses` in rules.yaml (`arcane`, `druidic`, `holy`, `musical`, `artisan`, `infused`), classes whose spells it works for (`[warlock]`), or `true` for any spell. Rods, staffs and wands count without it (`types` in `focuses`); `focus: []` stops that. A spell's `material` is read for prices: "a diamond worth 300+ GP, which the spell consumes" needs one at hand and uses it up.
 
 With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none; `makesAmmo: true`: it makes its own when none is picked). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
 Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`. `fades: hit` makes it ordinary once it hits, `fades: effect` once its `onHit` is rolled. `unbreakable: true`: all of it can be recovered after a fight, not half

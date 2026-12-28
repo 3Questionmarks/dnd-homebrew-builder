@@ -524,7 +524,7 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.food) stats.push(['Food value', `${item.food}${item.bundle ? ` per ${item.bundle}` : ' each'}`])
   const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  const tags = [...new Set([...(item.food ? ['food'] : []), ...(item.tags ?? []).filter((t) => t !== 'focus' || !item.focus?.toString()), ...(ctx ? focusNames(item, ctx.reg) : [])])]
+  const tags = [...new Set([...(item.food ? ['food'] : []), ...(item.tags ?? []).filter((t) => t !== 'focus'), ...(ctx ? focusNames(item, ctx.reg) : [])])]
   return (
     <div className="item-details" onClick={(e) => e.stopPropagation()}>
       {children}
