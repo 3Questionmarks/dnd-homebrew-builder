@@ -123,13 +123,17 @@ export const restExtras = (c: Character, kind: 'short' | 'long' | 'full'): Chara
   }
   return extrasOf(c).length ? setExtras(c, (l) => l.map(back)) : c
 }
+const howMany = (count: string, nums: CasterNums) => Math.max(1, Math.floor(evaluate(count, (n) => (nums as unknown as Record<string, number>)[n])))
+/** The groups a spell picks from at this slot, each with how many it brings. */
+export const groupsOf = (def: MySpell['def'], nums: CasterNums) => def.summons?.either?.filter((g) => nums.slot >= (g.slot ?? 0)).map((g) => ({ from: g.from, most: howMany(g.count, nums) }))
 /** The creatures a spell can bring that have a stat block. */
 export function choicesOf(def: MySpell['def'], reg: Registry): CreatureDef[] {
   const s = def.summons
   if (!s) return []
+  if (s.either) return s.either.flatMap((g) => g.from.flatMap((id) => reg.creatures[id] ?? []))
   return s.cr !== undefined ? Object.values(reg.creatures).filter((x) => !x.switchedOff && !x.spellOnly && String(x.cr) === s.cr && x.type?.startsWith('Beast')).sort((a, b) => a.name.localeCompare(b.name)) : (s.from ?? []).flatMap((id) => reg.creatures[id] ?? [])
 }
-export const countOf = (def: MySpell['def'], nums: CasterNums) => (def.summons?.count ? Math.max(1, Math.floor(evaluate(def.summons.count, (n) => (nums as unknown as Record<string, number>)[n]))) : 1)
+export const countOf = (def: MySpell['def'], nums: CasterNums) => groupsOf(def, nums)?.[0]?.most ?? (def.summons?.count ? howMany(def.summons.count, nums) : 1)
 /** What it counts as towards how many the spell brings. */
 export const costOf = (d: CreatureDef | undefined, form?: string) => d?.forms?.find((f) => f.name === form)?.cost ?? 1
 

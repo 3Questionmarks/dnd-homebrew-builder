@@ -764,8 +764,9 @@ export interface SpellDef extends SpellPart {
   endsOn?: string[]
   untilTurn?: boolean
   /** the creatures it brings, which go in Extras: which can be picked, how many (a formula of slot and mod), and how they differ from their stat block.
-   *  `as`: creature types to pick from. `one`: a new one replaces the last. `peaceful`: it can't attack. `fragile`: any damage ends the spell. */
-  summons?: { from?: string[]; cr?: string; as?: string[]; count?: string; change?: Partial<CreatureDef>; one?: boolean; peaceful?: boolean; fragile?: boolean }
+   *  `as`: creature types to pick from. `one`: a new one replaces the last. `peaceful`: it can't attack. `fragile`: any damage ends the spell.
+   *  `either`: groups of its own number each, only one of which can be picked from, `slot` being the lowest spell slot for it. */
+  summons?: { either?: { from: string[]; count: string; slot?: number }[]; from?: string[]; cr?: string; as?: string[]; count?: string; change?: Partial<CreatureDef>; one?: boolean; peaceful?: boolean; fragile?: boolean }
   /** it goes on a weapon instead of a creature (itemSpells.ts) */
   onWeapon?: {
     /** only one that isn't magical, one of these (item ids), or one that's in its caster's hand for as long as it lasts */ nonmagical?: boolean; only?: string[]; held?: boolean

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
 import { SECTIONS, sectionOf } from '../src/online/sections'
+import { KIND } from '../src/ui/homebrewKinds'
 import { as, makeDb, migrate, rpc, signUp } from './support/db'
 
 let db: PGlite, n = 0, dm: string, ann: string, bob: string, stranger: string, camp: string, annChar: string, bobChar: string
@@ -191,6 +192,12 @@ describe('party card and history', () => {
 describe('rules and homebrew', () => {
   const send = (who: string, text: string, key = 'feat:lucky') => call(who, 'submit_homebrew', { p_campaign: camp, p_key: key, p_kind: 'feat', p_name: 'Lucky', p_text: text })
   const list = async (who: string) => (await call(who, 'get_campaign', { p_id: camp })).homebrew
+  it('takes every kind of homebrew the app has', async () => {
+    const of = (kind: string) => call(dm, 'submit_homebrew', { p_campaign: camp, p_key: `${kind}:x`, p_kind: kind, p_name: 'X', p_text: 'id: x' })
+    for (const k of Object.keys(KIND)) await of(k)
+    await expect(of('nonsense')).rejects.toThrow('bad_data')
+    for (const h of await list(dm)) await call(dm, 'remove_homebrew', { p_id: h.id })
+  })
   it('only the DM changes rules, and everyone gets them', async () => {
     const rules = { values: { options: { encumbrance: 'variant' } }, required: ['option.encumbrance'] }
     await expect(call(ann, 'update_campaign', { p_id: camp, p_name: 'x', p_rules: rules })).rejects.toThrow('not_found')

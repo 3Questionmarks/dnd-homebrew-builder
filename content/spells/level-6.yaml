@@ -119,7 +119,11 @@
   components: VSM
   material: one 150+ GP black onyx stone for each corpse
   duration: Instantaneous
-  summons: { from: [], count: slot - 3 }
+  summons:
+    either:
+      - { from: [ghoul], count: slot - 3 }
+      - { from: [ghast, wight], count: slot - 6, slot: 8 }
+      - { from: [mummy], count: slot - 7, slot: 9 }
   tags: [summoning]
   page: 436
   link: https://www.dndbeyond.com/spells/2619076-create-undead

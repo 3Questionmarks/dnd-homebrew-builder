@@ -554,7 +554,7 @@ Also `init`, `gear`, `vulnerable`, `resist`, `immune`, `languages`, `bonusAction
 
 One that a spell brings (`spellOnly: true`) can go by its caster: `ac` and `hp` can be formulas of `slot`, `attack`, `dc`, `mod` and `pb`, and texts can have them in braces, such as `{attack}` or `{3 + slot}`. `forms` are kinds of it to pick from. Each has a `name` and whatever is different, and `only: [Fey]` keeps a line to some of them.
 
-A spell brings creatures with `summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }`; the rest of what it can have is in `src/engine/types.ts`.
+A spell brings creatures with `summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }`. When it's so many of one or so many of another, `either: [{ from: [ghoul], count: slot - 3 }, { from: [ghast, wight], count: slot - 6, slot: 8 }]` has each with its own number and the lowest slot for it. The rest of what it can have is in `src/engine/types.ts`.
 
 ## Overriding core mechanics
 

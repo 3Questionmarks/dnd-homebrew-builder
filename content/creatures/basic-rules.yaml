@@ -1,0 +1,825 @@
+# Creatures the Player's Handbook leaves out: the undead of Create Undead, and the other Beasts. How to write one: content/README.md, "Creatures".
+# Text from the System Reference Document 5.2.1 by Wizards of the Coast LLC, CC BY 4.0 (https://www.dndbeyond.com/srd).
+- defaults: { book: "Basic Rules (2024)" }
+- name: Ghast
+  size: Medium
+  type: Undead
+  alignment: Chaotic Evil
+  ac: 13
+  init: 3
+  hp: 36
+  hpDice: 8d8
+  speed: 30 ft.
+  scores: {str: 16, dex: 17, con: 10, int: 11, wis: 10, cha: 8}
+  saves: {wis: 2}
+  resist: Necrotic
+  immune: Poison; Charmed, Exhaustion, Poisoned
+  senses: Darkvision 60 ft.; Passive Perception 10
+  languages: Common
+  cr: '2'
+  page: 408
+  traits:
+    - {name: Stench, text: 'Constitution Saving Throw: DC 10, any creature that starts its turn in a 5-foot Emanation originating from the ghast. Failure: The target has the Poisoned condition until the start of its next turn. Success: The target is immune to this ghast’s Stench for 24 hours.'}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 9 (2d8) Necrotic damage.'}
+    - {name: Claw, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Slashing damage. If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn.'}
+- name: Ghoul
+  size: Medium
+  type: Undead
+  alignment: Chaotic Evil
+  ac: 12
+  init: 2
+  hp: 22
+  hpDice: 5d8
+  speed: 30 ft.
+  scores: {str: 13, dex: 15, con: 10, int: 7, wis: 10, cha: 6}
+  immune: Poison; Charmed, Exhaustion, Poisoned
+  senses: Darkvision 60 ft.; Passive Perception 10
+  languages: Common
+  cr: '1'
+  page: 409
+  actions:
+    - {name: Multiattack, text: The ghoul makes two Bite attacks.}
+    - {name: Bite, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 3 (1d6) Necrotic damage.'}
+    - {name: Claw, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Slashing damage. If the target is a creature that isn’t an Undead or elf, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn.'}
+- name: Mummy
+  size: Medium or Small
+  type: Undead
+  alignment: Lawful Evil
+  ac: 11
+  init: -1
+  hp: 58
+  hpDice: 9d8 + 18
+  speed: 20 ft.
+  scores: {str: 16, dex: 8, con: 15, int: 6, wis: 12, cha: 12}
+  saves: {wis: 3}
+  vulnerable: Fire
+  immune: Necrotic, Poison; Charmed, Exhaustion, Frightened, Paralyzed, Poisoned
+  senses: Darkvision 60 ft.; Passive Perception 11
+  languages: Common plus two other languages
+  cr: '3'
+  page: 426
+  actions:
+    - {name: Multiattack, text: The mummy makes two Rotting Fist attacks and uses Dreadful Glare.}
+    - {name: Rotting Fist, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 8 (1d10 + 3) Bludgeoning damage plus 10 (3d6) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.'}
+    - {name: Dreadful Glare, text: 'Wisdom Saving Throw: DC 11, one creature the mummy can see within 60 feet. Failure: The target has the Frightened condition until the end of the mummy’s next turn. Success: The target is immune to this mummy’s Dreadful Glare for 24 hours.'}
+- name: Wight
+  size: Medium
+  type: Undead
+  alignment: Neutral Evil
+  ac: 14
+  init: 4
+  hp: 82
+  hpDice: 11d8 + 33
+  speed: 30 ft.
+  scores: {str: 15, dex: 14, con: 16, int: 10, wis: 13, cha: 15}
+  skills: Perception +3, Stealth +4
+  gear: Studded Leather Armor
+  resist: Necrotic
+  immune: Poison; Exhaustion, Poisoned
+  senses: Darkvision 60 ft.; Passive Perception 13
+  languages: Common plus one other language
+  cr: '3'
+  page: 455
+  traits:
+    - {name: Sunlight Sensitivity, text: 'While in sunlight, the wight has Disadvantage on ability checks and attack rolls.'}
+  actions:
+    - {name: Multiattack, text: 'The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.'}
+    - {name: Necrotic Sword, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Slashing damage plus 4 (1d8) Necrotic damage.'}
+    - {name: Necrotic Bow, text: 'Ranged Attack Roll: +4, range 150/600 ft. Hit: 6 (1d8 + 2) Piercing damage plus 4 (1d8) Necrotic damage.'}
+    - {name: Life Drain, text: 'Constitution Saving Throw: DC 13, one creature within 5 feet. Failure: 6 (1d8 + 2) Necrotic damage, and the target’s Hit Point maximum decreases by an amount equal to the damage taken. A Humanoid slain by this attack rises 24 hours later as a Zombie under the wight’s control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time.'}
+- name: Allosaurus
+  size: Large
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 13
+  init: 1
+  hp: 51
+  hpDice: 6d10 + 18
+  speed: 60 ft.
+  scores: {str: 19, dex: 13, con: 17, int: 2, wis: 12, cha: 5}
+  skills: Perception +5
+  senses: Passive Perception 15
+  cr: '2'
+  page: 459
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 5 ft. Hit: 15 (2d10 + 4) Piercing damage.'}
+    - {name: Claws, text: 'Melee Attack Roll: +6, reach 5 ft. Hit: 8 (1d8 + 4) Slashing damage. If the target is a Large or smaller creature and the allosaurus moved 30+ feet straight toward it immediately before the hit, the target has the Prone condition, and the allosaurus can make one Bite attack against it.'}
+- name: Ankylosaurus
+  size: Huge
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 15
+  init: 0
+  hp: 68
+  hpDice: 8d12 + 16
+  speed: 30 ft.
+  scores: {str: 19, dex: 11, con: 15, int: 2, wis: 12, cha: 5}
+  saves: {str: 6}
+  senses: Passive Perception 11
+  cr: '3'
+  page: 459
+  actions:
+    - {name: Multiattack, text: The ankylosaurus makes two Tail attacks.}
+    - {name: Tail, text: 'Melee Attack Roll: +6, reach 10 ft. Hit: 9 (1d10 + 4) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.'}
+- name: Archelon
+  size: Huge
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 17
+  init: 3
+  hp: 90
+  hpDice: 12d12 + 12
+  speed: 20 ft., Swim 80 ft.
+  scores: {str: 18, dex: 16, con: 13, int: 4, wis: 14, cha: 6}
+  skills: Stealth +5
+  senses: Passive Perception 12
+  cr: '4'
+  page: 459
+  traits:
+    - {name: Amphibious, text: The archelon can breathe air and water.}
+  actions:
+    - {name: Multiattack, text: The archelon makes two Bite attacks.}
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 5 ft. Hit: 14 (3d6 + 4) Piercing damage.'}
+- name: Baboon
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 3
+  hpDice: 1d6
+  speed: 30 ft., Climb 30 ft.
+  scores: {str: 8, dex: 14, con: 11, int: 4, wis: 12, cha: 6}
+  senses: Passive Perception 11
+  cr: '0'
+  page: 459
+  traits:
+    - {name: Pack Tactics, text: The baboon has Advantage on an attack roll against a creature if at least one of the baboon’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +1, reach 5 ft. Hit: 1 (1d4 − 1) Piercing damage.'}
+- name: Blood Hawk
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 7
+  hpDice: 2d6
+  speed: 10 ft., Fly 60 ft.
+  scores: {str: 6, dex: 14, con: 10, int: 3, wis: 14, cha: 5}
+  skills: Perception +6
+  senses: Passive Perception 16
+  cr: 1/8
+  page: 460
+  traits:
+    - {name: Pack Tactics, text: The hawk has Advantage on an attack roll against a creature if at least one of the hawk’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.}
+  actions:
+    - {name: Beak, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Piercing damage, or 6 (1d8 + 2) Piercing damage if the target is Bloodied.'}
+- name: Deer
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 4
+  hpDice: 1d8
+  speed: 50 ft.
+  scores: {str: 11, dex: 16, con: 11, int: 2, wis: 14, cha: 5}
+  skills: Perception +4
+  senses: Darkvision 60 ft.; Passive Perception 14
+  cr: '0'
+  page: 462
+  traits:
+    - {name: Agile, text: The deer doesn’t provoke an Opportunity Attack when it moves out of an enemy’s reach.}
+  actions:
+    - {name: Ram, text: 'Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage.'}
+- name: Eagle
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 4
+  hpDice: 1d6 + 1
+  speed: 10 ft., Fly 60 ft.
+  scores: {str: 6, dex: 15, con: 12, int: 2, wis: 14, cha: 7}
+  skills: Perception +6
+  senses: Passive Perception 16
+  cr: '0'
+  page: 462
+  actions:
+    - {name: Talons, text: 'Melee Attack Roll: +4, reach 5 feet. Hit: 4 (1d4 + 2) Slashing damage.'}
+- name: Giant Ape
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 5
+  hp: 168
+  hpDice: 16d12 + 64
+  speed: 40 ft., Climb 40 ft.
+  scores: {str: 23, dex: 14, con: 18, int: 5, wis: 12, cha: 7}
+  skills: Athletics +9, Perception +4, Survival +4
+  senses: Passive Perception 14
+  cr: '7'
+  page: 463
+  actions:
+    - {name: Multiattack, text: The ape makes two Fist attacks.}
+    - {name: Fist, text: 'Melee Attack Roll: +9, reach 10 ft. Hit: 22 (3d10 + 6) Bludgeoning damage.'}
+    - {name: Boulder Toss (Recharge 6), text: 'The ape hurls a boulder at a point it can see within 90 feet. Dexterity Saving Throw: DC 17, each creature in a 5-foot-radius Sphere centered on that point. Failure: 24 (7d6) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. Success: Half damage only.'}
+  bonusActions:
+    - {name: Leap, text: The ape jumps up to 30 feet by spending 10 feet of movement.}
+- name: Giant Bat
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 22
+  hpDice: 4d10
+  speed: 10 ft., Fly 60 ft.
+  scores: {str: 15, dex: 16, con: 11, int: 2, wis: 12, cha: 6}
+  senses: Blindsight 120 ft.; Passive Perception 11
+  cr: 1/4
+  page: 464
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Piercing damage.'}
+- name: Giant Boar
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 0
+  hp: 42
+  hpDice: 5d10 + 15
+  speed: 40 ft.
+  scores: {str: 17, dex: 10, con: 16, int: 2, wis: 7, cha: 5}
+  saves: {str: 5}
+  senses: Passive Perception 8
+  cr: '2'
+  page: 464
+  traits:
+    - {name: Bloodied Fury, text: The boar has Advantage on melee attack rolls while it is Bloodied.}
+  actions:
+    - {name: Gore, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Piercing damage. If the target is a Large or smaller creature and the boar moved 20+ feet straight toward it immediately before the hit, the target takes an extra 7 (2d6) Piercing damage and has the Prone condition.'}
+- name: Giant Centipede
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  init: 2
+  hp: 9
+  hpDice: 2d6 + 2
+  speed: 30 ft., Climb 30 ft.
+  scores: {str: 5, dex: 14, con: 12, int: 1, wis: 7, cha: 3}
+  senses: Blindsight 30 ft.; Passive Perception 8
+  cr: 1/4
+  page: 464
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Piercing damage, and the target has the Poisoned condition until the start of the centipede’s next turn.'}
+- name: Giant Constrictor Snake
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 60
+  hpDice: 8d12 + 8
+  speed: 30 ft., Swim 30 ft.
+  scores: {str: 19, dex: 14, con: 12, int: 1, wis: 10, cha: 3}
+  skills: Perception +2
+  senses: Blindsight 10 ft.; Passive Perception 12
+  cr: '2'
+  page: 464
+  actions:
+    - {name: Multiattack, text: The snake makes one Bite attack and uses Constrict.}
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 10 ft. Hit: 11 (2d6 + 4) Piercing damage.'}
+    - {name: Constrict, text: 'Strength Saving Throw: DC 14, one Large or smaller creature the snake can see within 10 feet. Failure: 13 (2d8 + 4) Bludgeoning damage, and the target has the Grappled condition (escape DC 14).'}
+- name: Giant Crocodile
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  init: -1
+  hp: 85
+  hpDice: 9d12 + 27
+  speed: 30 ft., Swim 50 ft.
+  scores: {str: 21, dex: 9, con: 17, int: 2, wis: 10, cha: 7}
+  skills: Stealth +5
+  senses: Passive Perception 10
+  cr: '5'
+  page: 465
+  traits:
+    - {name: Hold Breath, text: The crocodile can hold its breath for 1 hour.}
+  actions:
+    - {name: Multiattack, text: The crocodile makes one Bite attack and one Tail attack.}
+    - {name: Bite, text: 'Melee Attack Roll: +8, reach 5 ft. Hit: 21 (3d10 + 5) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 15). While Grappled, the target has the Restrained condition and can’t be targeted by the crocodile’s Tail.'}
+    - {name: Tail, text: 'Melee Attack Roll: +8, reach 10 ft. Hit: 18 (3d8 + 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.'}
+- name: Giant Fire Beetle
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 0
+  hp: 4
+  hpDice: 1d6 + 1
+  speed: 30 ft., Climb 30 ft.
+  scores: {str: 8, dex: 10, con: 12, int: 1, wis: 7, cha: 3}
+  resist: Fire
+  senses: Blindsight 30 ft.; Passive Perception 8
+  cr: '0'
+  page: 465
+  traits:
+    - {name: Illumination, text: The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +1, reach 5 ft. Hit: 1 Fire damage.'}
+- name: Giant Frog
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 11
+  init: 1
+  hp: 18
+  hpDice: 4d8
+  speed: 30 ft., Swim 30 ft.
+  scores: {str: 12, dex: 13, con: 11, int: 2, wis: 10, cha: 3}
+  skills: Perception +2, Stealth +4
+  senses: Darkvision 30 ft.; Passive Perception 12
+  cr: 1/4
+  page: 466
+  traits:
+    - {name: Amphibious, text: The frog can breathe air and water.}
+    - {name: Standing Leap, text: The frog’s Long Jump is up to 20 feet and its High Jump is up to 10 feet with or without a running start.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +3, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11).'}
+    - {name: Swallow, text: 'The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. While swallowing the target, the frog can’t use Bite, and if the frog dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition. At the end of the frog’s next turn, the swallowed target takes 5 (2d4) Acid damage. If that damage doesn’t kill it, the frog disgorges it, causing it to exit Prone.'}
+- name: Giant Hyena
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 45
+  hpDice: 6d10 + 12
+  speed: 50 ft.
+  scores: {str: 16, dex: 14, con: 14, int: 2, wis: 12, cha: 7}
+  skills: Perception +3
+  senses: Darkvision 60 ft.; Passive Perception 13
+  cr: '1'
+  page: 466
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Piercing damage.'}
+  bonusActions:
+    - {name: Rampage (1/Day), text: 'Immediately after dealing damage to a creature that was already Bloodied, the hyena can move up to half its Speed, and it makes one Bite attack.'}
+- name: Giant Lizard
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 1
+  hp: 19
+  hpDice: 3d10 + 3
+  speed: 40 ft., Climb 40 ft.
+  scores: {str: 15, dex: 12, con: 13, int: 2, wis: 10, cha: 5}
+  saves: {dex: 3}
+  senses: Darkvision 60 ft.; Passive Perception 10
+  cr: 1/4
+  page: 466
+  traits:
+    - {name: Spider Climb, text: 'The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.'}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Piercing damage.'}
+- name: Giant Octopus
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 11
+  init: 1
+  hp: 45
+  hpDice: 7d10 + 7
+  speed: 10 ft., Swim 60 ft.
+  scores: {str: 17, dex: 13, con: 13, int: 5, wis: 10, cha: 4}
+  skills: Perception +4, Stealth +5
+  senses: Darkvision 60 ft.; Passive Perception 14
+  cr: '1'
+  page: 467
+  traits:
+    - {name: Water Breathing, text: The octopus can breathe only underwater. It can hold its breath for 1 hour outside water.}
+  actions:
+    - {name: Tentacles, text: 'Melee Attack Roll: +5, reach 10 ft. Hit: 10 (2d6 + 3) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from all eight tentacles. While Grappled, the target has the Restrained condition.'}
+  reactions:
+    - {name: Ink Cloud (1/Day), text: 'Trigger: The octopus takes damage while underwater. Response: The octopus releases ink that fills a 10-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink.'}
+- name: Giant Rat
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 7
+  hpDice: 2d6
+  speed: 30 ft., Climb 30 ft.
+  scores: {str: 7, dex: 16, con: 11, int: 2, wis: 10, cha: 4}
+  saves: {dex: 5}
+  skills: Perception +2
+  senses: Darkvision 60 ft.; Passive Perception 12
+  cr: 1/8
+  page: 467
+  traits:
+    - {name: Pack Tactics, text: The rat has Advantage on an attack roll against a creature if at least one of the rat’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5, reach 5 feet. Hit: 5 (1d4 + 3) Piercing damage.'}
+- name: Giant Scorpion
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 15
+  init: 1
+  hp: 52
+  hpDice: 7d10 + 14
+  speed: 40 ft.
+  scores: {str: 16, dex: 13, con: 15, int: 1, wis: 9, cha: 3}
+  senses: Blindsight 60 ft.; Passive Perception 9
+  cr: '3'
+  page: 467
+  actions:
+    - {name: Multiattack, text: The scorpion makes two Claw attacks and one Sting attack.}
+    - {name: Claw, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from one of two claws.'}
+    - {name: Sting, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 11 (2d10) Poison damage.'}
+- name: Giant Shark
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 92
+  hpDice: 8d12 + 40
+  speed: 5 ft., Swim 60 ft.
+  scores: {str: 23, dex: 11, con: 21, int: 1, wis: 10, cha: 5}
+  skills: Perception +3
+  senses: Blindsight 60 ft.; Passive Perception 13
+  cr: '5'
+  page: 468
+  traits:
+    - {name: Water Breathing, text: The shark can breathe only underwater.}
+  actions:
+    - {name: Multiattack, text: The shark makes two Bite attacks.}
+    - {name: Bite, text: 'Melee Attack Roll: +9 (with Advantage if the target doesn’t have all its Hit Points), reach 5 ft. Hit: 22 (3d10 + 6) Piercing damage.'}
+- name: Giant Toad
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 11
+  init: 1
+  hp: 39
+  hpDice: 6d10 + 6
+  speed: 30 ft., Swim 30 ft.
+  scores: {str: 15, dex: 13, con: 13, int: 2, wis: 10, cha: 3}
+  senses: Darkvision 60 ft.; Passive Perception 10
+  cr: '1'
+  page: 468
+  traits:
+    - {name: Amphibious, text: The toad can breathe air and water.}
+    - {name: Standing Leap, text: The toad’s Long Jump is up to 20 feet and its High Jump is up to 10 feet with or without a running start.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 5 (2d4) Poison damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12).'}
+    - {name: Swallow, text: 'The toad swallows a Medium or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the toad. In addition, the target takes 10 (3d6) Acid damage at the end of each of the toad’s turns. The toad can have only one target swallowed at a time, and it can’t use Bite while it has a swallowed target. If the toad dies, a swallowed creature is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition.'}
+- name: Giant Venomous Snake
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  init: 4
+  hp: 11
+  hpDice: 2d8 + 2
+  speed: 40 ft., Swim 40 ft.
+  scores: {str: 10, dex: 18, con: 13, int: 2, wis: 10, cha: 3}
+  skills: Perception +2
+  senses: Blindsight 10 ft.; Passive Perception 12
+  cr: 1/4
+  page: 468
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 10 ft. Hit: 6 (1d4 + 4) Piercing damage plus 4 (1d8) Poison damage.'}
+- name: Giant Wasp
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 2
+  hp: 22
+  hpDice: 5d8
+  speed: 10 ft., Fly 50 ft.
+  scores: {str: 10, dex: 14, con: 10, int: 1, wis: 10, cha: 3}
+  senses: Passive Perception 10
+  cr: 1/2
+  page: 469
+  traits:
+    - {name: Flyby, text: The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.}
+  actions:
+    - {name: Sting, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 5 (2d4) Poison damage.'}
+- name: Giant Wolf Spider
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 11
+  hpDice: 2d8 + 2
+  speed: 40 ft., Climb 40 ft.
+  scores: {str: 12, dex: 16, con: 13, int: 3, wis: 12, cha: 4}
+  skills: Perception +3, Stealth +7
+  senses: Blindsight 10 ft., Darkvision 60 ft.; Passive Perception 13
+  cr: 1/4
+  page: 469
+  traits:
+    - {name: Spider Climb, text: 'The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.'}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Piercing damage plus 5 (2d4) Poison damage.'}
+- name: Hippopotamus
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  init: -2
+  hp: 82
+  hpDice: 11d10 + 22
+  speed: 30 ft., Swim 30 ft.
+  scores: {str: 21, dex: 7, con: 15, int: 2, wis: 12, cha: 4}
+  saves: {str: 7}
+  skills: Perception +3
+  senses: Passive Perception 13
+  cr: '4'
+  page: 470
+  traits:
+    - {name: Hold Breath, text: The hippopotamus can hold its breath for 10 minutes.}
+  actions:
+    - {name: Multiattack, text: The hippopotamus makes two Bite attacks.}
+    - {name: Bite, text: 'Melee Attack Roll: +7, reach 5 ft. Hit: 16 (2d10 + 5) Piercing damage.'}
+- name: Hunter Shark
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 45
+  hpDice: 6d10 + 12
+  speed: 5 ft., Swim 40 ft.
+  scores: {str: 18, dex: 14, con: 15, int: 1, wis: 10, cha: 4}
+  skills: Perception +2
+  senses: Blindsight 60 ft.; Passive Perception 12
+  cr: '2'
+  page: 470
+  traits:
+    - {name: Water Breathing, text: The shark can breathe only underwater.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +6 (with Advantage if the target doesn’t have all its Hit Points), reach 5 ft. Hit: 14 (3d6 + 4) Piercing damage.'}
+- name: Hyena
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 11
+  init: 1
+  hp: 5
+  hpDice: 1d8 + 1
+  speed: 50 ft.
+  scores: {str: 11, dex: 13, con: 12, int: 2, wis: 12, cha: 5}
+  skills: Perception +3
+  senses: Darkvision 60 ft.; Passive Perception 13
+  cr: '0'
+  page: 470
+  traits:
+    - {name: Pack Tactics, text: The hyena has Advantage on an attack roll against a creature if at least one of the hyena’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +2, reach 5 ft. Hit: 3 (1d6) Piercing damage.'}
+- name: Jackal
+  size: Small
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 3
+  hpDice: 1d6
+  speed: 40 ft.
+  scores: {str: 8, dex: 15, con: 11, int: 3, wis: 12, cha: 6}
+  skills: Perception +5, Stealth +4
+  senses: Darkvision 90 ft.; Passive Perception 15
+  cr: '0'
+  page: 470
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +1, reach 5 ft. Hit: 1 (1d4 − 1) Piercing damage.'}
+- name: Killer Whale
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 90
+  hpDice: 12d12 + 12
+  speed: 5 ft., Swim 60 ft.
+  scores: {str: 19, dex: 14, con: 13, int: 3, wis: 12, cha: 7}
+  skills: Perception +3, Stealth +4
+  senses: Blindsight 120 ft.; Passive Perception 13
+  cr: '3'
+  page: 471
+  traits:
+    - {name: Hold Breath, text: The whale can hold its breath for 30 minutes.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 5 ft. Hit: 21 (5d6 + 4) Piercing damage.'}
+- name: Mammoth
+  size: Huge
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 2
+  hp: 126
+  hpDice: 11d12 + 55
+  speed: 50 ft.
+  scores: {str: 24, dex: 9, con: 21, int: 3, wis: 11, cha: 6}
+  saves: {str: 10, con: 8}
+  senses: Passive Perception 10
+  cr: '6'
+  page: 471
+  actions:
+    - {name: Multiattack, text: The mammoth makes two Gore attacks.}
+    - {name: Gore, text: 'Melee Attack Roll: +10, reach 10 ft. Hit: 18 (2d10 + 7) Piercing damage. If the target is a Huge or smaller creature and the mammoth moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.'}
+  bonusActions:
+    - {name: Trample, text: 'Dexterity Saving Throw: DC 18, one creature within 5 feet that has the Prone condition. Failure: 29 (4d10 + 7) Bludgeoning damage. Success: Half damage.'}
+- name: Piranha
+  size: Tiny
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 1
+  hpDice: 1d4 - 1
+  speed: 5 ft., Swim 40 ft.
+  scores: {str: 2, dex: 16, con: 9, int: 1, wis: 7, cha: 2}
+  senses: Darkvision 60 ft.; Passive Perception 8
+  cr: '0'
+  page: 472
+  traits:
+    - {name: Water Breathing, text: The piranha can breathe only underwater.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +5 (with Advantage if the target doesn’t have all its Hit Points), reach 5 ft. Hit: 1 Piercing damage.'}
+- name: Plesiosaurus
+  size: Large
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 13
+  init: 2
+  hp: 68
+  hpDice: 8d10 + 24
+  speed: 20 ft., Swim 40 ft.
+  scores: {str: 18, dex: 15, con: 16, int: 2, wis: 12, cha: 5}
+  skills: Perception +3, Stealth +4
+  senses: Passive Perception 13
+  cr: '2'
+  page: 473
+  traits:
+    - {name: Hold Breath, text: The plesiosaurus can hold its breath for 1 hour.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +6, reach 10 ft. Hit: 11 (2d6 + 4) Piercing damage.'}
+- name: Polar Bear
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 2
+  hp: 42
+  hpDice: 5d10 + 15
+  speed: 40 ft., Swim 40 ft.
+  scores: {str: 20, dex: 14, con: 16, int: 2, wis: 13, cha: 7}
+  skills: Perception +5, Stealth +4
+  resist: Cold
+  senses: Darkvision 60 ft.; Passive Perception 15
+  cr: '2'
+  page: 473
+  actions:
+    - {name: Multiattack, text: The bear makes two Rend attacks.}
+    - {name: Rend, text: 'Melee Attack Roll: +7, reach 5 ft. Hit: 9 (1d8 + 5) Slashing damage.'}
+- name: Pteranodon
+  size: Medium
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 13
+  init: 2
+  hp: 13
+  hpDice: 3d8
+  speed: 10 ft., Fly 60 ft.
+  scores: {str: 12, dex: 15, con: 10, int: 2, wis: 9, cha: 5}
+  skills: Perception +1
+  senses: Passive Perception 11
+  cr: 1/4
+  page: 473
+  traits:
+    - {name: Flyby, text: The pteranodon doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.}
+  actions:
+    - {name: Bite, text: 'Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Piercing damage.'}
+- name: Rhinoceros
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: -1
+  hp: 45
+  hpDice: 6d10 + 12
+  speed: 40 ft.
+  scores: {str: 21, dex: 8, con: 15, int: 2, wis: 12, cha: 6}
+  senses: Passive Perception 11
+  cr: '2'
+  page: 474
+  actions:
+    - {name: Gore, text: 'Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Piercing damage. If target is a Large or smaller creature and the rhinoceros moved 20+ feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.'}
+- name: Saber-Toothed Tiger
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 52
+  hpDice: 7d10 + 14
+  speed: 40 ft.
+  scores: {str: 18, dex: 17, con: 15, int: 3, wis: 12, cha: 8}
+  saves: {str: 6, dex: 5}
+  skills: Perception +5, Stealth +7
+  senses: Darkvision 60 ft.; Passive Perception 15
+  cr: '2'
+  page: 475
+  traits:
+    - {name: Running Leap, text: 'With a 10-foot running start, the tiger can Long Jump up to 25 feet.'}
+  actions:
+    - {name: Multiattack, text: The tiger makes two Rend attacks.}
+    - {name: Rend, text: 'Melee Attack Roll: +6, reach 5 ft. Hit: 11 (2d6 + 4) Slashing damage.'}
+  bonusActions:
+    - {name: Nimble Escape, text: The tiger takes the Disengage or Hide action.}
+- name: Seahorse
+  size: Tiny
+  type: Beast
+  alignment: Unaligned
+  ac: 12
+  init: 1
+  hp: 1
+  hpDice: 1d4 - 1
+  speed: 5 ft., Swim 20 ft.
+  scores: {str: 1, dex: 12, con: 8, int: 1, wis: 10, cha: 2}
+  skills: Perception +2, Stealth +5
+  senses: Passive Perception 12
+  cr: '0'
+  page: 475
+  traits:
+    - {name: Water Breathing, text: The seahorse can breathe only underwater.}
+  actions:
+    - {name: Bubble Dash, text: 'While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.'}
+- name: Triceratops
+  size: Huge
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 14
+  init: -1
+  hp: 114
+  hpDice: 12d12 + 36
+  speed: 50 ft.
+  scores: {str: 22, dex: 9, con: 17, int: 2, wis: 11, cha: 5}
+  senses: Passive Perception 10
+  cr: '5'
+  page: 477
+  actions:
+    - {name: Multiattack, text: The triceratops makes two Gore attacks.}
+    - {name: Gore, text: 'Melee Attack Roll: +9, reach 5 ft. Hit: 19 (2d12 + 6) Piercing damage. If the target is Huge or smaller and the triceratops moved 20+ feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.'}
+- name: Tyrannosaurus Rex
+  size: Huge
+  type: Beast (Dinosaur)
+  alignment: Unaligned
+  ac: 13
+  init: 3
+  hp: 136
+  hpDice: 13d12 + 52
+  speed: 50 ft.
+  scores: {str: 25, dex: 10, con: 19, int: 2, wis: 12, cha: 9}
+  saves: {str: 10, wis: 4}
+  skills: Perception +4
+  senses: Passive Perception 14
+  cr: '8'
+  page: 477
+  actions:
+    - {name: Multiattack, text: The tyrannosaurus makes one Bite attack and one Tail attack.}
+    - {name: Bite, text: 'Melee Attack Roll: +10, reach 10 ft. Hit: 33 (4d12 + 7) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition and can’t be targeted by the tyrannosaurus’s Tail.'}
+    - {name: Tail, text: 'Melee Attack Roll: +10, reach 15 ft. Hit: 25 (4d8 + 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.'}
+- name: Vulture
+  size: Medium
+  type: Beast
+  alignment: Unaligned
+  ac: 10
+  init: 0
+  hp: 5
+  hpDice: 1d8 + 1
+  speed: 10 ft., Fly 50 ft.
+  scores: {str: 7, dex: 10, con: 13, int: 2, wis: 12, cha: 4}
+  skills: Perception +3
+  senses: Passive Perception 13
+  cr: '0'
+  page: 478
+  traits:
+    - {name: Pack Tactics, text: The vulture has Advantage on an attack roll against a creature if at least one of the vulture’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.}
+  actions:
+    - {name: Beak, text: 'Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Piercing damage.'}

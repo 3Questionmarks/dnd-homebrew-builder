@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { compute } from '../src/engine/compute'
-import { addExtra, blockOf, choicesOf, extrasOf, hurt, hurtExtra, healed, hampered, removeExtra, resolveBlock, restExtras, setExtra, settleExtras, through, countOf, numsOf } from '../src/engine/extras'
+import { addExtra, blockOf, choicesOf, extrasOf, hurt, hurtExtra, healed, hampered, removeExtra, resolveBlock, restExtras, setExtra, settleExtras, through, countOf, groupsOf, numsOf } from '../src/engine/extras'
 import { buildRegistry } from '../src/engine/loader'
 import { castSpell, spellsOf } from '../src/engine/spells'
 import { entriesFrom, parseBlock, PARTS, rollsOf } from '../src/engine/statblock'
+import { fitsChoice, summonOptions } from '../src/ui/extras/SummonPick'
 import { newCharacter } from '../src/state'
 import type { Character } from '../src/engine/types'
 
@@ -16,11 +17,11 @@ describe('stat blocks', () => {
   it('has every creature whole', () => {
     expect(reg.errors).toEqual([])
     const all = Object.values(reg.creatures).filter((d) => !d.spellOnly)
-    expect(all.length).toBe(50)
+    expect(all.length).toBe(95)
     for (const d of all) { expect([d.name, typeof d.ac, typeof d.hp, Object.keys(d.scores!).length, !!d.speed, !!d.cr, !!d.page, !!d.actions?.length]).toEqual([d.name, 'number', 'number', 6, true, true, true, true]) }
   })
   it('has a creature and words for everything spells bring', () => {
-    for (const s of Object.values(reg.spells)) for (const id of s.summons?.from ?? []) expect(reg.creatures[id], `${s.name}: ${id}`).toBeTruthy()
+    for (const s of Object.values(reg.spells)) for (const id of [...(s.summons?.from ?? []), ...(s.summons?.either?.flatMap((g) => g.from) ?? [])]) expect(reg.creatures[id], `${s.name}: ${id}`).toBeTruthy()
     for (const d of Object.values(reg.creatures)) for (const f of d.forms ?? [undefined]) {
       const b = resolveBlock(d, f?.name, { slot: 6, attack: 9, dc: 17, mod: 5, pb: 4 })
       for (const [k] of PARTS) for (const e of b[k] ?? []) expect(e.text).not.toMatch(/[{}]|undefined|NaN/)
@@ -90,5 +91,12 @@ describe('summons', () => {
   it('counts how many', () => {
     const at = (id: string, level: number) => { const c = mage(id), comp = compute(c, reg), s = spellsOf(c, comp, reg).find((x) => x.key === 'own:a')!; return countOf(s.def, numsOf(s, comp, level)) }
     expect([at('animate_dead', 3), at('animate_dead', 5), at('create_undead', 6), at('create_undead', 9), at('giant_insect', 6)]).toEqual([1, 5, 3, 6, 1])
+  })
+  it('has Create Undead pick so many of one kind or another', () => {
+    const c = mage('create_undead'), comp = compute(c, reg), s = spellsOf(c, comp, reg).find((x) => x.key === 'own:a')!, at = (n: number) => summonOptions(c, reg, s, comp, n)
+    expect(groupsOf(s.def, numsOf(s, comp, 9))).toEqual([{ from: ['ghoul'], most: 6 }, { from: ['ghast', 'wight'], most: 3 }, { from: ['mummy'], most: 2 }])
+    expect([6, 8, 9].map((n) => at(n).options.map((o) => `${o.name} ${o.most}`))).toEqual([['Ghoul 3'], ['Ghoul 5', 'Ghast 2', 'Wight 2'], ['Ghoul 6', 'Ghast 3', 'Wight 3', 'Mummy 2']])
+    const fits = (n: number, ...l: string[]) => fitsChoice(l.map((from) => ({ from })), at(n))
+    expect([fits(8, 'ghast', 'wight'), fits(8, 'ghast', 'ghast', 'wight'), fits(8, 'ghoul', 'ghast'), fits(7, 'ghast'), fits(9, 'mummy', 'mummy')]).toEqual([true, false, false, false, true])
   })
 })
