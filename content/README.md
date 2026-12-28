@@ -508,6 +508,8 @@ One list per level in `content/spells`. The texts are from the System Reference 
   page: 455                 # with link: its own page on D&D Beyond
   targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
   onHit: melee              # cast right after a hit, from the attack menu (Divine Smite): with a melee attack, or `any`. Its damage joins the attack's, unless there's a save
+  onWeapon: { nonmagical: true, bonus: 1, bonusAt: { 3: 2 } }   # goes on a weapon you or an ally carries (Magic Weapon). bonusAt goes by the slot's level.
+                            # also only: [club], held: true, ability: true (can use your spellcasting ability), die and dieAt, type, extraAt (these by character level), strike: true (it is the attack: True Strike)
   split: true               # what it heals is shared out between them (Mass Heal)
   roundsAt: { 3: 4800 }     # how long it lasts from these levels on (-1: no limit); freeAt: 5 = no Concentration from this level
   quiet: true               # casting it rolls nothing yet (Dragon's Breath); what it rolls comes with `later`

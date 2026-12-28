@@ -718,6 +718,7 @@
   components: VS
   duration: 1 hour
   rounds: 600
+  onWeapon: { nonmagical: true, bonus: 1, bonusAt: { 3: 2, 6: 3 } }
   tags: [buff]
   page: 500
   link: https://www.dndbeyond.com/spells/2619024-magic-weapon

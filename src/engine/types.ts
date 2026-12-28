@@ -763,6 +763,16 @@ export interface SpellDef extends SpellPart {
   conditions?: string[]
   endsOn?: string[]
   untilTurn?: boolean
+  /** it goes on a weapon instead of a creature (itemSpells.ts) */
+  onWeapon?: {
+    /** only one that isn't magical, one of these (item ids), or one that's in its caster's hand for as long as it lasts */ nonmagical?: boolean; only?: string[]; held?: boolean
+    /** to attack and damage rolls, and what it is from these slot levels on */ bonus?: number; bonusAt?: Record<number, number>
+    /** it can use the caster's spellcasting ability */ ability?: boolean
+    /** its damage die, and what it is from these character levels on */ die?: string; dieAt?: Record<number, string>
+    /** the damage type it can deal instead */ type?: string
+    /** more damage of that type from these character levels on */ extraAt?: Record<number, string>
+    /** casting it is an attack with the weapon, from the attack menu */ strike?: boolean
+  }
   /** it ends curses on whoever it's cast on */
   liftsCurses?: boolean
   /** an effect from rules.yaml it gives instead (Haste: hasted) */
@@ -1344,6 +1354,8 @@ export interface InventoryEntry {
   chargesMax?: number
   /** Powers used (engine/powers.ts): times used, or rounds spent of a pool, until `per`; or `left`, the seconds before it works again. */
   spent?: Record<string, { n: number; per?: 'dawn' | 'short' | 'long'; left?: number; /** what it rolled (`records`) */ rolled?: number }>
+  /** The spells on it with the rounds they have left, as of when it was this entry (engine/itemSpells.ts). */
+  spells?: { uid: string; on: { id: string; left: number }[] }
   /** Its powers that were on, so what follows from their end isn't missed. */
   running?: string[]
   /** The container (inventory uid) this item is stored in. */

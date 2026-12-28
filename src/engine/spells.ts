@@ -12,6 +12,7 @@ import type { Part } from './explain'
 import { slug } from './loader'
 import { chargesLeft, costOf, effectOn, entryFor, powerStop, unitsOf, usePower as spendPower, type PowerOf } from './powers'
 import { settingsOf } from './settings'
+import { endItemSpell, itemSpellId } from './itemSpells'
 import { lasting, sameSpell, spellEffectId } from './spellEffects'
 import type { Character, FreeUses, OwnSpell, Registry, SpellBook, SpellDef, SpellEdit, SpellPart } from './types'
 
@@ -237,21 +238,21 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   if (kind && !slotLeft(char, comp, kind)) out.push(comp.economyBlocked[kind]?.length ? `No ${KIND_NAME[kind]}s: ${comp.economyBlocked[kind]!.join(', ')}` : `No ${KIND_NAME[kind]}s left this turn`)
   if (def.concentration && blocked) out.push(`You can't concentrate: ${blocked}`)
   if (pay?.by === 'slot' && kind !== 'reaction' && char.turnBased && char.turnUsed?.slotCast && opt.oneSlotSpell !== false) out.push('Already cast with a slot this turn')
-  // an item needs no components
-  const kinds = focusKinds(char, reg, s.cls), mats = s.item || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
+  // an item needs no components, and where the spell is an attack the weapon is its component
+  const bare = s.item || def.onWeapon?.strike, kinds = focusKinds(char, reg, s.cls), mats = bare || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
   if (mats && opt.spellComponents !== false) {
     const priced = costlyOf(def.material)
     for (const x of priced) if (!fitsFor(char, reg, x).length) out.push(`You don't have ${x.what} worth ${x.gp.toLocaleString('en-US')}+ GP at hand`)
     if (!priced.length && !mats.ok) out.push(`No Component Pouch${kinds.map((k, i) => `${i === kinds.length - 1 ? ' or' : ','} ${kindNamed(reg, k) ?? k}`).join('')} at hand (Material)`)
   }
-  if (!s.item && comp.gear && opt.spellHands !== false) {
+  if (!bare && comp.gear && opt.spellHands !== false) {
     const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls, kinds, reg) }, comp.somaticHandsFull.length > 0)
     if (no) out.push(no)
   }
   return out
 }
 
-export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
+export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** the weapon of yours it goes on, by its place in the inventory */ weapon?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
 /** Spend what pays for it. */
 function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kind): Character {
   const { item } = s
@@ -272,11 +273,12 @@ export const holdSpell = (c: Character, comp: Computed, reg: Registry, s: MySpel
   ({ ...effectOn(dropHeld(componentsUsed(c, reg, s).reduce(takeComponent, spendOn(c, comp, s, pay))), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
 
 /** Cast it: spend what it takes, start concentrating, and put what it does on you. */
-export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, self, others, id, type, to, readied, uses }: CastHow): Character {
+export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses }: CastHow): Character {
   const def = atLevel(s.def, level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
   let c = readied ? timed : (uses ?? []).reduce(takeComponent, spendOn(timed, comp, s, pay, kind))
+  if (def.onWeapon) c = endItemSpell(c, def)
   // whoever sent it to others has seen to the Concentration already
-  const on = !others && self && lasting(def) ? spellEffectId(def, level, pick ?? type, s.dc.total) : undefined, group = others && !def.concentration ? id : undefined
+  const on = weapon ? itemSpellId(def, weapon, level, type, { ability: s.ability, level: c0.level }) : !others && self && lasting(def) ? spellEffectId(def, level, pick ?? type, s.dc.total) : undefined, group = others && !def.concentration ? id : undefined
   if (def.concentration && !others) c = { ...effectOn(dropHeld(c), 'concentrating', def.rounds ?? -1), concentratingOn: { id, name: def.name } }
   if (on) c = effectOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !sameSpell(x, on)) }, on, def.rounds ?? effectDef(reg, on)?.duration ?? -1)
   // an item that stays on while its spell lasts has an effect already

@@ -89,8 +89,8 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         {own.length > 0 && <table className="s2-attacks sp-table"><thead><tr><th /><th>Spell</th><th>Time</th><th>Range</th><th>Area</th><th>Hit / DC</th><th>Effect</th></tr></thead><tbody>{own.map(row)}</tbody></table>}</section> })}
       {!all.length && <p className="muted">No spells yet.</p>}
       {all.length > 0 && !shown.length && <p className="muted">No spells match.</p>}
-      {cast?.def.onHit && <HitWith {...props} spell={cast.key} onClose={() => setCasting(null)} />}
-      {cast && !cast.def.onHit && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}
+      {(cast?.def.onHit || cast?.def.onWeapon?.strike) && <HitWith {...props} spell={cast.key} onClose={() => setCasting(null)} />}
+      {cast && !cast.def.onHit && !cast.def.onWeapon?.strike && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}
       {open && <SpellPanel {...props} id={open} onClose={() => setOpen(null)} />}
       {adding && <AddSpell {...props} onClose={() => setAdding(false)} />}
       {slotsOpen && <SpellSlots {...props} onStat={(id) => { setSlotsOpen(false); onStat(id) }} onClose={() => setSlotsOpen(false)} />}

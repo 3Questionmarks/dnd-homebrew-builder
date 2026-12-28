@@ -48,6 +48,7 @@ import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
 import { STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
+import { itemSpellName } from '../engine/itemSpells'
 import { effectDef, effectName } from '../engine/effects'
 import type { Part } from '../engine/explain'
 import { Equipment, EquipmentPanel } from './Equipment'
@@ -654,7 +655,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
   // one that's on more than once is one tag, the time that ends first in front
   const left = (id: string) => char.effectRounds?.[id] ?? 0, stacks = new Map<string, string[]>()
   for (const id of comp.activeEffects) { const key = stackId(id); stacks.set(key, [...(stacks.get(key) ?? []), id]) }
-  const effs = [...stacks.values()].flatMap((l) => { const ids = [...l].sort((a, b) => left(a) - left(b)), d = effectDef(reg, ids[0]); return d ? [{ d, ids }] : [] }).sort((a, b) => a.d.name.localeCompare(b.d.name))
+  const effs = [...stacks.values()].flatMap((l) => { const ids = [...l].sort((a, b) => left(a) - left(b)), d = effectDef(reg, ids[0]); return d ? [{ d: { ...d, name: itemSpellName(char, reg, ids[0]) ?? d.name }, ids }] : [] }).sort((a, b) => a.d.name.localeCompare(b.d.name))
   const condName = (id: string) => reg.glossary[`condition:${id}`]?.name ?? id
   // conditions and effects you added yourself come off with one click; ones the sheet applies open the editor
   const removeCond = (id: string) => update((c) => id === 'exhaustion'

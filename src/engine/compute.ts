@@ -8,6 +8,7 @@ import { outOfHand, powersLeft, powersOn, chargesLeft, powersOf, weaponWith, typ
 import { gearOf, KINDS, limitsOf, slotsFor, type Gear, type Limits } from './equipment'
 import { exhMax, rowsFromLevels } from './exhaustion'
 import { fitsIn, weaponIds, wieldedAs } from './items'
+import { itemSpell, withItemSpells } from './itemSpells'
 import { setCurrencies } from './coins'
 import { resolveItem } from './items'
 import { makeUnits, type Units } from './units'
@@ -999,11 +1000,11 @@ export function compute(char: Character, reg: Registry): Computed {
     const held = weaponWith(into ? { ...wieldedAs(own0, into), type: 'weapon', ranged: into.ranged, bonus: undefined } : own0, lit)
     if (!held.damage || !['weapon', 'rod', 'staff', 'wand'].includes(held.type)) continue
     // without the attunement it needs, a magic weapon is an ordinary one
-    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined, crit: undefined } : held, more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
+    const awake = asleep(held, char.inventory.find((e) => e.uid === uid)!) ? { ...held, bonus: undefined, extraDamage: undefined, crit: undefined } : held, cast = withItemSpells(awake, (char.activeEffects ?? []).flatMap((id) => (id.startsWith(`on:${uid}:`) ? itemSpell(reg, id) ?? [] : [])), stat), more = held.ranged ? onHits('weapon') : onHits('weapon', 'melee')
     const passive = held === awake && !into ? [own0.onHit ?? []].flat().filter((h) => !h.with || withIt(h.with)) : []
     const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
-    const it = more.length ? { ...awake, extraDamage: [...(awake.extraDamage ?? []), ...more] } : awake, ids = weaponIds(it)
+    const it = more.length ? { ...cast.it, extraDamage: [...(cast.it.extraDamage ?? []), ...more] } : cast.it, ids = weaponIds(it)
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
@@ -1014,13 +1015,13 @@ export function compute(char: Character, reg: Registry): Computed {
     const { toHit, dmgB, hitParts, dmgParts } = attackFrom({ name: it.name, ability }, it.name, extra, proficient)
     const dmgExtra = sum('damage') + (it.ranged ? bonus('damage.ranged') : bonus('damage.melee')) + bonus(`damage.${ability}`)
     const kind = it.ranged ? 'ranged' : 'melee', hit = toHit + (it.ranged ? bonus('attack.ranged') : bonus('attack.melee'))
-    const own: Part[] = [{ amount: it.bonus ?? 0, label: it.rarity ? 'Magic weapon' : 'Weapon bonus' }, ...addedTo('attack')]
+    const own: Part[] = [{ amount: it.bonus ?? 0, label: cast.from ?? (it.rarity ? 'Magic weapon' : 'Weapon bonus') }, ...addedTo('attack')]
     const dmgOf = (dice: string): Part[] => [{ amount: 0, dice, type: it.damageType, label: it.name },
       ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
       ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type || it.damageType, label: x.from ?? it.name }))]
     attacks.push({
-      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(held.damage), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
-      damage: typedDmg(it, fmtDmg(held.damage, dmgB + dmgExtra)),
+      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
+      damage: typedDmg(it, fmtDmg(it.damage!, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it

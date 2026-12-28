@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
-import type { Computed, ComputedAttack } from '../engine/compute'
+import { useMemo, useRef, useState } from 'react'
+import { compute, type Computed, type ComputedAttack } from '../engine/compute'
+import { itemSpellId } from '../engine/itemSpells'
 import { addDamage, critExpr, critRoll, critRuleOf, diceOf, mergeSplit, rerollDie, roll, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
@@ -21,7 +22,7 @@ import { tell } from './Ask'
 import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
 import { inBody } from './InBody'
-import { castSpell, hitSpells, samePay, type HitSpell, type Pay } from '../engine/spells'
+import { bestPay, castSpell, castStops, hitSpells, samePay, spellsOf, waysToPay, type HitSpell, type Pay } from '../engine/spells'
 import { blockedEffects } from './changeLog'
 import { saveText } from './spells/show'
 
@@ -53,7 +54,12 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
 }) {
   const pickedFor = (w: ComputedAttack) => against(w, (n) => foes.has(`${w.name}:${n}`), comp), attacks = comp.attacks.filter((a) => a.toHit !== null).map(pickedFor)
   const [pick, setPick] = useState((attacks.find((x) => x.name === (only?.name ?? initialAttack)) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
-  const bare = attacks.find((x) => x.name === pick) ?? attacks[0]
+  // a spell that is an attack with the weapon (True Strike), and whether it deals its own damage type
+  const strikes = spellsOf(char, comp, reg).filter((s) => s.def.onWeapon?.strike), [striking, setStriking] = useState(strikes.some((s) => s.key === initialSpell) ? initialSpell! : ''), [ownType, setOwnType] = useState(true)
+  const plain0 = attacks.find((x) => x.name === pick) ?? attacks[0], canStrike = !!plain0?.itemUid && plain0.proficient, strike = canStrike ? strikes.find((s) => s.key === striking) : undefined
+  const struckId = strike && itemSpellId(strike.def, plain0.itemUid!, strike.def.level, ownType ? strike.def.onWeapon!.type : undefined, { ability: strike.ability, level: char.level })
+  const struck = useMemo(() => (struckId ? compute({ ...char, activeEffects: [...(char.activeEffects ?? []), struckId] }, reg) : undefined), [struckId, char, reg]), from = struck ?? comp
+  const bare = struck ? pickedFor(struck.attacks.find((w) => w.name === plain0.name && w.itemUid === plain0.itemUid) ?? plain0) : plain0
   // the grip picked for this attack, or else how it's held
   const [grip, setTwo] = useState<boolean | null>(only?.two ?? null), held2 = bare?.itemUid ? gripOf(bare.itemUid) : { two: false, can: true }, two = held2.can && (grip ?? held2.two)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
@@ -71,7 +77,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
   const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, bare?.ammo), picked = shots.find((x) => x.e.uid === ammo) ?? (counted && !bare?.makesAmmo && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
   // the weapon with what the ammunition in it is better against
-  const own = comp.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
+  const own = from.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
   const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
@@ -141,20 +147,22 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   }
   const go = async (force = false, only = false) => {
     if (none && !force) { setNote(none); return }
-    const action = uses === 'action', ready = await gear.drawn(a.itemUid, action)
+    const action = uses === 'action' && !strike, ready = await gear.drawn(a.itemUid, action)
     if (!ready) return
     // the attack uses your action (Extra Attack: several attacks per action)
-    const take = takeAttack(ready.char, comp, uses)
+    const pay = strike && bestPay(waysToPay(strike, ready.char, comp)), stop = strike && (pay ? castStops(ready.char, comp, reg, strike, pay.pay)[0] : 'No uses left')
+    const take = !strike ? takeAttack(ready.char, comp, uses) : { ok: !stop, note: stop ? `can't cast ${strike.def.name} (${stop})` : `cast as ${strike.def.name}`, char: castSpell(ready.char, comp, reg, strike, { pay: pay?.pay ?? { by: 'none' }, level: pay?.level ?? strike.def.level, id: crypto.randomUUID() }) }
     if (!take.ok && !force) { setNote(take.note); return }
-    const now = take.ok ? take.char : ready.char
+    const now = take.ok || strike ? take.char : ready.char
     update(put(comp.gear && action && !ready.note ? attacked(now) : now))
     setNote([take.ok ? take.note : `rolled without an action (${take.note})`, ready.note].filter(Boolean).join(' · '))
+    if (strike) onAct('spell', `casting ${strike.def.name}`)
     onAct('attack', `your ${a.name} attack roll`)
     const shot = await trueShot(reg, comp, picked)
     const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
     const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attack(a.ranged, a.ability), a.adv, a.dis)
-    const hit = roll(t.expr, `${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
+    const hit = roll(t.expr, `${strike ? `${strike.def.name}: ` : ''}${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
     roller.push(hit)
     forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
@@ -212,7 +220,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
 
   const menu = <>
         {!only && <div className="atk-weapons">
-          {attacks.map((w) => (
+          {attacks.map((w) => (w === plain0 ? bare : w)).map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
               onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
               <strong><ItemText text={w.name} /></strong>
@@ -238,7 +246,25 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             </select>
           </label>
         )}
-        <div className="atk-opt">
+        {strikes.length > 0 && (
+          <div className="atk-opt">
+            <span className="atk-opt-name">Spell</span>
+            <div className="seg">
+              <button className={!strike ? 'on' : ''} aria-pressed={!strike} onClick={() => setStriking('')}>None</button>
+              {strikes.map((s) => <button key={s.key} className={strike === s ? 'on' : ''} aria-pressed={strike === s} disabled={!canStrike} title={canStrike ? undefined : 'Needs a weapon you have proficiency with'} onClick={() => { setStriking(s.key); setNote('') }}>{s.def.name}</button>)}
+            </div>
+          </div>
+        )}
+        {strike?.def.onWeapon?.type && (
+          <div className="atk-opt">
+            <span className="atk-opt-name">Damage type</span>
+            <div className="seg">
+              <button className={ownType ? 'on' : ''} aria-pressed={ownType} onClick={() => setOwnType(true)}>{strike.def.onWeapon.type[0].toUpperCase() + strike.def.onWeapon.type.slice(1)}</button>
+              <button className={!ownType ? 'on' : ''} aria-pressed={!ownType} onClick={() => setOwnType(false)}>The weapon's own</button>
+            </div>
+          </div>
+        )}
+        {!strike && <div className="atk-opt">
           <span className="atk-opt-name">Uses</span>
           <div className="seg">
             {([['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['free', 'Nothing']] as const).map(([k, n]) => (
@@ -246,7 +272,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 title={k === 'action' ? `The Attack action${comp.attacksPerAction > 1 ? `: ${comp.attacksPerAction} attacks for one action (Extra Attack)` : ''}` : k === 'bonus' ? 'An attack a feature lets you make as a Bonus Action' : k === 'reaction' ? 'An Opportunity Attack, or another attack made as a Reaction' : "Doesn't spend anything (an attack something else grants)"}>{n}</button>
             ))}
           </div>
-        </div>
+        </div>}
         <div className="atk-opt">
           <span className="atk-opt-name">Roll</span>
           <div className="seg">
@@ -313,7 +339,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
         <div className="atk-apart"><button onClick={() => go(false, true)}>Attack roll only</button><button onClick={justDamage}>Damage only</button></div>
         {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
-          ? <>Can't attack: {note}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything (${note.replace(/^rolled without an action \((.*)\)$/, '$1')}).` : `This was ${note}.`}</small>}
+          ? <>{note.startsWith("can't cast") ? note[0].toUpperCase() + note.slice(1) : `Can't attack: ${note}`}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything (${note.replace(/^rolled without an action \((.*)\)$/, '$1')}).` : `This was ${note}.`}</small>}
 
         {res && (
           <section className="atk-result">

@@ -3,6 +3,7 @@ import { settleCards } from '../engine/cardFeatures'
 import { settleCurses } from '../engine/curses'
 import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
+import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { endNotices } from '../engine/timed'
@@ -117,12 +118,14 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     // what items do ends once they're out of use, and leaves something to put right
     const settle = (c: Character) => settleCards(settleAlone(settleCurses(c, reg), reg), reg)
     if (settle(char) !== char) { update(settle); return }
-    const over = overPowers(char, comp, reg)
+    const over = new Map([...overPowers(char, comp, reg), ...overItemSpells(char, comp, reg)])
     if (over.size) {
       for (const [e, why] of over) endNotices.ended.set(`e:${e}`, why)
       update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !over.has(x)) }))
       return
     }
+    const placed = settleItemSpells(char, comp, reg)
+    if (placed !== char) { update((c) => settleItemSpells(c, comp, reg)); return }
     const settled = settlePowers(char, comp)
     if (settled !== char) { update((c) => ({ ...c, inventory: settled.inventory })); return }
 
