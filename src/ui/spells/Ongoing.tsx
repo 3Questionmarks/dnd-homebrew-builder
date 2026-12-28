@@ -2,7 +2,7 @@ import { because } from '../../engine/why'
 import { useState } from 'react'
 import { roll, untyped } from '../../engine/dice'
 import { heal } from '../../engine/casts'
-import { endOngoing, ongoingOf, useLater as doLater, type LaterAct, type OngoingSpell } from '../../engine/ongoing'
+import { concentratingApart, endEarly, ongoingOf, useLater as doLater, type LaterAct, type OngoingSpell } from '../../engine/ongoing'
 import { settingsOf } from '../../engine/settings'
 import { castOn } from '../../online/party'
 import { timesLeft } from '../ConditionTag'
@@ -24,16 +24,16 @@ import { FormDialog } from '../shape/Form'
 
 /** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
 export function OngoingButton({ at, className = '', ...props }: Pick<SpellDoing, 'char' | 'comp' | 'reg'> & { at: 'going' | 'goingTab'; className?: string }) {
-  const list = ongoingOf(props.char, props.comp, props.reg), on = !!useHotbarPrefs()[at]
-  if (!list.length) return null
-  return <button type="button" className={`going-open ${on ? 'on' : ''} ${className}`} aria-expanded={on} aria-label="Active spells" title={`Active spells\n${list.map((o) => o.name).join('\n')}`} onClick={() => setHotbarPrefs({ [at]: !on })}><Icon name="effect" /><b>{list.length}</b></button>
+  const list = ongoingOf(props.char, props.comp, props.reg), apart = concentratingApart(props.char, list), on = !!useHotbarPrefs()[at], names = [...list.map((o) => o.name), ...(apart ? [apart.name] : [])]
+  if (!names.length) return null
+  return <button type="button" className={`going-open ${on ? 'on' : ''} ${className}`} aria-expanded={on} aria-label="Active spells" title={`Active spells\n${names.join('\n')}`} onClick={() => setHotbarPrefs({ [at]: !on })}><Icon name="effect" /><b>{names.length}</b></button>
 }
 
 const TAKES = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
 
 /** What your spells let you do while they last: attack with one again, move it, roll its damage. Above the hotbar, and at the top of Spells. */
 export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** where it is, as each is opened on its own */ at: 'going' | 'goingTab'; className?: string }) {
-  const { char, comp, reg, update, roller, onAct, onRoll, say, campaign } = props, list = ongoingOf(char, comp, reg), units = settingsOf(char, reg).durationUnits
+  const { char, comp, reg, update, roller, onAct, onRoll, say, campaign } = props, list = ongoingOf(char, comp, reg), apart = concentratingApart(char, list), units = settingsOf(char, reg).durationUnits
   const [asking, setAsking] = useState<{ id: string; name: string } | null>(null), [tweaks, setTweaks] = useState(PLAIN), open = !!useHotbarPrefs()[at]
   const asked = list.find((o) => o.id === asking?.id), ask = asked?.acts.find((a) => a.l.name === asking?.name), shut = () => { setAsking(null); setTweaks(PLAIN) }
 
@@ -66,7 +66,8 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     if (hits.length < 2 && !p.attack && !tables.length && !(l.rolls && (o.def.drains || o.def.leaps))) return
     showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), o.name, { max: comp.stat('hp') })) })}{foot}</>)
   }
-  if (!list.length || !open) return null
+  if ((!list.length && !apart) || !open) return null
+  const end = (o?: OngoingSpell) => <button type="button" className="going-end" title={`End ${o?.name ?? apart?.name}\nEnds Concentration`} onClick={() => update((c) => endEarly(c, o))}>End</button>
   return <>
     <div className={`going ${className}`} role="group" aria-label="Active spells">
       {list.map((o) => <div key={o.id} className="going-spell">
@@ -75,8 +76,9 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
           return <button key={a.l.name} type="button" className="going-act" disabled={!!a.why} title={[a.l.name, a.l.takes && TAKES[a.l.takes], a.l.note, p?.save && `DC ${a.s.dc.total} ${abilityName(reg, p.save)} saving throw${p.saved === 'half' ? ', half damage on a success' : ''}`, a.why && `Can't: ${a.why}`].filter(Boolean).join('\n')}
             onClick={() => (p?.attack ? setAsking({ id: o.id, name: a.l.name }) : go(o, a))}>
             {a.l.takes && <span className={`econ-${a.l.takes}`}><i className="econ-shape" /></span>}{a.l.name}{p?.damage && <small><DmgLabel expr={p.damage} /></small>}{p?.heal && <small><Heals>{untyped(p.heal)} HP</Heals></small>}{p?.save && <small className="muted">DC {a.s.dc.total}</small>}</button> })}</span>
-        <button type="button" className="linkish" aria-label={`End ${o.name}`} title={`End ${o.name}`} onClick={() => update((c) => endOngoing(c, o.id))}>✕</button>
+        {o.stop && end(o)}
       </div>)}
+      {apart && <div className="going-spell"><span className="going-name"><Icon name="concentrating" /> <strong>{apart.name}</strong>{apart.left > 0 && <small className="muted"> · {timesLeft([apart.left], units)}</small>}</span><span className="going-acts" />{end()}</div>}
     </div>
     {forming && <FormDialog title={forming.o.def.shape!.later ? `${forming.o.name}: ${forming.a.l.name}` : 'Change form'} rule={forming.o.def.shape!} {...{ reg, char }} now={comp.shape?.id.match(/~([^@]+)/)?.[1]} yes={forming.o.def.shape!.later ? forming.a.l.name : 'Change'} onClose={() => setForming(null)}
       note={forming.a.l.save && `DC ${forming.a.s.dc.total} ${abilityName(reg, forming.a.l.save)} saving throw. Pick the body's stat block if it fails.`}

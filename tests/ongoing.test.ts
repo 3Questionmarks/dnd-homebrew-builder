@@ -3,7 +3,7 @@ import { applyCast, tidyCasts } from '../src/engine/casts'
 import { compute } from '../src/engine/compute'
 import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
-import { atLevel, endOngoing, forget, laterOf, ongoingOf, toEnd, useLater as doLater } from '../src/engine/ongoing'
+import { atLevel, concentratingApart, endEarly, endOngoing, forget, laterOf, ongoingOf, toEnd, useLater as doLater } from '../src/engine/ongoing'
 import { lasting, spellEffectId } from '../src/engine/spellEffects'
 import { castSpell, rollsAt, roundsIn, spellsOf, type CastHow } from '../src/engine/spells'
 import { newCharacter } from '../src/state'
@@ -73,7 +73,8 @@ describe('what they let you do later', () => {
     const c = applyCast(own([]), { id: 'k', by: 'Mira', what: { name: "Dragon's Breath", effect: id, rounds: 10 } }, reg, 50, 'highest' as never).char, [o] = going(c)
     expect(o.acts[0].rolls!.parts[0].damage).toBe('4d6 cold')
     expect(o.acts[0].s.dc.total).toBe(15)
-    expect(going(cast(own([{ id: 'd', spell: ID }]), 'd', 2, { others: true, type: 'fire' }))).toEqual([])
+    // cast on someone else, its caster can only end it
+    expect(going(cast(own([{ id: 'd', spell: ID }]), 'd', 2, { others: true, type: 'fire' }))).toMatchObject([{ name: "Dragon's Breath", acts: [], stop: true }])
   })
   it("a player's own spell rolls again, and keeps its name", () => {
     const c = cast(own([{ id: 'z', custom: { name: 'Frost: Storm!', level: 2, save: 'con', damage: '3d6 cold', duration: '1 minute' } }]), 'z', 2)
@@ -90,5 +91,28 @@ describe('what they let you do later', () => {
       if (l.by === 'target') expect(lasting(d), d.id).toBe(true)
       if (l.save) expect(reg.rules.abilities.some((a) => a.id === l.save), d.id).toBe(true)
     }
+  })
+})
+
+describe('ending early', () => {
+  it('lists everything held with Concentration, to end it, and nothing that has to run its course', () => {
+    const c = cast(own([{ id: 'h', spell: 'haste' }, { id: 'p', spell: 'charm_person' }]), 'h', 3), list = going(c)
+    expect(list).toMatchObject([{ name: 'Haste', acts: [], stop: true }])
+    const ended = endEarly(c, list[0])
+    expect(ended.activeEffects).toEqual([]); expect(ended.concentratingOn).toBeUndefined()
+    expect(going(cast(c, 'p', 1)).map((o) => o.name)).toEqual(['Haste'])
+  })
+  it('has no End once a higher slot frees it from Concentration', () => {
+    const c = own([{ id: 'b', spell: 'bestow_curse' }])
+    expect(going(cast(c, 'b', 3))[0]?.stop).toBe(true)
+    expect(going(cast(c, 'b', 5))[0]?.stop).toBeUndefined()
+  })
+  it("ends Concentration that isn't on a spell of this character's", () => {
+    const c = { ...own([]), activeEffects: ['concentrating'], effectRounds: { concentrating: 10 }, concentratingOn: { id: 'g', name: 'Inspiring Words' } }
+    expect(concentratingApart(c, going(c))).toEqual({ name: 'Inspiring Words', left: 10 })
+    const ended = endEarly(c)
+    expect(ended.activeEffects).toEqual([]); expect(ended.concentratingOn).toBeUndefined(); expect(ended.why?.at(-1)?.what).toBe('Ended Inspiring Words')
+    const h = cast(own([{ id: 'h', spell: 'haste' }]), 'h', 3)
+    expect(concentratingApart(h, going(h))).toBeUndefined()
   })
 })

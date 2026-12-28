@@ -2,6 +2,7 @@
 // Each is known by an active effect. One that's on its caster is that effect ("spell:hex"); any other gives the caster
 // one of its own, "caster:polymorph@4", with a countdown apart from whoever it was cast on. A second Charm Person is
 // "caster:charm_person@1#2". What it was cast with is in settings.casting under the same id.
+import { tidyCasts } from './casts'
 import { slotLeft, takeAction, KIND_NAME, type Kind } from './actions'
 import type { Computed } from './compute'
 import { effectDef, oneMore } from './effects'
@@ -9,6 +10,7 @@ import { effectOn } from './powers'
 import { formOf, pickName } from './spellEffects'
 import { grow, rollsAt, spellsOf, type CastRolls, type MySpell } from './spells'
 import { leaveForm, takeForm } from './shape'
+import { because } from './why'
 import type { Character, Registry, SpellDef, SpellLater } from './types'
 
 export interface Casting { /** the spell, by MySpell.key */ key: string; level: number; type?: string; /** what was picked for it */ pick?: string; /** who it was cast on */ to?: string; /** what it put on others ends with it, by this (online/party.ts); Concentration sees to its own */ group?: string }
@@ -49,7 +51,7 @@ export const endOngoing = (c: Character, id: string): Character => ({ ...c, acti
 // ---------- what it lets you do ----------
 
 export interface LaterAct { l: SpellLater; /** what it rolls, if anything */ rolls?: CastRolls; /** the spell, for its numbers */ s: MySpell; why: string }
-export interface OngoingSpell { id: string; name: string; def: SpellDef; to?: string; /** rounds, or -1 without a limit */ left: number; acts: LaterAct[] }
+export interface OngoingSpell { id: string; name: string; def: SpellDef; to?: string; /** rounds, or -1 without a limit */ left: number; acts: LaterAct[]; /** it can be ended at any time, as it takes Concentration */ stop?: boolean }
 
 /** What was cast on this character by someone else, with that caster's save DC. */
 function given(reg: Registry, id: string): { s: MySpell; level: number; type?: string } | undefined {
@@ -83,9 +85,22 @@ export function ongoingOf(char: Character, comp: Computed, reg: Registry): Ongoi
     // a change of form is one thing to do for each of the others
     const each = (l: SpellLater): (SpellLater & { pick?: string })[] => (l.repick ? (s!.def.picks ?? []).filter((x) => x !== cast.pick).map((x) => ({ ...l, name: pickName(reg, s!.def, x), pick: x })) : [l])
     const acts = [...(s ? laterOf(s.def).filter((l) => l.by !== 'target' && (l.inForm === undefined || l.inForm === formed(s.def))).flatMap(each).map((l) => act(s, cast.level, cast.type, l)) : []), ...(from ? laterOf(from.s.def).filter((l) => l.by === 'target').map((l) => act(from.s, from.level, from.type, l)) : [])]
-    const def = s?.def ?? from?.s.def
-    return acts.length && def ? [{ id, name: def.name, def, to: cast?.to, left, acts }] : []
+    const def = s?.def ?? from?.s.def, stop = !!s && !!atLevel(s.def, cast.level).concentration
+    return (acts.length || stop) && def ? [{ id, name: def.name, def, to: cast?.to, left, acts, ...(stop ? { stop } : {}) }] : []
   })
+}
+
+/** What this character is concentrating on that isn't one of their spells going (a feature's), which can be ended too. */
+export function concentratingApart(char: Character, list: Pick<OngoingSpell, 'id' | 'name'>[]): { name: string; left: number } | undefined {
+  const on = char.concentratingOn
+  if (!on || !char.activeEffects?.includes('concentrating') || list.some((o) => holding(char, o))) return undefined
+  return { name: on.name, left: char.effectRounds?.concentrating ?? -1 }
+}
+const holding = (c: Character, o: Pick<OngoingSpell, 'id' | 'name'>) => { const on = c.concentratingOn; return !!on && (on.by === o.id || !!on.holds?.includes(o.id) || on.name.replace(/ \(readied\)$/, '') === o.name) }
+/** End it early: a spell going (with its Concentration, if that's what it takes), or with no spell the Concentration alone. */
+export function endEarly(c: Character, o?: Pick<OngoingSpell, 'id' | 'name'>): Character {
+  const conc = !o || holding(c, o), name = o?.name ?? c.concentratingOn?.name ?? 'Concentration'
+  return because(c, tidyCasts({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== o?.id && !(conc && x === 'concentrating')) }), `Ended ${name}`)
 }
 
 /** The same spell, with something else picked for it. */
