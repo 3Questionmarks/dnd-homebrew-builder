@@ -11,6 +11,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
   save: dex
   saved: half
   damage: 6d10 force
@@ -73,6 +75,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Attack, takes: bonus, rolls: true, note: "Teleport it up to 30 feet first" }
   attack: melee
   damage: 3d12 psychic
   addMod: true
@@ -180,6 +184,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: New Target, takes: action, save: wis, saved: none }
   save: wis
   saved: none
   inflicts: [frightened, poisoned, unconscious]
@@ -248,6 +254,9 @@
   material: ruby dust worth 1,000+ GP
   duration: 1 day
   rounds: 14400
+  quiet: true
+  later:
+    - { name: Damage, rolls: true, note: "When a chosen creature enters the area for the first time on a turn or ends its turn there" }
   damage: 5d10
   types: [ radiant, necrotic ]
   tags: [warding, damage]
@@ -403,6 +412,7 @@
   material: a snake's tongue
   duration: 24 hours
   rounds: 14400
+  roundsAt: { 7: 144000, 8: 432000, 9: 5270400 }
   save: wis
   saved: none
   inflicts: [charmed]
@@ -538,6 +548,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: New Beam, takes: action, rolls: true }
   save: con
   saved: half
   damage: 6d8 radiant
@@ -591,6 +603,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Frigid Air, save: con, saved: half, damage: 5d6 cold, upcast: 1d6 cold, note: "When a creature moves through it for the first time on a turn" }
   save: dex
   saved: half
   damage: 10d6 cold
@@ -619,6 +633,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, save: dex, saved: half, damage: 7d8 slashing, upcast: 1d8 slashing, note: "When a creature enters it or ends its turn there, once per turn" }
   save: dex
   saved: half
   damage: 7d8 piercing

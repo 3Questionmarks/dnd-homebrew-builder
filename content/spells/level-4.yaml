@@ -12,6 +12,8 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  later:
+    - { name: Move Eye, takes: bonus, note: "Up to 30 feet" }
   tags: [scrying, exploration]
   page: 407
   link: https://www.dndbeyond.com/spells/2618863-arcane-eye
@@ -109,6 +111,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Choose Direction, takes: bonus }
   save: wis
   saved: none
   inflicts: [charmed]
@@ -159,6 +163,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  quiet: true
+  later:
+    - { name: Extra Damage, rolls: true, note: "When you hit a creature in the Emanation" }
   damage: 2d8
   upcast: 1d8
   types: [ acid, cold, fire, lightning ]
@@ -182,6 +189,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
+    - { name: Disengage, takes: bonus, gives: disengaging }
   save: wis
   saved: half
   damage: 5d8 force
@@ -207,6 +217,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Change Effect, takes: action, note: "Repeat the effect or choose another" }
+    - { name: Whirlpool, save: str, saved: half, damage: 2d8 bludgeoning, note: "When a creature enters it or ends its turn there" }
   tags: [environment, control]
   page: 433
   link: https://www.dndbeyond.com/spells/2619070-control-water
@@ -284,6 +297,7 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  roundsAt: { 5: 100, 6: 600, 7: 4800 }
   save: wis
   saved: none
   inflicts: [charmed]
@@ -310,6 +324,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
   save: str
   saved: none
   damage: 3d6 bludgeoning
@@ -350,6 +366,9 @@
   material: a bit of phosphorus or a firefly
   duration: 10 minutes
   rounds: 100
+  quiet: true
+  later:
+    - { name: Damage, rolls: true, note: "When a creature within 5 feet hits you with a melee attack" }
   on: self
   picks: [ cold, fire ]
   pickNames: [ Warm (resist Cold), Chill (resist Fire) ]
@@ -473,6 +492,8 @@
   components: V
   duration: 8 hours
   rounds: 4800
+  later:
+    - { name: Damage, save: dex, saved: half, damage: 20 radiant, note: "When an enemy comes within 10 feet for the first time on a turn or starts its turn there. It vanishes after dealing 60" }
   tags: [damage, warding]
   page: 475
   link: https://www.dndbeyond.com/spells/2619135-guardian-of-faith
@@ -571,6 +592,10 @@
   material: a silver whistle
   duration: 8 hours
   rounds: 4800
+  quiet: true
+  later:
+    - { name: Bite, rolls: true, note: "At the start of your turn, one enemy within 5 feet of it" }
+    - { name: Move Hound, takes: action, note: "Up to 30 feet" }
   save: dex
   saved: none
   damage: 4d8 force
@@ -649,6 +674,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Damage, save: wis, saved: none, damage: 4d10 psychic, upcast: 1d10 psychic, note: "At the end of each of its turns. A success ends the spell" }
   save: wis
   saved: half
   damage: 4d10 psychic
@@ -749,6 +776,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Damage, damage: 5d8 fire, upcast: 1d8 fire, note: "When a creature enters the wall, or ends its turn in it or within 10 feet of its hot side" }
   save: dex
   saved: half
   damage: 5d8 fire

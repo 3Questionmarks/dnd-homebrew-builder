@@ -12,6 +12,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Searing Light, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
+    - { name: Healing Light, heal: 4d12, addMod: true, upcast: 1d12, note: "When a creature enters it or ends its turn there, once per turn" }
   save: dex
   saved: half
   damage: 6d12 radiant
@@ -44,6 +47,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  quiet: true
+  later:
+    - { name: Detonate, rolls: true, grows: 1d6 fire, ends: true, note: "1d6 more damage for each of your turns it waited" }
   save: dex
   saved: half
   damage: 12d6 fire
@@ -225,6 +231,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Attack, takes: bonus, rolls: true, note: "Move it up to 30 feet first" }
   attack: melee
   damage: 4d12 force
   addMod: true
@@ -293,6 +301,8 @@
   concentration: true
   duration: 1 day
   rounds: 14400
+  later:
+    - { name: Move Image, takes: action, note: "Up to 60 feet" }
   tags: [deception, communication]
   page: 524
   link: https://www.dndbeyond.com/spells/2618903-project-image

@@ -142,8 +142,8 @@ export function dropHeld(c: Character): Character {
 
 /** Forget where effects came from once they're off, and what was being concentrated on. The same object if there's nothing to do. */
 export function tidyCasts(c0: Character): Character {
-  // a readied spell that wasn't released in time
-  const on = c0.concentratingOn, over = on?.readied && !on.holds?.some((id) => c0.activeEffects?.includes(id)), c = over ? { ...c0, activeEffects: (c0.activeEffects ?? []).filter((x) => x !== 'concentrating') } : c0
+  // a readied spell that wasn't released in time, or one that was ended by the effect it's tracked by
+  const on = c0.concentratingOn, over = (on?.readied && !on.holds?.some((id) => c0.activeEffects?.includes(id))) || (!!on?.by && !c0.activeEffects?.includes(on.by)), c = over ? { ...c0, activeEffects: (c0.activeEffects ?? []).filter((x) => x !== 'concentrating') } : c0
   const from = c.effectFrom?.filter((f) => isOn(c, f.on)), lost = !!c.concentratingOn && !(c.activeEffects ?? []).includes('concentrating')
   if (!lost && from?.length === c.effectFrom?.length) return c0
   return { ...(lost ? dropHeld(c) : c), effectFrom: from?.length ? from : undefined, concentratingOn: lost ? undefined : c.concentratingOn }

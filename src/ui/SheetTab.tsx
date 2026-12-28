@@ -5,6 +5,8 @@ import { Icon } from './Icon'
 import { inShort, OwnFeature } from './OwnFeature'
 import { ConditionLabel, timesLeft } from './ConditionTag'
 import { stackId } from '../engine/powers'
+import { forget, toEnd } from '../engine/ongoing'
+import { endCast } from '../online/party'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
 import { QuestOverlay, QuestsTab } from './Quests'
@@ -123,6 +125,14 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const mine = ownQuests(partyQuests, campaign, online, char, update, questId)
   const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)
+  // a spell that's over ends for those it was cast on too; if that doesn't get through, its time runs out on their sheets
+  const over = others ? '' : toEnd(char).map((x) => x.id).join(' ')
+  useEffect(() => {
+    if (!over) return
+    const list = toEnd(char)
+    update((c) => forget(c, list.map((x) => x.id)))
+    for (const x of list) endCast(x.group).catch(() => {})
+  }, [over]) // eslint-disable-line react-hooks/exhaustive-deps
   const readied = useReadied({ ...props, history, campaign: others ? undefined : campaign, onAct: history.onEvent, onRoll: history.onRoll, say: history.say })
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)

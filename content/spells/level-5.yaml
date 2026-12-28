@@ -11,6 +11,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Command, takes: bonus, note: "Any you made within 500 feet" }
   tags: [summoning]
   page: 405
   link: https://www.dndbeyond.com/spells/2618855-animate-objects
@@ -93,6 +95,12 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Clenched Fist, takes: bonus, rolls: true, note: "Move it up to 60 feet first" }
+    - { name: Crush, takes: bonus, damage: 4d6 bludgeoning, addMod: true, upcast: 2d6 bludgeoning, note: "A target it grapples" }
+    - { name: Grasping Hand, takes: bonus, save: dex, saved: none, note: "Failed save: Grappled" }
+    - { name: Forceful Hand, takes: bonus, save: str, saved: none, note: "Failed save: pushed" }
+    - { name: Interposing Hand, takes: bonus, note: "Half Cover" }
   attack: melee
   damage: 5d8 force
   upcast: 2d8 force
@@ -128,6 +136,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn. It moves 10 feet away from you at the start of your turn" }
   save: con
   saved: half
   damage: 5d8 poison
@@ -218,6 +228,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters its space or starts its turn within 5 feet. Failed save: Restrained" }
+    - { name: Restrained Target, save: dex, saved: none, damage: 4d8, types: [lightning, thunder, fire, cold], upcast: 1d8, note: "At the start of each of its turns. A success ends it" }
   save: dex
   saved: none
   damage: 8d8
@@ -310,6 +323,9 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Break Enchantment, takes: action, ends: true, note: "Ends the spell" }
+    - { name: Dismissal, takes: action, save: cha, saved: none, ends: true, note: "Ends the spell" }
   tags: [warding, negation]
   page: 445
   link: https://www.dndbeyond.com/spells/2619096-dispel-evil-and-good
@@ -329,6 +345,7 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  roundsAt: { 6: 100, 7: 600, 8: 4800 }
   save: wis
   saved: none
   inflicts: [charmed]
@@ -394,6 +411,9 @@
   components: V
   duration: 30 days
   rounds: 432000
+  roundsAt: { 7: 5256000, 9: -1 }
+  later:
+    - { name: Damage, damage: 5d10 psychic, note: "When it acts against your command, once each day" }
   save: wis
   saved: none
   inflicts: [charmed]
@@ -494,6 +514,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
   save: con
   saved: half
   damage: 4d10 piercing
@@ -555,6 +577,8 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  later:
+    - { name: Move Double, takes: action, note: "Up to twice your Speed" }
   inflicts: [invisible]
   tags: [deception]
   page: 506
@@ -620,6 +644,7 @@
   material: a jewel worth 1,000+ GP, which the spell consumes
   duration: 24 hours
   rounds: 14400
+  roundsAt: { 6: 144000, 7: 432000, 8: 2592000, 9: 5270400 }
   save: cha
   saved: none
   tags: [control]
@@ -824,6 +849,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Exert Will, takes: action, save: str, saved: none, note: "Move a creature or object up to 30 feet" }
   save: str
   saved: none
   inflicts: [restrained]

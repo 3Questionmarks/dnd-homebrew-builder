@@ -674,6 +674,26 @@ export interface SpellPart {
   /** what each spell slot level above the spell's own adds: "1d6 fire" */
   upcast?: string
 }
+/** Something a spell lets you do while it lasts: attack again, move it, roll the damage of whoever walks into it. */
+export interface SpellLater extends SpellPart {
+  name: string
+  /** what it takes from your turn; without it, nothing */
+  takes?: 'action' | 'bonus' | 'reaction'
+  /** a reminder: when, how far */
+  note?: string
+  /** it rolls what the spell itself does. Otherwise it's what is said here, if anything */
+  rolls?: boolean
+  /** more damage for each round since it was cast */
+  grows?: string
+  /** only a die, with no damage */
+  dice?: string
+  /** an effect from rules.yaml it switches on (Dash) */
+  gives?: string
+  /** the spell ends with it */
+  ends?: boolean
+  /** whoever it was cast on does it, not the caster (Dragon's Breath) */
+  by?: 'target'
+}
 /** content/spells. */
 export interface SpellDef extends SpellPart {
   id: string
@@ -706,6 +726,14 @@ export interface SpellDef extends SpellPart {
   duration?: string
   /** the duration in rounds, when it can be counted */
   rounds?: number
+  /** how long it lasts from these levels on, in rounds; -1 = without a limit */
+  roundsAt?: Record<number, number>
+  /** it needs no Concentration from this level on */
+  freeAt?: number
+  /** casting it rolls nothing yet: what it rolls comes with `later` */
+  quiet?: boolean
+  /** what it lets you do on later turns */
+  later?: SpellLater[]
   description?: string
   /** damage grows at character levels 5, 11 and 17 */
   cantrip?: boolean
@@ -1390,7 +1418,7 @@ export interface Character {
   /** Which effects (e:id) and conditions (c:id) came from a cast, by the cast's id, and who cast it. "self:…" = was on by hand already. */
   effectFrom?: { uid: string; on: string; by: string }[]
   /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
-  concentratingOn?: { id: string; name: string; /** what it put on yourself, which goes when it ends */ holds?: string[]; /** a readied spell: it's over once nothing it holds is on */ readied?: boolean }
+  concentratingOn?: { id: string; name: string; /** what it put on yourself, which goes when it ends */ holds?: string[]; /** the effect the spell is tracked by: Concentration ends with it */ by?: string; /** a readied spell: it's over once nothing it holds is on */ readied?: boolean }
   /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since (below 0: that went by in a fight, and count at its own turn) */
   partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number
     /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full' | 'downtime'; hours: number } }
@@ -1578,6 +1606,8 @@ export interface CharacterSettings {
   spells?: SpellBook
   /** The character's own, not a rule: what it readied last (engine/readied.ts). */
   readied?: import('./readied').Readied
+  /** The character's own, not a rule: the spells it has going, by the effect each is tracked by (engine/ongoing.ts). */
+  casting?: Record<string, import('./ongoing').Casting>
   /** Off: no music icon, and none of the music is heard. */
   jukebox: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */

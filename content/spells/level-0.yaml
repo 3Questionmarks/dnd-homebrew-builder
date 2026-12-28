@@ -50,6 +50,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Move Lights, takes: bonus, note: "Up to 60 feet, within range" }
   tags: [utility]
   page: 439
   link: https://www.dndbeyond.com/spells/2619058-dancing-lights
@@ -181,6 +183,8 @@
   components: VS
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Use Hand, takes: action, note: "Move it up to 30 feet and use it" }
   tags: [utility]
   page: 497
   link: https://www.dndbeyond.com/spells/2619008-mage-hand
@@ -299,6 +303,9 @@
   components: VS
   duration: 10 minutes
   rounds: 100
+  quiet: true
+  later:
+    - { name: Hurl Flame, takes: action, rolls: true, note: "Within 60 feet" }
   attack: ranged
   damage: 1d8 fire
   cantrip: true

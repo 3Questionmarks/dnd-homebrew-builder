@@ -276,6 +276,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: See Auras, takes: action, note: "See the aura of what bears magic, and its school" }
   on: self
   tags: [detection]
   page: 442
@@ -387,6 +389,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Vines, damage: 1d6 piercing, upcast: 1d6 piercing, note: "At the start of each of its turns while Restrained" }
   save: str
   saved: none
   damage: 1d6 piercing
@@ -431,6 +435,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Dash, takes: bonus, gives: dashing }
   on: self
   effects: [ { note: "Expeditious Retreat: you can take the Dash action as a Bonus Action" } ]
   tags: [movement, buff]
@@ -662,6 +668,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  roundsAt: { 2: 2400, 3: 4800, 5: 14400 }
+  later:
+    - { name: Move Curse, takes: bonus, note: "Once the target drops to 0 Hit Points" }
   on: self
   effects: [ { rider: { name: Hex, when: hit, add: 1d6, to: damage, note: "Necrotic damage, against the cursed target" } } ]
   tags: [debuff, damage]
@@ -683,6 +692,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  roundsAt: { 3: 4800, 5: 14400 }
+  later:
+    - { name: Move Mark, takes: bonus, note: "Once the target drops to 0 Hit Points" }
   on: self
   effects: [ { rider: { name: Hunter's Mark, when: hit, add: 1d6, to: damage, note: "Force damage, against the marked target" } } ]
   tags: [buff, damage]
@@ -921,6 +933,8 @@
   components: V
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Burn, damage: 1d6 fire, upcast: 1d6 fire, note: "At the start of each of its turns, then a Constitution save to end it" }
   damage: 1d6 fire
   upcast: 1d6 fire
   tags: [damage]
@@ -975,6 +989,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Move Image, takes: action, note: "Anywhere within range" }
   tags: [deception]
   page: 538
   link: https://www.dndbeyond.com/spells/2619062-silent-image
@@ -1102,6 +1118,8 @@
   material: a bit of string and of wood
   duration: 1 hour
   rounds: 600
+  later:
+    - { name: Command, takes: bonus, note: "Move it up to 15 feet and use an object" }
   tags: [summoning, utility]
   page: 569
   link: https://www.dndbeyond.com/spells/2619209-unseen-servant
