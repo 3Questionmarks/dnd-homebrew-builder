@@ -36,6 +36,8 @@
   tags: [negation, warding]
   page: 406
   link: https://www.dndbeyond.com/spells/2618860-antimagic-field
+  on: self
+  effects: [ { noSpells: true, note: "Antimagic Field: magic items don't work inside it" } ]
   description: |-
     An aura of antimagic surrounds you in 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.
 
@@ -58,6 +60,8 @@
   tags: [control, social]
   page: 406
   link: https://www.dndbeyond.com/spells/2618862-antipathy-sympathy
+  save: wis
+  saved: none
   description: |-
     As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save:
 
@@ -117,6 +121,7 @@
   tags: [environment]
   page: 434
   link: https://www.dndbeyond.com/spells/2619054-control-weather
+  later: [ { name: Change Weather, tables: [ { dice: 1d4 * 10, unit: minutes until the new conditions take effect } ] } ]
   description: |-
     You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors.
 
@@ -205,14 +210,16 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  later:
-    - { name: Tremor, rolls: true, note: "At the end of each of your turns. Failed save: Prone, and Concentration broken" }
   save: dex
   saved: none
   inflicts: [prone]
   tags: [environment, control]
   page: 452
   link: https://www.dndbeyond.com/spells/2619160-earthquake
+  later:
+    - { name: Tremor, rolls: true, note: "At the end of each of your turns. Failed save: Prone, and Concentration broken" }
+    - { name: Fissures, tables: [ { dice: 1d6, unit: fissures } ], note: At the end of the turn you cast it. Each is 1d10 × 10 feet deep }
+    - { name: Collapse, save: dex, saved: half, damage: 12d6 bludgeoning, note: "Near a structure that collapses. Failed save: also Prone and buried" }
   description: |-
     Choose a point on the ground that you can see within range. For the duration, an intense tremor rips through the ground in a 100-foot-radius circle centered on that point. The ground there is [r]Difficult Terrain[/r].
 
@@ -237,6 +244,8 @@
   tags: [social, buff]
   page: 471
   link: https://www.dndbeyond.com/spells/2618948-glibness
+  on: self
+  effects: [ { rollHelp: { name: Glibness, on: [ check.cha ], d20: 15 }, note: "Glibness: magic says you're being truthful, whatever you say" } ]
   description: Until the spell ends, when you make a Charisma check, you can replace the number you roll with a 15. Additionally, no matter what you say, magic that would determine if you are telling the truth indicates that you are being truthful.
 - name: Holy Aura
   level: 8
@@ -329,6 +338,7 @@
   tags: [debuff, control]
   page: 520
   link: https://www.dndbeyond.com/spells/2618889-power-word-stun
+  aside: [ { name: End of each of its turns, save: con } ]
   description: |-
     You overwhelm the mind of one creature you can see within range. If the target has 150 Hit Points or fewer, it has the [c]Stunned[/c] condition. Otherwise, its Speed is 0 until the start of your next turn.
 
@@ -366,14 +376,13 @@
   concentration: true
   duration: 6 rounds
   rounds: 6
-  later:
-    - { name: Damage, save: str, saved: none, damage: 5d10 bludgeoning, note: "As it moves 50 feet at the start of your turn. 1d10 less each round after the first" }
   save: str
   saved: half
   damage: 6d10 bludgeoning
   tags: [damage, environment]
   page: 568
   link: https://www.dndbeyond.com/spells/2619206-tsunami
+  later: [ { name: Damage, save: str, saved: none, damage: 5d10 bludgeoning, fades: true, note: "As it moves 50 feet at the start of your turn" } ]
   description: |-
     A wall of water springs into existence at a point you choose within range. You can make the wall up to 300 feet long, 300 feet high, and 50 feet thick. The wall lasts for the duration.
 

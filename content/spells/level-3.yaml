@@ -56,6 +56,9 @@
   tags: [debuff]
   page: 415
   link: https://www.dndbeyond.com/spells/2618923-bestow-curse
+  later:
+    - { name: Extra Damage, damage: 1d8 necrotic, note: "If you chose it, when you damage the target with an attack roll or a spell" }
+    - { name: Lose Turn, save: wis, saved: none, note: "If you chose it, at the start of the target's turns: on a failure it has to Dodge" }
   description: |-
     You touch a creature, which must succeed on a Wisdom saving throw or become cursed for the duration. Until the curse ends, the target suffers one of the following effects of your choice:
 
@@ -521,6 +524,7 @@
   tags: [movement, exploration]
   page: 502
   link: https://www.dndbeyond.com/spells/2619031-meld-into-stone
+  later: [ { name: Expelled, damage: 6d6 force, ends: true, note: "If the stone is partly destroyed or changes shape. You take the damage and are Prone" } ]
   description: |-
     You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.
 
@@ -807,6 +811,7 @@
   tags: [damage, healing]
   page: 570
   link: https://www.dndbeyond.com/spells/2619214-vampiric-touch
+  drains: true
   description: |-
     The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt.
 

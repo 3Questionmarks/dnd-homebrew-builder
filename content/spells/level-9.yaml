@@ -164,6 +164,15 @@
   tags: [warding, damage]
   page: 522
   link: https://www.dndbeyond.com/spells/2618898-prismatic-wall
+  later:
+    - { name: Near the Wall, save: con, saved: none, note: "Within 20 feet of it. Failed save: Blinded for 1 minute" }
+    - { name: Red, save: dex, saved: half, damage: 12d6 fire }
+    - { name: Orange, save: dex, saved: half, damage: 12d6 acid }
+    - { name: Yellow, save: dex, saved: half, damage: 12d6 lightning }
+    - { name: Green, save: dex, saved: half, damage: 12d6 poison }
+    - { name: Blue, save: dex, saved: half, damage: 12d6 cold }
+    - { name: Indigo, save: dex, saved: none, note: "Failed save: Restrained, with a Constitution save at the end of each of its turns. Three failures leave it Petrified" }
+    - { name: Violet, save: dex, saved: none, note: "Failed save: Blinded, with a Wisdom save at the start of your next turn. A failure sends it to another plane" }
   description: |-
     A shimmering, multicolored plane of light forms a vertical opaque wall—up to 90 feet long, 30 feet high, and 1 inch thick—centered on a point within range. Alternatively, you shape the wall into a globe up to 30 feet in diameter centered on a point within range. The wall lasts for the duration. If you position the wall in a space occupied by a creature, the spell ends instantly without effect.
 
@@ -253,6 +262,7 @@
   tags: [utility]
   page: 565
   link: https://www.dndbeyond.com/spells/2619185-time-stop
+  tables: [ { dice: 1d4 + 1, unit: turns in a row } ]
   description: |-
     You briefly stop the flow of time for everyone but yourself. No time passes for other creatures, while you take 1d4 + 1 turns in a row, during which you can use actions and move as normal.
 
@@ -345,6 +355,16 @@
   tags: [utility]
   page: 577
   link: https://www.dndbeyond.com/spells/2619213-wish
+  picks: [ copy, other ]
+  pickNames: [ Copy a spell, Something else ]
+  tables:
+    - { only: other, name: Strength score of 3, dice: 2d4, unit: "days, or 2 fewer for each day of rest" }
+    - only: other
+      name: Casting Wish again
+      dice: 1d100
+      rows:
+        - { to: 33, text: You can never cast Wish again. }
+        - { to: 100, text: "You can still cast Wish. Until you finish a Long Rest, casting any spell deals 1d10 Necrotic damage per level of that spell to you." }
   description: |-
     Wish is the mightiest spell a mortal can cast. By simply speaking aloud, you can alter reality itself.
 

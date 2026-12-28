@@ -67,6 +67,10 @@ export interface Effect {
   noSpells?: boolean
   /** An extra attack shown in the attack list. */
   attack?: AttackDef
+  /** At the start of each of your turns: Hit Points you regain (`atZero`: only at 0), and Temporary Hit Points you get */
+  eachTurn?: { heal?: Formula; atZero?: boolean; temp?: Formula }
+  /** When you would drop to 0 Hit Points you drop to 1 instead, and the effect ends (Death Ward) */
+  wards?: boolean
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
   note?: string
   /** Effects that don't end on their `endsOn` events while this is active, e.g. keeps: [hidden] lets you attack and stay hidden. */
@@ -685,6 +689,12 @@ export interface SpellLater extends SpellPart {
   rolls?: boolean
   /** more damage for each round since it was cast */
   grows?: string
+  /** one damage die fewer for each round after the first */
+  fades?: boolean
+  /** a change to another of the spell's `picks` */
+  repick?: boolean
+  /** what it rolls on a table */
+  tables?: SpellTable[]
   /** only a die, with no damage */
   dice?: string
   /** an effect from rules.yaml it switches on (Dash) */
@@ -693,6 +703,28 @@ export interface SpellLater extends SpellPart {
   ends?: boolean
   /** whoever it was cast on does it, not the caster (Dragon's Breath) */
   by?: 'target'
+}
+/** Dice whose result decides what happens. Without `rows`, only a number to know. */
+export interface SpellTable {
+  name?: string
+  dice: string
+  /** what follows the number: "miles" */
+  unit?: string
+  /** only when this was picked */
+  only?: string
+  /** a button that rolls it again ("Another target") */
+  again?: string
+  rows?: SpellRow[]
+}
+/** One result, up to and including `to` (by what was picked, where that matters). */
+export interface SpellRow extends SpellPart {
+  to: number | Record<string, number>
+  text?: string
+  /** more to roll for it, and what each result is called */
+  dice?: { name: string; dice: string; names?: string[]; unit?: string }[]
+  /** roll on the table so many more times, and not this result again */
+  rolls?: number
+  not?: number
 }
 /** content/spells. */
 export interface SpellDef extends SpellPart {
@@ -760,6 +792,12 @@ export interface SpellDef extends SpellPart {
   effects?: Effect[]
   picks?: string[]
   pickNames?: string[]
+  /** how the spell differs with each of its `picks` */
+  forms?: Record<string, Partial<Pick<SpellDef, 'effects' | 'save' | 'saved' | 'on'>> & { damage?: string | null }>
+  /** a number that's fixed when it's cast, `amount` in its effects: the spellcasting ability modifier, or dice, which those who get it also regain as Hit Points */
+  amount?: string
+  /** what it does to its caster can end before the spell does (Mislead) */
+  apart?: boolean
   conditions?: string[]
   endsOn?: string[]
   untilTurn?: boolean
@@ -783,6 +821,18 @@ export interface SpellDef extends SpellPart {
   restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean }
   /** it ends other spells: those up to the level it's cast at, and higher ones with a check */
   dispels?: boolean
+  /** what it's rolled on when it's cast */
+  tables?: SpellTable[]
+  /** other rolls it may call for, offered once it's cast */
+  aside?: SpellPart[]
+  /** its caster can regain half the damage it deals */
+  drains?: boolean
+  /** each d8 that rolls an 8 adds another, up to the spellcasting ability modifier (Sorcerous Burst) */
+  bursts?: boolean
+  /** two dice that match let it hit another target, as many times as its level (Chromatic Orb) */
+  leaps?: boolean
+  /** an item it makes, which is gone when the spell ends */
+  makes?: { item: Omit<ItemDef, 'id'>; qty: number }
   /** an effect from rules.yaml it gives instead (Haste: hasted) */
   gives?: string
 }
@@ -1066,6 +1116,8 @@ export interface EffectDef {
   readies?: boolean
   /** it can be on several times at once, each adding the same again (Dash). The second is "dashing#2" */
   stacks?: boolean
+  /** the effect that comes on when this one ends, for as long as that one says (Haste) */
+  after?: string
   /** ends with a Long Rest, or goes on through one though it has a duration */
   rest?: 'ends' | 'outlasts'
   /** how long it lasts, in rounds (10 = 1 minute); counts down on New turn and can be changed on the sheet */
@@ -1401,6 +1453,8 @@ export interface InventoryEntry {
   holdsHidden?: boolean
   /** How many its pools have, where that's rolled. */
   poolMax?: Record<string, number>
+  /** a spell made it: whose, and the effect it lasts as long as */
+  made?: { by: string; on: string }
   /** Seconds until it loses its magic. */
   fades?: number
   /** What it's been told to say, and when. */

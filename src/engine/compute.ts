@@ -975,7 +975,7 @@ export function compute(char: Character, reg: Registry): Computed {
     if (extra.every((x) => !x.type || x.type === it.damageType)) return main + extraDice(it)
     return [`${main}${it.damageType ? ` ${it.damageType}` : ''}`, ...extra.map((x) => `${x.dice.trim()}${x.type ? ` ${x.type}` : ''}`)].join(' + ')
   }
-  const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ` + ${x.dice.trim()}`).join('')
+  const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => { const d = x.dice.trim(); return d.startsWith('-') ? ` - ${d.slice(1)}` : ` + ${d}` }).join('')
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
   // dice that something adds to every hit (enlarged, a potion)

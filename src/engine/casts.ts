@@ -1,6 +1,6 @@
 // What a cast from someone else in the campaign does to a sheet, how to take it back off, and which casts to ask about
 // first. A sheet remembers which casts its effects came from, so the right one ends. online/casts.ts moves them about.
-import { endCondition } from './compute'
+import { compute, endCondition } from './compute'
 import { damageTemp, gainTemp, type TempMode } from './temphp'
 import { effectDef } from './effects'
 import { usedUp } from './powers'
@@ -78,10 +78,14 @@ export function gainBack(c: Character, gives: ItemPower['gives'], dealt: number,
   return gives === 'temp' ? { ...c, hp: gainTemp(c.hp, mode, dealt, name) } : heal(c, Math.floor(dealt / 2), maxHp, reg)
 }
 
+/** Whether the effect adds to the Hit Point maximum. */
+export const raisesMax = (reg: Registry, effect: string) => !!effectDef(reg, effect)?.effects?.some((e) => e.add?.hp)
+
 export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: TempMode): { char: Character; undo: CastUndo } {
-  const w = cast.what, undo: CastUndo = {}, on = keyOf(w)
+  // Aid: the maximum goes up with it, and is what the healing goes up to
+  const w = cast.what, undo: CastUndo = {}, on = keyOf(w), more = !!w.heal && !!w.effect && raisesMax(reg, w.effect)
   let next = c
-  if (w.heal) {
+  if (w.heal && !(w.effect && more)) {
     if (c.hp.current === 0) undo.down = { deathSaves: c.deathSaves, conditions: c.conditions, stable: (c.activeEffects ?? []).includes('stable') }
     next = heal(next, w.heal, maxHp, reg)
     undo.healed = next.hp.current! - (c.hp.current ?? maxHp)
@@ -113,6 +117,11 @@ export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number
       next.effectRounds = { ...next.effectRounds, [id]: had === -1 || !w.rounds ? -1 : Math.max(had ?? 0, w.rounds) }
       if (w.die) next.inspirationDie = w.die
     }
+  }
+  if (more && !isDead(c, reg)) {
+    if (c.hp.current === 0) undo.down = { deathSaves: c.deathSaves, conditions: c.conditions, stable: (c.activeEffects ?? []).includes('stable') }
+    next = heal(next, w.heal!, compute(next, reg).stat('hp'), reg)
+    undo.healed = next.hp.current! - (c.hp.current ?? maxHp)
   }
   return { char: next, undo }
 }
@@ -154,6 +163,7 @@ function putBack(c: Character, cast: Cast, was: NonNullable<CastUndo['was']>, re
 /** Take back everything a cast did. What has been lost since (damage to the hit points it gave) isn't taken twice. */
 export function undoCast(c: Character, cast: Cast, undo: CastUndo, reg: Registry, maxHp: number, mode: TempMode): Character {
   let next = dropCasts(c, [cast.id], reg)
+  if (cast.what.effect) endNotices.undone.add(cast.what.effect)
   if (undo.was) next = putBack(next, cast, undo.was, reg, maxHp)
   if (undo.temp) {
     const { before, after } = undo.temp

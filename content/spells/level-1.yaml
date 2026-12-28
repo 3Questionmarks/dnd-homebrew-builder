@@ -59,6 +59,7 @@
   tags: [debuff]
   page: 413
   link: https://www.dndbeyond.com/spells/2618900-bane
+  later: [ { name: Roll Penalty, dice: 1d4, note: Taken off an attack roll or saving throw a target makes } ]
   description: |-
     Up to three creatures of your choice that you can see within range must each make a Charisma saving throw. Whenever a target that fails this save makes an attack roll or a saving throw before the spell ends, the target must subtract 1d4 from the attack roll or save.
 
@@ -142,6 +143,7 @@
   tags: [damage]
   page: 422
   link: https://www.dndbeyond.com/spells/2618966-chromatic-orb
+  leaps: true
   description: |-
     You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type.
 
@@ -556,6 +558,16 @@
   tags: [healing, creation]
   page: 473
   link: https://www.dndbeyond.com/spells/2618952-goodberry
+  on: self
+  makes:
+    qty: 10
+    item:
+      name: Goodberry
+      type: consumable
+      tags: [ magic, consumable ]
+      food: 10
+      description: "[use=Eat Berry]Eating a berry restores 1 Hit Point, and the berry provides enough nourishment to sustain a creature for one day. Uneaten berries disappear when the spell ends."
+      powers: [ { name: Eat Berry, action: bonus, consumes: true, roll: "1", heal: true } ]
   description: |-
     Ten berries appear in your hand and are infused with magic for the duration. A creature can take a Bonus Action to eat one berry. Eating a berry restores 1 Hit Point, and the berry provides enough nourishment to sustain a creature for one day.
 
@@ -650,10 +662,11 @@
   rounds: 10
   targetsUp: 1
   on: any
-  effects: [ { defense: [ conditionImmune.frightened ] }, { note: "Heroism: at the start of each of your turns, gain Temporary Hit Points equal to the caster's spellcasting modifier" } ]
   tags: [buff]
   page: 481
   link: https://www.dndbeyond.com/spells/2619151-heroism
+  amount: mod
+  effects: [ { defense: [ conditionImmune.frightened ], eachTurn: { temp: amount } } ]
   description: |-
     A willing creature you touch is imbued with bravery. Until the spell ends, the creature is immune to the [c]Frightened[/c] condition and gains [r]Temporary Hit Points[/r] equal to your spellcasting ability modifier at the start of each of its turns.
 

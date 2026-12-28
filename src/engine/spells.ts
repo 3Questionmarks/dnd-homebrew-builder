@@ -14,7 +14,7 @@ import { slug } from './loader'
 import { chargesLeft, costOf, effectOn, entryFor, powerStop, unitsOf, usePower as spendPower, type PowerOf } from './powers'
 import { settingsOf } from './settings'
 import { endItemSpell, itemSpellId } from './itemSpells'
-import { lasting, sameSpell, spellEffectId } from './spellEffects'
+import { formOf, lasting, sameSpell, spellEffectId } from './spellEffects'
 import type { Character, FreeUses, OwnSpell, Registry, SpellBook, SpellDef, SpellEdit, SpellPart } from './types'
 
 export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -253,7 +253,7 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   return out
 }
 
-export interface CastHow { /** the creatures it brings */ summon?: Summoned[]; pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** the weapon of yours it goes on, by its place in the inventory */ weapon?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
+export interface CastHow { /** the spell's `amount` */ amount?: number; /** the creatures it brings */ summon?: Summoned[]; pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** the weapon of yours it goes on, by its place in the inventory */ weapon?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
 /** Spend what pays for it. */
 function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kind): Character {
   const { item } = s
@@ -274,18 +274,19 @@ export const holdSpell = (c: Character, comp: Computed, reg: Registry, s: MySpel
   ({ ...effectOn(dropHeld(componentsUsed(c, reg, s).reduce(takeComponent, spendOn(c, comp, s, pay))), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
 
 /** Cast it: spend what it takes, start concentrating, and put what it does on you. */
-export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses, summon }: CastHow): Character {
-  const def = atLevel(s.def, level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
+export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses, summon, amount }: CastHow): Character {
+  const def = atLevel(formOf(s.def, pick), level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
   let c = readied ? timed : (uses ?? []).reduce(takeComponent, spendOn(timed, comp, s, pay, kind))
   if (def.onWeapon) c = endItemSpell(c, def)
   // whoever sent it to others has seen to the Concentration already
-  const on = weapon ? itemSpellId(def, weapon, level, type, { ability: s.ability, level: c0.level }) : !others && self && lasting(def) ? spellEffectId(def, level, pick ?? type, s.dc.total) : undefined, group = others && !def.concentration ? id : undefined
+  const on = weapon ? itemSpellId(def, weapon, level, type, { ability: s.ability, level: c0.level }) : !others && self && lasting(def) ? spellEffectId(def, level, pick ?? type, s.dc.total, amount) : undefined, group = others && !def.concentration ? id : undefined
   if (def.concentration && !others) c = { ...effectOn(dropHeld(c), 'concentrating', def.rounds ?? -1), concentratingOn: { id, name: def.name } }
   if (on) c = effectOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !sameSpell(x, on)) }, on, def.rounds ?? effectDef(reg, on)?.duration ?? -1)
+  if (on && def.makes) c = { ...c, inventory: [...c.inventory, { uid: `made${id}`, custom: { id: `made_${def.id}`, ...def.makes.item }, qty: def.makes.qty, made: { by: c.id, on } }] }
   // an item that stays on while its spell lasts has an effect already
   const byItem = s.item && c.activeEffects?.includes(s.item.id) ? s.item.id : undefined
   const bring = (c: Character, on?: string) => (summon ? addSummons(c, summon, s, comp, { level, on, one: def.summons?.one }) : c)
   if (!tracked(def)) return bring(on && def.concentration ? { ...c, concentratingOn: { ...c.concentratingOn!, holds: [on] } } : c)
-  const now = track(c, reg, s, def, on ?? byItem, { key: s.key, level, type, to, group, others })
-  return bring(def.concentration && now.char.concentratingOn?.name === def.name ? { ...now.char, concentratingOn: { ...now.char.concentratingOn, holds: [now.id], ...(byItem ? {} : { by: now.id }) } } : now.char, now.id)
+  const now = track(c, reg, s, def, def.apart ? undefined : on ?? byItem, { key: s.key, level, type, pick, to, group, others })
+  return bring(def.concentration && now.char.concentratingOn?.name === def.name ? { ...now.char, concentratingOn: { ...now.char.concentratingOn, holds: [now.id, ...(def.apart && on ? [on] : [])], ...(byItem ? {} : { by: now.id }) } } : now.char, now.id)
 }

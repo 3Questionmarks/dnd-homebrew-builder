@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Roller } from '../App'
 import { curseSaves, giveIn } from '../engine/curses'
+import { effectDef } from '../engine/effects'
 import { isDead, kill } from '../engine/restore'
 import { settingsOf } from '../engine/settings'
+import { endNotices } from '../engine/timed'
 import { damageTemp, tempModeOf } from '../engine/temphp'
 import type { useChangeLog } from './changeLog'
 import type { TabProps } from './common'
@@ -25,6 +27,9 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
     if (cur <= 0) { update((c) => ({ ...c, deathSaves: { success: c.deathSaves?.success ?? 0, fail: Math.min(3, (c.deathSaves?.fail ?? 0) + 1) } })); return }
     const r = damageTemp(char.hp, mode, d)
     const after = cur - r.left
+    // Death Ward and such: at 1 instead, whatever was left over
+    const ward = after <= 0 && char.activeEffects?.find((id) => effectDef(reg, id)?.effects?.some((e) => e.wards))
+    if (ward) { endNotices.ended.set(`e:${ward}`, 'ended: 1 Hit Point instead of 0'); return finish(d, r, { name: '', setHp: 1, ends: ward }) }
     // reduced to 0 but not killed outright (damage left over is less than your HP maximum)
     if (after <= 0 && r.left - cur < maxHp && settingsOf(char, reg).featurePrompts) {
       const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
@@ -40,12 +45,13 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
   const [check, setCheck] = useState<Check | null>(null), concentrating = comp.activeEffects.includes('concentrating')
   useEffect(() => { if (!concentrating) setCheck(null) }, [concentrating])
   const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
-  const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
+  const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string; ends?: string }) => {
     const after = saved ? saved.setHp : Math.max(0, cur - r.left)
     // what's left over is as much as your whole maximum: dead at once
     const outright = !saved && r.left - cur >= maxHp
     update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: outright ? 3 : 0 } : c.deathSaves, ...(c.turnBased ? { turnUsed: { ...c.turnUsed, hurt: 1 } } : {}),
       resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
+    if (saved?.ends) update((c) => ({ ...c, activeEffects: c.activeEffects?.filter((x) => x !== saved.ends) }))
     setPending(null)
     if (after > 0 && settingsOf(char, reg).featurePrompts) setCurses(curseSaves(char, reg))
     // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)

@@ -4,10 +4,14 @@ import { fillPick } from './traits'
 import type { Effect, EffectDef, Registry, SpellDef } from './types'
 
 const SPELL = 'spell:'
-const usesSlot = (d: SpellDef) => /\bslot\b/.test(JSON.stringify(d.effects ?? []))
+const usesSlot = (d: SpellDef) => !!d.amount || /\bslot\b/.test(JSON.stringify(d.effects ?? []))
+/** The spell with what was picked for it. */
+export const formOf = (d: SpellDef, pick: string | undefined): SpellDef => (pick && d.forms && Object.hasOwn(d.forms, pick) ? { ...d, ...d.forms[pick] } as SpellDef : d)
+/** What one of its picks is called. */
+export const pickName = (reg: Registry, d: SpellDef, v: string) => d.pickNames?.[d.picks?.indexOf(v) ?? -1] ?? reg.rules.abilities.find((a) => a.id === v)?.name ?? reg.rules.skills.find((s) => s.id === v)?.name ?? v[0].toUpperCase() + v.slice(1)
 /** Whoever it's cast on can do something with it, at its caster's level and save DC. */
 const forTarget = (d: SpellDef) => !!d.later?.some((l) => l.by === 'target')
-export const spellEffectId = (d: SpellDef, level: number, pick?: string, dc = 0) => d.gives ?? `${SPELL}${d.id}${pick && (d.picks ?? (forTarget(d) ? d.types : undefined))?.includes(pick) ? `~${pick}` : ''}${usesSlot(d) || forTarget(d) || d.dispels ? `@${level}` : ''}${forTarget(d) ? `!${dc}` : ''}`
+export const spellEffectId = (d: SpellDef, level: number, pick?: string, dc = 0, amount = 0) => d.gives ?? `${SPELL}${d.id}${pick && (d.picks ?? (forTarget(d) ? d.types : undefined))?.includes(pick) ? `~${pick}` : ''}${usesSlot(d) || forTarget(d) || d.dispels ? `@${level}` : ''}${forTarget(d) ? `!${dc}` : ''}${d.amount ? `+${amount}` : ''}`
 /** The same for every choice and level: casting it again replaces it. */
 export const sameSpell = (a: string, b: string) => a === b || (a.startsWith(SPELL) && a.split(/[~@]/, 1)[0] === b.split(/[~@]/, 1)[0])
 /** Whether it does something while it lasts that the sheet can keep. */
@@ -20,11 +24,11 @@ export function casterEffect(reg: Registry, id: string): EffectDef | undefined {
   return m && (d || m[2]) ? { id, name: `${d?.name ?? named()} - Caster`, description: d?.description, link: d?.link, page: d?.page } : undefined
 }
 export function spellEffect(reg: Registry, id: string): EffectDef | undefined {
-  const m = id.match(/^spell:([^~@]+)(?:~([^@]+))?(?:@(\d+))?(?:!\d+)?$/), d = m ? reg.spells[m[1]] : undefined
+  const m = id.match(/^spell:([^~@]+)(?:~([^@]+))?(?:@(\d+))?(?:!\d+)?(?:\+(-?\d+))?$/), base = m ? reg.spells[m[1]] : undefined, d = base && formOf(base, m![2])
   if (!m || !d) return undefined
-  const named = m[2] && (d.pickNames?.[d.picks?.indexOf(m[2]) ?? -1] ?? reg.rules.abilities.find((a) => a.id === m[2])?.name ?? m[2][0].toUpperCase() + m[2].slice(1))
-  const level = m[3] ?? String(d.level), slotted = (x: unknown): unknown => (typeof x === 'string' ? x : Array.isArray(x) ? x.map(slotted)
-    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' && k !== 'note' ? v.replace(/\bslot\b/g, level) : slotted(v)])) : x)
+  const named = m[2] && pickName(reg, d, m[2])
+  const level = m[3] ?? String(d.level), amount = m[4] ?? '0', slotted = (x: unknown): unknown => (typeof x === 'string' ? x : Array.isArray(x) ? x.map(slotted)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' && k !== 'note' ? v.replace(/\bslot\b/g, level).replace(/\bamount\b/g, amount) : slotted(v)])) : x)
   return {
     id, name: named ? `${d.name} (${named})` : d.name, description: d.description, duration: d.rounds, link: d.link, page: d.page,
     effects: (d.effects ?? []).filter((e) => m[2] || !JSON.stringify(e).includes('{pick}')).map((e) => slotted(m[2] ? fillPick(e, m[2], named) : e) as Effect),

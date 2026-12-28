@@ -3296,3 +3296,6 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .sb-do { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; } .sb-do .role-chip { font-size: .75rem; padding: .1rem .5rem; } .sb-gone p { opacity: .6; }
 .sb-scores { display: grid; grid-template-columns: auto repeat(6, 1fr); gap: .25rem .35rem; align-items: center; text-align: center; font-size: .82rem; } .sp-form .sb-scores input { padding: .2rem; text-align: center; } .sp-form textarea { width: 100%; box-sizing: border-box; }
 .sb-many { align-items: flex-start; } .sb-many > span:last-child { display: grid; gap: .3rem; } .sb-count { display: flex; align-items: center; gap: .4rem; } .sb-count b { min-width: 1rem; text-align: center; }
+/* what a spell's table came up with */
+.sp-odds { display: grid; gap: .5rem; } .sp-odds-set { display: grid; gap: .5rem; } .sp-odds-set + .sp-odds-set { border-top: 1px solid var(--line); padding-top: .5rem; }
+.sp-odds-line { display: flex; gap: .7rem; align-items: baseline; text-align: left; } .sp-odds-line > b { font-size: 1.3rem; min-width: 2.2rem; text-align: center; } .sp-odds > button { justify-self: start; }
