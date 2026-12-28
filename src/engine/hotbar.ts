@@ -12,8 +12,10 @@ export interface HotbarSlots {
   parts: Part[]
   /** ids the player has seen in the book, so a new one stands out */
   known?: string[]
-  /** limited uses shown above the bar, in order; missing = all of them */
+  /** limited uses shown above the bar, in order; missing = all of them. Spell slots have their own box */
   resources?: string[]
+  /** the box of spell slots isn't wanted */
+  noSlots?: true
   /** the player's keys are on it, even if that's none. Without it, the first ten things have 1 to 0 */
   keyed?: true
 }

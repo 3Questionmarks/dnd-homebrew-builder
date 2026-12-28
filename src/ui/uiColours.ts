@@ -39,6 +39,8 @@ export const UI_COLOURS = {
     { id: 'bonus-action', name: 'Bonus Action', color: '#f0883e' },
     { id: 'reaction', name: 'Reaction', color: '#b57edc' },
     { id: 'move', name: 'Movement', color: '#4fa3e0' },
+    { id: 'slot', name: 'Spell slots', color: '#4d9dff' },
+    { id: 'pact', name: 'Pact Magic slots', color: '#b266ff' },
     { id: 'extra', name: 'Extra actions', color: '#e3b341', hint: 'The outline of actions a feature gives you, such as Action Surge' },
   ],
   rarity: [
