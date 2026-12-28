@@ -10,6 +10,7 @@ import { AttuneBar, AttuneControls } from './Attune'
 import { canEquip, rarityClass } from './EquipmentTab'
 import { Icon, type IconName } from './Icon'
 import { Portrait } from './Portrait'
+import { itemTint, weaponTint } from './iconTint'
 import { weaponIcon } from './weaponIcon'
 import { useGear } from './useGear'
 import { inBody } from './InBody'
@@ -31,7 +32,7 @@ export function Equipment({ onItem, onSlots, ...props }: TabProps & { onItem: (u
     const e = s.uid ? byUid.get(s.uid) : undefined, it = e && itemOf(reg, e), at = going.find((a) => a.uid === s.uid)
     return <button key={`${s.slot}${s.at ?? ''}${s.uid ?? 'empty'}`} className={`eq-slot ${e ? 'filled' : 'empty'} ${s.slot === 'hand' && e && !gear.hands.includes(e.uid) ? 'away' : ''} ${rarityClass(it?.rarity)} ${over ? 'over' : ''} ${same(spot, s) ? 'open' : ''}`} aria-pressed={same(spot, s)}
       onClick={() => { g.setNote(''); setSpot(same(spot, s) ? null : s) }}>
-      <Icon name={isShield(it) ? 'ac' : (e && weaponIcon(reg, e)) ?? icon} className="eq-icon" />
+      <Icon name={isShield(it) ? 'ac' : (e && weaponIcon(reg, e)) ?? icon} tint={e && (weaponIcon(reg, e) ? weaponTint(reg, e) : itemTint(it))} className="eq-icon" />
       <span className="eq-text">{(name || extra) && <small className="muted">{name}{extra}</small>}{e && <span className="eq-name">{label(e)}{comp.attunement && s.slot !== 'attune' && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <small className="attuned-mark" title="Attuned"> ◆</small> : <small className="muted" title="Requires attunement (not attuned)"> ◇</small>)}</span>}{at && s.slot === 'attune' && <AttuneBar a={at} waits={queueOf(char)[0]?.uid !== at.uid} />}{e && s.slot !== 'attune' && comp.sameNamed.has(e.uid) && <small className="muted">Doesn't stack</small>}</span>
     </button>
   }

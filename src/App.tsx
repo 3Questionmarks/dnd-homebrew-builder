@@ -141,7 +141,7 @@ export default function App() {
   setDayHours(hoursIn(look.calendar))
   applyDamageColors(look.damageColors)
   applyTheme(look.themeColors)
-  applyUiColours(look.uiColors, look.themeColors)
+  applyUiColours(look.uiColors, look.themeColors, look.plainIcons)
   applyBackground(look.sheetBackground, look.themeColors)
   setDice(look.dice, look.themeColors, comp?.stat('critRange') ?? 20)
   document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName)

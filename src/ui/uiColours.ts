@@ -43,6 +43,23 @@ export const UI_COLOURS = {
     { id: 'pact', name: 'Pact Magic slots', color: '#b266ff' },
     { id: 'extra', name: 'Extra actions', color: '#e3b341', hint: 'The outline of actions a feature gives you, such as Action Surge' },
   ],
+  icons: [
+    { id: 'ic-attack', name: 'Attacks', color: '#ee8a6a', hint: 'Weapons that aren\'t magic' },
+    { id: 'ic-common', name: 'Common actions', color: '#5ccbbb' },
+    { id: 'ic-class', name: 'Class features', color: '@accent2' },
+    { id: 'ic-other', name: 'Species and feats', color: '#b797ff' },
+    { id: 'ic-item', name: 'Items', color: '#d6a673', hint: 'Items that aren\'t magic' },
+    { id: 'ic-heal', name: 'Healing', color: '#5fd08f' },
+    { id: 'ic-check', name: 'Initiative', color: '#7cb7f0', hint: 'Other checks and saves take their ability\'s colour' },
+    { id: 'sch-abjuration', name: 'Abjuration', color: '#6fa8ff' },
+    { id: 'sch-conjuration', name: 'Conjuration', color: '#f2cf4a' },
+    { id: 'sch-divination', name: 'Divination', color: '#8fdcec' },
+    { id: 'sch-enchantment', name: 'Enchantment', color: '#f27fb2' },
+    { id: 'sch-evocation', name: 'Evocation', color: '#ff7a59' },
+    { id: 'sch-illusion', name: 'Illusion', color: '#b983f0' },
+    { id: 'sch-necromancy', name: 'Necromancy', color: '#86c06f' },
+    { id: 'sch-transmutation', name: 'Transmutation', color: '#e09a4f' },
+  ],
   rarity: [
     { id: 'rar-common', name: 'Common', color: '#c9c9c9' },
     { id: 'rar-uncommon', name: 'Uncommon', color: '#1fc219' },
@@ -80,8 +97,10 @@ export const UI_COLOURS = {
 export const uiDefault = (c: UiColour, theme: Record<string, string>) =>
   (c.color[0] === '@' ? { ...DEFAULT_THEME, ...theme }[c.color.slice(1)] : onTheme(c.color, theme))
 
-export function applyUiColours(over: Record<string, string>, theme: Record<string, string>) {
+export function applyUiColours(over: Record<string, string>, theme: Record<string, string>, plainIcons = false) {
   const st = document.documentElement.style
+  // left as the text around them
+  if (plainIcons) st.setProperty('--icons-plain', 'currentcolor'); else st.removeProperty('--icons-plain')
   for (const c of Object.values(UI_COLOURS).flat()) st.setProperty(`--c-${c.id}`, over[c.id] ?? uiDefault(c, theme))
 }
 

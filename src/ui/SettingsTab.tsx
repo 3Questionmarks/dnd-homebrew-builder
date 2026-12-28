@@ -220,6 +220,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <div><strong>Hotbar instead of the Actions tab</strong><div className="muted small">Takes the Actions tab off the sheet, except on screens too small for the hotbar.</div></div>
             <button className={`switch ${saved.hotbarOnly ? 'on' : ''}`} aria-pressed={saved.hotbarOnly} aria-label="Hotbar instead of the Actions tab" onClick={() => setCosmetic({ hotbarOnly: !saved.hotbarOnly })}><span /></button>
           </div>}
+          <div className="setting-row">
+            <strong>Colour action icons</strong>
+            <button className={`switch ${saved.plainIcons ? '' : 'on'}`} aria-pressed={!saved.plainIcons} aria-label="Colour action icons" onClick={() => setCosmetic({ plainIcons: !saved.plainIcons })}><span /></button>
+          </div>
           {saved.hotbar && <div className="setting-row">
             <div><strong>Spells tab</strong><div className="muted small">Turn off to cast from the hotbar only. Always shown on small screens.</div></div>
             <button className={`switch ${saved.spellsTab ? 'on' : ''}`} aria-pressed={saved.spellsTab} aria-label="Spells tab" onClick={() => setCosmetic({ spellsTab: !saved.spellsTab })}><span /></button>
@@ -244,6 +248,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       </>],
       ['Combat and roll colours', <>
         {ui('Action tracker colours', 'actions')}
+        {ui('Action icon colours', 'icons', 'Spells that deal damage take their damage type\'s colour, and magic items their rarity\'s.')}
         {ui('Roll colours', 'rolls')}
         {colours('Damage type colours', 'damageColors', DAMAGE_TYPES.map((t) => ({ id: t, name: t[0].toUpperCase() + t.slice(1), color: onTheme(DAMAGE_COLORS[t], theme) })))}
       </>],

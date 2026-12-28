@@ -12,6 +12,7 @@ import { powersFor } from '../ItemPowers'
 import { bestPay, castStops, kindOf, levelName, rollsAt, slotName, spellsOf, usesSlots, waysToPay, type MySpell } from '../../engine/spells'
 import { fromText, glanceOf, oneType, saveText, spellIcon, type Glance } from '../spells/show'
 import { weaponIcon } from '../weaponIcon'
+import { featureTint, itemTint, spellTint, TINTS, weaponTint } from '../iconTint'
 import { K } from '../rolls'
 import { commonIcon, featureIcon, itemIcon, skillIcon } from './icons'
 
@@ -20,9 +21,9 @@ import { commonIcon, featureIcon, itemIcon, skillIcon } from './icons'
 export const GROUPS = ['Attacks', 'Spells', 'Common actions', 'Features', 'Items', 'Potions and supplies', 'Checks and saves'] as const
 export type Group = (typeof GROUPS)[number]
 export const TABS = [
-  { id: 'attacks', name: 'Attacks', icon: 'attack' }, { id: 'spells', name: 'Spells', icon: 'spellBook' }, { id: 'common', name: 'Common', icon: 'party' }, { id: 'class', name: 'Class', icon: 'dieLaurel' }, { id: 'other', name: 'Species and feats', icon: 'dieStar' },
-  { id: 'items', name: 'Items', icon: 'bag' }, { id: 'checks', name: 'Checks and saves', icon: 'dice' },
-] as const satisfies { id: string; name: string; icon: IconName }[]
+  { id: 'attacks', name: 'Attacks', icon: 'attack', tint: TINTS.attack }, { id: 'spells', name: 'Spells', icon: 'spellBook', tint: TINTS.spell }, { id: 'common', name: 'Common', icon: 'party', tint: TINTS.common }, { id: 'class', name: 'Class', icon: 'dieLaurel', tint: TINTS.class }, { id: 'other', name: 'Species and feats', icon: 'dieStar', tint: TINTS.other },
+  { id: 'items', name: 'Items', icon: 'bag', tint: TINTS.item }, { id: 'checks', name: 'Checks and saves', icon: 'dice', tint: TINTS.check },
+] as const satisfies { id: string; name: string; icon: IconName; tint: string }[]
 export type TabId = (typeof TABS)[number]['id']
 const ITEM_KINDS: Record<string, string> = { potion: 'Potions', scroll: 'Scrolls', wand: 'Wands', rod: 'Rods', staff: 'Staffs', ring: 'Rings', weapon: 'Weapons', 'magic weapon': 'Weapons', armor: 'Armor', 'magic armor': 'Armor', shield: 'Armor', wondrous: 'Wondrous items', food: 'Food', ammunition: 'Ammunition', tool: 'Tools' }
 export interface Entry {
@@ -35,6 +36,8 @@ export interface Entry {
   /** under its name in the book */
   sub: string
   icon: IconName
+  /** the colour of its icon */
+  tint?: string
   kind?: Kind
   /** on its square: what tells it from another with the same icon */
   mark?: string
@@ -78,19 +81,19 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     const none = noAmmo(char, reg, a)
     out.push({
       id: `atk:${a.itemUid ?? a.name}${two === undefined ? '' : two ? ':2' : ':1'}`, group: 'Attacks', tab: 'attacks', under: a.sideArm && !a.sheathed ? 'Side arms' : e ? 'Weapons' : 'Without a weapon', about: e ? { item: e.uid } : { attack: a.name }, name: `${a.name}${hands}`, sub: `${signed(a.toHit!)} to hit · ${dmg}${a.damageType && !dmg.includes(a.damageType) ? ` ${a.damageType}` : ''}`,
-      icon: (e && weaponIcon(reg, e)) || (id ? itemIcon(reg, id, e) : /unarmed/i.test(a.name) ? 'slotGloves' : 'attack'), kind: 'action', mark: two === undefined ? undefined : two ? '2H' : '1H', count: shots, item: id?.variantId ?? id?.id,
+      icon: (e && weaponIcon(reg, e)) || (id ? itemIcon(reg, id, e) : /unarmed/i.test(a.name) ? 'slotGloves' : 'attack'), tint: weaponTint(reg, e), kind: 'action', mark: two === undefined ? undefined : two ? '2H' : '1H', count: shots, item: id?.variantId ?? id?.id,
       why: (two && a.itemUid && !gripOf(a.itemUid).can ? 'your other hand is full' : '') || (none ? `you have ${none}` : '') || attackOff, lit: false, attack: { name: a.name, two, uid: a.itemUid }, text: say(a.notes),
     })
   }
   for (const a of comp.attacks) if (a.toHit !== null) { if (a.altDamage && a.itemUid) { attack(a, false); attack(a, true) } else attack(a) }
   // damage with no attack roll of its own
-  for (const a of comp.attacks) if (a.toHit === null) out.push({ id: `atk:${a.name}`, group: 'Attacks', tab: 'attacks', under: 'Damage only', about: { attack: a.name }, name: a.name, sub: `${a.damage}${a.damageType && !a.damage.includes(a.damageType) ? ` ${a.damageType}` : ''}`, icon: 'attack', why: '', lit: false, attack: { name: a.name, damage: true }, text: say(a.notes) })
+  for (const a of comp.attacks) if (a.toHit === null) out.push({ id: `atk:${a.name}`, group: 'Attacks', tab: 'attacks', under: 'Damage only', about: { attack: a.name }, name: a.name, sub: `${a.damage}${a.damageType && !a.damage.includes(a.damageType) ? ` ${a.damageType}` : ''}`, icon: 'attack', tint: TINTS.attack, why: '', lit: false, attack: { name: a.name, damage: true }, text: say(a.notes) })
 
   for (const s of spellsOf(char, comp, reg)) {
     const { def } = s, kind = kindOf(def), ways = waysToPay(s, char, comp), way = bestPay(ways), rolls = rollsAt(s, way?.level ?? s.level, comp, char.level), p = rolls.parts[0], free = ways.find((w) => w.pay.by === 'free'), charges = s.item && ways[0]?.pay.by === 'item' && s.item.p.charges ? chargesLeft(s.item.it, entryFor(char, s.item)!, s.item.p.from) : undefined
     const does = p && [p.attack && `${signed(s.hit.total)} to hit`, saveText(reg, p, s.dc.total), p.damage ?? p.heal ?? p.temp].filter(Boolean).join(' · ')
     out.push({
-      id: `spell:${s.key}`, group: 'Spells', tab: 'spells', under: def.level ? levelName(def.level) : 'Cantrips', about: { spell: s.key }, name: def.name, sub: does || fromText(s, reg), icon: spellIcon(def), kind, count: free?.left ?? charges,
+      id: `spell:${s.key}`, group: 'Spells', tab: 'spells', under: def.level ? levelName(def.level) : 'Cantrips', about: { spell: s.key }, name: def.name, sub: does || fromText(s, reg), icon: spellIcon(def), tint: spellTint(def), kind, count: free?.left ?? charges,
       why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots left') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s, glance: glanceOf(s, rolls, comp, reg), damage: oneType(rolls),
     })
   }
@@ -100,7 +103,7 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     const g = reg.glossary[`action:${n.toLowerCase().replace(/ /g, '_')}`] ?? Object.values(reg.glossary).find((x) => x.name === n), id = `std:${kind}:${n}`
     if (!g || seen.has(id)) return
     seen.add(id)
-    const base = { id, group: 'Common actions' as const, tab: 'common' as const, under: from ?? `${KIND_NAME[kind]}s`, about: { rule: n }, name: n, sub: `${KIND_NAME[kind]}${from ? ` · ${from}` : ''}`, icon: commonIcon(n), kind, text: say(g.short ?? g.description) }
+    const base = { id, group: 'Common actions' as const, tab: 'common' as const, under: from ?? `${KIND_NAME[kind]}s`, about: { rule: n }, name: n, sub: `${KIND_NAME[kind]}${from ? ` · ${from}` : ''}`, icon: commonIcon(n), tint: commonIcon(n) === 'attack' ? TINTS.attack : TINTS.common, kind, text: say(g.short ?? g.description) }
     if (n === 'Attack' || n === 'Opportunity Attack') { out.push({ ...base, why: kind === 'action' ? attackOff : spent(kind), lit: false, attack: { name: '', reaction: kind === 'reaction' } }); return }
     const act = acts.common(n, kind)
     out.push({ ...base, why: act.why || (act.on && !act.end ? '' : spent(kind)), lit: act.on, times: act.times, act })
@@ -114,7 +117,7 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     if (!usable(a, kind)) continue
     const act = acts.own(a, kind), key = a.feature.key, own = /^(sub)?class:/.test(key) && !a.feature.source.startsWith('Feat: '), max = act.res?.max
     out.push({
-      id: `feat:${a.feature.key}`, group: 'Features', tab: own ? 'class' : 'other', under: a.feature.source.startsWith('Feat: ') ? 'Feats' : `${a.feature.source}${own && f.level ? ` level ${f.level}` : ''}`, about: { feature: key }, name: f.name, sub: [kind && KIND_NAME[kind], max !== undefined && `${max} use${max === 1 ? '' : 's'} / ${act.res!.reset}`].filter(Boolean).join(' · '), icon: featureIcon(f), kind, count: act.res && act.left,
+      id: `feat:${a.feature.key}`, group: 'Features', tab: own ? 'class' : 'other', under: a.feature.source.startsWith('Feat: ') ? 'Feats' : `${a.feature.source}${own && f.level ? ` level ${f.level}` : ''}`, about: { feature: key }, name: f.name, sub: [kind && KIND_NAME[kind], max !== undefined && `${max} use${max === 1 ? '' : 's'} / ${act.res!.reset}`].filter(Boolean).join(' · '), icon: featureIcon(f), tint: featureTint(f, own), kind, count: act.res && act.left,
       why: act.why || (act.none ? 'no uses left' : '') || (act.on && !act.end ? '' : spent(kind)), lit: act.on, times: act.times, res: act.res?.name, text: featureText(a.feature, comp.features, reg).short, feature: a.feature, act,
     })
   }
@@ -128,16 +131,16 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
       const powers = en.ids.map((id) => list.find((x) => x.p.id === id)!), used = !after && powers.some((x) => x.p.consumes), on = powers.some((x) => x.on), k = kind === 'other' ? undefined : kind
       const u = powers.length === 1 ? usesOf(powers[0], e) : undefined, stops = powers.map((x) => powerStop(char, comp, x)), left = powers.some((x) => x.p.charges || x.p.absorbs) ? chargesLeft(it, e, powers[0].p.from) : undefined
       out.push({
-        id: `item:${uid}:${en.name}`, group: used ? 'Potions and supplies' : 'Items', tab: 'items', under: after ? 'Still working' : ITEM_KINDS[it.type] ?? 'Other', about: after ? undefined : { item: uid }, name: used ? it.name : `${it.name}: ${en.name}`, sub: [k && KIND_NAME[k], used ? en.name : undefined].filter(Boolean).join(' · '), icon: itemIcon(reg, it, char.inventory.find((x) => x.uid === uid)), kind: k,
+        id: `item:${uid}:${en.name}`, group: used ? 'Potions and supplies' : 'Items', tab: 'items', under: after ? 'Still working' : ITEM_KINDS[it.type] ?? 'Other', about: after ? undefined : { item: uid }, name: used ? it.name : `${it.name}: ${en.name}`, sub: [k && KIND_NAME[k], used ? en.name : undefined].filter(Boolean).join(' · '), icon: itemIcon(reg, it, char.inventory.find((x) => x.uid === uid)), tint: powers.some((x) => x.p.heal) ? TINTS.heal : itemTint(it), kind: k,
         count: used ? e.qty : u ? u.max - u.used : left, item: it.variantId ?? it.id, why: (stops.every(Boolean) ? stops[0] : '') || (on ? '' : spent(k)), lit: on, text: say(en.text), powers,
       })
     }
   }
 
-  const test = (id: string, name: string, mod: number, keys: string[], icon: IconName, mark: string, under: string, text?: string) => out.push({ id, group: 'Checks and saves', tab: 'checks', under, name, sub: signed(mod), icon, mark, why: '', lit: false, text: say(text), test: { mod, keys, label: name } })
+  const test = (id: string, name: string, mod: number, keys: string[], icon: IconName, mark: string, under: string, text?: string, ability?: string) => out.push({ id, group: 'Checks and saves', tab: 'checks', under, name, sub: signed(mod), icon, tint: (ability && comp.colors[ability]) || TINTS.check, mark, why: '', lit: false, text: say(text), test: { mod, keys, label: name } })
   test('init', 'Initiative', comp.stat('initiative'), K.initiative, 'time', '', 'Initiative')
-  for (const s of comp.skills) test(`skill:${s.id}`, s.name, comp.stat(`skill.${s.id}`), K.skill(s.id, s.ability), skillIcon(s.id), '', 'Skills', reg.rules.skills.find((x) => x.id === s.id)?.uses)
-  for (const a of reg.rules.abilities) test(`check:${a.id}`, `${a.name} check`, comp.stat(a.id), K.check(a.id), 'dice', a.abbr, 'Ability checks')
-  for (const a of reg.rules.abilities) test(`save:${a.id}`, `${a.name} save`, comp.stat(`save.${a.id}`), K.save(a.id), 'ac', a.abbr, 'Saving throws')
+  for (const s of comp.skills) test(`skill:${s.id}`, s.name, comp.stat(`skill.${s.id}`), K.skill(s.id, s.ability), skillIcon(s.id), '', 'Skills', reg.rules.skills.find((x) => x.id === s.id)?.uses, s.ability)
+  for (const a of reg.rules.abilities) test(`check:${a.id}`, `${a.name} check`, comp.stat(a.id), K.check(a.id), 'dice', a.abbr, 'Ability checks', undefined, a.id)
+  for (const a of reg.rules.abilities) test(`save:${a.id}`, `${a.name} save`, comp.stat(`save.${a.id}`), K.save(a.id), 'ac', a.abbr, 'Saving throws', undefined, a.id)
   return out
 }

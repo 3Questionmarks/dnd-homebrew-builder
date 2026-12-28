@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { keyName, type Cell } from '../../engine/hotbar'
+import { ColorInput } from '../ColorInput'
 import { Icon, type IconName } from '../Icon'
 import { ICON_CREDITS } from '../iconCredits'
 
 /** Changing a square: the key that presses it, its icon, or taking it off. */
-export function EditCard({ cell, name, setKey, pick, remove, close }: { cell: Cell; name: string; setKey: (key?: string) => void; pick: (icon?: string) => void; remove: () => void; close: () => void }) {
+export function EditCard({ cell, name, setKey, pick, colour, own, remove, close }: { cell: Cell; name: string; setKey: (key?: string) => void; pick: (icon?: string) => void; colour: (c?: string) => void; /** the colour it has by itself */ own: string; remove: () => void; close: () => void }) {
   const [find, setFind] = useState(''), [waits, setWaits] = useState(false), [no, setNo] = useState(false)
   const q = find.trim().toLowerCase(), all = (Object.keys(ICON_CREDITS) as IconName[]).filter((n) => !q || ICON_CREDITS[n].title.toLowerCase().includes(q))
   return (
@@ -21,6 +22,7 @@ export function EditCard({ cell, name, setKey, pick, remove, close }: { cell: Ce
           }}>{waits ? 'Press a key…' : cell.key ?? 'None'}</button>
         {cell.key && <button className="small" onClick={() => setKey()}>Clear</button>}</span></div>
       {no && <small className="hot-why">That key can't be used.</small>}
+      <div className="hot-line"><span>Colour</span><span className="row tight">{cell.color && <button className="small" onClick={() => colour()}>Back to its own</button>}<ColorInput value={cell.color ?? own} onChange={colour} aria-label="Icon colour" /></span></div>
       <div className="hot-line"><span>Icon</span>{cell.icon && <button className="small" onClick={() => pick()}>Back to its own</button>}</div>
       <input type="search" value={find} placeholder="Search icons" aria-label="Search icons" onChange={(e) => setFind(e.target.value)} />
       <div className="die-icons hot-icons">{all.map((n) => <button key={n} className={n === cell.icon ? 'on' : ''} aria-pressed={n === cell.icon} aria-label={ICON_CREDITS[n].title} title={ICON_CREDITS[n].title} onClick={() => pick(n)}><Icon name={n} /></button>)}</div>

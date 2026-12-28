@@ -9,7 +9,7 @@ import { PinButton } from '../PinButton'
 import { RollTotal } from '../DiceDetail'
 import { useTask } from '../useTask'
 import { popHotbar, usePopped } from './window'
-import { addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, MOST, moveDivider, removeDivider, resize, setCell, setIcon, setKey, spotOf, keyName, take, width, withKeys, type Cell, type Folder, type HotbarSlots, type Placed, type Spot } from '../../engine/hotbar'
+import { addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, MOST, moveDivider, removeDivider, resize, setCell, setKey, setLook, spotOf, keyName, take, width, withKeys, type Cell, type Folder, type HotbarSlots, type Placed, type Spot } from '../../engine/hotbar'
 import { KIND_NAME } from '../../engine/actions'
 import { settingsOf } from '../../engine/settings'
 import type { Campaign } from '../../online/campaigns'
@@ -18,6 +18,7 @@ import { AttackMenu } from '../AttackMenu'
 import type { TabProps } from '../common'
 import { EconEdit, EconPips, ObjectPip, TurnControl } from '../Economy'
 import { Icon, iconPath, type IconName } from '../Icon'
+import { shownColour } from '../iconTint'
 import { d20Test, RollTags } from '../rolls'
 import { ItemPowers } from '../ItemPowers'
 import { ItemSidePanel } from '../SheetInventory'
@@ -165,14 +166,14 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       const isOpen = open?.kind === 'folder' && open.spot.part === spot.part && open.spot.r === spot.r && open.spot.c === spot.c, own = cell.holds.map((x) => findEntry(book, x))
       return <button key={key} data-spot={key} className={`hot-sq folder ${cls} ${isOpen ? 'open' : ''} ${glow && own.some((e) => e?.res === glow) ? 'glow' : ''}`} title={`${cell.folder || 'Folder'}\n${cell.holds.length ? cell.holds.map((x) => x.name).join(', ') : 'Empty'}`} aria-expanded={isOpen} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu}
         onClick={(ev) => { if (dragged() || place()) return; setOpen(isOpen ? null : { kind: 'folder', spot, x: xOf(ev.currentTarget) }) }}>
-        {iconPath(cell.icon ?? '') ? <Icon name={cell.icon as IconName} /> : <span className="hot-mini">{own.slice(0, 4).map((e, i) => <Icon key={i} name={iconOf(cell.holds[i], e)} />)}</span>}{num}</button>
+        {iconPath(cell.icon ?? '') ? <Icon name={cell.icon as IconName} color={cell.color} /> : <span className="hot-mini">{own.slice(0, 4).map((e, i) => <Icon key={i} name={iconOf(cell.holds[i], e)} tint={e?.tint} color={cell.color ?? cell.holds[i].color} />)}</span>}{num}</button>
     }
     const e = findEntry(book, cell)
-    if (!e) return <button key={key} data-spot={key} className={`hot-sq gone ${cls}`} title={`${cell.name}\nYou don't have this now`} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu} onClick={() => { if (!dragged()) place() }}><Icon name={iconOf(cell)} /><b>0</b></button>
+    if (!e) return <button key={key} data-spot={key} className={`hot-sq gone ${cls}`} title={`${cell.name}\nYou don't have this now`} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu} onClick={() => { if (!dragged()) place() }}><Icon name={iconOf(cell)} color={cell.color} /><b>0</b></button>
     const isOpen = (open?.kind === 'card' && open.id === e.id) || (open?.kind === 'folder' && open.card === e.id && spot.at !== undefined)
     return <button key={key} data-spot={key} className={`hot-sq ${e.kind ?? 'free'} ${e.why ? 'cant' : ''} ${e.lit ? 'lit' : ''} ${isOpen ? 'open' : ''} ${glow && e.res === glow ? 'glow' : ''} ${cls}`} {...tips.tip(e.id)} aria-label={e.name} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu}
       onClick={(ev) => { if (!dragged() && !place()) press(e, ev.currentTarget, spot) }}>
-      <Icon name={iconOf(cell, e)} />{e.mark && <i>{e.mark}</i>}{(e.times ?? 0) > 1 ? <b>×{e.times}</b> : e.count !== undefined && e.count !== Infinity && <b>{e.count}</b>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{num}</button>
+      <Icon name={iconOf(cell, e)} tint={e.tint} color={cell.color} />{e.mark && <i>{e.mark}</i>}{(e.times ?? 0) > 1 ? <b>×{e.times}</b> : e.count !== undefined && e.count !== Infinity && <b>{e.count}</b>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{num}</button>
   }
 
   /** What has to be answered before it's done. */
@@ -243,7 +244,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             </div>
           </>}
           {open.kind === 'card' && card(open.id, open.spot)}
-          {open.kind === 'edit' && (() => { const x = itemAt(bar, open.spot), s = open.spot; return x && <EditCard cell={x} name={isFolder(x) ? x.folder || 'Folder' : x.name} setKey={(k) => put(setKey(bar, s, k))} pick={(icon) => put(setIcon(bar, s, icon))} remove={() => { put(take(bar, s)); setOpen(null) }} close={() => setOpen(null)} /> })()}
+          {open.kind === 'edit' && (() => { const x = itemAt(bar, open.spot), s = open.spot; return x && <EditCard cell={x} name={isFolder(x) ? x.folder || 'Folder' : x.name} setKey={(k) => put(setKey(bar, s, k))} pick={(icon) => put(setLook(bar, s, 'icon', icon))} colour={(c) => put(setLook(bar, s, 'color', c))} own={shownColour(isFolder(x) ? undefined : findEntry(book, x)?.tint)} remove={() => { put(take(bar, s)); setOpen(null) }} close={() => setOpen(null)} /> })()}
           {open.kind === 'turn' && <div className="hot-card hot-econ" role="dialog" aria-label="Each turn you get"><EconEdit {...{ char, comp, update }} /></div>}
           {open.kind === 'res' && (() => { const x = resources.find((y) => y.name === open.name); return x && <div className={`hot-card ${x.slot ? 'hot-slot-card' : ''} ${x.pact ? 'pact' : ''}`} role="dialog" aria-label={x.name}>
             <header><strong><button className="linkish" title="Details" onClick={() => (x.slot ? setSpellsOpen('slots') : x.spell ? setAbout({ spell: `own:${x.spell}` }) : setAbout({ resource: x.name }))}>{x.name}</button></strong><small className="muted">{x.reset}</small><button className="linkish" aria-label="Close" onClick={() => setOpen(null)}>✕</button></header>
@@ -274,12 +275,12 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             <ExtrasButton char={char} reg={reg} />
             <FormButton comp={comp} at="form" className="hot-side" />
             {readied && <div className="hot-side hot-readied" role="status">
-              <button className="hot-use on" disabled={!!readied.why} title={[`Readied: ${readied.name}`, readied.when && `When ${readied.when}`, readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'].filter(Boolean).join('\n')} onClick={readied.use}><Icon name={readied.icon} /><span>Readied: <ItemText text={readied.name} /></span></button>
+              <button className="hot-use on" disabled={!!readied.why} title={[`Readied: ${readied.name}`, readied.when && `When ${readied.when}`, readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'].filter(Boolean).join('\n')} onClick={readied.use}><Icon name={readied.icon} tint={readied.tint} /><span>Readied: <ItemText text={readied.name} /></span></button>
               <button className="linkish" aria-label="Let it go" title="Let it go" onClick={readied.end}>✕</button></div>}
             <div className="hot-have">{[bar.noSlots ? [] : slots, shown].map((list, k) => list.length > 0 && <div key={k} className={`hot-side hot-res ${k ? '' : 'hot-slots'}`} role="group" aria-label={k ? 'Limited uses' : 'Spell slots'}>
               {list.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${r.pact ? 'pact' : ''} ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
-                  {r.slot ? <b className="hot-slot">{r.slot}</b> : <Icon name={resIcon(r.name)} />}{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
+                  {r.slot ? <b className="hot-slot">{r.slot}</b> : <Icon name={resIcon(r.name)} tint={book.find((e) => e.res === r.name)?.tint} />}{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
             </div>)}</div>
           </div>
           <div className="hot-bar">
@@ -310,7 +311,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
         <div className="hot-side hot-turn"><TurnControl {...{ char, comp, reg, update }} /><MoveRing {...{ char, comp, update }} /></div>
       </div>
       {pop && <LastRoll />}
-      {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
+      {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} tint={isFolder(drag.cell) ? undefined : findEntry(book, drag.cell)?.tint} color={drag.cell.color} /></div>}
       {acts.dialog}{harm.dialogs}{readiedDialogs}{tips.layer}
       {about2 && <FeaturePanel {...{ char, update, comp, reg }} target={about2} onClose={() => setAbout(null)} />}
       {about && 'spell' in about && <SpellPanel {...{ char, update, comp, reg }} id={about.spell} onClose={() => setAbout(null)} />}

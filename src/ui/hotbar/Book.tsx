@@ -38,13 +38,13 @@ export function Book({ reg, spells, book, picked, isNew, placed, grab, pick, det
   return (
     <aside className="hot-book" aria-label="Book of actions">
       <nav role="tablist" aria-label="Kinds of action">{tabs.map((t) => <button key={t.id} role="tab" aria-selected={!q && t === at} className={!q && t === at ? 'on' : ''} title={t.name} aria-label={t.name} onClick={() => { setTab(t.id); setFind('') }}>
-        <Icon name={t.icon} />{book.some((e) => e.tab === t.id && isNew(e)) && <span className="hot-dot" />}</button>)}</nav>
+        <Icon name={t.icon} tint={t.tint} />{book.some((e) => e.tab === t.id && isNew(e)) && <span className="hot-dot" />}</button>)}</nav>
       <div className="hot-page">
         <header><h2>{q ? 'Search' : at?.name}</h2><input type="search" value={find} placeholder="Search" aria-label="Search" onChange={(e) => setFind(e.target.value)} /></header>
         <div className="hot-pages">
           {pages.map((t) => <div key={t.id}>{q ? <h3>{t.name}</h3> : t.id === 'spells' && <>{spells}{mine.length > 0 && <SpellFilters reg={reg} list={mine} value={filter} onChange={setFilter} clsName="Source" nameOf={(x) => x} />}</>}{underOf((q ? found : book).filter((e) => e.tab === t.id && (q || !e.spell || passes(foundOf(e.spell, reg), filter)))).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
             <button key={e.id} className={`hot-entry ${picked?.id === e.id ? 'on' : ''} ${placed.has(e.id) ? 'has' : ''}`} aria-pressed={picked?.id === e.id} onPointerDown={grab(e)} {...both(e)} onClick={() => pick(e)}>
-              <span className={`hot-sq ${e.kind ?? 'free'}`}><Icon name={e.icon} />{e.mark && <i>{e.mark}</i>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{isNew(e) && <span className="hot-dot" title="New" />}</span>
+              <span className={`hot-sq ${e.kind ?? 'free'}`}><Icon name={e.icon} tint={e.tint} />{e.mark && <i>{e.mark}</i>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{isNew(e) && <span className="hot-dot" title="New" />}</span>
               <span className="hot-entry-name">{e.tab === 'items' ? <ItemText text={e.name} /> : e.name}</span>
             </button>))}</div></section>)}</div>)}
           {!pages.length && <p className="muted">Nothing found.</p>}
@@ -53,7 +53,7 @@ export function Book({ reg, spells, book, picked, isNew, placed, grab, pick, det
       <div className="hot-page hot-about">
         <button className="linkish hot-shut" aria-label="Close the book" onClick={close}>✕</button>
         {shown && <>
-          <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], !shown.feature && shown.under].filter(Boolean).join(' · ')}</small></div></div>
+          <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} tint={shown.tint} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], !shown.feature && shown.under].filter(Boolean).join(' · ')}</small></div></div>
           {shown.glance && <SpellGlance list={shown.glance} />}
           {(shown.attack?.name || shown.test) && <div className="hot-hit"><DmgLine text={shown.sub} />{shown.test && ' to the roll'}</div>}
           {shown.why && <small className="hot-why">Can't: {shown.why}</small>}
