@@ -12,6 +12,8 @@ export interface RollResult {
   /** natural d20 result when the roll was a single kept d20 */
   natural?: number
   time: number
+  /** sent to the DM only, whoever the player sends rolls to (private death saves) */
+  dmOnly?: boolean
   /** totals per damage type, when the formula names types ("2d6 + 3 slashing + 1d6 fire") */
   split?: { type: string; total: number }[]
   /** the dice rolled for it just now, to show them rolling. A reroll has only what was rolled again. */

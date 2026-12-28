@@ -229,7 +229,9 @@ export const maxHpOf = (char: Character, full: Registry) => compute(char, viewFo
 export function cardOf(char: Character, full: Registry): Card {
   const reg = viewFor(full, settingsOf(char, full)), comp = compute(char, reg), max = comp.stat('hp'), hp = char.hp.current ?? max
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
-  const asks = cardAsks(char), draw = cardDraw(char, full), conds = comp.conditions.slice(0, 30), effs = comp.activeEffects.slice(0, 30)
+  // with private death saves, Stable looks like Dying to the others
+  const hide = settingsOf(char, full).options.privateDeathSaves === true
+  const asks = cardAsks(char), draw = cardDraw(char, full), conds = comp.conditions.filter((c) => !hide || c.id !== 'stable').slice(0, 30), effs = comp.activeEffects.filter((id) => !hide || id !== 'stable').slice(0, 30)
   return {
     hp, max, temp: char.hp.temp ?? 0, ac: comp.stat('ac'), level: char.level,
     speed: comp.stat('speed'), passive: comp.stat('passive.perception'), init: comp.stat('initiative'), scores: reg.rules.abilities.map((a) => ({ id: a.id, score: comp.stat(`score.${a.id}`), mod: comp.stat(a.id) })),
@@ -239,7 +241,7 @@ export function cardOf(char: Character, full: Registry): Card {
     tags: [...conds.map((c) => ({ id: `c:${c.id}` })), ...effs.map((id) => ({ id: `e:${id}`,
       ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
       ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
-    ...(isDead(char, reg) ? { dying: 'Dead' } : hp <= 0 ? { dying: ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
+    ...(isDead(char, reg) ? { dying: 'Dead' } : hp <= 0 ? { dying: ds.success >= 3 && !hide ? 'Stable' : 'Dying' } : {}),
     weapons: weaponsOn(char, comp, reg),
     ...(asks ? { asks } : {}), ...(draw ? { draw } : {}),
   }

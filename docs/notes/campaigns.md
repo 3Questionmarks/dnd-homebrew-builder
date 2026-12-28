@@ -35,6 +35,8 @@ README's "Campaigns" section says how each part works. This is what was decided.
 - The DM can ask for a check or save. Players press one button, or open the bonuses first. A failure can bring damage, a condition or both. `src/ui/RollAsks.tsx`, `src/ui/RollAsked.tsx`. A feature that changes a roll afterwards needs a `rollHelp` effect.
 - Not confirmed: only the DM can ask; the DC is hidden unless shown; players apply the result themselves.
 
+- Private death saves (rule `privateDeathSaves`, off to start): the roll and the history lines go to the DM only, the party card shows Stable as Dying, and the sheet others open shows no saves until three failures (`settings.deathSavesHidden`, read by `private.redact`). Dead still shows, as the body is there to see.
+
 ## Pictures
 - Roles can have icons, the site's or uploaded. Only the DM changes them (not confirmed).
 - A new place that keeps campaign pictures must be added to `stashPictures()` in `src/online/pictures.ts`, or saving a DM note deletes them as unused, and to `private.may_see_picture`, or players can't load them.

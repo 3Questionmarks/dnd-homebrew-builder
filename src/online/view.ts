@@ -104,6 +104,8 @@ export function redactSheet(s: PartySheet, character: string, v: View): PartyShe
   const shown = (path: string) => { const x = sectionOf(path); return x === null || !hidden.includes(x) }
   const data = Object.fromEntries(Object.entries(s.data).filter(([k]) => shown(k))) as PartySheet['data']
   if (data.details) data.details = Object.fromEntries(Object.entries(data.details).filter(([k]) => shown(`details.${k}`)))
+  // as private.redact does: private death saves show only once they've failed
+  if (data.settings?.deathSavesHidden && data.deathSaves && data.deathSaves.fail < 3) data.deathSaves = { success: 0, fail: 0 }
   const text = JSON.stringify(data)
   return { ...s, data, hidden, can_edit: false, pictures: Object.fromEntries(Object.entries(s.pictures).filter(([id]) => text.includes(id))) }
 }

@@ -1,4 +1,5 @@
 import { because, BY_HAND } from '../engine/why'
+import { afterDice, useDiceRolling } from '../dice3d'
 import { weaponIcon } from './weaponIcon'
 import { cleanLayout, type SheetLayout } from '../engine/sheetLayout'
 import { SheetBoard, useWide } from './SheetBoard'
@@ -461,7 +462,7 @@ export function Revived({ char, update }: Pick<TabProps, 'char' | 'update'>) {
 }
 /** At 0 HP the HP box becomes death saves: three successes (Stable) or three failures (dead); healing brings you back. */
 function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
-  const ds = char.deathSaves ?? { success: 0, fail: 0 }
+  const ds = char.deathSaves ?? { success: 0, fail: 0 }, rolling = useDiceRolling()
   const [amount, setAmount] = useState('')
   const maxHp = comp.stat('hp')
   const set = (d: { success: number; fail: number }, why = BY_HAND) => update((c) => because(c, { ...c, deathSaves: { success: Math.min(3, Math.max(0, d.success)), fail: Math.min(3, Math.max(0, d.fail)) } }, why))
@@ -472,18 +473,18 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   }
   const rollSave = () => {
     const t = d20Test(comp, roller.mode, 0, K.deathSave)
+    const secret = settingsOf(char, reg).options.privateDeathSaves === true ? { dmOnly: true } : {}
     const roll = () => rollDice(t.expr, 'Death saving throw' + t.suffix)
     const valueOf = (r: ReturnType<typeof roll>) => { const nat = Math.max(r.natural ?? r.total, comp.deathSaveMin); return nat === 20 || nat === 1 ? nat : Math.max(r.total, comp.deathSaveMin) }
     let r = roll(), d = valueOf(r)
-    if (d < 10 && comp.deathSaveAgain) { roller.push({ ...r, label: `Death saving throw${t.suffix}: failure, rolled again` }); r = roll(); d = valueOf(r) }
+    if (d < 10 && comp.deathSaveAgain) { roller.push({ ...r, label: `Death saving throw${t.suffix}: failure, rolled again`, ...secret }); r = roll(); d = valueOf(r) }
+    // the sheet shows what came of it once the dice have stopped
     if (d === 20) {
-      update((c) => because(c, healed(c, 1, maxHp, reg), 'A 20 on a death save', { max: maxHp }))
-      roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP` })
-      return
+      roller.push({ ...r, label: `Death saving throw${t.suffix} — 20: you regain 1 HP`, ...secret })
+      return afterDice(() => update((c) => because(c, healed(c, 1, maxHp, reg), 'A 20 on a death save', { max: maxHp })))
     }
-    const next = d === 1 ? { ...ds, fail: ds.fail + 2 } : d >= 10 ? { ...ds, success: ds.success + 1 } : { ...ds, fail: ds.fail + 1 }
-    set(next, `Death save roll: ${r.total}`)
-    roller.push({ ...r, label: `Death saving throw${t.suffix} — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
+    roller.push({ ...r, label: `Death saving throw${t.suffix} — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}`, ...secret })
+    afterDice(() => update((c) => { const now = c.deathSaves ?? { success: 0, fail: 0 }; return because(c, { ...c, deathSaves: d === 1 ? { ...now, fail: Math.min(3, now.fail + 2) } : d >= 10 ? { ...now, success: Math.min(3, now.success + 1) } : { ...now, fail: Math.min(3, now.fail + 1) } }, `Death save roll: ${r.total}`) }))
   }
   const dead = isDead(char, reg), stable = !dead && ds.success >= 3
   const pips = (kind: 'success' | 'fail') => [0, 1, 2].map((i) => (
@@ -505,7 +506,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
             <div><span className="s2-label">Failures</span>{pips('fail')}</div>
           </div>
         )}
-        {!dead && !stable && <button className="ds-roll" data-d20 onClick={rollSave}>Roll save</button>}
+        {!dead && !stable && <button className="ds-roll" data-d20 disabled={rolling} onClick={rollSave}>Roll save</button>}
         {dead && <Revived char={char} update={update} />}
         {(dead || stable) && <button className="link small" title={dead ? "Not dead after all: it doesn't count as being revived" : undefined} onClick={() => update((c) => undie(c, reg))}>Reset</button>}
       </div>

@@ -1798,6 +1798,8 @@ export interface CharacterSettings {
   revived?: number
   /** the benefits of a Short Rest something gave them, still to be taken: what gave it. It isn't one of the rests there's a limit on */
   restGiven?: string
+  /** death saves are kept from the other players (rule privateDeathSaves), as the database reads it (private.redact) */
+  deathSavesHidden?: boolean
   /** A spell that takes longer than an Action, being cast (engine/longCast.ts). */
   longCast?: LongCast
   /** What a new form changed that has to be put back (engine/shape.ts). */

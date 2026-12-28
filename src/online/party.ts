@@ -271,7 +271,7 @@ const QUEUE = 'dndb.party.queue'
 const queue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]') } catch { return [] } }
 const setQueue = (q: Queued[]) => { if (q.length) localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QUEUE) }
 /** What the DM did it with is between them and the player. */
-const brief = ({ kind, text, time, result, detail, why, by }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail: detail ?? (by === 'The DM' ? undefined : why)?.join('\n') })
+const brief = ({ kind, text, time, result, detail, why, by, dmOnly }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail: detail ?? (by === 'The DM' ? undefined : why)?.join('\n'), ...(dmOnly ? { to: [] } : {}) })
 
 function record(items: Queued[], wait = 1200) { if (items.length) { setQueue([...queue(), ...items]); soon(wait) } }
 
@@ -345,9 +345,8 @@ export function startParty() {
     if (byChar[id] && l) record(entries.filter((x) => x.kind !== 'roll').map((x) => ({ campaign: byChar[id], character: l.id, entry: brief(x) })).reverse())
   })
   window.addEventListener('dnd-roll', (e) => {
-    const as = rollAs, c = as && campaigns().campaigns.find((x) => x.id === as.campaign), to = c && audience(c, rollToOf(prefs.rollTo, as!))
+    const r = (e as CustomEvent<RollResult>).detail, as = rollAs, c = as && campaigns().campaigns.find((x) => x.id === as.campaign), to = c && audience(c, r.dmOnly ? 'dm' : rollToOf(prefs.rollTo, as!))
     if (!as || !to) return
-    const r = (e as CustomEvent<RollResult>).detail
     record([{ ...as, entry: { kind: 'roll', text: r.label || r.expr, time: Date.now(), result: r.total, detail: `${r.expr}\n${r.detail}`, natural: r.natural, dice: 'to' in to ? undefined : shareDice(r), ...to } }], 200)
   })
   window.addEventListener('focus', () => soon(0))

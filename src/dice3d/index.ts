@@ -36,6 +36,12 @@ function setRolling(v: boolean) {
   document.documentElement.classList.toggle('dice-rolling', v)
   subs.forEach((f) => f())
 }
+/** Do it once the dice on screen have stopped, or now if none are rolling: what a roll leads to shouldn't give it away. */
+export function afterDice(f: () => void) {
+  if (!rolling) return f()
+  const wait = () => { if (!rolling) { subs.delete(wait); f() } }
+  subs.add(wait)
+}
 export const useDiceRolling = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => rolling)
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches

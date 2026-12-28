@@ -9,6 +9,8 @@
 - Other players' dice show on your screen for rolls that aren't private, and can be switched off for each player.
 - Not confirmed: on by default; dragon on 20 and skull on 1; pips only on the d6 and off; uploaded face pictures aren't sent to others.
 
+- What a death save leads to waits until the dice have stopped (`afterDice`), so the sheet doesn't give it away.
+
 ## Sounds
 - **No AI or code-generated sounds.** Real recordings beat built-up ones. Happy sounds climb and end on a major chord. Offer a few takes, as Claude can't hear them.
 - `src/sound/` plays them, and `tools/make-sounds.mjs` mixes the files (needs ffmpeg). Each needs its maker in `src/sound/credits.ts`.

@@ -125,6 +125,12 @@ options:
     values:
       - { id: max, name: Maximum, description: "Add the dice's maximum: a Greatsword crit is 2d6 + 12 + modifier." }
       - { id: average, name: Average, description: "Add the dice's average, rounded down: a Greatsword crit is 2d6 + 7 + modifier." }
+  - id: privateDeathSaves
+    group: combat
+    shared: true
+    name: Private death saves
+    description: "Death saves are rolled for you and the DM only. The other players see you Dying, not your saves or that you're Stable, until three failures."
+    default: false
   - id: tempHp
     group: combat
     shared: true
