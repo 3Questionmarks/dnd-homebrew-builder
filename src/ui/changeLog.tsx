@@ -6,6 +6,7 @@ import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
 import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
 import { tidyLong } from '../engine/longCast'
+import { settingsOf } from '../engine/settings'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
@@ -34,6 +35,8 @@ const rolledLines = (d: string) => { const ls = d.split('\n'); return ls.length 
 export interface LogEntry {
   time: number; text: string; auto: boolean
   kind: 'add' | 'remove' | 'damage' | 'heal' | 'temp' | 'death' | 'roll'
+  /** sent to the DM only (private death saves) */
+  dmOnly?: boolean
   /** in-game time (seconds since day 1 began), shown when the entry is opened */
   game?: number
   /** how many seconds the days it's counted in had, when that isn't 24 hours */
@@ -141,6 +144,9 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     // durations: effects you switch on start their count (rounds); ones that end lose theirs
     if (tidyCasts(char) !== char) { update(tidyCasts); return }
     if (tidyLong(char) !== char) { update(tidyLong); return }
+    // kept on the sheet for the database, which only sees the sheet
+    const hidden = settingsOf(char, reg).options.privateDeathSaves === true
+    if (hidden !== !!char.settings?.deathSavesHidden) { update((c) => ({ ...c, settings: { ...c.settings, deathSavesHidden: hidden || undefined } })); return }
     const on = char.activeEffects ?? [], rounds = char.effectRounds ?? {}
     const start = on.filter((id) => effDef(id)?.duration && rounds[id] == null)
     const stale = Object.keys(rounds).filter((id) => !on.includes(id))
@@ -187,6 +193,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       if (now.ds.fail > pd.fail) entries.push({ time: t, kind: 'death', auto: false, text: `Death save failure${now.ds.fail - pd.fail > 1 ? 's' : ''} (${now.ds.fail}/3)${now.ds.fail >= 3 ? ': Dead' : ''}` })
     }
     for (const e of entries) {
+      if (e.kind === 'death' && char.settings?.deathSavesHidden) e.dmOnly = true
       Object.assign(e, reasons(whys, e.kind))
       // nothing did it: the maximum itself moved
       if (!e.why && ph?.max !== undefined && ph.max !== now.hp.max && (e.kind === 'heal' || e.kind === 'damage')) e.why = [`Hit Point maximum ${ph.max} → ${now.hp.max}`]
