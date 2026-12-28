@@ -15,7 +15,7 @@ import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
 import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
-import { Ongoing } from './Ongoing'
+import { Ongoing, OngoingButton } from './Ongoing'
 import { resultsOf, rollSpell } from './rollSpell'
 import { SpellFilters } from './SpellFilters'
 import { showHits } from './SpellHits'
@@ -75,10 +75,11 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
   }
   return (
     <div className="sp-tab">
-      <Ongoing {...props} />
       <div className="sp-head">
         <SpellNumbers {...props} onStat={onStat} />
+        <OngoingButton {...props} at="goingTab" />
       </div>
+      <Ongoing {...props} at="goingTab" />
       <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
         <button onClick={() => setSlotsOpen(true)}>Edit slots</button><button onClick={() => setAdding(true)}>Add spell</button>
       </SpellFilters>

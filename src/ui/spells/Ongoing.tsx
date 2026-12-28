@@ -6,6 +6,7 @@ import { settingsOf } from '../../engine/settings'
 import { castOn } from '../../online/party'
 import { timesLeft } from '../ConditionTag'
 import { DmgLabel } from '../DmgText'
+import { setHotbarPrefs, useHotbarPrefs } from '../hotbar/prefs'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { reachable } from '../UseOn'
@@ -16,12 +17,19 @@ import { abilityName, spellIcon } from './show'
 import { showHits } from './SpellHits'
 import { HealArea } from './TargetPick'
 
+/** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
+export function OngoingButton({ at, className = '', ...props }: Pick<SpellDoing, 'char' | 'comp' | 'reg'> & { at: 'going' | 'goingTab'; className?: string }) {
+  const list = ongoingOf(props.char, props.comp, props.reg), on = !!useHotbarPrefs()[at]
+  if (!list.length) return null
+  return <button type="button" className={`going-open ${on ? 'on' : ''} ${className}`} aria-expanded={on} aria-label="Active spells" title={`Active spells\n${list.map((o) => o.name).join('\n')}`} onClick={() => setHotbarPrefs({ [at]: !on })}><Icon name="effect" /><b>{list.length}</b></button>
+}
+
 const TAKES = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' }
 
 /** What your spells let you do while they last: attack with one again, move it, roll its damage. Above the hotbar, and at the top of Spells. */
-export function Ongoing({ className = '', ...props }: SpellDoing & { className?: string }) {
+export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** where it is, as each is opened on its own */ at: 'going' | 'goingTab'; className?: string }) {
   const { char, comp, reg, update, roller, onAct, onRoll, say, campaign } = props, list = ongoingOf(char, comp, reg), units = settingsOf(char, reg).durationUnits
-  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null), [tweaks, setTweaks] = useState(PLAIN)
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null), [tweaks, setTweaks] = useState(PLAIN), open = !!useHotbarPrefs()[at]
   const asked = list.find((o) => o.id === asking?.id), ask = asked?.acts.find((a) => a.l.name === asking?.name), shut = () => { setAsking(null); setTweaks(PLAIN) }
 
   const go = (o: OngoingSpell, a: LaterAct) => {
@@ -44,7 +52,7 @@ export function Ongoing({ className = '', ...props }: SpellDoing & { className?:
     if (p.attack) { onAct('attack', `your ${o.name} attack roll`); onRoll(attackKeys(p, s.ability), `your ${o.name} attack roll`) }
     showHits(o.name, hits)
   }
-  if (!list.length) return null
+  if (!list.length || !open) return null
   return <>
     <div className={`going ${className}`} role="group" aria-label="Active spells">
       {list.map((o) => <div key={o.id} className="going-spell">
