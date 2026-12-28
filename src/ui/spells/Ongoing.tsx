@@ -1,3 +1,4 @@
+import { because } from '../../engine/why'
 import { useState } from 'react'
 import { roll, untyped } from '../../engine/dice'
 import { heal } from '../../engine/casts'
@@ -54,14 +55,14 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
       roller.push(r)
       return showHits(o.name, [], [{ name: l.name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={async (t) => {
         if (t.party.length) await castOn(campaign!.id, char.id, t.party, { name: `${o.name}: ${l.name}`.slice(0, 80), heal: r.total }, false, crypto.randomUUID())
-        if (t.me) update((c) => heal(c, r.total, comp.stat('hp'), reg))
+        if (t.me) update((c) => because(c, heal(c, r.total, comp.stat('hp'), reg), o.name, { max: comp.stat('hp') }))
       }} /> }])
     }
     if (!p.attack && !p.damage) return say(`${o.name}: ${l.name}. DC ${s.dc.total} ${abilityName(reg, p.save!)} save`)
     const hits = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(hits)) roller.push(r)
     if (p.attack) { onAct('attack', `your ${o.name} attack roll`); onRoll(attackKeys(p, s.ability), `your ${o.name} attack roll`) }
-    showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => heal(c, n, comp.stat('hp'), reg)) })}{foot}</>)
+    showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), o.name, { max: comp.stat('hp') })) })}{foot}</>)
   }
   if (!list.length || !open) return null
   return <>

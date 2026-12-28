@@ -7,10 +7,10 @@ import { useDamage, type SheetHistory } from './useDamage'
 
 /** Damage something you used does to you: `hurt` opens the damage menu with it. */
 export function useHurt(props: TabProps & { roller: Roller; history: SheetHistory }) {
-  const { char, comp, reg, roller, update } = props, [hurting, setHurting] = useState<DamagePart[] | null>(null), dmg = useDamage(props)
+  const { char, comp, reg, roller, update } = props, [hurting, setHurting] = useState<{ parts: DamagePart[]; name: string } | null>(null), dmg = useDamage(props)
   const dialogs = <>
     {dmg.dialogs}
-    {hurting && <DamageMenu {...{ char, comp, reg, roller }} start={hurting} from={{ from: 'other' }} onClose={() => setHurting(null)} onTake={(d, spend) => { setHurting(null); update(spend); dmg.damage(d) }} />}
+    {hurting && <DamageMenu {...{ char, comp, reg, roller }} start={hurting.parts} name={hurting.name} from={{ from: 'other' }} onClose={() => setHurting(null)} onTake={(d, spend, why) => { setHurting(null); update(spend); dmg.damage(d, why) }} />}
   </>
-  return { hurt: (d: DamagePart[]) => setHurting(d), dialogs }
+  return { hurt: (parts: DamagePart[], name: string) => setHurting({ parts, name }), dialogs }
 }

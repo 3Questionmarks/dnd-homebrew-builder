@@ -1021,6 +1021,8 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ch-menu ul { list-style: none; margin: 0; padding: 0; }
 .ch-menu li { display: grid; grid-template-columns: auto 1fr auto auto; gap: .45rem; align-items: center; padding: .25rem 0; border-top: 1px solid var(--line2); font-size: .8rem; }
 .ch-by { font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.hw-list .ch-by { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-why { color: var(--text); }
 .ch-by.auto { color: var(--accent2); }
 .ch-time { font-size: .7rem; color: var(--muted); }
 .ch-menu li.damage .ct-icon, .ch-menu li.death .ct-icon { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }

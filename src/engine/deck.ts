@@ -2,6 +2,7 @@
 // time, and each does what it does before the next. Every card is a magic item too (content/items/cards.yaml): what it
 // leaves on whoever draws it is the effect of using that item up, so its time counts down and it's in the history as any
 // other. The drawing is on the character (`draw`), so the party can follow it from the character's card (online/draws.ts).
+import { because } from './why'
 import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { roll } from './dice'
@@ -146,7 +147,11 @@ function valuables(c: Character, reg: Registry, v: NonNullable<CardDoes['valuabl
 export const canDrawMore = (reg: Registry, d: Drawing) => !d.single && !d.drawn.some((x) => cardOf(reg, x).stops)
 
 /** A drawn card's magic happens. `made`: for ids of new things. */
-export function applyCard(c0: Character, reg: Registry, index: number, k: CardChoice, made: string): Character {
+export function applyCard(c: Character, reg: Registry, index: number, k: CardChoice, made: string): Character {
+  const x = c.draw?.drawn[index]
+  return x ? because(c, playCard(c, reg, index, k, made), cardOf(reg, x).title) : c
+}
+function playCard(c0: Character, reg: Registry, index: number, k: CardChoice, made: string): Character {
   const d0 = c0.draw, x = d0?.drawn[index]
   if (!d0 || !x || x.done) return c0
   const it = x.own ? undefined : reg.items[x.id], card = cardOf(reg, x), does = k.none ? {} : card.does ?? {}, said: string[] = []
@@ -270,7 +275,7 @@ export function applyCard(c0: Character, reg: Registry, index: number, k: CardCh
 
 /** What applying a card changed, to take it back as long as nothing has touched it since. */
 export interface CardUndo { index: number; before: Character; after: Character }
-const changed = ({ before, after }: CardUndo) => (Object.keys({ ...before, ...after }) as (keyof Character)[]).filter((k) => k !== 'draw' && before[k] !== after[k])
+const changed = ({ before, after }: CardUndo) => (Object.keys({ ...before, ...after }) as (keyof Character)[]).filter((k) => k !== 'draw' && k !== 'why' && before[k] !== after[k])
 export const canUndo = (c: Character, u: CardUndo) => c.draw?.id === u.after.draw?.id && c.draw?.drawn.length === u.after.draw?.drawn.length && changed(u).every((k) => JSON.stringify(c[k]) === JSON.stringify(u.after[k]))
 /** As if its magic had never happened. The card is still drawn. */
 export function undoCard(c: Character, u: CardUndo): Character {
@@ -299,6 +304,6 @@ export function tickDeck(c0: Character, from: number, seconds: number, reg: Regi
   if (day(from + seconds) <= day(from)) return c
   if (c.inventory.some((e) => e.dormant !== undefined)) c = { ...c, inventory: c.inventory.map((e) => { if (e.dormant === undefined) return e; const { dormant: _was, ...rest } = e; void _was; return rest }) }
   for (const x of [...(c.activeEffects ?? []).flatMap((id) => (id.startsWith('used:') ? effectDef(reg, id) ?? [] : [])), ...c.customFeatures]) for (const f of x.effects ?? []) if (f.dawnTemp)
-    c = { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), f.dawnTemp, x.name) }
+    c = because(c, { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), f.dawnTemp, x.name) }, x.name)
   return c
 }

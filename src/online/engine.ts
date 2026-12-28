@@ -79,7 +79,7 @@ export function shownPictures(data: unknown): string[] {
   return [...ids]
 }
 
-const strip = (c: Character): Omit<Character, 'id'> => { const { id: _id, ...rest } = c; void _id; return JSON.parse(JSON.stringify(rest)) }
+const strip = (c: Character): Omit<Character, 'id'> => { const { id: _id, why: _why, ...rest } = c; void _id; void _why; return JSON.parse(JSON.stringify(rest)) }
 const HOUR = 3600e3
 
 export class Engine {
@@ -289,7 +289,7 @@ export class Engine {
     }
     this.host.setLog(local, mergeLogs(base?.log ?? [], this.host.log(local), row.history.log ?? []))
     // merged again with whatever the character is by now, so an edit made a moment ago isn't lost
-    this.host.setChars((cs) => cs.map((c) => (c.id === local ? { ...(merge(base?.data, strip(c) as unknown, row.data as unknown, side, maxHp).value as Character), id: local } : c)))
+    this.host.setChars((cs) => cs.map((c) => (c.id === local ? { ...(merge(base?.data, strip(c) as unknown, row.data as unknown, side, maxHp).value as Character), id: local, ...(c.why ? { why: c.why } : {}) } : c)))
     await this.host.setBase(id, { data: row.data, pictures: row.pictures, log: row.history.log ?? [] })
     this.setLink(local, { id, version: row.version })
   }

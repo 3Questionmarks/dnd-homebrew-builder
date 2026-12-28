@@ -1,3 +1,4 @@
+import { because } from './why'
 import type { Character, Registry } from './types'
 import { compute } from './compute'
 import { settingsOf } from './settings'
@@ -28,12 +29,12 @@ export function nightRecovery(c: Character, reg: Registry, share = 1): Character
     const left = used[r.name] - Math.floor(used[r.name] * share)
     if (left > 0) used[r.name] = left; else delete used[r.name]
   }
-  return {
+  return because(c, {
     ...c,
     hp: { ...c.hp, current: hp >= maxHp ? null : hp },
     hitDiceUsed: spent - hdBack || undefined,
     resourcesUsed: used,
     deathSaves: hp > 0 ? undefined : c.deathSaves,
     shortRestsTaken: share >= 1 ? undefined : c.shortRestsTaken,
-  }
+  }, 'A night\'s rest', { max: maxHp })
 }

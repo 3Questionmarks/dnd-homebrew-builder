@@ -1,3 +1,4 @@
+import { because } from '../engine/why'
 import { brews } from '../engine/brew'
 import { effectDef } from '../engine/effects'
 import { exhRestLevels } from '../engine/exhaustion'
@@ -178,7 +179,7 @@ export function HitDicePanel({ char, update, comp, reg, roller, onClose }: { cha
             roller.push(r); setRolls((x) => [...x, { id: r.id, total: heal, detail: r.detail }])
             update((c) => {
               const now = c.hp.current ?? maxHp, hp = Math.min(maxHp, now + (autoHeal ? heal : 0))
-              return { ...changeDice(c, reg, 0, 1, { [hd]: 1 }), hp: { ...c.hp, current: hp >= maxHp ? null : hp } }
+              return because(c, { ...changeDice(c, reg, 0, 1, { [hd]: 1 }), hp: { ...c.hp, current: hp >= maxHp ? null : hp } }, `Hit Point Die (d${hd})`, { max: maxHp })
             })
           }}
           note={<>Hit Points: {cur} / {maxHp}</>} />

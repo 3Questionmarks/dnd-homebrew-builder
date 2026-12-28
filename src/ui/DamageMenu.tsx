@@ -1,3 +1,4 @@
+import { BY_HAND } from '../engine/why'
 import { useEffect, useRef, useState } from 'react'
 import type { Roller } from '../App'
 import { slotLeft, takeAction } from '../engine/actions'
@@ -10,12 +11,14 @@ import { inBody } from './InBody'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const MARK: Record<Defence, [string, string]> = { resist: ['½', 'Resistance'], immune: ['∅', 'Immunity'], vulnerable: ['×2', 'Vulnerability'] }
+/** What damage came from, for the history. */
+export interface Cause { what: string; by?: string; more?: string[] }
 type Row = { id: number; amount: string; type: string; ignore: Defence[] }
 
 /** Damage by type: what it came from, your defences against it, and what you use to lower it. */
-export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClose }: {
-  /** an amount typed already, or damage by type */ start: string | DamagePart[]; /** what it came from, when that's known */ from?: DamageFrom; char: Character; comp: Computed; reg: Registry; roller: Roller
-  /** the damage left, and what using the reductions costs */ onTake: (damage: number, spend: (c: Character) => Character) => void; onClose: () => void
+export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake, onClose }: {
+  /** an amount typed already, or damage by type */ start: string | DamagePart[]; /** what it came from, when that's known */ from?: DamageFrom; /** what did it, for the history */ name?: string; char: Character; comp: Computed; reg: Registry; roller: Roller
+  /** the damage left, and what using the reductions costs */ onTake: (damage: number, spend: (c: Character) => Character, why: Cause) => void; onClose: () => void
 }) {
   const next = useRef(1)
   const [rows, setRows] = useState<Row[]>(typeof start === 'string' ? [{ id: 0, amount: start, type: '', ignore: [] }] : start.map((p, i) => ({ id: -i, amount: String(p.amount), type: p.type ?? '', ignore: [] })))
@@ -55,12 +58,21 @@ export function DamageMenu({ start, from, char, comp, reg, roller, onTake, onClo
   const entered = parts.some((p) => p.amount > 0)
   // what you wear that has Hit Points of its own
   const worn = wornBodies(char, reg).map((w) => ({ ...w, takes: bodyTakes(w.body, parts, src) })), [struck, setStruck] = useState<Record<string, boolean>>({})
+  const cause = (): Cause => {
+    const save = src.from === 'save' && `${reg.rules.abilities.find((a) => a.id === src.save)?.name ?? ''} save (${src.saved ? 'succeeded' : 'failed'})`.trim()
+    const kinds = parts.flatMap((p, i) => {
+      const now = res.parts[i], defs = defencesOf(comp, p.type).filter((d) => !p.ignore?.includes(d)).map((d) => MARK[d][1])
+      return p.amount > 0 && (p.type || now !== p.amount || parts.length > 1) ? [`${p.amount} ${p.type ? cap(p.type) : 'damage'}${now !== p.amount ? ` → ${now}` : ''}${defs.length ? ` (${defs.join(', ')})` : ''}`] : []
+    })
+    const less = [...using.map((l) => l.name), ...(parseInt(other, 10) ? ['other reduction'] : [])]
+    return { what: name ?? (save || (src.from === 'attack' ? 'An attack' : BY_HAND)), more: [...(name && save && !name.includes(' save') ? [save] : []), ...kinds, ...(less.length ? [`Lowered by ${less.join(', ')}`] : [])] }
+  }
   const take = () => {
     if (!entered) return
     onTake(res.total, (c) => using.reduce((n, l) => {
       const m = l.reaction ? takeAction(n, comp, 'reaction', l.name) : n
       return l.resource ? { ...m, resourcesUsed: { ...m.resourcesUsed, [l.resource]: (m.resourcesUsed[l.resource] ?? 0) + 1 } } : m
-    }, worn.reduce((n, w) => (struck[w.e.uid] ? hurtItem(n, reg, w.e.uid, w.takes) : n), c)))
+    }, worn.reduce((n, w) => (struck[w.e.uid] ? hurtItem(n, reg, w.e.uid, w.takes) : n), c)), cause())
   }
   const seg = <T,>(label: string, value: T, options: [T, string][], pick: (v: T) => void) => (
     <div className="atk-opt"><span className="atk-opt-name">{label}</span>
