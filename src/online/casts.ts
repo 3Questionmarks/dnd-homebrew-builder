@@ -86,7 +86,7 @@ export function castLocally(char: string, group: string, what: CastWhat): () => 
   change(char, (c0) => { const c = dropHeld(c0); return { ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), 'concentrating'])], effectsOff: (c.effectsOff ?? []).filter((x) => x !== 'concentrating'),
     concentratingOn: { id: group, name: what.name }, effectRounds: { ...c.effectRounds, concentrating: what.rounds ?? -1 } } })
   return () => change(char, (c) => (c.concentratingOn?.id !== group ? c : {
-    ...c, concentratingOn: was?.concentratingOn, activeEffects: on ? c.activeEffects : c.activeEffects!.filter((x) => x !== 'concentrating'),
+    ...c, concentratingOn: was?.concentratingOn, activeEffects: on ? [...new Set([...c.activeEffects!, ...(was?.concentratingOn?.holds ?? []).filter((id) => was!.activeEffects!.includes(id))])] : c.activeEffects!.filter((x) => x !== 'concentrating'),
     effectRounds: { ...c.effectRounds, concentrating: was?.effectRounds?.concentrating ?? -1 },
   }))
 }

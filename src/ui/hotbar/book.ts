@@ -9,16 +9,18 @@ import { STD_ACTIONS, usable, type Act, type useActs } from '../acts'
 import type { TabProps } from '../common'
 import type { IconName } from '../Icon'
 import { powersFor } from '../ItemPowers'
+import { bestPay, castStops, kindOf, levelName, rollsAt, slotName, spellsOf, usesSlots, waysToPay, type MySpell } from '../../engine/spells'
+import { fromText, saveText, spellIcon } from '../spells/show'
 import { weaponIcon } from '../weaponIcon'
 import { K } from '../rolls'
 import { commonIcon, featureIcon, itemIcon, skillIcon } from './icons'
 
 // The book: everything the character can do now that can go on the hotbar.
 
-export const GROUPS = ['Attacks', 'Common actions', 'Features', 'Items', 'Potions and supplies', 'Checks and saves'] as const
+export const GROUPS = ['Attacks', 'Spells', 'Common actions', 'Features', 'Items', 'Potions and supplies', 'Checks and saves'] as const
 export type Group = (typeof GROUPS)[number]
 export const TABS = [
-  { id: 'attacks', name: 'Attacks', icon: 'attack' }, { id: 'common', name: 'Common', icon: 'party' }, { id: 'class', name: 'Class', icon: 'dieLaurel' }, { id: 'other', name: 'Species and feats', icon: 'dieStar' },
+  { id: 'attacks', name: 'Attacks', icon: 'attack' }, { id: 'spells', name: 'Spells', icon: 'spellBook' }, { id: 'common', name: 'Common', icon: 'party' }, { id: 'class', name: 'Class', icon: 'dieLaurel' }, { id: 'other', name: 'Species and feats', icon: 'dieStar' },
   { id: 'items', name: 'Items', icon: 'bag' }, { id: 'checks', name: 'Checks and saves', icon: 'dice' },
 ] as const satisfies { id: string; name: string; icon: IconName }[]
 export type TabId = (typeof TABS)[number]['id']
@@ -53,8 +55,9 @@ export interface Entry {
   act?: Act
   attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean; /** it has no attack roll */ damage?: boolean }
   powers?: PowerOf[]
+  spell?: MySpell
   /** what its details and customizing are found under */
-  about?: { item: string } | { attack: string } | { feature: string } | { rule: string }
+  about?: { item: string } | { attack: string } | { feature: string } | { rule: string } | { spell: string }
   /** a D20 Test, with nothing to pay */
   test?: { mod: number; keys: string[]; label: string }
 }
@@ -79,6 +82,15 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
   for (const a of comp.attacks) if (a.toHit !== null) { if (a.altDamage && a.itemUid) { attack(a, false); attack(a, true) } else attack(a) }
   // damage with no attack roll of its own
   for (const a of comp.attacks) if (a.toHit === null) out.push({ id: `atk:${a.name}`, group: 'Attacks', tab: 'attacks', under: 'Damage only', about: { attack: a.name }, name: a.name, sub: `${a.damage}${a.damageType && !a.damage.includes(a.damageType) ? ` ${a.damageType}` : ''}`, icon: 'attack', why: '', lit: false, attack: { name: a.name, damage: true }, text: say(a.notes) })
+
+  for (const s of spellsOf(char, comp, reg)) {
+    const { def } = s, kind = kindOf(def), ways = waysToPay(s, char, comp), way = bestPay(ways), rolls = rollsAt(s, way?.level ?? s.level, comp, char.level), p = rolls.parts[0], free = ways.find((w) => w.pay.by === 'free'), charges = s.item && ways[0]?.pay.by === 'item' && s.item.p.charges ? chargesLeft(s.item.it, entryFor(char, s.item)!, s.item.p.from) : undefined
+    const does = p && [p.attack && `${signed(s.hit.total)} to hit`, saveText(reg, p, s.dc.total), p.damage ?? p.heal ?? p.temp].filter(Boolean).join(' · ')
+    out.push({
+      id: `spell:${s.key}`, group: 'Spells', tab: 'spells', under: def.level ? levelName(def.level) : 'Cantrips', about: { spell: s.key }, name: def.name, sub: does || fromText(s, reg), icon: spellIcon(def), kind, count: free?.left ?? charges,
+      why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots for it') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s,
+    })
+  }
 
   const seen = new Set<string>()
   const common = (n: string, kind: Kind, from?: string) => {

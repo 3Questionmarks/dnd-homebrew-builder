@@ -8,7 +8,7 @@ import { effectDef } from './effects'
 import { handsStopSpell } from './equipment'
 import type { Part } from './explain'
 import { slug } from './loader'
-import { chargesLeft, costOf, effectOn, entryFor, powerStop, unitsOf, usePower, type PowerOf } from './powers'
+import { chargesLeft, costOf, effectOn, entryFor, powerStop, unitsOf, usePower as spendPower, type PowerOf } from './powers'
 import { settingsOf } from './settings'
 import { lasting, sameSpell, spellEffectId } from './spellEffects'
 import type { Character, FreeUses, OwnSpell, Registry, SpellBook, SpellDef, SpellEdit, SpellPart } from './types'
@@ -217,16 +217,24 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   return out
 }
 
-export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string }
-/** Cast it: spend what it takes, start concentrating, and put what it does on you. */
-export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, self, others, id }: CastHow): Character {
-  const { def, item } = s, kind = pay.by === 'ritual' ? undefined : kindOf(def)
+export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** it was readied, and is let go with a Reaction */ readied?: boolean }
+/** Spend what pays for it. */
+function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kind): Character {
+  const { item } = s
   let c = c0
-  if (kind) c = takeAction(c, comp, kind, def.name)
-  if (item && pay.by === 'item') c = usePower(c, { ...comp, economyBlocked: {} }, { ...item, p: { ...item.p, action: 'other' } }, pay.charges)
+  if (item && pay.by === 'item') c = spendPower(c, { ...comp, economyBlocked: {} }, { ...item, p: { ...item.p, action: 'other' } }, pay.charges)
   const spend = pay.by === 'free' ? s.free?.name : pay.by === 'slot' ? slotName(pay.level) : undefined
   if (spend) c = { ...c, resourcesUsed: { ...c.resourcesUsed, [spend]: (c.resourcesUsed[spend] ?? 0) + 1 } }
-  if (pay.by === 'slot' && kind !== 'reaction' && c.turnBased) c = { ...c, turnUsed: { ...c.turnUsed, slotCast: 1 } }
+  return pay.by === 'slot' && kind !== 'reaction' && c.turnBased ? { ...c, turnUsed: { ...c.turnUsed, slotCast: 1 } } : c
+}
+/** A readied spell is cast at once: it's paid for, and held with Concentration as long as `holds` is on. The Ready action pays for its time. */
+export const holdSpell = (c: Character, comp: Computed, s: MySpell, pay: Pay, id: string, holds: string): Character =>
+  ({ ...effectOn(dropHeld(spendOn(c, comp, s, pay)), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
+
+/** Cast it: spend what it takes, start concentrating, and put what it does on you. */
+export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, self, others, id, readied }: CastHow): Character {
+  const { def } = s, kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
+  let c = readied ? timed : spendOn(timed, comp, s, pay, kind)
   if (others) return c
   const on = self && lasting(def) ? spellEffectId(def, level, pick) : undefined
   if (def.concentration) {

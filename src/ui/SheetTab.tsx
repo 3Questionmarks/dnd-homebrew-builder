@@ -71,7 +71,7 @@ import { RollAsked } from './RollAsked'
 import { HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
 import { ChoiceBlock } from './BuildTab'
-import { SheetDetail, type Detail } from './SheetDetail'
+import { SheetDetail, type Detail, type SpellStat } from './SheetDetail'
 import { toolInfo } from './tools'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
@@ -84,8 +84,9 @@ import { ItemSidePanel, SheetInventory } from './SheetInventory'
 import { FeaturePanel, type FeatureTarget } from './FeaturePanel'
 import { DmgLabel, DmgText } from './DmgText'
 import { inBody } from './InBody'
+import { SpellsTab } from './spells/SpellsTab'
 
-type SheetTabId = 'actions' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
+type SheetTabId = 'actions' | 'spells' | 'inventory' | 'equipment' | 'features' | 'background' | 'notes'
 
 // Laid out like D&D Beyond's sheet: abilities and vitals across the top, saves/senses/proficiencies on the
 // left, skills and tools in the middle, combat and tabs on the right. Everything with a bonus rolls on click.
@@ -103,7 +104,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const watching = !!useAccess()
-  const [picked, setTab] = useState<SheetTabId>('actions'), small = useSmall(), barOnly = st.hotbar && st.hotbarOnly && !small && !watching, tab = (picked === 'equipment' && !comp.gear) || (picked === 'actions' && barOnly) ? (barOnly ? 'inventory' : 'actions') : picked
+  const [picked, setTab] = useState<SheetTabId>('actions'), small = useSmall(), canBar = st.hotbar && !small && !watching, barOnly = canBar && st.hotbarOnly, spellsOn = st.spellsTab || !canBar, tab = (picked === 'equipment' && !comp.gear) || (picked === 'actions' && barOnly) || (picked === 'spells' && !spellsOn) ? (barOnly ? 'inventory' : 'actions') : picked
   const [wornItem, setWornItem] = useState<string | null>(null)
   const [notesSub, setNotesSub] = useState<'notes' | 'quests' | 'projects'>('notes')
   const [questId, setQuestId] = useState<string>()
@@ -334,12 +335,13 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
     tabs: (
       <section className="card s2-tabs">
         <nav>
-          {([...(barOnly ? [] : [['actions', 'Actions']]), ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
+          {([...(barOnly ? [] : [['actions', 'Actions']]), ...(spellsOn ? [['spells', 'Spells']] : []), ['inventory', 'Inventory'], ...(comp.gear ? [['equipment', 'Equipment']] : []), ['features', 'Features & traits'], ['background', 'Background'], ['notes', 'Notes']] as [SheetTabId, string][]).map(([id, label]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
         {barOnly && <SpentAmmo {...props} />}
         {tab === 'actions' && <Actions {...props} readied={readied.now} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
+        {tab === 'spells' && <SpellsTab {...props} onStat={(id) => open({ kind: 'stat', id: id as SpellStat })()} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
         {tab === 'equipment' && <Equipment {...props} onItem={setWornItem} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
         {tab === 'equipment' && wornItem && <ItemSidePanel {...props} u={wornItem} onClose={() => setWornItem(null)} />}
@@ -385,7 +387,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
-      {st.hotbar && <Hotbar {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
+      {st.hotbar && <Hotbar {...props} onStat={(id) => open({ kind: 'stat', id: id as SpellStat })()} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
       {own ? <SheetBoard sections={sections} abilities={reg.rules.abilities.length} layout={own} /> : <>
       <section className="s2-top">
@@ -722,7 +724,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
     : t.kind === 'resource' ? { kind: 'resource', resource: comp.resources.find((x) => x.name === t.resource.name) ?? t.resource }
     : { ...t, resource: t.resource && (comp.resources.find((x) => x.name === t.resource!.name) ?? t.resource) }
   // limited uses that aren't part of an action entry below
-  const loose = comp.resources.filter((r) => !comp.actions.some((x) => x.resource?.name === r.name))
+  const loose = comp.resources.filter((r) => !r.slot && !r.spell && !comp.actions.some((x) => x.resource?.name === r.name))
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />

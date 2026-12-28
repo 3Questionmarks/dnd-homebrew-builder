@@ -43,6 +43,9 @@ export function rollTip(comp: Computed, head: string, total: number, parts: Part
 
 export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability), { dis: a.dis, adv: a.adv, ...how })
 
+/** Dice with nothing to break down: what they come to. */
+export const diceTip = (head: string, expr: string) => attr({ head, total: untyped(expr), rows: [], roll: { expr: untyped(expr) } })
+
 /** `two`: held in both hands; `crit`: what the next roll is as a critical hit, null when no formula says it. */
 export function damageTip(a: ComputedAttack, two = false, crit?: string | null) {
   const parts = two && a.altDamageParts ? a.altDamageParts : a.damageParts

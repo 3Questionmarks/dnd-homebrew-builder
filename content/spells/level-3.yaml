@@ -522,6 +522,7 @@
   description: "For the duration, the willing creature you touch has [r]Resistance[/r] to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder."
 - name: Remove Curse
   level: 3
+  liftsCurses: true
   school: abjuration
   classes: [ cleric, paladin, warlock, wizard ]
   time: action

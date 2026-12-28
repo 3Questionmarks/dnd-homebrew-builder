@@ -33,9 +33,9 @@ import { d20Test, K } from './rolls'
 import { UseOn, waysFor } from './UseOn'
 import { roundsText } from './SheetTab'
 
-/** What the character's items can be used for that takes this kind of action, item by item. */
+/** What the character's items can be used for that takes this kind of action, item by item. The spells they cast are with the other spells. */
 export const powersFor = (comp: TabProps['comp'], kind: PowerOf['p']['action']): PowerOf[][] => {
-  const shown = comp.powers.filter((x) => x.p.action === kind && (x.works || x.on) && (!x.p.during || x.uid.startsWith('used:') || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on)))
+  const shown = comp.powers.filter((x) => !x.p.spell && x.p.action === kind && (x.works || x.on) && (!x.p.during || x.uid.startsWith('used:') || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on)))
   return [...new Set(shown.map((x) => x.uid))].map((u) => shown.filter((x) => x.uid === u))
 }
 

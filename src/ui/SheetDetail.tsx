@@ -18,6 +18,7 @@ import type { Computed } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
+import { changeBook, slotName } from '../engine/spells'
 import { evaluate } from '../engine/formula'
 import type { Roller } from '../App'
 import type { TabProps } from './common'
@@ -27,7 +28,10 @@ export type Detail =
   | { kind: 'custom'; id: 'skill' | 'prof' }
   | { kind: 'defenses'; id: 'all' }
   | { kind: 'conditions'; id: 'all' }
-  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots' | CarryId; /** temp HP amount to start adding */ amount?: number }
+  | { kind: 'stat'; id: 'initiative' | 'ac' | 'speed' | 'prof' | 'hp' | 'attunementSlots' | CarryId | SpellStat; /** temp HP amount to start adding */ amount?: number }
+
+/** what your spells go by, and how many spell slots of a level there are */
+export type SpellStat = 'spell.dc' | 'spell.attack' | `slots.${number}`
 
 type Row = [string, number, string?]
 
@@ -194,6 +198,17 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       rows = [[setBase != null ? 'Base walking speed (set)' : 'Base walking speed', comp.baseStat('speed') - extra - lateSum - othersSum(props.char, 'speed')], ...parts]
       lateRows = later; finish(comp.baseStat('speed') - lateSum - othersSum(props.char, 'speed')); total = comp.baseStat('speed'); rules.push('Speed')
       body = <Speeds {...props} />
+    } else if (id === 'spell.dc' || id === 'spell.attack') {
+      const ability = ab(comp.spellAbility), dc = id === 'spell.dc'
+      title = dc ? 'Spell save DC' : 'Spell attack bonus'
+      rows = [...(dc ? [['Base', 8] as Row] : []), [`${ability?.name} modifier`, stat(comp.spellAbility)], ['Proficiency bonus', prof], ...parts, ...contrib(`${id}.${comp.spellAbility}`)]
+      finish(comp.baseStat(id))
+      if (!dc) { value = signed(stat(id)); rollMod = stat(id); rollLabel = 'Spell attack' }
+      body = <label className="row wrap">Spellcasting ability <select value={props.char.settings?.spells?.ability ?? ''} onChange={(e) => props.update((c) => changeBook(c, (b) => ({ ...b, ability: e.target.value || undefined })))}>
+        <option value="">Best of Intelligence, Wisdom and Charisma</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+    } else if (id.startsWith('slots.')) {
+      title = slotName(+id.slice(6))
+      rows = [['From your classes', comp.baseStat(id) - parts.reduce((n, r) => n + r[1], 0)], ...parts]; finish(comp.baseStat(id)); rules.push('Spell Slot')
     } else if (id === 'attunementSlots') {
       title = 'Attunement slots'
       const extra = parts.reduce((n, r) => n + r[1], 0)

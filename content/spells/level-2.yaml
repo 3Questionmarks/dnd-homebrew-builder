@@ -523,7 +523,7 @@
   targetsUp: 1
   on: any
   conditions: [ invisible ]
-  endsOn: [ attack ]
+  endsOn: [ attack, spell ]
   link: spells#Invisibility
   description: |-
     A creature you touch has the [c]Invisible[/c] condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.
