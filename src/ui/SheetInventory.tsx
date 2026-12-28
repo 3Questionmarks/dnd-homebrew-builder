@@ -6,6 +6,7 @@ import { carryCalc, type CarryId } from './SheetDetail'
 import { eatNow } from '../engine/daily'
 import { splitStack } from '../engine/odd'
 import { spellsOnItem } from '../engine/itemSpells'
+import { ItemSpells } from './ItemSpells'
 import { fitsIn, isTreasure } from '../engine/items'
 import { Cost, Cp } from './Coin'
 import { DmgText } from './DmgText'
@@ -531,6 +532,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       {it?.deck && !e.unid && <EditDeck key={`dk${u}`} {...{ reg, it }} deck={e.deck} save={(deck) => patch(u, (x) => { x.deck = deck })} />}
       {e.project && <Progress p={e.project} />}
       {it && <ItemDetails item={it} />}
+      {it && !e.unid && <ItemSpells {...{ char, comp, reg, e, it }} />}
 
       <details className="feat-custom" open={!!e.edits}>
       <summary>Customize {e.edits ? <span className="muted small">· {Object.keys(e.edits).length} changed</span> : null}</summary>

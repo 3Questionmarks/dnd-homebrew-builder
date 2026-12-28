@@ -20,7 +20,7 @@ import { costCp, CURRENCIES, formatCp, pay, walletCp } from '../engine/coins'
 import { roll } from '../engine/dice'
 import { useGear } from './useGear'
 import { Offered } from './MoveItem'
-import { anchorOf, RichCtx, RichDoc, SourceSuffix } from './RichText'
+import { anchorOf, RichCtx, RichDoc, RichText, SourceSuffix } from './RichText'
 import { chargesGone, chargesLeft, maxCharges, setGone, unitsOf } from '../engine/powers'
 import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, needsBase, raritiesOf, rarityRange, resolveItem, versionsOf, weaponIds, type ItemConfig } from '../engine/items'
 
@@ -516,8 +516,10 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.damage) stats.push(['Damage', `${item.damage}${item.bonus ? ` +${item.bonus}` : ''} ${item.damageType ?? ''}${item.versatile ? ` (${item.versatile} two-handed)` : ''}`])
   if (item.ac !== undefined) stats.push(['AC', `${item.type === 'shield' ? '+' : ''}${item.ac}`])
   if (item.range) stats.push(['Range', u ? u.range(item.range) : item.range])
-  if (item.properties?.length) stats.push(['Properties', item.properties.join(', ')])
-  if (item.mastery) stats.push(['Mastery', item.mastery])
+  // each hovers with what it does, where the glossary has it: "two-handed (unless mounted)" by its first words
+  const term = (t: string) => { const m = t.match(/^([a-z-]+)(.*)$/i), known = m && Object.values(ctx?.reg.glossary ?? {}).some((g) => g.category === 'rule' && g.name.toLowerCase() === m[1].toLowerCase()); return known ? `[r]${m[1]}[/r]${m[2]}` : t }
+  if (item.properties?.length) stats.push(['Properties', <RichText text={item.properties.map(term).join(', ')} />])
+  if (item.mastery) stats.push(['Mastery', <RichText text={term(item.mastery)} />])
   if (item.ability) stats.push(['Ability', ctx?.reg.rules.abilities.find((a) => a.id === item.ability)?.name ?? item.ability])
   if (item.utilize) stats.push(['Utilize', item.utilize])
   if (item.craft) stats.push(['Craft', item.craft])
