@@ -275,10 +275,11 @@ export function handling(before: Character, after: Character, reg: Registry, lim
  * of an attack being made now. Before one, a second weapon counts as the next attack's, not as a Utilize action.
  * In turnUsed, `attackSwap` is 1 when an attack made has that to spare and -1 when the next one's is spoken for, and
  * `objectSwap` says the object interaction went on a weapon, so an attack can take it over.
+ * With the `freeDrawing` rule only a Shield takes anything.
  */
 export function payFor(char: Character, comp: Computed, work: { items: number; shields: number }, attack = false): { char: Character; ok: boolean; note: string } {
-  if (!char.turnBased || !(work.items + work.shields)) return { char, ok: true, note: '' }
-  let c = char, items = work.items
+  let c = char, items = comp.gear?.freeDrawing ? 0 : work.items
+  if (!char.turnBased || !(items + work.shields)) return { char, ok: true, note: '' }
   const used: string[] = [], mark = (k: string, v: number) => { c = { ...c, turnUsed: { ...c.turnUsed, [k]: v } } }, swap = () => c.turnUsed?.attackSwap ?? 0
   const spare = () => { if (items && swap() > 0) { items--; mark('attackSwap', 0); used.push('part of your last attack') } }
   if (attack) {

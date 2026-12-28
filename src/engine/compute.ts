@@ -162,7 +162,7 @@ export interface Computed {
   equippedArmor?: ItemDef
   equippedShield?: ItemDef
   /** Where everything equipped is, and how many each slot takes; null with the equipment slots rule off. */
-  gear: (Gear & { limits: Limits }) | null
+  gear: (Gear & { limits: Limits; /** drawing and stowing take nothing (rule `freeDrawing`) */ freeDrawing: boolean }) | null
   /** what the character's items can be used for, or are on for */
   powers: PowerOf[]
   /** Whether items that require attunement need it here: the attunement rule. */
@@ -1141,7 +1141,7 @@ export function compute(char: Character, reg: Registry): Computed {
     contributions: (stat) => effects
       .filter(({ effect, source, at }) => effect.add && stat in effect.add && active(effect, source, at))
       .map(({ effect, source, key, at }) => ({ source, amount: ev(effect.add![stat], source, at), group: groupOf(key, source), label: source.split(': ').at(-1)! })), errors: [...new Set(errors)], equippedArmor, equippedShield,
-    gear: limits && gear && { ...gear, limits }, powers,
+    gear: limits && gear && { ...gear, limits, freeDrawing: settings.options.freeDrawing === true }, powers,
     attunement, sameNamed,
     somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }

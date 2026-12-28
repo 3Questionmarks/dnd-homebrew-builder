@@ -781,6 +781,13 @@ options:
       - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor." }
       - { id: homebrew, name: Homebrew, description: "As intended, with 2 rings, 1 amulet, 1 belt and 1 thing over your eyes." }
       - { id: custom, name: Custom, description: "Your own slots." }
+  - id: freeDrawing
+    group: equipment
+    shared: true
+    showIf: { equipSlots: [rules, rai, homebrew, custom] }
+    name: Handwave drawing and sheathing weapons
+    description: "Drawing, sheathing or swapping what you hold takes nothing from your turn. A Shield still takes the Utilize action."
+    default: false
   - id: attunement
     group: equipment
     shared: true

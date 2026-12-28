@@ -78,10 +78,10 @@ export function EconPips({ char, comp, update, names }: Omit<Props, 'reg'> & { n
   </>
 }
 
-/** The free object interaction, with the equipment slots rule. */
+/** The free object interaction, with the equipment slots rule. Only drawing and stowing use it, so not when they take nothing. */
 export function ObjectPip({ char, comp, reg, update }: Props) {
   const spent = !!char.turnUsed?.object
-  return comp.gear && <div className="econ-group">
+  return comp.gear && !comp.gear.freeDrawing && <div className="econ-group">
     <Pip className={`econ-object ${spent ? 'spent' : ''}`} label={`Free object interaction${spent ? ', used' : ''}`} tip={OBJECT_TIP} back={spent ? () => update((c) => ({ ...c, turnUsed: { ...(c.turnUsed ?? {}), object: 0 } })) : undefined}
       href={refUrl(reg, PHB, 'playing-the-game#TimeLimitedObjectInteractions')} source="PHB p. 34"><Icon name="slotSide" className="econ-shape" /></Pip></div>
 }
