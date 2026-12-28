@@ -671,6 +671,8 @@ export interface SpellPart {
   attack?: 'melee' | 'ranged'
   /** the ability of the targets' saving throw, and what a success does to the damage */
   save?: string
+  /** an ability check with the spellcasting ability (Dispel Magic, against a spell above the slot's level) */
+  check?: boolean
   saved?: 'half' | 'none' | 'full'
   /** dice with their type: "8d6 fire", or "5d6 fire + 5d6 radiant" */
   damage?: string

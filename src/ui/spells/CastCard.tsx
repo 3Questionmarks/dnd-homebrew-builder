@@ -169,7 +169,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
     const got = s.item?.on ? [] : tablesFor(def.tables, pick).map((t) => ({ t, first: rollTable(t, def.name, pick) }))
     for (const x of got) pushAll(x.first, roller.push)
     const foot = <>{after(list)}{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
-      {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
+      {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.check && (() => { const t = d20Test(comp, roller.mode, comp.stat(s.ability), K.check(s.ability)); return <span className="block"><RollOnce expr={t.expr} label={`${def.name}: ${p.name}${t.suffix}`} push={roller.push} /></span> })()}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
     if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) showHits(def.name, list, lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })), foot)
   }
   // Dispel Magic: what's on them, and a check for each spell above the slot's level, made once
