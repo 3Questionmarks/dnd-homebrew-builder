@@ -2,6 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
+import { tidyCasts } from '../src/engine/casts'
 import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import { MOVE, readiedOf } from '../src/engine/readied'
@@ -86,15 +87,37 @@ describe('Ready', () => {
     expect(button(/Attack roll$/)).toBeTruthy()
   })
   it('uses an item, and its menu stays closed the next time', async () => {
-    const { box, go, ready, click, button } = sheet({ inventory: [{ uid: 'w', itemId: 'wand_of_magic_missiles', qty: 1, equipped: true }] })
-    await ready(/Cast Magic Missile/)
+    const { box, go, ready, click, button } = sheet({ inventory: [{ uid: 'w', itemId: 'horn_of_blasting', qty: 1, equipped: true }] })
+    await ready(/Horn of Blasting/)
     await go(() => box.now!.use())
     await click('Use')
-    expect(box.char.inventory[0].chargesUsed).toBe(1)
     expect(box.char.turnUsed).toMatchObject({ action: 1, reaction: 1 })
     expect(box.now).toBeUndefined()
     await ready('Dodge')
     expect(button('Close')).toBeUndefined()
+  })
+  it('casts a spell at once, and holds it with Concentration until its released', async () => {
+    const { box, go, ready, click } = sheet({ inventory: [{ uid: 'w', itemId: 'wand_of_magic_missiles', qty: 1, equipped: true }] })
+    await ready(/Magic Missile/)
+    expect(box.char.inventory[0].chargesUsed).toBe(1)
+    expect(box.char.activeEffects).toEqual(['readied', 'concentrating'])
+    expect(box.char.concentratingOn).toMatchObject({ name: 'Magic Missile (readied)', readied: true })
+    await go(() => box.now!.use())
+    await click('Cast')
+    expect(box.rolls).toHaveLength(3)
+    expect(box.char.inventory[0].chargesUsed).toBe(1)
+    expect(box.char.turnUsed).toMatchObject({ action: 1, reaction: 1 })
+    expect(box.char.activeEffects).toEqual([])
+    expect(box.char.concentratingOn).toBeUndefined()
+  })
+  it('loses a spell with its Concentration, and the Concentration with the spell', async () => {
+    const wand = { inventory: [{ uid: 'w', itemId: 'wand_of_magic_missiles', qty: 1, equipped: true }] }
+    const { box, ready } = sheet(wand)
+    await ready(/Magic Missile/)
+    expect(readiedOf(tidyCasts({ ...box.char, activeEffects: ['readied'] }), reg)).toBeUndefined()
+    const next = tidyCasts(newTurn(box.char, reg))
+    expect(next.activeEffects).toEqual([])
+    expect(next.concentratingOn).toBeUndefined()
   })
   it('needs a Reaction', async () => {
     const { box, go, ready } = sheet({ turnUsed: { reaction: 1 } })

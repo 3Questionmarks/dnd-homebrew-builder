@@ -4,6 +4,7 @@ import { blockedKind, KIND_NAME, slotLeft, spendSlot, takeAction, tookIt, type K
 import { roll as rollDice } from '../engine/dice'
 import { effectDef, effectName, oneMore, timesOn } from '../engine/effects'
 import { withReadied, type Readied } from '../engine/readied'
+import { holdSpell, spellsOf } from '../engine/spells'
 import { settingsOf } from '../engine/settings'
 import { gainTemp, tempModeOf } from '../engine/temphp'
 import type { TargetUse } from '../engine/types'
@@ -76,6 +77,10 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     // taking it spends the action, Bonus Action or Reaction it needs
     const next = { ...(k ? spendSlot(c, comp, k) : c), activeEffects: [...on, more ? oneMore(on, id) : id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
     if (readied) next.settings = withReadied(c, readied).settings
+    if (readied?.cast) {
+      const { id: cast, pay } = readied.cast, s = spellsOf(char, comp, reg).find((x) => `spell:${x.key}` === readied.id)
+      if (s) return holdSpell(next, comp, s, pay, cast, id)
+    }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)
     return next

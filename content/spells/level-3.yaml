@@ -1,0 +1,769 @@
+# Level 3 spells. How to write one: content/README.md, "Spells".
+# Text from the System Reference Document 5.2.1 by Wizards of the Coast LLC, CC BY 4.0 (https://www.dndbeyond.com/srd), with keyword marks added.
+- defaults: { book: "Player's Handbook (2024)" }
+- name: Animate Dead
+  level: 3
+  school: necromancy
+  classes: [ cleric, wizard ]
+  time: 1 minute
+  range: 10 feet
+  components: VSM
+  material: a drop of blood, a piece of flesh, and a pinch of bone dust
+  duration: Instantaneous
+  link: spells#AnimateDead
+  description: |-
+    Choose a pile of bones or a corpse of a Medium or Small Humanoid within range. The target becomes an Undead creature: a Skeleton if you chose bones or a Zombie if you chose a corpse (see "Monsters" for the stat blocks).
+
+    On each of your turns, you can take a Bonus Action to mentally command any creature you made with this spell if the creature is within 60 feet of you (if you control multiple creatures, you can command any of them at the same time, issuing the same command to each one). You decide what action the creature will take and where it will move on its next turn, or you can issue a general command, such as to guard a chamber or corridor. If you issue no commands, the creature takes the Dodge action and moves only to avoid harm. Once given an order, the creature continues to follow it until its task is complete.
+
+    The creature is under your control for 24 hours, after which it stops obeying any command you've given it. To maintain control of the creature for another 24 hours, you must cast this spell on the creature again before the current 24-hour period ends. This use of the spell reasserts your control over up to four creatures you have animated with this spell rather than animating a new creature.
+
+    **Using a Higher-Level Spell Slot.** You animate or reassert control over two additional Undead creatures for each spell slot level above 3. Each of the creatures must come from a different corpse or pile of bones.
+- name: Beacon of Hope
+  level: 3
+  school: abjuration
+  classes: [ cleric ]
+  time: action
+  range: 30 feet
+  components: VS
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  on: any
+  targets: 10
+  effects: [ { advantage: [ save.wis, deathSave ] }, { note: "Beacon of Hope: healing restores the most it can" } ]
+  link: spells#BeaconofHope
+  description: Choose any number of creatures within range. For the duration, each target has [r]Advantage[/r] on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing.
+- name: Bestow Curse
+  level: 3
+  school: necromancy
+  classes: [ bard, cleric, wizard ]
+  time: action
+  range: Touch
+  components: VS
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: wis
+  saved: none
+  link: spells#BestowCurse
+  description: |-
+    You touch a creature, which must succeed on a Wisdom saving throw or become cursed for the duration. Until the curse ends, the target suffers one of the following effects of your choice:
+
+    • Choose one ability. The target has [r]Disadvantage[/r] on ability checks and saving throws made with that ability.
+    • The target has [r]Disadvantage[/r] on attack rolls against you.
+    • In combat, the target must succeed on a Wisdom saving throw at the start of each of its turns or be forced to take the Dodge action on that turn.
+    • If you deal damage to the target with an attack roll or a spell, the target takes an extra 1d8 Necrotic damage.
+
+    **Using a Higher-Level Spell Slot.** If you cast this spell using a level 4 spell slot, you can maintain [r]Concentration[/r] on it for up to 10 minutes. If you use a level 5+ spell slot, the spell doesn't require [r]Concentration[/r], and the duration becomes 8 hours (level 5–6 slot) or 24 hours (level 7–8 slot). If you use a level 9 spell slot, the spell lasts until dispelled.
+- name: Blink
+  level: 3
+  school: transmutation
+  classes: [ sorcerer, wizard ]
+  time: action
+  range: Self
+  components: VS
+  duration: 1 minute
+  rounds: 10
+  link: spells#Blink
+  description: |-
+    Roll 1d6 at the end of each of your turns for the duration. On a roll of 4–6, you vanish from your current plane of existence and appear in the Ethereal Plane (the spell ends instantly if you are already on that plane). While on the Ethereal Plane, you can perceive the plane you left, which is cast in shades of gray, but you can't see anything there more than 60 feet away. You can affect and be affected only by other creatures on the Ethereal Plane, and creatures on the other plane can't perceive you unless they have a special ability that lets them perceive things on the Ethereal Plane.
+
+    You return to the other plane at the start of your next turn and when the spell ends if you are on the Ethereal Plane. You return to an unoccupied space of your choice that you can see within 10 feet of the space you left. If no unoccupied space is available within that range, you appear in the nearest unoccupied space.
+- name: Call Lightning
+  level: 3
+  school: conjuration
+  classes: [ druid ]
+  time: action
+  range: 120 feet
+  components: VS
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  save: dex
+  saved: half
+  damage: 3d10 lightning
+  upcast: 1d10 lightning
+  link: spells#CallLightning
+  description: |-
+    A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.
+
+    When you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one.
+
+    Until the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one.
+
+    If you're outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell's damage increases by 1d10.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d10 for each spell slot level above 3.
+- name: Clairvoyance
+  level: 3
+  school: divination
+  classes: [ bard, cleric, sorcerer, wizard ]
+  time: 10 minutes
+  range: 1 mile
+  components: VSM
+  material: a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  link: spells#Clairvoyance
+  description: |-
+    You create an Invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The intangible, invulnerable sensor remains in place for the duration.
+
+    When you cast the spell, choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As a Bonus Action, you can switch between seeing and hearing.
+
+    A creature that sees the sensor (such as a creature benefiting from See Invisibility or Truesight) sees a luminous orb about the size of your fist.
+- name: Conjure Animals
+  level: 3
+  school: conjuration
+  classes: [ druid, ranger ]
+  time: action
+  range: 60 feet
+  components: VS
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  save: dex
+  saved: none
+  damage: 3d10 slashing
+  upcast: 1d10 slashing
+  link: spells#ConjureAnimals
+  description: |-
+    You conjure nature spirits that appear as a Large pack of spectral, intangible animals in an unoccupied space you can see within range. The pack lasts for the duration, and you choose the spirits' animal form, such as wolves, serpents, or birds.
+
+    You have [r]Advantage[/r] on Strength saving throws while you're within 5 feet of the pack, and when you move on your turn, you can also move the pack up to 30 feet to an unoccupied space you can see.
+
+    Whenever the pack moves within 10 feet of a creature you can see and whenever a creature you can see enters a space within 10 feet of the pack or ends its turn there, you can force that creature to make a Dexterity saving throw. On a failed save, the creature takes 3d10 Slashing damage. A creature makes this save only once per turn.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d10 for each spell slot level above 3.
+- name: Counterspell
+  level: 3
+  school: abjuration
+  classes: [ sorcerer, warlock, wizard ]
+  time: reaction
+  trigger: when you see a creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components
+  range: 60 feet
+  components: S
+  duration: Instantaneous
+  save: con
+  saved: none
+  link: spells#Counterspell
+  description: You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn't expended.
+- name: Create Food and Water
+  level: 3
+  school: conjuration
+  classes: [ cleric, paladin ]
+  time: action
+  range: 30 feet
+  components: VS
+  duration: Instantaneous
+  link: spells#CreateFoodandWater
+  description: You create 45 pounds of food and 30 gallons of fresh water on the ground or in containers within range—both useful in fending off the hazards of malnutrition and dehydration. The food is bland but nourishing and looks like a food of your choice, and the water is clean. The food spoils after 24 hours if uneaten.
+- name: Daylight
+  level: 3
+  school: evocation
+  classes: [ cleric, druid, paladin, ranger, sorcerer ]
+  time: action
+  range: 60 feet
+  area: 60-foot Sphere
+  components: VS
+  duration: 1 hour
+  rounds: 600
+  link: spells#Daylight
+  description: |-
+    For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight's area is Bright Light and sheds Dim Light for an additional 60 feet.
+
+    Alternatively, you cast the spell on an object that isn't being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight.
+
+    If any of this spell's area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled.
+- name: Dispel Magic
+  level: 3
+  school: abjuration
+  classes: [ bard, cleric, druid, paladin, ranger, sorcerer, warlock, wizard ]
+  time: action
+  range: 120 feet
+  components: VS
+  duration: Instantaneous
+  link: spells#DispelMagic
+  description: |-
+    Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.
+
+    **Using a Higher-Level Spell Slot.** You automatically end a spell on the target if the spell's level is equal to or less than the level of the spell slot you use.
+- name: Fear
+  level: 3
+  school: illusion
+  classes: [ bard, sorcerer, warlock, wizard ]
+  time: action
+  range: Self
+  area: 30-foot Cone
+  components: VSM
+  material: a white feather
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: wis
+  saved: none
+  condition: frightened
+  link: spells#Fear
+  description: |-
+    Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the [c]Frightened[/c] condition for the duration.
+
+    A Frightened creature takes the Dash action and moves away from you by the safest route on each of its turns unless there is nowhere to move. If the creature ends its turn in a space where it doesn't have line of sight to you, the creature makes a Wisdom saving throw. On a successful save, the spell ends on that creature.
+- name: Fireball
+  level: 3
+  school: evocation
+  classes: [ sorcerer, wizard ]
+  time: action
+  range: 150 feet
+  area: 20-foot Sphere
+  components: VSM
+  material: a ball of bat guano and sulfur
+  duration: Instantaneous
+  save: dex
+  saved: half
+  damage: 8d6 fire
+  upcast: 1d6 fire
+  link: spells#Fireball
+  description: |-
+    A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one.
+
+    Flammable objects in the area that aren't being worn or carried start burning.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d6 for each spell slot level above 3.
+- name: Fly
+  level: 3
+  school: transmutation
+  classes: [ sorcerer, warlock, wizard ]
+  time: action
+  range: Touch
+  components: VSM
+  material: a feather
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  targetsUp: 1
+  on: any
+  effects: [ { atLeast: { speed.fly: 60 } } ]
+  link: spells#Fly
+  description: |-
+    You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.
+
+    **Using a Higher-Level Spell Slot.** You can target one additional creature for each spell slot level above 3.
+- name: Gaseous Form
+  level: 3
+  school: transmutation
+  classes: [ sorcerer, warlock, wizard ]
+  time: action
+  range: Touch
+  components: VSM
+  material: a bit of gauze
+  concentration: true
+  duration: 1 hour
+  rounds: 600
+  targetsUp: 1
+  on: any
+  effects: [ { atMost: { speed: 0 }, atLeast: { speed.fly: 10 }, defense: [ resist.bludgeoning, resist.piercing, resist.slashing, conditionImmune.prone ], advantage: [ save.str, save.dex, save.con ] } ]
+  link: spells#GaseousForm
+  description: |-
+    A willing creature you touch shape-shifts, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.
+
+    While in this form, the target's only method of movement is a Fly Speed of 10 feet, and it can hover. The target can enter and occupy the space of another creature. The target has [r]Resistance[/r] to Bludgeoning, Piercing, and Slashing damage; it has [r]Immunity[/r] to the [c]Prone[/c] condition; and it has [r]Advantage[/r] on Strength, Dexterity, and Constitution saving throws. The target can pass through narrow openings, but it treats liquids as though they were solid surfaces.
+
+    The target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. Finally, the target can't attack or cast spells.
+
+    **Using a Higher-Level Spell Slot.** You can target one additional creature for each spell slot level above 3.
+- name: Glyph of Warding
+  level: 3
+  school: abjuration
+  classes: [ bard, cleric, wizard ]
+  time: 1 hour
+  range: Touch
+  components: VSM
+  material: powdered diamond worth 200+ GP, which the spell consumes
+  duration: Until dispelled
+  save: dex
+  saved: half
+  damage: 5d8
+  upcast: 1d8
+  types: [ acid, cold, fire, lightning, thunder ]
+  link: spells#GlyphofWarding
+  description: |-
+    You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
+
+    The glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice.
+
+    When you inscribe the glyph, you set its trigger and choose whether it's an explosive rune or a spell glyph, as explained below.
+
+    **Set the Trigger.** You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, common triggers include touching or stepping on the glyph, removing another object covering it, or approaching within a certain distance of it. For glyphs inscribed within an object, common triggers include opening that object or seeing the glyph. Once a glyph is triggered, this spell ends.
+
+    You can refine the trigger so that only creatures of certain types activate it (for example, the glyph could be set to affect Aberrations). You can also set conditions for creatures that don't trigger the glyph, such as those who say a certain password.
+
+    **Explosive Rune.** When triggered, the glyph erupts with magical energy in a 20-foot-radius Sphere centered on the glyph. Each creature in the area makes a Dexterity saving throw. A creature takes 5d8 Acid, Cold, Fire, Lightning, or Thunder damage (your choice when you create the glyph) on a failed save or half as much damage on a successful one.
+
+    **Spell Glyph.** You can store a prepared spell of level 3 or lower in the glyph by casting it as part of creating the glyph. The spell must target a single creature or an area. The spell being stored has no immediate effect when cast in this way.
+
+    When the glyph is triggered, the stored spell takes effect. If the spell has a target, it targets the creature that triggered the glyph. If the spell affects an area, the area is centered on that creature. If the spell summons Hostile creatures or creates harmful objects or traps, they appear as close as possible to the intruder and attack it. If the spell requires [r]Concentration[/r], it lasts until the end of its full duration.
+
+    **Using a Higher-Level Spell Slot.** The damage of an explosive rune increases by 1d8 for each spell slot level above 3. If you create a spell glyph, you can store any spell of up to the same level as the spell slot you use for the Glyph of Warding.
+- name: Haste
+  level: 3
+  school: transmutation
+  classes: [ sorcerer, wizard ]
+  time: action
+  range: 30 feet
+  components: VSM
+  material: a shaving of licorice root
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  gives: hasted
+  on: any
+  link: spells#Haste
+  description: |-
+    Choose a willing creature that you can see within range. Until the spell ends, the target's Speed is doubled, it gains a +2 bonus to Armor Class, it has [r]Advantage[/r] on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.
+
+    When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of lethargy washes over it.
+- name: Hypnotic Pattern
+  level: 3
+  school: illusion
+  classes: [ bard, sorcerer, warlock, wizard ]
+  time: action
+  range: 120 feet
+  area: 30-foot Cube
+  components: SM
+  material: a pinch of confetti
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: wis
+  saved: none
+  condition: charmed
+  link: spells#HypnoticPattern
+  description: |-
+    You create a twisting pattern of colors in a 30-foot Cube within range. The pattern appears for a moment and vanishes. Each creature in the area who can see the pattern must succeed on a Wisdom saving throw or have the [c]Charmed[/c] condition for the duration. While Charmed, the creature has the [c]Incapacitated[/c] condition and a Speed of 0.
+
+    The spell ends for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.
+- name: Leomund's Tiny Hut
+  aliases: [ Tiny Hut ]
+  level: 3
+  school: evocation
+  classes: [ bard, wizard ]
+  time: 1 minute
+  ritual: true
+  range: Self
+  area: 10-foot Emanation
+  components: VSM
+  material: a crystal bead
+  duration: 8 hours
+  rounds: 4800
+  link: spells#LeomundsTinyHut
+  description: |-
+    A 10-foot Emanation springs into existence around you and remains stationary for the duration. The spell fails when you cast it if the Emanation isn’t big enough to fully encapsulate all creatures in its area.
+
+    Creatures and objects within the Emanation when you cast the spell can move through it freely. All other creatures and objects are barred from passing through it. Spells of level 3 or lower can’t be cast through it, and the effects of such spells can’t extend into it.
+
+    The atmosphere inside the Emanation is comfortable and dry, regardless of the weather outside. Until the spell ends, you can command the interior to have Dim Light or Darkness (no action required). The Emanation is opaque from the outside and of any color you choose, but it’s transparent from the inside.
+
+    The spell ends early if you leave the Emanation or if you cast it again.
+- name: Lightning Bolt
+  level: 3
+  school: evocation
+  classes: [ sorcerer, wizard ]
+  time: action
+  range: Self
+  area: 100-foot Line
+  components: VSM
+  material: a bit of fur and a crystal rod
+  duration: Instantaneous
+  save: dex
+  saved: half
+  damage: 8d6 lightning
+  upcast: 1d6 lightning
+  link: spells#LightningBolt
+  description: |-
+    A stroke of lightning forming a 100-foot-long, 5-foot-wide Line blasts out from you in a direction you choose. Each creature in the Line makes a Dexterity saving throw, taking 8d6 Lightning damage on a failed save or half as much damage on a successful one.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d6 for each spell slot level above 3.
+- name: Magic Circle
+  level: 3
+  school: abjuration
+  classes: [ cleric, paladin, warlock, wizard ]
+  time: 1 minute
+  range: 10 feet
+  area: 10-foot Cylinder
+  components: VSM
+  material: salt and powdered silver worth 100+ GP, which the spell consumes
+  duration: 1 hour
+  rounds: 600
+  link: spells#MagicCircle
+  description: |-
+    You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.
+
+    Choose one or more of the following types of creatures: Celestials, Elementals, Fey, Fiends, or Undead. The circle affects a creature of the chosen type in the following ways:
+
+    • The creature can't willingly enter the Cylinder by nonmagical means. If the creature tries to use teleportation or interplanar travel to do so, it must first succeed on a Charisma saving throw.
+    • The creature has [r]Disadvantage[/r] on attack rolls against targets within the Cylinder.
+    • Targets within the Cylinder can't be possessed by or gain the Charmed or [c]Frightened[/c] condition from the creature.
+
+    Each time you cast this spell, you can cause its magic to operate in the reverse direction, preventing a creature of the specified type from leaving the Cylinder and protecting targets outside it.
+
+    **Using a Higher-Level Spell Slot.** The duration increases by 1 hour for each spell slot level above 3.
+- name: Major Image
+  level: 3
+  school: illusion
+  classes: [ bard, sorcerer, warlock, wizard ]
+  time: action
+  range: 120 feet
+  components: VSM
+  material: a bit of fleece
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  link: spells#MajorImage
+  description: |-
+    You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can't deal damage or cause conditions.
+
+    If you are within range of the illusion, you can take a Magic action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example.
+
+    Physical interaction with the image reveals it to be an illusion, for things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.
+
+    **Using a Higher-Level Spell Slot.** The spell lasts until dispelled, without requiring [r]Concentration[/r], if cast with a level 4+ spell slot.
+- name: Mass Healing Word
+  level: 3
+  school: abjuration
+  classes: [ bard, cleric ]
+  time: bonus
+  range: 60 feet
+  components: V
+  duration: Instantaneous
+  heal: 2d4
+  addMod: true
+  upcast: 1d4
+  link: spells#MassHealingWord
+  description: |-
+    Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier.
+
+    **Using a Higher-Level Spell Slot.** The healing increases by 1d4 for each spell slot level above 3.
+- name: Meld into Stone
+  level: 3
+  school: transmutation
+  classes: [ cleric, druid, ranger ]
+  time: action
+  ritual: true
+  range: Touch
+  components: VS
+  duration: 8 hours
+  rounds: 4800
+  link: spells#MeldintoStone
+  description: |-
+    You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.
+
+    While merged with the stone, you can't see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with [r]Disadvantage[/r]. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use 5 feet of movement to leave the stone where you entered it, which ends the spell. You otherwise can't move.
+
+    Minor physical damage to the stone doesn't harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 Force damage to you. The stone's complete destruction (or transmutation into a different substance) expels you and deals 50 Force damage to you. If expelled, you move into an unoccupied space closest to where you first entered and have the [c]Prone[/c] condition.
+- name: Nondetection
+  level: 3
+  school: abjuration
+  classes: [ bard, ranger, wizard ]
+  time: action
+  range: Touch
+  components: VSM
+  material: a pinch of diamond dust worth 25+ GP, which the spell consumes
+  duration: 8 hours
+  rounds: 4800
+  link: spells#Nondetection
+  description: For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can't be targeted by any Divination spell or perceived through magical scrying sensors.
+- name: Phantom Steed
+  level: 3
+  school: illusion
+  classes: [ wizard ]
+  time: 1 minute
+  ritual: true
+  range: 30 feet
+  components: VS
+  duration: 1 hour
+  rounds: 600
+  link: spells#PhantomSteed
+  description: |-
+    A Large, quasi-real, horselike creature appears on the ground in an unoccupied space of your choice within range. You decide the creature’s appearance, and it is equipped with a saddle, bit, and bridle. Any of the equipment created by the spell vanishes in a puff of smoke if it is carried more than 10 feet away from the steed.
+
+    For the duration, you or a creature you choose can ride the steed. The steed uses the **Riding Horse** stat block (see “Monsters”), except it has a Speed of 100 feet and can travel 13 miles in an hour. When the spell ends, the steed gradually fades, giving the rider 1 minute to dismount. The spell ends early if the steed takes any damage.
+- name: Plant Growth
+  level: 3
+  school: transmutation
+  classes: [ bard, druid, ranger ]
+  time: action
+  range: 150 feet
+  area: 100-foot Sphere
+  components: VS
+  duration: Instantaneous
+  link: spells#PlantGrowth
+  description: |-
+    This spell channels vitality into plants. The casting time you use determines whether the spell has the Overgrowth or the Enrichment effect below.
+
+    **Overgrowth.** Choose a point within range. All normal plants in a 100-foot-radius Sphere centered on that point become thick and overgrown. A creature moving through that area must spend 4 feet of movement for every 1 foot it moves. You can exclude one or more areas of any size within the spell’s area from being affected.
+
+    **Enrichment.** All plants in a half-mile radius centered on a point within range become enriched for 365 days. The plants yield twice the normal amount of food when harvested. They can benefit from only one Plant Growth per year.
+- name: Protection from Energy
+  level: 3
+  school: abjuration
+  classes: [ cleric, druid, ranger, sorcerer, wizard ]
+  time: action
+  range: Touch
+  components: VS
+  concentration: true
+  duration: 1 hour
+  rounds: 600
+  on: any
+  targetsUp: 1
+  picks: [ acid, cold, fire, lightning, thunder ]
+  effects: [ { defense: [ "resist.{pick}" ] } ]
+  link: spells#ProtectionfromEnergy
+  description: "For the duration, the willing creature you touch has [r]Resistance[/r] to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder."
+- name: Remove Curse
+  level: 3
+  liftsCurses: true
+  school: abjuration
+  classes: [ cleric, paladin, warlock, wizard ]
+  time: action
+  range: Touch
+  components: VS
+  duration: Instantaneous
+  link: spells#RemoveCurse
+  description: At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.
+- name: Revivify
+  level: 3
+  school: necromancy
+  classes: [ cleric, druid, paladin, ranger ]
+  time: action
+  range: Touch
+  components: VSM
+  material: a diamond worth 300+ GP, which the spell consumes
+  duration: Instantaneous
+  link: spells#Revivify
+  description: You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.
+- name: Sending
+  level: 3
+  school: divination
+  classes: [ bard, cleric, wizard ]
+  time: action
+  range: Unlimited
+  components: VSM
+  material: a copper wire
+  duration: Instantaneous
+  link: spells#Sending
+  description: |-
+    You send a short message of 25 words or fewer to a creature you have met or a creature described to you by someone who has met it. The target hears the message in its mind, recognizes you as the sender if it knows you, and can answer in a like manner immediately. The spell enables targets to understand the meaning of your message.
+
+    You can send the message across any distance and even to other planes of existence, but if the target is on a different plane than you, there is a 5 percent chance that the message doesn’t arrive. You know if the delivery fails.
+
+    Upon receiving your message, a creature can block your ability to reach it again with this spell for 8 hours. If you try to send another message during that time, you learn that you are blocked, and the spell fails.
+- name: Sleet Storm
+  level: 3
+  school: conjuration
+  classes: [ druid, sorcerer, wizard ]
+  time: action
+  range: 150 feet
+  area: 20-foot Cylinder
+  components: VSM
+  material: a miniature umbrella
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: dex
+  saved: none
+  condition: prone
+  link: spells#SleetStorm
+  description: |-
+    Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused.
+
+    Ground in the Cylinder is [r]Difficult Terrain[/r]. When a creature enters the Cylinder for the first time on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the [c]Prone[/c] condition and lose [r]Concentration[/r].
+- name: Slow
+  level: 3
+  school: transmutation
+  classes: [ bard, sorcerer, wizard ]
+  time: action
+  range: 120 feet
+  area: 40-foot Cube
+  components: VSM
+  material: a drop of molasses
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: wis
+  saved: none
+  link: spells#Slow
+  description: |-
+    You alter time around up to six creatures of your choice in a 40-foot Cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.
+
+    An affected target’s Speed is halved, it takes a −2 penalty to AC and Dexterity saving throws, and it can’t take Reactions. On its turns, it can take either an action or a Bonus Action, not both, and it can make only one attack if it takes the Attack action. If it casts a spell with a Somatic component, there is a 25 percent chance the spell fails as a result of the target making the spell’s gestures too slowly.
+
+    An affected target repeats the save at the end of each of its turns, ending the spell on itself on a success.
+- name: Speak with Dead
+  level: 3
+  school: necromancy
+  classes: [ bard, cleric, wizard ]
+  time: action
+  range: 10 feet
+  components: VSM
+  material: burning incense
+  duration: 10 minutes
+  rounds: 100
+  link: spells#SpeakwithDead
+  description: |-
+    You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days.
+
+    Until the spell ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn’t return the creature’s soul to its body, only its animating spirit. Thus, the corpse can’t learn new information, doesn’t comprehend anything that has happened since it died, and can’t speculate about future events.
+- name: Speak with Plants
+  level: 3
+  school: transmutation
+  classes: [ bard, druid, ranger ]
+  time: action
+  range: Self
+  area: 30-foot Emanation
+  components: VS
+  duration: 10 minutes
+  rounds: 100
+  link: spells#SpeakwithPlants
+  description: |-
+    You imbue plants in an immobile 30-foot Emanation with limited sentience and animation, giving them the ability to communicate with you and follow your simple commands. You can question plants about events in the spell’s area within the past day, gaining information about creatures that have passed, weather, and other circumstances.
+
+    You can also turn [r]Difficult Terrain[/r] caused by plant growth (such as thickets and undergrowth) into ordinary terrain that lasts for the duration. Or you can turn ordinary terrain where plants are present into [r]Difficult Terrain[/r] that lasts for the duration.
+
+    The spell doesn’t enable plants to uproot themselves and move about, but they can move their branches, tendrils, and stalks for you.
+
+    If a Plant creature is in the area, you can communicate with it as if you shared a common language.
+- name: Spirit Guardians
+  level: 3
+  school: conjuration
+  classes: [ cleric ]
+  time: action
+  range: Self
+  area: 15-foot Emanation
+  components: VSM
+  material: a prayer scroll
+  concentration: true
+  duration: 10 minutes
+  rounds: 100
+  save: wis
+  saved: half
+  damage: 3d8 radiant
+  upcast: 1d8 radiant
+  on: self
+  link: spells#SpiritGuardians
+  description: |-
+    Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish.
+
+    When you cast this spell, you can designate creatures to be unaffected by it. Any other creature’s Speed is halved in the Emanation, and whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make a Wisdom saving throw. On a failed save, the creature takes 3d8 Radiant damage (if you are good or neutral) or 3d8 Necrotic damage (if you are evil). On a successful save, the creature takes half as much damage. A creature makes this save only once per turn.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d8 for each spell slot level above 3.
+- name: Stinking Cloud
+  level: 3
+  school: conjuration
+  classes: [ bard, sorcerer, wizard ]
+  time: action
+  range: 90 feet
+  area: 20-foot Sphere
+  components: VSM
+  material: a rotten egg
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: con
+  saved: none
+  condition: poisoned
+  link: spells#StinkingCloud
+  description: |-
+    You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it.
+
+    Each creature that starts its turn in the Sphere must succeed on a Constitution saving throw or have the [c]Poisoned[/c] condition until the end of the current turn. While Poisoned in this way, the creature can’t take an action or a Bonus Action.
+- name: Tongues
+  level: 3
+  school: divination
+  classes: [ bard, cleric, sorcerer, warlock, wizard ]
+  time: action
+  range: Touch
+  components: VM
+  material: a miniature ziggurat
+  duration: 1 hour
+  rounds: 600
+  on: any
+  effects: [ { note: "Tongues: you understand any language you hear or see signed" } ]
+  link: spells#Tongues
+  description: This spell grants the creature you touch the ability to understand any spoken or signed language that it hears or sees. Moreover, when the target communicates by speaking or signing, any creature that knows at least one language can understand it if that creature can hear the speech or see the signing.
+- name: Vampiric Touch
+  level: 3
+  school: necromancy
+  classes: [ sorcerer, warlock, wizard ]
+  time: action
+  range: Self
+  components: VS
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  attack: melee
+  damage: 3d6 necrotic
+  upcast: 1d6 necrotic
+  link: spells#VampiricTouch
+  description: |-
+    The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt.
+
+    Until the spell ends, you can make the attack again on each of your turns as a Magic action, targeting the same creature or a different one.
+
+    **Using a Higher-Level Spell Slot.** The damage increases by 1d6 for each spell slot level above 3.
+- name: Water Breathing
+  level: 3
+  school: transmutation
+  classes: [ druid, ranger, sorcerer, wizard ]
+  time: action
+  ritual: true
+  range: 30 feet
+  components: VSM
+  material: a short reed
+  duration: 24 hours
+  rounds: 14400
+  on: any
+  targets: 10
+  effects: [ { note: "Water Breathing: you can breathe underwater" } ]
+  link: spells#WaterBreathing
+  description: This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.
+- name: Water Walk
+  level: 3
+  school: transmutation
+  classes: [ cleric, druid, ranger, sorcerer ]
+  time: action
+  ritual: true
+  range: 30 feet
+  components: VSM
+  material: a piece of cork
+  duration: 1 hour
+  rounds: 600
+  on: any
+  targets: 10
+  effects: [ { note: "Water Walk: you can walk on any liquid surface" } ]
+  link: spells#WaterWalk
+  description: |-
+    This spell grants the ability to move across any liquid surface—such as water, acid, mud, snow, quicksand, or lava—as if it were harmless solid ground (creatures crossing molten lava can still take damage from the heat). Up to ten willing creatures of your choice within range gain this ability for the duration.
+
+    An affected target must take a Bonus Action to pass from the liquid’s surface into the liquid itself and vice versa, but if the target falls into the liquid, the target passes through the surface into the liquid below.
+- name: Wind Wall
+  level: 3
+  school: evocation
+  classes: [ druid, ranger ]
+  time: action
+  range: 120 feet
+  components: VSM
+  material: a fan and a feather
+  concentration: true
+  duration: 1 minute
+  rounds: 10
+  save: str
+  saved: half
+  damage: 4d8 bludgeoning
+  link: spells#WindWall
+  description: |-
+    A wall of strong wind rises from the ground at a point you choose within range. You can make the wall up to 50 feet long, 15 feet high, and 1 foot thick. You can shape the wall in any way you choose so long as it makes one continuous path along the ground. The wall lasts for the duration.
+
+    When the wall appears, each creature in its area makes a Strength saving throw, taking 4d8 Bludgeoning damage on a failed save or half as much damage on a successful one.
+
+    The strong wind keeps fog, smoke, and other gases at bay. Small or smaller flying creatures or objects can’t pass through the wall. Loose, lightweight materials brought into the wall fly upward. Arrows, bolts, and other ordinary projectiles launched at targets behind the wall are deflected upward and miss automatically. Boulders hurled by Giants or siege engines, and similar projectiles, are unaffected. Creatures in gaseous form can’t pass through it.

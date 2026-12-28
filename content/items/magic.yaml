@@ -5642,7 +5642,7 @@
   attunement: Requires Attunement by a Sorcerer, Warlock, or Wizard
   value: 200000
   effects:
-    - { unarmoredAC: "15 + dex", note: "Advantage on saves vs. spells and other magical effects" }
+    - { unarmoredAC: "15 + dex", add: { spell.dc: 2, spell.attack: 2 }, note: "Advantage on saves vs. spells and other magical effects" }
   description: |-
     This elegant garment is made from exquisite cloth and adorned with runes.
 
@@ -5864,18 +5864,21 @@
       rarity: uncommon
       value: 400
       description: "**This version:** +1."
+      effects: [{ add: { spell.attack.warlock: 1, spell.dc.warlock: 1 } }]
     - id: rod_of_the_pact_keeper_2
       label: "+2"
       name: Rod of the Pact Keeper, +2
       rarity: rare
       value: 4000
       description: "**This version:** +2."
+      effects: [{ add: { spell.attack.warlock: 2, spell.dc.warlock: 2 } }]
     - id: rod_of_the_pact_keeper_3
       label: "+3"
       name: Rod of the Pact Keeper, +3
       rarity: very rare
       value: 40000
       description: "**This version:** +3."
+      effects: [{ add: { spell.attack.warlock: 3, spell.dc.warlock: 3 } }]
 - name: Rope of Climbing
   id: rope_of_climbing
   type: wondrous
@@ -7047,6 +7050,7 @@
   page: 558
   attunement: Requires Attunement by a Cleric or Paladin
   value: 200000
+  effects: [{ carried: true, add: { spell.attack: 2 } }]
   description: |-
     This talisman is a mighty symbol of goodness. A Fiend or an Undead that touches the talisman takes 8d6 Radiant damage and takes the damage again each time it ends its turn holding or carrying the talisman.
 
@@ -7076,6 +7080,7 @@
   page: 559
   attunement: Requires Attunement
   value: 200000
+  effects: [{ carried: true, add: { spell.attack: 2 } }]
   description: |-
     This item symbolizes unrepentant evil. A creature that isn't a Fiend or an Undead that touches the talisman takes 8d6 Necrotic damage and takes the damage again each time it ends its turn holding or carrying the talisman.
 
@@ -7546,18 +7551,21 @@
       rarity: uncommon
       value: 400
       description: "**This version:** +1."
+      effects: [{ add: { spell.attack: 1 } }]
     - id: wand_of_the_war_mage_2
       label: "+2"
       name: Wand of the War Mage, +2
       rarity: rare
       value: 4000
       description: "**This version:** +2."
+      effects: [{ add: { spell.attack: 2 } }]
     - id: wand_of_the_war_mage_3
       label: "+3"
       name: Wand of the War Mage, +3
       rarity: very rare
       value: 40000
       description: "**This version:** +3."
+      effects: [{ add: { spell.attack: 3 } }]
 - name: Wand of Web
   id: wand_of_web
   type: wand

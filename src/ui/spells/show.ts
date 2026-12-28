@@ -1,0 +1,30 @@
+import type { Computed } from '../../engine/compute'
+import { DAMAGE_TYPES, splitTyped } from '../../engine/dice'
+import { levelName, timeName, type MySpell, type Rolls } from '../../engine/spells'
+import type { Registry, SpellDef } from '../../engine/types'
+import type { IconName } from '../Icon'
+
+// How a spell is shown, wherever it is: in the Spells tab, on the hotbar and in its panel.
+
+const TYPES: Record<string, IconName> = { fire: 'spFire', cold: 'spCold', acid: 'spAcid', lightning: 'spLightning', thunder: 'spThunder', psychic: 'spPsychic', necrotic: 'spNecrotic', radiant: 'spRadiant', poison: 'spPoison', force: 'spForce' }
+const SCHOOLS: Record<string, IconName> = { abjuration: 'spAbjuration', conjuration: 'spConjuration', divination: 'spDivination', enchantment: 'charmed', evocation: 'spEvocation', illusion: 'spIllusion', necromancy: 'spNecromancy', transmutation: 'spTransmutation' }
+export const SCHOOL_NAMES = Object.keys(SCHOOLS)
+/** Healing, the damage it does, or its school. */
+export function spellIcon(d: SpellDef): IconName {
+  if (d.heal) return 'spHeal'
+  const type = d.types?.[0] ?? (d.damage && splitTyped(d.damage)?.[0]?.type) ?? DAMAGE_TYPES.find((t) => d.damage?.includes(t))
+  return (type && TYPES[type]) || SCHOOLS[d.school ?? ''] || 'effect'
+}
+
+export const capital = (s: string) => s.replace(/^./, (x) => x.toUpperCase())
+export const timeOf = (d: SpellDef) => capital(timeName(d))
+export const rangeOf = (d: SpellDef, comp: Computed) => [d.range && comp.units.text(d.range), d.area && comp.units.text(d.area)].filter(Boolean).join(', ')
+export const kindText = (d: SpellDef) => (d.level ? `${levelName(d.level)}${d.school ? ` ${capital(d.school)}` : ''}` : `${d.school ? `${capital(d.school)} ` : ''}Cantrip`)
+export const abbrOf = (reg: Registry, id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
+export const abilityName = (reg: Registry, id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id.toUpperCase()
+/** Every class a spell can count as being from. */
+export const classIds = (reg: Registry) => [...new Set([...Object.values(reg.spells).flatMap((s) => s.classes ?? []), ...Object.keys(reg.classes)])].sort()
+export const className = (reg: Registry, id: string) => reg.classes[id]?.name ?? capital(id)
+export const fromText = (s: MySpell, reg: Registry) => [...new Set([s.source, s.cls && className(reg, s.cls)])].filter(Boolean).join(' · ')
+/** "DC 15 Dex save, half on a success" */
+export const saveText = (reg: Registry, r: Rolls, dc: number) => (r.save ? `DC ${dc} ${abilityName(reg, r.save)} save` : '')

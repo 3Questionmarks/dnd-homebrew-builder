@@ -164,6 +164,7 @@ name: Fighter
 id: fighter                 # optional, defaults to the name in snake_case
 hitDie: 10
 savingThrows: [str, con]
+spellcasting: int           # the ability it casts spells with, if it does. A subclass can have it instead (Eldritch Knight)
 subclassLevel: 3
 subclassLabel: Martial Archetype
 multiclass:                 # optional; without it, multiclassing takes no scores and gives every feature (never the saving throws)
@@ -471,6 +472,43 @@ With `base:` the copy takes the chosen item's damage, AC, properties and weight,
 
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
 and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.
+
+### Spells
+
+One list per level in `content/spells`. The texts are from the System Reference Document 5.2.1, CC BY 4.0, so keep the line that says so at the top of each file.
+
+```yaml
+- name: Scorching Ray
+  aliases: [Fire Rays]      # other names it's found by, such as an item's
+  level: 2                  # 0 = a cantrip
+  school: evocation
+  classes: [sorcerer, wizard]
+  time: action              # action | bonus | reaction, or words ("10 minutes"); trigger: when a Reaction can be taken
+  range: 120 feet
+  area: 20-foot Sphere
+  components: VSM
+  material: a drop of blood
+  duration: 1 minute
+  rounds: 10                # the duration in rounds, when it can be counted
+  concentration: true
+  ritual: true
+  attack: ranged            # or melee
+  save: dex                 # with saved: half | none
+  damage: 2d6 fire          # types: [acid, cold] = the player picks one; heal: 2d8; temp: 1d4
+  addMod: true              # the spellcasting modifier is added to the damage or healing
+  upcast: 1d6 fire          # added for each slot level above its own
+  cantrip: true             # its dice grow at levels 5, 11 and 17; timesCantrip: it has more rolls instead
+  times: 3                  # how many rolls, with timesUp (more for each level above) and timesName ("ray")
+  also: [{ name: Explosion, save: dex, damage: 2d6 cold, upcast: 1d6 cold }]   # more things it rolls
+  targets: 3                # how many it reaches, and targetsUp: more for each level above
+```
+
+What a spell does while it lasts is `effects` (or `conditions`), the same as anywhere else, and goes on the caster (`on: self`) or anyone
+(`on: any`). In them `slot` is the level it's cast at. `picks: [fire, cold]` asks when it's cast, and `{pick}` is the answer; `pickNames` are their names.
+`gives: hasted` uses an effect from rules.yaml. `endsOn: [attack, spell]` ends it when you attack or cast a spell. `liftsCurses: true` ends the curses of magic items.
+
+Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
+those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
 
 ## Overriding core mechanics
 

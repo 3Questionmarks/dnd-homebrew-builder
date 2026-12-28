@@ -37,6 +37,11 @@ import { Book } from './Book'
 import { bookOf, type Entry } from './book'
 import { EntryTip } from './EntryTip'
 import { EditCard } from './EditCard'
+import { AddSpell } from '../spells/AddSpell'
+import { CastCard } from '../spells/CastCard'
+import { SpellNumbers } from '../spells/SpellsTab'
+import { SpellPanel } from '../spells/SpellPanel'
+import { SpellSlots } from '../spells/SpellSlots'
 import { MoveRing } from './MoveRing'
 import { setHotbarPrefs, SIZES, useHotbarPrefs } from './prefs'
 import { pull, useDrag } from './useDrag'
@@ -46,7 +51,7 @@ const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v
 const Line = ({ d }: { d: keyof typeof LINES }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[d]} /></svg>
 
 type Props = TabProps & {
-  roller: Roller; history: SheetHistory; /** open where the attunement slots are set */ onSlots: () => void
+  roller: Roller; history: SheetHistory; /** open where the attunement slots are set */ onSlots: () => void; /** open how a number of your spells is worked out */ onStat: (id: string) => void
   onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign
 }
 type Open = { kind: 'card'; id: string; x: number; spot: Spot } | { kind: 'edit'; spot: Spot; x: number } | { kind: 'res'; name: string; x: number } | { kind: 'folder'; spot: Spot; x: number; card?: string } | { kind: 'set'; x: number } | { kind: 'turn'; x: number }
@@ -70,12 +75,12 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const first = useMemo(() => {
     if (saved) return saved
     const of = (...g: string[]) => book.filter((e) => g.includes(e.group) && e.id !== 'std:action:Attack' && !e.id.startsWith('item:used:')).map(asPlaced)
-    return { ...firstBar([{ name: 'Attacks', list: of('Attacks') }, { name: 'Common', list: of('Common actions') }, { name: 'Features', list: of('Features') }, { name: 'Items', list: of('Items', 'Potions and supplies') }]), known: book.map((e) => e.id) }
+    return { ...firstBar([{ name: 'Attacks', list: of('Attacks') }, ...(book.some((e) => e.spell) ? [{ name: 'Spells', list: of('Spells') }] : []), { name: 'Common', list: of('Common actions') }, { name: 'Features', list: of('Features') }, { name: 'Items', list: of('Items', 'Potions and supplies') }]), known: book.map((e) => e.id) }
   }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!saved) put(first) }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
   const mine = useMemo(() => withKeys(first), [first]), bar = preview ?? mine, cols = width(bar)
 
-  const [open, setOpen] = useState<Open | null>(null), [bookOn, setBookOn] = useState(false), [picked, setPicked] = useState<Entry | null>(null), [panel, setPanel] = useState<string | null>(null), [about, setAbout] = useState<{ attack: string } | { feature: string } | { rule: string } | { resource: string } | null>(null)
+  const [open, setOpen] = useState<Open | null>(null), [bookOn, setBookOn] = useState(false), [picked, setPicked] = useState<Entry | null>(null), [panel, setPanel] = useState<string | null>(null), [spellsOpen, setSpellsOpen] = useState<'add' | 'slots' | null>(null), [about, setAbout] = useState<{ spell: string } | { attack: string } | { feature: string } | { rule: string } | { resource: string } | null>(null)
   const glow = open?.kind === 'res' ? open.name : null
   const root = useRef<HTMLDivElement>(null)
   const placed = new Set(allPlaced(bar).map((x) => findEntry(book, x)?.id)), isNew = (e: Entry) => !e.test && !e.id.startsWith('item:used:') && !!bar.known && !bar.known.includes(e.id) && !placed.has(e.id)
@@ -176,12 +181,13 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     return (
       <div className="hot-card" role="dialog" aria-label={e.name}>
         <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
-        {e.why && <small className="hot-why">Can't: {e.why}</small>}
+        {e.why && !e.spell && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
         {e.attack?.damage ? <DamageOnly a={comp.attacks.find((x) => x.name === e.attack!.name)!} {...{ char, reg, roller, close }} /> : e.attack ? <><AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}
           onAttacked={() => { const { uid, two } = e.attack!; if (uid && two !== undefined && gripOf(uid).two !== two) setTwoH(uid, two) }} />
           <Hands {...{ char, comp, reg, update }} onSlots={props.onSlots} onItem={setPanel} a={comp.attacks.find((x) => x.name === e.attack!.name && x.itemUid === e.attack!.uid)} two={e.attack.two} /></>
           : e.powers ? <ItemPowers {...{ char, comp, reg, update, roller, say, onRoll, campaign }} hurt={harm.hurt} onItem={setPanel} list={e.powers} />
+          : e.spell ? <CastCard key={e.id} {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} s={e.spell} onDone={close} onCancel={close} />
           : e.test ? <>
             <RollTags comp={comp} keys={e.test.keys} />
             {e.text && <div className="hot-text"><PartsText parts={e.text} /></div>}
@@ -206,9 +212,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const task = useTask(), leave = () => { popHotbar(Math.min(extra + cols * (prefs.size + GAP), window.screen.availWidth - 40) + 2 * EDGE, box.h + 2 * EDGE).then(undefined, (e: Error) => void tell('Pop out', <p>{e.message}</p>)) }
   const [foes, setFoes] = useState<Set<string>>(new Set())
 
-  const resources = comp.resources.filter((r) => r.max > 0), shown = bar.resources ? bar.resources.flatMap((n) => resources.find((r) => r.name === n) ?? []) : [...resources].sort((a, b) => +/spell slot/i.test(b.name) - +/spell slot/i.test(a.name))
+  const resources = comp.resources.filter((r) => r.max > 0), shown = bar.resources ? bar.resources.flatMap((n) => resources.find((r) => r.name === n) ?? []) : resources.filter((r) => !r.spell).sort((a, b) => +!!b.slot - +!!a.slot)
   const resIcon = (name: string): IconName => book.find((e) => e.res === name)?.icon ?? 'effect'
-  const about2: FeatureTarget | undefined = !about ? undefined : 'attack' in about ? (() => { const a = comp.attacks.find((x) => x.name === about.attack); return a && { kind: 'attack' as const, attack: a } })()
+  const about2: FeatureTarget | undefined = !about || 'spell' in about ? undefined : 'attack' in about ? (() => { const a = comp.attacks.find((x) => x.name === about.attack); return a && { kind: 'attack' as const, attack: a } })()
     : 'resource' in about ? (() => { const x = comp.resources.find((y) => y.name === about.resource); return x && { kind: 'resource' as const, resource: x } })()
     : 'rule' in about ? { kind: 'feature', name: about.rule } : (() => { const x = comp.actions.find((y) => y.feature.key === about.feature); return x && { kind: 'feature' as const, name: x.feature.feature.name, feature: x.feature, resource: x.resource } })()
   const folder = open?.kind === 'folder' ? cellAt(bar, open.spot) as Folder | undefined : undefined
@@ -220,7 +226,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   return (
     <div ref={root} data-hotbar className={`hot ${prefs.locked ? 'locked' : ''} ${drag ? 'dragging' : ''} ${under ? 'under' : ''} ${pop ? 'out' : ''}`} style={{ ...(pop ? {} : { left, bottom }), '--sq': `${sq}px`, '--room': pop ? `${Math.max(200, (pop.pinned ? Math.min(544, Math.max(size.h, mostHigh(root.current?.ownerDocument.defaultView ?? window))) : 544) - (row.current?.offsetHeight ?? 130) - 3 * EDGE)}px` : `${(under ? bottom : above) - 2 * EDGE}px` } as CSSProperties}>
       {(bookOn || open) && <div className="hot-up">
-        {bookOn && <Book {...{ book, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} />}
+        {bookOn && <Book {...{ book, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} spells={<><SpellNumbers {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} onStat={props.onStat} /><div className="row wrap"><button className="small" onClick={() => setSpellsOpen('add')}>Add a spell</button><button className="small" onClick={() => setSpellsOpen('slots')}>Spell slots</button></div></>} />}
         {open && <div className="hot-pop" style={bookOn ? undefined : { left: Math.max(0, Math.min(open.x, box.w - 360)) }}>
           {open.kind === 'folder' && folder && isFolder(folder) && <>
             {open.card && card(open.card, { ...open.spot, at: Math.max(0, folder.holds.findIndex((x) => findEntry(book, x)?.id === open.card)) })}
@@ -236,7 +242,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
           {open.kind === 'edit' && (() => { const x = itemAt(bar, open.spot), s = open.spot; return x && <EditCard cell={x} name={isFolder(x) ? x.folder || 'Folder' : x.name} setKey={(k) => put(setKey(bar, s, k))} pick={(icon) => put(setIcon(bar, s, icon))} remove={() => { put(take(bar, s)); setOpen(null) }} close={() => setOpen(null)} /> })()}
           {open.kind === 'turn' && <div className="hot-card hot-econ" role="dialog" aria-label="Each turn you get"><EconEdit {...{ char, comp, update }} /></div>}
           {open.kind === 'res' && (() => { const x = resources.find((y) => y.name === open.name); return x && <div className="hot-card" role="dialog" aria-label={x.name}>
-            <header><strong><button className="linkish" title="Details" onClick={() => setAbout({ resource: x.name })}>{x.name}</button></strong><small className="muted">{x.reset}</small><button className="linkish" aria-label="Close" onClick={() => setOpen(null)}>✕</button></header>
+            <header><strong><button className="linkish" title="Details" onClick={() => (x.slot ? setSpellsOpen('slots') : x.spell ? setAbout({ spell: `own:${x.spell}` }) : setAbout({ resource: x.name }))}>{x.name}</button></strong><small className="muted">{x.reset}</small><button className="linkish" aria-label="Close" onClick={() => setOpen(null)}>✕</button></header>
             <Pips r={x} char={char} update={update} /></div> })()}
           {open.kind === 'set' && <div className="hot-card hot-set">
             <header><strong>Hotbar</strong></header>
@@ -262,7 +268,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             {shown.length > 0 && <div className="hot-side hot-res">
               {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
-                  <Icon name={resIcon(r.name)} />{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
+                  {r.slot ? <b className="hot-slot">{r.slot}</b> : <Icon name={resIcon(r.name)} />}{r.max <= 6 ? <span className="hot-boxes">{Array.from({ length: r.max }, (_, i) => <u key={i} className={i < n ? 'has' : ''} />)}</span> : <small>{n}/{r.max}</small>}</button>) })}
             </div>}
           </div>
           <div className="hot-bar">
@@ -296,6 +302,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
       {acts.dialog}{harm.dialogs}{readiedDialogs}{tips.layer}
       {about2 && <FeaturePanel {...{ char, update, comp, reg }} target={about2} onClose={() => setAbout(null)} />}
+      {about && 'spell' in about && <SpellPanel {...{ char, update, comp, reg }} id={about.spell} onClose={() => setAbout(null)} />}
+      {spellsOpen === 'add' && <AddSpell {...{ char, update, comp, reg }} onClose={() => setSpellsOpen(null)} />}
+      {spellsOpen === 'slots' && <SpellSlots {...{ char, update, comp, reg }} onStat={(id) => { setSpellsOpen(null); props.onStat(id) }} onClose={() => setSpellsOpen(null)} />}
       {panel && <ItemSidePanel {...props} u={panel} onClose={() => setPanel(null)} />}
     </div>
   )

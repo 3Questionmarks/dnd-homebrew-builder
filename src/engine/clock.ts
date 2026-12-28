@@ -5,6 +5,7 @@ import { tickAttuning } from './attunement'
 import { effectDef } from './effects'
 import { itemOf } from './compute'
 import { tickPowers } from './powers'
+import { dawnSpells } from './spells'
 import { tickDeck } from './deck'
 import type { Character, Registry } from './types'
 import { noteEnded, tickTimed } from './timed'
@@ -61,6 +62,12 @@ export function putClock(c: Character, now: number): Character {
   }
 }
 
+/** How many dawns there are in this time. */
+function dawnsPast(from: number, by: number, len: number, dawn: (day: number) => number): number {
+  const lit = (s: number) => { const d = Math.floor(s / len); return s - d * len < dawn(d) ? d - 1 : d }
+  return lit(from + by) - lit(from)
+}
+
 /**
  * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
  * attuning to an item gets further, magic items get charges back at dawn (with `reg`), and each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
@@ -70,6 +77,7 @@ export function advanceClock(c0: Character, seconds: number, opts?: Record<strin
   const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
   let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds), reg)
   if (reg && st) next = tickDeck(next, nowOf(c), by, reg, dawnsFrom(st.calendar, st.startDate))
+  if (reg && st && dawnsPast(nowOf(c), by, dayOf(c), dawnsFrom(st.calendar, st.startDate))) next = dawnSpells(next, reg)
   if (reg) next = fadeOver(mendOver(regainOver(next, nowOf(c), by, reg), nowOf(c), by, reg), by, reg)
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)

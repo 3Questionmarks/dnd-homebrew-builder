@@ -1,4 +1,4 @@
-import { useState, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type FocusEvent, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { KIND_NAME } from '../../engine/actions'
 import { signed } from '../../engine/dice'
 import { Icon } from '../Icon'
@@ -17,12 +17,12 @@ function underOf(list: Entry[]): [string, Entry[]][] {
 }
 
 /** The book of actions: a page for each kind of thing, and beside it what the one picked does. Everything in it drags onto the bar. */
-export function Book({ book, picked, isNew, placed, grab, pick, details, close }: {
-  book: Entry[]; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
+export function Book({ spells, book, picked, isNew, placed, grab, pick, details, close }: {
+  /** what's at the top of the Spells page */ spells?: ReactNode; book: Entry[]; picked: Entry | null; isNew: (e: Entry) => boolean; placed: Set<string | undefined>
   grab: (e: Entry) => (ev: ReactPointerEvent<HTMLElement>) => void; pick: (e: Entry) => void; /** open its own panel, where it's customized */ details: (e: Entry) => (() => void) | undefined; close: () => void
 }) {
   const [find, setFind] = useState(''), [tab, setTab] = useState<TabId>('attacks'), [over, setOver] = useState<string>()
-  const q = find.trim().toLowerCase(), found = q ? book.filter((e) => `${e.name} ${e.sub} ${e.under}`.toLowerCase().includes(q)) : [], tabs = TABS.filter((t) => book.some((e) => e.tab === t.id)), at = tabs.find((t) => t.id === tab) ?? tabs[0]
+  const q = find.trim().toLowerCase(), found = q ? book.filter((e) => `${e.name} ${e.sub} ${e.under}`.toLowerCase().includes(q)) : [], tabs = TABS.filter((t) => t.id === 'spells' || book.some((e) => e.tab === t.id)), at = tabs.find((t) => t.id === tab) ?? tabs[0]
   const pages = q ? tabs.filter((t) => found.some((e) => e.tab === t.id)) : at ? [at] : []
   const shown = picked ?? book.find((e) => e.id === over) ?? (q ? found[0] : book.find((e) => e.tab === at?.id)), open = shown && details(shown)
   const tips = useRichTip((id) => { const e = book.find((x) => x.id === id); return e && <EntryTip e={e} /> })
@@ -35,7 +35,7 @@ export function Book({ book, picked, isNew, placed, grab, pick, details, close }
       <div className="hot-page">
         <header><h2>{q ? 'Search' : at?.name}</h2><input type="search" value={find} placeholder="Search" aria-label="Search" onChange={(e) => setFind(e.target.value)} /></header>
         <div className="hot-pages">
-          {pages.map((t) => <div key={t.id}>{q && <h3>{t.name}</h3>}{underOf((q ? found : book).filter((e) => e.tab === t.id)).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
+          {pages.map((t) => <div key={t.id}>{q ? <h3>{t.name}</h3> : t.id === 'spells' && spells}{underOf((q ? found : book).filter((e) => e.tab === t.id)).map(([name, own]) => <section key={name}><h4>{name}</h4><div className="hot-entries">{own.map((e) => (
             <button key={e.id} className={`hot-entry ${picked?.id === e.id ? 'on' : ''} ${placed.has(e.id) ? 'has' : ''}`} aria-pressed={picked?.id === e.id} onPointerDown={grab(e)} {...both(e)} onClick={() => pick(e)}>
               <span className={`hot-sq ${e.kind ?? 'free'}`}><Icon name={e.icon} />{e.mark && <i>{e.mark}</i>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{isNew(e) && <span className="hot-dot" title="New" />}</span>
               <span className="hot-entry-name">{e.tab === 'items' ? <ItemText text={e.name} /> : e.name}</span>
@@ -47,9 +47,10 @@ export function Book({ book, picked, isNew, placed, grab, pick, details, close }
         <button className="linkish hot-shut" aria-label="Close the book" onClick={close}>✕</button>
         {shown && <>
           <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], !shown.feature && shown.under].filter(Boolean).join(' · ')}</small></div></div>
-          {(shown.attack?.name || shown.test) && <div className="hot-hit">{shown.sub}{shown.test && ' to the roll'}</div>}
+          {(shown.attack?.name || shown.test || (shown.spell && shown.sub !== shown.spell.source)) && <div className="hot-hit">{shown.sub}{shown.test && ' to the roll'}</div>}
           {shown.why && <small className="hot-why">Can't: {shown.why}</small>}
           {shown.text && <div className="hot-about-text"><PartsText parts={shown.text} /></div>}
+          {shown.spell?.source && <small className="muted">{shown.spell.source}</small>}
           {shown.feature && <small className="muted"><FeatureSource f={shown.feature} /></small>}
           <div className="row wrap">{picked && <small>Click a square to put it there.</small>}{open && <button className="small" onClick={open}>Details</button>}</div>
         </>}

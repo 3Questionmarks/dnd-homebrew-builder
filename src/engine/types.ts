@@ -63,6 +63,8 @@ export interface Effect {
   maxHitDice?: boolean
   /** Effects (rules.yaml ids) that can't change your Speed, e.g. [encumbered, overCapacity] */
   keepsSpeed?: string[]
+  /** You can't cast spells while it's on (Raging). */
+  noSpells?: boolean
   /** An extra attack shown in the attack list. */
   attack?: AttackDef
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
@@ -254,6 +256,8 @@ export interface ClassDef {
   /** Multiclassing. `abilities`: its primary abilities, one group for each it takes: [[str, dex]] is either, [[dex], [wis]] both.
    * `features`: what it gives in place of the ones marked startingOnly when it isn't the first class. */
   multiclass?: { abilities?: string[][]; features?: Feature[] }
+  /** the ability it casts spells with */
+  spellcasting?: string
   /** Level at which a subclass is chosen. */
   subclassLevel?: number
   subclassLabel?: string
@@ -277,6 +281,8 @@ export interface SubclassDef {
   /** Parent class id. Inferred from the folder when loaded from content/classes/<class>/. */
   class: string
   description?: string
+  /** the ability it casts spells with, when the class itself has no spells (Eldritch Knight: int) */
+  spellcasting?: string
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
@@ -640,6 +646,141 @@ export interface ItemDef {
   skills?: string[]
 }
 
+// ---- Spells ----
+
+/** One thing a spell rolls: an attack, a saving throw, damage or healing. */
+export interface SpellPart {
+  /** what it's called when a spell has several ("Explosion") */
+  name?: string
+  /** a spell attack, in melee or at range */
+  attack?: 'melee' | 'ranged'
+  /** the ability of the targets' saving throw, and what a success does to the damage */
+  save?: string
+  saved?: 'half' | 'none' | 'full'
+  /** dice with their type: "8d6 fire", or "5d6 fire + 5d6 radiant" */
+  damage?: string
+  /** the type of its damage is chosen from these when it's cast */
+  types?: string[]
+  heal?: string
+  temp?: string
+  /** the spellcasting ability modifier is added to its damage or healing */
+  addMod?: boolean
+  /** what each spell slot level above the spell's own adds: "1d6 fire" */
+  upcast?: string
+}
+/** content/spells. */
+export interface SpellDef extends SpellPart {
+  id: string
+  name: string
+  /** other names it's known by */
+  aliases?: string[]
+  book?: string
+  page?: number
+  link?: string
+  source?: string
+  switchedOff?: boolean
+  /** 0 = a cantrip */
+  level: number
+  school?: string
+  /** the classes with it on their list */
+  classes?: string[]
+  /** action, bonus, reaction, or a time in words ("10 minutes") */
+  time?: string
+  /** when its Reaction can be taken */
+  trigger?: string
+  ritual?: boolean
+  concentration?: boolean
+  range?: string
+  area?: string
+  /** letters: "VSM" */
+  components?: string
+  material?: string
+  duration?: string
+  /** the duration in rounds, when it can be counted */
+  rounds?: number
+  description?: string
+  /** damage grows at character levels 5, 11 and 17 */
+  cantrip?: boolean
+  /** how many of its rolls there are (Scorching Ray: 3), what each level above its own adds, and what one is called */
+  times?: number
+  timesUp?: number
+  timesName?: string
+  /** there are more of its rolls, not more dice, at levels 5, 11 and 17 (Eldritch Blast) */
+  timesCantrip?: boolean
+  /** more things it rolls */
+  also?: SpellPart[]
+  /** a condition it gives its targets */
+  condition?: string
+  /** who what it does while it lasts goes on: only yourself, or anyone it's cast on */
+  on?: 'self' | 'any'
+  /** how many it reaches, and how many more with each level above its own */
+  targets?: number
+  targetsUp?: number
+  /** what it does while it lasts. {pick} is what was chosen from `picks`, `slot` the level it's cast at */
+  effects?: Effect[]
+  picks?: string[]
+  pickNames?: string[]
+  conditions?: string[]
+  endsOn?: string[]
+  untilTurn?: boolean
+  /** it ends curses on whoever it's cast on */
+  liftsCurses?: boolean
+  /** an effect from rules.yaml it gives instead (Haste: hasted) */
+  gives?: string
+}
+
+/** What a player has changed about one of their spells. */
+export interface SpellEdit {
+  name?: string
+  /** the ability it's cast with */
+  ability?: string
+  /** added to its attack rolls and its save DC, or what they are instead */
+  hit?: number
+  dc?: number
+  setHit?: number
+  setDc?: number
+  /** its dice instead of the spell's own, and what's added to the damage or healing */
+  damage?: string
+  more?: string
+  /** one damage type for all of it */
+  type?: string
+  time?: string
+  range?: string
+  duration?: string
+  concentration?: boolean
+  ritual?: boolean
+  note?: string
+}
+/** How many free uses: a number, the Proficiency Bonus ("prof") or an ability modifier (its id, at least 1). */
+export interface FreeUses { by: 'number' | 'prof' | string; n?: number; per: 'short' | 'long' | 'dawn' | 'never' }
+/** A spell added to a character by hand. */
+export interface OwnSpell {
+  id: string
+  /** a spell from the content, or one made up here */
+  spell?: string
+  custom?: Omit<SpellDef, 'id'>
+  /** where it's from ("Fey Touched") */
+  from?: string
+  /** the class it counts as a spell of, which it's then cast like */
+  cls?: string
+  /** the ability what gives it says it's cast with, when no class decides that */
+  ability?: string
+  /** it can't be cast with a spell slot */
+  noSlot?: boolean
+  free?: FreeUses
+}
+export interface SpellBook {
+  list?: OwnSpell[]
+  /** by spell: "own:<id>" or "item:<inventory uid>:<power>" */
+  edits?: Record<string, SpellEdit>
+  /** the ability of spells that nothing gives one, for a character without a spellcasting class */
+  ability?: string
+  /** another ability for all spells of a class, instead of the class's own */
+  classAbility?: Record<string, string>
+  /** a note on the spell slots of each level */
+  slotNotes?: Record<string, string>
+}
+
 /** A saving throw someone else makes. fail: what happens to them besides damage. saved: what a success does to the damage (only: it's for those who succeed). */
 export interface ForcedSave { ability: string; dc: number; fail?: string; saved?: 'half' | 'none' | 'only' }
 /** Something more that a hit can do, offered after the roll since only the player knows what was hit. */
@@ -788,7 +929,7 @@ export interface ItemPower {
   hurts?: boolean
 }
 
-export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
+export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string; /** the same as ids, for classes that don't say it themselves */ casters?: string[] }
 export interface SkillDef { id: string; name: string; ability: string; /** More abilities the skill can use (the highest is used unless the sheet picks one). */ abilities?: string[]; /** Example uses (PHB). */ uses?: string; /** Glossary rules this skill is used for. */ see?: string[] }
 
 /** A language in rules.yaml. category is usually standard or rare. */
@@ -1079,6 +1220,7 @@ export interface Registry {
   backgrounds: Record<string, BackgroundDef>
   feats: Record<string, FeatDef>
   items: Record<string, ItemDef>
+  spells: Record<string, SpellDef>
   /** Old item ids -> entry + version (from before versions were merged into one entry). */
   itemAlias: Record<string, { itemId: string; variant?: string; baseId?: string }>
   glossary: Record<string, GlossaryEntry>
@@ -1234,7 +1376,7 @@ export interface Character {
   /** Which effects (e:id) and conditions (c:id) came from a cast, by the cast's id, and who cast it. "self:…" = was on by hand already. */
   effectFrom?: { uid: string; on: string; by: string }[]
   /** The cast that Concentrating is for: the id everyone it was cast on shares, and its name. */
-  concentratingOn?: { id: string; name: string }
+  concentratingOn?: { id: string; name: string; /** what it put on yourself, which goes when it ends */ holds?: string[]; /** a readied spell: it's over once nothing it holds is on */ readied?: boolean }
   /** the campaign's clock this character follows, the last step of it that it's been through, and seconds already counted down in turns since (below 0: that went by in a fight, and count at its own turn) */
   partyTime?: { in: string; step: number; ahead?: number; /** the party rest it's waiting at, which `ahead` then comes after */ rest?: number
     /** the rest its player chose to spend that step's time on, once the time before the rest has gone by */ spend?: { n: number; kind: 'short' | 'long' | 'full' | 'downtime'; hours: number } }
@@ -1416,6 +1558,10 @@ export interface CharacterSettings {
   hotbarOnly: boolean
   /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
   hotbarSlots?: import('./hotbar').HotbarSlots
+  /** Show the sheet's Spells tab. Without it, spells are cast from the hotbar. */
+  spellsTab: boolean
+  /** The character's own, not a rule: its spells (engine/spells.ts). */
+  spells?: SpellBook
   /** The character's own, not a rule: what it readied last (engine/readied.ts). */
   readied?: import('./readied').Readied
   /** Off: no music icon, and none of the music is heard. */

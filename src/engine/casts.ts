@@ -134,9 +134,17 @@ export function undoCast(c: Character, cast: Cast, undo: CastUndo, reg: Registry
   return next
 }
 
+/** Take off what the spell being concentrated on put on yourself, unless someone else's cast keeps it there. */
+export function dropHeld(c: Character): Character {
+  const gone = (c.concentratingOn?.holds ?? []).filter((id) => !c.effectFrom?.some((f) => f.on === `e:${id}`))
+  return gone.length ? { ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !gone.includes(x)) } : c
+}
+
 /** Forget where effects came from once they're off, and what was being concentrated on. The same object if there's nothing to do. */
-export function tidyCasts(c: Character): Character {
+export function tidyCasts(c0: Character): Character {
+  // a readied spell that wasn't released in time
+  const on = c0.concentratingOn, over = on?.readied && !on.holds?.some((id) => c0.activeEffects?.includes(id)), c = over ? { ...c0, activeEffects: (c0.activeEffects ?? []).filter((x) => x !== 'concentrating') } : c0
   const from = c.effectFrom?.filter((f) => isOn(c, f.on)), lost = !!c.concentratingOn && !(c.activeEffects ?? []).includes('concentrating')
-  if (!lost && from?.length === c.effectFrom?.length) return c
-  return { ...c, effectFrom: from?.length ? from : undefined, concentratingOn: lost ? undefined : c.concentratingOn }
+  if (!lost && from?.length === c.effectFrom?.length) return c0
+  return { ...(lost ? dropHeld(c) : c), effectFrom: from?.length ? from : undefined, concentratingOn: lost ? undefined : c.concentratingOn }
 }

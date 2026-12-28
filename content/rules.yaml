@@ -781,6 +781,19 @@ options:
       - { id: rai, name: As intended, description: "As written, but a robe takes the place of armor." }
       - { id: homebrew, name: Homebrew, description: "As intended, with 2 rings, 1 amulet, 1 belt and 1 thing over your eyes." }
       - { id: custom, name: Custom, description: "Your own slots." }
+  - id: oneSlotSpell
+    group: spells
+    shared: true
+    name: One spell slot per turn
+    description: "On your turn you can only expend one spell slot to cast a spell. Reactions, cantrips, free uses and magic items don't count."
+    default: true
+  - id: spellHands
+    group: spells
+    shared: true
+    showIf: { equipSlots: [rules, rai, homebrew, custom] }
+    name: Full hands stop spells
+    description: "Somatic and Material components need a free hand, or a hand holding a Spellcasting Focus."
+    default: true
   - id: freeDrawing
     group: equipment
     shared: true
@@ -1048,7 +1061,7 @@ effects:
     ends: [concentrating]
     blockedWhen: [{ when: "armor.heavy", why: "Heavy armor" }]
     description: "Barbarian Rage: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to Strength-based damage, and Advantage on Strength checks and saves. Features that work while raging switch on with it."
-    effects: [{ advantage: [check.str, save.str], add: { damage.str: "(class.barbarian > 0 ? class.barbarian : level) >= 16 ? 4 : (class.barbarian > 0 ? class.barbarian : level) >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
+    effects: [{ noSpells: true, advantage: [check.str, save.str], add: { damage.str: "(class.barbarian > 0 ? class.barbarian : level) >= 16 ? 4 : (class.barbarian > 0 ? class.barbarian : level) >= 9 ? 3 : 2" }, note: "Raging: you can't cast or concentrate on spells; extend it each turn by attacking, forcing a save or a Bonus Action" }]
   - id: hasted
     name: Hasted
     duration: 10
@@ -1068,7 +1081,7 @@ effects:
     link: "rules-glossary#HideAction"
     description: "Hide action: on a successful DC 15 Dexterity (Stealth) check you have the Invisible condition while hidden; the check's total is the DC for a creature to find you with a Wisdom (Perception) check. You stop being hidden immediately after you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component."
     conditions: [invisible]
-    endsOn: [attack]
+    endsOn: [attack, verbal]
     effects: [{ note: "Hidden: ends if you make a sound louder than a whisper, an enemy finds you, or you cast a spell with a Verbal component" }]
   - { id: dodging, untilTurn: true, name: Dodging, link: "rules-glossary#DodgeAction", description: "Dodge action: until the start of your next turn, attack rolls against you have Disadvantage and you make Dexterity saving throws with Advantage (lost if Incapacitated or your Speed is 0).", effects: [{ when: "!condition.incapacitated && speed > 0", advantage: [save.dex], note: "Dodging: attacks against you have Disadvantage" }] }
   - { id: readied, readies: true, untilTurn: true, name: Readied, link: "rules-glossary#ReadyAction", description: "Ready action: when the trigger occurs before the start of your next turn, you can take a Reaction to do what you readied." }
@@ -1087,9 +1100,9 @@ abilities:
   - { id: str, name: Strength, abbr: STR, color: "#e0524c", measures: "Physical might", see: ["Weapon Attacks", "Unarmed Strike", "Carrying Capacity", "Long Jump", "High Jump"] }
   - { id: dex, name: Dexterity, abbr: DEX, color: "#4cb86a", measures: "Agility, reflexes, and balance", see: ["Weapon Attacks", "Armor Class", "Initiative", "Hide"] }
   - { id: con, name: Constitution, abbr: CON, color: "#ea8f35", measures: "Health and stamina", see: ["Hit Points", "Hit Point Dice", "Concentration"] }
-  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory", see: ["Study"], spellcasting: "Wizard, plus the Fighter's Eldritch Knight and Rogue's Arcane Trickster subclasses" }
-  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude", see: ["Search", "Passive Perception"], spellcasting: "Cleric, Druid and Ranger" }
-  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm", see: ["Influence"], spellcasting: "Bard, Paladin, Sorcerer and Warlock" }
+  - { id: int, name: Intelligence, abbr: INT, color: "#4a90e2", measures: "Reasoning and memory", see: ["Study"], spellcasting: "Wizard, plus the Fighter's Eldritch Knight and Rogue's Arcane Trickster subclasses", casters: [wizard] }
+  - { id: wis, name: Wisdom, abbr: WIS, color: "#e3c43c", measures: "Perceptiveness and mental fortitude", see: ["Search", "Passive Perception"], spellcasting: "Cleric, Druid and Ranger", casters: [cleric, druid, ranger] }
+  - { id: cha, name: Charisma, abbr: CHA, color: "#a46be0", measures: "Confidence, poise, and charm", see: ["Influence"], spellcasting: "Bard, Paladin, Sorcerer and Warlock", casters: [bard, paladin, sorcerer, warlock] }
 
 skills:
   - { id: acrobatics, name: Acrobatics, ability: dex, uses: "Stay on your feet in a tricky situation, or perform an acrobatic stunt.", see: ["Long Jump"] }
@@ -1155,6 +1168,9 @@ formulas:
   gradedHeavyAt: "rule.carryingCapacity * option.encHeavyAt / 100"
   # pounds per coin when the coin weight option is on
   coinWeight: "1 / 50"
+  # `mod` is the spellcasting ability's modifier
+  spellSaveDC: "8 + mod + prof"
+  spellAttack: "mod + prof"
   # natural d20 roll needed for a critical hit
   critRange: 20
   # Concentration save DC after taking `damage` (PHB: 10 or half the damage, whichever is higher, up to 30)

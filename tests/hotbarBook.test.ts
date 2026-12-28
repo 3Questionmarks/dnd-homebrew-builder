@@ -42,6 +42,18 @@ describe('the book of actions', () => {
     const { get } = book({ inventory: bag }, false)
     expect([get('atk:a:1')!.why, get('atk:a:2')!.why]).toEqual(['', 'your other hand is full'])
   })
+  it('has your spells by level, with what stops them, and an item\'s with the item as source', () => {
+    const { list, get } = book({
+      inventory: [{ uid: 'w', itemId: 'wand_of_fireballs', qty: 1, equipped: true, attuned: true }], statAdjust: { override: { 'slots.1': 1 } }, turnUsed: { slotCast: 1 },
+      settings: { spells: { list: [{ id: 'a', spell: 'fire_bolt' }, { id: 'b', spell: 'magic_missile' }, { id: 'c', spell: 'misty_step', from: 'Fey Touched', free: { by: 'number', n: 1, per: 'long' } }] } } as never,
+    })
+    expect(list.filter((e) => e.spell).map((e) => [e.name, e.under, e.kind])).toEqual([['Fire Bolt', 'Cantrips', 'action'], ['Magic Missile', 'Level 1', 'action'], ['Misty Step', 'Level 2', 'bonus'], ['Fireball', 'Level 3', 'action']])
+    expect(get('spell:own:a')!.why).toBe('')
+    expect(get('spell:own:b')).toMatchObject({ why: 'You already used a spell slot this turn', res: 'Level 1 Spell Slots' })
+    expect(get('spell:own:c')).toMatchObject({ why: '', count: 1 })
+    expect(list.find((e) => e.name === 'Fireball')).toMatchObject({ count: 7, spell: { source: 'Wand of Fireballs' } })
+    expect(list.filter((e) => e.tab === 'items')).toEqual([])
+  })
   it('has the common actions, and what a feature lets you do as a Bonus Action', () => {
     const { get } = book({ classId: 'rogue', level: 2 })
     expect(get('std:action:Dash')?.kind).toBe('action')

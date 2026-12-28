@@ -9,6 +9,10 @@ export function Credits() {
   const all = Object.entries(ICON_CREDITS) as [IconName, (typeof ICON_CREDITS)[IconName]][]
   return <>
     <section className="card credits">
+      <h2>Spell texts</h2>
+      <p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <Out href="https://www.dndbeyond.com/srd">dndbeyond.com/srd</Out>. The SRD 5.2.1 is licensed under the <Out href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</Out>. Keyword marks were added.</p>
+    </section>
+    <section className="card credits">
       <h2>Icon credits</h2>
       <p>All from <Out href={ICON_SITE}>game-icons.net</Out>, used under <Out href={ICON_LICENCE.url}>{ICON_LICENCE.name}</Out> and recoloured.</p>
       {(Object.keys(ARTISTS) as Artist[]).map((id) => {

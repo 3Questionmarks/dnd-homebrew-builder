@@ -220,6 +220,10 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
             <div><strong>Hotbar instead of the Actions tab</strong><div className="muted small">Takes the Actions tab off the sheet, except on screens too small for the hotbar.</div></div>
             <button className={`switch ${saved.hotbarOnly ? 'on' : ''}`} aria-pressed={saved.hotbarOnly} aria-label="Hotbar instead of the Actions tab" onClick={() => setCosmetic({ hotbarOnly: !saved.hotbarOnly })}><span /></button>
           </div>}
+          {saved.hotbar && <div className="setting-row">
+            <div><strong>Spells tab</strong><div className="muted small">Without it, spells are cast from the hotbar. It stays on screens too small for the hotbar.</div></div>
+            <button className={`switch ${saved.spellsTab ? 'on' : ''}`} aria-pressed={saved.spellsTab} aria-label="Spells tab" onClick={() => setCosmetic({ spellsTab: !saved.spellsTab })}><span /></button>
+          </div>}
         </section>
         <section className="card">
           <h2>Measurement system</h2>

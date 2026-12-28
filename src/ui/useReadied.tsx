@@ -12,6 +12,7 @@ import type { IconName } from './Icon'
 import { inBody } from './InBody'
 import { ItemPowers } from './ItemPowers'
 import { useReadyable } from './ReadyAsk'
+import { CastDialog } from './spells/SpellsTab'
 import type { SheetHistory } from './useDamage'
 import { useGrip } from './useGrip'
 import { useHurt } from './useHurt'
@@ -44,7 +45,7 @@ export function useReadied(props: ReadiedProps): { now?: ReadiedNow; dialogs: Re
   const used = !r && !!open?.powers
   useEffect(() => { if (used) setOpen(null) }, [used])
   const stopped = blockedKind(comp, 'reaction'), noSlot = stopped ? `no Reactions (${stopped})` : slotLeft(char, comp, 'reaction') ? '' : 'no Reactions left this turn'
-  const why = !r ? '' : noSlot || (r.id === MOVE ? '' : !e ? "you don't have this now" : act ? act.why || (act.none ? 'no uses left' : act.on && !act.end ? "it's already on" : '') : e.why)
+  const why = !r ? '' : noSlot || (r.id === MOVE ? '' : !e ? "you don't have this now" : e.spell ? '' : act ? act.why || (act.none ? 'no uses left' : act.on && !act.end ? "it's already on" : '') : e.why)
   const use = () => {
     if (!r || why) return
     // moving again, with all of your Speed
@@ -58,6 +59,7 @@ export function useReadied(props: ReadiedProps): { now?: ReadiedNow; dialogs: Re
     {acts.dialog}{harm.dialogs}
     {open?.attack && <AttackMenu {...{ char, update, comp, reg, roller, onAct, gripOf, foes, setFoes }} only={open.attack.name ? { name: open.attack.name, two: open.attack.two } : undefined} initialUses="reaction" onClose={shut}
       onAttacked={() => { update(over); const { uid, two } = open.attack!; if (uid && two !== undefined && gripOf(uid).two !== two) setTwoH(uid, two) }} />}
+    {open?.spell && r?.cast && <CastDialog {...{ char, update, comp, reg, roller, onAct, onRoll, say, campaign }} s={open.spell} held={{ pay: r.cast.pay, level: r.cast.level, over }} onClose={shut} />}
     {powers && r && inBody(<div className="trig-back" onClick={shut} onKeyDown={(ev) => ev.key === 'Escape' && shut()}>
       <div className="trig-card cast-card" role="dialog" aria-label={open!.name} onClick={(ev) => ev.stopPropagation()}>
         <ItemPowers {...{ char, comp, reg, update, roller, say, onRoll, campaign }} hurt={harm.hurt} onItem={() => {}} list={powers} paid={over} />
