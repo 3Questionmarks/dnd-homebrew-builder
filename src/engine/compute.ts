@@ -652,9 +652,12 @@ export function compute(char: Character, reg: Registry): Computed {
   const raw = (name: string): number | undefined => {
     if (name === 'level' || name === 'level.total') return char.level
     if (name === 'exhaustion') return char.exhaustion ?? 0
+    if (name === 'exhaustion.max') return exhMax(settings.options)
     // damaged since your turn started (Cloak of Displacement)
     if (name === 'hurt') return char.turnUsed?.hurt ? 1 : 0
     if (name === 'hp.current') return char.hp.current ?? vars('hp')
+    if (name === 'revived') return char.settings?.revived ?? 0
+    if (name === 'raised') return char.settings?.raised ?? 0
     if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
     if (name === 'deathSaves.fail') return char.deathSaves?.fail ?? 0
     if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0

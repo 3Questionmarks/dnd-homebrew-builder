@@ -443,6 +443,9 @@
   tags: [healing]
   page: 474
   link: https://www.dndbeyond.com/spells/2618961-greater-restoration
+  picks: [exhaustion, charmed, petrified, curse, scores, max]
+  pickNames: [Exhaustion, Charmed, Petrified, Curse, Ability scores, Hit Point maximum]
+  restores: { conditions: ["{pick}"] }
   description: |-
     You touch a creature and magically remove one of the following effects from it:
 
@@ -669,6 +672,7 @@
   tags: [healing]
   page: 526
   link: https://www.dndbeyond.com/spells/2618922-raise-dead
+  restores: { revives: 1, conditions: [poisoned], ordeal: true }
   description: |-
     With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn’t Undead when it died.
 
@@ -708,6 +712,7 @@
   tags: [healing]
   page: 528
   link: https://www.dndbeyond.com/spells/2618941-reincarnate
+  restores: { revives: full }
   description: |-
     You touch a dead Humanoid or a piece of one. If the creature has been dead no longer than 10 days, the spell forms a new body for it and calls the soul to enter that body. Roll 1d10 and consult the table below to determine the body’s species, or the GM chooses another playable species.
 

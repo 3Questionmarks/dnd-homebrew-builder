@@ -7,7 +7,7 @@ const SPELL = 'spell:'
 const usesSlot = (d: SpellDef) => /\bslot\b/.test(JSON.stringify(d.effects ?? []))
 /** Whoever it's cast on can do something with it, at its caster's level and save DC. */
 const forTarget = (d: SpellDef) => !!d.later?.some((l) => l.by === 'target')
-export const spellEffectId = (d: SpellDef, level: number, pick?: string, dc = 0) => d.gives ?? `${SPELL}${d.id}${pick && (d.picks ?? (forTarget(d) ? d.types : undefined))?.includes(pick) ? `~${pick}` : ''}${usesSlot(d) || forTarget(d) ? `@${level}` : ''}${forTarget(d) ? `!${dc}` : ''}`
+export const spellEffectId = (d: SpellDef, level: number, pick?: string, dc = 0) => d.gives ?? `${SPELL}${d.id}${pick && (d.picks ?? (forTarget(d) ? d.types : undefined))?.includes(pick) ? `~${pick}` : ''}${usesSlot(d) || forTarget(d) || d.dispels ? `@${level}` : ''}${forTarget(d) ? `!${dc}` : ''}`
 /** The same for every choice and level: casting it again replaces it. */
 export const sameSpell = (a: string, b: string) => a === b || (a.startsWith(SPELL) && a.split(/[~@]/, 1)[0] === b.split(/[~@]/, 1)[0])
 /** Whether it does something while it lasts that the sheet can keep. */

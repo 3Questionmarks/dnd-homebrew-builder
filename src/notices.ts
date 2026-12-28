@@ -11,7 +11,7 @@ export interface Notice {
   id: string; tray: Tray
   /** gives it its icon, colour and name: a kind of news (online/party.ts), 'gift', 'on' or 'off' */ kind: string
   /** who it's about, when it's someone */ who?: string
-  text: string; /** shown large, such as a roll's total */ result?: string | number
+  text: string; /** something to do about it */ act?: { name: string; title?: string; run: () => void }; /** shown large, such as a roll's total */ result?: string | number
   /** what it came from, for kinds that draw their own line */ event?: PartyEvent
   /** notices with the same one share a card; the kind unless given */ group: string
 }
@@ -36,7 +36,8 @@ export function notify(some: New[], ms = 8000) {
   const fresh = some.map((n): Notice => ({ ...n, id: n.id ?? `n${++next}`, group: n.group ?? n.kind })).filter((n) => !list.some((x) => x.id === n.id))
   if (!fresh.length) return
   if (fresh.some((n) => HEARD.has(n.kind))) alertSound('notice')
-  const all = [...fresh, ...list]
+  // only the latest of its kind can still be acted on
+  const all = [...fresh, ...list.map((n) => (n.act && fresh.some((x) => x.act && x.group === n.group) ? { ...n, act: undefined } : n))]
   for (const n of all.slice(MOST)) forget(n.id)
   set(all.slice(0, MOST))
   for (const n of fresh.slice(0, MOST)) if (held.has(n.tray)) ends.set(n.id, held.get(n.tray)! + ms); else wait(n.id, ms)

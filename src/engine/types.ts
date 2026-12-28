@@ -777,8 +777,12 @@ export interface SpellDef extends SpellPart {
     /** more damage of that type from these character levels on */ extraAt?: Record<number, string>
     /** casting it is an attack with the weapon, from the attack menu */ strike?: boolean
   }
-  /** it ends curses on whoever it's cast on */
-  liftsCurses?: boolean
+  /** what it takes off or gives back at once (restore.ts). `conditions`: those it ends, "{pick}" for the chosen one; besides conditions, exhaustion
+   *  is one level of it, and curse, scores and max are curses and what lowers ability scores and the Hit Point maximum. `full`: all Hit Points.
+   *  `revives`: the dead come back with this many Hit Points. `ordeal`: with -4 on D20 Tests, 1 less after each Long Rest */
+  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean }
+  /** it ends other spells: those up to the level it's cast at, and higher ones with a check */
+  dispels?: boolean
   /** an effect from rules.yaml it gives instead (Haste: hasted) */
   gives?: string
 }
@@ -1672,6 +1676,10 @@ export interface CharacterSettings {
   /** The character's own, not a rule: what it readied last (engine/readied.ts). */
   readied?: import('./readied').Readied
   /** The character's own, not a rule: the spells it has going, by the effect each is tracked by (engine/ongoing.ts). */
+  /** how many times they've come back from the dead */
+  revived?: number
+  /** what being raised from the dead still takes off D20 Tests */
+  raised?: number
   casting?: Record<string, import('./ongoing').Casting>
   /** The character's own, not a rule: familiars, mounts and summoned creatures (engine/extras.ts). */
   extras?: import('./extras').Extra[]

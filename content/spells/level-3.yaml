@@ -218,6 +218,7 @@
   tags: [negation]
   page: 445
   link: https://www.dndbeyond.com/spells/2619103-dispel-magic
+  dispels: true
   description: |-
     Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.
 
@@ -596,7 +597,6 @@
   description: "For the duration, the willing creature you touch has [r]Resistance[/r] to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder."
 - name: Remove Curse
   level: 3
-  liftsCurses: true
   school: abjuration
   classes: [ cleric, paladin, warlock, wizard ]
   time: action
@@ -606,6 +606,7 @@
   tags: [negation, utility]
   page: 528
   link: https://www.dndbeyond.com/spells/2618943-remove-curse
+  restores: { curses: true }
   description: At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.
 - name: Revivify
   level: 3
@@ -619,6 +620,7 @@
   tags: [healing]
   page: 530
   link: https://www.dndbeyond.com/spells/2618956-revivify
+  restores: { revives: 1 }
   description: You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.
 - name: Sending
   level: 3

@@ -891,6 +891,7 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ds-pip.fail.on { background: var(--c-ds-fail); border-color: var(--c-ds-fail); }
 .ds-roll { padding: .1rem .6rem; font-size: .75rem; }
 .ds-state { font-weight: 700; font-size: 1.2rem; }
+.ds-revived { display: inline-flex; align-items: center; gap: .35rem; }
 .ds-state.dead { color: var(--c-ds-fail); } .ds-state.stable { color: var(--c-ds-ok); }
 .s2-death { border-color: var(--c-ds-fail); }
 .cond-chip { border-color: var(--c-cond); }

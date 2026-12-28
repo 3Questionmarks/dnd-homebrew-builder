@@ -10,6 +10,7 @@ import type { Gift } from '../engine/gifts'
 import type { RestKind } from '../engine/needs'
 import { clockFor, type PartyClock } from '../engine/partyTime'
 import type { RestPlan } from '../engine/restPlan'
+import { isDead } from '../engine/restore'
 import { settingsOf, viewFor } from '../engine/settings'
 import { weaponsOn } from '../engine/itemSpells'
 import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
@@ -238,7 +239,7 @@ export function cardOf(char: Character, full: Registry): Card {
     tags: [...conds.map((c) => ({ id: `c:${c.id}` })), ...effs.map((id) => ({ id: `e:${id}`,
       ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
       ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
-    ...(hp <= 0 ? { dying: ds.fail >= 3 ? 'Dead' : ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
+    ...(isDead(char, reg) ? { dying: 'Dead' } : hp <= 0 ? { dying: ds.success >= 3 ? 'Stable' : 'Dying' } : {}),
     weapons: weaponsOn(char, comp, reg),
     ...(asks ? { asks } : {}), ...(draw ? { draw } : {}),
   }

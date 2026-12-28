@@ -357,6 +357,7 @@
   tags: [healing]
   page: 480
   link: https://www.dndbeyond.com/spells/2618979-heal
+  restores: { conditions: [blinded, deafened, poisoned] }
   description: |-
     Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and [c]Poisoned[/c] conditions on the target.
 

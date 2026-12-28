@@ -521,7 +521,7 @@ One list per level in `content/spells`. The texts are from the System Reference 
 
 What a spell does while it lasts is `effects` (or `conditions`), the same as anywhere else, and goes on the caster (`on: self`) or anyone
 (`on: any`). In them `slot` is the level it's cast at. `picks: [fire, cold]` asks when it's cast, and `{pick}` is the answer; `pickNames` are their names.
-`gives: hasted` uses an effect from rules.yaml. `endsOn: [attack, spell]` ends it when you attack or cast a spell. `liftsCurses: true` ends the curses of magic items.
+`gives: hasted` uses an effect from rules.yaml. `endsOn: [attack, spell]` ends it when you attack or cast a spell. `restores` is what it takes off or gives back at once: `{ conditions: [blinded, "{pick}"], curses: true, full: true, stable: true, revives: 1 }` (all of it in `src/engine/types.ts`), and `dispels: true` ends other spells. `revived` in a formula is how many times the character has come back from the dead.
 
 Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
 those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).

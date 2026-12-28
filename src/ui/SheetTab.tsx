@@ -34,6 +34,7 @@ import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../eng
 import { levelsWaiting, settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { heal as healed } from '../engine/casts'
+import { isDead, setRevived, timesRevived, undie } from '../engine/restore'
 import { endCondition, itemOf } from '../engine/compute'
 import { activeSource, gainInto, gainTemp, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES } from '../engine/compute'
@@ -444,6 +445,11 @@ function SpeedBox({ comp, onClick }: TabProps & { onClick: () => void }) {
   )
 }
 
+/** How many times they've come back from the dead, which can be corrected. */
+export function Revived({ char, update }: Pick<TabProps, 'char' | 'update'>) {
+  const n = timesRevived(char)
+  return <span className="ds-revived"><span className="s2-label">Times revived</span><button className="small" aria-label="One revival less" disabled={!n} onClick={() => update((c) => setRevived(c, n - 1))}>−</button><b>{n}</b><button className="small" aria-label="One revival more" onClick={() => update((c) => setRevived(c, n + 1))}>+</button></span>
+}
 /** At 0 HP the HP box becomes death saves: three successes (Stable) or three failures (dead); healing brings you back. */
 function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Roller }) {
   const ds = char.deathSaves ?? { success: 0, fail: 0 }
@@ -470,7 +476,7 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
     set(next)
     roller.push({ ...r, label: `Death saving throw${t.suffix} — ${d === 1 ? 'two failures' : d >= 10 ? 'success' : 'failure'}` })
   }
-  const dead = ds.fail >= 3, stable = !dead && ds.success >= 3
+  const dead = isDead(char, reg), stable = !dead && ds.success >= 3
   const pips = (kind: 'success' | 'fail') => [0, 1, 2].map((i) => (
     <button key={i} className={`ds-pip ${kind} ${ds[kind] > i ? 'on' : ''}`} aria-label={`${kind} ${i + 1}`}
       onClick={(e) => { e.stopPropagation(); set({ ...ds, [kind]: ds[kind] > i ? i : i + 1 }) }} />
@@ -478,10 +484,10 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
   return (
     <div className="s2-box s2-hp s2-death">
       <div className="s2-hp-ctl">
-        <button className="good" onClick={heal} title="Regain hit points: you're back up and the saves reset">Heal</button>
+        <button className="good" onClick={heal} title={dead ? 'Come back from the dead with this many Hit Points' : "Regain hit points: you're back up and the saves reset"}>{dead ? 'Revive' : 'Heal'}</button>
         <button className="temp" disabled title="Temporary hit points don't wake you up: heal first">Temp</button>
         <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Amount" onKeyDown={(e) => e.key === 'Enter' && heal()} />
-        <button className="danger" onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a death save failure (a critical hit is two)">Damage</button>
+        <button className="danger" disabled={dead} onClick={() => set({ ...ds, fail: ds.fail + 1 })} title="Taking damage at 0 HP is a death save failure (a critical hit is two)">Damage</button>
       </div>
       <div className="ds-body">
         {dead ? <div className="ds-state dead">Dead</div> : stable ? <div className="ds-state stable">Stable</div> : (
@@ -491,16 +497,17 @@ function DeathSaves({ char, update, comp, reg, roller }: TabProps & { roller: Ro
           </div>
         )}
         {!dead && !stable && <button className="ds-roll" data-d20 onClick={rollSave}>Roll save</button>}
-        {(dead || stable) && <button className="link small" onClick={() => set({ success: 0, fail: 0 })}>Reset</button>}
+        {dead && <Revived char={char} update={update} />}
+        {(dead || stable) && <button className="link small" title={dead ? "Not dead after all: it doesn't count as being revived" : undefined} onClick={() => update((c) => undie(c, reg))}>Reset</button>}
       </div>
-      <span className="s2-label s2-hp-label">Death saves · 0 HP</span>
+      <span className="s2-label s2-hp-label">{dead ? '0 HP' : 'Death saves · 0 HP'}</span>
     </div>
   )
 }
 
 type HpProps = TabProps & { onDetails: (amount?: number) => void; roller: Roller; history: SheetHistory }
 function HitPoints(props: HpProps) {
-  if ((props.char.hp.current ?? 1) === 0) return <DeathSaves {...props} />
+  if ((props.char.hp.current ?? 1) === 0 || isDead(props.char, props.reg)) return <DeathSaves {...props} />
   return <HitPointsBox {...props} />
 }
 
