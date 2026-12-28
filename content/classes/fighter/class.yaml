@@ -151,10 +151,10 @@ features:
   - level: 5
     name: Tactical Shift
     description: "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
-    short: "When you use Second Wind, you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
+    short: "When you use Second Wind, you can move up to {ceil(speed / 10) * 5|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
     improves:
       feature: Second Wind
-      short: "As a [a]Bonus Action[/a], regain 1d10 + {level|your Fighter level} Hit Points, and you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r].\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one use when you finish a [r]Short Rest[/r], and all of them when you finish a [r]Long Rest[/r]."
+      short: "As a [a]Bonus Action[/a], regain 1d10 + {level|your Fighter level} Hit Points, and you can move up to {ceil(speed / 10) * 5|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r].\n\nYou can use this feature {level >= 10 ? 4 : level >= 4 ? 3 : 2|twice|# times}. You regain one use when you finish a [r]Short Rest[/r], and all of them when you finish a [r]Long Rest[/r]."
     action: other
     applies: tacticalShift
     trigger: { on: use, of: Second Wind }
