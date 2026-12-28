@@ -64,6 +64,8 @@ export function isLeap(c: Calendar, y: number) {
   return c.leapEvery > 0 && mod(y - c.leapOffset, c.leapEvery) === 0
 }
 const baseLen = (c: Calendar) => c.months.reduce((n, m) => n + Math.max(0, m.days), 0)
+/** Days in a year that isn't a leap year. */
+export const yearDays = (c: Calendar) => baseLen(c)
 export const yearLength = (c: Calendar, y: number) => baseLen(c) + (isLeap(c, y) ? 1 : 0)
 
 /** Leap years in [0, y) for y > 0, or minus those in [y, 0) for y < 0. */

@@ -10,7 +10,7 @@ import type { Gift } from '../engine/gifts'
 import type { RestKind } from '../engine/needs'
 import { clockFor, type PartyClock } from '../engine/partyTime'
 import type { RestPlan } from '../engine/restPlan'
-import { isDead } from '../engine/restore'
+import { deadFor, isDead } from '../engine/restore'
 import { settingsOf, viewFor } from '../engine/settings'
 import { weaponsOn } from '../engine/itemSpells'
 import type { Character, DowntimePlan, Quest, Registry } from '../engine/types'
@@ -27,7 +27,7 @@ import type { Viewing } from './view'
 // What this browser knows about the player's campaigns. It's kept between visits, so a character has its campaign's
 // rules and homebrew while offline too. online/party.ts keeps it up to date.
 
-export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string
+export interface Card { hp: number; max: number; temp: number; ac: number; level: number; what: string; conditions: string[]; effects: string[]; dying?: string; /** seconds dead, by its clock, when that's known, and when it died: on the party's clock with party time on */ deadFor?: number; died?: number
   /** more about each of the conditions, then the effects, in the same order. Missing on older cards */
   tags?: Pick<CardTag, 'id' | 'rounds' | 'on'>[]
   /** missing on cards sent before these were added. `speed` in feet, and the scores in the rules' order */
@@ -241,7 +241,7 @@ export function cardOf(char: Character, full: Registry): Card {
     tags: [...conds.map((c) => ({ id: `c:${c.id}` })), ...effs.map((id) => ({ id: `e:${id}`,
       ...((char.effectRounds?.[id] ?? 0) > 0 ? { rounds: char.effectRounds![id] } : {}),
       ...(id === 'concentrating' && char.concentratingOn ? { on: char.concentratingOn.name } : {}) }))],
-    ...(isDead(char, reg) ? { dying: 'Dead' } : hp <= 0 ? { dying: ds.success >= 3 && !hide ? 'Stable' : 'Dying' } : {}),
+    ...(isDead(char, reg) ? { dying: 'Dead', ...(deadFor(char, reg) !== undefined ? { deadFor: deadFor(char, reg), died: char.settings!.diedAt } : {}) } : hp <= 0 ? { dying: ds.success >= 3 && !hide ? 'Stable' : 'Dying' } : {}),
     weapons: weaponsOn(char, comp, reg),
     ...(asks ? { asks } : {}), ...(draw ? { draw } : {}),
   }

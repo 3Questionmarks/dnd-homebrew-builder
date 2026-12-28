@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
 import { heal, type CastWhat } from '../../engine/casts'
 import { costlyOf, fitsFor } from '../../engine/components'
-import { isDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
+import { isDead, tooLongDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
 import { roll, signed, untyped } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
 import { itemSpellId, weaponsFor } from '../../engine/itemSpells'
@@ -16,6 +16,7 @@ import { countOf, healsArea, type Targets } from '../../engine/spellTargets'
 import { gainTemp, tempModeOf } from '../../engine/temphp'
 import type { Character, TargetUse } from '../../engine/types'
 import type { Campaign } from '../../online/campaigns'
+import { nowOf } from '../../engine/clock'
 import { castOn } from '../../online/party'
 import type { Roller } from '../../App'
 import { partsTip, rollTip } from '../calcTip'
@@ -78,8 +79,10 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   const shape = def.shape && !def.shape.later ? def.shape : undefined, [forms, setForms] = useState<Record<string, string>>({})
   const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, shape ? formFor(undefined, shape, reg, char.level) : pick ?? type, s.dc.total, fixed ?? 0) } : {}), self: true }
   const party = def.onWeapon ? (def.onWeapon.held ? [] : (reachable(campaign, reg, [{ effect: itemSpellId(def, '?', level), self: true }]) ?? []).filter((m) => m.character !== reg.party?.character)) : (given || area) && (any || area) ? (reachable(campaign, reg, [use]) ?? []).filter((m) => m.character !== reg.party?.character) : [], limit = rolls.targets
+  // how long they've been dead: with party time on, everyone's clock is the party's, which keeps going while their sheet is shut
+  const deadOf = (m: PartyMember) => (reg.campaign?.time && char.partyTime && m.card?.died !== undefined ? Math.max(0, nowOf(char) - m.card.died) : m.card?.deadFor)
   // the dead only come back with a spell for it, and the dying are who Spare the Dying is for
-  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : fixes?.rest && m.card?.tags?.some((t) => t.id === `e:${restedId(def)}`) ? 'Not until a Long Rest' : undefined }
+  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (!dead ? 'Not dead' : tooLongDead(deadOf(m), char, fixes, reg) ? `Dead longer than ${fixes.within!.n === 100 && fixes.within!.unit === 'year' ? 'a century' : `${fixes.within!.n} ${fixes.within!.unit}${fixes.within!.n === 1 ? '' : 's'}`}` : undefined) : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : fixes?.rest && m.card?.tags?.some((t) => t.id === `e:${restedId(def)}`) ? 'Not until a Long Rest' : undefined }
   const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable || (!!fixes?.rest && rested(char, def)), sure = fixes?.revives !== undefined || fixes?.stable
   const [picked0, setTo] = useState<Targets>(() => { const first = sure ? party.find((m) => !wont(m)) : undefined; return { me: !notMe, party: first ? [first.character] : [], others: notMe && !first ? 1 : 0 } }), [amounts, setAmounts] = useState<Record<string, number>>({}), [castId] = useState(() => crypto.randomUUID()), task = useTask()
   const to: Targets = any ? { ...picked0, party: picked0.party.filter((x) => party.some((m) => m.character === x)) } : { me: gives, party: [], others: 0 }

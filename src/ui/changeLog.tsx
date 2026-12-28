@@ -7,6 +7,7 @@ import { nowOf } from '../engine/clock'
 import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
 import { tidyLong } from '../engine/longCast'
 import { settingsOf } from '../engine/settings'
+import { tidyDied } from '../engine/restore'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
@@ -144,6 +145,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     // durations: effects you switch on start their count (rounds); ones that end lose theirs
     if (tidyCasts(char) !== char) { update(tidyCasts); return }
     if (tidyLong(char) !== char) { update(tidyLong); return }
+    if (tidyDied(char, reg) !== char) { update((c) => tidyDied(c, reg)); return }
     // kept on the sheet for the database, which only sees the sheet
     const hidden = settingsOf(char, reg).options.privateDeathSaves === true
     if (hidden !== !!char.settings?.deathSavesHidden) { update((c) => ({ ...c, settings: { ...c.settings, deathSavesHidden: hidden || undefined } })); return }
