@@ -67,6 +67,7 @@
   description: As a [r]Bonus Action[/r], you can drink a vial of Antitoxin to gain [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition for 1 hour.
 - name: Arcane Focus
   id: arcane_focus
+  focus: [arcane]
   type: gear
   tags:
     - focus
@@ -287,6 +288,7 @@
   description: Traveler's Clothes are resilient garments designed for travel in various environments.
 - name: Component Pouch
   id: component_pouch
+  atHand: true
   type: gear
   weight: 2
   cost: 25 gp
@@ -331,6 +333,7 @@
   description: "A Diplomat's Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox."
 - name: Druidic Focus
   id: druidic_focus
+  focus: [druidic]
   type: gear
   tags:
     - focus
@@ -430,6 +433,7 @@
   description: A Healer's Kit has ten uses. As a [a]Utilize[/a] action, you can expend one of its uses to stabilize an [c]Unconscious[/c] creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.
 - name: Holy Symbol
   id: holy_symbol
+  focus: [holy]
   type: gear
   tags:
     - focus
@@ -447,6 +451,7 @@
     - id: holy_symbol_emblem
       label: Emblem
       name: Holy Symbol (Emblem)
+      slot: other
       weight: 0
       description: |-
         Emblem (borne on fabric or a Shield). A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.

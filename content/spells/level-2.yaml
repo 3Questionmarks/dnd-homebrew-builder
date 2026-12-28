@@ -876,6 +876,7 @@
   components: V
   duration: Instantaneous
   heal: 2d8
+  targets: 5
   upcast: 1d8
   tags: [healing]
   page: 520
@@ -1000,6 +1001,7 @@
   classes: [ paladin ]
   time: bonus
   trigger: immediately after hitting a creature with a Melee weapon or an Unarmed Strike
+  onHit: melee
   range: Self
   components: V
   concentration: true

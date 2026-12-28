@@ -258,6 +258,8 @@ export interface ClassDef {
   multiclass?: { abilities?: string[][]; features?: Feature[] }
   /** the ability it casts spells with */
   spellcasting?: string
+  /** kinds of Spellcasting Focus its spells can use, besides those that work for the class anyway: ids of rules.yaml focuses */
+  spellFocus?: string[]
   /** Level at which a subclass is chosen. */
   subclassLevel?: number
   subclassLabel?: string
@@ -283,6 +285,8 @@ export interface SubclassDef {
   description?: string
   /** the ability it casts spells with, when the class itself has no spells (Eldritch Knight: int) */
   spellcasting?: string
+  /** kinds of Spellcasting Focus it lets the class's spells use (Eldritch Knight: arcane) */
+  spellFocus?: string[]
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
@@ -539,6 +543,8 @@ export interface ItemDef {
   holds?: { kinds: string[]; count?: number; label: string }
   /** Containers that ammunition can be taken from as part of an attack (Quiver, Pouch). Ones made for it (`holds`) always can. */
   atHand?: boolean
+  /** What it counts as for casting spells: kinds of Spellcasting Focus (rules.yaml focuses) and classes whose spells it works for, by id, or true for any spell. */
+  focus?: string[] | true
   /** Containers whose contents don't count toward what you carry (Bag of Holding…). */
   weightless?: boolean
   /** Name colour set on the sheet (overrides the rarity colour). */
@@ -688,6 +694,8 @@ export interface SpellDef extends SpellPart {
   time?: string
   /** when its Reaction can be taken */
   trigger?: string
+  /** cast right after a hit with a weapon or Unarmed Strike, from the attack menu: `melee` ones only, or any. Its damage is the attack's, unless the target saves first */
+  onHit?: 'melee' | 'any'
   ritual?: boolean
   concentration?: boolean
   range?: string
@@ -718,6 +726,8 @@ export interface SpellDef extends SpellPart {
   /** how many it reaches, and how many more with each level above its own */
   targets?: number
   targetsUp?: number
+  /** what it heals is shared out between them (Mass Heal) */
+  split?: boolean
   /** what it does while it lasts. {pick} is what was chosen from `picks`, `slot` the level it's cast at */
   effects?: Effect[]
   picks?: string[]
@@ -1110,6 +1120,8 @@ export interface RulesDef {
   /** Effects that aren't conditions (Bloodied, Hasted, Raging…). `auto` turns one on by itself when its formula is true. */
   effects?: EffectDef[]
   abilities: AbilityDef[]
+  /** kinds of Spellcasting Focus, and the classes whose spells each works for */
+  focuses?: { id: string; name: string; classes?: string[]; /** item types that count as it by themselves */ types?: string[] }[]
   skills: SkillDef[]
   languages?: LanguageDef[]
   alignments?: { id?: string; name: string; abbr?: string; description?: string }[]

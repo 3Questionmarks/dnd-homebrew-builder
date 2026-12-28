@@ -7,7 +7,7 @@ import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
 import { tidyCasts } from '../src/engine/casts'
 import { applySettings, settingsOf } from '../src/engine/settings'
-import { castSpell, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
+import { castSpell, hitSpells, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
 import { lasting, spellEffectId } from '../src/engine/spellEffects'
 import { merge } from '../src/online/merge'
 import type { Character, InventoryEntry, OwnSpell, SpellEdit } from '../src/engine/types'
@@ -111,7 +111,7 @@ describe('slots', () => {
     expect(waysToPay(get(c, 'Fireball'), c, comp(c))[1].why).toBe('none left')
   })
   it('one a turn, besides Reactions', () => {
-    let c = slots(add(add(make({ turnBased: true }), { spell: 'fireball' }), { spell: 'shield' }), { 1: 2, 3: 2 })
+    let c = slots(add(add(make({ turnBased: true, inventory: [{ uid: 'p', itemId: 'component_pouch', qty: 1 }] }), { spell: 'fireball' }), { spell: 'shield' }), { 1: 2, 3: 2 })
     const p: Pay = { by: 'slot', level: 3 }
     c = cast(c, 'Fireball', p)
     expect(c.turnUsed).toMatchObject({ action: 1, slotCast: 1 })
@@ -257,4 +257,17 @@ describe('spells that hit more than once', () => {
     }
   })
   it('can roll only the damage', () => { const l = cast('scorching_ray', 2, { only: 'damage' }); expect(l).toHaveLength(3); expect(l.every((h) => !h.hit && h.damage)).toBe(true) })
+})
+
+describe('spells cast on a hit', () => {
+  const c = slots(add(add(make(), { spell: 'divine_smite', cls: 'paladin' }), { spell: 'ensnaring_strike', cls: 'ranger' }), { 1: 2, 2: 1 }), names = (ranged: boolean, x = c) => hitSpells(x, comp(x), reg, ranged).map((h) => h.s.def.name)
+  it('are offered for the attacks they work with', () => { expect(names(false)).toEqual(['Divine Smite', 'Ensnaring Strike']); expect(names(true)).toEqual(['Ensnaring Strike']) })
+  it('add their damage, or only a save, and use the slot picked', () => {
+    const [smite, vines] = hitSpells(c, comp(c), reg, false, { [spellsOf(c, comp(c), reg).find((s) => s.def.id === 'divine_smite')!.key]: { by: 'slot', level: 2 } })
+    expect(smite).toMatchObject({ damage: '3d8 radiant', stop: '', way: { level: 2 } })
+    expect(vines).toMatchObject({ damage: undefined, save: 'str' })
+    const after = castSpell(c, comp(c), reg, smite.s, { pay: smite.way.pay, level: smite.way.level, id: 'x' })
+    expect(after.resourcesUsed['Level 2 Spell Slots']).toBe(1)
+  })
+  it('need the Bonus Action', () => { const t: Character = { ...c, turnBased: true, turnUsed: { bonus: 1 } }; expect(hitSpells(t, comp(t), reg, false)[0].stop).toBe('No Bonus Actions left this turn') })
 })

@@ -165,6 +165,7 @@ id: fighter                 # optional, defaults to the name in snake_case
 hitDie: 10
 savingThrows: [str, con]
 spellcasting: int           # the ability it casts spells with, if it does. A subclass can have it instead (Eldritch Knight)
+spellFocus: [arcane]        # kinds of Spellcasting Focus its spells can use, besides those rules.yaml gives the class. A subclass can have it too
 subclassLevel: 3
 subclassLabel: Martial Archetype
 multiclass:                 # optional; without it, multiclassing takes no scores and gives every feature (never the saving throws)
@@ -433,6 +434,8 @@ rest (other benefits, lore) stays out. The marks don't show anywhere:
 - A paragraph headed with the name (`**Metal Shell.** …`) needs no mark, nor do spells under `**Spells.**`.
 - Start a description that begins with a mark on its own line, after `|-`: YAML reads a leading `[` as a list. The button on the Homebrew page does that by itself.
 
+`focus` makes an item count as a Spellcasting Focus: kinds from `focuses` in rules.yaml (`arcane`, `druidic`, `holy`, `musical`, `artisan`, `infused`), classes whose spells it works for (`[warlock]`), or `true` for any spell. Rods, staffs and wands count without it (`types` in `focuses`); `focus: []` stops that. A spell's `material` is read for prices: "a diamond worth 300+ GP, which the spell consumes" needs one at hand and uses it up.
+
 With the `ammunition` rule on, a weapon's `ammo: Arrows` is used up by its attacks (`ammo: ""` on a magic version: it needs none; `makesAmmo: true`: it makes its own when none is picked). It can be taken from a container that `holds` it or has `atHand: true`, like a Pouch.
 Magic ammunition (`type: magic weapon`, `base: Any Ammunition`) is picked in the attack menu. `onHit: { name: Slay Dragons, dice: 6d10 force, save: half on a DC 17 Constitution save }`. `fades: hit` makes it ordinary once it hits, `fades: effect` once its `onHit` is rolled. `unbreakable: true`: all of it can be recovered after a fight, not half
 is what more it does to what it hits.
@@ -503,7 +506,9 @@ One list per level in `content/spells`. The texts are from the System Reference 
   tags: [control, damage]   # what it's for, to search by: the list is SPELL_TAGS in src/engine/spellFilter.ts; the first shows in the Spells tab when it rolls nothing
   inflicts: [prone]         # conditions it can give, to search by
   page: 455                 # with link: its own page on D&D Beyond
-  targets: 3                # how many it reaches, and targetsUp: more for each level above
+  targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
+  onHit: melee              # cast right after a hit, from the attack menu (Divine Smite): with a melee attack, or `any`. Its damage joins the attack's, unless there's a save
+  split: true               # what it heals is shared out between them (Mass Heal)
 ```
 
 What a spell does while it lasts is `effects` (or `conditions`), the same as anywhere else, and goes on the caster (`on: self`) or anyone

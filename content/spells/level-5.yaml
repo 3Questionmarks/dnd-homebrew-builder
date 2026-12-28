@@ -535,6 +535,7 @@
   components: VS
   duration: Instantaneous
   heal: 5d8
+  targets: 6
   addMod: true
   upcast: 1d8
   tags: [healing]

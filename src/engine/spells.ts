@@ -5,6 +5,7 @@ import { dropHeld } from './casts'
 import type { Computed } from './compute'
 import { untyped } from './dice'
 import { effectDef } from './effects'
+import { costlyOf, fitsFor, focusFor, focusKinds, kindNamed, materialsFor, takeComponent } from './components'
 import { handsStopSpell } from './equipment'
 import type { Part } from './explain'
 import { slug } from './loader'
@@ -181,6 +182,20 @@ export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'>, level: num
 /** What one of its hits is called: "Magic Missile dart 2". */
 export const hitName = (name: string, r: CastRolls, n: number) => (r.times > 1 ? `${name} ${r.timesName ?? ''}`.trim() + ` ${n + 1}` : name)
 
+// ---------- after a hit ----------
+
+/** A spell cast as part of a hit (Divine Smite), at one level: what it adds, and why it can't be. */
+export interface HitSpell { key: string; s: MySpell; way: PayWay; ways: PayWay[]; damage?: string; save?: string; stop: string }
+/** Those that can go on this attack. `levels`: the slot picked for each, by its key. */
+export function hitSpells(char: Character, comp: Computed, reg: Registry, ranged: boolean, levels: Record<string, Pay> = {}, blocked?: string): HitSpell[] {
+  return spellsOf(char, comp, reg).filter((s) => s.def.onHit === 'any' || (s.def.onHit === 'melee' && !ranged)).flatMap((s) => {
+    const ways = waysToPay(s, char, comp).filter((w) => w.pay.by !== 'ritual'), way = ways.find((w) => levels[s.key] && samePay(w.pay, levels[s.key]) && !w.why) ?? bestPay(ways) ?? ways[0]
+    if (!way) return []
+    const p = rollsAt(s, way.level, comp, char.level).parts[0]
+    return [{ key: s.key, s, way, ways: ways.filter((w) => !w.why), damage: p?.save ? undefined : p?.damage, save: p?.save, stop: way.why ? 'No uses or spell slots left' : castStops(char, comp, reg, s, way.pay, blocked)[0] ?? '' }]
+  })
+}
+
 // ---------- casting ----------
 
 /** What pays for a cast: one of its free uses, a spell slot, the item's charges, 10 more minutes, or nothing. */
@@ -218,14 +233,20 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   if (def.concentration && blocked) out.push(`You can't concentrate: ${blocked}`)
   if (pay?.by === 'slot' && kind !== 'reaction' && char.turnBased && char.turnUsed?.slotCast && opt.oneSlotSpell !== false) out.push('Already cast with a slot this turn')
   // an item needs no components
+  const kinds = focusKinds(char, reg, s.cls), mats = s.item || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
+  if (mats && opt.spellComponents !== false) {
+    const priced = costlyOf(def.material)
+    for (const x of priced) if (!fitsFor(char, reg, x).length) out.push(`You don't have ${x.what} worth ${x.gp.toLocaleString('en-US')}+ GP at hand`)
+    if (!priced.length && !mats.ok) out.push(`No Component Pouch${kinds.map((k, i) => `${i === kinds.length - 1 ? ' or' : ','} ${kindNamed(reg, k) ?? k}`).join('')} at hand (Material)`)
+  }
   if (!s.item && comp.gear && opt.spellHands !== false) {
-    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M') }, comp.somaticHandsFull.length > 0)
+    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls, kinds, reg) }, comp.somaticHandsFull.length > 0)
     if (no) out.push(no)
   }
   return out
 }
 
-export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** it was readied, and is let go with a Reaction */ readied?: boolean }
+export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
 /** Spend what pays for it. */
 function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kind): Character {
   const { item } = s
@@ -235,14 +256,20 @@ function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kin
   if (spend) c = { ...c, resourcesUsed: { ...c.resourcesUsed, [spend]: (c.resourcesUsed[spend] ?? 0) + 1 } }
   return pay.by === 'slot' && kind !== 'reaction' && c.turnBased ? { ...c, turnUsed: { ...c.turnUsed, slotCast: 1 } } : c
 }
+/** The components it uses up, by what was picked for each (its place in the inventory, or '' for none), and otherwise the cheapest that will do. */
+export const componentsUsed = (c: Character, reg: Registry, s: MySpell, picked: Record<number, string> = {}): { uid: string; n: number }[] =>
+  s.item || settingsOf(c, reg).options.spellComponents === false ? [] : costlyOf(s.def.material).flatMap((x, i) => {
+    const fits = x.used && picked[i] !== '' ? fitsFor(c, reg, x) : [], f = fits.find((y) => y.e.uid === picked[i]) ?? fits[0]
+    return f ? [{ uid: f.e.uid, n: f.n }] : []
+  })
 /** A readied spell is cast at once: it's paid for, and held with Concentration as long as `holds` is on. The Ready action pays for its time. */
-export const holdSpell = (c: Character, comp: Computed, s: MySpell, pay: Pay, id: string, holds: string): Character =>
-  ({ ...effectOn(dropHeld(spendOn(c, comp, s, pay)), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
+export const holdSpell = (c: Character, comp: Computed, reg: Registry, s: MySpell, pay: Pay, id: string, holds: string): Character =>
+  ({ ...effectOn(dropHeld(componentsUsed(c, reg, s).reduce(takeComponent, spendOn(c, comp, s, pay))), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
 
 /** Cast it: spend what it takes, start concentrating, and put what it does on you. */
-export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, self, others, id, readied }: CastHow): Character {
+export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, self, others, id, readied, uses }: CastHow): Character {
   const { def } = s, kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
-  let c = readied ? timed : spendOn(timed, comp, s, pay, kind)
+  let c = readied ? timed : (uses ?? []).reduce(takeComponent, spendOn(timed, comp, s, pay, kind))
   if (others) return c
   const on = self && lasting(def) ? spellEffectId(def, level, pick) : undefined
   if (def.concentration) {

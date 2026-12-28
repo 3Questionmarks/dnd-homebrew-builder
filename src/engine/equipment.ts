@@ -57,7 +57,7 @@ export function slotOf(it: ItemDef): SlotId {
   const named = BY_NAME.find(([, re]) => re.test(it.name))?.[0]
   if (named) return named
   if (it.tags?.includes('container')) return 'other'
-  if (it.tags?.includes('focus')) return 'hand'
+  if (it.tags?.includes('focus') || it.focus) return 'hand'
   const text = it.description ?? ''
   return /\bholding (this|the|it|one end)\b/i.test(text) && !/\b(wearing|wear|worn)\b/i.test(text) ? 'hand' : 'other'
 }
@@ -313,10 +313,10 @@ export function attacked(char: Character): Character {
  * `somaticHandsFull` (War Caster) does Somatic ones with weapons or a Shield in hand. A Two-Handed weapon only takes
  * its second hand for attacks. For spells, once a class has them.
  */
-export function handsStopSpell(char: Character, reg: Registry, gear: Gear, spell: { somatic?: boolean; material?: boolean }, somaticHandsFull = false): string {
+export function handsStopSpell(char: Character, reg: Registry, gear: Gear, spell: { somatic?: boolean; material?: boolean; /** it's done with a focus that's worn */ worn?: boolean; /** which foci work for it */ focus?: (it: ItemDef) => boolean }, somaticHandsFull = false): string {
   const held = [...new Set(gear.hands.filter((u): u is string => !!u))].map((u) => itemOf(reg, entry(char, u)!))
-  const free = gear.hands.length - held.length > 0, focus = held.some((it) => it?.tags?.includes('focus'))
-  if (spell.material && !free && !focus) return 'No free hand (Material)'
+  const free = gear.hands.length - held.length > 0, focus = held.some((it) => !!it && (spell.focus ? spell.focus(it) : !!it.tags?.includes('focus')))
+  if (spell.material && !free && !focus && !spell.worn) return 'No free hand (Material)'
   if (!spell.somatic || free || (spell.material && focus)) return ''
   if (somaticHandsFull && gear.hands.length && held.some((it) => isShield(it) || it?.type === 'weapon' || it?.type === 'magic weapon')) return ''
   return 'No free hand (Somatic)'

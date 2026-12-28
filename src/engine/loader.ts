@@ -276,6 +276,7 @@ function mergeRules(into: RulesDef, from: Partial<RulesDef>) {
   if (from.languages) into.languages = from.languages
   if (from.alignments) into.alignments = from.alignments
   if (from.lifestyles) into.lifestyles = from.lifestyles
+  if (from.focuses) into.focuses = [...new Map([...(into.focuses ?? []), ...from.focuses].map((f) => [f.id, f])).values()]
   if (from.personalityByAlignment) into.personalityByAlignment = { ...into.personalityByAlignment, ...from.personalityByAlignment }
   if (from.startingWealth) into.startingWealth = from.startingWealth
   if (from.maxLevel) into.maxLevel = from.maxLevel

@@ -1,6 +1,7 @@
 import { alertSound } from '../sound'
 import { BodyEdit, BodyRow } from './ItemBody'
 import { ItemActions } from './ItemActions'
+import { focusNames } from '../engine/components'
 import { ItemSlot } from './ItemSlot'
 import { ask } from './Ask'
 import { offered } from '../engine/sources'
@@ -25,7 +26,7 @@ import { catOf, chargesOf, EQUIPPABLE, hasVersions, ITEM_CATS, isConfigurable, n
 
 /** Only real equipment can be equipped: weapons, armor, worn and wielded magic items, containers you carry, foci. Not food, potions or rope. */
 export const canEquip = (it?: ItemDef) => !!it && (it.equippable ?? (
-  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.slot || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
+  (EQUIPPABLE.has(it.type) && !(it.tags ?? []).includes('consumable')) || !!it.slot || !!it.focus || !!it.tags?.some((t) => t === 'container' || t === 'focus')))
 
 /** Equip or unequip. `why`: what stops it. */
 export const EquipButton = ({ e, why, side, onClick }: { e: { equipped?: boolean }; why: string; side?: boolean; onClick: () => void }) =>
@@ -329,7 +330,7 @@ export function EquipmentTab({ char, update, reg, comp }: TabProps) {
             </select>
           </label>
           <label>Weight (lb)<input type="number" value={custom.weight ?? ''} onChange={(e) => setCustom({ ...custom, weight: +e.target.value })} /></label>
-          <ItemSlot it={{ id: '', name: '', type: 'gear', ...custom }} comp={comp} set={(k, v) => setCustom({ ...custom, [k]: v })} />
+          <ItemSlot it={{ id: '', name: '', type: 'gear', ...custom }} reg={reg} comp={comp} set={(k, v) => setCustom({ ...custom, [k]: v })} />
           <label>Crafting time (hours)<input type="number" min={0} step="any" placeholder="By the rules" value={custom.craftHours ?? ''} onChange={(e) => setCustom({ ...custom, craftHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></label>
           {custom.type === 'weapon' && <>
             <label>Damage<input placeholder="1d8" value={custom.damage ?? ''} onChange={(e) => setCustom({ ...custom, damage: e.target.value })} /></label>
@@ -523,7 +524,7 @@ export function ItemDetails({ item, title, children }: { item: ItemDef; title?: 
   if (item.food) stats.push(['Food value', `${item.food}${item.bundle ? ` per ${item.bundle}` : ' each'}`])
   const head = [item.category, item.type, item.base].filter(Boolean).join(' · ')
   const magic = item.book === "Dungeon Master's Guide (2024)" && item.link === 'magic-items-a-z'
-  const tags = [...new Set([...(item.food ? ['food'] : []), ...(item.tags ?? [])])]
+  const tags = [...new Set([...(item.food ? ['food'] : []), ...(item.tags ?? []).filter((t) => t !== 'focus'), ...(ctx ? focusNames(item, ctx.reg) : [])])]
   return (
     <div className="item-details" onClick={(e) => e.stopPropagation()}>
       {children}

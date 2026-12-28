@@ -549,7 +549,7 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
         <label>Weight ({comp.units.weightUnit}) {mark('weight')}<input type="number" min={0} step="any" value={it?.weight !== undefined ? Math.round(comp.units.weightValue(it.weight) * 100) / 100 : ''}
           onChange={(ev) => setEdit('weight', ev.target.value === '' ? undefined : +ev.target.value / (comp.units.weightValue(1) || 1))} /></label>
         <label>Food value {mark('food')}<input type="number" min={0} placeholder="0 (Rations: 10)" value={it?.food ?? ''} onChange={(ev) => setEdit('food', ev.target.value === '' ? undefined : Math.max(0, +ev.target.value))} /></label>
-        {it && !it.food && <ItemSlot it={it} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
+        {it && !it.food && <ItemSlot it={it} reg={reg} base={base ?? it} comp={comp} set={setEdit} mark={mark} />}
         {it?.type === 'ammunition' && <label>Recovered after a fight {mark('unbreakable')}<select value={it.unbreakable ? 'all' : 'half'} onChange={(ev) => setEdit('unbreakable', (ev.target.value === 'all') === !!base?.unbreakable ? undefined : ev.target.value === 'all')}>
           <option value="half">Half</option><option value="all">All, it doesn't break</option></select></label>}
         {it && !e.unid && !e.project && <BodyEdit it={it} set={(b) => setEdit('body', b ?? (base?.body ? { ...base.body, hp: 0 } : undefined))} mark={mark('body')} />}

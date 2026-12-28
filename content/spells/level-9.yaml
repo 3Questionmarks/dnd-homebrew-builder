@@ -99,6 +99,8 @@
   components: VS
   duration: Instantaneous
   heal: "700"
+  targets: 20
+  split: true
   tags: [healing]
   page: 501
   link: https://www.dndbeyond.com/spells/2619027-mass-heal
