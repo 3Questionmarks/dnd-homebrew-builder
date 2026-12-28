@@ -818,7 +818,7 @@ export interface SpellDef extends SpellPart {
   /** what it takes off or gives back at once (restore.ts). `conditions`: those it ends, "{pick}" for the chosen one; besides conditions, exhaustion
    *  is one level of it, and curse, scores and max are curses and what lowers ability scores and the Hit Point maximum. `full`: all Hit Points.
    *  `revives`: the dead come back with this many Hit Points. `ordeal`: with -4 on D20 Tests, 1 less after each Long Rest */
-  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean }
+  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
   /** it ends other spells: those up to the level it's cast at, and higher ones with a check */
   dispels?: boolean
   /** what it's rolled on when it's cast */
@@ -1732,6 +1732,8 @@ export interface CharacterSettings {
   /** The character's own, not a rule: the spells it has going, by the effect each is tracked by (engine/ongoing.ts). */
   /** how many times they've come back from the dead */
   revived?: number
+  /** the benefits of a Short Rest something gave them, still to be taken: what gave it. It isn't one of the rests there's a limit on */
+  restGiven?: string
   /** what being raised from the dead still takes off D20 Tests */
   raised?: number
   casting?: Record<string, import('./ongoing').Casting>

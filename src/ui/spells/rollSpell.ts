@@ -1,6 +1,6 @@
 // Rolling what a spell does: every ray, beam or dart on its own, each attack with its damage.
 import type { Computed } from '../../engine/compute'
-import { addDamage, critExpr, critRoll, critRuleOf, mergeSplit, roll, splitTyped, type RollMode, type RollResult } from '../../engine/dice'
+import { addDamage, critRuleOf, mergeSplit, roll, rollHit, splitTyped, type RollMode, type RollResult } from '../../engine/dice'
 import { settingsOf } from '../../engine/settings'
 import { hitName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Character, Registry } from '../../engine/types'
@@ -16,9 +16,7 @@ export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult;
 
 /** Damage, on a critical hit by the rule for those. */
 export function rollDamage(expr: string, label: string, crit: boolean, char: Character, reg: Registry): RollResult {
-  if (!crit) return roll(expr, label)
-  const rule = critRuleOf(settingsOf(char, reg).options), ex = critExpr(expr, rule.rule)
-  return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, rule.rule, rule.floor)
+  return rollHit(expr, label, crit && critRuleOf(settingsOf(char, reg).options))
 }
 /** Another d8 for each that came up 8, and for those too, up to `most` of them. */
 export function burst(r: RollResult, most: number): RollResult {

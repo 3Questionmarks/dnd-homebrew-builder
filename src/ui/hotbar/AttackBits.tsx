@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Roller } from '../../App'
 import type { ComputedAttack } from '../../engine/compute'
-import { critExpr, critRoll, critRuleOf, roll } from '../../engine/dice'
+import { critRuleOf, rollHit } from '../../engine/dice'
 import { settingsOf } from '../../engine/settings'
 import type { TabProps } from '../common'
 import { EquipmentPanel } from '../Equipment'
@@ -29,8 +29,8 @@ export function Hands({ a, two, onItem, onSlots, ...props }: TabProps & { a?: Co
 export function DamageOnly({ a, char, reg, roller, close }: Pick<TabProps, 'char' | 'reg'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
   const [crit, setCrit] = useState(false), rule = critRuleOf(settingsOf(char, reg).options)
   const go = () => {
-    const label = `${a.name} damage`, ex = crit ? critExpr(a.damage, rule.rule) : a.damage
-    roller.push(!crit ? roll(a.damage, label) : ex ? roll(ex, `${label} (Crit)`) : critRoll(a.damage, `${label} (Crit)`, rule.rule, rule.floor))
+    const label = `${a.name} damage`
+    roller.push(rollHit(a.damage, label, crit && rule))
     close()
   }
   return <>

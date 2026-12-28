@@ -4,7 +4,7 @@ import { compute, endCondition } from './compute'
 import { damageTemp, gainTemp, type TempMode } from './temphp'
 import { effectDef } from './effects'
 import { usedUp } from './powers'
-import { atOnce, isDead, restore, restoring, revive } from './restore'
+import { atOnce, isDead, rested, restedId, restore, restoring, revive, skipGivenRest } from './restore'
 import { endNotices } from './timed'
 import type { Character, EffectDef, ItemPower, Registry } from './types'
 
@@ -150,6 +150,8 @@ function putBack(c: Character, cast: Cast, was: NonNullable<CastUndo['was']>, re
   let next = c
   if (did.conditions !== old.conditions) next = { ...next, conditions: [...new Set([...(next.conditions ?? []), ...(old.conditions ?? [])])] }
   if (did.activeEffects !== old.activeEffects) { const gone = (old.activeEffects ?? []).filter((x) => !did.activeEffects?.includes(x)); next = { ...next, activeEffects: [...new Set([...(next.activeEffects ?? []), ...gone])], effectRounds: { ...next.effectRounds, ...Object.fromEntries(gone.flatMap((x) => (old.effectRounds?.[x] === undefined ? [] : [[x, old.effectRounds[x]]]))) } } }
+  // a rest that was given and not taken yet
+  if (spell.def.restores?.rest && !rested(old, spell.def)) next = { ...skipGivenRest(next), activeEffects: next.activeEffects?.filter((x) => x !== restedId(spell.def)) }
   if (did.inventory !== old.inventory) next = { ...next, inventory: next.inventory.map((e) => { const o = old.inventory.find((x) => x.uid === e.uid); return o?.attuned && !e.attuned ? { ...e, cursed: o.cursed, attuned: o.attuned } : e }) }
   if (did.abilityAdjust !== old.abilityAdjust) next = { ...next, abilityAdjust: old.abilityAdjust }
   if (did.statAdjust !== old.statAdjust) next = { ...next, statAdjust: old.statAdjust }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
 import { dropHeld, heal, type CastWhat } from '../../engine/casts'
 import { costlyOf, fitsFor } from '../../engine/components'
-import { countered, isDead, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
+import { countered, isDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
 import { roll, signed, untyped } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
 import { itemSpellId, weaponsFor } from '../../engine/itemSpells'
@@ -70,8 +70,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, pick ?? type, s.dc.total, fixed ?? 0) } : {}), self: true }
   const party = def.onWeapon ? (def.onWeapon.held ? [] : (reachable(campaign, reg, [{ effect: itemSpellId(def, '?', level), self: true }]) ?? []).filter((m) => m.character !== reg.party?.character)) : (given || area) && (any || area) ? (reachable(campaign, reg, [use]) ?? []).filter((m) => m.character !== reg.party?.character) : [], limit = rolls.targets
   // the dead only come back with a spell for it, and the dying are who Spare the Dying is for
-  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : undefined }
-  const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable, sure = fixes?.revives !== undefined || fixes?.stable
+  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : fixes?.rest && m.card?.tags?.some((t) => t.id === `e:${restedId(def)}`) ? 'Not until a Long Rest' : undefined }
+  const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable || (!!fixes?.rest && rested(char, def)), sure = fixes?.revives !== undefined || fixes?.stable
   const [picked0, setTo] = useState<Targets>(() => { const first = sure ? party.find((m) => !wont(m)) : undefined; return { me: !notMe, party: first ? [first.character] : [], others: notMe && !first ? 1 : 0 } }), [amounts, setAmounts] = useState<Record<string, number>>({}), [castId] = useState(() => crypto.randomUUID()), task = useTask()
   const to: Targets = any ? { ...picked0, party: picked0.party.filter((x) => party.some((m) => m.character === x)) } : { me: gives, party: [], others: 0 }
   // shared out: at first each gets what they're missing

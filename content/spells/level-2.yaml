@@ -925,6 +925,8 @@
   heal: 2d8
   targets: 5
   upcast: 1d8
+  on: any
+  restores: { rest: true }
   tags: [healing]
   page: 520
   link: https://www.dndbeyond.com/spells/2618892-prayer-of-healing

@@ -22,6 +22,7 @@ export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   if (id.startsWith('item:') || id.startsWith('used:')) return powerEffect(reg, id)
   if (id.startsWith('attune:') || id.startsWith('drain:')) return attuneEffect(reg, id)
   if (id.startsWith('curse:')) return curseEffect(reg, id)
+  if (id.startsWith('rested:')) { const d = reg.spells[id.slice(7)]; return d && { id, name: `${d.name} used`, description: `You can't be affected by ${d.name} again until you finish a Long Rest.`, link: d.link, page: d.page, rest: 'ends' } }
   if (id.startsWith('spell:')) return spellEffect(reg, id)
   if (id.startsWith('caster:')) return casterEffect(reg, id)
   if (id.startsWith('on:')) return itemSpellEffect(reg, id)

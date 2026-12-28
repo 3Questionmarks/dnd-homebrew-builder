@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { compute, type Computed, type ComputedAttack } from '../engine/compute'
 import { itemSpellId } from '../engine/itemSpells'
-import { addDamage, critExpr, critRoll, critRuleOf, diceOf, mergeSplit, rerollDie, roll, signed, type RollResult } from '../engine/dice'
+import { addDamage, critRuleOf, diceOf, mergeSplit, rerollDie, roll, rollHit, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
@@ -106,11 +106,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     return { ...c, resourcesUsed: ru, turnUsed: tu }
   })
   const mainType = (w: ComputedAttack) => (w.damageType ?? '').split(' + ')[0].trim()
-  const damageRoll = (expr: string, label: string, isCrit: boolean) => {
-    if (!isCrit) return roll(expr, label)
-    const ex = critExpr(expr, crit.rule)
-    return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
-  }
+  const damageRoll = (expr: string, label: string, isCrit: boolean) => rollHit(expr, label, isCrit && crit)
 
   if (!a) return inBody(
     <div className="sd-backdrop" onClick={onClose}><aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()}>
@@ -398,7 +394,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                   const h = roll(res.hit.expr, `${res.hit.label.replace(/ \(reroll\)$/, '')} (reroll)`); roller.push(h)
                   setRes({ ...res, hit: h, hitHist: [res.hit, ...(res.hitHist ?? [])], crit: res.crit && forcedRef.current ? true : (h.natural ?? 0) >= critOf(res.a) })
                 }}>↻ Attack roll</button>
-                {!noDmg && <button onClick={() => { const d = roll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label); const out = res.crit ? damageRoll(res.dmg.expr.replace(/ \(crit\)$/, ''), res.dmg.label.replace(/ \(Crit\)$/, ''), true) : d; roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) }}>↻ All damage</button>}
+                {!noDmg && <button onClick={() => { const out = damageRoll(res.dmg.hit?.expr ?? res.dmg.expr, res.dmg.label.replace(/ \(Crit\)$/, ''), res.crit); roller.push(out); setRes({ ...res, dmg: out, dmgHist: [res.dmg, ...(res.dmgHist ?? [])] }) }}>↻ All damage</button>}
               </div>
               {!noDmg && diceOf(res.dmg).length > 0 && (
                 <div className="atk-dice">

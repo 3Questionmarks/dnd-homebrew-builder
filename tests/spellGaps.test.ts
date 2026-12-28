@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyCast, undoCast, type Cast } from '../src/engine/casts'
+import { critExpr, diceOf, rerollDie, rollHit } from '../src/engine/dice'
+import { rested, takeGivenRest } from '../src/engine/restore'
 import { compute } from '../src/engine/compute'
 import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
@@ -86,4 +88,30 @@ describe('rolls', () => {
     const r = { id: 1, label: 'x', expr: '2d8 fire', total: 16, detail: '2d8\n2d8[8, 8]', time: 0, split: [{ type: 'fire', total: 16 }], dice: [{ sides: 8, value: 8 }, { sides: 8, value: 8 }] }
     expect(burst(r, 0)).toBe(r); const x = burst(r, 1); expect(x.dice).toHaveLength(3); expect(x.total).toBe(16 + x.dice![2].value); expect(x.split![0].total).toBe(x.total)
   })
+})
+
+describe('a hit with dice taken off it', () => {
+  it('never deals less than 1', () => {
+    for (let i = 0; i < 300; i++) {
+      const r = rollHit('1d4 - 1d4 slashing + 1d4 fire', 'x', i % 2 ? { rule: 'normal', floor: null } : undefined); expect(r.total).toBeGreaterThanOrEqual(1)
+      expect(r.split!.reduce((n, s) => n + s.total, 0)).toBe(r.total); expect(r.split!.every((s) => s.total >= 0)).toBe(true)
+      expect(diceOf(r).at(-1)!.sides).toBe(4); const k = diceOf(r).length; for (const n of [0, k - 1]) expect(rerollDie(r, n)!.total).toBeGreaterThanOrEqual(1)
+      expect(rollHit('1 - 1d4', 'x').total).toBe(1)
+    }
+  })
+  it('does not double them on a critical hit', () => { expect(critExpr('1d8 + 3 - 1d4', 'normal')).toBe('2d8 + 3 - 1d4'); expect(rollHit('1d8 + 3 - 1d4', 'x', { rule: 'normal', floor: null }).expr).toBe('2d8 + 3 - 1d4') })
+  it('keeps the formula a critical hit was made from, to roll it again', () => { expect(rollHit('1d8 + 3', 'x', { rule: 'normal', floor: null }).hit?.expr).toBe('1d8 + 3') })
+  it('leaves other rolls alone', () => { expect(rollHit('1d1 - 3', 'x').total).toBe(-2) })
+})
+
+describe('Prayer of Healing', () => {
+  const x: Cast = { id: 'k', by: 'Mira', what: { name: 'Prayer of Healing', effect: 'spell:prayer_of_healing', heal: 5 } }
+  const c = own('guidance', { hp: { current: 5, temp: 0 }, shortRestsTaken: 1, clock: { day: 0, sec: 100 } as Character['clock'] }), def = reg.spells.prayer_of_healing
+  it('gives a Short Rest that is not one of the limited ones, and takes no time', () => {
+    const { char } = applyCast(c, x, reg, 60, 'standard'); expect(char.hp.current).toBe(10); expect(char.settings?.restGiven).toBe('Prayer of Healing'); expect(rested(char, def)).toBe(true)
+    const r = takeGivenRest(char, reg, 2).char; expect(r.shortRestsTaken).toBe(1); expect(r.hitDiceUsed).toBe(2); expect(r.hp.current).toBeGreaterThan(10); expect(r.clock).toEqual(c.clock); expect(r.settings?.restGiven).toBeUndefined()
+    // not again before a Long Rest
+    expect(rested(r, def)).toBe(true); expect(applyCast(r, x, reg, 60, 'standard').char.settings?.restGiven).toBeUndefined(); expect(effectDef(reg, 'rested:prayer_of_healing')?.rest).toBe('ends')
+  })
+  it('can be taken back', () => { const { char, undo } = applyCast(c, x, reg, 60, 'standard'), back = undoCast(char, x, undo, reg, 60, 'standard'); expect([back.settings?.restGiven, rested(back, def), back.hp.current]).toEqual([undefined, false, 5]) })
 })

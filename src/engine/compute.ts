@@ -970,12 +970,14 @@ export function compute(char: Character, reg: Registry): Computed {
   const attacks: ComputedAttack[] = []
   // with extra damage of another type, the formula names each part's type so the roll is split by type
   const typedDmg = (it: ItemDef, main: string) => {
-    const extra = (it.extraDamage ?? []).filter((x) => x.dice?.trim())
+    const all = (it.extraDamage ?? []).filter((x) => x.dice?.trim()), extra = all.filter((x) => !x.dice.trim().startsWith('-'))
+    // dice taken off come off the attack's own
+    for (const x of all) if (!extra.includes(x)) main += ` - ${x.dice.trim().slice(1)}`
     if (!extra.length) return main
-    if (extra.every((x) => !x.type || x.type === it.damageType)) return main + extraDice(it)
+    if (extra.every((x) => !x.type || x.type === it.damageType)) return main + extraDice(extra)
     return [`${main}${it.damageType ? ` ${it.damageType}` : ''}`, ...extra.map((x) => `${x.dice.trim()}${x.type ? ` ${x.type}` : ''}`)].join(' + ')
   }
-  const extraDice = (it: ItemDef) => (it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => { const d = x.dice.trim(); return d.startsWith('-') ? ` - ${d.slice(1)}` : ` + ${d}` }).join('')
+  const extraDice = (l: { dice: string }[]) => l.map((x) => ` + ${x.dice.trim()}`).join('')
   const fmtDmg = (dice: string, b: number) => (b === 0 ? dice : `${dice}${b > 0 ? '+' : '-'}${Math.abs(b)}`)
   const { p } = profs()
   // dice that something adds to every hit (enlarged, a potion)
