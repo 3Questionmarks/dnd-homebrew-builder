@@ -1,6 +1,6 @@
 import type { Computed } from '../../engine/compute'
-import { DAMAGE_TYPES, splitTyped } from '../../engine/dice'
-import { timeName, type MySpell, type Rolls } from '../../engine/spells'
+import { DAMAGE_TYPES, splitTyped, untyped } from '../../engine/dice'
+import { timeName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Found } from '../../engine/spellFilter'
 import type { Registry, SpellDef } from '../../engine/types'
 import type { IconName } from '../Icon'
@@ -32,6 +32,28 @@ export const className = (reg: Registry, id: string) => reg.classes[id]?.name ??
 export const fromText = (s: MySpell, reg: Registry) => [...new Set([s.source, s.cls && className(reg, s.cls)])].filter(Boolean).join(' · ')
 /** "DC 15 Dex save, half on a success" */
 export const saveText = (reg: Registry, r: Rolls, dc: number) => (r.save ? `DC ${dc} ${abilityName(reg, r.save)} save` : '')
+/** One of a spell's numbers, under its name. */
+export interface Glance { name: string; text: string; /** a damage formula, in its types' colours */ damage?: boolean }
+/** What a spell does at a glance: how it hits, what it deals or heals, how far, how wide and how long. */
+export function glanceOf(s: MySpell, rolls: CastRolls, comp: Computed, reg: Registry): Glance[] {
+  const { def } = s, { parts, times } = rolls, save = parts.find((p) => p.save)?.save, of = (what: 'damage' | 'heal' | 'temp') => [...new Set(parts.flatMap((p, i) => (p[what] ? [`${i === 0 && times > 1 ? `${times} × ` : ''}${what === 'damage' ? p[what] : untyped(p[what]!)}`] : [])))]
+  const row = (name: string, text?: string | false, damage?: boolean): Glance[] => (text ? [{ name, text, ...(damage ? { damage } : {}) }] : [])
+  return [
+    ...row('To hit', parts.some((p) => p.attack) && `${s.hit.total < 0 ? '−' : '+'}${Math.abs(s.hit.total)}`),
+    ...row('Save', save && `DC ${s.dc.total} ${abilityName(reg, save)}`),
+    ...of('damage').flatMap((d) => row('Damage', d, true)),
+    ...of('heal').flatMap((d) => row('Healing', d)),
+    ...row('Temporary HP', of('temp')[0]),
+    ...row('Range', inShort(rangeOf(def, comp))),
+    ...row('Area', inShort(areaOf(def, comp))),
+    ...row(def.concentration ? 'Concentration' : 'Duration', def.duration !== 'Instantaneous' && def.duration && capital(def.duration)),
+  ]
+}
+/** The one damage type a spell deals, for dice in its text that don't say theirs. */
+export function oneType(rolls: CastRolls) {
+  const types = new Set(rolls.parts.flatMap((p) => (p.damage ? splitTyped(p.damage)?.map((x) => x.type) ?? [undefined] : [])))
+  return types.size === 1 ? [...types][0] : undefined
+}
 /** How often a spell's free casts come back: "3 per long rest". */
 export const freeText = (r: { max: number; reset?: string }) => (r.reset ? `${r.max} per ${r.reset === 'dawn' ? 'day' : r.reset}` : r.max === 1 ? 'One-time use' : `${r.max} in total`)
 /** One of the character's spells to look through, by what it's from. */

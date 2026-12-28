@@ -6,6 +6,7 @@ import { partsTip } from './calcTip'
 //   [action]Dash[/action], [a]Dash[/a], [condition=prone]knocked down[/condition] -> hoverable glossary keyword
 import { createContext, Fragment, useContext, type ReactNode } from 'react'
 import { originOf, type TextPart } from '../engine/featureText'
+import { DAMAGE_TYPES } from '../engine/dice'
 import { splitFormula, worded } from '../engine/formula'
 import type { Computed, ResolvedFeature } from '../engine/compute'
 import type { GlossaryEntry, Registry } from '../engine/types'
@@ -16,6 +17,8 @@ export interface RichCtxValue {
   roll?: (expr: string, label: string) => void
   /** show rule text as the book words it, without filling in this character's numbers */
   bookText?: boolean
+  /** the type of damage dice whose own words don't say it */
+  damage?: string
 }
 export const RichCtx = createContext<RichCtxValue | null>(null)
 
@@ -25,9 +28,21 @@ export function AtFeature({ k, children }: { k?: string; children: ReactNode }) 
   return <RichCtx.Provider value={ctx && { ...ctx, comp: ctx.comp?.at(k) }}>{children}</RichCtx.Provider>
 }
 
+/** Text about something that deals this type of damage: dice such as "the damage increases by 1d6" take its colour. */
+export function DamageOf({ type, children }: { type?: string; children: ReactNode }) {
+  const ctx = useContext(RichCtx)
+  return type ? <RichCtx.Provider value={ctx && { ...ctx, damage: type }}>{children}</RichCtx.Provider> : <>{children}</>
+}
+
+/** The damage type of dice in a sentence: the word after them, or `own` when it's still about damage. */
+export function diceType(before: string, after: string, own?: string) {
+  const said = new RegExp(`^\\s+(${DAMAGE_TYPES.join('|')})\\b`, 'i').exec(after)?.[1]
+  return said?.toLowerCase() ?? (own && /\bdamage\b[^.\n]*$/i.test(before) && !/^\s*(Hit Points|minutes|hours|rounds|days|feet)/i.test(after) ? own : undefined)
+}
+
 /** A feature's text, each part with the numbers of the feature it's from. */
-export function PartsText({ parts }: { parts: TextPart[] }) {
-  return <>{parts.map((p, i) => <div key={i} className="rich-part"><AtFeature k={p.key}><RichDoc text={p.text} /></AtFeature></div>)}</>
+export function PartsText({ parts, damage }: { parts: TextPart[]; damage?: string }) {
+  return <DamageOf type={damage}>{parts.map((p, i) => <div key={i} className="rich-part"><AtFeature k={p.key}><RichDoc text={p.text} /></AtFeature></div>)}</DamageOf>
 }
 
 const TAG_ALIASES: Record<string, string> = { a: 'action', c: 'condition', r: 'rule', d: 'damage', s: 'sense', sk: 'skill' }
@@ -116,9 +131,9 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
       const shown = raw ? parts.map((p) => p.rawText).join('') : calc
       const explain = parts.map((p) => p.explain).join('')
       const hasFormula = parts.some((p) => p.calc !== p.rawText)
-      const stats = diceStats(expr)
+      const stats = diceStats(expr), typ = diceType(text.slice(0, m.index), text.slice(last), ctx?.damage)
       out.push(
-        <span key={key} className={`dice ${roll ? 'rollable' : ''}`} tabIndex={0}
+        <span key={key} className={`dice ${roll ? 'rollable' : ''} ${typ ? `dmg-${typ}` : ''}`} tabIndex={0}
           onClick={(e) => { if (roll && comp) { e.stopPropagation(); e.preventDefault(); roll(expr, calc) } }}>
           {shown}
           <span className="tip" role="tooltip">

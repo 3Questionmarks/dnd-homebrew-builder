@@ -6,6 +6,7 @@ import { AttackMenu } from '../AttackMenu'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
+import { Line } from '../Line'
 import { Pips } from '../Pips'
 import { DmgLabel } from '../DmgText'
 import { d20Test, K, RollTags } from '../rolls'
@@ -38,6 +39,16 @@ export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: Spell
       </div>
     </div>
   )
+}
+
+/** What sets your spells up, behind one icon. */
+export function SpellMenu({ onAdd, onSlots, small }: { onAdd: () => void; onSlots: () => void; small?: boolean }) {
+  const [open, setOpen] = useState(false), pick = (go: () => void) => () => { setOpen(false); go() }
+  return (
+    <span className="sp-menu" onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false) } }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+      <button type="button" className={`${small ? 'small ' : ''}${open ? 'on' : ''}`} title="Spell settings" aria-label="Spell settings" aria-expanded={open} onClick={() => setOpen(!open)}><Line d="set" /></button>
+      {open && <span className="sp-menu-list"><button type="button" onClick={pick(onAdd)}>Add spell</button><button type="button" onClick={pick(onSlots)}>Edit slots</button></span>}
+    </span>)
 }
 
 /** The Spells part of the sheet: your numbers, your slots, and every spell you can cast, whatever it's from. */
@@ -80,8 +91,9 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <OngoingButton {...props} at="goingTab" />
       </div>
       <Ongoing {...props} at="goingTab" />
+      {slots.length > 0 && <div className="sp-totals" role="group" aria-label="Spell slots">{slots.map((r) => <span key={r.slot} className="sp-slot"><small>{levelName(r.slot!)}</small><Pips r={r} char={char} update={update} /></span>)}</div>}
       <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
-        <button onClick={() => setSlotsOpen(true)}>Edit slots</button><button onClick={() => setAdding(true)}>Add spell</button>
+        <SpellMenu onAdd={() => setAdding(true)} onSlots={() => setSlotsOpen(true)} />
       </SpellFilters>
       {comp.noSpells.length > 0 && all.length > 0 && <p className="hot-why">You can't cast spells: {comp.noSpells.join(', ')}</p>}
       {levels.map((l) => { const own = shown.filter((s) => s.def.level === l), r = slots.find((x) => x.slot === l); return <section key={l}>

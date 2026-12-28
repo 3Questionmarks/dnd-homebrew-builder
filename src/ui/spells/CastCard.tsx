@@ -27,7 +27,7 @@ import { changesOf, PLAIN, RollTweaks, type Tweaks } from './RollTweaks'
 import { reachable } from '../UseOn'
 import { useTask } from '../useTask'
 import { attackKeys, resultsOf, rollSpell, type SpellHit } from './rollSpell'
-import { abilityName, rangeOf, saveText } from './show'
+import { abbrOf, abilityName, rangeOf, saveText } from './show'
 import { showHits } from './SpellHits'
 import { afterHits, pushAll, RollOnce, TableResults } from './SpellTables'
 import { rollTable, tablesFor } from '../../engine/spellTables'
@@ -46,7 +46,7 @@ export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'co
     return <span className="roll-box"><button className="s2-bonus" data-d20 {...rollTip(comp, `${s.def.name} to hit`, s.hit.total, s.hit.parts, keys, { mode: roller.mode })}
       disabled={!onHit} onClick={onHit}>{signed(s.hit.total)}</button><RollTags comp={comp} keys={keys} corner /></span>
   }
-  return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts, { note: `${abilityName(reg, r.save)} saving throw` })}>DC {s.dc.total}</span> : null
+  return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts, { note: `${abilityName(reg, r.save)} saving throw` })}><small>{abbrOf(reg, r.save)}</small>{s.dc.total}</span> : null
 }
 
 /** The spell, cast in one of its ways: only the first gives a new form. */

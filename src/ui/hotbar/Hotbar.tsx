@@ -42,7 +42,8 @@ import { EntryTip } from './EntryTip'
 import { EditCard } from './EditCard'
 import { AddSpell } from '../spells/AddSpell'
 import { CastCard } from '../spells/CastCard'
-import { SpellNumbers } from '../spells/SpellsTab'
+import { Line } from '../Line'
+import { SpellMenu, SpellNumbers } from '../spells/SpellsTab'
 import { SpellPanel } from '../spells/SpellPanel'
 import { SpellSlots } from '../spells/SpellSlots'
 import { MoveRing } from './MoveRing'
@@ -50,8 +51,6 @@ import { setHotbarPrefs, SIZES, useHotbarPrefs } from './prefs'
 import { pull, useDrag } from './useDrag'
 
 const GAP = 4, EDGE = 8, ROLLS = 424
-const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v9H5zM8 11V7a4 4 0 0 1 7.6-1.7', set: 'M4 7h9m4 0h3M4 17h3m4 0h9M13 4.5v5M7 14.5v5', fold: 'M5 9l7 7 7-7', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', back: 'M10 14H4M10 14v6M10 14l-6 6M14 4h6v16h-6', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3' }
-const Line = ({ d }: { d: keyof typeof LINES }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[d]} /></svg>
 
 type Props = TabProps & {
   roller: Roller; history: SheetHistory; /** open where the attunement slots are set */ onSlots: () => void; /** open how a number of your spells is worked out */ onStat: (id: string) => void
@@ -231,7 +230,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   return (
     <div ref={root} data-hotbar className={`hot ${prefs.locked ? 'locked' : ''} ${drag ? 'dragging' : ''} ${under ? 'under' : ''} ${pop ? 'out' : ''}`} style={{ ...(pop ? {} : { left, bottom }), '--sq': `${sq}px`, '--room': pop ? `${Math.max(200, (pop.pinned ? Math.min(544, Math.max(size.h, mostHigh(root.current?.ownerDocument.defaultView ?? window))) : 544) - (row.current?.offsetHeight ?? 130) - 3 * EDGE)}px` : `${(under ? bottom : above) - 2 * EDGE}px` } as CSSProperties}>
       {(bookOn || open) && <div className="hot-up">
-        {bookOn && <Book {...{ reg, book, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} spells={<><SpellNumbers {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} onStat={props.onStat} /><div className="row wrap"><button className="small" onClick={() => setSpellsOpen('add')}>Add spell</button><button className="small" onClick={() => setSpellsOpen('slots')}>Edit slots</button></div></>} />}
+        {bookOn && <Book {...{ reg, book, picked, isNew, placed, details }} grab={(e) => start(asPlaced(e))} pick={(e) => { if (!dragged()) setPicked(picked?.id === e.id ? null : e) }} close={shut} spells={<><SpellNumbers {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} onStat={props.onStat} /><SpellMenu small onAdd={() => setSpellsOpen('add')} onSlots={() => setSpellsOpen('slots')} /></>} />}
         {open && <div className="hot-pop" style={bookOn ? undefined : { left: Math.max(0, Math.min(open.x, box.w - 360)) }}>
           {open.kind === 'folder' && folder && isFolder(folder) && <>
             {open.card && card(open.card, { ...open.spot, at: Math.max(0, folder.holds.findIndex((x) => findEntry(book, x)?.id === open.card)) })}

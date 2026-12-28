@@ -9,8 +9,8 @@ import { DmgFormula } from '../DmgText'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
-import { RichDoc, SourceSuffix } from '../RichText'
-import { abilityName, capital, freeText, fromText, kindText, areaOf, rangeOf, timeOf } from './show'
+import { DamageOf, RichDoc, SourceSuffix } from '../RichText'
+import { abilityName, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
 import { AbilityOptions, MadeFields, num, OwnFields, words } from './SpellForm'
 
 export function useEscape(onClose: () => void) {
@@ -70,7 +70,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
           </div>
           {changed > 0 && <button className="mt" onClick={() => update((c) => changeBook(c, (b) => { const { [id]: _was, ...edits } = b.edits ?? {}; void _was; return { ...b, edits } }))}>Reset to default</button>}
         </details>
-        {def.description && <div className="sd-rule"><RichDoc text={def.description} />{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
+        {def.description && <div className="sd-rule"><DamageOf type={oneType(rolls)}><RichDoc text={def.description} /></DamageOf>{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
         {!def.description && s.item && <div className="sd-rule"><p className="muted">See <ItemText text={s.item.it.name} />.</p></div>}
         {own && <button className="mt danger" onClick={() => void remove()}>Remove spell</button>}
       </aside>

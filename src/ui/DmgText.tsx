@@ -51,6 +51,9 @@ export function DmgFormula({ expr, type }: { expr: string; type?: string }) {
   )
 }
 
+/** "+7 to hit · 1d8 + 4 slashing", with the damage coloured. */
+export const DmgLine = ({ text }: { text: string }) => <>{text.split(' · ').map((x, i) => <span key={i}>{i > 0 && ' · '}{splitTyped(x) ? <DmgFormula expr={x} /> : <DmgText text={x} />}</span>)}</>
+
 /**
  * Several damage types in one short line: "1d8+3 slashing + 1d6 fire + 1d6 psychic" → "1d8 + 2d6 + 3", with a strip of
  * the types' colours under it. Null when the formula has fewer than `min` typed parts or isn't plain dice and numbers.

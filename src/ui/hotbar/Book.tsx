@@ -8,7 +8,9 @@ import { useRichTip } from '../RichTip'
 import { EntryTip } from './EntryTip'
 import { fits, passes, type SpellFilter } from '../../engine/spellFilter'
 import type { Registry } from '../../engine/types'
+import { DmgLine } from '../DmgText'
 import { foundOf } from '../spells/show'
+import { SpellGlance } from '../spells/SpellGlance'
 import { SpellFilters } from '../spells/SpellFilters'
 import { TABS, type Entry, type TabId } from './book'
 
@@ -52,9 +54,10 @@ export function Book({ reg, spells, book, picked, isNew, placed, grab, pick, det
         <button className="linkish hot-shut" aria-label="Close the book" onClick={close}>✕</button>
         {shown && <>
           <div className="hot-about-head"><span className={`hot-sq ${shown.kind ?? 'free'}`}><Icon name={shown.icon} /></span><div><strong><ItemText text={shown.name} /></strong><small className="muted">{[shown.kind && KIND_NAME[shown.kind], !shown.feature && shown.under].filter(Boolean).join(' · ')}</small></div></div>
-          {(shown.attack?.name || shown.test || (shown.spell && shown.sub !== shown.spell.source)) && <div className="hot-hit">{shown.sub}{shown.test && ' to the roll'}</div>}
+          {shown.glance && <SpellGlance list={shown.glance} />}
+          {(shown.attack?.name || shown.test) && <div className="hot-hit"><DmgLine text={shown.sub} />{shown.test && ' to the roll'}</div>}
           {shown.why && <small className="hot-why">Can't: {shown.why}</small>}
-          {shown.text && <div className="hot-about-text"><PartsText parts={shown.text} /></div>}
+          {shown.text && <div className="hot-about-text"><PartsText parts={shown.text} damage={shown.damage} /></div>}
           {shown.spell?.source && <small className="muted">{shown.spell.source}</small>}
           {shown.feature && <small className="muted"><FeatureSource f={shown.feature} /></small>}
           <div className="row wrap">{picked && <small>Click a square to put it there.</small>}{open && <button className="small" onClick={open}>Details</button>}</div>
