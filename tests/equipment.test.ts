@@ -192,6 +192,17 @@ describe('what it takes in turn-based mode', () => {
     const calm = { ...start, turnBased: undefined }
     expect(move(calm, hold(calm, reg, L(calm), 'Shield')!)).toMatchObject({ ok: true, note: '' })
   })
+  it('takes nothing but for a Shield when drawing is handwaved', () => {
+    let c = has(['+Longsword@hand0', '+Dagger@side', '+Club@side', 'Shield'], { freeDrawing: true }, { turnBased: true })
+    for (const [u, attack] of [['Dagger', false], ['Club', true], ['Longsword', false], ['Dagger', true]] as const) {
+      const p = move(c, hold(c, reg, L(c), u, 0)!, attack)
+      expect(p).toMatchObject({ ok: true, note: '' }); expect(p.char.turnUsed).toBeUndefined()
+      c = p.char
+    }
+    const p = move(c, hold(c, reg, L(c), 'Shield')!)
+    expect(p.note).toBe('Used the Utilize action')
+    expect(move(p.char, takeOff(p.char, reg, L(c), 'Shield')).ok).toBe(false)
+  })
 })
 
 describe('spell components', () => {
