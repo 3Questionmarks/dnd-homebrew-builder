@@ -2,6 +2,7 @@ import { DAMAGE_TYPES } from '../../engine/dice'
 import { FREE_PER, levelName, LEVELS } from '../../engine/spells'
 import type { FreeUses, OwnSpell, Registry, SpellDef } from '../../engine/types'
 import { RichEditor } from '../RichEditor'
+import { givenAbility, type Caster } from '../../engine/casters'
 import { abilityName, capital, classIds, className, SCHOOL_NAMES } from './show'
 
 /** Numbers and words that are left out when they're empty. */
@@ -10,13 +11,15 @@ export const words = (v: string) => (v.trim() ? v : undefined)
 export const AbilityOptions = ({ reg }: { reg: Registry }) => <>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</>
 
 /** How a character has an added spell: where it's from, what it's cast with, and what pays for it. */
-export function OwnFields({ reg, own, cantrip, ability, best, set, setAbility }: { reg: Registry; own: OwnSpell; cantrip: boolean; ability?: string; /** what it's cast with when nothing is chosen */ best: string; set: (p: Partial<OwnSpell>) => void; setAbility: (id?: string) => void }) {
+export function OwnFields({ reg, own, cantrip, casters, best, set }: { reg: Registry; own: OwnSpell; cantrip: boolean; casters: Caster[]; /** what it's cast with when nothing says */ best: string; set: (p: Partial<OwnSpell>) => void }) {
+  const ofClass = own.cls && (casters.find((x) => x.own && x.id === own.cls)?.ability ?? givenAbility(reg, own.cls))
   const free = own.free, setFree = (p: Partial<FreeUses> | undefined) => set({ free: p && { by: 'number', n: 1, per: 'long', ...free, ...p } })
   return (
     <div className="sinv-edit sp-form">
       <label>Source<input value={own.from ?? ''} maxLength={80} placeholder="Fey Touched" onChange={(e) => set({ from: words(e.target.value) })} /></label>
       <label>Counts as a spell of<select value={own.cls ?? ''} onChange={(e) => set({ cls: e.target.value || undefined })}><option value="">No class</option>{classIds(reg).map((id) => <option key={id} value={id}>{className(reg, id)}</option>)}</select></label>
-      <label>Spellcasting ability<select value={ability ?? ''} onChange={(e) => setAbility(e.target.value || undefined)}><option value="">Your usual one ({abilityName(reg, best)})</option><AbilityOptions reg={reg} /></select></label>
+      {ofClass ? <div className="sp-fixed"><span className="lbl">Spellcasting ability</span><b>{abilityName(reg, ofClass)}</b></div>
+        : <label>Spellcasting ability<select value={own.ability ?? ''} onChange={(e) => set({ ability: e.target.value || undefined })}><option value="">{best ? `Same as your other spells (${abilityName(reg, best)})` : 'None'}</option><AbilityOptions reg={reg} /></select></label>}
       {!cantrip && <label>Uses a spell slot<select value={own.noSlot ? 'no' : 'yes'} onChange={(e) => set({ noSlot: e.target.value === 'no' || undefined })}><option value="yes">Yes</option><option value="no">No</option></select></label>}
       <label>Free uses<select value={free?.by ?? ''} onChange={(e) => setFree(e.target.value ? { by: e.target.value } : undefined)}>
         <option value="">None</option><option value="number">A number</option><option value="prof">Proficiency Bonus</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name} modifier (at least 1)</option>)}</select></label>

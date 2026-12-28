@@ -52,13 +52,13 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
         {s.free && <div className="act-uses"><Pips r={s.free} char={char} update={update} /><small className="muted">free{s.free.reset ? ` / ${s.free.reset}` : ', once spent they stay spent'}</small></div>}
         {edit.note && <p className="small">{edit.note}</p>}
         {own && <details className="feat-custom"><summary>How you have it</summary>
-          <OwnFields {...{ reg, own }} cantrip={def.level === 0} ability={edit.ability} best={comp.spellAbility} set={setOwn} setAbility={(ability) => setEdit({ ability })} /></details>}
+          <OwnFields {...{ reg, own }} cantrip={def.level === 0} casters={comp.casters} best={comp.spellAbility} set={setOwn} /></details>}
         {own?.custom && <details className="feat-custom"><summary>The spell</summary><MadeFields reg={reg} def={own.custom} set={(p) => setOwn({ custom: { ...own.custom, ...p } })} /></details>}
         <details className="feat-custom" open={changed > 0}>
           <summary>Customize {changed > 0 && <span className="muted small">· {changed} changed</span>}</summary>
           <div className="sinv-edit">
             {word('name', 'Name')}
-            <label>Spellcasting ability {mark('ability')}<select value={edit.ability ?? ''} onChange={(e) => setEdit({ ability: e.target.value || undefined })}><option value="">{s.item ? 'As the item says' : `Your usual one (${abilityName(reg, comp.spellAbility)})`}</option><AbilityOptions reg={reg} /></select></label>
+            <label>Override spellcasting ability {mark('ability')}<select value={edit.ability ?? ''} onChange={(e) => setEdit({ ability: e.target.value || undefined })}><option value="">{s.item ? 'As the item says' : own?.cls && comp.casters.some((x) => x.own && x.id === own.cls) ? `As the class says` : 'As its source says'}</option><AbilityOptions reg={reg} /></select></label>
             {number('hit', 'Bonus to hit', '0')}{number('setHit', 'Set to hit', 'calculated')}
             {number('dc', 'Bonus to save DC', '0')}{number('setDc', 'Set save DC', 'calculated')}
             {word('damage', def.heal ? 'Healing dice' : 'Damage')}{word('more', def.heal ? 'Added to its healing' : 'Added to its damage', '2 or 1d4')}

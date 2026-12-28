@@ -164,6 +164,7 @@ name: Fighter
 id: fighter                 # optional, defaults to the name in snake_case
 hitDie: 10
 savingThrows: [str, con]
+spellcasting: int           # the ability it casts spells with, if it does. A subclass can have it instead (Eldritch Knight)
 subclassLevel: 3
 subclassLabel: Martial Archetype
 multiclass:                 # optional; without it, multiclassing takes no scores and gives every feature (never the saving throws)
@@ -507,7 +508,7 @@ What a spell does while it lasts is `effects` (or `conditions`), the same as any
 `gives: hasted` uses an effect from rules.yaml. `endsOn: [attack, spell]` ends it when you attack or cast a spell. `liftsCurses: true` ends the curses of magic items.
 
 Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
-those that count as a Warlock's. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
+those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
 
 ## Overriding core mechanics
 

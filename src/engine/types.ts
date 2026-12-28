@@ -256,6 +256,8 @@ export interface ClassDef {
   /** Multiclassing. `abilities`: its primary abilities, one group for each it takes: [[str, dex]] is either, [[dex], [wis]] both.
    * `features`: what it gives in place of the ones marked startingOnly when it isn't the first class. */
   multiclass?: { abilities?: string[][]; features?: Feature[] }
+  /** the ability it casts spells with */
+  spellcasting?: string
   /** Level at which a subclass is chosen. */
   subclassLevel?: number
   subclassLabel?: string
@@ -279,6 +281,8 @@ export interface SubclassDef {
   /** Parent class id. Inferred from the folder when loaded from content/classes/<class>/. */
   class: string
   description?: string
+  /** the ability it casts spells with, when the class itself has no spells (Eldritch Knight: int) */
+  spellcasting?: string
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
@@ -757,8 +761,10 @@ export interface OwnSpell {
   custom?: Omit<SpellDef, 'id'>
   /** where it's from ("Fey Touched") */
   from?: string
-  /** the class it counts as a spell of */
+  /** the class it counts as a spell of, which it's then cast like */
   cls?: string
+  /** the ability what gives it says it's cast with, when no class decides that */
+  ability?: string
   /** it can't be cast with a spell slot */
   noSlot?: boolean
   free?: FreeUses
@@ -767,8 +773,10 @@ export interface SpellBook {
   list?: OwnSpell[]
   /** by spell: "own:<id>" or "item:<inventory uid>:<power>" */
   edits?: Record<string, SpellEdit>
-  /** the spellcasting ability; missing = the best of Intelligence, Wisdom and Charisma */
+  /** the ability of spells that nothing gives one, for a character without a spellcasting class */
   ability?: string
+  /** another ability for all spells of a class, instead of the class's own */
+  classAbility?: Record<string, string>
   /** a note on the spell slots of each level */
   slotNotes?: Record<string, string>
 }
@@ -921,7 +929,7 @@ export interface ItemPower {
   hurts?: boolean
 }
 
-export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string }
+export interface AbilityDef { id: string; name: string; abbr: string; color?: string; /** What the score measures (PHB). */ measures?: string; /** Glossary rules this ability is used for. */ see?: string[]; /** Classes that cast spells with it. */ spellcasting?: string; /** the same as ids, for classes that don't say it themselves */ casters?: string[] }
 export interface SkillDef { id: string; name: string; ability: string; /** More abilities the skill can use (the highest is used unless the sheet picks one). */ abilities?: string[]; /** Example uses (PHB). */ uses?: string; /** Glossary rules this skill is used for. */ see?: string[] }
 
 /** A language in rules.yaml. category is usually standard or rare. */

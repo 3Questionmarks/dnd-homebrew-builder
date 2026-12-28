@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { changeOwn, levelName, LEVELS, ownKey } from '../../engine/spells'
+import { changeOwn, levelName, LEVELS } from '../../engine/spells'
 import type { OwnSpell, SpellDef } from '../../engine/types'
 import type { TabProps } from '../common'
 import { Icon } from '../Icon'
@@ -13,14 +13,14 @@ import { useEscape } from './SpellPanel'
 export function AddSpell({ char, update, comp, reg, onClose }: TabProps & { onClose: () => void }) {
   useEscape(onClose)
   const [find, setFind] = useState(''), [level, setLevel] = useState(''), [cls, setCls] = useState(''), [picked, setPicked] = useState<SpellDef | null>(null), [made, setMade] = useState<Omit<SpellDef, 'id'> | null>(null)
-  const [own, setOwn] = useState<Omit<OwnSpell, 'id'>>({}), [ability, setAbility] = useState<string>()
+  const [own, setOwn] = useState<Omit<OwnSpell, 'id'>>({})
   const all = useMemo(() => Object.values(reg.spells).filter((s) => !s.switchedOff).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)), [reg])
   const q = find.trim().toLowerCase(), list = all.filter((s) => (!level || s.level === +level) && (!cls || s.classes?.includes(cls)) && (!q || [s.name, ...(s.aliases ?? [])].some((n) => n.toLowerCase().includes(q))))
   const has = new Set((char.settings?.spells?.list ?? []).map((x) => x.spell)), def = made ?? picked
   const add = () => {
     if (!def?.name.trim()) return
     const id = crypto.randomUUID().slice(0, 8)
-    update((c) => changeOwn(c, reg, (b) => ({ ...b, list: [...(b.list ?? []), { ...own, id, ...(made ? { custom: { ...made, name: made.name.trim() } } : { spell: picked!.id }) }], ...(ability ? { edits: { ...b.edits, [ownKey(id)]: { ability } } } : {}) })))
+    update((c) => changeOwn(c, reg, (b) => ({ ...b, list: [...(b.list ?? []), { ...own, id, ...(made ? { custom: { ...made, name: made.name.trim() } } : { spell: picked!.id }) }] })))
     onClose()
   }
   return inBody(
@@ -39,7 +39,7 @@ export function AddSpell({ char, update, comp, reg, onClose }: TabProps & { onCl
           <div className="sp-scroll">
             {made ? <MadeFields reg={reg} def={made} set={(p) => setMade({ ...made, ...p })} /> : <p className="muted">{kindText(picked!)}</p>}
             {made && <h4>How you have it</h4>}
-            <OwnFields {...{ reg, ability, setAbility }} own={{ id: '', ...own }} cantrip={def.level === 0} best={comp.spellAbility} set={(p) => setOwn((o) => ({ ...o, ...p }))} />
+            <OwnFields {...{ reg }} casters={comp.casters} own={{ id: '', ...own }} cantrip={def.level === 0} best={comp.spellAbility} set={(p) => setOwn((o) => ({ ...o, ...p }))} />
             {picked && <details><summary>What it does</summary><RichDoc text={picked.description} /></details>}
           </div>
           <div className="row"><button className="on" disabled={!def.name.trim()}>Add</button><button type="button" onClick={() => { setPicked(null); setMade(null) }}>Back</button></div>

@@ -107,25 +107,29 @@ export function itemNumbers(x: PowerOf): { dc?: number; hit?: number } {
 /** Every spell the character can cast, or has. */
 export function spellsOf(char: Character, comp: Computed, reg: Registry): MySpell[] {
   const book = bookOf(char), named = (id: string) => reg.rules.abilities.some((a) => a.id === id)
+  /** `ability`: '' when nothing says one, for what the character has usually */
   const number = (kind: 'dc' | 'attack', ability: string, cls: string | undefined, e: SpellEdit, fixed?: { n?: number; from: string }): { total: number; parts: Part[] } => {
-    const set = kind === 'dc' ? e.setDc : e.setHit, more = (kind === 'dc' ? e.dc : e.hit) || 0
+    const set = kind === 'dc' ? e.setDc : e.setHit, more = (kind === 'dc' ? e.dc : e.hit) || 0, stat = `spell.${kind}`, asClass = comp.casters.some((x) => x.own && x.id && x.id === cls)
     if (set !== undefined) return { total: set, parts: [{ amount: set, label: 'Set by hand' }] }
-    const stat = ability === comp.spellAbility ? `spell.${kind}` : `spell.${kind}.${ability}`, ofClass = cls ? comp.contributions(`spell.${kind}.${cls}`) : []
-    const base = fixed?.n !== undefined && !e.ability ? { total: fixed.n, parts: [{ amount: fixed.n, label: fixed.from }] } : { total: comp.stat(stat), parts: comp.explain(stat) }
-    const parts: Part[] = [...base.parts, ...(base.parts[0]?.label === fixed?.from ? [] : ofClass.map((c) => ({ amount: c.amount, label: c.label }))), ...(more ? [{ amount: more, label: 'Your own modifier' }] : [])]
-    return { total: base.total + parts.slice(base.parts.length).reduce((n, p) => n + p.amount, 0), parts }
+    const own: Part[] = more ? [{ amount: more, label: 'Your own modifier' }] : [], of = (parts: Part[]) => ({ total: parts.reduce((n, p) => n + p.amount, 0), parts })
+    if (fixed?.n !== undefined && !e.ability) return of([{ amount: fixed.n, label: fixed.from }, ...own])
+    const at = asClass && !e.ability ? `${stat}.${cls}` : ability ? `${stat}.${ability}` : stat
+    // with another ability, or for a class that casts none itself, what goes for the class still counts
+    const ofClass = cls && at !== `${stat}.${cls}` ? [...comp.contributions(`${stat}.${cls}`).map((c) => ({ amount: c.amount, label: c.label })), ...(char.statAdjust?.others?.[`${stat}.${cls}`] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))] : []
+    const base = comp.explain(at), all = of([...ofClass, ...own])
+    return { total: comp.stat(at) + all.total, parts: [...base, ...all.parts] }
   }
   const own = (book.list ?? []).flatMap((s): MySpell[] => {
     const d = ownDef(reg, s), key = ownKey(s.id), edit = book.edits?.[key] ?? {}
-    const ability = edit.ability && named(edit.ability) ? edit.ability : comp.spellAbility, free = comp.resources.find((r) => r.spell === s.id)
+    const mine = named(edit.ability ?? '') ? edit.ability : undefined, of = comp.casters.find((x) => x.own && x.id && x.id === s.cls)?.ability, says = mine ?? of ?? (named(s.ability ?? '') ? s.ability : undefined), ability = says ?? comp.spellAbility, free = comp.resources.find((r) => r.spell === s.id)
     const def = d ?? { id: s.spell ?? s.id, name: s.spell?.replace(/_/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase()) ?? 'Spell', level: 0 }
-    return [{ key, def: edited(def, edit), bare: !d, edit, source: s.from ?? '', own: s, cls: s.cls, ability, level: def.level, free, dc: number('dc', ability, s.cls, edit), hit: number('attack', ability, s.cls, edit) }]
+    return [{ key, def: edited(def, edit), bare: !d, edit, source: s.from ?? '', own: s, cls: s.cls, ability, level: def.level, free, dc: number('dc', says ?? '', s.cls, edit), hit: number('attack', says ?? '', s.cls, edit) }]
   })
   const items = comp.powers.filter((x) => x.p.spell && (x.works || x.on) && (!x.p.during || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on))).map((x): MySpell => {
     const key = `item:${x.uid}:${x.p.id}`, edit = book.edits?.[key] ?? {}, m = x.p.name.match(/^(.*?)(?: \((.*)\))?$/)!, at = m[2]?.match(/^level (\d)$/)?.[1], found = spellNamed(reg, m[1])
     const def: SpellDef = { ...(found ?? { id: slug(m[1]), name: m[1], level: +(at ?? 0), save: x.p.forces?.ability, saved: x.p.forces?.saved === 'half' ? 'half' : 'none', damage: x.p.roll }), ...(m[2] && !at ? { name: x.p.name } : {}), time: x.p.action === 'other' ? found?.time ?? '1 minute' : x.p.action }
     const ability = edit.ability && named(edit.ability) ? edit.ability : comp.spellAbility, says = itemNumbers(x)
-    return { key, def: edited(def, edit), bare: !found, edit, source: x.it.name, item: x, ability, level: Math.max(def.level, +(at ?? 0)), dc: number('dc', ability, undefined, edit, { n: says.dc, from: x.it.name }), hit: number('attack', ability, undefined, edit, { n: says.hit, from: x.it.name }) }
+    return { key, def: edited(def, edit), bare: !found, edit, source: x.it.name, item: x, ability, level: Math.max(def.level, +(at ?? 0)), dc: number('dc', edit.ability ? ability : '', undefined, edit, { n: says.dc, from: x.it.name }), hit: number('attack', edit.ability ? ability : '', undefined, edit, { n: says.hit, from: x.it.name }) }
   })
   return [...own, ...items].sort((a, b) => a.def.level - b.def.level || a.def.name.localeCompare(b.def.name))
 }
@@ -156,7 +160,7 @@ export interface Rolls { name?: string; attack?: 'melee' | 'ranged'; save?: stri
 export interface CastRolls { parts: Rolls[]; /** how many times the first is rolled, and what one is called */ times: number; timesName?: string; targets: number }
 /** Everything the spell rolls when it's cast at this level, with the character's numbers in it. */
 export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'>, level: number, comp: Computed, charLevel: number, type?: string): CastRolls {
-  const { def, edit } = s, up = Math.max(0, level - def.level), step = cantripStep(charLevel), mod = comp.stat(s.ability)
+  const { def, edit } = s, up = Math.max(0, level - def.level), step = cantripStep(charLevel), mod = s.ability ? comp.stat(s.ability) : 0
   const dice = (p: SpellPart, expr: string | undefined, main: boolean) => {
     if (!expr) return undefined
     let e = grow(expr, p.upcast, up)

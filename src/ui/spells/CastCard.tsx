@@ -20,7 +20,7 @@ import { reachable, UseOn } from '../UseOn'
 import { abilityName, saveText } from './show'
 
 export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
-export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === 'ranged', ability)
+export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === 'ranged', ability || undefined)
 
 /** Its to hit or save DC, as a button that rolls it or the DC with its tooltip. */
 export function HitOrDc({ s, r, comp, reg, roller, onAct, onRoll }: Pick<SpellDoing, 'comp' | 'reg' | 'roller' | 'onAct' | 'onRoll'> & { s: MySpell; r: Rolls }) {

@@ -1,3 +1,4 @@
+import { castersOf, type Caster } from './casters'
 import { isBroken } from './body'
 import { onQuest, withTraits } from './traits'
 import { cursesOn } from './curses'
@@ -106,7 +107,9 @@ export interface Computed {
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
   resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** free uses of the added spell with this id */ spell?: string }[]
-  /** the ability spells are cast with, unless one says another */
+  /** what the character has spells from, each with its ability */
+  casters: Caster[]
+  /** the ability of spells that have none of their own, '' without one */
   spellAbility: string
   /** what stops spells from being cast (Raging) */
   noSpells: string[]
@@ -627,10 +630,15 @@ export function compute(char: Character, reg: Registry): Computed {
   }
 
   const SPELL_RULES: Record<string, string> = { dc: 'spellSaveDC', attack: 'spellAttack' }
-  /** The player's choice, or the best of the abilities classes cast with. */
-  const spellAbility = (): string => {
-    const own = settings.spells?.ability
-    return own && abilityIds.has(own) ? own : ['int', 'wis', 'cha'].filter((a) => abilityIds.has(a)).reduce((best, a) => ((vars(a) ?? -99) > (vars(best) ?? -99) ? a : best), 'int')
+  const casters = castersOf(char, reg)
+  /** What spells without a class or ability of their own are cast with, such as an item's: the best of what the character has. */
+  const spellAbility = (): string => casters.reduce((best, { ability: a }) => (a && (!best || (vars(a) ?? -99) > (vars(best) ?? -99)) ? a : best), '')
+  /** What a spell stat goes by: spell.dc is the usual one, spell.dc.wizard a class's and spell.dc.int an ability's. */
+  const castWith = (id?: string): { ab: string; cls: boolean } | undefined => {
+    if (id === undefined) return { ab: spellAbility(), cls: false }
+    if (abilityIds.has(id)) return { ab: id, cls: false }
+    const ab = casters.find((x) => x.own && x.id === id)?.ability
+    return ab ? { ab, cls: true } : undefined
   }
   const unarmored = () => {
     let best = rule('unarmoredAC')
@@ -752,11 +760,10 @@ export function compute(char: Character, reg: Registry): Computed {
       return finalize(name, f === undefined ? 0 : ev(f, sp!.name))
     }
     if (name.startsWith('spell.')) {
-      const [, kind, id] = name.split('.'), ab = id ?? spellAbility(), f = SPELL_RULES[kind]
-      if (!f || !abilityIds.has(ab)) return undefined
-      const base = rule(f, { mod: vars(ab) ?? 0 })
-      // with another ability, what goes for all your spells still counts
-      return id ? finalize(name, base + bonus(`spell.${kind}`) + othersSum(char, `spell.${kind}`)) : finalize(name, base + bonus(`spell.${kind}.${ab}`))
+      const [, kind, id] = name.split('.'), how = castWith(id), f = SPELL_RULES[kind]
+      if (!f || !how) return undefined
+      // what goes for all your spells counts for a class's and an ability's too
+      return finalize(name, rule(f, { mod: how.ab ? vars(how.ab) ?? 0 : 0 }) + (id ? bonus(`spell.${kind}`) + othersSum(char, `spell.${kind}`) : 0) + (how.ab && (how.cls || !id) ? bonus(`spell.${kind}.${how.ab}`) : 0))
     }
     if (name.startsWith('slots.')) return finalize(name, 0)
     if (name.startsWith('passive.')) return finalize(name, rule('passive', { skill: vars(`skill.${name.slice(8)}`)! }))
@@ -923,9 +930,10 @@ export function compute(char: Character, reg: Registry): Computed {
     if (head === 'speed' && SPEED_KINDS.includes(id)) return char.statAdjust?.matchWalk?.[name]
       ? [{ amount: (vars('speed') ?? 0) - (scaled.speed ?? 0), label: 'Walking speed' }] : [{ amount: ev(sp?.speeds?.[id], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
     if (head === 'spell') {
-      const ab = forced ?? spellAbility(), f = SPELL_RULES[id]
-      if (!f || !abilityIds.has(ab)) return undefined
-      return [...ruleParts(f, { mod: vars(ab) ?? 0 }, { mod: ab }), ...added(forced ? `spell.${id}` : `spell.${id}.${ab}`), ...(forced ? (char.statAdjust?.others?.[`spell.${id}`] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' })) : [])]
+      const how = castWith(forced), f = SPELL_RULES[id]
+      if (!f || !how) return undefined
+      return [...ruleParts(f, { mod: how.ab ? vars(how.ab) ?? 0 : 0 }, how.ab ? { mod: how.ab } : {}), ...(forced ? added(`spell.${id}`) : []), ...(how.ab && (how.cls || !forced) ? added(`spell.${id}.${how.ab}`) : []),
+        ...(forced ? (char.statAdjust?.others?.[`spell.${id}`] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' })) : [])]
     }
     if (head === 'slots') return []
     if (head === 'sense') return [{ amount: ev(sp?.senses?.[id] ?? sp?.details?.[capital(id)]?.match(/\d+/)?.[0], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
@@ -1141,7 +1149,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, spellAbility: spellAbility(), noSpells,
+    attacks, resources, notes, casters, spellAbility: spellAbility(), noSpells,
     riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
     rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!

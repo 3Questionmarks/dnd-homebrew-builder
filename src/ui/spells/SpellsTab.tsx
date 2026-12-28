@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
-import { changeBook, levelName, rollsAt, spellsOf, waysToPay, type MySpell } from '../../engine/spells'
+import { levelName, rollsAt, spellsOf, waysToPay, type MySpell } from '../../engine/spells'
 import { diceTip, statTip } from '../calcTip'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
@@ -15,17 +15,19 @@ import { abbrOf, fromText, rangeOf, spellIcon, timeOf } from './show'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
 
-/** The save DC, to hit and spellcasting ability of all your spells. */
-export function SpellNumbers({ char, comp, reg, update, roller, onAct, onRoll, onStat }: SpellDoing & { onStat: (id: string) => void }) {
-  const keys = K.attack(true, comp.spellAbility)
+/** The save DC, to hit and spellcasting ability of your spells, with a tab for each class or feature that casts with its own. */
+export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: SpellDoing & { onStat: (id: string) => void }) {
+  const [picked, setPicked] = useState(''), who = comp.casters.find((x) => x.id === picked) ?? comp.casters[0], by = who.id ? `.${who.id}` : '', dc = `spell.dc${by}`, hit = `spell.attack${by}`, label = `${who.name ? `${who.name} spell` : 'Spell'} attack`
+  const keys = K.attack(true, who.ability), changed = !!who.given && who.ability !== who.given
   return (
-    <div className="sp-nums">
-      <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat('spell.dc')} onKeyDown={(e) => { if (e.key === 'Enter') onStat('spell.dc') }}><span className="s2-label">Save DC</span><span className="s2-big" {...statTip(comp, 'spell.dc', 'Spell save DC')}>{comp.stat('spell.dc')}</span></div>
-      <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat('spell.attack')} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onStat('spell.attack') }}><span className="s2-label">To hit</span>
-        <span className="roll-box"><button className="s2-big" data-d20 {...statTip(comp, 'spell.attack', 'Spell attack bonus', { bonus: true })} onClick={(e) => { e.stopPropagation(); const t = d20Test(comp, roller.mode, comp.stat('spell.attack'), keys); roller.roll(t.expr, `Spell attack${t.suffix}`); onAct('attack', 'your spell attack roll'); onRoll(keys, 'your spell attack roll') }}>{signed(comp.stat('spell.attack'))}</button><RollTags comp={comp} keys={keys} corner /></span></div>
-      <label className="s2-box"><span className="s2-label">Ability</span>
-        <select aria-label="Spellcasting ability" value={char.settings?.spells?.ability ?? ''} onChange={(e) => update((c) => changeBook(c, (b) => ({ ...b, ability: e.target.value || undefined })))}>
-          <option value="">Best ({abbrOf(reg, comp.spellAbility)})</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+    <div className="sp-who">
+      {comp.casters.length > 1 && <span className="seg" role="tablist" aria-label="Spells from">{comp.casters.map((x) => <button key={x.id} role="tab" aria-selected={x === who} className={x === who ? 'on' : ''} onClick={() => setPicked(x.id)}>{x.name}</button>)}</span>}
+      <div className="sp-nums">
+        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Save DC</span><span className="s2-big" {...statTip(comp, dc, 'Spell save DC')}>{comp.stat(dc)}</span></div>
+        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(hit)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onStat(hit) }}><span className="s2-label">To hit</span>
+          <span className="roll-box"><button className="s2-big" data-d20 {...statTip(comp, hit, 'Spell attack bonus', { bonus: true })} onClick={(e) => { e.stopPropagation(); const t = d20Test(comp, roller.mode, comp.stat(hit), keys); roller.roll(t.expr, `${label}${t.suffix}`); onAct('attack', 'your spell attack roll'); onRoll(keys, 'your spell attack roll') }}>{signed(comp.stat(hit))}</button><RollTags comp={comp} keys={keys} corner /></span></div>
+        <div className="s2-box" role="button" tabIndex={0} onClick={() => onStat(dc)} onKeyDown={(e) => { if (e.key === 'Enter') onStat(dc) }}><span className="s2-label">Ability</span><span className={`s2-big ${changed ? 'ovr' : ''}`} style={who.ability ? { color: comp.colors[who.ability] } : undefined}>{who.ability ? abbrOf(reg, who.ability) : '—'}{changed && '*'}</span></div>
+      </div>
     </div>
   )
 }

@@ -3265,3 +3265,4 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .hot-use .hot-slot { height: 20px; font-size: 1rem; line-height: 20px; color: var(--accent2); } .hot-use.spent .hot-slot { opacity: .35; }
 @media (max-width: 760px) { .s2-attacks.sp-table th:nth-child(3), .s2-attacks.sp-table td:nth-child(3), .s2-attacks.sp-table th:nth-child(4), .s2-attacks.sp-table td:nth-child(4) { display: none; } .s2-attacks.sp-table th:nth-child(2) { width: 44%; } .s2-attacks.sp-table th:nth-child(5) { width: 18%; } }
 .sp-slots-panel .sd-calc th:nth-child(1) { width: 5rem; } .sp-slots-panel .sd-calc th:nth-child(2) { width: 5rem; }
+.sp-who { display: grid; gap: .5rem; justify-items: start; } .sp-who .seg { flex-wrap: wrap; } .sp-fixed b { display: block; padding: .35rem 0; }

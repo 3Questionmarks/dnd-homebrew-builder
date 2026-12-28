@@ -52,17 +52,32 @@ describe('spell content', () => {
 })
 
 describe('save DC and spell attacks', () => {
-  it('use the best mental ability until one is chosen', () => {
+  it('have no ability until a class or feature gives one, unless it is overridden', () => {
     const c = make(), m = comp(c)
-    expect(m.spellAbility).toBe('cha')
-    expect(m.stat('spell.dc')).toBe(14)
-    expect(m.stat('spell.attack')).toBe(6)
-    expect(m.explain('spell.dc').map((p) => p.amount)).toEqual([8, 3, 3])
+    expect(m.casters).toMatchObject([{ id: '', own: true }])
+    expect(m.stat('spell.dc')).toBe(11)
+    expect(m.explain('spell.dc').reduce((n, p) => n + p.amount, 0)).toBe(11)
     expect(comp({ ...c, settings: { ...c.settings, spells: { ability: 'int' } } }).stat('spell.dc')).toBe(12)
+  })
+  it('go by the class each spell is from, side by side', () => {
+    let c = add(add(add(make(), { spell: 'fireball', cls: 'wizard' }), { spell: 'hex', cls: 'warlock' }), { spell: 'misty_step', from: 'Fey Touched', ability: 'wis' })
+    c = { ...c, statAdjust: { others: { 'spell.dc.wizard': [{ amount: 1, note: 'Boon' }] } } }
+    expect(comp(c).casters.map((x) => [x.name, x.ability, x.own])).toEqual([['Wizard', 'int', true], ['Warlock', 'cha', true], ['Fey Touched', 'wis', false]])
+    expect(['wizard', 'warlock', 'wis'].map((x) => comp(c).stat(`spell.dc.${x}`))).toEqual([13, 14, 11])
+    expect(['Fireball', 'Hex', 'Misty Step'].map((n) => [get(c, n).ability, get(c, n).dc.total])).toEqual([['int', 13], ['cha', 14], ['wis', 11]])
+    // one class with another ability leaves the others alone
+    c = { ...c, settings: { ...c.settings!, spells: { ...bookOf(c), classAbility: { wizard: 'cha' } } } }
+    expect(comp(c).casters[0]).toMatchObject({ ability: 'cha', given: 'int' })
+    expect([get(c, 'Fireball').dc.total, get(c, 'Hex').dc.total]).toEqual([15, 14])
+    for (const s of spellsOf(c, comp(c), reg)) for (const n of [s.dc, s.hit]) expect(n.parts.reduce((t, p) => t + p.amount, 0)).toBe(n.total)
+  })
+  it('come from the ability of a class or subclass that says it', () => {
+    const own = buildRegistry([{ name: 'x', text: 'kind: class\nid: seer\nname: Seer\nhitDie: 6\nspellcasting: wis\nfeatures: []' }])
+    expect(compute(make({ classId: 'seer' }), own).casters).toMatchObject([{ id: 'seer', name: 'Seer', ability: 'wis' }])
   })
   it('can be changed for every spell, and for one', () => {
     let c = make({ statAdjust: { others: { 'spell.dc': [{ amount: 2, note: 'Boon' }] } } })
-    c = add(add(add(c, { spell: 'fireball' }), { spell: 'fly' }, { ability: 'int', hit: 1 }), { spell: 'web' }, { setDc: 20 })
+    c = add(add(add(c, { spell: 'fireball', cls: 'sorcerer' }), { spell: 'fly', cls: 'sorcerer' }, { ability: 'int', hit: 1 }), { spell: 'web' }, { setDc: 20 })
     expect(comp(c).stat('spell.dc')).toBe(16)
     expect(get(c, 'Fireball').dc.total).toBe(16)
     expect(get(c, 'Fly').dc.total).toBe(14)
@@ -201,7 +216,8 @@ describe('spells from items', () => {
   })
   it('use your own numbers when the item says so, or you do', () => {
     const c = make({ inventory: [item('Staff of Fire')] })
-    expect(get(c, 'Fireball').dc.total).toBe(14)
+    expect(get(c, 'Fireball').dc.total).toBe(11)
+    expect(get(add(c, { spell: 'hex', cls: 'warlock' }), 'Fireball').dc.total).toBe(14)
     const w = make({ inventory: [item('Wand of Fireballs')] }), k = get(w, 'Fireball').key
     expect(get({ ...w, settings: { ...w.settings, spells: { edits: { [k]: { ability: 'cha' } } } } }, 'Fireball').dc.total).toBe(14)
   })
