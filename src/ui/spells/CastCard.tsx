@@ -28,6 +28,8 @@ import { useTask } from '../useTask'
 import { attackKeys, resultsOf, rollSpell } from './rollSpell'
 import { abilityName, rangeOf, saveText } from './show'
 import { showHits } from './SpellHits'
+import { fitsChoice, SummonPick, summonOptions } from '../extras/SummonPick'
+import type { Summoned } from '../../engine/extras'
 import { HealArea, ShareHeal, TargetPick, WeaponPick, type OnWeapon } from './TargetPick'
 
 export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
@@ -64,6 +66,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   // what it uses up
   const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
   const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set())
+  const [brings, setBrings] = useState<Summoned[] | null>(null), choice = def.summons && !s.item?.on ? summonOptions(char, reg, s, comp, level) : undefined, summon = choice && (brings && fitsChoice(brings, choice) ? brings : choice.start)
   const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating'))
   const none = !held && !way ? ways.map((w) => w.why).filter(Boolean)[0] : undefined
   const out = !held && !way ? (ways.length ? (s.item ? `Can't: ${none}` : 'No uses left') : 'No spell slots left') : ''
@@ -112,7 +115,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const local = !on && !s.item?.on, rolledHeal = local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
     const healed = def.split ? (to.me ? share.me : 0) : self ? rolledHeal : 0, temp = self ? rolledTemp : 0
     const list = s.item?.on || quiet ? [] : rollAll()
-    const how = { pay, level, pick, self, others: !!on, id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses }
+    const how = { pay, level, pick, self, others: !!on, id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     update((c) => {
       let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
@@ -155,6 +158,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {natures && chips('Damage type', natures.map((v) => ({ v, name: v === 'normal' ? "The weapon's own" : v[0].toUpperCase() + v.slice(1) })), (v) => v === nature, setNature)}
       {def.onWeapon && !s.item?.on && <WeaponPick {...{ def, party, own: arms, value: arm, set: setArm }} range={def.onWeapon.held ? undefined : rangeOf(def, comp)} />}
       {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} range={rangeOf(def, comp)} />}
+      {choice && <SummonPick choice={choice} value={summon!} set={setBrings} />}
       {def.split && <ShareHeal value={to} party={party} pool={pool} amounts={share} set={setAmounts} />}
       {!s.item?.on && !quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} />}
       {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
@@ -163,7 +167,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}
       <div className="row">
-        <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as Ritual' : 'Cast'}</button>
+        <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!choice?.options.length && !summon?.length) || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as Ritual' : 'Cast'}</button>
         {hits && !held && !s.item?.on && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll without casting</button>}
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
       </div>

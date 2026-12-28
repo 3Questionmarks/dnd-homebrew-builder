@@ -10,6 +10,7 @@
   components: VSM
   material: a drop of blood, a piece of flesh, and a pinch of bone dust
   duration: Instantaneous
+  summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }
   tags: [summoning]
   page: 404
   link: https://www.dndbeyond.com/spells/2618853-animate-dead
@@ -549,6 +550,7 @@
   components: VS
   duration: 1 hour
   rounds: 600
+  summons: { from: [riding_horse], fragile: true, change: { name: Phantom Steed, speed: 100 ft. } }
   tags: [summoning, movement]
   page: 516
   link: https://www.dndbeyond.com/spells/2618859-phantom-steed

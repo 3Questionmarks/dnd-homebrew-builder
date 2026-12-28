@@ -526,6 +526,36 @@ What a spell does while it lasts is `effects` (or `conditions`), the same as any
 Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
 those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
 
+## Creatures
+
+`content/creatures/*.yaml`, or `kind: creature` in a homebrew file. They can be added in the sheet's Extras tab, and spells can bring them.
+
+```yaml
+- name: Dire Badger
+  size: Large
+  type: Beast
+  alignment: Unaligned
+  ac: 14
+  hp: 30
+  hpDice: 4d10 + 8
+  speed: 30 ft., Burrow 10 ft.
+  scores: { str: 17, dex: 10, con: 15, int: 2, wis: 12, cha: 5 }
+  saves: { con: 4 }          # only those that aren't just the modifier
+  skills: Perception +3
+  senses: Darkvision 60 ft.; Passive Perception 13
+  cr: 1
+  traits:
+    - { name: Keen Smell, text: "..." }
+  actions:
+    - { name: Bite, text: "Melee Attack Roll: +5, reach 5 ft. Hit: 8 (1d10 + 3) Piercing damage." }
+```
+
+Also `init`, `gear`, `vulnerable`, `resist`, `immune`, `languages`, `bonusActions`, `reactions` and `legendary`. The buttons that roll come from the words of the text, written as in the books: "Melee Attack Roll: +5 … Hit: 8 (1d10 + 3) Piercing damage", "Dexterity Saving Throw: DC 13 … Failure: 7 (2d6) Fire damage. Success: Half damage". A name with "(Recharge 5–6)", "(1/Day)" or "(Recharges after a Long Rest)" can be marked as used.
+
+One that a spell brings (`spellOnly: true`) can go by its caster: `ac` and `hp` can be formulas of `slot`, `attack`, `dc`, `mod` and `pb`, and texts can have them in braces, such as `{attack}` or `{3 + slot}`. `forms` are kinds of it to pick from. Each has a `name` and whatever is different, and `only: [Fey]` keeps a line to some of them.
+
+A spell brings creatures with `summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }`; the rest of what it can have is in `src/engine/types.ts`.
+
 ## Overriding core mechanics
 
 `rules.yaml` defines abilities, skills and every derived formula (`armorClass`, `hitPoints`, `skill`,

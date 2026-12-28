@@ -1,3 +1,4 @@
+import { restExtras } from './extras'
 import { restPowers } from './powers'
 import { brew } from './brew'
 import { advanceClock, nowOf } from './clock'
@@ -148,7 +149,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   else next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: rp.kind === 'full' ? (next.longRestsTaken ?? 0) + 1 : next.longRestsTaken }
   if (f.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (f.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (f.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  return brew(next, f.brew)
+  return restExtras(brew(next, f.brew), as)
 }
 
 /**

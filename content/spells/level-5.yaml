@@ -13,6 +13,7 @@
   rounds: 10
   later:
     - { name: Command, takes: bonus, note: "Any you made within 500 feet" }
+  summons: { from: [animated_object], count: "max(1, mod)" }
   tags: [summoning]
   page: 405
   link: https://www.dndbeyond.com/spells/2618855-animate-objects
@@ -790,6 +791,7 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  summons: { from: [draconic_spirit] }
   tags: [summoning]
   page: 550
   link: https://www.dndbeyond.com/spells/2618843-summon-dragon

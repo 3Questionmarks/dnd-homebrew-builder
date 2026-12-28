@@ -417,6 +417,7 @@
   duration: 10 minutes
   rounds: 100
   inflicts: [poisoned]
+  summons: { from: [giant_insect] }
   tags: [summoning]
   page: 471
   link: https://www.dndbeyond.com/spells/2618944-giant-insect

@@ -1,5 +1,6 @@
 // A character's spells: those added by hand and those their items cast, what each rolls, what casting one takes, and what
 // it changes. The Spells tab, the hotbar and readying all work from this. What a spell does while it lasts: spellEffects.ts.
+import { addSummons, type Summoned } from './extras'
 import { slotLeft, takeAction, KIND_NAME, type Kind } from './actions'
 import { dropHeld } from './casts'
 import type { Computed } from './compute'
@@ -252,7 +253,7 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   return out
 }
 
-export interface CastHow { pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** the weapon of yours it goes on, by its place in the inventory */ weapon?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
+export interface CastHow { /** the creatures it brings */ summon?: Summoned[]; pay: Pay; level: number; /** what was chosen from its `picks` */ pick?: string; /** the weapon of yours it goes on, by its place in the inventory */ weapon?: string; /** what it does goes on yourself */ self?: boolean; /** someone else has it, and keeping it up is seen to with that */ others?: boolean; /** what the cast is known by, for Concentration */ id: string; /** the damage type picked */ type?: string; /** who it's on, in words */ to?: string; /** it was readied, and is let go with a Reaction */ readied?: boolean; /** Material components it uses up */ uses?: { uid: string; n: number }[] }
 /** Spend what pays for it. */
 function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kind): Character {
   const { item } = s
@@ -273,7 +274,7 @@ export const holdSpell = (c: Character, comp: Computed, reg: Registry, s: MySpel
   ({ ...effectOn(dropHeld(componentsUsed(c, reg, s).reduce(takeComponent, spendOn(c, comp, s, pay))), 'concentrating', -1), concentratingOn: { id, name: `${s.def.name} (readied)`, holds: [holds], readied: true } })
 
 /** Cast it: spend what it takes, start concentrating, and put what it does on you. */
-export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses }: CastHow): Character {
+export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses, summon }: CastHow): Character {
   const def = atLevel(s.def, level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
   let c = readied ? timed : (uses ?? []).reduce(takeComponent, spendOn(timed, comp, s, pay, kind))
   if (def.onWeapon) c = endItemSpell(c, def)
@@ -283,7 +284,8 @@ export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpe
   if (on) c = effectOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !sameSpell(x, on)) }, on, def.rounds ?? effectDef(reg, on)?.duration ?? -1)
   // an item that stays on while its spell lasts has an effect already
   const byItem = s.item && c.activeEffects?.includes(s.item.id) ? s.item.id : undefined
-  if (!tracked(def)) return on && def.concentration ? { ...c, concentratingOn: { ...c.concentratingOn!, holds: [on] } } : c
+  const bring = (c: Character, on?: string) => (summon ? addSummons(c, summon, s, comp, { level, on, one: def.summons?.one }) : c)
+  if (!tracked(def)) return bring(on && def.concentration ? { ...c, concentratingOn: { ...c.concentratingOn!, holds: [on] } } : c)
   const now = track(c, reg, s, def, on ?? byItem, { key: s.key, level, type, to, group, others })
-  return def.concentration && now.char.concentratingOn?.name === def.name ? { ...now.char, concentratingOn: { ...now.char.concentratingOn, holds: [now.id], ...(byItem ? {} : { by: now.id }) } } : now.char
+  return bring(def.concentration && now.char.concentratingOn?.name === def.name ? { ...now.char, concentratingOn: { ...now.char.concentratingOn, holds: [now.id], ...(byItem ? {} : { by: now.id }) } } : now.char, now.id)
 }

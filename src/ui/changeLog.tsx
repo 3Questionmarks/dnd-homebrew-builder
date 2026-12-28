@@ -1,4 +1,5 @@
 import { settleAlone } from '../engine/attunement'
+import { settleExtras } from '../engine/extras'
 import { settleCards } from '../engine/cardFeatures'
 import { settleCurses } from '../engine/curses'
 import { overPowers, settlePowers } from '../engine/powers'
@@ -116,7 +117,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
-    const settle = (c: Character) => settleCards(settleAlone(settleCurses(c, reg), reg), reg)
+    const settle = (c: Character) => settleExtras(settleCards(settleAlone(settleCurses(c, reg), reg), reg))
     if (settle(char) !== char) { update(settle); return }
     const over = new Map([...overPowers(char, comp, reg), ...overItemSpells(char, comp, reg)])
     if (over.size) {

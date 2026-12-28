@@ -1,3 +1,4 @@
+import { restExtras } from './extras'
 import { restPowers } from './powers'
 import { brew } from './brew'
 import { attuneInRest, busyWith, tickAttuning } from './attunement'
@@ -110,7 +111,7 @@ export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = fals
   if (long) next = { ...next, shortRestsTaken: p.partial ? c.shortRestsTaken : undefined, longRestsTaken: p.kind === 'full' ? undefined : o.fullRests === true && p.counts ? (c.longRestsTaken ?? 0) + 1 : c.longRestsTaken }
   if (p.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (p.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (p.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  next = brew(next, p.brew)
+  next = restExtras(brew(next, p.brew), p.kind)
   return workOn(p.after && !still ? passTime(next, p.after * 3600, reg) : next, p.work, reg)
 }
 
