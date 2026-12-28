@@ -500,6 +500,9 @@ One list per level in `content/spells`. The texts are from the System Reference 
   cantrip: true             # its dice grow at levels 5, 11 and 17; timesCantrip: it has more rolls instead
   times: 3                  # how many rolls, with timesUp (more for each level above) and timesName ("ray")
   also: [{ name: Explosion, save: dex, damage: 2d6 cold, upcast: 1d6 cold }]   # more things it rolls
+  tags: [control, damage]   # what it's for, to search by: the list is SPELL_TAGS in src/engine/spellFilter.ts; the first shows in the Spells tab when it rolls nothing
+  inflicts: [prone]         # conditions it can give, to search by
+  page: 455                 # with link: its own page on D&D Beyond
   targets: 3                # how many it reaches, and targetsUp: more for each level above
 ```
 

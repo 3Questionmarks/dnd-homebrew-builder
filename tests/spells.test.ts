@@ -1,3 +1,4 @@
+import { rollSpell } from '../src/ui/spells/rollSpell'
 import { describe, expect, it } from 'vitest'
 import { passTime } from '../src/engine/clock'
 import { compute } from '../src/engine/compute'
@@ -115,7 +116,7 @@ describe('slots', () => {
     c = cast(c, 'Fireball', p)
     expect(c.turnUsed).toMatchObject({ action: 1, slotCast: 1 })
     const after = { ...c, turnUsed: { slotCast: 1 } }
-    expect(castStops(after, comp(after), reg, get(after, 'Fireball'), p)).toEqual(['You already used a spell slot this turn'])
+    expect(castStops(after, comp(after), reg, get(after, 'Fireball'), p)).toEqual(['Already cast with a slot this turn'])
     expect(castStops(after, comp(after), reg, get(after, 'Shield'), { by: 'slot', level: 1 })).toEqual([])
     const off = { ...after, settings: { ...after.settings, options: { oneSlotSpell: false } } as Character['settings'] }
     expect(castStops(off, comp(off), reg, get(off, 'Fireball'), p)).toEqual([])
@@ -207,7 +208,7 @@ describe('casting', () => {
     const w = add(make({ classId: '', inventory: [item('Plate Armor')] }), { spell: 'fire_bolt' })
     expect(castStops(w, comp(w), reg, get(w, 'Fire Bolt'), p)[0]).toMatch(/no training with Plate/)
     const h = add(make({ inventory: [item('Longsword', { slot: 'hand0' }), item('Shield', { slot: 'hand1' })] }, { equipSlots: 'rules' }), { spell: 'fire_bolt' })
-    expect(castStops(h, comp(h), reg, get(h, 'Fire Bolt'), p)).toEqual(['No free hand for its Somatic components'])
+    expect(castStops(h, comp(h), reg, get(h, 'Fire Bolt'), p)).toEqual(['No free hand (Somatic)'])
   })
 })
 
@@ -233,4 +234,27 @@ describe('spells from items', () => {
       for (const s of spellsOf(c, comp(c), reg)) { expect(s.def.name).toBeTruthy(); expect(waysToPay(s, c, comp(c)).length, it.name).toBeGreaterThan(0); expect(s.level).toBeGreaterThanOrEqual(s.def.level) }
     }
   })
+})
+
+describe('spells that hit more than once', () => {
+  const cast = (name: string, level: number, more: Partial<Parameters<typeof rollSpell>[0]> = {}) => { const char = add(make(), { spell: name, cls: 'wizard' }), c = comp(char), s = spellsOf(char, c, reg)[0]; return rollSpell({ s, rolls: rollsAt(s, level, c, char.level), char, comp: c, reg, mode: 'normal', ...more }) }
+  it('roll each attack with its own damage', () => {
+    for (let k = 0; k < 40; k++) {
+      const rays = cast('scorching_ray', 3)
+      expect(rays.map((h) => h.name)).toEqual([1, 2, 3, 4].map((n) => `Scorching Ray ray ${n}`))
+      for (const h of rays) { expect(h.hit).toBeTruthy(); expect(h.miss).toBe(h.hit!.natural === 1); expect(!!h.damage).toBe(!h.miss); expect(h.crit).toBe(h.hit!.natural === 20) }
+    }
+    const darts = cast('magic_missile', 2)
+    expect(darts).toHaveLength(4)
+    expect(darts.every((h) => !h.hit && h.damage!.total >= 2 && h.damage!.total <= 5)).toBe(true)
+    expect(cast('fireball', 3).map((h) => h.name)).toEqual(['Fireball'])
+  })
+  it('take what is added for this cast on every hit', () => {
+    const plain = cast('scorching_ray', 2)[0].hit!, rays = cast('scorching_ray', 2, { change: { toHit: 100, damage: '5', crit: true, mode: 'advantage' } })
+    for (const h of rays) {
+      expect(h.hit!.total).toBeGreaterThan(100); expect(h.hit!.expr).not.toBe(plain.expr); expect(h.crit).toBe(true)
+      expect(h.damage!.total).toBeGreaterThanOrEqual(9); expect(h.damage!.split).toEqual([{ type: 'fire', total: h.damage!.total }])
+    }
+  })
+  it('can roll only the damage', () => { const l = cast('scorching_ray', 2, { only: 'damage' }); expect(l).toHaveLength(3); expect(l.every((h) => !h.hit && h.damage)).toBe(true) })
 })

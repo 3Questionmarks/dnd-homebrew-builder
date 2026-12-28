@@ -208,7 +208,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       const setAbility = (v?: string) => props.update((c) => changeBook(c, (b) => { if (!caster.id) return { ...b, ability: v }; const { [caster.id]: _was, ...rest } = b.classAbility ?? {}; void _was; return { ...b, classAbility: v ? { ...rest, [caster.id]: v } : rest } }))
       if (caster.own) body = <details className="feat-custom" open={!!(caster.id ? mine?.classAbility?.[caster.id] : mine?.ability)}><summary>Override</summary>
         <label className="row wrap">Spellcasting ability <select value={(caster.id ? mine?.classAbility?.[caster.id] : mine?.ability) ?? ''} onChange={(e) => setAbility(e.target.value || undefined)}>
-          <option value="">{caster.given ? `As the class says (${ab(caster.given)?.name})` : 'None'}</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label></details>
+          <option value="">{caster.given ? `Class default (${ab(caster.given)?.name})` : 'None'}</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label></details>
     } else if (id.startsWith('slots.')) {
       title = slotName(+id.slice(6))
       rows = [['From your classes', comp.baseStat(id) - parts.reduce((n, r) => n + r[1], 0)], ...parts]; finish(comp.baseStat(id)); rules.push('Spell Slot')

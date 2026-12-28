@@ -10,7 +10,9 @@
   components: VS
   duration: 24 hours
   rounds: 14400
-  link: spells#AnimalShapes
+  tags: [shapechanging, buff]
+  page: 404
+  link: https://www.dndbeyond.com/spells/2618851-animal-shapes
   description: |-
     Choose any number of willing creatures that you can see within range. Each target shape-shifts into a Large or smaller Beast of your choice that has a Challenge Rating of 4 or lower. You can choose a different form for each target. On later turns, you can take a Magic action to transform the targets again.
 
@@ -29,7 +31,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  link: spells#AntimagicField
+  tags: [negation, warding]
+  page: 406
+  link: https://www.dndbeyond.com/spells/2618860-antimagic-field
   description: |-
     An aura of antimagic surrounds you in 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can't target or otherwise affect anything inside it. Magical properties of magic items don't work inside the aura or on anything inside it.
 
@@ -48,7 +52,10 @@
   material: a mix of vinegar and honey
   duration: 10 days
   rounds: 144000
-  link: spells#AntipathySympathy
+  inflicts: [charmed, frightened]
+  tags: [control, social]
+  page: 406
+  link: https://www.dndbeyond.com/spells/2618862-antipathy-sympathy
   description: |-
     As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save:
 
@@ -69,7 +76,9 @@
   save: int
   saved: half
   damage: 10d12 psychic
-  link: spells#Befuddlement
+  tags: [damage, debuff]
+  page: 414
+  link: https://www.dndbeyond.com/spells/2618832-befuddlement
   description: |-
     You blast the mind of a creature that you can see within range. The target makes an Intelligence saving throw.
 
@@ -85,7 +94,9 @@
   components: VSM
   material: a diamond worth 1,000+ GP, which the spell consumes, and a sealable vessel worth 2,000+ GP that is large enough to hold the creature being cloned
   duration: Instantaneous
-  link: spells#Clone
+  tags: [healing, utility]
+  page: 423
+  link: https://www.dndbeyond.com/spells/2618973-clone
   description: |-
     You touch a creature or at least 1 cubic inch of its flesh. An inert duplicate of that creature forms inside the vessel used in the spell's casting and finishes growing after 120 days; you choose whether the finished clone is the same age as the creature or younger. The clone remains inert and endures indefinitely while its vessel remains undisturbed.
 
@@ -101,7 +112,9 @@
   concentration: true
   duration: 8 hours
   rounds: 4800
-  link: spells#ControlWeather
+  tags: [environment]
+  page: 434
+  link: https://www.dndbeyond.com/spells/2619054-control-weather
   description: |-
     You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors.
 
@@ -145,7 +158,9 @@
   components: S
   duration: 1 hour
   rounds: 600
-  link: spells#Demiplane
+  tags: [creation, utility]
+  page: 441
+  link: https://www.dndbeyond.com/spells/2619088-demiplane
   description: |-
     You create a shadowy Medium door on a flat solid surface that you can see within range. This door can be opened and closed, and it leads to a demiplane that is an empty room 30 feet in each dimension, made of wood or stone (your choice).
 
@@ -164,8 +179,10 @@
   rounds: 600
   save: wis
   saved: none
-  condition: charmed
-  link: spells#DominateMonster
+  inflicts: [charmed]
+  tags: [control]
+  page: 448
+  link: https://www.dndbeyond.com/spells/2619147-dominate-monster
   description: |-
     One creature you can see within range must succeed on a Wisdom saving throw or have the [c]Charmed[/c] condition for the duration. The target has [r]Advantage[/r] on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success.
 
@@ -187,8 +204,10 @@
   rounds: 10
   save: dex
   saved: none
-  condition: prone
-  link: spells#Earthquake
+  inflicts: [prone]
+  tags: [environment, control]
+  page: 452
+  link: https://www.dndbeyond.com/spells/2619160-earthquake
   description: |-
     Choose a point on the ground that you can see within range. For the duration, an intense tremor rips through the ground in a 100-foot-radius circle centered on that point. The ground there is [r]Difficult Terrain[/r].
 
@@ -210,7 +229,9 @@
   components: V
   duration: 1 hour
   rounds: 600
-  link: spells#Glibness
+  tags: [social, buff]
+  page: 471
+  link: https://www.dndbeyond.com/spells/2618948-glibness
   description: Until the spell ends, when you make a Charisma check, you can replace the number you roll with a 15. Additionally, no matter what you say, magic that would determine if you are telling the truth indicates that you are being truthful.
 - name: Holy Aura
   level: 8
@@ -227,7 +248,10 @@
   on: any
   targets: 20
   effects: [ { advantage: [ save.str, save.dex, save.con, save.int, save.wis, save.cha ], note: "Holy Aura: attack rolls against you have Disadvantage" } ]
-  link: spells#HolyAura
+  inflicts: [blinded]
+  tags: [warding, buff]
+  page: 483
+  link: https://www.dndbeyond.com/spells/2619155-holy-aura
   description: For the duration, you emit an aura in a 30-foot Emanation. While in the aura, creatures of your choice have [r]Advantage[/r] on all saving throws, and other creatures have [r]Disadvantage[/r] on attack rolls against them. In addition, when a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the [c]Blinded[/c] condition until the end of its next turn.
 - name: Incendiary Cloud
   level: 8
@@ -243,7 +267,9 @@
   save: dex
   saved: half
   damage: 10d8 fire
-  link: spells#IncendiaryCloud
+  tags: [damage]
+  page: 487
+  link: https://www.dndbeyond.com/spells/2619177-incendiary-cloud
   description: |-
     A swirling cloud of embers and smoke fills a 20-foot-radius Sphere centered on a point within range. The cloud's area is Heavily Obscured. It lasts for the duration or until a strong wind (like that created by Gust of Wind) disperses it.
 
@@ -260,7 +286,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#Maze
+  tags: [control]
+  page: 501
+  link: https://www.dndbeyond.com/spells/2619030-maze
   description: |-
     You banish a creature that you can see within range into a labyrinthine demiplane. The target remains there for the duration or until it escapes the maze.
 
@@ -278,7 +306,9 @@
   rounds: 14400
   on: any
   effects: [ { defense: [ immune.psychic, conditionImmune.charmed ] } ]
-  link: spells#MindBlank
+  tags: [warding, buff]
+  page: 504
+  link: https://www.dndbeyond.com/spells/2619036-mind-blank
   description: Until the spell ends, one willing creature you touch has [r]Immunity[/r] to Psychic damage and the [c]Charmed[/c] condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell—not even Wish—can gather information about the target, observe it remotely, or control its mind.
 - name: Power Word Stun
   level: 8
@@ -288,7 +318,10 @@
   range: 60 feet
   components: V
   duration: Instantaneous
-  link: spells#PowerWordStun
+  inflicts: [stunned]
+  tags: [debuff, control]
+  page: 520
+  link: https://www.dndbeyond.com/spells/2618889-power-word-stun
   description: |-
     You overwhelm the mind of one creature you can see within range. If the target has 150 Hit Points or fewer, it has the [c]Stunned[/c] condition. Otherwise, its Speed is 0 until the start of your next turn.
 
@@ -306,8 +339,10 @@
   save: con
   saved: half
   damage: 12d6 radiant
-  condition: blinded
-  link: spells#Sunburst
+  inflicts: [blinded]
+  tags: [damage, debuff]
+  page: 556
+  link: https://www.dndbeyond.com/spells/2619123-sunburst
   description: |-
     Brilliant sunlight flashes in a 60-foot-radius Sphere centered on a point you choose within range. Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6 Radiant damage and has the [c]Blinded[/c] condition for 1 minute. On a successful save, it takes half as much damage only.
 
@@ -327,7 +362,9 @@
   save: str
   saved: half
   damage: 6d10 bludgeoning
-  link: spells#Tsunami
+  tags: [damage, environment]
+  page: 568
+  link: https://www.dndbeyond.com/spells/2619206-tsunami
   description: |-
     A wall of water springs into existence at a point you choose within range. You can make the wall up to 300 feet long, 300 feet high, and 50 feet thick. The wall lasts for the duration.
 

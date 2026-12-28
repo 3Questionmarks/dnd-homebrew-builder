@@ -316,8 +316,8 @@ export function attacked(char: Character): Character {
 export function handsStopSpell(char: Character, reg: Registry, gear: Gear, spell: { somatic?: boolean; material?: boolean }, somaticHandsFull = false): string {
   const held = [...new Set(gear.hands.filter((u): u is string => !!u))].map((u) => itemOf(reg, entry(char, u)!))
   const free = gear.hands.length - held.length > 0, focus = held.some((it) => it?.tags?.includes('focus'))
-  if (spell.material && !free && !focus) return 'No free hand for its Material components'
+  if (spell.material && !free && !focus) return 'No free hand (Material)'
   if (!spell.somatic || free || (spell.material && focus)) return ''
   if (somaticHandsFull && gear.hands.length && held.some((it) => isShield(it) || it?.type === 'weapon' || it?.type === 'magic weapon')) return ''
-  return 'No free hand for its Somatic components'
+  return 'No free hand (Somatic)'
 }

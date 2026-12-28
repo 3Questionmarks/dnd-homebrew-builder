@@ -17,7 +17,9 @@
   damage: 6d12 radiant
   upcast: 1d12 radiant
   also: [ { name: Healing Light, heal: 4d12, addMod: true, upcast: 1d12 } ]
-  link: spells#ConjureCelestial
+  tags: [summoning, damage, healing]
+  page: 429
+  link: https://www.dndbeyond.com/spells/2619046-conjure-celestial
   description: |-
     You conjure a spirit from the Upper Planes, which manifests as a pillar of light in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range. For each creature you can see in the Cylinder, choose which of these lights shines on it:
 
@@ -46,7 +48,9 @@
   saved: half
   damage: 12d6 fire
   upcast: 1d6 fire
-  link: spells#DelayedBlastFireball
+  tags: [damage]
+  page: 441
+  link: https://www.dndbeyond.com/spells/2619086-delayed-blast-fireball
   description: |-
     A beam of yellow light flashes from you, then condenses at a chosen point within range as a glowing bead for the duration. When the spell ends, the bead explodes, and each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw. A creature takes Fire damage equal to the total accumulated damage on a failed save or half as much damage on a successful one.
 
@@ -67,7 +71,10 @@
   duration: Instantaneous
   save: cha
   saved: none
-  link: spells#DivineWord
+  inflicts: [blinded, deafened, stunned]
+  tags: [debuff, control]
+  page: 447
+  link: https://www.dndbeyond.com/spells/2619144-divine-word
   description: |-
     You utter a word imbued with power from the Upper Planes. Each creature of your choice in range makes a Charisma saving throw. On a failed save, a target that has 50 Hit Points or fewer suffers an effect based on its current Hit Points, as shown in the Divine Word Effects table. Regardless of its Hit Points, a Celestial, an Elemental, a Fey, or a Fiend target that fails its save is forced back to its plane of origin (if it isn't there already) and can't return to the current plane for 24 hours by any means short of a Wish spell.
 
@@ -87,7 +94,9 @@
   components: VS
   duration: 8 hours
   rounds: 4800
-  link: spells#Etherealness
+  tags: [movement, exploration]
+  page: 456
+  link: https://www.dndbeyond.com/spells/2619193-etherealness
   description: |-
     You step into the border regions of the Ethereal Plane, where it overlaps with your current plane. You remain in the Border Ethereal for the duration. During this time, you can move in any direction. If you move up or down, every foot of movement costs an extra foot. You can perceive the plane you left, which looks gray, and you can't see anything there more than 60 feet away.
 
@@ -109,7 +118,9 @@
   save: con
   saved: half
   damage: 7d8 + 30 necrotic
-  link: spells#FingerofDeath
+  tags: [damage]
+  page: 462
+  link: https://www.dndbeyond.com/spells/2618885-finger-of-death
   description: |-
     You unleash negative energy toward a creature you can see within range. The target makes a Constitution saving throw, taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one.
 
@@ -126,7 +137,9 @@
   save: dex
   saved: half
   damage: 7d10 fire
-  link: spells#FireStorm
+  tags: [damage]
+  page: 464
+  link: https://www.dndbeyond.com/spells/2618896-fire-storm
   description: |-
     A storm of fire appears within range. The area of the storm consists of up to ten 10-foot Cubes, which you arrange as you like. Each Cube must be contiguous with at least one other Cube. Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or half as much damage on a successful one.
 
@@ -143,7 +156,9 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  link: spells#Forcecage
+  tags: [control]
+  page: 467
+  link: https://www.dndbeyond.com/spells/2618916-forcecage
   description: |-
     An immobile, Invisible, Cube-shaped prison composed of magical force springs into existence around an area you choose within range. The prison can be a cage or a solid box, as you choose.
 
@@ -163,7 +178,9 @@
   components: VS
   duration: 10 days
   rounds: 144000
-  link: spells#MirageArcane
+  tags: [deception, environment]
+  page: 506
+  link: https://www.dndbeyond.com/spells/2619040-mirage-arcane
   description: |-
     You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other rough or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road.
 
@@ -183,7 +200,9 @@
   material: a miniature door worth 15+ GP
   duration: 24 hours
   rounds: 14400
-  link: spells#MordenkainensMagnificentMansion
+  tags: [creation, utility]
+  page: 509
+  link: https://www.dndbeyond.com/spells/2619112-mordenkainens-magnificent-mansion
   description: |-
     You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the door remains open. You can open or close it (no action required) if you are within 30 feet of it. While closed, the door is imperceptible.
 
@@ -209,7 +228,9 @@
   attack: melee
   damage: 4d12 force
   addMod: true
-  link: spells#MordenkainensSword
+  tags: [damage]
+  page: 510
+  link: https://www.dndbeyond.com/spells/2619118-mordenkainens-sword
   description: |-
     You create a spectral sword that hovers within range. It lasts for the duration.
 
@@ -225,7 +246,9 @@
   components: VSM
   material: a forked, metal rod worth 250+ GP and attuned to a plane of existence
   duration: Instantaneous
-  link: spells#PlaneShift
+  tags: [teleportation, movement]
+  page: 518
+  link: https://www.dndbeyond.com/spells/2618867-plane-shift
   description: |-
     You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as a specific city on the Elemental Plane of Fire or palace on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM.
 
@@ -241,7 +264,10 @@
   duration: Instantaneous
   save: dex
   saved: none
-  link: spells#PrismaticSpray
+  inflicts: [blinded, petrified, restrained]
+  tags: [damage, debuff]
+  page: 521
+  link: https://www.dndbeyond.com/spells/2618895-prismatic-spray
   description: |-
     Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.
 
@@ -267,7 +293,9 @@
   concentration: true
   duration: 1 day
   rounds: 14400
-  link: spells#ProjectImage
+  tags: [deception, communication]
+  page: 524
+  link: https://www.dndbeyond.com/spells/2618903-project-image
   description: |-
     You create an illusory copy of yourself that lasts for the duration. The copy can appear at any location within range that you have seen before, regardless of intervening obstacles. The illusion looks and sounds like you, but it is intangible. If the illusion takes any damage, it disappears, and the spell ends.
 
@@ -285,7 +313,9 @@
   duration: 1 hour
   rounds: 600
   heal: 4d8 + 15
-  link: spells#Regenerate
+  tags: [healing]
+  page: 528
+  link: https://www.dndbeyond.com/spells/2618937-regenerate
   description: A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.
 - name: Resurrection
   level: 7
@@ -296,7 +326,9 @@
   components: VSM
   material: a diamond worth 1,000+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#Resurrection
+  tags: [healing]
+  page: 529
+  link: https://www.dndbeyond.com/spells/2618953-resurrection
   description: |-
     With a touch, you revive a dead creature that has been dead for no more than a century, didn’t die of old age, and wasn’t Undead when it died.
 
@@ -319,7 +351,9 @@
   rounds: 10
   save: dex
   saved: none
-  link: spells#ReverseGravity
+  tags: [control, environment]
+  page: 529
+  link: https://www.dndbeyond.com/spells/2618954-reverse-gravity
   description: |-
     This spell reverses gravity in a 50-foot-radius, 100-foot high Cylinder centered on a point within range. All creatures and objects in that area that aren’t anchored to the ground fall upward and reach the top of the Cylinder. A creature can make a Dexterity saving throw to grab a fixed object it can reach, thus avoiding the fall upward.
 
@@ -333,7 +367,10 @@
   components: VSM
   material: gem dust worth 5,000+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#Sequester
+  inflicts: [invisible, unconscious]
+  tags: [warding, utility]
+  page: 534
+  link: https://www.dndbeyond.com/spells/2618980-sequester
   description: |-
     With a touch, you magically sequester an object or a willing creature. For the duration, the target has the [c]Invisible[/c] condition and can’t be targeted by Divination spells, detected by magic, or viewed remotely with magic.
 
@@ -349,7 +386,9 @@
   components: VSM
   material: powdered ruby worth 1,500+ GP, which the spell consumes
   duration: Until dispelled
-  link: spells#Simulacrum
+  tags: [summoning]
+  page: 538
+  link: https://www.dndbeyond.com/spells/2618995-simulacrum
   description: |-
     You create a simulacrum of one Beast or Humanoid that is within 10 feet of you for the entire casting of the spell. You finish the casting by touching both the creature and a pile of ice or snow that is the same size as that creature, and the pile turns into the simulacrum, which is a creature. It uses the game statistics of the original creature at the time of casting, except it is a Construct, its Hit Point maximum is half as much, and it can’t cast this spell.
 
@@ -370,7 +409,10 @@
   save: con
   saved: half
   damage: 10d10 necrotic
-  link: spells#Symbol
+  inflicts: [frightened, incapacitated, stunned, unconscious]
+  tags: [warding, damage, debuff]
+  page: 557
+  link: https://www.dndbeyond.com/spells/2619127-symbol
   description: |-
     You inscribe a harmful glyph either on a surface (such as a section of floor or wall) or within an object that can be closed (such as a book or chest). The glyph can cover an area no larger than 10 feet in diameter. If you choose an object, it must remain in place; if it is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
 
@@ -403,7 +445,9 @@
   range: 10 feet
   components: V
   duration: Instantaneous
-  link: spells#Teleport
+  tags: [teleportation, movement]
+  page: 561
+  link: https://www.dndbeyond.com/spells/2619163-teleport
   description: |-
     This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can’t be held or carried by an unwilling creature.
 

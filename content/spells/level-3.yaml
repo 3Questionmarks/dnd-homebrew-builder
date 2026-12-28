@@ -10,7 +10,9 @@
   components: VSM
   material: a drop of blood, a piece of flesh, and a pinch of bone dust
   duration: Instantaneous
-  link: spells#AnimateDead
+  tags: [summoning]
+  page: 404
+  link: https://www.dndbeyond.com/spells/2618853-animate-dead
   description: |-
     Choose a pile of bones or a corpse of a Medium or Small Humanoid within range. The target becomes an Undead creature: a Skeleton if you chose bones or a Zombie if you chose a corpse (see "Monsters" for the stat blocks).
 
@@ -32,7 +34,9 @@
   on: any
   targets: 10
   effects: [ { advantage: [ save.wis, deathSave ] }, { note: "Beacon of Hope: healing restores the most it can" } ]
-  link: spells#BeaconofHope
+  tags: [buff, healing]
+  page: 414
+  link: https://www.dndbeyond.com/spells/2618911-beacon-of-hope
   description: Choose any number of creatures within range. For the duration, each target has [r]Advantage[/r] on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing.
 - name: Bestow Curse
   level: 3
@@ -46,7 +50,9 @@
   rounds: 10
   save: wis
   saved: none
-  link: spells#BestowCurse
+  tags: [debuff]
+  page: 415
+  link: https://www.dndbeyond.com/spells/2618923-bestow-curse
   description: |-
     You touch a creature, which must succeed on a Wisdom saving throw or become cursed for the duration. Until the curse ends, the target suffers one of the following effects of your choice:
 
@@ -65,7 +71,9 @@
   components: VS
   duration: 1 minute
   rounds: 10
-  link: spells#Blink
+  tags: [warding]
+  page: 418
+  link: https://www.dndbeyond.com/spells/2618939-blink
   description: |-
     Roll 1d6 at the end of each of your turns for the duration. On a roll of 4–6, you vanish from your current plane of existence and appear in the Ethereal Plane (the spell ends instantly if you are already on that plane). While on the Ethereal Plane, you can perceive the plane you left, which is cast in shades of gray, but you can't see anything there more than 60 feet away. You can affect and be affected only by other creatures on the Ethereal Plane, and creatures on the other plane can't perceive you unless they have a special ability that lets them perceive things on the Ethereal Plane.
 
@@ -84,7 +92,9 @@
   saved: half
   damage: 3d10 lightning
   upcast: 1d10 lightning
-  link: spells#CallLightning
+  tags: [damage, environment]
+  page: 420
+  link: https://www.dndbeyond.com/spells/2618949-call-lightning
   description: |-
     A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.
 
@@ -106,7 +116,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#Clairvoyance
+  tags: [scrying, exploration]
+  page: 423
+  link: https://www.dndbeyond.com/spells/2618972-clairvoyance
   description: |-
     You create an Invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The intangible, invulnerable sensor remains in place for the duration.
 
@@ -127,7 +139,9 @@
   saved: none
   damage: 3d10 slashing
   upcast: 1d10 slashing
-  link: spells#ConjureAnimals
+  tags: [summoning, damage]
+  page: 428
+  link: https://www.dndbeyond.com/spells/2619044-conjure-animals
   description: |-
     You conjure nature spirits that appear as a Large pack of spectral, intangible animals in an unoccupied space you can see within range. The pack lasts for the duration, and you choose the spirits' animal form, such as wolves, serpents, or birds.
 
@@ -147,7 +161,9 @@
   duration: Instantaneous
   save: con
   saved: none
-  link: spells#Counterspell
+  tags: [negation]
+  page: 435
+  link: https://www.dndbeyond.com/spells/2619072-counterspell
   description: You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn't expended.
 - name: Create Food and Water
   level: 3
@@ -157,7 +173,9 @@
   range: 30 feet
   components: VS
   duration: Instantaneous
-  link: spells#CreateFoodandWater
+  tags: [creation, exploration]
+  page: 436
+  link: https://www.dndbeyond.com/spells/2619073-create-food-and-water
   description: You create 45 pounds of food and 30 gallons of fresh water on the ground or in containers within range—both useful in fending off the hazards of malnutrition and dehydration. The food is bland but nourishing and looks like a food of your choice, and the water is clean. The food spoils after 24 hours if uneaten.
 - name: Daylight
   level: 3
@@ -169,7 +187,9 @@
   components: VS
   duration: 1 hour
   rounds: 600
-  link: spells#Daylight
+  tags: [utility, environment]
+  page: 440
+  link: https://www.dndbeyond.com/spells/2619083-daylight
   description: |-
     For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight's area is Bright Light and sheds Dim Light for an additional 60 feet.
 
@@ -184,7 +204,9 @@
   range: 120 feet
   components: VS
   duration: Instantaneous
-  link: spells#DispelMagic
+  tags: [negation]
+  page: 445
+  link: https://www.dndbeyond.com/spells/2619103-dispel-magic
   description: |-
     Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.
 
@@ -203,8 +225,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: frightened
-  link: spells#Fear
+  inflicts: [frightened]
+  tags: [control, debuff]
+  page: 459
+  link: https://www.dndbeyond.com/spells/2618872-fear
   description: |-
     Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the [c]Frightened[/c] condition for the duration.
 
@@ -223,7 +247,9 @@
   saved: half
   damage: 8d6 fire
   upcast: 1d6 fire
-  link: spells#Fireball
+  tags: [damage]
+  page: 463
+  link: https://www.dndbeyond.com/spells/2618887-fireball
   description: |-
     A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one.
 
@@ -244,7 +270,9 @@
   targetsUp: 1
   on: any
   effects: [ { atLeast: { speed.fly: 60 } } ]
-  link: spells#Fly
+  tags: [movement, buff]
+  page: 466
+  link: https://www.dndbeyond.com/spells/2618909-fly
   description: |-
     You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.
 
@@ -263,7 +291,9 @@
   targetsUp: 1
   on: any
   effects: [ { atMost: { speed: 0 }, atLeast: { speed.fly: 10 }, defense: [ resist.bludgeoning, resist.piercing, resist.slashing, conditionImmune.prone ], advantage: [ save.str, save.dex, save.con ] } ]
-  link: spells#GaseousForm
+  tags: [shapechanging, movement]
+  page: 469
+  link: https://www.dndbeyond.com/spells/2618927-gaseous-form
   description: |-
     A willing creature you touch shape-shifts, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.
 
@@ -286,7 +316,9 @@
   damage: 5d8
   upcast: 1d8
   types: [ acid, cold, fire, lightning, thunder ]
-  link: spells#GlyphofWarding
+  tags: [warding, damage]
+  page: 472
+  link: https://www.dndbeyond.com/spells/2618951-glyph-of-warding
   description: |-
     You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
 
@@ -318,7 +350,9 @@
   rounds: 10
   gives: hasted
   on: any
-  link: spells#Haste
+  tags: [buff]
+  page: 479
+  link: https://www.dndbeyond.com/spells/2619141-haste
   description: |-
     Choose a willing creature that you can see within range. Until the spell ends, the target's Speed is doubled, it gains a +2 bonus to Armor Class, it has [r]Advantage[/r] on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.
 
@@ -337,8 +371,10 @@
   rounds: 10
   save: wis
   saved: none
-  condition: charmed
-  link: spells#HypnoticPattern
+  inflicts: [charmed, incapacitated]
+  tags: [control, debuff]
+  page: 484
+  link: https://www.dndbeyond.com/spells/2619168-hypnotic-pattern
   description: |-
     You create a twisting pattern of colors in a 30-foot Cube within range. The pattern appears for a moment and vanishes. Each creature in the area who can see the pattern must succeed on a Wisdom saving throw or have the [c]Charmed[/c] condition for the duration. While Charmed, the creature has the [c]Incapacitated[/c] condition and a Speed of 0.
 
@@ -356,7 +392,9 @@
   material: a crystal bead
   duration: 8 hours
   rounds: 4800
-  link: spells#LeomundsTinyHut
+  tags: [warding, exploration]
+  page: 492
+  link: https://www.dndbeyond.com/spells/2619013-leomunds-tiny-hut
   description: |-
     A 10-foot Emanation springs into existence around you and remains stationary for the duration. The spell fails when you cast it if the Emanation isn’t big enough to fully encapsulate all creatures in its area.
 
@@ -379,7 +417,9 @@
   saved: half
   damage: 8d6 lightning
   upcast: 1d6 lightning
-  link: spells#LightningBolt
+  tags: [damage]
+  page: 494
+  link: https://www.dndbeyond.com/spells/2618999-lightning-bolt
   description: |-
     A stroke of lightning forming a 100-foot-long, 5-foot-wide Line blasts out from you in a direction you choose. Each creature in the Line makes a Dexterity saving throw, taking 8d6 Lightning damage on a failed save or half as much damage on a successful one.
 
@@ -395,7 +435,9 @@
   material: salt and powdered silver worth 100+ GP, which the spell consumes
   duration: 1 hour
   rounds: 600
-  link: spells#MagicCircle
+  tags: [warding, control]
+  page: 498
+  link: https://www.dndbeyond.com/spells/2619018-magic-circle
   description: |-
     You create a 10-foot-radius, 20-foot-tall Cylinder of magical energy centered on a point on the ground that you can see within range. Glowing runes appear wherever the Cylinder intersects with the floor or other surface.
 
@@ -419,7 +461,9 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  link: spells#MajorImage
+  tags: [deception]
+  page: 500
+  link: https://www.dndbeyond.com/spells/2619025-major-image
   description: |-
     You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can't deal damage or cause conditions.
 
@@ -439,7 +483,9 @@
   heal: 2d4
   addMod: true
   upcast: 1d4
-  link: spells#MassHealingWord
+  tags: [healing]
+  page: 501
+  link: https://www.dndbeyond.com/spells/2619028-mass-healing-word
   description: |-
     Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier.
 
@@ -454,7 +500,9 @@
   components: VS
   duration: 8 hours
   rounds: 4800
-  link: spells#MeldintoStone
+  tags: [movement, exploration]
+  page: 502
+  link: https://www.dndbeyond.com/spells/2619031-meld-into-stone
   description: |-
     You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.
 
@@ -471,7 +519,9 @@
   material: a pinch of diamond dust worth 25+ GP, which the spell consumes
   duration: 8 hours
   rounds: 4800
-  link: spells#Nondetection
+  tags: [warding]
+  page: 512
+  link: https://www.dndbeyond.com/spells/2619122-nondetection
   description: For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can't be targeted by any Divination spell or perceived through magical scrying sensors.
 - name: Phantom Steed
   level: 3
@@ -483,7 +533,9 @@
   components: VS
   duration: 1 hour
   rounds: 600
-  link: spells#PhantomSteed
+  tags: [summoning, movement]
+  page: 516
+  link: https://www.dndbeyond.com/spells/2618859-phantom-steed
   description: |-
     A Large, quasi-real, horselike creature appears on the ground in an unoccupied space of your choice within range. You decide the creature’s appearance, and it is equipped with a saddle, bit, and bridle. Any of the equipment created by the spell vanishes in a puff of smoke if it is carried more than 10 feet away from the steed.
 
@@ -497,7 +549,9 @@
   area: 100-foot Sphere
   components: VS
   duration: Instantaneous
-  link: spells#PlantGrowth
+  tags: [environment, control]
+  page: 518
+  link: https://www.dndbeyond.com/spells/2618869-plant-growth
   description: |-
     This spell channels vitality into plants. The casting time you use determines whether the spell has the Overgrowth or the Enrichment effect below.
 
@@ -518,7 +572,9 @@
   targetsUp: 1
   picks: [ acid, cold, fire, lightning, thunder ]
   effects: [ { defense: [ "resist.{pick}" ] } ]
-  link: spells#ProtectionfromEnergy
+  tags: [warding, buff]
+  page: 524
+  link: https://www.dndbeyond.com/spells/2618908-protection-from-energy
   description: "For the duration, the willing creature you touch has [r]Resistance[/r] to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder."
 - name: Remove Curse
   level: 3
@@ -529,7 +585,9 @@
   range: Touch
   components: VS
   duration: Instantaneous
-  link: spells#RemoveCurse
+  tags: [negation, utility]
+  page: 528
+  link: https://www.dndbeyond.com/spells/2618943-remove-curse
   description: At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.
 - name: Revivify
   level: 3
@@ -540,7 +598,9 @@
   components: VSM
   material: a diamond worth 300+ GP, which the spell consumes
   duration: Instantaneous
-  link: spells#Revivify
+  tags: [healing]
+  page: 530
+  link: https://www.dndbeyond.com/spells/2618956-revivify
   description: You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.
 - name: Sending
   level: 3
@@ -551,7 +611,9 @@
   components: VSM
   material: a copper wire
   duration: Instantaneous
-  link: spells#Sending
+  tags: [communication]
+  page: 534
+  link: https://www.dndbeyond.com/spells/2619015-sending
   description: |-
     You send a short message of 25 words or fewer to a creature you have met or a creature described to you by someone who has met it. The target hears the message in its mind, recognizes you as the sender if it knows you, and can answer in a like manner immediately. The spell enables targets to understand the meaning of your message.
 
@@ -572,8 +634,10 @@
   rounds: 10
   save: dex
   saved: none
-  condition: prone
-  link: spells#SleetStorm
+  inflicts: [prone]
+  tags: [control, environment]
+  page: 539
+  link: https://www.dndbeyond.com/spells/2618998-sleet-storm
   description: |-
     Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused.
 
@@ -592,7 +656,9 @@
   rounds: 10
   save: wis
   saved: none
-  link: spells#Slow
+  tags: [debuff, control]
+  page: 539
+  link: https://www.dndbeyond.com/spells/2619066-slow
   description: |-
     You alter time around up to six creatures of your choice in a 40-foot Cube within range. Each target must succeed on a Wisdom saving throw or be affected by this spell for the duration.
 
@@ -609,7 +675,9 @@
   material: burning incense
   duration: 10 minutes
   rounds: 100
-  link: spells#SpeakwithDead
+  tags: [communication, social]
+  page: 541
+  link: https://www.dndbeyond.com/spells/2619068-speak-with-dead
   description: |-
     You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days.
 
@@ -624,7 +692,9 @@
   components: VS
   duration: 10 minutes
   rounds: 100
-  link: spells#SpeakwithPlants
+  tags: [communication, environment]
+  page: 541
+  link: https://www.dndbeyond.com/spells/2619069-speak-with-plants
   description: |-
     You imbue plants in an immobile 30-foot Emanation with limited sentience and animation, giving them the ability to communicate with you and follow your simple commands. You can question plants about events in the spell’s area within the past day, gaining information about creatures that have passed, weather, and other circumstances.
 
@@ -650,7 +720,9 @@
   damage: 3d8 radiant
   upcast: 1d8 radiant
   on: self
-  link: spells#SpiritGuardians
+  tags: [damage, control]
+  page: 542
+  link: https://www.dndbeyond.com/spells/2619078-spirit-guardians
   description: |-
     Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish.
 
@@ -671,8 +743,10 @@
   rounds: 10
   save: con
   saved: none
-  condition: poisoned
-  link: spells#StinkingCloud
+  inflicts: [poisoned]
+  tags: [debuff, control]
+  page: 544
+  link: https://www.dndbeyond.com/spells/2619091-stinking-cloud
   description: |-
     You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it.
 
@@ -689,7 +763,9 @@
   rounds: 600
   on: any
   effects: [ { note: "Tongues: you understand any language you hear or see signed" } ]
-  link: spells#Tongues
+  tags: [communication, social]
+  page: 565
+  link: https://www.dndbeyond.com/spells/2619190-tongues
   description: This spell grants the creature you touch the ability to understand any spoken or signed language that it hears or sees. Moreover, when the target communicates by speaking or signing, any creature that knows at least one language can understand it if that creature can hear the speech or see the signing.
 - name: Vampiric Touch
   level: 3
@@ -704,7 +780,9 @@
   attack: melee
   damage: 3d6 necrotic
   upcast: 1d6 necrotic
-  link: spells#VampiricTouch
+  tags: [damage, healing]
+  page: 570
+  link: https://www.dndbeyond.com/spells/2619214-vampiric-touch
   description: |-
     The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt.
 
@@ -725,7 +803,9 @@
   on: any
   targets: 10
   effects: [ { note: "Water Breathing: you can breathe underwater" } ]
-  link: spells#WaterBreathing
+  tags: [exploration, buff]
+  page: 575
+  link: https://www.dndbeyond.com/spells/2619205-water-breathing
   description: This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.
 - name: Water Walk
   level: 3
@@ -741,7 +821,9 @@
   on: any
   targets: 10
   effects: [ { note: "Water Walk: you can walk on any liquid surface" } ]
-  link: spells#WaterWalk
+  tags: [exploration, movement]
+  page: 575
+  link: https://www.dndbeyond.com/spells/2619207-water-walk
   description: |-
     This spell grants the ability to move across any liquid surface—such as water, acid, mud, snow, quicksand, or lava—as if it were harmless solid ground (creatures crossing molten lava can still take damage from the heat). Up to ten willing creatures of your choice within range gain this ability for the duration.
 
@@ -760,7 +842,9 @@
   save: str
   saved: half
   damage: 4d8 bludgeoning
-  link: spells#WindWall
+  tags: [control, damage, environment]
+  page: 576
+  link: https://www.dndbeyond.com/spells/2619212-wind-wall
   description: |-
     A wall of strong wind rises from the ground at a point you choose within range. You can make the wall up to 50 feet long, 15 feet high, and 1 foot thick. You can shape the wall in any way you choose so long as it makes one continuous path along the ground. The wall lasts for the duration.
 

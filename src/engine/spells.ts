@@ -14,7 +14,8 @@ import { lasting, sameSpell, spellEffectId } from './spellEffects'
 import type { Character, FreeUses, OwnSpell, Registry, SpellBook, SpellDef, SpellEdit, SpellPart } from './types'
 
 export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-export const levelName = (l: number) => (l ? `Level ${l}` : 'Cantrip')
+/** "1st level" */
+export const levelName = (l: number) => (l ? `${l}${['th', 'st', 'nd', 'rd'][l] ?? 'th'} level` : 'Cantrip')
 export const slotName = (l: number) => `Level ${l} Spell Slots`
 export const bookOf = (c: Pick<Character, 'settings'>): SpellBook => c.settings?.spells ?? {}
 export const changeBook = (c: Character, fn: (b: SpellBook) => SpellBook): Character => ({ ...c, settings: { ...c.settings, spells: fn(bookOf(c)) } as Character['settings'] })
@@ -177,6 +178,9 @@ export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'>, level: num
   }
 }
 
+/** What one of its hits is called: "Magic Missile dart 2". */
+export const hitName = (name: string, r: CastRolls, n: number) => (r.times > 1 ? `${name} ${r.timesName ?? ''}`.trim() + ` ${n + 1}` : name)
+
 // ---------- casting ----------
 
 /** What pays for a cast: one of its free uses, a spell slot, the item's charges, 10 more minutes, or nothing. */
@@ -193,7 +197,7 @@ export function waysToPay(s: MySpell, char: Character, comp: Computed): PayWay[]
     for (let n = least; n <= most; n++) out.push({ pay: { by: 'item', charges: n }, label: `${n} ${unitsOf(item.it, n)}`, level: Math.min(9, s.level + (most > least ? n - least : 0)), why: why || (left !== undefined && n > left ? `${left} left` : '') })
     return out
   }
-  if (s.free) { const left = s.free.max - (char.resourcesUsed[s.free.name] ?? 0); out.push({ pay: { by: 'free' }, label: 'Free use', level: def.level, left, why: left <= 0 ? 'none left' : '' }) }
+  if (s.free) { const left = s.free.max - (char.resourcesUsed[s.free.name] ?? 0); out.push({ pay: { by: 'free' }, label: 'Free cast', level: def.level, left, why: left <= 0 ? 'none left' : '' }) }
   if (usesSlots(s)) for (const r of comp.resources) if (r.slot && r.slot >= def.level) {
     const left = r.max - (char.resourcesUsed[r.name] ?? 0)
     out.push({ pay: { by: 'slot', level: r.slot }, label: levelName(r.slot), level: r.slot, left, why: left <= 0 ? 'none left' : '' })
@@ -212,7 +216,7 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   if (comp.noSpells.length) out.push(`You can't cast spells: ${comp.noSpells.join(', ')}`)
   if (kind && !slotLeft(char, comp, kind)) out.push(comp.economyBlocked[kind]?.length ? `No ${KIND_NAME[kind]}s: ${comp.economyBlocked[kind]!.join(', ')}` : `No ${KIND_NAME[kind]}s left this turn`)
   if (def.concentration && blocked) out.push(`You can't concentrate: ${blocked}`)
-  if (pay?.by === 'slot' && kind !== 'reaction' && char.turnBased && char.turnUsed?.slotCast && opt.oneSlotSpell !== false) out.push('You already used a spell slot this turn')
+  if (pay?.by === 'slot' && kind !== 'reaction' && char.turnBased && char.turnUsed?.slotCast && opt.oneSlotSpell !== false) out.push('Already cast with a slot this turn')
   // an item needs no components
   if (!s.item && comp.gear && opt.spellHands !== false) {
     const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M') }, comp.somaticHandsFull.length > 0)

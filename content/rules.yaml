@@ -785,13 +785,13 @@ options:
     group: spells
     shared: true
     name: One spell slot per turn
-    description: "On your turn you can only expend one spell slot to cast a spell. Reactions, cantrips, free uses and magic items don't count."
+    description: "You can only expend one spell slot per turn. Reactions, cantrips, free casts and magic items don't count."
     default: true
   - id: spellHands
     group: spells
     shared: true
     showIf: { equipSlots: [rules, rai, homebrew, custom] }
-    name: Full hands stop spells
+    name: Spellcasting needs a free hand
     description: "Somatic and Material components need a free hand, or a hand holding a Spellcasting Focus."
     default: true
   - id: freeDrawing
@@ -1067,7 +1067,7 @@ effects:
     duration: 10
     cast: { name: Haste, concentration: true, targets: 1 }
     page: 479
-    link: "spells#Haste"
+    link: "https://www.dndbeyond.com/spells/2619141-haste"
     description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
     effects: [{ add: { ac: 2 }, scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }]
   - { id: concentrating, name: Concentrating, link: "rules-glossary#Concentration", description: "You're concentrating on a spell or effect. Taking damage forces a Constitution save (DC 10 or half the damage, whichever is higher, up to 30) to keep it.", see: Concentration, effects: [{ note: "Concentrating: on damage, Con save DC 10 or half the damage (max 30)" }] }
@@ -1087,7 +1087,7 @@ effects:
   - { id: readied, readies: true, untilTurn: true, name: Readied, link: "rules-glossary#ReadyAction", description: "Ready action: when the trigger occurs before the start of your next turn, you can take a Reaction to do what you readied." }
   - { id: surging, untilTurn: true, name: Action Surge, page: 157, link: "character-classes#Level2ActionSurge", description: "Action Surge: on your turn, you can take one additional action, except the Magic action.", effects: [{ extraAction: { kind: action, note: "Any action except Magic" } }] }
   - { id: tacticalShift, untilTurn: true, name: Tactical Shift, page: 158, link: "character-classes#Level5TacticalShift", description: "Tactical Shift: after activating Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks.", effects: [{ note: "Tactical Shift: move up to half your Speed without provoking Opportunity Attacks" }] }
-  - { id: blessed, duration: 10, name: Blessed, cast: { name: Bless, concentration: true, targets: 3 }, page: 417, link: "spells#Bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
+  - { id: blessed, duration: 10, name: Blessed, cast: { name: Bless, concentration: true, targets: 3 }, page: 417, link: "https://www.dndbeyond.com/spells/2618933-bless", description: "Bless: add 1d4 to attack rolls and saving throws.", effects: [{ rollBonus: { attack: 1d4, save: 1d4 } }] }
   - { id: inspired, duration: 600, name: Bardic Inspiration, cast: { name: Bardic Inspiration, targets: 1, die: true }, link: "character-classes#Level1BardicInspiration", description: "You can add the Bardic Inspiration die to one failed D20 Test within the next hour.", effects: [{ note: "Bardic Inspiration: add the die to one failed D20 Test" }] }
   # from someone's Help action. {pick} is the skill or tool it's about, chosen when it goes on.
   - { id: helped, pick: skill, duration: 2, untilCasterTurn: true, endsOnRoll: ["{pick}"], name: Helped, cast: { name: Help, targets: 1 }, page: 632, link: "rules-glossary#HelpAction", description: "Advantage on the next ability check you make with {pickName}. It ends if you don't use it before the start of the helper's next turn.", effects: [{ advantage: ["{pick}"] }] }
