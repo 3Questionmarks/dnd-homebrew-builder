@@ -408,7 +408,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
-      <GivenRest {...{ char, reg, update }} say={history.say} />
+      <GivenRest {...{ char, comp, reg, update, roller }} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       {st.hotbar && <Hotbar {...props} onStat={(id) => open({ kind: 'stat', id: id as SpellStat })()} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
