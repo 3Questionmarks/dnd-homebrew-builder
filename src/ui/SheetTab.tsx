@@ -5,6 +5,7 @@ import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
 import { inShort, OwnFeature } from './OwnFeature'
 import { ConditionLabel, timesLeft } from './ConditionTag'
+import { effectIcon } from './conditionIcons'
 import { stackId } from '../engine/powers'
 import { forget, toEnd } from '../engine/ongoing'
 import { endCast } from '../online/party'
@@ -693,7 +694,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
           const manual = (char.activeEffects ?? []).includes(d.id)
           const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), times = ids.length
           const tip = effectTip(reg, times > 1 ? { ...d, name: `${d.name} ×${times}` } : d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', timesLeft(ids.map(left), st.durationUnits))
-          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} times={times} look={look} own={d.icon} />
+          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} times={times} look={look} own={effectIcon(reg, d.id, char)} />
           return manual
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{label}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{label}</span>

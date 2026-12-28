@@ -54,6 +54,7 @@
 ## Condition tags and the party bar
 - A tag shows only the condition; time left is on hover. A setting switches between icon and word (`conditionLook`). Hovering always gives the name and what it does.
 - A new built-in condition or effect needs an icon in `src/ui/conditionIcons.ts` (a test checks).
+- The caster's own tag for a spell on someone else ("Haste - Caster") has the icon of what it gives, else the spell's (`effectIcon`). Its border is dashed, so it isn't taken for being Hasted. Not confirmed: the dashed border.
 - Party bar: AC on its shield, HP on its bar, one thin row of tags. Gold is one small value, with the coins on hover. No raw ability scores.
 - Show other players' pictures with `showPicture` in `src/online/pictures.ts`, which tries again. `lendImage` directly made portraits vanish.
 - Not confirmed: words are the default.

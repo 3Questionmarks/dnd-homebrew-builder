@@ -2092,6 +2092,7 @@ button.reset:disabled { opacity: .4; }
 .def-chip:has(.cond-icon) { display: inline-flex; align-items: center; }
 .cond-chip .cond-icon { color: var(--c-cond); }
 .eff-chip .cond-icon { color: var(--c-eff); }
+.eff-chip:has(.of-caster) { border-style: dashed; }
 .pc-tags .def-chip:has(.cond-icon), .s2-def-list .def-chip:has(.cond-icon) { padding: 0 .3rem; font-size: .9rem; min-height: 1.4rem; }
 .pb-one .pc-tags .def-chip:has(.cond-icon) { padding: 0 .25rem; font-size: .78rem; min-height: 1.15rem; }
 .def-chip .cond-level { font: inherit; margin: 0; }

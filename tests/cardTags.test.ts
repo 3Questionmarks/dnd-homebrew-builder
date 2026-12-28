@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildRegistry } from '../src/engine/loader'
-import { conditionIcon } from '../src/ui/conditionIcons'
+import { conditionIcon, effectIcon } from '../src/ui/conditionIcons'
 import { cardOf } from '../src/online/campaigns'
 import { allCards } from '../src/engine/deck'
 import { effectDef } from '../src/engine/effects'
@@ -39,6 +39,17 @@ it("every effect a card leaves shows its card's icon, for the party too", () => 
   expect(left.filter(({ it, id }) => conditionIcon(`e:${id}`, effectDef(reg, id)?.icon) !== it.card!.icon).map((x) => x.id)).toEqual([])
   const tag = tagsOf(cardOf({ ...char, activeEffects: ['used:use_card~fire:more_elemental'] }, reg), reg).find((t) => !t.condition)!
   expect(effectDef(reg, tag.id!.slice(2))?.icon).toBe('cardElemental')
+})
+
+it("the caster's side of a spell shows an icon, whichever spell it is", () => {
+  expect(effectIcon(reg, 'caster:haste@3')).toBe('hasted')
+  expect(effectIcon(reg, 'caster:polymorph@4')).toBe('spTransmutation')
+  expect(effectIcon(reg, 'caster:charm_person@1#2')).toBe('charmed')
+  expect(Object.keys(reg.spells).filter((id) => !conditionIcon(`e:caster:${id}@1`, effectIcon(reg, `caster:${id}@1`)))).toEqual([])
+  // one only this character has: its icon on their own sheet, its name for the party
+  const mine = { ...char, settings: { spells: { list: [{ id: 'z', custom: { name: 'Frost', level: 2, damage: '3d6 cold' } }] } } } as unknown as typeof char
+  expect(effectIcon(reg, 'caster:own_z~Frost@2', mine)).toBe('spCold')
+  expect(effectIcon(reg, 'caster:own_z~Frost@2')).toBeUndefined()
 })
 
 it('no hover text shows its marks, and a card in effect only says what it does', () => {
