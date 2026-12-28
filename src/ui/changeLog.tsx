@@ -10,7 +10,7 @@ import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
 import { settleShape } from '../engine/shape'
 import { endNotices } from '../engine/timed'
-import { notify, type Notice } from '../notices'
+import { notify } from '../notices'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -245,9 +245,9 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !ending.includes(x)) }))
   }
   /** Something you did that changes nothing else, such as taking the Search action. `quiet`: only say it, it didn't happen. */
-  const say = (text: string, quiet = false, act?: Notice['act']) => {
+  const say = (text: string, quiet = false) => {
     const entry: LogEntry = { time: Date.now(), ...gameNow(char), kind: 'add', auto: false, text }
-    notify([{ tray: 'sheet', kind: 'on', text, group: 'sheet', act }], act ? 15000 : 5000)
+    notify([{ tray: 'sheet', kind: 'on', text, group: 'sheet' }], 5000)
     if (quiet || off) return
     const cur = load(char.id), next = { ...cur, log: [entry, ...(cur.log ?? [])] }
     save(char.id, next); announce(char.id, [entry]); setStored(next)

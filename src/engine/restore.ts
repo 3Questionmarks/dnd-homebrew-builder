@@ -76,12 +76,3 @@ export function dispel(c: Character, reg: Registry, level: number, spell?: strin
   const gone = spellsAmong(reg, c.activeEffects ?? []).filter((x) => (spell ? x.spell === spell : x.level <= level)).map((x) => x.id)
   return gone.length ? { ...c, activeEffects: c.activeEffects!.filter((x) => !gone.includes(x)) } : c
 }
-
-/** Counterspell: the action, components and what it was cast instead of are gone, but the slot and what it did are given
- *  back. `before` and `after` are the sheet around the cast, as only what it changed is put back. */
-export function countered(c: Character, before: Character, after: Character, slot?: string): Character {
-  const keys = ['hp', 'conditions', 'exhaustion', 'deathSaves', 'activeEffects', 'effectsOff', 'effectRounds', 'effectFrom', 'concentratingOn'] as const
-  const was = Object.fromEntries(keys.filter((k) => before[k] !== after[k]).map((k) => [k, before[k]])), st = { ...c.settings }
-  for (const k of ['casting', 'extras', 'shape'] as const) if (before.settings?.[k] !== after.settings?.[k]) Object.assign(st, { [k]: before.settings?.[k] })
-  return { ...c, ...was, settings: st, ...(slot ? { resourcesUsed: { ...c.resourcesUsed, [slot]: Math.max(0, (c.resourcesUsed[slot] ?? 0) - 1) }, turnUsed: c.turnUsed && { ...c.turnUsed, slotCast: before.turnUsed?.slotCast ?? 0 } } : {}) }
-}

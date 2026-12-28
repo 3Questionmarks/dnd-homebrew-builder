@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
-import { dropHeld, heal, type CastWhat } from '../../engine/casts'
+import { heal, type CastWhat } from '../../engine/casts'
 import { costlyOf, fitsFor } from '../../engine/components'
-import { countered, isDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
+import { isDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
 import { roll, signed, untyped } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
 import { itemSpellId, weaponsFor } from '../../engine/itemSpells'
@@ -10,13 +10,12 @@ import { atLevel } from '../../engine/ongoing'
 import { lastCharge } from '../../engine/powers'
 import { settingsOf } from '../../engine/settings'
 import { formOf, lasting, pickName, spellEffectId } from '../../engine/spellEffects'
-import { bestPay, castSpell, castStops, componentsUsed, rollsAt, samePay, slotName, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
+import { bestPay, castSpell, castStops, componentsUsed, rollsAt, samePay, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
 import { countOf, healsArea, type Targets } from '../../engine/spellTargets'
 import { gainTemp, tempModeOf } from '../../engine/temphp'
 import type { Character, TargetUse } from '../../engine/types'
 import type { Campaign } from '../../online/campaigns'
-import { castOn, endCast } from '../../online/party'
-import type { Notice } from '../../notices'
+import { castOn } from '../../online/party'
 import type { Roller } from '../../App'
 import { partsTip, rollTip } from '../calcTip'
 import { blockedEffects } from '../changeLog'
@@ -37,7 +36,7 @@ import type { Summoned } from '../../engine/extras'
 import { formFor, FormPick } from '../shape/Form'
 import { HealArea, ShareHeal, TargetPick, WeaponPick, type OnWeapon, type PartyMember } from './TargetPick'
 
-export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean, act?: Notice['act']) => void; campaign?: Campaign }
+export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
 
 /** Its to hit, as a button if there's something for it to do, or its save DC, with their tooltips. */
 export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'comp' | 'reg' | 'roller'> & { s: MySpell; r: Rolls; onHit?: () => void }) {
@@ -144,21 +143,16 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const list = s.item?.on || quiet ? [] : rollAll()
     const how = { pay, level, pick: shape ? formOn('me') : pick, self, others: !!on, id: on && formIds.current.length ? formIds.current.join(',') : id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon, amount: local ? amountNow() : 0 }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
-    let made = char
     update((c) => {
       let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
       if (healed > 0) next = heal(next, healed, on || !lasts ? comp.stat('hp') : compute(next, reg).stat('hp'), reg)
       if (self && fixes) next = restore(next, def, pick, level, reg, comp.stat('hp'))
       if (self && def.dispels) next = [undefined, ...ended?.beat.map((x) => x.spell) ?? []].reduce<Character>((x, spell) => dispel(x, reg, level, spell), next)
       if (temp > 0) next = { ...next, hp: gainTemp(next.hp, tempModeOf(st.options), temp, def.name) }
-      return (made = next)
+      return next
     })
     const saves = rolls.parts.find((p) => p.save && !p.damage)
-    say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on, held || s.item || !def.components || pay.by === 'ritual' ? undefined : { name: 'Countered', title: 'It was stopped by Counterspell: the spell has no effect and its slot is not used up', run: () => {
-      if (on && !def.concentration && lasts) for (const x of formIds.current.length ? formIds.current : [castId]) void endCast(x).catch(() => undefined)
-      update((c) => countered(c, def.concentration ? dropHeld({ ...char, concentratingOn: undefined, activeEffects: char.activeEffects?.filter((x) => x !== 'concentrating' && !char.concentratingOn?.holds?.includes(x)) }) : char, made, pay.by === 'slot' ? slotName(pay.level) : undefined))
-      say(`${def.name} was countered`)
-    } })
+    say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on)
     onDone()
     const lights = area ? rolls.parts.filter((p) => p.heal).map((p) => { const name = p.name ?? def.name, r = roll(untyped(p.heal!), `${def.name}: ${name}`); roller.push(r); return { name, r } }) : []
     const got = s.item?.on ? [] : tablesFor(def.tables, pick).map((t) => ({ t, first: rollTable(t, def.name, pick) }))

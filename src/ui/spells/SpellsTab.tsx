@@ -91,7 +91,6 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <OngoingButton {...props} at="goingTab" />
       </div>
       <Ongoing {...props} at="goingTab" />
-      {slots.length > 0 && <div className="sp-totals" role="group" aria-label="Spell slots">{slots.map((r) => <span key={r.slot} className="sp-slot"><small>{levelName(r.slot!)}</small><Pips r={r} char={char} update={update} /></span>)}</div>}
       <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
         <SpellMenu onAdd={() => setAdding(true)} onSlots={() => setSlotsOpen(true)} />
       </SpellFilters>
