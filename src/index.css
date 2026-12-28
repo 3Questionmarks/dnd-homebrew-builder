@@ -3344,3 +3344,8 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .form-block .stb { max-height: 18rem; overflow: auto; padding: .4rem; }
 /* an icon coloured by what it is (iconTint.ts); --icons-plain is set when that's switched off */
 :root svg.tinted.tinted { color: var(--icons-plain, var(--icon)); } :root .hot-sq.lit > svg.tinted.tinted, :root .on > svg.tinted.tinted:not(.hand-toggles svg, .hot-use svg) { color: inherit; }
+
+/* the spells on a weapon, in its panel */
+.item-spells { margin: 0.6rem 0; padding: 0.5rem 0.7rem; border-left: 2px solid var(--accent2); }
+.item-spells h4 { margin: 0 0 0.3rem; }
+.item-spell { margin: 0.25rem 0; }

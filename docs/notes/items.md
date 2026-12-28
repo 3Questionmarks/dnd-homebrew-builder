@@ -7,6 +7,7 @@
 - Curses: `src/engine/curses.ts`. The effect stays without the item, and Remove Curse (`liftCurse`) ends it and the attunement.
 - Books count reading as a Long Rest's 2 hours of light activity (`study`, rule `studyInRest`).
 - Magic staffs whose text doesn't mention it still attack as Quarterstaffs.
+- An item's panel lists the spells on it (Magic Weapon, Shillelagh…) under its details, with what each changes and its time left. Weapon properties and masteries hover with their rules, from `content/glossary.yaml`.
 - Don't write content files with PyYAML: it reads the keys `on:` and `off:` as true and false.
 - Not confirmed: charges are rolled at dawn; an unattuned weapon loses its bonus; situational Advantage is only a reminder.
 - Left out: Manual of Golems, Necklace of Prayer Beads, summons.

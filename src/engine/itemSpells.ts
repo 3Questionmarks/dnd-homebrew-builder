@@ -61,6 +61,20 @@ export function withItemSpells(it: ItemDef, on: OnItem[], mod: (ability: string)
   return { it: out, from }
 }
 
+/** The spells on one of what's carried, with what each changes about it: "+1 to attack and damage rolls". */
+export function spellsOnWeapon(c: Pick<Character, 'activeEffects' | 'effectRounds'>, reg: Registry, uid: string, it: ItemDef, mod: (ability: string) => number, abilityName: (id: string) => string) {
+  return (c.activeEffects ?? []).flatMap((id) => {
+    const x = id.startsWith(`on:${uid}:`) ? itemSpell(reg, id) : undefined
+    if (!x) return []
+    const now = withItemSpells(it, [x], mod).it, does: string[] = []
+    if ((now.bonus ?? 0) !== (it.bonus ?? 0)) does.push(`+${(now.bonus ?? 0) - (it.bonus ?? 0)} to attack and damage rolls`)
+    if (now.damage !== it.damage || now.damageType !== it.damageType) does.push(`${now.damage !== it.damage ? `${now.damage} ` : ''}${now.damageType !== it.damageType ? `${now.damageType} ` : ''}damage`)
+    if (now.attackAbility !== it.attackAbility && now.attackAbility) does.push(`uses ${abilityName(now.attackAbility)}`)
+    for (const d of (now.extraDamage ?? []).slice(it.extraDamage?.length ?? 0)) does.push(`+${d.dice} ${d.type} damage`.trim())
+    return [{ id, def: x.def, level: x.level, left: c.effectRounds?.[id] ?? -1, does }]
+  })
+}
+
 // ---------- keeping them right ----------
 
 /** Those that are over though nobody ended them: effect id → why. */
