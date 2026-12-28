@@ -11,7 +11,7 @@ const ICONS: Record<string, IconName> = {
   'e:loadOver': 'anvil', 'e:overCapacity': 'anvil', 'e:immobileLoad': 'stuck',
   'e:bloodied': 'bloodied', 'e:raging': 'raging', 'e:hasted': 'hasted', 'e:concentrating': 'concentrating', 'e:dashing': 'dashing', 'e:disengaging': 'disengaging',
   'e:reckless': 'reckless', 'e:stonecunning': 'stonecunning', 'e:hidden': 'hidden', 'e:dodging': 'dodging', 'e:readied': 'time', 'e:surging': 'surging', 'e:tacticalShift': 'shift',
-  'e:blessed': 'blessed', 'e:inspired': 'inspired', 'e:helped': 'helped', 'e:distracting': 'opening', 'e:distracted': 'distracted', 'e:stable': 'stable',
+  'e:blessed': 'blessed', 'e:inspired': 'inspired', 'e:helped': 'helped', 'e:distracting': 'opening', 'e:distracted': 'distracted', 'e:stable': 'stable', 'e:dead': 'dieSkull', 'e:raised': 'dieBones',
   'd:norest': 'norest', 'd:nofood': 'hungry',
 }
 /** `own`: the icon of the card an effect comes from. */

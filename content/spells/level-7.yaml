@@ -339,6 +339,7 @@
   tags: [healing]
   page: 529
   link: https://www.dndbeyond.com/spells/2618953-resurrection
+  restores: { revives: full, conditions: [poisoned], ordeal: true }
   description: |-
     With a touch, you revive a dead creature that has been dead for no more than a century, didn’t die of old age, and wasn’t Undead when it died.
 

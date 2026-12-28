@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Roller } from '../App'
 import { curseSaves, giveIn } from '../engine/curses'
+import { isDead, kill } from '../engine/restore'
 import { settingsOf } from '../engine/settings'
 import { damageTemp, tempModeOf } from '../engine/temphp'
 import type { useChangeLog } from './changeLog'
@@ -18,8 +19,9 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
   // a feature that reacts to this damage (Relentless Endurance) waits for your answer
   const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
   const damage = (d: number) => {
-    if (!d) return
+    if (!d || isDead(char, reg)) return
     // already down: it's a failed death save
+    if (cur <= 0 && d >= maxHp) { update(kill); return }
     if (cur <= 0) { update((c) => ({ ...c, deathSaves: { success: c.deathSaves?.success ?? 0, fail: Math.min(3, (c.deathSaves?.fail ?? 0) + 1) } })); return }
     const r = damageTemp(char.hp, mode, d)
     const after = cur - r.left
@@ -40,7 +42,9 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
   const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
   const finish = (d: number, r: ReturnType<typeof damageTemp>, saved?: { name: string; setHp: number; resource?: string }) => {
     const after = saved ? saved.setHp : Math.max(0, cur - r.left)
-    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: 0 } : c.deathSaves, ...(c.turnBased ? { turnUsed: { ...c.turnUsed, hurt: 1 } } : {}),
+    // what's left over is as much as your whole maximum: dead at once
+    const outright = !saved && r.left - cur >= maxHp
+    update((c) => ({ ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: outright ? 3 : 0 } : c.deathSaves, ...(c.turnBased ? { turnUsed: { ...c.turnUsed, hurt: 1 } } : {}),
       resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }))
     setPending(null)
     if (after > 0 && settingsOf(char, reg).featurePrompts) setCurses(curseSaves(char, reg))

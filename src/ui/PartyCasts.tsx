@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Roller } from '../App'
 import type { CastWhat } from '../engine/casts'
+import { atOnce, restoring } from '../engine/restore'
 import type { Computed } from '../engine/compute'
 import { rollStrict } from '../engine/dice'
 import { effectDef, withPick } from '../engine/effects'
@@ -29,12 +30,14 @@ export interface Caster { char: Character; comp: Computed }
 export function PartyCasts({ campaign: c, reg, caster, roller }: { campaign: Campaign; reg: Registry; caster?: Caster; roller: Roller }) {
   const [open, setOpen] = useState(false), t = useTask(), got = useReceived(), dm = !caster && c.is_dm
   const mine = c.members.filter((m) => m.mine), nameOf = (id: string) => c.members.find((m) => m.character === id)?.name ?? 'someone'
-  const casts = (c.casts ?? []).filter((x) => x.mine && (caster ? !!x.from && mine.some((m) => m.character === x.from) : !x.from))
+  // what acts at once isn't on them after
+  const over = (x: { what: CastWhat }) => { const s = restoring(reg, x.what.effect); return !!s && atOnce(s.def) }
+  const casts = (c.casts ?? []).filter((x) => x.mine && !over(x) && (caster ? !!x.from && mine.some((m) => m.character === x.from) : !x.from))
   const groups = [...new Set(casts.map((x) => x.group))].map((g) => casts.filter((x) => x.group === g))
   const ask = caster ? toAnswer(c.casts).filter((x) => x.char.id === caster.char.id) : []
   // an effect's row goes once it's off, and one the player put on themselves is in their own list already
   const still = (id: string) => caster?.char.effectFrom?.some((f) => f.uid === id) && !casts.some((x) => x.id === id)
-  const news = caster ? got.filter((g) => !g.seen && g.char === caster.char.id && (g.cast.what.heal || g.cast.what.temp || still(g.cast.id))) : []
+  const news = caster ? got.filter((g) => !g.seen && g.char === caster.char.id && (g.cast.what.heal || g.cast.what.temp || over(g.cast) || still(g.cast.id))) : []
   if (!dm && !ask.length && !news.length && !groups.length && !t.error) return null
   return (
     <div className="party-casts">

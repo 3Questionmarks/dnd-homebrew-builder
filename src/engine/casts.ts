@@ -4,6 +4,7 @@ import { endCondition } from './compute'
 import { damageTemp, gainTemp, type TempMode } from './temphp'
 import { effectDef } from './effects'
 import { usedUp } from './powers'
+import { atOnce, isDead, restore, restoring, revive } from './restore'
 import { endNotices } from './timed'
 import type { Character, EffectDef, ItemPower, Registry } from './types'
 
@@ -29,6 +30,8 @@ export interface CastUndo {
   /** it had been at 0 HP */
   down?: { deathSaves?: Character['deathSaves']; conditions?: string[]; stable: boolean }
   temp?: { before: Character['hp']; after: Character['hp'] }
+  /** the sheet before a spell that takes things off, or brings back the dead */
+  was?: Pick<Character, 'hp' | 'conditions' | 'exhaustion' | 'deathSaves' | 'activeEffects' | 'effectRounds' | 'abilityAdjust' | 'statAdjust' | 'inventory'> & { revived?: number; raised?: number; hpAdjust?: { amount: number; note: string }[] }
 }
 
 const bare = (id: string) => id.replace(/^condition:/, '')
@@ -41,13 +44,17 @@ export const castable = (reg: Registry): EffectDef[] => (reg.rules.effects ?? []
  * gives goes straight on, as the DM can change the sheet anyway; the player can still undo it. */
 export function asksFirst(w: CastWhat, c: Character, reg: Registry, fromDm = false): boolean {
   if (w.condition && !fromDm) return true
+  const spell = restoring(reg, w.effect)
+  // whoever it is has to be willing to come back
+  if (spell && atOnce(spell.def)) return !fromDm && (!!spell.def.dispels || spell.def.restores?.revives !== undefined)
   const cast = w.effect ? effectDef(reg, w.effect)?.cast : undefined
   if (w.effect && !fromDm && (!cast || cast.harmful)) return true
-  return !!w.heal && c.hp.current === 0 && (c.deathSaves?.fail ?? 0) >= 3 // the dead aren't healed by most things
+  return !!w.heal && isDead(c, reg) // the dead aren't healed by most things
 }
 
 /** Regain hit points. From 0 HP it wakes you: death saves start over, and Unconscious ends unless you added it yourself. */
 export function heal(c: Character, n: number, maxHp: number, reg: Registry): Character {
+  if (isDead(c, reg)) return revive(c, n, maxHp, reg)
   const hp = { ...c.hp, current: Math.min(maxHp, (c.hp.current ?? maxHp) + n) }
   if (c.hp.current !== 0) return { ...c, hp }
   return { ...c, hp, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable' && !effectDef(reg, x)?.effects?.some((e) => e.deathSaveAgain)),
@@ -86,6 +93,12 @@ export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number
   }
   // someone gave them a potion, or put an ointment on them
   if (w.effect) next = cure(next, usedUp(reg, w.effect)?.p.cures, reg)
+  const spell = restoring(reg, w.effect)
+  if (spell) {
+    next = restore(next, spell.def, spell.pick, spell.level, reg, maxHp)
+    undo.was = { hp: c.hp, conditions: c.conditions, exhaustion: c.exhaustion, deathSaves: c.deathSaves, activeEffects: c.activeEffects, effectRounds: c.effectRounds, abilityAdjust: c.abilityAdjust, statAdjust: c.statAdjust, inventory: c.inventory, revived: c.settings?.revived, raised: c.settings?.raised, hpAdjust: c.settings?.hpAdjust }
+    if (atOnce(spell.def)) return { char: next, undo }
+  }
   if (on) {
     const from = next.effectFrom ?? [], id = on.slice(2)
     // it was already on by hand: it stays when this cast ends
@@ -119,9 +132,29 @@ export function dropCasts(c: Character, ids: string[], reg: Registry, why?: (by:
   return next
 }
 
+/** What a spell took off comes back, unless it's on again. */
+function putBack(c: Character, cast: Cast, was: NonNullable<CastUndo['was']>, reg: Registry, maxHp: number): Character {
+  const spell = restoring(reg, cast.what.effect), full = maxHp
+  if (!spell) return c
+  // the same again on what they were shows what it changed
+  const old: Character = { ...c, ...was, settings: { ...c.settings, revived: was.revived, raised: was.raised, ...(was.hpAdjust ? { hpAdjust: was.hpAdjust } : {}) } as Character['settings'] }, did = restore(old, spell.def, spell.pick, spell.level, reg, full)
+  let next = c
+  if (did.conditions !== old.conditions) next = { ...next, conditions: [...new Set([...(next.conditions ?? []), ...(old.conditions ?? [])])] }
+  if (did.activeEffects !== old.activeEffects) { const gone = (old.activeEffects ?? []).filter((x) => !did.activeEffects?.includes(x)); next = { ...next, activeEffects: [...new Set([...(next.activeEffects ?? []), ...gone])], effectRounds: { ...next.effectRounds, ...Object.fromEntries(gone.flatMap((x) => (old.effectRounds?.[x] === undefined ? [] : [[x, old.effectRounds[x]]]))) } } }
+  if (did.inventory !== old.inventory) next = { ...next, inventory: next.inventory.map((e) => { const o = old.inventory.find((x) => x.uid === e.uid); return o?.attuned && !e.attuned ? { ...e, cursed: o.cursed, attuned: o.attuned } : e }) }
+  if (did.abilityAdjust !== old.abilityAdjust) next = { ...next, abilityAdjust: old.abilityAdjust }
+  if (did.statAdjust !== old.statAdjust) next = { ...next, statAdjust: old.statAdjust }
+  if (did.exhaustion !== old.exhaustion) next = { ...next, exhaustion: (next.exhaustion ?? 0) + (old.exhaustion ?? 0) - (did.exhaustion ?? 0) }
+  if (did.settings !== old.settings) next = { ...next, settings: { ...next.settings, revived: was.revived, raised: was.raised, ...(was.hpAdjust ? { hpAdjust: was.hpAdjust } : {}) } as Character['settings'] }
+  // what has been lost since isn't taken twice
+  if (did.hp !== old.hp) { const given = (did.hp.current ?? full) - (old.hp.current ?? full); next = { ...next, hp: { ...next.hp, current: Math.max(0, (next.hp.current ?? full) - given) } } }
+  return did.deathSaves !== old.deathSaves && next.hp.current === 0 ? { ...next, deathSaves: old.deathSaves } : next
+}
+
 /** Take back everything a cast did. What has been lost since (damage to the hit points it gave) isn't taken twice. */
 export function undoCast(c: Character, cast: Cast, undo: CastUndo, reg: Registry, maxHp: number, mode: TempMode): Character {
   let next = dropCasts(c, [cast.id], reg)
+  if (undo.was) next = putBack(next, cast, undo.was, reg, maxHp)
   if (undo.temp) {
     const { before, after } = undo.temp
     next = { ...next, hp: next.hp.temp === after.temp ? { ...next.hp, temp: before.temp, tempSources: before.tempSources } : damageTemp(next.hp, mode, Math.min(next.hp.temp, Math.max(0, after.temp - before.temp))).hp }

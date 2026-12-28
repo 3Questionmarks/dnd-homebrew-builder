@@ -633,6 +633,8 @@
   tags: [healing]
   page: 493
   link: https://www.dndbeyond.com/spells/2619016-lesser-restoration
+  picks: [blinded, deafened, paralyzed, poisoned]
+  restores: { conditions: ["{pick}"] }
   description: "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned."
 - name: Levitate
   level: 2
@@ -928,6 +930,7 @@
   tags: [warding, buff]
   page: 525
   link: https://www.dndbeyond.com/spells/2618915-protection-from-poison
+  restores: { conditions: [poisoned] }
   description: You touch a creature and end the [c]Poisoned[/c] condition on it. For the duration, the target has [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition, and it has [r]Resistance[/r] to Poison damage.
 - name: Ray of Enfeeblement
   level: 2

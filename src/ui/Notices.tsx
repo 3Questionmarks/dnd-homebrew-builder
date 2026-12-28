@@ -39,7 +39,7 @@ function Group({ list }: { list: Notice[] }) {
   return (
     <NoticeCard kind={n.kind} head={same ? n.who : LOOK[n.kind]?.name} count={list.length} onClose={() => dismiss(list.map((x) => x.id))}>
       <span className="notice-lines">{(all ? list : list.slice(0, SHOWN)).map((x) => (
-        <span key={x.id} className="notice-line">{!same && x.who && <b>{x.who} </b>}{Line ? <Line notice={x} /> : <><span className="notice-text">{x.text}</span>{x.result !== undefined && <b className="notice-result">{x.result}</b>}</>}</span>
+        <span key={x.id} className="notice-line">{!same && x.who && <b>{x.who} </b>}{Line ? <Line notice={x} /> : <><span className="notice-text">{x.text}</span>{x.result !== undefined && <b className="notice-result">{x.result}</b>}</>}{x.act && <button className="small" title={x.act.title} onClick={() => { dismiss([x.id]); x.act!.run() }}>{x.act.name}</button>}</span>
       ))}</span>
       {more > 0 && <button className="linkish small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `${more} more`}</button>}
     </NoticeCard>

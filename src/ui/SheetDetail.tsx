@@ -3,7 +3,7 @@ import { ColorInput } from './ColorInput'
 import { PickSkill } from './UseOn'
 import { Icon } from './Icon'
 import { clampExh } from '../engine/exhaustion'
-import { roundsText } from './SheetTab'
+import { Revived, roundsText } from './SheetTab'
 import type React from 'react'
 import { useEffect } from 'react'
 import { d20, signed } from '../engine/dice'
@@ -16,6 +16,7 @@ import { applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENS
 import type { Character, ProfLevel, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
+import { kill, undie } from '../engine/restore'
 import { activeSource, gainTemp, setSources, sourceColor, tempModeOf, tempSourcesOf } from '../engine/temphp'
 import { useState } from 'react'
 import { changeBook, slotName } from '../engine/spells'
@@ -237,7 +238,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       title = 'Hit Points'
       const extra = parts.reduce((n, r) => n + r[1], 0)
       rows = [['From your class levels (hit die + Constitution)', comp.baseStat('hp') - extra], ...parts]; finish(comp.baseStat('hp')); rules.push('Hit Points', 'Temporary Hit Points')
-      body = <TempHp {...props} start={(detail as { amount?: number }).amount} />
+      body = <><TempHp {...props} start={(detail as { amount?: number }).amount} /><Revived char={props.char} update={props.update} /></>
     }
   }
   // the sheet's own other modifiers / set value
@@ -728,8 +729,10 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []
     const d = defs.find((x) => x.id === id)
+    if (id === 'dead' && comp.activeEffects.includes(id)) return undie(c, reg)
     if (on.includes(id)) return { ...c, activeEffects: on.filter((x) => !timesOn(on, id).includes(x)) }
     if (d?.auto && comp.activeEffects.includes(id)) return { ...c, effectsOff: [...off, id] }
+    if (id === 'dead') return kill(c)
     if (off.includes(id)) return { ...c, effectsOff: off.filter((x) => x !== id) }
     return { ...c, activeEffects: [...on, id] }
   })

@@ -441,6 +441,7 @@
   tags: [healing]
   page: 540
   link: https://www.dndbeyond.com/spells/2619067-spare-the-dying
+  restores: { stable: true }
   description: |-
     Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.
 
