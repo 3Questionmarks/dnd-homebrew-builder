@@ -27,6 +27,8 @@
 ## Concentration
 - Damage while concentrating opens a menu of its own (`src/ui/Concentration.tsx`) with what could influence the roll. Failing ends the effect.
 - Whatever would end Concentration shows `ConcWarning` (`src/ui/ConcWarning.tsx`), an obvious warning rather than a line of small text.
+- Everything being concentrated on is listed with the active spells (above the hotbar and at the top of Spells), each with an End button, even with nothing else to do on later turns. That includes Concentration from a feature or an ally's cast. Ending one goes through `endEarly` (`src/engine/ongoing.ts`).
+- Not confirmed: only Concentration can be ended there, as the 2024 rules allow; other lasting spells (Mage Hand, Fire Shield) have no End button, and can still be taken off in Conditions.
 - A feature that changes a save after the roll (Indomitable, Lucky) should get a button in that menu. Today only Heroic and Bardic Inspiration have one.
 
 ## Taking damage
