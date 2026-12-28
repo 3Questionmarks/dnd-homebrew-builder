@@ -77,7 +77,14 @@ describe('ending spells', () => {
   it('ends those up to the slot, or the one a check was for', () => {
     const c = make({ activeEffects: on })
     expect(dispel(c, reg, 3).activeEffects).toEqual(['spell:aid@5', 'raging', 'caster:web@2']); expect(dispel(c, reg, 3, 'aid').activeEffects).toEqual(['hasted', 'spell:mage_armor', 'raging', 'caster:web@2'])
-    const x: Cast = { id: 'k', by: 'Mira', what: { name: 'Dispel Magic', effect: 'spell:dispel_magic@3' } }
-    expect(asksFirst(x.what, c, reg)).toBe(true); expect(applyCast(c, x, reg, 40, 'standard' as never).char.activeEffects).toEqual(['spell:aid@5', 'raging', 'caster:web@2'])
+    // homebrew that wants it done for you
+    const brew = buildRegistry([{ name: 'hb.yaml', text: 'kind: spell\nname: Brew Dispel\nlevel: 3\nschool: abjuration\ntime: action\nrange: 120 feet\nduration: Instantaneous\ndispels: true\ndescription: x' }])
+    const x: Cast = { id: 'k', by: 'Mira', what: { name: 'Brew Dispel', effect: 'spell:brew_dispel@3' } }
+    expect(asksFirst(x.what, c, brew)).toBe(true); expect(applyCast(c, x, brew, 40, 'standard' as never).char.activeEffects).toEqual(['spell:aid@5', 'raging', 'caster:web@2'])
+  })
+  it("leaves Dispel Magic's ending to be done by hand", () => {
+    const c = make({ activeEffects: on }), x: Cast = { id: 'k', by: 'Mira', what: { name: 'Dispel Magic', effect: 'spell:dispel_magic@3' } }
+    expect(reg.spells.dispel_magic.dispels).toBeUndefined()
+    expect(applyCast(c, x, reg, 40, 'standard' as never).char.activeEffects).toEqual(on)
   })
 })
