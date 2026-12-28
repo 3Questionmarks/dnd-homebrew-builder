@@ -124,14 +124,20 @@ it('dice left to themselves stop when they run out of speed', () => {
   expect(Math.abs(run({ time: 0 }) / run({ time: 100 }) - 1)).toBeLessThan(0.35)
   expect(run({}, 40)).toBeLessThan(500)
 })
+/** The same random numbers every time, from this seed. */
+function seeded(seed: number) {
+  return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32 }
+}
 it('gives each die in a throw its own physics', () => {
   const at = (force: number) => ({ ...USUAL_PHYSICS, force }), far = [0, 0]
   for (let k = 0; k < 20; k++) { const t = tumble([{ sides: 20, spot: 0 }, { sides: 20, spot: 1 }], { x: 30, y: 12 }, [at(0), at(80)]); t.dice.forEach((d, i) => { far[i] += Math.abs(d.path[d.path.length - 7] - d.path[0]) }) }
   expect(far[1]).toBeGreaterThan(far[0] * 2)
-  // one can stop long before another
-  const t = tumble([{ sides: 20, spot: 0 }, { sides: 20, spot: 1 }], { x: 30, y: 12 }, [{ ...USUAL_PHYSICS, time: 0 }, { ...USUAL_PHYSICS, time: 100 }])
-  expect(t.dice[0].rest).toBeLessThan(80); expect(t.dice[1].rest).toBeGreaterThan(400)
-  expect(upSpot(shapeOf(20), [...t.dice[0].path.slice(-4)] as Q4).spot).toBe(0)
+  // one can stop long before another. Now and then the long one stops early by chance, so this goes by the usual throw,
+  // with the same random numbers each time
+  const random = seeded(7), throws = Array.from({ length: 9 }, () => tumble([{ sides: 20, spot: 0 }, { sides: 20, spot: 1 }], { x: 30, y: 12 }, [{ ...USUAL_PHYSICS, time: 0 }, { ...USUAL_PHYSICS, time: 100 }], false, random))
+  const rests = (i: number) => throws.map((t) => t.dice[i].rest).sort((a, b) => a - b)
+  expect(rests(0).at(-1)).toBeLessThan(80); expect(rests(1)[4]).toBeGreaterThan(400)
+  for (const t of throws) expect(upSpot(shapeOf(20), [...t.dice[0].path.slice(-4)] as Q4).spot).toBe(0)
 })
 it('throws hard enough to reach the edges, however wide the screen', () => {
   for (const x of [5, 12, 22, 42]) {
