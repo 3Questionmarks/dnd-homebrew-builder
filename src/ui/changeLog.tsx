@@ -5,6 +5,7 @@ import { settleCurses } from '../engine/curses'
 import { overPowers, settlePowers } from '../engine/powers'
 import { nowOf } from '../engine/clock'
 import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
+import { tidyLong } from '../engine/longCast'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
@@ -139,6 +140,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
 
     // durations: effects you switch on start their count (rounds); ones that end lose theirs
     if (tidyCasts(char) !== char) { update(tidyCasts); return }
+    if (tidyLong(char) !== char) { update(tidyLong); return }
     const on = char.activeEffects ?? [], rounds = char.effectRounds ?? {}
     const start = on.filter((id) => effDef(id)?.duration && rounds[id] == null)
     const stale = Object.keys(rounds).filter((id) => !on.includes(id))

@@ -21,10 +21,14 @@ import { afterHits, pushAll, TableResults } from './SpellTables'
 import { rollTable } from '../../engine/spellTables'
 import { HealArea } from './TargetPick'
 import { FormDialog } from '../shape/Form'
+import { asked, dropLong, finishOut, isReady, keepCasting, keepStop, longCastOf, ROUND } from '../../engine/longCast'
+import { spellsOf } from '../../engine/spells'
+import { span } from '../Attune'
+import { CastDialog } from './SpellsTab'
 
 /** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
 export function OngoingButton({ at, className = '', ...props }: Pick<SpellDoing, 'char' | 'comp' | 'reg'> & { at: 'going' | 'goingTab'; className?: string }) {
-  const list = ongoingOf(props.char, props.comp, props.reg), apart = concentratingApart(props.char, list), on = !!useHotbarPrefs()[at], names = [...list.map((o) => o.name), ...(apart ? [apart.name] : [])]
+  const list = ongoingOf(props.char, props.comp, props.reg), apart = concentratingApart(props.char, list), on = !!useHotbarPrefs()[at], names = [...(longCastOf(props.char) ? [`Casting ${longCastOf(props.char)!.name}`] : []), ...list.map((o) => o.name), ...(apart ? [apart.name] : [])]
   if (!names.length) return null
   return <button type="button" className={`going-open ${on ? 'on' : ''} ${className}`} aria-expanded={on} aria-label="Active spells" title={`Active spells\n${names.join('\n')}`} onClick={() => setHotbarPrefs({ [at]: !on })}><Icon name="effect" /><b>{names.length}</b></button>
 }
@@ -66,10 +70,12 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     if (hits.length < 2 && !p.attack && !tables.length && !(l.rolls && (o.def.drains || o.def.leaps))) return
     showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), o.name, { max: comp.stat('hp') })) })}{foot}</>)
   }
-  if ((!list.length && !apart) || !open) return null
+  const l = longCastOf(char), [finishing, setFinishing] = useState(false), mine = l && spellsOf(char, comp, reg).find((s) => s.key === l.spell)
+  if ((!list.length && !apart && !l) || !open) return <>{finishing && mine && <CastDialog {...props} s={mine} long={{ ritual: l!.ritual }} onClose={() => setFinishing(false)} />}</>
   const end = (o?: OngoingSpell) => <button type="button" className="going-end" title={`End ${o?.name ?? apart?.name}\nEnds Concentration`} onClick={() => update((c) => endEarly(c, o))}>End</button>
   return <>
     <div className={`going ${className}`} role="group" aria-label="Active spells">
+      {l && <LongRow {...props} l={l} ready={!!mine} onCast={() => setFinishing(true)} />}
       {list.map((o) => <div key={o.id} className="going-spell">
         <span className="going-name"><Icon name={spellIcon(o.def)} tint={spellTint(o.def)} /> <strong>{o.name}</strong>{o.to && <small className="muted"> on {o.to}</small>}{o.left > 0 && <small className="muted"> · {timesLeft([o.left], units)}</small>}</span>
         <span className="going-acts">{o.acts.map((a) => { const p = a.rolls?.parts[0]
@@ -80,6 +86,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
       </div>)}
       {apart && <div className="going-spell"><span className="going-name"><Icon name="concentrating" /> <strong>{apart.name}</strong>{apart.left > 0 && <small className="muted"> · {timesLeft([apart.left], units)}</small>}</span><span className="going-acts" />{end()}</div>}
     </div>
+    {finishing && mine && <CastDialog {...props} s={mine} long={{ ritual: l!.ritual }} onClose={() => setFinishing(false)} />}
     {forming && <FormDialog title={forming.o.def.shape!.later ? `${forming.o.name}: ${forming.a.l.name}` : 'Change form'} rule={forming.o.def.shape!} {...{ reg, char }} now={comp.shape?.id.match(/~([^@]+)/)?.[1]} yes={forming.o.def.shape!.later ? forming.a.l.name : 'Change'} onClose={() => setForming(null)}
       note={forming.a.l.save && `DC ${forming.a.s.dc.total} ${abilityName(reg, forming.a.l.save)} saving throw. Pick the body's stat block if it fails.`}
       onPick={(pick) => { update((c) => doLater(c, comp, reg, forming.o, { ...forming.a.l, pick })); setForming(null) }} />}
@@ -94,4 +101,18 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
         </div>
       </div></div>)}
   </>
+}
+
+/** A spell that takes longer than an Action, being cast: another turn of it, the rest of its time, or cast once it's done. */
+function LongRow({ l, ready, onCast, char, comp, reg, update, say }: SpellDoing & { l: NonNullable<ReturnType<typeof longCastOf>>; ready: boolean; onCast: () => void }) {
+  const done = isReady(l), why = keepStop(char, comp), waits = asked(char), left = span((l.rounds - l.done) * ROUND)
+  return <div className="going-spell">
+    <span className="going-name"><Icon name="concentrating" /> <strong>Casting {l.name}</strong><small className="muted"> · {done ? 'ready' : char.turnBased ? `${l.done} of ${l.rounds} rounds` : waits ? `${left} asked of the party` : `${left} left`}</small></span>
+    <span className="going-acts">
+      {done ? <button type="button" className="going-act" disabled={!ready} title={ready ? `Cast ${l.name}` : "You don't have this spell now"} onClick={onCast}>Cast</button>
+        : char.turnBased ? <button type="button" className="going-act" disabled={!!why} title={['Go on casting it', 'Action', why && `Can't: ${why}`].filter(Boolean).join('\n')} onClick={() => { update((c) => keepCasting(c, comp)); if (l.done + 1 >= l.rounds) say(`${l.name} is ready to cast`) }}><span className="econ-action"><i className="econ-shape" /></span>Keep casting</button>
+        : !waits && <button type="button" className="going-act" title={reg.campaign?.time ? `Ask the party for ${left}` : `${left} go by`} onClick={() => update((c) => finishOut(c, reg))}>{reg.campaign?.time ? 'Ask for the time' : `Finish · ${left}`}</button>}
+    </span>
+    <button type="button" className="going-end" title={`Stop casting ${l.name}\nNothing is spent`} onClick={() => { update(dropLong); say(`Stopped casting ${l.name}`) }}>End</button>
+  </div>
 }

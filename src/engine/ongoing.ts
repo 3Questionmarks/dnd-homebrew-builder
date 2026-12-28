@@ -93,7 +93,7 @@ export function ongoingOf(char: Character, comp: Computed, reg: Registry): Ongoi
 /** What this character is concentrating on that isn't one of their spells going (a feature's), which can be ended too. */
 export function concentratingApart(char: Character, list: Pick<OngoingSpell, 'id' | 'name'>[]): { name: string; left: number } | undefined {
   const on = char.concentratingOn
-  if (!on || !char.activeEffects?.includes('concentrating') || list.some((o) => holding(char, o))) return undefined
+  if (!on || on.id === char.settings?.longCast?.id || !char.activeEffects?.includes('concentrating') || list.some((o) => holding(char, o))) return undefined
   return { name: on.name, left: char.effectRounds?.concentrating ?? -1 }
 }
 const holding = (c: Character, o: Pick<OngoingSpell, 'id' | 'name'>) => { const on = c.concentratingOn; return !!on && (on.by === o.id || !!on.holds?.includes(o.id) || on.name.replace(/ \(readied\)$/, '') === o.name) }

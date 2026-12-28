@@ -124,13 +124,13 @@ function HitWith({ spell, onClose, ...props }: SpellDoing & { spell: string; onC
 }
 
 /** The casting menu over the page. */
-export function CastDialog({ s, onClose, onName, held, ...props }: SpellDoing & { s: MySpell; onClose: () => void; onName?: () => void; held?: Parameters<typeof CastCard>[0]['held'] }) {
+export function CastDialog({ s, onClose, onName, held, long, ...props }: SpellDoing & { s: MySpell; onClose: () => void; onName?: () => void; held?: Parameters<typeof CastCard>[0]['held']; long?: Parameters<typeof CastCard>[0]['long'] }) {
   return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="trig-card cast-card" role="dialog" aria-label={`Cast ${s.def.name}`} onClick={(e) => e.stopPropagation()}>
         <header className="cast-head"><Icon name={spellIcon(s.def)} tint={spellTint(s.def)} /><div><h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
           <small className="muted">{[!s.bare && kindText(s.def), fromText(s, props.reg)].filter(Boolean).join(' · ')}</small></div></header>
-        <CastCard {...props} s={s} held={held} onDone={onClose} onCancel={onClose} />
+        <CastCard {...props} s={s} held={held} long={long} onDone={onClose} onCancel={onClose} />
       </div>
     </div>)
 }

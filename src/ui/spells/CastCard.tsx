@@ -32,6 +32,9 @@ import { showHits } from './SpellHits'
 import { afterHits, pushAll, RollOnce, TableResults } from './SpellTables'
 import { rollTable, tablesFor } from '../../engine/spellTables'
 import { compute } from '../../engine/compute'
+import { passTime } from '../../engine/clock'
+import { castRounds, dropLong, ROUND, startLong } from '../../engine/longCast'
+import { span } from '../Attune'
 import { fitsChoice, SummonPick, summonOptions } from '../extras/SummonPick'
 import type { Summoned } from '../../engine/extras'
 import { formFor, FormPick } from '../shape/Form'
@@ -54,9 +57,9 @@ export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'co
 /** The spell, cast in one of its ways: only the first gives a new form. */
 const castAs = (d: MySpell['def'], way: string | undefined): MySpell['def'] => (d.ways ? { ...d, ...(way === d.ways[0] ? {} : { shape: undefined }), ...(d.summons?.way && d.summons.way !== way ? { summons: undefined } : {}) } : d)
 /** Casting a spell: what pays for it, what's chosen for it, who it's for. `held`: it was readied, and is only let go. */
-export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
+export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; /** its time to cast has gone by: it's cast now (longCast.ts), as a Ritual if it was begun as one */ long?: { ritual?: boolean }; onDone: () => void; onCancel?: () => void }) {
   const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
-  const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(null), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
+  const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(() => (long?.ritual ? ways.find((w) => w.pay.by === 'ritual')?.pay ?? null : null)), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
   const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, castWays = s.def.ways, [castWay, setCastWay] = useState(castWays?.[0]), def = atLevel(formOf(castAs(s.def, castWay), pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
   const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0])
   const rolls = rollsAt({ ...s, def }, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
@@ -89,7 +92,9 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
   const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set()), formIds = useRef<string[]>([])
   const [brings, setBrings] = useState<Summoned[] | null>(null), choice = def.summons && !s.item?.on ? summonOptions(char, reg, s, comp, level) : undefined, summon = choice && (brings && fitsChoice(brings, choice) ? brings : choice.start)
-  const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating'))
+  // longer than an Action: begun now and cast once the time has gone by, or on your own the time goes by at once
+  const rounds = held || long || s.item?.on ? 0 : castRounds(def, pay.by === 'ritual'), begins = rounds > 0 && (!!char.turnBased || !!reg.campaign?.time), castTime = rounds ? span(rounds * ROUND) : ''
+  const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating')).concat(begins && char.turnBased && !slotLeft(char, comp, 'action') ? ['No Actions left this turn'] : [])
   const none = !held && !way ? ways.map((w) => w.why).filter(Boolean)[0] : undefined
   const out = !held && !way ? (ways.length ? (s.item ? `Can't: ${none}` : 'No uses left') : 'No spell slots left') : ''
 
@@ -147,7 +152,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const how = { pay, level, pick: shape ? formOn('me') : pick, self, others: !!on, id: on && formIds.current.length ? formIds.current.join(',') : id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon, amount: local ? amountNow() : 0 }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     update((c) => {
-      let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
+      let next = castSpell(held ? held.over(c) : long ? dropLong(c) : rounds ? passTime(c, rounds * ROUND, reg) : c, comp, reg, s, how)
       if (healed > 0) next = heal(next, healed, on || !lasts ? comp.stat('hp') : compute(next, reg).stat('hp'), reg)
       if (self && fixes) next = restore(next, def, pick, level, reg, comp.stat('hp'))
       if (self && def.dispels) next = [undefined, ...ended?.beat.map((x) => x.spell) ?? []].reduce<Character>((x, spell) => dispel(x, reg, level, spell), next)
@@ -155,7 +160,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       return because(c, next, def.name, { max: comp.stat('hp') })
     })
     const saves = rolls.parts.find((p) => p.save && !p.damage)
-    say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on)
+    say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${rounds ? ` (${castTime})` : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on)
     onDone()
     const lights = area ? rolls.parts.filter((p) => p.heal).map((p) => { const name = p.name ?? def.name, r = roll(untyped(p.heal!), `${def.name}: ${name}`); roller.push(r); return { name, r } }) : []
     const got = s.item?.on ? [] : tablesFor(def.tables, pick).map((t) => ({ t, first: rollTable(t, def.name, pick) }))
@@ -178,7 +183,14 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const free = to.others ? checkFor('ability check') - 10 : 0
     return { on: name, over, text: to.others ? `spells up to level ${Math.min(9, Math.max(level, free))} end` : over.length ? `${over.map((x) => x.name).join(', ')} ended` : 'nothing ended', beat }
   }
+  /** Begin it: the time is for later, and the spell, with what it's paid with, comes once it's done. */
+  const begin = () => {
+    update((c) => startLong(c, comp, reg, { spell: s.key, name: def.name, rounds, ...(pay.by === 'ritual' ? { ritual: true } : {}) }))
+    say(`Began casting ${def.name}${pay.by === 'ritual' ? ' as a Ritual' : ''}: ${char.turnBased ? `${Math.ceil(rounds)} rounds, an Action each turn` : castTime}`)
+    onDone()
+  }
   const go = () => {
+    if (begins) return begin()
     if (def.dispels) {
       let d: Awaited<ReturnType<typeof dispelIt>> | undefined
       return void task.run(async () => { d = await dispelIt() }).then((ok) => { if (ok && d) cast(to.me, d.on, d) })
@@ -217,9 +229,9 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
         {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}
-      {def.concentration && char.concentratingOn && !held && !s.item?.on && <ConcWarning on={char.concentratingOn.name} />}
+      {(def.concentration || begins) && char.concentratingOn && !held && !long && !s.item?.on && <ConcWarning on={char.concentratingOn.name} />}
       <div className="row cast-go">
-        <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!choice?.options.length && !summon?.length) || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? 'Cast anyway' : pay.by === 'ritual' ? 'Cast as Ritual' : 'Cast'}</button>
+        <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!choice?.options.length && !summon?.length) || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? `${begins ? 'Begin casting' : 'Cast'} anyway${rounds ? ` · ${castTime}` : ''}` : begins ? `Begin casting · ${castTime}` : pay.by === 'ritual' ? `Cast as Ritual${rounds ? ` · ${castTime}` : ''}` : rounds ? `Cast · ${castTime}` : 'Cast'}</button>
         {hits && !held && !s.item?.on && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll without casting</button>}
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
       </div>

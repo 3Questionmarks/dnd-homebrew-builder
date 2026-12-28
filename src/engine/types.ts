@@ -1445,7 +1445,9 @@ export interface Registry {
 export interface Attuning { uid: string; name: string; done: number; need: number; /** studying it to find out what it is, not attuning */ identify?: true
   /** not about an item: something else the character needs time for (engine/busy.ts). `uid` is then its own */ task?: TimeTask }
 /** ammo: recovering what was fired, `take` of each as picked when `of` pieces lay there. work: on a project. other: whatever the player says. */
-export type TimeTask = { kind: 'ammo'; take?: number[]; of?: number } | { kind: 'work'; project: string } | { kind: 'other' }
+export type TimeTask = { kind: 'ammo'; take?: number[]; of?: number } | { kind: 'work'; project: string } | { kind: 'other' } | { kind: 'cast' }
+/** A spell being cast that takes longer than an Action: `spell` is its key among your spells, and `rounds` how long it takes. */
+export interface LongCast { id: string; spell: string; name: string; rounds: number; done: number; ritual?: boolean }
 /** What's known of a magic item that isn't identified (engine/unidentified.ts). */
 export interface Unidentified {
   /** its own: what the DM says it is goes by this */ id: string
@@ -1796,6 +1798,8 @@ export interface CharacterSettings {
   revived?: number
   /** the benefits of a Short Rest something gave them, still to be taken: what gave it. It isn't one of the rests there's a limit on */
   restGiven?: string
+  /** A spell that takes longer than an Action, being cast (engine/longCast.ts). */
+  longCast?: LongCast
   /** What a new form changed that has to be put back (engine/shape.ts). */
   shape?: import('./shape').ShapeKept
   /** what being raised from the dead still takes off D20 Tests */
