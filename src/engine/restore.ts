@@ -3,6 +3,8 @@
 import { cardRest } from './cardRest'
 import { cure, woken } from './casts'
 import { endCondition } from './compute'
+import { nowOf } from './clock'
+import { dayOf } from './calendar'
 import { cursesOn, liftCurse } from './curses'
 import { exhMax } from './exhaustion'
 import { settingsOf } from './settings'
@@ -12,6 +14,17 @@ const own = (c: Character, patch: Partial<CharacterSettings>): Character => ({ .
 /** Three failed death saves at 0 Hit Points, or too much Exhaustion. The effect `dead` in rules.yaml says the same. */
 export const isDead = (c: Character, reg: Registry) => (c.hp.current === 0 && (c.deathSaves?.fail ?? 0) >= 3) || (c.exhaustion ?? 0) >= exhMax(settingsOf(c, reg).options)
 export const kill = (c: Character): Character => ({ ...c, hp: { ...c.hp, current: 0, temp: 0, tempSources: c.hp.tempSources && [] }, deathSaves: { success: 0, fail: 3 } })
+/** How long it has been dead by its own clock, in seconds, or undefined when that isn't known. */
+export const deadFor = (c: Character, reg: Registry) => (isDead(c, reg) && c.settings?.diedAt !== undefined ? Math.max(0, nowOf(c) - c.settings.diedAt) : undefined)
+/** The longest a spell can bring someone back after, in seconds. */
+export const reviveWithin = (c: Character, w: NonNullable<NonNullable<SpellDef['restores']>['within']>) => w.n * (w.unit === 'minute' ? 60 : w.unit === 'hour' ? 3600 : dayOf(c))
+/** Dead too long for it: an unknown time of death never is. */
+export const tooLongDead = (secs: number | undefined, c: Character, r: SpellDef['restores']) => !!r?.within && secs !== undefined && secs > reviveWithin(c, r.within)
+/** Keep the time of death on the sheet, by its clock: set when it dies, gone once it isn't dead. */
+export const tidyDied = (c: Character, reg: Registry): Character => {
+  const dead = isDead(c, reg), at = c.settings?.diedAt
+  return dead === (at !== undefined) ? c : own(c, { diedAt: dead ? nowOf(c) : undefined })
+}
 /** Not dead after all, such as after a mistake: it doesn't count as being revived. */
 export const undie = (c: Character, reg: Registry): Character => ({ ...c, deathSaves: { success: 0, fail: 0 }, exhaustion: Math.max(0, Math.min(c.exhaustion ?? 0, exhMax(settingsOf(c, reg).options) - 1)) || undefined })
 
@@ -49,7 +62,7 @@ export function restore(c0: Character, d: SpellDef, pick: string | undefined, le
   if (!r) return c0
   const dead = isDead(c0, reg)
   let c = c0
-  if (r.revives !== undefined) { if (!dead) return c0; c = revive(c, r.revives === 'full' ? maxHp : r.revives, maxHp, reg); if (r.ordeal) c = own(c, { raised: 4 }) }
+  if (r.revives !== undefined) { if (!dead || tooLongDead(deadFor(c0, reg), c0, r)) return c0; c = revive(c, r.revives === 'full' ? maxHp : r.revives, maxHp, reg); if (r.ordeal) c = own(c, { raised: 4 }) }
   // nothing else here does anything for the dead
   else if (dead) return c0
   if (r.rest && !rested(c, d)) c = own({ ...c, activeEffects: [...(c.activeEffects ?? []), restedId(d)] }, { restGiven: d.name })

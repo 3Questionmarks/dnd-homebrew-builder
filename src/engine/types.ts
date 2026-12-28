@@ -854,7 +854,7 @@ export interface SpellDef extends SpellPart {
   /** what it takes off or gives back at once (restore.ts). `conditions`: those it ends, "{pick}" for the chosen one; besides conditions, exhaustion
    *  is one level of it, and curse, scores and max are curses and what lowers ability scores and the Hit Point maximum. `full`: all Hit Points.
    *  `revives`: the dead come back with this many Hit Points. `ordeal`: with -4 on D20 Tests, 1 less after each Long Rest */
-  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** it gets them to their feet: Prone ends */ rises?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
+  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** only for those dead no longer than this */ within?: { n: number; unit: 'minute' | 'hour' | 'day' }; /** it gets them to their feet: Prone ends */ rises?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
   /** it turns whoever it's cast on into a creature (shape.ts) */
   shape?: ShapeRule
   /** what its caster is under for as long as it goes on. `shaped` is 1 while in another form */
@@ -1800,6 +1800,8 @@ export interface CharacterSettings {
   restGiven?: string
   /** death saves are kept from the other players (rule privateDeathSaves), as the database reads it (private.redact) */
   deathSavesHidden?: boolean
+  /** when it died, by its clock (nowOf), for spells that only bring back the recently dead */
+  diedAt?: number
   /** A spell that takes longer than an Action, being cast (engine/longCast.ts). */
   longCast?: LongCast
   /** What a new form changed that has to be put back (engine/shape.ts). */
