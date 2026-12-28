@@ -876,6 +876,7 @@
   components: V
   duration: Instantaneous
   heal: 2d8
+  targets: 5
   upcast: 1d8
   tags: [healing]
   page: 520

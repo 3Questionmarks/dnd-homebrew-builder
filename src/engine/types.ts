@@ -718,6 +718,8 @@ export interface SpellDef extends SpellPart {
   /** how many it reaches, and how many more with each level above its own */
   targets?: number
   targetsUp?: number
+  /** what it heals is shared out between them (Mass Heal) */
+  split?: boolean
   /** what it does while it lasts. {pick} is what was chosen from `picks`, `slot` the level it's cast at */
   effects?: Effect[]
   picks?: string[]

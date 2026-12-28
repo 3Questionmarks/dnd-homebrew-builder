@@ -481,6 +481,7 @@
   components: V
   duration: Instantaneous
   heal: 2d4
+  targets: 6
   addMod: true
   upcast: 1d4
   tags: [healing]

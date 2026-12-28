@@ -503,7 +503,8 @@ One list per level in `content/spells`. The texts are from the System Reference 
   tags: [control, damage]   # what it's for, to search by: the list is SPELL_TAGS in src/engine/spellFilter.ts; the first shows in the Spells tab when it rolls nothing
   inflicts: [prone]         # conditions it can give, to search by
   page: 455                 # with link: its own page on D&D Beyond
-  targets: 3                # how many it reaches, and targetsUp: more for each level above
+  targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
+  split: true               # what it heals is shared out between them (Mass Heal)
 ```
 
 What a spell does while it lasts is `effects` (or `conditions`), the same as anywhere else, and goes on the caster (`on: self`) or anyone
