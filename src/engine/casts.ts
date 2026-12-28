@@ -6,7 +6,7 @@ import { effectDef } from './effects'
 import { usedUp } from './powers'
 import { atOnce, isDead, rested, restedId, restore, restoring, revive, skipGivenRest } from './restore'
 import { endShape } from './shape'
-import { sameSpell, spellOfEffect } from './spellEffects'
+import { lasting, sameSpell, spellOfEffect } from './spellEffects'
 import { endNotices } from './timed'
 import { because } from './why'
 import type { Character, EffectDef, ItemPower, Registry } from './types'
@@ -112,6 +112,9 @@ function castOnto(c: Character, cast: Cast, reg: Registry, maxHp: number, mode: 
     undo.was = { hp: c.hp, conditions: c.conditions, exhaustion: c.exhaustion, deathSaves: c.deathSaves, activeEffects: c.activeEffects, effectRounds: c.effectRounds, abilityAdjust: c.abilityAdjust, statAdjust: c.statAdjust, inventory: c.inventory, revived: c.settings?.revived, raised: c.settings?.raised, hpAdjust: c.settings?.hpAdjust }
     if (atOnce(spell.def)) return { char: next, undo }
   }
+  // a spell with nothing that stays and nothing to do at once leaves nothing on them (Dispel Magic, sent by a copy that ended spells itself)
+  const sd = w.effect && !spell ? spellOfEffect(reg, w.effect) : undefined
+  if (sd && !lasting(sd)) return { char: next, undo }
   // a new form takes the place of the one before, with its own Hit Points
   if (w.effect && spellOfEffect(reg, w.effect)?.shape) next = endShape({ ...next, activeEffects: next.activeEffects?.filter((x) => !sameSpell(x, w.effect!)) }, reg)
   if (on) {

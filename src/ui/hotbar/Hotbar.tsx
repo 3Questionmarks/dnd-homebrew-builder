@@ -32,6 +32,7 @@ import { useHurt } from '../useHurt'
 import { Ongoing, OngoingButton } from '../spells/Ongoing'
 import { kindText } from '../spells/show'
 import { FormButton, FormMenu } from '../shape/Form'
+import { Float } from './Float'
 import { ExtrasButton, ExtrasMenu } from '../extras/ExtrasTab'
 import { useReadied } from '../useReadied'
 import { FeaturePanel, type FeatureTarget } from '../FeaturePanel'
@@ -267,9 +268,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
 
       <div className="hot-row" ref={row}>
         <div className="hot-mid">
-          <Ongoing {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} at="going" className="hot-side" />
-          <ExtrasMenu {...{ char, comp, reg, update, roller }} />
-          <FormMenu {...{ char, comp, reg, update, roller }} at="form" className="hot-side ex-menu" />
+          <Float id="going" title="Active spells"><Ongoing {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} at="going" className="hot-side" /></Float>
+          <Float id="extras" title="Extras"><ExtrasMenu {...{ char, comp, reg, update, roller }} /></Float>
+          <Float id="form" title="Form"><FormMenu {...{ char, comp, reg, update, roller, onAct }} at="form" className="hot-side ex-menu" /></Float>
           <div className="hot-top">
             <div className="hot-side hot-pips"><div className={char.turnBased ? '' : 'off'} inert={!char.turnBased || undefined}><EconPips {...{ char, comp, update }} /><ObjectPip {...{ char, comp, reg, update }} /></div>
               <HandToggles {...{ char, comp, reg, update }} say={say} />

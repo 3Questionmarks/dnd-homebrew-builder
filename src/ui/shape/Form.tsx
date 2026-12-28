@@ -12,6 +12,7 @@ import { timesLeft } from '../ConditionTag'
 import { rollEntry } from '../extras/rollCreature'
 import { limited, plainName, StatBlock } from '../extras/StatBlock'
 import { setHotbarPrefs, useHotbarPrefs } from '../hotbar/prefs'
+import { AttackMenu } from '../AttackMenu'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { resultsOf } from '../spells/rollSpell'
@@ -52,8 +53,8 @@ export function FormButton({ comp, at, className = '' }: Pick<TabProps, 'comp'> 
   const on = !!useHotbarPrefs()[at], s = comp.shape
   return s ? <button type="button" className={`going-open ${on ? 'on' : ''} ${className}`} aria-expanded={on} aria-label="Your form" title={`${s.block.name}\n${s.spell.name}`} onClick={() => setHotbarPrefs({ [at]: !on })}><Icon name="rolePaw" /><b>{s.block.name}</b></button> : null
 }
-export function FormMenu({ char, comp, reg, update, roller, at, className = '' }: TabProps & { roller: Roller; at: At; className?: string }) {
-  const open = !!useHotbarPrefs()[at], s = comp.shape, watching = !!useAccess(), [changing, setChanging] = useState(false), [used, setUsed] = useState<string[]>([])
+export function FormMenu({ char, comp, reg, update, roller, onAct = () => {}, at, className = '' }: TabProps & { roller: Roller; onAct?: (event: string, what: string) => void; at: At; className?: string }) {
+  const open = !!useHotbarPrefs()[at], s = comp.shape, watching = !!useAccess(), [changing, setChanging] = useState(false), [used, setUsed] = useState<string[]>([]), [attacking, setAttacking] = useState<string>(), [foes, setFoes] = useState<Set<string>>(() => new Set())
   if (!s || !open) return null
   const left = char.effectRounds?.[s.id] ?? 0, pick = s.id.match(/~([^@]+)/)?.[1], name = s.block.name, end = () => update((c) => leaveForm(c, s.spell))
   const spend = (e: string) => { if (limited(e)) setUsed((l) => (l.includes(e) ? l : [...l, e])) }
@@ -69,7 +70,9 @@ export function FormMenu({ char, comp, reg, update, roller, at, className = '' }
     <div className="form-head"><Icon name="rolePaw" /><strong>{name}</strong><small className="muted">{[s.spell.name, left > 0 && timesLeft([left], settingsOf(char, reg).durationUnits)].filter(Boolean).join(' · ')}</small>
       {!watching && s.rule.again && <button type="button" className="small" onClick={() => setChanging(true)}>Change form</button>}
       {!watching && !s.rule.pool && <button type="button" className="small" onClick={end}>End</button>}</div>
-    <StatBlock b={s.block} reg={reg} rolls={watching ? undefined : { check: (label, bonus) => roller.roll(d20(bonus, roller.mode), label), save: (a, bonus) => roller.roll(d20(bonus, roller.mode), `${reg.rules.abilities.find((x) => x.id === a)?.name} save`), entry, used, use: (e) => setUsed((l) => (l.includes(e) ? l.filter((x) => x !== e) : [...l, e])), elsewhere: true }} />
+    <StatBlock b={s.block} reg={reg} rolls={watching ? undefined : { check: (label, bonus) => roller.roll(d20(bonus, roller.mode), label), save: (a, bonus) => roller.roll(d20(bonus, roller.mode), `${reg.rules.abilities.find((x) => x.id === a)?.name} save`), entry, used, use: (e) => setUsed((l) => (l.includes(e) ? l.filter((x) => x !== e) : [...l, e])), elsewhere: true,
+      attack: { open: setAttacking, toHit: (n) => comp.attacks.find((a) => a.name === n && !a.itemUid)?.toHit ?? undefined } }} />
+    {attacking && <AttackMenu {...{ char, update, comp, reg, roller, onAct, foes, setFoes }} gripOf={() => ({ two: false, can: false })} initialAttack={attacking} onClose={() => setAttacking(undefined)} />}
     {changing && <FormDialog title="Change form" rule={s.rule} {...{ reg, char }} now={pick} yes="Change" onClose={() => setChanging(false)} onPick={(id) => { update((c) => takeForm(takeAction(c, comp, 'action', `${s.spell.name}: Change Form`), s.spell, id)); setChanging(false); setUsed([]) }} />}
   </section>
 }

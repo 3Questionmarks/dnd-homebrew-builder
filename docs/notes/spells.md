@@ -44,12 +44,14 @@
 
 ## Forms
 - `shape` on a spell, `src/engine/shape.ts`, `src/ui/shape/Form.tsx`. A form is the effect `spell:polymorph~<creature>`.
+- The form's stat block is a panel on the hotbar, or a card at the top of Actions without it (its button is under the turn bar). Its attacks open the attack menu on that attack, with the sheet's numbers. A stat block goes side by side (numbers and traits, then actions) when there's room.
 - 3Questionmarks won't play with the 2024 rules for Polymorph and Wild Shape: `shape: { pool: true }` swaps your Hit Points for the form's and gives yours back after. That homebrew comes later.
 
 ## Death and revives
 - A dead character has a status that says so, which revive spells target by themselves, and a count of times revived for homebrew where that matters (`char.settings.revived`, `revived` in formulas). A failure chance hasn't been asked for.
 - The dead character's player is asked before every revive, as a spirit can refuse in 2024.
 - Code: `src/engine/restore.ts`; spell fields `restores` and `dispels`.
+- Dispel Magic ends nothing by itself: what it ends is often house-ruled, with too many edge cases. Casting it spends the slot, and effects are ended by hand. `dispels: true` is still there for homebrew that wants it done for you.
 - A Short Rest given as an effect (Prayer of Healing) never uses up a limited Short Rest: `restores: { rest: true }`.
 - Coming round from 0 Hit Points or from the dead leaves you Prone, however it happens (`because()` sees to the rest): you have to stand up, with the Stand Up action. Only something whose text says you get up ends it, with `restores: { rises: true }`. Power Word Heal doesn't: it lets you stand with your Reaction, which is your choice.
 - Revive spells only work for as long as their text says (`restores.within`): Revivify a minute, Raise Dead and Reincarnate 10 days, Resurrection a century, True Resurrection 200 years. A year is the calendar's, without leap days. The sheet keeps when it died by its own clock (`settings.diedAt`), and the party card says how long. With party time on, the caster compares that with their own clock, which goes on while the dead player's sheet is shut. A death from before this was added has no time, so it isn't stopped.

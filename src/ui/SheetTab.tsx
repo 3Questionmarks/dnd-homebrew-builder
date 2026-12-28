@@ -762,7 +762,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
-      <FormButton comp={comp} at="formTab" /><FormMenu {...props} at="formTab" />
+      <FormButton comp={comp} at="formTab" /><FormMenu {...props} at="formTab" className="s2-form-card" />
       <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" tint={TINTS.attack} /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
       {gear && !(comp.shape && !comp.shape.rule.gear) && <div className="eq-strip">
