@@ -1073,10 +1073,12 @@ effects:
     name: Hasted
     duration: 10
     cast: { name: Haste, concentration: true, targets: 1 }
+    after: lethargic
     page: 479
     link: "https://www.dndbeyond.com/spells/2619141-haste"
     description: "Haste: Speed doubled, +2 AC, Advantage on Dexterity saving throws, and an additional action each turn (Attack with one weapon attack, Dash, Disengage, Hide or Utilize). When it ends you're Incapacitated and have a Speed of 0 until the end of your next turn."
     effects: [{ add: { ac: 2 }, scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 }, advantage: [save.dex], extraAction: { kind: action, attacks: 1, note: "Only for the Attack action (one weapon attack), Dash, Disengage, Hide or Utilize" } }]
+  - { id: lethargic, name: Lethargic, duration: 2, page: 479, link: "https://www.dndbeyond.com/spells/2619141-haste", description: "Haste has ended: you're Incapacitated and have a Speed of 0 until the end of your next turn.", conditions: [incapacitated], effects: [{ atMost: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 } }] }
   - { id: concentrating, name: Concentrating, link: "rules-glossary#Concentration", description: "You're concentrating on a spell or effect. Taking damage forces a Constitution save (DC 10 or half the damage, whichever is higher, up to 30) to keep it.", see: Concentration, effects: [{ note: "Concentrating: on damage, Con save DC 10 or half the damage (max 30)" }] }
   - { id: dashing, untilTurn: true, stacks: true, name: Dashing, page: 627, link: "rules-glossary#DashAction", description: "Dash action: extra movement this turn equal to your Speed after modifiers, so your Speed is doubled.", effects: [{ scale: { speed: 100, speed.fly: 100, speed.swim: 100, speed.climb: 100, speed.burrow: 100 } }] }
   - { id: disengaging, untilTurn: true, name: Disengaging, page: 629, link: "rules-glossary#DisengageAction", description: "Disengage action: your movement doesn't provoke Opportunity Attacks for the rest of the turn.", effects: [{ note: "Disengaging: your movement doesn't provoke Opportunity Attacks this turn" }] }

@@ -1,7 +1,11 @@
 import { advanceClock, clockAt, nowOf } from './clock'
 import { dayOf } from './calendar'
+import { heal } from './casts'
+import { compute } from './compute'
 import { effectDef } from './effects'
+import { isDead } from './restore'
 import { settingsOf } from './settings'
+import { gainTemp, tempModeOf } from './temphp'
 import { noteEnded, tickEffectRounds, tickTimed } from './timed'
 import type { Character, Registry } from './types'
 
@@ -16,6 +20,16 @@ function endTurnly(c: Character, reg: Registry): Character {
   noteEnded(ends, 'ended at the start of your turn')
   return { ...c, activeEffects: c.activeEffects!.filter((e) => !ends.includes(e)) }
 }
+/** What your effects do for you as your turn starts. */
+function upkeep(c0: Character, reg: Registry): Character {
+  const does = (c0.activeEffects ?? []).flatMap((id) => { const d = effectDef(reg, id); return (d?.effects ?? []).flatMap((e) => (e.eachTurn ? [{ name: d!.cast?.name ?? d!.name, ...e.eachTurn }] : [])) })
+  if (!does.length || isDead(c0, reg)) return c0
+  const comp = compute(c0, reg), mode = tempModeOf(settingsOf(c0, reg).options)
+  return does.reduce((c, d) => {
+    const hp = d.heal === undefined || (d.atZero && c.hp.current !== 0) ? 0 : comp.evalF(String(d.heal)), temp = d.temp === undefined ? 0 : comp.evalF(String(d.temp)), up = hp > 0 ? heal(c, hp, comp.stat('hp'), reg) : c
+    return temp > 0 ? { ...up, hp: gainTemp(up.hp, mode, temp, d.name) } : up
+  }, c0)
+}
 /** So many rounds count down on everything that lasts for a while. */
 const countRounds = (c: Character, n: number): Character => (n > 0 ? tickEffectRounds(tickTimed(c, { rounds: n }).char, n) : c)
 
@@ -25,7 +39,7 @@ export function newTurn(c: Character, reg: Registry): Character {
   // party time is everyone's, so one player's turn doesn't move it. What the turn counted down isn't counted again when it does move.
   const next = !reg.campaign?.time ? advanceClock(ticked, 6, settingsOf(c, reg).options, reg)
     : c.partyTime ? { ...ticked, partyTime: { ...c.partyTime, ahead: (c.partyTime.ahead ?? 0) + 6 } } : ticked
-  return { ...next, turnUsed: {} }
+  return upkeep({ ...next, turnUsed: {} }, reg)
 }
 
 /** Where a character stands in the fight it's in, from the database. */
@@ -50,7 +64,7 @@ function startTurn(c: Character, f: FightTurn, reg: Registry): Character {
   if (n) next = follows ? withAhead(next, 0) : advanceClock(next, n * 6, settingsOf(c, reg).options, reg)
   const still = next.activeEffects ?? []
   return {
-    ...next, turnUsed: {},
+    ...upkeep(next, reg), turnUsed: {},
     fight: { id: f.id, round: f.round, counted: Math.max(f.round, fight.counted), before: {
       round: fight.round, counted: fight.counted, rounds: n, used: c.turnUsed ?? {},
       ended: (c.activeEffects ?? []).filter((e) => !still.includes(e)).map((id) => ({ id, ...(c.effectRounds?.[id] !== undefined ? { left: c.effectRounds[id] } : {}) })),

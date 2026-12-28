@@ -2,14 +2,14 @@ import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
 import { dropHeld, heal, type CastWhat } from '../../engine/casts'
 import { costlyOf, fitsFor } from '../../engine/components'
-import { countered, isDead, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
+import { countered, isDead, rested, restedId, restore, dispel, spellsAmong, type OnThem } from '../../engine/restore'
 import { roll, signed, untyped } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
 import { itemSpellId, weaponsFor } from '../../engine/itemSpells'
 import { atLevel } from '../../engine/ongoing'
 import { lastCharge } from '../../engine/powers'
 import { settingsOf } from '../../engine/settings'
-import { lasting, spellEffectId } from '../../engine/spellEffects'
+import { formOf, lasting, pickName, spellEffectId } from '../../engine/spellEffects'
 import { bestPay, castSpell, castStops, componentsUsed, rollsAt, samePay, slotName, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
 import { countOf, healsArea, type Targets } from '../../engine/spellTargets'
 import { gainTemp, tempModeOf } from '../../engine/temphp'
@@ -26,9 +26,12 @@ import { d20Test, K, RollTags } from '../rolls'
 import { changesOf, PLAIN, RollTweaks, type Tweaks } from './RollTweaks'
 import { reachable } from '../UseOn'
 import { useTask } from '../useTask'
-import { attackKeys, resultsOf, rollSpell } from './rollSpell'
+import { attackKeys, resultsOf, rollSpell, type SpellHit } from './rollSpell'
 import { abilityName, rangeOf, saveText } from './show'
 import { showHits } from './SpellHits'
+import { afterHits, pushAll, RollOnce, TableResults } from './SpellTables'
+import { rollTable, tablesFor } from '../../engine/spellTables'
+import { compute } from '../../engine/compute'
 import { fitsChoice, SummonPick, summonOptions } from '../extras/SummonPick'
 import type { Summoned } from '../../engine/extras'
 import { HealArea, ShareHeal, TargetPick, WeaponPick, type OnWeapon, type PartyMember } from './TargetPick'
@@ -49,19 +52,26 @@ export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'co
 export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
   const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
   const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(null), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
-  const level = held?.level ?? way?.level ?? s.def.level, def = atLevel(s.def, level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
-  const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0]), [pick, setPick] = useState(def.picks?.[0])
-  const rolls = rollsAt(s, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
+  const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, def = atLevel(formOf(s.def, pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
+  const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0])
+  const rolls = rollsAt({ ...s, def }, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
   // what it does can go on this sheet, or someone else's
-  const fixes = def.restores, given = lasts || heals || temps || !!fixes || !!def.dispels, gives = given, any = gives && def.on !== 'self' && !(temps && !heals && !lasts && def.range === 'Self')
+  const formed = !!def.forms && !def.effects?.length && !def.conditions?.length && def.on !== 'self', fixes = def.restores, given = (lasts && !formed) || heals || temps || !!fixes || !!def.dispels, gives = given, any = gives && def.on !== 'self' && !(temps && !heals && !lasts && def.range === 'Self')
   // or on a weapon
   const arms = def.onWeapon ? weaponsFor(char, comp, reg, def) : [], [arm = arms[0] && { who: 'me' as const, ...arms[0] }, setArm] = useState<OnWeapon>(), armOf = arm && typeof arm.who === 'object' ? arm.who.party : undefined
   const natures = def.onWeapon?.type ? [def.onWeapon.type, 'normal'] : undefined, [nature, setNature] = useState(natures?.[0])
-  const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, pick ?? type, s.dc.total) } : {}), self: true }
+  // a number that stays as it is at the cast: rolled once for everyone
+  const amountRef = useRef<number | undefined>(undefined), dicey = !!def.amount && def.amount !== 'mod', fixed = def.amount === 'mod' ? (s.ability ? comp.stat(s.ability) : 0) : undefined
+  const amountNow = () => {
+    if (!dicey) return fixed ?? 0
+    if (amountRef.current === undefined) { const r = roll(def.amount!, `${def.name}: Hit Points`); roller.push(r); amountRef.current = r.total }
+    return amountRef.current
+  }
+  const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, pick ?? type, s.dc.total, fixed ?? 0) } : {}), self: true }
   const party = def.onWeapon ? (def.onWeapon.held ? [] : (reachable(campaign, reg, [{ effect: itemSpellId(def, '?', level), self: true }]) ?? []).filter((m) => m.character !== reg.party?.character)) : (given || area) && (any || area) ? (reachable(campaign, reg, [use]) ?? []).filter((m) => m.character !== reg.party?.character) : [], limit = rolls.targets
   // the dead only come back with a spell for it, and the dying are who Spare the Dying is for
-  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : undefined }
-  const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable, sure = fixes?.revives !== undefined || fixes?.stable
+  const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : fixes?.rest && m.card?.tags?.some((t) => t.id === `e:${restedId(def)}`) ? 'Not until a Long Rest' : undefined }
+  const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable || (!!fixes?.rest && rested(char, def)), sure = fixes?.revives !== undefined || fixes?.stable
   const [picked0, setTo] = useState<Targets>(() => { const first = sure ? party.find((m) => !wont(m)) : undefined; return { me: !notMe, party: first ? [first.character] : [], others: notMe && !first ? 1 : 0 } }), [amounts, setAmounts] = useState<Record<string, number>>({}), [castId] = useState(() => crypto.randomUUID()), task = useTask()
   const to: Targets = any ? { ...picked0, party: picked0.party.filter((x) => party.some((m) => m.character === x)) } : { me: gives, party: [], others: 0 }
   // shared out: at first each gets what they're missing
@@ -78,13 +88,15 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   // this cast only: how it's rolled, and what's added
   const first = rolls.parts[0], hits = !!first?.attack && !quiet, [tweaks, setTweaks] = useState<Tweaks>(PLAIN)
   const rollAll = () => {
-    const list = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
+    const list = rollSpell({ s: { ...s, def }, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(list)) roller.push(r)
     if (hits) onAct('attack', `your ${def.name} attack roll`)
     for (const h of list) if (h.hit) onRoll(attackKeys(first, s.ability), `your ${def.name} attack roll`)
     return list
   }
-  const rollOnly = () => { const list = rollAll(); onDone(); showHits(def.name, list) }
+  /** What the attacks lead to: life drained, or another target. */
+  const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => heal(c, n, comp.stat('hp'), reg)) })
+  const rollOnly = () => { const list = rollAll(); onDone(); showHits(def.name, list, undefined, after(list)) }
   /** Rolled once for everyone, and not again when sending it has to be tried again. */
   const amount = (k: 'heal' | 'temp') => {
     const p = rolls.parts.find((x) => x[k])
@@ -95,12 +107,13 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   }
   const what = (n: number): CastWhat => {
     const temp = amount('temp'), rounds = use.effect ? def.rounds ?? effectDef(reg, use.effect)?.duration : undefined
-    return { name: def.name.slice(0, 80), ...(use.effect ? { effect: use.effect } : {}), ...(rounds ? { rounds } : {}), ...(n ? { heal: n } : {}), ...(temp ? { temp } : {}) }
+    const effect = dicey && use.effect ? spellEffectId(def, level, pick, 0, amountNow()) : use.effect
+    return { name: def.name.slice(0, 80), ...(effect ? { effect } : {}), ...(rounds ? { rounds } : {}), ...(n ? { heal: n } : {}), ...(temp ? { temp } : {}) }
   }
   /** On the sheets of those picked in the party, with your own among them. */
   const send = async () => {
     const all = [...(to.me ? [reg.party!.character] : []), ...to.party]
-    if (!def.split) return castOn(campaign!.id, char.id, all, what(heals ? amount('heal') : 0), !!def.concentration, castId)
+    if (!def.split) return castOn(campaign!.id, char.id, all, what(heals ? amount('heal') : dicey ? amountNow() : 0), !!def.concentration, castId)
     for (const x of to.party) if (share[x] > 0 && !sent.current.has(x)) { await castOn(campaign!.id, char.id, [x], what(share[x]), false, crypto.randomUUID()); sent.current.add(x) }
   }
   /** Those in its area, after the roll. */
@@ -116,15 +129,15 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     onAct('spell', `casting ${def.name}`)
     if (def.components?.includes('V') && !s.item) onAct('verbal', `casting ${def.name}`)
     // rolled even when it's only for someone without a sheet
-    const local = !on && !s.item?.on, rolledHeal = local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
+    const local = !on && !s.item?.on, rolledHeal = local && dicey ? amountNow() : local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
     const healed = def.split ? (to.me ? share.me : 0) : self ? rolledHeal : 0, temp = self ? rolledTemp : 0
     const list = s.item?.on || quiet ? [] : rollAll()
-    const how = { pay, level, pick, self, others: !!on, id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon }
+    const how = { pay, level, pick, self, others: !!on, id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon, amount: local ? amountNow() : 0 }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     let made = char
     update((c) => {
       let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
-      if (healed > 0) next = heal(next, healed, comp.stat('hp'), reg)
+      if (healed > 0) next = heal(next, healed, on || !lasts ? comp.stat('hp') : compute(next, reg).stat('hp'), reg)
       if (self && fixes) next = restore(next, def, pick, level, reg, comp.stat('hp'))
       if (self && def.dispels) next = [undefined, ...ended?.beat.map((x) => x.spell) ?? []].reduce<Character>((x, spell) => dispel(x, reg, level, spell), next)
       if (temp > 0) next = { ...next, hp: gainTemp(next.hp, tempModeOf(st.options), temp, def.name) }
@@ -138,7 +151,11 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     } })
     onDone()
     const lights = area ? rolls.parts.filter((p) => p.heal).map((p) => { const name = p.name ?? def.name, r = roll(untyped(p.heal!), `${def.name}: ${name}`); roller.push(r); return { name, r } }) : []
-    if (hits || list.length > 1 || lights.length) showHits(def.name, list, lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })))
+    const got = s.item?.on ? [] : tablesFor(def.tables, pick).map((t) => ({ t, first: rollTable(t, def.name, pick) }))
+    for (const x of got) pushAll(x.first, roller.push)
+    const foot = <>{after(list)}{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
+      {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
+    if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) showHits(def.name, list, lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })), foot)
   }
   // Dispel Magic: what's on them, and a check for each spell above the slot's level, made once
   const onThem = !def.dispels ? [] : to.party.length ? spellsAmong(reg, (party.find((m) => m.character === to.party[0])?.card?.tags ?? []).flatMap((t) => (t.id?.startsWith('e:') ? [t.id.slice(2)] : []))) : to.me ? spellsAmong(reg, char.activeEffects ?? []) : []
@@ -182,7 +199,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       </div>)}</div>}
       {!held && ways.length > 1 && chips(s.item ? 'Charges' : 'Spell slot', ways.map((w) => ({ v: w.pay, name: w.label, why: w.why, left: s.item ? undefined : w.left })), (v) => !!way && samePay(v, way.pay), setPicked)}
       {types && types.length > 1 && chips('Damage type', types.map((v) => ({ v, name: v[0].toUpperCase() + v.slice(1) })), (v) => v === type, setType)}
-      {def.picks && chips('Choose', def.picks.map((v, i) => ({ v, name: def.pickNames?.[i] ?? reg.rules.abilities.find((a) => a.id === v)?.name ?? v[0].toUpperCase() + v.slice(1) })), (v) => v === pick, setPick)}
+      {def.picks && (def.picks.length > 8 ? <div className="cast-line"><span>Choose</span><select aria-label="Choose" value={pick} onChange={(e) => setPick(e.target.value)}>{def.picks.map((v) => <option key={v} value={v}>{pickName(reg, def, v)}</option>)}</select></div>
+        : chips('Choose', def.picks.map((v) => ({ v, name: pickName(reg, def, v) })), (v) => v === pick, setPick))}
       {natures && chips('Damage type', natures.map((v) => ({ v, name: v === 'normal' ? "The weapon's own" : v[0].toUpperCase() + v.slice(1) })), (v) => v === nature, setNature)}
       {def.onWeapon && !s.item?.on && <WeaponPick {...{ def, party, own: arms, value: arm, set: setArm }} range={def.onWeapon.held ? undefined : rangeOf(def, comp)} />}
       {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} range={rangeOf(def, comp)} notMe={notMe} wont={wont} />}

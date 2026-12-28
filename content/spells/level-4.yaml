@@ -32,11 +32,12 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
-  on: self
-  effects: [ { defense: [ resist.necrotic ] } ]
   tags: [warding, healing]
   page: 411
   link: https://www.dndbeyond.com/spells/2618884-aura-of-life
+  on: any
+  targets: 20
+  effects: [ { defense: [ resist.necrotic ], eachTurn: { heal: 1, atZero: true }, note: "Aura of Life: your Hit Point maximum can't be reduced" } ]
   description: An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have [r]Resistance[/r] to Necrotic damage, and your Hit Point maximums can't be reduced. If an ally with 0 Hit Points starts its turn in the aura, that ally regains 1 Hit Point.
 - name: Banishment
   level: 4
@@ -140,6 +141,17 @@
   tags: [control, debuff]
   page: 428
   link: https://www.dndbeyond.com/spells/2619043-confusion
+  later:
+    - name: Behavior
+      note: At the start of an affected target's turn
+      tables:
+        - dice: 1d10
+          again: Another target
+          rows:
+            - { to: 1, text: "The target doesn't take an action, and it uses all its movement to move.", dice: [ { name: Direction, dice: 1d4, names: [ North, East, South, West ] } ] }
+            - { to: 6, text: "The target doesn't move or take actions." }
+            - { to: 8, text: "The target doesn't move, and it takes the Attack action to make one melee attack against a random creature within reach. If none are within reach, the target takes no action." }
+            - { to: 10, text: The target chooses its behavior. }
   description: |-
     Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can't take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below.
 
@@ -245,10 +257,10 @@
   duration: 8 hours
   rounds: 4800
   on: any
-  effects: [ { note: "Death Ward: the first time you would drop to 0 Hit Points, you drop to 1 instead" } ]
   tags: [warding]
   page: 440
   link: https://www.dndbeyond.com/spells/2619085-death-ward
+  effects: [ { wards: true } ]
   description: |-
     You touch a creature and grant it a measure of protection from death. The first time the target would drop to 0 Hit Points before the spell ends, the target instead drops to 1 Hit Point, and the spell ends.
 
@@ -264,6 +276,7 @@
   tags: [teleportation, movement]
   page: 443
   link: https://www.dndbeyond.com/spells/2619100-dimension-door
+  aside: [ { name: Destination Occupied, damage: 4d6 force } ]
   description: |-
     You teleport to a location within range. You arrive at exactly the spot desired. It can be a place you can see, one you can visualize, or one you can describe by stating distance and direction, such as "200 feet straight downward" or "300 feet upward to the northwest at a 45-degree angle."
 

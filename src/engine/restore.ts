@@ -1,5 +1,6 @@
 // Death and coming back, and what spells take off a creature: conditions, curses, poisons, other spells. A spell that
 // does it at once is sent to others as its effect ("spell:revivify@3"), which never stays on: applyCast sees to it here.
+import { cardRest } from './cardRest'
 import { cure } from './casts'
 import { cursesOn, liftCurse } from './curses'
 import { exhMax } from './exhaustion'
@@ -34,6 +35,12 @@ export function restoring(reg: Registry, id: string | undefined): { def: SpellDe
 export const atOnce = (d: SpellDef) => !!(d.restores || d.dispels) && !d.effects?.length && !d.conditions?.length && !d.gives
 
 const lost = <T extends { amount: number }>(l: Record<string, T[]> | undefined, keep: (k: string) => boolean) => l && Object.fromEntries(Object.entries(l).map(([k, v]) => [k, keep(k) ? v : v.filter((x) => x.amount >= 0)]))
+/** It gives a Short Rest only once before a Long Rest: the effect that says so. */
+export const restedId = (d: SpellDef) => `rested:${d.id}`
+export const rested = (c: Character, d: SpellDef) => !!c.activeEffects?.includes(restedId(d))
+/** Take the Short Rest something gave: no time goes by, and it isn't one of the rests there's a limit on. */
+export const takeGivenRest = (c: Character, reg: Registry, dice: number) => { const r = cardRest(c, reg, 'short', dice); return { ...r, char: own(r.char, { restGiven: undefined }) } }
+export const skipGivenRest = (c: Character): Character => own(c, { restGiven: undefined })
 /** Do what the spell takes off, or gives back. The same character when there was nothing for it to do. */
 export function restore(c0: Character, d: SpellDef, pick: string | undefined, level: number, reg: Registry, maxHp: number): Character {
   if (d.dispels) return dispel(c0, reg, level, pick)
@@ -44,6 +51,7 @@ export function restore(c0: Character, d: SpellDef, pick: string | undefined, le
   if (r.revives !== undefined) { if (!dead) return c0; c = revive(c, r.revives === 'full' ? maxHp : r.revives, maxHp, reg); if (r.ordeal) c = own(c, { raised: 4 }) }
   // nothing else here does anything for the dead
   else if (dead) return c0
+  if (r.rest && !rested(c, d)) c = own({ ...c, activeEffects: [...(c.activeEffects ?? []), restedId(d)] }, { restGiven: d.name })
   if (r.stable && c.hp.current === 0) c = { ...c, deathSaves: { success: 3, fail: c.deathSaves?.fail ?? 0 } }
   if (r.full) c = { ...c, hp: { ...c.hp, current: null }, deathSaves: undefined, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'stable') }
   const ends = (r.conditions ?? []).map((x) => (x === '{pick}' ? pick ?? '' : x))

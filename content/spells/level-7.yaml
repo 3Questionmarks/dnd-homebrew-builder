@@ -165,6 +165,7 @@
   tags: [control]
   page: 467
   link: https://www.dndbeyond.com/spells/2618916-forcecage
+  later: [ { name: Teleport Out, save: cha, saved: none, note: "If a creature inside tries to leave by teleportation or interplanar travel" } ]
   description: |-
     An immobile, Invisible, Cube-shaped prison composed of magical force springs into existence around an area you choose within range. The prison can be a cage or a solid box, as you choose.
 
@@ -276,6 +277,18 @@
   tags: [damage, debuff]
   page: 521
   link: https://www.dndbeyond.com/spells/2618895-prismatic-spray
+  tables:
+    - dice: 1d8
+      again: Another target
+      rows:
+        - { to: 1, name: Red, save: dex, saved: half, damage: 12d6 fire }
+        - { to: 2, name: Orange, save: dex, saved: half, damage: 12d6 acid }
+        - { to: 3, name: Yellow, save: dex, saved: half, damage: 12d6 lightning }
+        - { to: 4, name: Green, save: dex, saved: half, damage: 12d6 poison }
+        - { to: 5, name: Blue, save: dex, saved: half, damage: 12d6 cold }
+        - { to: 6, name: Indigo, save: dex, saved: none, text: "Failed save: Restrained, with a Constitution save at the end of each of its turns. Three successes end it, and three failures leave the target Petrified." }
+        - { to: 7, name: Violet, save: dex, saved: none, text: "Failed save: Blinded, with a Wisdom save at the start of your next turn. A success ends it, and a failure sends the target to another plane of existence." }
+        - { to: 8, name: Special, text: The target is struck by two rays., rolls: 2, not: 8 }
   description: |-
     Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.
 
@@ -326,6 +339,8 @@
   tags: [healing]
   page: 528
   link: https://www.dndbeyond.com/spells/2618937-regenerate
+  on: any
+  effects: [ { eachTurn: { heal: 1 } } ]
   description: A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.
 - name: Resurrection
   level: 7
@@ -382,6 +397,8 @@
   tags: [warding, utility]
   page: 534
   link: https://www.dndbeyond.com/spells/2618980-sequester
+  on: any
+  conditions: [ invisible, unconscious ]
   description: |-
     With a touch, you magically sequester an object or a willing creature. For the duration, the target has the [c]Invisible[/c] condition and can’t be targeted by Divination spells, detected by magic, or viewed remotely with magic.
 
@@ -424,6 +441,16 @@
   tags: [warding, damage, debuff]
   page: 557
   link: https://www.dndbeyond.com/spells/2619127-symbol
+  quiet: true
+  picks: [ death, discord, fear, pain, sleep, stunning ]
+  pickNames: [ Death, Discord, Fear, Pain, Sleep, Stunning ]
+  forms:
+    discord: { save: wis, saved: none, damage: null }
+    fear: { save: wis, saved: none, damage: null }
+    pain: { save: con, saved: none, damage: null }
+    sleep: { save: wis, saved: none, damage: null }
+    stunning: { save: wis, saved: none, damage: null }
+  later: [ { name: Trigger, rolls: true } ]
   description: |-
     You inscribe a harmful glyph either on a surface (such as a section of floor or wall) or within an object that can be closed (such as a book or chest). The glyph can cover an area no larger than 10 feet in diameter. If you choose an object, it must remain in place; if it is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.
 
@@ -459,6 +486,18 @@
   tags: [teleportation, movement]
   page: 561
   link: https://www.dndbeyond.com/spells/2619163-teleport
+  picks: [ circle, very, casual, once, false_place ]
+  pickNames: [ Permanent circle or linked object, Very familiar, Seen casually, Viewed once or described, False destination ]
+  tables:
+    - dice: 1d100
+      rows:
+        - { to: { circle: 0, very: 5, casual: 33, once: 43, false_place: 50 }, name: Mishap, damage: 3d10 force, text: "Each teleporting creature (or the target object) takes the damage, and the roll is made again.", rolls: 1 }
+        - { to: { circle: 0, very: 13, casual: 43, once: 53, false_place: 100 }, name: Similar Area, text: "You and your group (or the target object) appear in the closest place that's visually or thematically similar to the target area." }
+        - to: { circle: 0, very: 24, casual: 53, once: 73, false_place: 0 }
+          name: Off Target
+          text: You and your group (or the target object) appear away from the destination.
+          dice: [ { name: Distance, dice: 2d12, unit: miles }, { name: Direction, dice: 1d8, names: [ East, Southeast, South, Southwest, West, Northwest, North, Northeast ] } ]
+        - { to: 100, name: On Target, text: You and your group (or the target object) appear where you intended. }
   description: |-
     This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can’t be held or carried by an unwilling creature.
 

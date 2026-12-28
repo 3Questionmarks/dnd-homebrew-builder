@@ -30,7 +30,7 @@ import { HitDicePanel } from './RestPanel'
 import type { Character } from '../engine/types'
 import type React from 'react'
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { critExpr, critRoll, critRuleOf, roll as rollDice, signed } from '../engine/dice'
+import { critExpr, critRuleOf, roll as rollDice, rollHit, signed } from '../engine/dice'
 import { levelsWaiting, settingsOf } from '../engine/settings'
 import { profName } from '../engine/describe'
 import { heal as healed } from '../engine/casts'
@@ -71,6 +71,7 @@ import { DamageMenu } from './DamageMenu'
 import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
 import { AttuneSave } from './AttuneSave'
+import { GivenRest } from './GivenRest'
 import { RollAsked } from './RollAsked'
 import { HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -400,6 +401,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       <RollAsked key={`roll-${char.id}`} {...{ char, comp, reg, update, roller, history, campaign, online }} />
       <OwnDeck {...{ char, reg, update }} say={history.say} online={!!campaign} />
       <AttuneSave {...{ char, comp, reg, update, roller, history }} />
+      <GivenRest {...{ char, reg, update }} say={history.say} />
       <DailySaves char={char} comp={comp} update={update} roller={roller} />
       {st.hotbar && <Hotbar {...props} onStat={(id) => open({ kind: 'stat', id: id as SpellStat })()} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={campaign} />}
       </>}
@@ -733,11 +735,11 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
   }, [st.autoCrit, comp.attacks, critRange])
   const rollDamage = (name: string, dmg: string, label: string) => {
     setWasCrit(armed.has(name) ? name : '')
-    if (!armed.has(name)) return roller.roll(dmg, label)
-    const ex = critExpr(dmg, crit.rule)
-    if (ex) roller.roll(ex, `${label} (Crit)`)
-    else roller.push(critRoll(dmg, `${label} (Crit)`, crit.rule, crit.floor))
-    arm(name, false)
+    const isCrit = armed.has(name), ex = isCrit ? critExpr(dmg, crit.rule) : dmg, out = rollHit(dmg, label, isCrit && crit)
+    // one that can't be written as a formula is rolled at once
+    if (ex === null || out.hit?.less) roller.push(out)
+    else roller.roll(ex, isCrit ? `${label} (Crit)` : label)
+    if (isCrit) arm(name, false)
   }
   // the panel follows the live numbers (overrides change them while it's open)
   const fresh = (t: FeatureTarget): FeatureTarget => t.kind === 'attack' ? { kind: 'attack', attack: comp.attacks.find((x) => x.name === t.attack.name) ?? t.attack }
@@ -795,11 +797,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
               <td><small><DmgText text={a.notes ?? ''} /></small>
                 {foesOf(a).map((h) => { const on = foes.has(`${a.name}:${h.name}`); return <button key={h.name} className={`s2-extra ${on ? 'on' : ''}`} aria-pressed={on} title={beforeText(comp, h)} onClick={() => setFoes(flip(foes, `${a.name}:${h.name}`))}>{h.name}{h.bonus ? ` ${signed(h.bonus)}` : ''}</button> })}
                 {tableHits(char, comp, reg, a).map((h) => <Fragment key={h.key}>{isPress(h)
-                  ? <button className="s2-extra" disabled={!!h.stop} title={[h.save, h.note, 'Roll it when it applies'].filter(Boolean).join('\n')} onClick={() => takeHitExtra(h, `${a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => {
-                    if (!h.on20 && !armed.has(a.name) && wasCrit !== a.name) return rollDice(expr, label)
-                    const ex = critExpr(expr, crit.rule)
-                    return ex ? rollDice(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, crit.rule, crit.floor)
-                  } })}>{h.on20 && `${h.on20}${h.on20 < 20 ? '+' : ''}: `}{h.name}{h.dice && <> +<DmgText text={h.dice} /></>}</button>
+                  ? <button className="s2-extra" disabled={!!h.stop} title={[h.save, h.note, 'Roll it when it applies'].filter(Boolean).join('\n')} onClick={() => takeHitExtra(h, `${a.name}: ${h.name}`, { char, comp, reg, update, roller, damage: (expr, label) => rollHit(expr, label, (!!h.on20 || armed.has(a.name) || wasCrit === a.name) && crit) })}>{h.on20 && `${h.on20}${h.on20 < 20 ? '+' : ''}: `}{h.name}{h.dice && <> +<DmgText text={h.dice} /></>}</button>
                   : <small className="s2-extra-note" title={h.note}>{h.on20 && `${h.on20}${h.on20 < 20 ? '+' : ''}: `}{h.name}{h.save && `: ${h.save}`}</small>}</Fragment>)}</td>
             </tr>
           )})}

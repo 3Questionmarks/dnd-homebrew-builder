@@ -260,6 +260,10 @@
   tags: [foreknowledge]
   page: 431
   link: https://www.dndbeyond.com/spells/2619052-contact-other-plane
+  tables:
+    - name: DC 15 Intelligence saving throw
+      dice: 6d6
+      unit: Psychic damage on a failed save, and you're Incapacitated until you finish a Long Rest
   description: |-
     You mentally contact a demigod, the spirit of a long-dead sage, or some other knowledgeable entity from another plane. Contacting this otherworldly intelligence can break your mind. When you cast this spell, make a DC 15 Intelligence saving throw. On a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as "yes," "no," "maybe," "never," "irrelevant," or "unclear" (if the entity doesn't know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer.
 
@@ -374,6 +378,7 @@
   tags: [communication]
   page: 450
   link: https://www.dndbeyond.com/spells/2619156-dream
+  later: [ { name: Nightmare, save: wis, saved: none, damage: 3d6 psychic, note: "On a failure, the target also gains no benefit from its rest" } ]
   description: |-
     You target a creature you know on the same plane of existence. You or a willing creature you touch enters a trance state to act as a dream messenger. While in the trance, the messenger is Incapacitated and has a Speed of 0.
 
@@ -587,6 +592,10 @@
   tags: [deception]
   page: 506
   link: https://www.dndbeyond.com/spells/2619131-mislead
+  on: self
+  apart: true
+  conditions: [ invisible ]
+  endsOn: [ attack, spell ]
   description: |-
     You gain the [c]Invisible[/c] condition at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends immediately after you make an attack roll, deal damage, or cast a spell.
 
@@ -713,6 +722,20 @@
   page: 528
   link: https://www.dndbeyond.com/spells/2618941-reincarnate
   restores: { revives: full }
+  tables:
+    - name: Species
+      dice: 1d10
+      rows:
+        - { to: 1, text: Roll again., rolls: 1, not: 1 }
+        - { to: 2, name: Dragonborn }
+        - { to: 3, name: Dwarf }
+        - { to: 4, name: Elf }
+        - { to: 5, name: Gnome }
+        - { to: 6, name: Goliath }
+        - { to: 7, name: Halfling }
+        - { to: 8, name: Human }
+        - { to: 9, name: Orc }
+        - { to: 10, name: Tiefling }
   description: |-
     You touch a dead Humanoid or a piece of one. If the creature has been dead no longer than 10 days, the spell forms a new body for it and calls the soul to enter that body. Roll 1d10 and consult the table below to determine the body’s species, or the GM chooses another playable species.
 
@@ -945,6 +968,8 @@
   tags: [control, environment]
   page: 573
   link: https://www.dndbeyond.com/spells/2619200-wall-of-stone
+  save: dex
+  saved: none
   description: |-
     A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. Alternatively, you can create 10-foot-by-20-foot panels that are only 3 inches thick.
 

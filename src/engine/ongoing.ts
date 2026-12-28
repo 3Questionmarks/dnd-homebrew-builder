@@ -6,10 +6,11 @@ import { slotLeft, takeAction, KIND_NAME, type Kind } from './actions'
 import type { Computed } from './compute'
 import { effectDef, oneMore } from './effects'
 import { effectOn } from './powers'
+import { formOf, pickName } from './spellEffects'
 import { grow, rollsAt, spellsOf, type CastRolls, type MySpell } from './spells'
 import type { Character, Registry, SpellDef, SpellLater } from './types'
 
-export interface Casting { /** the spell, by MySpell.key */ key: string; level: number; type?: string; /** who it was cast on */ to?: string; /** what it put on others ends with it, by this (online/party.ts); Concentration sees to its own */ group?: string }
+export interface Casting { /** the spell, by MySpell.key */ key: string; level: number; type?: string; /** what was picked for it */ pick?: string; /** who it was cast on */ to?: string; /** what it put on others ends with it, by this (online/party.ts); Concentration sees to its own */ group?: string }
 
 const CASTER = 'caster:'
 /** The spell as it is at this level: some last longer, or no longer need Concentration. */
@@ -34,6 +35,11 @@ export function track(c: Character, reg: Registry, s: MySpell, d: SpellDef, on: 
   const left = Object.fromEntries(Object.entries(next.settings?.casting ?? {}).filter(([k, x]) => x.group || next.activeEffects?.includes(k)))
   return { id, char: { ...next, settings: { ...next.settings, casting: { ...left, [id]: { ...casting, key: s.key } } } as Character['settings'] } }
 }
+/** What a spell made is gone when the spell is. In someone else's hands it stays, as only its caster knows. */
+export function settleMade(c: Character): Character {
+  const over = (e: Character['inventory'][number]) => !!e.made && e.made.by === c.id && !c.activeEffects?.includes(e.made.on)
+  return c.inventory.some(over) ? { ...c, inventory: c.inventory.filter((e) => !over(e)) } : c
+}
 /** Spells that are over but still have to be ended for those they were cast on. */
 export const toEnd = (c: Character) => Object.entries(c.settings?.casting ?? {}).filter(([id, x]) => x.group && !c.activeEffects?.includes(id)).map(([id, x]) => ({ id, group: x.group! }))
 export const forget = (c: Character, ids: string[]): Character => ({ ...c, settings: { ...c.settings, casting: Object.fromEntries(Object.entries(c.settings?.casting ?? {}).filter(([k]) => !ids.includes(k))) } as Character['settings'] })
@@ -52,11 +58,11 @@ function given(reg: Registry, id: string): { s: MySpell; level: number; type?: s
   return { s: { key: id, def, edit: {}, source: '', ability: '', level: +m[3], dc: { total: +m[4], parts: [{ amount: +m[4], label: "The caster's save DC" }] }, hit: none }, level: +m[3], type: m[2] }
 }
 /** What one of its later uses rolls. `waited`: rounds since it was cast. */
-export function laterRolls(s: MySpell, l: SpellLater, level: number, comp: Computed, charLevel: number, type: string | undefined, waited: number): CastRolls | undefined {
-  const { def } = s
+export function laterRolls(s: MySpell, l: SpellLater, level: number, comp: Computed, charLevel: number, type: string | undefined, waited: number, pick?: string): CastRolls | undefined {
+  const def = formOf(s.def, pick)
   if (l.rolls) return rollsAt({ ...s, def: { ...def, also: undefined, ...(l.grows && def.damage ? { damage: grow(def.damage, l.grows, waited) } : {}) } }, level, comp, charLevel, type)
   if (!l.damage && !l.heal && !l.save && !l.attack) return undefined
-  const { name, attack, save, saved, damage, types, heal, addMod, upcast } = l
+  const { name, attack, save, saved, types, heal, addMod, upcast } = l, damage = l.fades ? l.damage?.replace(/^\d+/, (n) => String(Math.max(1, +n - Math.max(0, waited - 1)))) : l.damage
   const r = rollsAt({ ...s, edit: {}, def: { id: def.id, name, level: def.level, attack, save, saved, damage, types, heal, addMod, upcast } }, level, comp, charLevel, type)
   return { ...r, parts: r.parts.map((p) => ({ ...p, name })) }
 }
@@ -70,17 +76,27 @@ export function ongoingOf(char: Character, comp: Computed, reg: Registry): Ongoi
     const left = char.effectRounds?.[id] ?? -1, cast = casting[id], s = cast && mine.find((x) => x.key === cast.key), from = given(reg, id)
     const act = (s: MySpell, level: number, type: string | undefined, l: SpellLater): LaterAct => {
       const total = atLevel(s.def, level).rounds, waited = total && left > 0 ? Math.max(0, total - left) : 0, stopped = l.takes && comp.economyBlocked[l.takes]
-      return { l, s, rolls: laterRolls(s, l, level, comp, char.level, type, waited), why: !l.takes || slotLeft(char, comp, l.takes) ? '' : stopped?.length ? `No ${KIND_NAME[l.takes]}s: ${stopped.join(', ')}` : `No ${KIND_NAME[l.takes]}s left this turn` }
+      return { l, s, rolls: laterRolls(s, l, level, comp, char.level, type, waited, cast?.pick), why: !l.takes || slotLeft(char, comp, l.takes) ? '' : stopped?.length ? `No ${KIND_NAME[l.takes]}s: ${stopped.join(', ')}` : `No ${KIND_NAME[l.takes]}s left this turn` }
     }
-    const acts = [...(s ? laterOf(s.def).filter((l) => l.by !== 'target').map((l) => act(s, cast.level, cast.type, l)) : []), ...(from ? laterOf(from.s.def).filter((l) => l.by === 'target').map((l) => act(from.s, from.level, from.type, l)) : [])]
+    // a change of form is one thing to do for each of the others
+    const each = (l: SpellLater): (SpellLater & { pick?: string })[] => (l.repick ? (s!.def.picks ?? []).filter((x) => x !== cast.pick).map((x) => ({ ...l, name: pickName(reg, s!.def, x), pick: x })) : [l])
+    const acts = [...(s ? laterOf(s.def).filter((l) => l.by !== 'target').flatMap(each).map((l) => act(s, cast.level, cast.type, l)) : []), ...(from ? laterOf(from.s.def).filter((l) => l.by === 'target').map((l) => act(from.s, from.level, from.type, l)) : [])]
     const def = s?.def ?? from?.s.def
     return acts.length && def ? [{ id, name: def.name, def, to: cast?.to, left, acts }] : []
   })
 }
 
+/** The same spell, with something else picked for it. */
+function rePick(c: Character, id: string, pick: string): Character {
+  const now = id.replace(/~[^@]*/, `~${pick}`), swap = (x: string) => (x === id ? now : x), keyed = <T,>(o: Record<string, T> | undefined) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [swap(k), v])), casting = keyed(c.settings?.casting)
+  if (casting?.[now]) casting[now] = { ...casting[now], pick }
+  return { ...c, activeEffects: c.activeEffects?.map(swap), effectRounds: keyed(c.effectRounds), settings: { ...c.settings, casting } as Character['settings'],
+    concentratingOn: c.concentratingOn && { ...c.concentratingOn, holds: c.concentratingOn.holds?.map(swap), ...(c.concentratingOn.by ? { by: swap(c.concentratingOn.by) } : {}) } }
+}
 /** Do one of them: it takes its action, and may switch something on or end the spell. */
-export function useLater(c0: Character, comp: Computed, reg: Registry, o: Pick<OngoingSpell, 'id' | 'name'>, l: SpellLater): Character {
+export function useLater(c0: Character, comp: Computed, reg: Registry, o: Pick<OngoingSpell, 'id' | 'name'>, l: SpellLater & { pick?: string }): Character {
   let c = l.takes ? takeAction(c0, comp, l.takes as Kind, `${o.name}: ${l.name}`) : c0
   if (l.gives && effectDef(reg, l.gives)) { const id = effectDef(reg, l.gives)!.stacks ? oneMore(c.activeEffects ?? [], l.gives) : l.gives; c = effectOn(c, id, effectDef(reg, l.gives)!.duration) }
+  if (l.pick) c = rePick(c, o.id, l.pick)
   return l.ends ? endOngoing(c, o.id) : c
 }

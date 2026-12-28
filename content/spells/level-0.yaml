@@ -152,10 +152,11 @@
   duration: 1 minute
   rounds: 10
   on: any
-  effects: [ { note: "Guidance: add 1d4 to checks with the chosen skill" } ]
   tags: [buff]
   page: 476
   link: https://www.dndbeyond.com/spells/2618971-guidance
+  picks: [ acrobatics, animal_handling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleight_of_hand, stealth, survival ]
+  effects: [ { rollBonus: { "skill.{pick}": 1d4 } } ]
   description: You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.
 - name: Light
   level: 0
@@ -347,10 +348,11 @@
   duration: 1 minute
   rounds: 10
   on: any
-  effects: [ { note: "Resistance: once per turn, lower damage of the chosen type by 1d4" } ]
   tags: [buff, warding]
   page: 529
   link: https://www.dndbeyond.com/spells/2618947-resistance
+  picks: [ acid, bludgeoning, cold, fire, lightning, necrotic, piercing, poison, radiant, slashing, thunder ]
+  effects: [ { lessDamage: { name: Resistance, types: [ "{pick}" ], reduce: 1d4, note: Once per turn } } ]
   description: "You touch a willing creature and choose a damage type: Acid, Bludgeoning, Cold, Fire, Lightning, Necrotic, Piercing, Poison, Radiant, Slashing, or Thunder. When the creature takes damage of the chosen type before the spell ends, the creature reduces the total damage taken by 1d4. A creature can benefit from this spell only once per turn."
 - name: Sacred Flame
   level: 0
@@ -424,6 +426,7 @@
   tags: [damage]
   page: 539
   link: https://www.dndbeyond.com/spells/2618839-sorcerous-burst
+  bursts: true
   description: |-
     You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder.
 

@@ -33,12 +33,17 @@
   concentration: true
   duration: 1 hour
   rounds: 600
-  later:
-    - { name: Change Form, takes: action, note: "Replace the option you chose" }
   on: self
   tags: [shapechanging, exploration]
   page: 402
   link: https://www.dndbeyond.com/spells/2618846-alter-self
+  picks: [ aquatic, appearance, weapons ]
+  pickNames: [ Aquatic Adaptation, Change Appearance, Natural Weapons ]
+  amount: mod
+  forms:
+    aquatic: { effects: [ { atLeast: { speed.swim: speed }, note: "Aquatic Adaptation: you can breathe underwater" } ] }
+    weapons: { effects: [ { attack: { name: Natural Weapons, ability: amount, damage: 1d6, damageType: slashing, notes: "Slashing (claws), Piercing (fangs, horns) or Bludgeoning (hooves)" } } ] }
+  later: [ { name: Change Form, takes: action, repick: true } ]
   description: |-
     You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one.
 
@@ -178,6 +183,12 @@
   tags: [social, control]
   page: 420
   link: https://www.dndbeyond.com/spells/2618959-calm-emotions
+  on: any
+  targets: 20
+  picks: [ calm, indifferent ]
+  pickNames: [ Immunity, Indifferent ]
+  effects: [ { defense: [ conditionImmune.charmed, conditionImmune.frightened ] } ]
+  forms: { indifferent: { effects: [] } }
   description: |-
     Each Humanoid in a 20-foot-radius Sphere centered on a point you choose within range must succeed on a Charisma saving throw or be affected by one of the following effects (choose for each creature):
 
@@ -244,11 +255,12 @@
   concentration: true
   duration: 1 minute
   rounds: 10
-  later:
-    - { name: Read Thoughts, takes: action, note: "Use either effect again, or probe deeper" }
   tags: [detection, social]
   page: 443
   link: https://www.dndbeyond.com/spells/2619099-detect-thoughts
+  later:
+    - { name: Read Thoughts, takes: action, note: Use either effect again }
+    - { name: Probe Deeper, takes: action, save: wis, saved: none, note: "On a success, the spell ends" }
   description: |-
     You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.
 
@@ -323,10 +335,14 @@
   save: con
   saved: none
   on: any
-  effects: [ { advantage: [ check.str, save.str ], note: "Enlarge: Large size, and your weapon and Unarmed Strike hits deal an extra 1d4 damage" } ]
   tags: [buff, debuff]
   page: 454
   link: https://www.dndbeyond.com/spells/2619170-enlarge-reduce
+  picks: [ enlarge, reduce ]
+  pickNames: [ Enlarge, Reduce ]
+  effects: [ { advantage: [ check.str, save.str ], hitDice: { dice: 1d4 }, note: "Enlarge: you're one size larger" } ]
+  forms:
+    reduce: { effects: [ { disadvantage: [ check.str, save.str ], hitDice: { dice: "-1d4" }, note: "Reduce: you're one size smaller, and your hits deal at least 1 damage" } ] }
   description: |-
     For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect.
 
@@ -909,6 +925,8 @@
   heal: 2d8
   targets: 5
   upcast: 1d8
+  on: any
+  restores: { rest: true }
   tags: [healing]
   page: 520
   link: https://www.dndbeyond.com/spells/2618892-prayer-of-healing
@@ -947,6 +965,7 @@
   tags: [debuff]
   page: 527
   link: https://www.dndbeyond.com/spells/2618926-ray-of-enfeeblement
+  later: [ { name: Damage Penalty, dice: 1d8, note: Taken off each of the target's damage rolls } ]
   description: |-
     A beam of enervating energy shoots from you toward a creature within range. The target must make a Constitution saving throw. On a successful save, the target has [r]Disadvantage[/r] on the next attack roll it makes until the start of your next turn.
 
@@ -1192,6 +1211,7 @@
   tags: [control, environment]
   page: 575
   link: https://www.dndbeyond.com/spells/2619208-web
+  later: [ { name: Burning Web, damage: 2d4 fire, note: To a creature that starts its turn in the fire } ]
   description: |-
     You conjure a mass of sticky webbing at a point within range. The webs fill a 20-foot Cube there for the duration. The webs are [r]Difficult Terrain[/r], and the area within them is Lightly Obscured.
 

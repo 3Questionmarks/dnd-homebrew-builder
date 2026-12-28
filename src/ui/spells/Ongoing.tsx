@@ -15,6 +15,8 @@ import { attackKeys, resultsOf, rollSpell } from './rollSpell'
 import { changesOf, PLAIN, RollTweaks } from './RollTweaks'
 import { abilityName, spellIcon } from './show'
 import { showHits } from './SpellHits'
+import { afterHits, pushAll, TableResults } from './SpellTables'
+import { rollTable } from '../../engine/spellTables'
 import { HealArea } from './TargetPick'
 
 /** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
@@ -36,6 +38,10 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     const { l, rolls, s } = a, p = rolls?.parts[0]
     update((c) => doLater(c, comp, reg, o, l))
     shut()
+    const tables = (l.tables ?? []).map((t) => ({ t, first: rollTable(t, o.name) }))
+    for (const x of tables) pushAll(x.first, roller.push)
+    const foot = tables.map(({ t, first }, i) => <TableResults key={i} spell={o.name} table={t} first={first} reg={reg} dc={s.dc.total} push={roller.push} />)
+    if (tables.length && !p) return showHits(o.name, [], undefined, foot)
     if (l.dice) return roller.roll(l.dice, `${o.name}: ${l.name}`)
     if (!rolls || !p) return say(`${o.name}: ${l.name}`)
     if (p.heal) {
@@ -50,7 +56,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     const hits = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(hits)) roller.push(r)
     if (p.attack) { onAct('attack', `your ${o.name} attack roll`); onRoll(attackKeys(p, s.ability), `your ${o.name} attack roll`) }
-    showHits(o.name, hits)
+    showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => heal(c, n, comp.stat('hp'), reg)) })}{foot}</>)
   }
   if (!list.length || !open) return null
   return <>

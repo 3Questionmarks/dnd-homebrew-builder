@@ -7,6 +7,7 @@ import { nowOf } from '../engine/clock'
 import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
+import { settleMade } from '../engine/ongoing'
 import { endNotices } from '../engine/timed'
 import { notify, type Notice } from '../notices'
 import { fromOtherTab } from '../state'
@@ -117,7 +118,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
-    const settle = (c: Character) => settleExtras(settleCards(settleAlone(settleCurses(c, reg), reg), reg))
+    const settle = (c: Character) => settleMade(settleExtras(settleCards(settleAlone(settleCurses(c, reg), reg), reg)))
     if (settle(char) !== char) { update(settle); return }
     const over = new Map([...overPowers(char, comp, reg), ...overItemSpells(char, comp, reg)])
     if (over.size) {
@@ -152,6 +153,9 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     if (fromOtherTab.has(char)) return // the tab it was changed in logs it
     const added = now.active.filter((k) => !prev.active!.includes(k))
     const removed = prev.active.filter((k) => !now.active.includes(k))
+    // what comes of one that ended (Haste), while turns are being counted
+    const left = removed.flatMap((k) => { const id = k.slice(2), then = k.startsWith('e:') && !endNotices.undone.delete(id) ? effDef(id)?.after : undefined; return then && (char.turnBased || char.fight) && now.hp.current > 0 && !now.active.includes(`e:${then}`) ? [then] : [] })
+    if (left.length) update((c) => ({ ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), ...left])] }))
     const t = Date.now()
     const entries: LogEntry[] = []
     // hit points, temp HP and death saves

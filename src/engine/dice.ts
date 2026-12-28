@@ -16,6 +16,8 @@ export interface RollResult {
   split?: { type: string; total: number }[]
   /** the dice rolled for it just now, to show them rolling. A reroll has only what was rolled again. */
   dice?: RolledDie[]
+  /** a hit's damage: the formula before a critical hit changed it, and with a penalty, the two rolls it's made of */
+  hit?: { expr: string; body?: RollResult; less?: RollResult }
 }
 
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
@@ -301,7 +303,8 @@ export function critRoll(expr: string, label: string, rule: CritRule = 'normal',
 
 /** Double the dice on a crit: "1d8+3" -> "2d8+3" */
 export function critDice(expr: string) {
-  return expr.replace(/(\d*)d(\d+)/g, (_, n, s) => `${(parseInt(n || '1', 10)) * 2}d${s}`)
+  // dice taken off aren't the attack's damage
+  return expr.replace(/(?<!-\s*\d*)(\d*)d(\d+)/g, (_, n, s) => `${(parseInt(n || '1', 10)) * 2}d${s}`)
 }
 
 /**
@@ -315,9 +318,9 @@ export function critExpr(expr: string, rule: CritRule): string | null {
   if (typed) return joinTyped(typed.map((p) => ({ ...p, expr: critExpr(p.expr, rule) ?? p.expr })))
   let extra = 0
   for (const m of expr.replace(/\s+/g, '').matchAll(/([+-]?)(\d*)d(\d+)/g)) {
-    const sign = m[1] === '-' ? -1 : 1
+    if (m[1] === '-') continue
     const n = parseInt(m[2] || '1', 10), sides = parseInt(m[3], 10)
-    extra += sign * (rule === 'crunchy' ? n * sides : Math.floor((n * (sides + 1)) / 2))
+    extra += (rule === 'crunchy' ? n * sides : Math.floor((n * (sides + 1)) / 2))
   }
   return extra ? `${expr} + ${extra}` : expr
 }
@@ -393,8 +396,31 @@ export function diceOf(r: RollResult): { sides: number; value: number; type?: st
   return out
 }
 
+// ---------- a hit's damage ----------
+
+const PENALTY = /\s*(?:\+\s*-|-)\s*(\d*d\d+)/g
+/** What a hit deals after dice are taken off it, 1 at the least. What the first type doesn't have comes off the next. */
+function lessen(body: RollResult, less: RollResult, expr: string): RollResult {
+  let due = less.total
+  const split = body.split?.map((s) => { const off = Math.min(Math.max(0, s.total), due); due -= off; return { ...s, total: s.total - off } }), left = body.total - less.total, total = Math.max(1, left)
+  if (split && left < 1) split[0].total = 1
+  return { ...body, expr: `${body.expr} - ${less.expr}`, total, split, natural: undefined, detail: `${body.detail} - ${less.detail}${left < 1 ? ' · at least 1' : ''}`, dice: [...(body.dice ?? []), ...(less.dice ?? [])], hit: { expr, body, less } }
+}
+/** Damage of a hit: more on a critical one by the rule for those, and never less than 1 when dice are taken off it (Reduce). */
+export function rollHit(expr: string, label: string, crit?: { rule: CritRule; floor: number | null } | false): RollResult {
+  const off = [...expr.matchAll(PENALTY)].map((m) => m[1]), rest = off.length ? expr.replace(PENALTY, '').trim() : expr, whole = off.length && rest ? rest : expr
+  const ex = crit ? critExpr(whole, crit.rule) : whole, body = ex === null ? critRoll(whole, `${label} (Crit)`, crit ? crit.rule : 'normal', crit ? crit.floor : null) : roll(ex, crit ? `${label} (Crit)` : label)
+  return whole === expr ? { ...body, hit: { expr } } : lessen(body, roll(off.join(' + ')), expr)
+}
+
 /** Reroll die number `n` (see diceOf) and keep the new result. */
 export function rerollDie(r: RollResult, n: number): RollResult | null {
+  if (r.hit?.body && r.hit.less) {
+    const { body, less, expr } = r.hit, k = diceOf(body).length, a = n < k ? rerollDie(body, n) : body, b = n < k ? less : rerollDie(less, n - k)
+    if (!a || !b) return null
+    const out = lessen(a, b, expr)
+    return { ...out, id: Date.now() + n, time: Date.now(), dice: (n < k ? a : b).dice, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
+  }
   const dice = diceOf(r), d = dice[n]
   if (!d) return null
   const rolled = rollStrict(`1d${d.sides}`), nv = rolled.total

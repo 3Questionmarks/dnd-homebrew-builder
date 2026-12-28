@@ -1,6 +1,6 @@
 // Rolling what a spell does: every ray, beam or dart on its own, each attack with its damage.
 import type { Computed } from '../../engine/compute'
-import { addDamage, critExpr, critRoll, critRuleOf, roll, splitTyped, type RollMode, type RollResult } from '../../engine/dice'
+import { addDamage, critRuleOf, mergeSplit, roll, rollHit, splitTyped, type RollMode, type RollResult } from '../../engine/dice'
 import { settingsOf } from '../../engine/settings'
 import { hitName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Character, Registry } from '../../engine/types'
@@ -12,13 +12,22 @@ export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === '
 /** What's changed for this cast only. */
 export interface RollChanges { mode?: RollMode; toHit?: number; damage?: string; crit?: boolean }
 /** One attack, dart or other part of the spell, as it was rolled. */
-export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string }
+export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string; /** it can go on to another target */ leaps?: boolean }
 
 /** Damage, on a critical hit by the rule for those. */
 export function rollDamage(expr: string, label: string, crit: boolean, char: Character, reg: Registry): RollResult {
-  if (!crit) return roll(expr, label)
-  const rule = critRuleOf(settingsOf(char, reg).options), ex = critExpr(expr, rule.rule)
-  return ex ? roll(ex, `${label} (Crit)`) : critRoll(expr, `${label} (Crit)`, rule.rule, rule.floor)
+  return rollHit(expr, label, crit && critRuleOf(settingsOf(char, reg).options))
+}
+/** Another d8 for each that came up 8, and for those too, up to `most` of them. */
+export function burst(r: RollResult, most: number): RollResult {
+  const eights = (x: RollResult) => (x.dice ?? []).filter((d) => d.sides === 8 && d.value === 8).length, type = r.split?.[0]?.type
+  let out = r
+  for (let due = eights(r), left = most; due > 0 && left > 0;) {
+    const n = Math.min(due, left), x = roll(`${n}d8${type ? ` ${type}` : ''}`, r.label), said = x.detail.split('\n').at(-1)
+    left -= n; due = eights(x)
+    out = { ...out, expr: `${out.expr} + ${x.expr}`, total: out.total + x.total, detail: `${out.detail}\nExtra: ${said}`, dice: [...(out.dice ?? []), ...(x.dice ?? [])], split: out.split && mergeSplit([...out.split, ...(x.split ?? [])]) }
+  }
+  return out
 }
 /** Rolls the spell's attacks and damage. `only`: just the damage of what hits first, without attack rolls. */
 export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }: { s: MySpell; rolls: CastRolls; char: Character; comp: Computed; reg: Registry; mode: RollMode; change?: RollChanges; only?: 'damage' }): SpellHit[] {
@@ -38,6 +47,8 @@ export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }
       }
       if (expr && !h.miss) {
         h.damage = damageOf(expr, `${name} damage`, h.crit)
+        if (def.bursts && !i) h.damage = burst(h.damage, s.ability ? comp.stat(s.ability) : 0)
+        if (def.leaps && !i) { const d8 = (h.damage.dice ?? []).filter((d) => d.sides === 8).map((d) => d.value); h.leaps = new Set(d8).size < d8.length }
         if (p.save) { h.save = `${saveText(reg, p, s.dc.total)}${p.saved === 'half' ? `, ${Math.floor(h.damage.total / 2)} on a success` : ''}`; h.damage.label += ` (${h.save})` }
       }
       out.push(h)

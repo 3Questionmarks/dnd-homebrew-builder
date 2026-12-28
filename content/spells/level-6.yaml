@@ -373,11 +373,12 @@
   duration: Instantaneous
   on: any
   targets: 12
-  effects: [ { defense: [ resist.poison, conditionImmune.frightened, conditionImmune.poisoned ] } ]
   rounds: 14400
   tags: [buff, creation]
   page: 481
   link: https://www.dndbeyond.com/spells/2618983-heroes-feast
+  amount: 2d10
+  effects: [ { add: { hp: amount }, defense: [ resist.poison, conditionImmune.frightened, conditionImmune.poisoned ] } ]
   description: |-
     You conjure a feast that appears on a surface in an unoccupied 10-foot Cube next to you. The feast takes 1 hour to consume and disappears at the end of that time, and the beneficial effects don't set in until this hour is over. Up to twelve creatures can partake of the feast.
 
