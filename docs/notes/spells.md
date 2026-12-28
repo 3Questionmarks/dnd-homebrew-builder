@@ -17,7 +17,7 @@
 - The save's ability shows with its number, short and in the ability's colour. Damage is in its type's colour.
 - Slots show only beside each level's heading. A row of all slots at the top was tried and found messy.
 - The Cast menu puts a heading over each choice and uses tiles for slots and targets, with casting time, range, area, duration and components split up (`CastFacts.tsx`). Keep new choices to that.
-- Add spell and Edit slots are in a small settings menu. The tab can be turned off for hotbar only (`spellsTab`).
+- Add spell and Edit slots are in a small settings menu. The tab can be turned off for hotbar only (`spellsTab`). It's hidden for a character with no spells and none going, as long as the hotbar is there to add one from; on a phone or without the hotbar it stays, as nothing else can.
 - No "Countered" button and no ways to undo a cast for it: the DM decides a counterspell while the spell is being cast.
 - Every ray or dart is rolled and shown separately, always. Clicking to hit gives attack and damage together, with bonuses picked first, like weapons.
 - Using a lasting spell's roll again opens no results window when the Rolls bar already shows it all.
