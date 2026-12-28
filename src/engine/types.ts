@@ -854,7 +854,7 @@ export interface SpellDef extends SpellPart {
   /** what it takes off or gives back at once (restore.ts). `conditions`: those it ends, "{pick}" for the chosen one; besides conditions, exhaustion
    *  is one level of it, and curse, scores and max are curses and what lowers ability scores and the Hit Point maximum. `full`: all Hit Points.
    *  `revives`: the dead come back with this many Hit Points. `ordeal`: with -4 on D20 Tests, 1 less after each Long Rest */
-  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
+  restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** it gets them to their feet: Prone ends */ rises?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
   /** it turns whoever it's cast on into a creature (shape.ts) */
   shape?: ShapeRule
   /** what its caster is under for as long as it goes on. `shaped` is 1 while in another form */

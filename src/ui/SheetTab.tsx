@@ -51,7 +51,7 @@ import { featureText } from '../engine/featureText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
 import { bonusText, d20Test, K, RollTags, short } from './rolls'
 import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
-import { STD_ACTIONS, usable, useActs, type Act } from './acts'
+import { STAND, STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
 import { itemSpellName } from '../engine/itemSpells'
@@ -869,6 +869,15 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
       </span>
     )
   }
+  /** Getting up, which only shows while you're Prone */
+  const standChip = () => {
+    const a = acts.stand()
+    if (!comp.conditions.some((c) => c.id === 'prone')) return null
+    return <span className={`act-chip split ${a.why ? 'blocked' : ''}`}>
+      <button title={a.tip} disabled={!!a.why} onClick={a.use}><Icon name="prone" tint={TINTS.common} /> {STAND}</button>
+      <button className="act-info" aria-label="Prone rules" onClick={() => open({ kind: 'feature', name: reg.glossary['condition:prone']?.name ?? 'Prone' })}>i</button>
+    </span>
+  }
   const items = powersFor(comp, kind ?? 'other')
   if (!known.length && !list.length && !items.length) return null
   return (
@@ -877,7 +886,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
       {known.length > 0 && kind && (
         <div className="act-std">
           <strong>{title === 'Reactions' ? 'Reactions everyone has' : 'Actions in combat'}</strong>
-          <div className="act-chips">{known.map((n) => chip(n, kind))}</div>
+          <div className="act-chips">{known.map((n) => chip(n, kind))}{kind === 'action' && standChip()}</div>
         </div>
       )}
       {readied && <article className="act-entry readied">

@@ -32,6 +32,10 @@ const bag: Character['inventory'] = [
 ]
 
 describe('the book of actions', () => {
+  it('has Stand Up, which works only while Prone', () => {
+    expect(book({}).get('std:move:Stand Up')?.why).toBe("you aren't Prone")
+    expect(book({ conditions: ['prone'] }).get('std:move:Stand Up')?.why).toBe('')
+  })
   it('lists a Versatile weapon once for each grip', () => {
     const { get } = book({ inventory: bag })
     expect([get('atk:a:1')?.name, get('atk:a:2')?.name]).toEqual(['Longsword, one-handed', 'Longsword, two-handed'])
