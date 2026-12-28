@@ -5,6 +5,6 @@ import type { Glance } from './show'
 export const SpellGlance = ({ list }: { list: Glance[] }) => (
   <dl className="sp-glance">{list.map((g, i) => {
     const n = g.damage && /^\d+ × /.exec(g.text)?.[0]
-    return <div key={i}><dt>{g.name}</dt><dd>{g.damage ? <>{n}<DmgFormula expr={n ? g.text.slice(n.length) : g.text} /></> : g.text}</dd></div>
+    return <div key={i}><dt>{g.name}</dt><dd>{g.damage ? <>{n}<DmgFormula expr={n ? g.text.slice(n.length) : g.text} /></> : g.text}{g.ability && <> <span style={{ color: g.ability.color }}>{g.ability.abbr}</span></>}</dd></div>
   })}</dl>
 )

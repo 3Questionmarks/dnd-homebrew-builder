@@ -10,13 +10,13 @@ const reg = buildRegistry([])
 const at = (id: string) => {
   const c = { ...newCharacter(reg.rules.abilities), settings: { spells: { list: [{ id: 'a', spell: id, ability: 'int' }] } } } as ReturnType<typeof newCharacter>, comp = compute(c, reg)
   const s = spellsOf(c, comp, reg).find((x) => x.key.endsWith('a'))!, rolls = rollsAt(s, s.level, comp, c.level)
-  return { list: Object.fromEntries(glanceOf(s, rolls, comp, reg).map((g) => [g.name, g.text])), type: oneType(rolls) }
+  return { list: Object.fromEntries(glanceOf(s, rolls, comp, reg).map((g) => [g.name, [g.text, g.ability?.abbr].filter(Boolean).join(' ')])), type: oneType(rolls) }
 }
 
 describe("a spell's numbers on the hotbar", () => {
   it('has its save, damage, range and area', () => {
     const { list, type } = at('fireball')
-    expect(list).toMatchObject({ Save: expect.stringMatching(/^DC \d+ Dexterity$/), Damage: '8d6 fire', Range: '150 ft.' })
+    expect(list).toMatchObject({ Save: expect.stringMatching(/^DC \d+ DEX$/), Damage: '8d6 fire', Range: '150 ft.' })
     expect(list.Area).toContain('Sphere'); expect(list.Duration).toBeUndefined(); expect(type).toBe('fire')
   })
   it('says how many times it rolls, and how long it lasts', () => {
