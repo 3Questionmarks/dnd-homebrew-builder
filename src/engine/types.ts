@@ -1520,7 +1520,25 @@ export interface InventoryEntry {
   edits?: Partial<ItemDef>
 }
 
+/** What changed a sheet, until its history has noted it (engine/why.ts). */
+export interface Why {
+  /** counts up */
+  id: number
+  /** "Mass Cure Wounds" */
+  what: string
+  /** who did it, when it wasn't the character */
+  by?: string
+  /** heal, damage, temp, death, or what went on or off: +e:hasted, -c:poisoned */
+  did: string[]
+  /** Hit Points gained, or lost below 0 */
+  hp?: number
+  /** further lines, such as the damage by type */
+  more?: string[]
+}
+
 export interface Character {
+  /** what changed it lately, for the history in this browser */
+  why?: Why[]
   /** Portrait: the shown picture, the uncropped original and the crop box (pictures are in IndexedDB) */
   portrait?: { img: string; orig?: string; crop?: string }
   id: string

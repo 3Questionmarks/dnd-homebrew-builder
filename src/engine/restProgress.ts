@@ -1,3 +1,4 @@
+import { because } from './why'
 import { restExtras } from './extras'
 import { restRaised } from './restore'
 import { restPowers } from './powers'
@@ -68,6 +69,8 @@ export interface RestProgress {
   asLong?: { hpGain: number; hdBack: number; resources: string[] }
 }
 
+const restName = (rp: RestProgress) => (rp.kind === 'full' ? 'Full Rest' : 'Long Rest')
+
 export const totalPoints = (rp: RestProgress) => rp.items.reduce((n, x) => n + x.units * x.cost, 0)
 
 /** Units each item should have handed out after `hours` hours: the points so far, given down the list in order. */
@@ -103,7 +106,7 @@ function hand(c: Character, rp: RestProgress, hours: number): { c: Character; rp
     }
     return { ...x, given: x.given + d }
   })
-  return { c: next, rp: { ...rp, items } }
+  return { c: because(c, next, restName(rp), { max: rp.maxHp }), rp: { ...rp, items } }
 }
 
 /** Rest `h` more hours. At the end of the rest, finish it. */
@@ -150,7 +153,7 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   else next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: rp.kind === 'full' ? (next.longRestsTaken ?? 0) + 1 : next.longRestsTaken }
   if (f.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (f.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (f.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  return restRaised(restExtras(brew(next, f.brew), as), as)
+  return because(c, restRaised(restExtras(brew(next, f.brew), as), as), restName(rp), { max: rp.maxHp })
 }
 
 /**
@@ -165,7 +168,7 @@ export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Characte
     const hpGiven = rp.items.find((x) => x.k === 'hp')?.given ?? 0
     const hdGiven = rp.items.find((x) => x.k === 'hd')?.given ?? 0
     const moreHp = Math.max(0, rp.asLong.hpGain - hpGiven)
-    if (moreHp) { const cur = next.hp.current ?? rp.maxHp, hp = Math.min(rp.maxHp, cur + moreHp); next = { ...next, hp: { ...next.hp, current: hp >= rp.maxHp ? null : hp }, deathSaves: undefined } }
+    if (moreHp) { const cur = next.hp.current ?? rp.maxHp, hp = Math.min(rp.maxHp, cur + moreHp); next = because(next, { ...next, hp: { ...next.hp, current: hp >= rp.maxHp ? null : hp }, deathSaves: undefined }, restName(rp), { max: rp.maxHp }) }
     const moreHd = Math.max(0, rp.asLong.hdBack - hdGiven)
     if (moreHd) next = { ...next, hitDiceUsed: Math.max(0, (next.hitDiceUsed ?? 0) - moreHd) || undefined }
     for (const name of rp.asLong.resources) delete next.resourcesUsed[name]

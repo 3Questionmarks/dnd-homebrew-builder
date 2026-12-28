@@ -52,7 +52,7 @@ const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf, hitDie: numbe
 }
 
 /** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
-export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign, paid: alsoPaid }: TabProps & { list: PowerOf[]; /** what using one changes besides (what was readied is over) */ paid?: (c: Character) => Character; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
+export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign, paid: alsoPaid }: TabProps & { list: PowerOf[]; /** what using one changes besides (what was readied is over) */ paid?: (c: Character) => Character; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[], name: string) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
   const theirs = useAccess(), rich = useContext(RichCtx), char = char0, comp = comp0
   const { it, uid } = list[0], own = entryFor(char, list[0]), e = own && !own.holds && it.inside?.fixed && chargesOf(it)?.max ? startContents(it, own, die) : own, gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
   const [picked, setPicked] = useState<Record<string, string>>({}), [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
@@ -95,7 +95,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
       // which poison it is, or what lasts for good, stays with the character
       return note?.trim() ? { ...next, notes: [next.notes, `${x.it.name}: ${note.trim()}`].filter(Boolean).join('\n') } : next
     })
-    if (hits.length) hurt(hits)
+    if (hits.length) hurt(hits, x.it.name)
   }
   const rowsText = (steps: MixStep[]) => steps.map((s) => reg.rules.potionMix?.find((r) => r.id === s.row)?.text).filter(Boolean).join('\n\n')
   /** A Mixed Potion: what hasn't been decided about it is rolled now. */
@@ -210,7 +210,7 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
       return p.coats && coated ? coat(done, reg, p, coated.uid, made) : gainBack(gain(done, p, it.name, out?.total ?? 0, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options)), p.gives, out?.total ?? 0, it.name, reg, comp.stat('hp'), tempModeOf(settingsOf(c, reg).options))
     })
     const taken = [...(p.hurts && out && !spent ? [out] : []), ...(harm ? [harm] : [])]
-    if (taken.length) hurt(taken.flatMap((r) => r.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: r.total }]))
+    if (taken.length) hurt(taken.flatMap((r) => r.split?.map((s) => ({ amount: s.total, type: s.type })) ?? [{ amount: r.total }]), it.name)
   }
   /** Whether what's used is really something else: that's known now, with what it does as an item that's used up. */
   const unmask = async (who?: string): Promise<{ now: InventoryEntry; name: string; x?: PowerOf; char: Character; comp: TabProps['comp'] } | null> => {

@@ -1,3 +1,4 @@
+import { because } from './why'
 import { advanceClock, clockAt, nowOf } from './clock'
 import { dayOf } from './calendar'
 import { heal } from './casts'
@@ -27,7 +28,7 @@ function upkeep(c0: Character, reg: Registry): Character {
   const comp = compute(c0, reg), mode = tempModeOf(settingsOf(c0, reg).options)
   return does.reduce((c, d) => {
     const hp = d.heal === undefined || (d.atZero && c.hp.current !== 0) ? 0 : comp.evalF(String(d.heal)), temp = d.temp === undefined ? 0 : comp.evalF(String(d.temp)), up = hp > 0 ? heal(c, hp, comp.stat('hp'), reg) : c
-    return temp > 0 ? { ...up, hp: gainTemp(up.hp, mode, temp, d.name) } : up
+    return because(c, temp > 0 ? { ...up, hp: gainTemp(up.hp, mode, temp, d.name) } : up, d.name, { max: comp.stat('hp') })
   }, c0)
 }
 /** So many rounds count down on everything that lasts for a while. */

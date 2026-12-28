@@ -1,3 +1,4 @@
+import { because } from '../engine/why'
 import { useState, type ReactNode } from 'react'
 import type { Roller } from '../App'
 import { blockedKind, KIND_NAME, slotLeft, spendSlot, takeAction, tookIt, type Kind } from '../engine/actions'
@@ -83,7 +84,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)
-    return next
+    return because(c, next, name)
   })
   const endOnce = (id: string) => update((c) => { const last = timesOn(c.activeEffects ?? [], id).at(-1); return { ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== last) } })
   /** An effect of what was used goes on this character. */
@@ -144,7 +145,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
       update((c) => {
         let n = kind ? spendSlot(c, comp, kind) : c
         if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
-        if (u.heal && out) { const max = comp.stat('hp'); n = { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } } }
+        if (u.heal && out) { const max = comp.stat('hp'); n = because(n, { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } }, ft.name, { max }) }
         // features that come on when you use this one (Tactical Shift with Second Wind)
         const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name && x.feature.applies).map((x) => x.feature.applies!)
         if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }

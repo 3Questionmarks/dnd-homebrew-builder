@@ -7,7 +7,7 @@ import type { Roller } from '../App'
 import { useAccess } from './access'
 import type { TabProps } from './common'
 import { CurseSave } from './CurseSave'
-import { DamageMenu } from './DamageMenu'
+import { DamageMenu, type Cause } from './DamageMenu'
 import { useDamage, type SheetHistory } from './useDamage'
 import { inBody } from './InBody'
 
@@ -27,7 +27,7 @@ export function AttuneSave(props: Props) {
 }
 
 /** One without a save. */
-function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { due: AttuneAsk; done: () => void; hurt: (n: number) => void }) {
+function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { due: AttuneAsk; done: () => void; hurt: (n: number, why: Cause) => void }) {
   const [said, setSaid] = useState(''), [taking, setTaking] = useState<{ amount: number; type?: string }[]>()
   const go = () => {
     const label = due.it.name
@@ -40,7 +40,7 @@ function Fate({ char, comp, reg, update, roller, due, done, hurt }: Props & { du
       r.label = `${label}: ${a.name} drained`; roller.push(r); update((c) => drained(c, a.id)); setSaid(`Your ${a.name} is reduced by 2.`)
     }
   }
-  if (taking) return <DamageMenu {...{ char, comp, reg, roller }} start={taking} from={{ from: 'other' }} onClose={() => setTaking(undefined)} onTake={(d, spend) => { update(spend); done(); hurt(d) }} />
+  if (taking) return <DamageMenu {...{ char, comp, reg, roller }} start={taking} name={`Attuning to ${due.it.name}`} from={{ from: 'other' }} onClose={() => setTaking(undefined)} onTake={(d, spend, why) => { update(spend); done(); hurt(d, why) }} />
   return inBody(
     <div className="trig-back" onClick={(e) => e.stopPropagation()}>
       <div className="trig-card" role="dialog" aria-modal="true" aria-label={`Attuning to ${due.it.name}`}>

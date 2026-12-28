@@ -270,7 +270,8 @@ interface Queued { campaign: string; /** null = the DM's own */ character: strin
 const QUEUE = 'dndb.party.queue'
 const queue = (): Queued[] => { try { return JSON.parse(localStorage.getItem(QUEUE) ?? '[]') } catch { return [] } }
 const setQueue = (q: Queued[]) => { if (q.length) localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QUEUE) }
-const brief = ({ kind, text, time, result, detail }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail })
+/** What the DM did it with is between them and the player. */
+const brief = ({ kind, text, time, result, detail, why, by }: LogEntry): Queued['entry'] => ({ kind, text, time, result, detail: detail ?? (by === 'The DM' ? undefined : why)?.join('\n') })
 
 function record(items: Queued[], wait = 1200) { if (items.length) { setQueue([...queue(), ...items]); soon(wait) } }
 

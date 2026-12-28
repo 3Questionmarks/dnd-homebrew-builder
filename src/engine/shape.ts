@@ -1,6 +1,7 @@
 // Taking on a new form (Polymorph, Shapechange, Magic Jar): the character's numbers come from a stat block until the
 // spell ends. The form is known by the spell's effect with the creature picked for it, "spell:polymorph~wolf", so it can
 // be cast on others like any other. compute.ts puts the numbers together; here is what form it is, and its Hit Points.
+import { because } from './why'
 import { defOf, extrasOf, resolveBlock, type Block } from './extras'
 import { endNotices } from './timed'
 import { modOf, PARTS, rollsOf, skillsOf } from './statblock'
@@ -78,7 +79,9 @@ const named = (l: TempSource[] | undefined, spell: SpellDef | undefined) => l?.s
 /** The form is over: what's left of its Hit Points goes with it. */
 export function endShape(c: Character, reg: Registry): Character {
   const k = c.settings?.shape
-  if (!k) return c
+  return k ? because(c, outOf(c, k, reg), `${(Object.hasOwn(reg.spells, k.spell) && reg.spells[k.spell]?.name) || 'The form'} ended`) : c
+}
+function outOf(c: Character, k: ShapeKept, reg: Registry): Character {
   const next = own(c, undefined), spell = Object.hasOwn(reg.spells, k.spell) ? reg.spells[k.spell] : undefined
   if (k.own) return { ...next, hp: k.own.hp, deathSaves: k.own.deathSaves }
   if (!k.temp) return next
@@ -96,9 +99,9 @@ export function settleShape(c: Character, reg: Registry): Character {
   // a body is only possessed for as long as the spell goes on
   if (s.rule.later && !c.activeEffects!.some((id) => id.startsWith(`caster:${s.spell.id}@`))) return drop(`${s.spell.name} is over`)
   if (!k) {
-    if (s.rule.pool) return own({ ...c, hp: { current: null, temp: 0 }, deathSaves: undefined }, { spell: s.spell.id, own: { hp: c.hp, deathSaves: c.deathSaves } })
+    if (s.rule.pool) return because(c, own({ ...c, hp: { current: null, temp: 0 }, deathSaves: undefined }, { spell: s.spell.id, own: { hp: c.hp, deathSaves: c.deathSaves } }), s.spell.name)
     const hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), s.block.hp, s.spell.name)
-    return own({ ...c, hp }, { spell: s.spell.id, temp: s.block.hp })
+    return because(c, own({ ...c, hp }, { spell: s.spell.id, temp: s.block.hp }), s.spell.name)
   }
   if (s.rule.pool && c.hp.current === 0) return drop('the body died. Make a Charisma save against your own spell save DC: on a failure, you die')
   return s.rule.fragile && c.hp.temp <= 0 ? drop('no Temporary Hit Points left') : c

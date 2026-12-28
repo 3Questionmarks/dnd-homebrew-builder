@@ -1,3 +1,4 @@
+import { because } from './why'
 import { restExtras } from './extras'
 import { restRaised } from './restore'
 import { restPowers } from './powers'
@@ -83,7 +84,8 @@ function eat(c: Character, p: RestPlan, o: Record<string, unknown>, all: boolean
 }
 
 /** The whole rest at once. Its hours go by, unless `still`. */
-export function takeRest(c0: Character, p: RestPlan, reg: Registry, still = false): Character {
+export const takeRest = (c: Character, p: RestPlan, reg: Registry, still = false): Character => because(c, restNow(c, p, reg, still), NAMES[p.kind], { max: p.maxHp })
+function restNow(c0: Character, p: RestPlan, reg: Registry, still: boolean): Character {
   const o = dayOpts(c0, reg), begun = attuneInRest(unfinished(c0, o), p.attune, reg), long = p.kind !== 'short'
   // a rest that moves no clock still gives its hours to attuning
   const c = still ? tickAttuning(begun, p.hours * 3600, reg) : begun

@@ -10,6 +10,7 @@ import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
 import { settleShape } from '../engine/shape'
 import { endNotices } from '../engine/timed'
+import { reasons } from '../engine/why'
 import { notify } from '../notices'
 import { fromOtherTab } from '../state'
 import { useEffect, useRef, useState } from 'react'
@@ -40,10 +41,14 @@ export interface LogEntry {
   result?: number
   /** full calculation, shown on hover */
   detail?: string
+  /** what caused it, in lines, shown when the entry is opened */
+  why?: string[]
+  /** who did it, when it was someone else */
+  by?: string
   /** damage totals by type */
   split?: { type: string; total: number }[]
 }
-interface Stored { active?: string[]; manual?: string[]; hp?: { current: number; temp: number }; ds?: { success: number; fail: number }; log: LogEntry[] }
+interface Stored { active?: string[]; manual?: string[]; hp?: { current: number; temp: number; max?: number }; /** the last cause that's been looked at (Why.id) */ why?: number; ds?: { success: number; fail: number }; log: LogEntry[] }
 
 const KEY = (id: string) => `dnd.history.${id}`
 const load = (id: string): Stored => { try { return JSON.parse(localStorage.getItem(KEY(id)) ?? '') } catch { return { log: [] } } }
@@ -80,7 +85,7 @@ function snapshot(char: Character, comp: Computed) {
     ...comp.conditions.filter((c) => c.manual).map((c) => `c:${c.id}`),
     ...(char.activeEffects ?? []).map((e) => `e:${e}`),
   ]
-  return { active, manual, hp: { current: char.hp.current ?? comp.stat('hp'), temp: char.hp.temp ?? 0 }, ds: { success: char.deathSaves?.success ?? 0, fail: char.deathSaves?.fail ?? 0 } }
+  return { active, manual, hp: { current: char.hp.current ?? comp.stat('hp'), temp: char.hp.temp ?? 0, max: comp.stat('hp') }, why: char.why?.at(-1)?.id ?? 0, ds: { success: char.deathSaves?.success ?? 0, fail: char.deathSaves?.fail ?? 0 } }
 }
 
 /**
@@ -157,6 +162,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     // what comes of one that ended (Haste), while turns are being counted
     const left = removed.flatMap((k) => { const id = k.slice(2), then = k.startsWith('e:') && !endNotices.undone.delete(id) ? effDef(id)?.after : undefined; return then && (char.turnBased || char.fight) && now.hp.current > 0 && !now.active.includes(`e:${then}`) ? [then] : [] })
     if (left.length) update((c) => ({ ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), ...left])] }))
+    const whys = (char.why ?? []).filter((w) => w.id > (prev.why ?? 0))
     const t = Date.now()
     const entries: LogEntry[] = []
     // hit points, temp HP and death saves
@@ -178,6 +184,11 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       if (now.ds.success > pd.success) entries.push({ time: t, kind: 'death', auto: false, text: `Death save success (${now.ds.success}/3)${now.ds.success >= 3 ? ': Stable' : ''}` })
       if (now.ds.fail > pd.fail) entries.push({ time: t, kind: 'death', auto: false, text: `Death save failure${now.ds.fail - pd.fail > 1 ? 's' : ''} (${now.ds.fail}/3)${now.ds.fail >= 3 ? ': Dead' : ''}` })
     }
+    for (const e of entries) {
+      Object.assign(e, reasons(whys, e.kind))
+      // nothing did it: the maximum itself moved
+      if (!e.why && ph?.max !== undefined && ph.max !== now.hp.max && (e.kind === 'heal' || e.kind === 'damage')) e.why = [`Hit Point maximum ${ph.max} → ${now.hp.max}`]
+    }
     // timed modifiers that ran out
     if (endNotices.say.size) {
       for (const g of endNotices.say) entries.push({ time: t, kind: 'add', auto: true, text: g })
@@ -188,7 +199,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       endNotices.gone.clear()
     }
     if (!added.length && !removed.length && !entries.length) {
-      if (JSON.stringify(now) !== JSON.stringify({ active: prev.active, manual: prev.manual, hp: prev.hp, ds: prev.ds })) save(char.id, { ...prev, ...now })
+      if (JSON.stringify(now) !== JSON.stringify({ active: prev.active, manual: prev.manual, hp: prev.hp, why: prev.why, ds: prev.ds })) save(char.id, { ...prev, ...now })
       return
     }
     for (const k of added) {
@@ -197,7 +208,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       if (from) why = ` (from ${from.by})`
       else if (auto && k.startsWith('c:')) why = ` (from ${comp.conditions.find((c) => `c:${c.id}` === k)?.from.join(', ')})`
       else if (auto) why = ` (${effDef(k.slice(2))?.autoWhy ?? 'automatically'})`
-      entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}` })
+      entries.push({ time: t, kind: 'add', auto, text: `${nameOf(k)} on${why}`, ...reasons(whys, `+${k}`) })
     }
     for (const k of removed) {
       if (char.customFeatures.some((f) => `e:${f.card}` === k)) continue // it's a feature now
@@ -205,7 +216,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
       endedBy.current.delete(k); endNotices.ended.delete(k)
       if (why && !by) { entries.push({ time: t, kind: 'remove', auto: true, text: `${nameOf(k)} ${why}` }); continue }
       const byYou = !by && (prev.manual ?? []).includes(k) && !now.manual.includes(k)
-      entries.push({ time: t, kind: 'remove', auto: !byYou, text: by ? `${nameOf(k)} ended by ${by}` : `${nameOf(k)} off${byYou ? '' : ' (automatically)'}` })
+      entries.push({ time: t, kind: 'remove', auto: !byYou, text: by ? `${nameOf(k)} ended by ${by}` : `${nameOf(k)} off${byYou ? '' : ' (automatically)'}`, ...(by ? {} : reasons(whys, `-${k}`)) })
     }
     const g = gameNow(char)
     for (const e of entries) Object.assign(e, g)
@@ -306,16 +317,17 @@ export function HistoryWidget({ log, clear, colors, gameText, campaign }: { camp
         </div>
         {shown.length === 0 ? <p className="muted small">{log.length ? 'Nothing matches the filters.' : 'Nothing yet. Rolls, damage, healing, death saves and condition changes show up here.'}</p> : (
           <ul className="hw-list">
-            {shown.map((e, i) => { const rk = `${e.time}|${i}|${e.text}`, isOpen = openRow === rk, canOpen = !!e.detail || e.game !== undefined; return (
+            {shown.map((e, i) => { const rk = `${e.time}|${i}|${e.text}`, isOpen = openRow === rk, canOpen = !!e.detail || !!e.why || e.game !== undefined; return (
               <li key={i} className={`${e.kind} ${canOpen ? 'has-detail' : ''} ${e.detail ? 'rtip' : ''}`} style={{ '--hc': color(e.kind) } as React.CSSProperties}
                 onClick={canOpen ? () => setOpenRow(isOpen ? null : rk) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
-                {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} label={e.text} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
+                {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} label={e.text} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : e.by ?? 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
                 {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
-                {isOpen && (e.detail || e.game !== undefined) && <span className="ch-detail">
+                {isOpen && canOpen && <span className="ch-detail">
                   {e.detail && rolledLines(e.detail).map((l, j) => <span key={j}><DiceDetail text={l} /></span>)}
+                  {e.why?.map((l, j) => <span key={`w${j}`} className={j ? '' : 'ch-why'}>{l}</span>)}
                   {e.game !== undefined && gameText && <span className="ch-game muted small">In game: {gameText(e.game, e.day)}</span>}</span>}
                 {e.detail && !isOpen && (
                   <span className="tip"><strong><ItemText text={e.text} /></strong>

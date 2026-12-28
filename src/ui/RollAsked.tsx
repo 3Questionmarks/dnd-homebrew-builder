@@ -1,3 +1,4 @@
+import { because } from '../engine/why'
 import type { Part } from '../engine/explain'
 import { rollTip } from './calcTip'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -10,7 +11,7 @@ import { charsHere } from '../online/casts'
 import { answerRoll, settleRoll } from '../online/party'
 import { useOwnCampaigns } from '../online/view'
 import type { TabProps } from './common'
-import { DamageMenu } from './DamageMenu'
+import { DamageMenu, type Cause } from './DamageMenu'
 import { NumBox } from './Fight'
 import { NoticeCard } from './Notices'
 import { d20Test, K, short } from './rolls'
@@ -95,10 +96,10 @@ export function RollAsked(props: Props) {
   // what's rolled or taken is worked out when it happens, not when the menu was drawn
   const damage = useRef(dmg.damage)
   useEffect(() => { damage.current = dmg.damage })
-  return <>{dmg.dialogs}{now && now.character === props.online && <Result key={now.ask.id} {...props} now={now} take={(d) => damage.current(d)} />}</>
+  return <>{dmg.dialogs}{now && now.character === props.online && <Result key={now.ask.id} {...props} now={now} take={(d, why) => damage.current(d, why)} />}</>
 }
 
-function Result({ now, take, char, comp, reg, update, roller, history, campaign }: Props & { now: Opened; take: (damage: number) => void }) {
+function Result({ now, take, char, comp, reg, update, roller, history, campaign }: Props & { now: Opened; take: (damage: number, why: Cause) => void }) {
   const live = campaign?.checks?.find((x) => x.id === now.ask.id), k = live ?? now.ask, a = k.answers.find((x) => x.character === now.character)
   const [picked, setPicked] = useState(now.what), [ability, setAbility] = useState<string>(), [mode, setMode] = useState<RollMode>(roller.mode)
   const what = k.what.find((w) => w.key === picked)!, dc = k.show_dc ? k.dc ?? undefined : undefined
@@ -140,7 +141,9 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
   // an immunity on the sheet keeps a condition off
   const immune = (id: string) => comp.defenses.some((d) => !d.suppressed && d.key === `conditionImmune.${id}`)
   const conds = brings?.conditions?.filter((x) => !immune(x.id)) ?? [], safe = brings?.conditions?.filter((x) => immune(x.id)) ?? []
-  const getConds = () => { if (conds.length) update((c) => { const had = (c.conditions ?? []).map((x) => x.replace(/^condition:/, '')); return { ...c, conditions: [...had, ...conds.map((x) => x.id).filter((id) => !had.includes(id))] } }) }
+  // what the history says it came from
+  const cause = `${k.note ? `${k.note}: ` : ''}${what.name}${a?.passed === true ? ' (succeeded)' : a?.passed === false ? ' (failed)' : ''}`
+  const getConds = () => { if (conds.length) update((c) => { const had = (c.conditions ?? []).map((x) => x.replace(/^condition:/, '')); return because(c, { ...c, conditions: [...had, ...conds.map((x) => x.id).filter((id) => !had.includes(id))] }, cause, { by: 'The DM' }) }) }
   const names = conds.map((x) => x.name).join(', ')
   const close = () => show(null)
   const settle = (took: number, got = '', then?: () => void) => void t.run(async () => {
@@ -196,6 +199,6 @@ function Result({ now, take, char, comp, reg, update, roller, history, campaign 
         </div>
       </div>
       {byType && due && <DamageMenu start={due} from={k.kind === 'save' ? { from: 'save', save: what.key.slice(5), half: !!a!.half, saved: !!a!.passed } : { from: 'other' }}
-        {...{ char, comp, reg, roller }} onClose={() => setByType(false)} onTake={(d, spend) => { setByType(false); settle(d, names, () => { update(spend); take(d); getConds() }) }} />}
+        {...{ char, comp, reg, roller }} onClose={() => setByType(false)} name={cause} onTake={(d, spend, why) => { setByType(false); settle(d, names, () => { update(spend); take(d, { ...why, by: 'The DM' }); getConds() }) }} />}
     </div>)
 }

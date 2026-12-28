@@ -1,3 +1,4 @@
+import { because } from '../engine/why'
 import { useEffect, useRef, useState } from 'react'
 import { applyCard, canDrawMore, canLower, canRaise, canUndo, cardOf, declare, DRAW_WITHIN, drawCard, inDeck, leaveExtra, mostDraws, restLeft, undecided, undoCard, waiting, type CardChoice, type CardUndo } from '../engine/deck'
 import { dicePools } from '../engine/classes'
@@ -90,7 +91,7 @@ function Drawing({ char, reg, update, say, online, deck }: Props & { deck?: stri
         {!pending && w >= 0 && <button className="on dk-go" onClick={() => show(w, true)}>Next card</button>}
         {can && <div className="row wrap"><button className="on dk-go" autoFocus onClick={draw}>{d.left > 0 ? 'Draw a card' : 'Draw another'}</button>{d.left <= 0 && <button onClick={() => { update(leaveExtra); send() }}>Stop here</button>}</div>}
         {!d.over && !mixing && (d.left > 0 || d.may > 0) && <p className="muted">{d.left > 0 ? `${d.left} left to draw` : `Up to ${d.may} more`}{late < 60 && `. They fly out in ${Math.max(1, late)} minute${late > 1 ? 's' : ''}`}</p>}
-        {undo && undo.index === at && x?.done && canUndo(char, undo) && <button className="linkish small" onClick={() => { update((c) => undoCard(c, undo)); say(`${card!.title}: undone`); setUndo(undefined); send() }}>Undo what it did</button>}
+        {undo && undo.index === at && x?.done && canUndo(char, undo) && <button className="linkish small" onClick={() => { update((c) => because(c, undoCard(c, undo), `${card!.title} undone`)); say(`${card!.title}: undone`); setUndo(undefined); send() }}>Undo what it did</button>}
         {d.over && <button className={x?.done ? 'on dk-go' : ''} onClick={close}>Done</button>}
       </>}
     </DeckTable>
