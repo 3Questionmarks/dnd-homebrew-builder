@@ -1,0 +1,3 @@
+const LINES = { lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', unlock: 'M5 11h14v9H5zM8 11V7a4 4 0 0 1 7.6-1.7', set: 'M4 7h9m4 0h3M4 17h3m4 0h9M13 4.5v5M7 14.5v5', fold: 'M5 9l7 7 7-7', out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', back: 'M10 14H4M10 14v6M10 14l-6 6M14 4h6v16h-6', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3' }
+/** One of the plain line icons of the buttons that set things up. */
+export const Line = ({ d }: { d: keyof typeof LINES }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={LINES[d]} /></svg>

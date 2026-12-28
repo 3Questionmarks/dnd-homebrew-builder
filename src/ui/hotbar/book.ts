@@ -10,7 +10,7 @@ import type { TabProps } from '../common'
 import type { IconName } from '../Icon'
 import { powersFor } from '../ItemPowers'
 import { bestPay, castStops, kindOf, levelName, rollsAt, slotName, spellsOf, usesSlots, waysToPay, type MySpell } from '../../engine/spells'
-import { fromText, saveText, spellIcon } from '../spells/show'
+import { fromText, glanceOf, oneType, saveText, spellIcon, type Glance } from '../spells/show'
 import { weaponIcon } from '../weaponIcon'
 import { K } from '../rolls'
 import { commonIcon, featureIcon, itemIcon, skillIcon } from './icons'
@@ -56,6 +56,9 @@ export interface Entry {
   attack?: { name: string; two?: boolean; uid?: string; reaction?: boolean; /** it has no attack roll */ damage?: boolean }
   powers?: PowerOf[]
   spell?: MySpell
+  /** a spell's numbers, and the damage type of the dice in its text */
+  glance?: Glance[]
+  damage?: string
   /** what its details and customizing are found under */
   about?: { item: string } | { attack: string } | { feature: string } | { rule: string } | { spell: string }
   /** a D20 Test, with nothing to pay */
@@ -88,7 +91,7 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
     const does = p && [p.attack && `${signed(s.hit.total)} to hit`, saveText(reg, p, s.dc.total), p.damage ?? p.heal ?? p.temp].filter(Boolean).join(' · ')
     out.push({
       id: `spell:${s.key}`, group: 'Spells', tab: 'spells', under: def.level ? levelName(def.level) : 'Cantrips', about: { spell: s.key }, name: def.name, sub: does || fromText(s, reg), icon: spellIcon(def), kind, count: free?.left ?? charges,
-      why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots left') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s,
+      why: (way ? castStops(char, comp, reg, s, way.pay)[0] : ways[0]?.why ? `${ways[0].why[0].toLowerCase()}${ways[0].why.slice(1)}` : 'no spell slots left') ?? '', lit: !!s.item?.on || !!char.concentratingOn && char.concentratingOn.name === def.name, res: s.free?.name ?? (usesSlots(s) ? slotName(def.level) : undefined), text: say(def.description), item: s.item && `${s.item.it.variantId ?? s.item.it.id}`, spell: s, glance: glanceOf(s, rolls, comp, reg), damage: oneType(rolls),
     })
   }
 

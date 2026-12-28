@@ -9,8 +9,8 @@ import { DmgFormula } from '../DmgText'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
-import { RichDoc, SourceSuffix } from '../RichText'
-import { abilityName, capital, freeText, fromText, kindText, areaOf, rangeOf, timeOf } from './show'
+import { DamageOf, RichDoc, SourceSuffix } from '../RichText'
+import { abbrOf, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
 import { AbilityOptions, MadeFields, num, OwnFields, words } from './SpellForm'
 
 export function useEscape(onClose: () => void) {
@@ -70,7 +70,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
           </div>
           {changed > 0 && <button className="mt" onClick={() => update((c) => changeBook(c, (b) => { const { [id]: _was, ...edits } = b.edits ?? {}; void _was; return { ...b, edits } }))}>Reset to default</button>}
         </details>
-        {def.description && <div className="sd-rule"><RichDoc text={def.description} />{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
+        {def.description && <div className="sd-rule"><DamageOf type={oneType(rolls)}><RichDoc text={def.description} /></DamageOf>{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
         {!def.description && s.item && <div className="sd-rule"><p className="muted">See <ItemText text={s.item.it.name} />.</p></div>}
         {own && <button className="mt danger" onClick={() => void remove()}>Remove spell</button>}
       </aside>
@@ -91,7 +91,7 @@ export function SpellFacts({ s, comp, reg, rolls }: Pick<TabProps, 'comp' | 'reg
       {comps && <><dt>Components</dt><dd>{comps}</dd></>}
       {def.duration && <><dt>Duration</dt><dd>{def.concentration && 'Concentration, '}{def.concentration ? def.duration.replace(/^./, (x) => x.toLowerCase()) : def.duration}</dd></>}
       {attack && <><dt>To hit</dt><dd><span {...partsTip(`${def.name} to hit`, s.hit.total, s.hit.parts, { bonus: true })}>{s.hit.total < 0 ? '−' : '+'}{Math.abs(s.hit.total)}</span></dd></>}
-      {save && <><dt>Save DC</dt><dd><span {...partsTip(`${def.name} save DC`, s.dc.total, s.dc.parts)}>{s.dc.total}</span> {abilityName(reg, save.save!)}</dd></>}
+      {save && <><dt>Save DC</dt><dd><span {...partsTip(`${def.name} save DC`, s.dc.total, s.dc.parts)}>{s.dc.total}</span> <span style={{ color: comp.colors[save.save!] }}>{abbrOf(reg, save.save!)}</span></dd></>}
       {hit.length > 0 && <><dt>{p?.heal ? 'Healing' : p?.damage ? 'Damage' : 'Hit Points'}</dt><dd>{rolls.times > 1 && `${rolls.times} × `}{hit}</dd></>}
     </dl>
   )
