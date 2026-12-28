@@ -16,6 +16,8 @@ export interface HotbarSlots {
   resources?: string[]
   /** the box of spell slots isn't wanted */
   noSlots?: true
+  /** nor the save DC and to hit of spells */
+  noCast?: true
   /** the player's keys are on it, even if that's none. Without it, the first ten things have 1 to 0 */
   keyed?: true
 }
