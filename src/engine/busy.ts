@@ -14,7 +14,7 @@ const workTask = (project: string) => `task-work-${project}`
 export const RECOVER_TIME = 60
 
 /** Whether there's still something to do. */
-export const stillOn = (c: Character, t: TimeTask) => (t.kind === 'ammo' ? spentAmmo(c).length > 0 : t.kind === 'work' ? openProjects(c).some((p) => p.id === t.project) : true)
+export const stillOn = (c: Character, t: TimeTask) => (t.kind === 'ammo' ? spentAmmo(c).length > 0 : t.kind === 'work' ? openProjects(c).some((p) => p.id === t.project) : t.kind === 'cast' ? !!c.settings?.longCast : true)
 /** What it's doing, in words. */
 export const askText = (a: Attuning) => (a.task ? a.name : `${a.identify ? 'Identifying' : 'Attuning to'} ${a.name}`)
 export const taskOf = (c: Character, uid: string) => queueOf(c).find((a) => a.uid === uid)
@@ -41,6 +41,8 @@ export function finish(c: Character, a: Attuning, reg: Registry): Character {
   const t = a.task!
   if (t.kind === 'work') return work(c, t.project, a.need, reg)
   if (t.kind === 'other') { endNotices.say.add(`Done: ${a.name}`); return c }
+  // a spell that took long to cast: it's ready, and cast from Active spells (longCast.ts)
+  if (t.kind === 'cast') { const l = c.settings?.longCast; if (l?.id !== a.uid) return c; endNotices.say.add(`Done: ${a.name}. It's ready to cast`); return { ...c, settings: { ...c.settings, longCast: { ...l, done: l.rounds } } } }
   // more may have been fired since it was picked
   const list = spentAmmo(c), take = t.take?.length === list.length && t.of === pieces(c) ? t.take : bestOf(c, reg), used = new Set(c.inventory.map((e) => e.uid))
   const fresh = () => { let n = 1; while (used.has(`ammo-${n}`)) n++; used.add(`ammo-${n}`); return `ammo-${n}` }
@@ -51,6 +53,8 @@ export function finish(c: Character, a: Attuning, reg: Registry): Character {
 /** Stop. Work done so far counts. */
 export function dropTask(c: Character, uid: string, reg: Registry): Character {
   const a = taskOf(c, uid), next = setList(c, queueOf(c).filter((x) => x.uid !== uid))
+  // a spell's time that's let go: it's stopped where it was, and can be asked for again
+  if (a?.task?.kind === 'cast') return next
   return a?.task?.kind === 'work' && a.done > 0 ? work(next, a.task.project, a.done, reg) : next
 }
 /** Seconds until all of it is done, one thing after the other. */

@@ -13,6 +13,8 @@
 - Things that aren't classes, such as Fey Touched, get no tab: their numbers show in the table beside the spell.
 
 ## The Spells tab and Cast menu
+- Casting times are enforced for everyone, as in the 2024 rules (`src/engine/longCast.ts`). A spell that takes longer than an Action, or a Ritual (10 minutes more), takes its time. On your own out of a fight, the time passes when it's cast. In a fight it's begun with Concentration and takes your Action each turn, from Active spells. With party time, the time goes into the time requests. It's cast, and paid for, once the time is done. If Concentration breaks first it fails, with nothing spent.
+- A 10-minute spell is 100 turns of Keep casting in a fight, on purpose: spells of 1 minute or more aren't meant to be cast in combat.
 - The list follows D&D Beyond: range and area apart, filters on your own list too, and each spell links to its own page.
 - The save's ability shows with its number, short and in the ability's colour. Damage is in its type's colour.
 - Slots show only beside each level's heading. A row of all slots at the top was tried and found messy.

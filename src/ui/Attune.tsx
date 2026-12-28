@@ -13,7 +13,7 @@ import { rarityClass } from './EquipmentTab'
 /** "1 hour", "30 minutes" */
 export const span = (s: number) => { const m = Math.ceil(s / 60); return m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${hoursOf(s / 3600)} hour${s === 3600 ? '' : 's'}` }
 
-const DOING = { ammo: 'Recovering', work: 'Working', other: 'Doing it' }
+const DOING = { ammo: 'Recovering', work: 'Working', other: 'Doing it', cast: 'Casting' }
 export function AttuneBar({ a, waits }: { a: Attuning; waits?: boolean }) {
   const doing = a.task ? DOING[a.task.kind] : a.identify ? 'Identifying' : 'Attuning'
   return <span className="proj-bar" role="progressbar" aria-label={askText(a)} aria-valuemin={0} aria-valuemax={a.need} aria-valuenow={a.done}><i style={{ width: `${(a.done / a.need) * 100}%` }} /><span>{waits && !a.done ? 'Next' : doing} · {span(a.need - a.done)} left</span></span>

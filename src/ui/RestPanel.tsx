@@ -28,6 +28,7 @@ import { ClockInput } from './ClockInput'
 import { fitWork, WorkPicker } from './Projects'
 import type { SentPlan } from '../online/campaigns'
 import { inBody } from './InBody'
+import { skipGivenRest } from '../engine/restore'
 
 export type { RestKind }
 type Kind = RestKind
@@ -206,9 +207,11 @@ interface RestProps {
   together?: Together
   /** the rest under way is one the party takes together, and who moves it on */
   led?: string
+  /** what gives this Short Rest (Prayer of Healing): it takes no time and isn't one of the limited rests */
+  given?: string
 }
 export function RestPanel(p: RestProps) {
-  if (p.char.restProgress && !p.party && !p.together) return <RestProgressPanel char={p.char} update={p.update} reg={p.reg} onClose={p.onClose} led={p.led} />
+  if (p.char.restProgress && !p.party && !p.together && !p.given) return <RestProgressPanel char={p.char} update={p.update} reg={p.reg} onClose={p.onClose} led={p.led} />
   return <RestSetup {...p} />
 }
 
@@ -216,14 +219,14 @@ export function RestPanel(p: RestProps) {
 interface Form { eat: Record<string, number>; picks: Record<string, number>; skip: string[]; rolls: DieRoll[]; autoHeal: boolean; counts: boolean; fed: boolean; work?: Work[]; awake?: boolean; attune?: string[] }
 const drafts = new Map<string, Form>()
 
-function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, together }: RestProps) {
+function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, together, given }: RestProps) {
   const st = settingsOf(char, reg)
   const opts = st.options
   const withParty = !!party || !!together
-  const still = !!reg.campaign?.time && !withParty
+  const still = (!!reg.campaign?.time && !withParty) || !!given
   // someone who needs fewer hours finishes early. On their own they can still rest as long as the others would
   const length = together?.hours ?? party?.rest?.hours ?? restLength(kind, opts), ownLen = ownRestHours(char, reg, kind, length)
-  const [quick, setQuick] = useState(true), len = quick || withParty ? ownLen : length
+  const [quick, setQuick] = useState(true), len = given ? 0 : quick || withParty ? ownLen : length
   const draft = `${together?.id} ${char.id}`, [had] = useState(() => (together ? drafts.get(draft) ?? (together.plan?.form as Form | undefined) : undefined))
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const num = (k: string, d: number) => (typeof opts[k] === 'number' ? (opts[k] as number) : d)
@@ -267,7 +270,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   // food: a meter you fill with food you carry (or tick "provided")
   const snack = shortRestFood(char, reg)
   const need = long ? foodNeed(char, reg) * (kind === 'full' ? 2 : 1) : snack.need
-  const foodOn = opts.foodRule === true && need > 0
+  const foodOn = opts.foodRule === true && need > 0 && !given
   const mine = foodsOf(char, reg), theirs = foodOn ? together?.foods ?? [] : []
   const foods = [...mine.map((f) => ({ ...f, where: '' })), ...theirs.map((f) => ({ uid: f.key, name: f.name, food: f.food, qty: f.qty, excluded: false, where: f.where }))]
   const [fed, setFed] = useState(had?.fed ?? together?.fed ?? party?.rest?.fed ?? false)
@@ -324,9 +327,9 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     setPicks(fillPicks(!foodOn || nextFed || kind !== 'long' ? 1 : Math.min(1, e / need)))
   }
 
-  const ending = effectsEnding(char, reg, kind, len * 600)
+  const ending = given ? [] : effectsEnding(char, reg, kind, len * 600)
   // effects the rest doesn't end: you can still end them, and the rest counts them down
-  const lasting = (char.activeEffects ?? []).filter((id) => !ending.includes(id) && !id.startsWith('curse:')) // a rest doesn't lift a curse
+  const lasting = given ? [] : (char.activeEffects ?? []).filter((id) => !ending.includes(id) && !id.startsWith('curse:')) // a rest doesn't lift a curse
   const allEff = [...ending, ...lasting]
   const restRounds = len * 600
   const mods = handMods(char, reg)
@@ -337,12 +340,12 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
   const [skip, setSkip] = useState<Set<string>>(() => (had ? new Set(had.skip) : defaultOff()))
   const [autoHeal, setAutoHeal] = useState(had?.autoHeal ?? true)
   const [rolls, setRolls] = useState<DieRoll[]>(had?.rolls ?? [])
-  const [counts, setCounts] = useState(had?.counts ?? true) // uses one of the limited rests
+  const [counts, setCounts] = useState(had?.counts ?? !given) // uses one of the limited rests
   // the hours that aren't slept can go into projects: all of them for someone who stays up while the others rest
   const [awake, setAwake] = useState(had?.awake ?? false), [workPicked, setWork] = useState<Work[]>(had?.work ?? []), projects = openProjects(char).length > 0
   const [attuning, setAttuning] = useState<string[]>(had?.attune ?? busyWith(char).map(pickOf))
   const hourly = together ? together.hourly : party ? !!partOf(party.rest!) : opts.restHourly === true && long && !still
-  const room = restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
+  const room = given ? { inside: 0, spare: 0, read: 0 } : restWorkHours(char, reg, kind, length), inside = Math.floor(room.inside), spare = Math.floor((withParty || (quick && !hourly)) ? room.spare : 0), workMax = awake ? Math.floor(length) : inside + spare
   // attuning takes all of a Short Rest
   const read = kind === 'short' && attuning.length ? 0 : Math.floor(room.read), hoursFree = awake ? { all: workMax, other: workMax } : { all: read + spare, other: workMax }
   const work = fitWork(char, reg, workPicked, hoursFree)
@@ -404,7 +407,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
       try { await together.ready({ ...p, form }, nothingBack || awake ? [] : from, eat); onClose() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
       return
     }
-    update((c0) => (party ? restWith(c0, party, p, reg, !reg.campaign?.time) : hourly ? startRest(begin(c0), p, reg) : takeRest(begin(c0), p, reg, still)))
+    update((c0) => (party ? restWith(c0, party, p, reg, !reg.campaign?.time) : hourly ? startRest(begin(c0), p, reg) : given ? skipGivenRest(takeRest(c0, p, reg, true)) : takeRest(begin(c0), p, reg, still)))
     if (party || !hourly) onClose()
   }
 
@@ -447,7 +450,7 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     ? temps.map((t) => row(`temp:${t.name}`, <>Lose Temporary Hit Points from <span style={t.color ? { color: t.color } : undefined}>{t.name}</span></>, `${t.amount}`))
     : char.hp.temp > 0 ? [row('temp', 'Lose Temporary Hit Points', `${char.hp.temp}`)] : []
   const nothing = !benefits.length && !allEff.length && !tempRows.length && !mods.length
-  const limited = (kind === 'short' && shortLeft !== Infinity) || (kind === 'long' && longLeft !== Infinity)
+  const limited = !given && (kind === 'short' && shortLeft !== Infinity) || (kind === 'long' && longLeft !== Infinity)
   const setEatN = (uid: string, n: number) => { const e = { ...eat, [uid]: n }; setEat(e); refill(e, fed) }
   const pct = Math.min(100, Math.round((eaten / need) * 100))
 
@@ -455,10 +458,10 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel rest-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t.title}>
         <header><h3>{t.title}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
-        {t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
+        {given ? <p className="muted small">From {given}. It takes no time{opts.shortRestLimit === true ? ' and isn’t one of your Short Rests' : ''}.</p> : t.body.map((p, i) => <p key={i} className="muted small">{p}</p>)}
         {withParty && projects && <div className="seg rest-awake"><button className={awake ? '' : 'on'} aria-pressed={!awake} onClick={() => setAwake(false)}>Rest</button><button className={awake ? 'on' : ''} aria-pressed={awake} onClick={() => setAwake(true)}>Stay up and work</button></div>}
         {projects && (workMax > 0 || (hoursFree.all > 0 && openProjects(char).some((p) => p.kind === 'study'))) && <><h4>Projects</h4><WorkPicker {...{ char, reg, update }} work={workPicked} set={setWork} room={hoursFree} /></>}
-        <AttunePicker {...{ char, reg, comp }} picked={attuning} set={setAttuning} />
+        {!given && <AttunePicker {...{ char, reg, comp }} picked={attuning} set={setAttuning} />}
         {!awake && <>{limited && <>
           <RestUses char={char} update={update} reg={reg} />
           <div className="rest-row"><button type="button" className={`act-box ${counts ? 'on' : ''}`} aria-pressed={counts} onClick={() => setCounts(!counts)} />
@@ -543,10 +546,10 @@ function RestSetup({ kind, char, update, comp, reg, roller, onClose, party, toge
 
         </>}
         {withParty && !awake && ownLen < length && <p className="small">You only need {ownLen} hours, so you're done before the others.</p>}
-        {!withParty && ownLen < length && <div className="rest-start"><span>You only need {ownLen} hours</span><span className="seg">
+        {!withParty && !given && ownLen < length && <div className="rest-start"><span>You only need {ownLen} hours</span><span className="seg">
           <button className={quick ? 'on' : ''} aria-pressed={quick} onClick={() => setQuick(true)}>Rest {ownLen} hours</button>
           <button className={quick ? '' : 'on'} aria-pressed={!quick} onClick={() => setQuick(false)}>Rest all {length}</button></span></div>}
-        {still && <p className="muted small">Party time doesn't move for this rest.</p>}
+        {still && !given && <p className="muted small">Party time doesn't move for this rest.</p>}
         {!withParty && !still && <div className="rest-start">
           <label className="row tight"><span>Rest starts at</span>
             <ClockInput value={startSec} len={dayLen} set={setStartSec} /></label>

@@ -8,6 +8,9 @@ All are rules that start off.
 - **Short on food** gives a partial rest: the share of food is a budget of points. A Long Rest ability costs 1, a Short Rest one ½, and the player picks. A Full Rest needs all its food.
 - **Hour by hour:** a Long Rest is 8 hours and a Full Rest 48. Points are spread over the hours in an order the player sets, with 25% of maximum Hit Points costing 1. Exhaustion, counters and effects change at the end. An interruption keeps what was recovered; going on adds an hour. A Full Rest stopped after 8 hours counts as a Long Rest.
 
+## Rests from spells
+- A Short Rest a spell gives (Prayer of Healing) opens the usual Short Rest menu, with no time passing, no food, no projects or attuning, and not counted among the limited Short Rests. Closing it lets the rest go. `given` in `src/ui/RestPanel.tsx`.
+
 ## Party time
 - Turns pass from creature to creature. Your actions come back when your own turn starts, and 6 seconds pass when the round moves on. End turn can be undone until the next creature uses something, and by the DM always. Turn order never locks a sheet.
 - Only Timekeepers move party time or start party rests. If every holder of a permission has split off, the main party can all do it. In a split group, roles don't matter for time. Resting alone is only for your own split group.
