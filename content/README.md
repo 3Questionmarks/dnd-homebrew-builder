@@ -519,6 +519,7 @@ Effects (rules.yaml `effects:`) can also have:
 - `untilCasterTurn: true` — when someone else gave it, it also ends when their next turn starts (Help).
 - `cast: { name: Bless, concentration: true, harmful: true }` — meant for others, under this name. A
   `harmful` one from another player waits until they accept it.
+- `readies: true` — switching it on asks for an action to ready, which can be used as a Reaction while it's on (Ready).
 - `ends: [concentrating]` — effects it switches off
 - `endsOn: [attack]` — ends when you make an attack roll (Hidden). A feature or item effect with
   `keeps: [hidden]` stops that, for things that let you attack and stay hidden.

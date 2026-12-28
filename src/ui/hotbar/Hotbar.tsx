@@ -27,6 +27,7 @@ import { useRichTip } from '../RichTip'
 import type { SheetHistory } from '../useDamage'
 import { useGrip } from '../useGrip'
 import { useHurt } from '../useHurt'
+import { useReadied } from '../useReadied'
 import { FeaturePanel, type FeatureTarget } from '../FeaturePanel'
 import { Pips } from '../Pips'
 import { HandToggles } from '../HandToggles'
@@ -60,7 +61,7 @@ export function Hotbar(props: Props) {
 
 function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const { char, comp, reg, update, roller, campaign, say, onAct, onRoll } = props
-  const prefs = useHotbarPrefs(), st = settingsOf(char, reg), { gripOf, setTwoH } = useGrip(props), acts = useActs(props), harm = useHurt(props)
+  const prefs = useHotbarPrefs(), st = settingsOf(char, reg), { gripOf, setTwoH } = useGrip(props), acts = useActs(props), harm = useHurt(props), { now: readied, dialogs: readiedDialogs } = useReadied(props)
   const book = bookOf({ char, comp, reg }, acts, gripOf)
   const saved = st.hotbarSlots, [preview, setPreview] = useState<HotbarSlots | null>(null)
   const put = (b: HotbarSlots) => update((c) => ({ ...c, settings: { ...c.settings, hotbarSlots: b } }))
@@ -112,7 +113,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   const type = useRef<(k: globalThis.KeyboardEvent) => void>(() => {})
   useEffect(() => { type.current = (k) => {
     const t = k.target as Element, key = prefs.keys && !k.repeat ? keyName(k) : undefined, s = key && spotOf(bar, key)
-    if (!s || t.closest?.('input, textarea, select, [contenteditable], [data-keycap]') || (t.ownerDocument ?? document).querySelector('dialog[open], .sd-backdrop')) return
+    if (!s || t.closest?.('input, textarea, select, [contenteditable], [data-keycap]') || (t.ownerDocument ?? document).querySelector('dialog[open], .sd-backdrop, .trig-back')) return
     k.preventDefault()
     const sel = (x: Spot) => root.current!.querySelector<HTMLElement>(`[data-spot="${x.part},${x.r},${x.c}${x.at === undefined ? '' : `,${x.at}`}"]`), box = { part: s.part, r: s.r, c: s.c }, x = itemAt(bar, s), e = x && !isFolder(x) ? findEntry(book, x) : undefined
     const el = sel(s) ?? sel(box) ?? root.current!
@@ -255,6 +256,9 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
             <div className="hot-side hot-pips"><div className={char.turnBased ? '' : 'off'} inert={!char.turnBased || undefined}><EconPips {...{ char, comp, update }} /><ObjectPip {...{ char, comp, reg, update }} /></div>
               <HandToggles {...{ char, comp, reg, update }} say={say} />
               <button className={`linkish ${Object.keys(char.economyBase ?? {}).length ? 'ovr' : ''}`} title="Set how many you get each turn" aria-label="Set how many you get each turn" onClick={(ev) => setOpen(open?.kind === 'turn' ? null : { kind: 'turn', x: xOf(ev.currentTarget) })}>✎</button></div>
+            {readied && <div className="hot-side hot-readied" role="status">
+              <button className="hot-use on" disabled={!!readied.why} title={[`Readied: ${readied.name}`, readied.when && `When ${readied.when}`, readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'].filter(Boolean).join('\n')} onClick={readied.use}><Icon name={readied.icon} /><span>Readied: <ItemText text={readied.name} /></span></button>
+              <button className="linkish" aria-label="Let it go" title="Let it go" onClick={readied.end}>✕</button></div>}
             {shown.length > 0 && <div className="hot-side hot-res">
               {shown.map((r) => { const n = Math.max(0, r.max - (char.resourcesUsed[r.name] ?? 0)); return (
                 <button key={r.name} className={`hot-use ${glow === r.name ? 'on' : ''} ${n ? '' : 'spent'}`} aria-pressed={glow === r.name} title={`${r.name} · ${n} of ${r.max} left\nBack on a ${r.reset}`} onClick={(ev) => setOpen(glow === r.name ? null : { kind: 'res', name: r.name, x: xOf(ev.currentTarget) })}>
@@ -290,7 +294,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
       </div>
       {pop && <LastRoll />}
       {drag && <div className={`hot-ghost ${drag.join ? 'join' : ''}`} style={{ left: drag.x, top: drag.y }}><Icon name={iconOf(drag.cell, isFolder(drag.cell) ? undefined : findEntry(book, drag.cell))} /></div>}
-      {acts.dialog}{harm.dialogs}{tips.layer}
+      {acts.dialog}{harm.dialogs}{readiedDialogs}{tips.layer}
       {about2 && <FeaturePanel {...{ char, update, comp, reg }} target={about2} onClose={() => setAbout(null)} />}
       {panel && <ItemSidePanel {...props} u={panel} onClose={() => setPanel(null)} />}
     </div>

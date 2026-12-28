@@ -816,6 +816,8 @@ export interface EffectDef {
   blockedWhen?: { when: Formula; why: string }[]
   /** ends when you start a new turn on the sheet (Dash, Disengage, Dodge, Action Surge…) */
   untilTurn?: boolean
+  /** switching it on asks what's readied, to be done as a Reaction while it's on (Ready) */
+  readies?: boolean
   /** it can be on several times at once, each adding the same again (Dash). The second is "dashing#2" */
   stacks?: boolean
   /** ends with a Long Rest, or goes on through one though it has a duration */
@@ -1414,6 +1416,8 @@ export interface CharacterSettings {
   hotbarOnly: boolean
   /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
   hotbarSlots?: import('./hotbar').HotbarSlots
+  /** The character's own, not a rule: what it readied last (engine/readied.ts). */
+  readied?: import('./readied').Readied
   /** Off: no music icon, and none of the music is heard. */
   jukebox: boolean
   /** How measurements are shown: imperial (the books), squares (standardized generic units), or rough metric. */

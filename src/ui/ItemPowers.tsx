@@ -8,7 +8,7 @@ import { gain, gainBack } from '../engine/casts'
 import { compute, itemOf } from '../engine/compute'
 import { saveText } from '../engine/hits'
 import { chargesOf } from '../engine/items'
-import { chargesGone, chargesLeft, coat, coatable, maxCharges, setGone, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, useUp as oneLess, usePower as spendPower, type PowerOf } from '../engine/powers'
+import { chargesGone, chargesLeft, coat, coatable, maxCharges, setGone, costOf, dawnCharges, entriesOf, entryFor, isSwitch, lastCharge, lastsFor, poolLeft, powersOf, powerStop, RESET, rollOf, setUses, unitsOf, usesOf, useUp as oneLess, usePower, type PowerOf } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
 import { eatNow } from '../engine/daily'
 import { tempModeOf } from '../engine/temphp'
@@ -52,12 +52,13 @@ const ways = (char: TabProps['char'], { it, p, id, uid }: PowerOf, hitDie: numbe
 }
 
 /** One item's part of Actions: an entry for each thing it does, named, worded and used like a feature. */
-export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign }: TabProps & { list: PowerOf[]; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
+export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller, say, onItem, onRoll, hurt, campaign, paid: alsoPaid }: TabProps & { list: PowerOf[]; /** what using one changes besides (what was readied is over) */ paid?: (c: Character) => Character; roller: Roller; onRoll: (keys: string[], what: string) => void; /** damage to take */ hurt: (damage: DamagePart[]) => void; campaign?: Campaign; say: (text: string, quiet?: boolean) => void; onItem: (uid: string) => void }) {
   const theirs = useAccess(), rich = useContext(RichCtx), char = char0, comp = comp0
   const { it, uid } = list[0], own = entryFor(char, list[0]), e = own && !own.holds && it.inside?.fixed && chargesOf(it)?.max ? startContents(it, own, die) : own, gone = uid.startsWith('used:'), units = unitsOf(it), Unit = unitsOf(it, 1).replace(/^./, (c) => c.toUpperCase())
   const [picked, setPicked] = useState<Record<string, string>>({}), [spend, setSpend] = useState<Record<string, number>>({}), [asking, setAsking] = useState<{ x: PowerOf; n: number; uses: TargetUse[] } | null>(null), [onto, setOnto] = useState('')
   if (!e) return null
   const left = chargesLeft(it, e)
+  const spendPower: typeof usePower = (...a) => { const c = usePower(...a); return alsoPaid && !a[2].on ? alsoPaid(c) : c }
   // the Hit Point Die it would spend: the largest there is
   const hitDie = dicePools(char, reg).find((p) => p.spent < p.max)?.die || 8
   const diceFor = (x: PowerOf, n: number) => rollOf(comp, x, x.p.roll!.replaceAll('{hitDie}', `d${hitDie}`), n, left)
@@ -216,7 +217,9 @@ export function ItemPowers({ list, char: char0, comp: comp0, reg, update, roller
     const now = await findOut(reg, e)
     if (!now) return null
     const real = itemOf(reg, now), name = real?.name ?? 'something else', next = theirs ? char0 : getStored<Character[]>('chars', []).find((c) => c.id === char0.id) ?? char0, m = compute(next, reg)
-    const x = theirs ? undefined : m.powers.find((y) => y.uid === now.uid && y.p.consumes)
+    const found = theirs ? undefined : m.powers.find((y) => y.uid === now.uid && y.p.consumes)
+    // readied, it takes a Reaction whatever it is
+    const x = found && alsoPaid ? { ...found, p: { ...found.p, action: list[0].p.action } } : found
     // a Mixed Potion says what was in it when it's drunk
     if (name !== it.name || who) tell(`${it.name} was really ${name}`, <RichCtx.Provider value={rich}><RichDoc text={(!who && x ? entriesOf(x.it, [x.p])[0].text : real?.description) ?? ''} />{who && <p>Used on {who}.</p>}</RichCtx.Provider>)
     return { now, name, x, char: next, comp: m }

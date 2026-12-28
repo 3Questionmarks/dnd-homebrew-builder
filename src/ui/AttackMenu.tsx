@@ -393,7 +393,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   return inBody(
     <div className="sd-backdrop" onClick={onClose}>
       <aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Attack">
-        <header><h3>Attack</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
+        <header><h3>{only ? <ItemText text={a.name} /> : 'Attack'}</h3><button className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
 
         {menu}
       </aside>

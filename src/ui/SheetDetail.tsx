@@ -704,7 +704,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   })
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: clampExh(n, settingsOf(c, reg).options) }))
-  const defs = [...(reg.rules.effects ?? []).filter((d) => !d.pick && (!d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id))),
+  const defs = [...(reg.rules.effects ?? []).filter((d) => !d.pick && (!d.readies || comp.activeEffects.includes(d.id)) && (!d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id))),
     ...comp.activeEffects.filter((id) => id.includes(':')).flatMap((id) => effectDef(reg, id) ?? [])].sort((a, b) => a.name.localeCompare(b.name))
   const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {
