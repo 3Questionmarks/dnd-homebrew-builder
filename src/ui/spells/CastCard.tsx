@@ -29,7 +29,7 @@ export function HitOrDc({ s, r, comp, reg, roller, onAct, onRoll }: Pick<SpellDo
     return <span className="roll-box"><button className="s2-bonus" data-d20 {...rollTip(comp, `${s.def.name} to hit`, s.hit.total, s.hit.parts, keys, { mode: roller.mode })}
       onClick={() => { const t = d20Test(comp, roller.mode, s.hit.total, keys); roller.roll(t.expr, name + t.suffix); onAct('attack', `your ${name} roll`); onRoll(keys, `your ${name} roll`) }}>{signed(s.hit.total)}</button><RollTags comp={comp} keys={keys} corner /></span>
   }
-  return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts)}>DC {s.dc.total} <small>{abilityName(reg, r.save).slice(0, 3).toUpperCase()}</small></span> : null
+  return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts, { note: `${abilityName(reg, r.save)} saving throw` })}>DC {s.dc.total}</span> : null
 }
 
 /** Casting a spell: what pays for it, what's chosen for it, who it's for. `held`: it was readied, and is only let go. */
