@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
-import { levelName, rollsAt, spellsOf, waysToPay, type MySpell } from '../../engine/spells'
+import { settingsOf } from '../../engine/settings'
+import { levelName, damageName, rollCount, rollsAt, spellsOf, waysToPay, type MySpell } from '../../engine/spells'
 import { diceTip, statTip } from '../calcTip'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
@@ -56,7 +57,7 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <td>{def.range ? <small>{inShort(rangeOf(def, comp))}</small> : dash}</td>
         <td>{def.area ? <small>{inShort(areaOf(def, comp))}</small> : dash}</td>
         <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller, onAct, onRoll }} r={p} />}{!p?.attack && !p?.save && dash}</td>
-        <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => roller.roll(p.damage!, `${def.name} damage`)}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
+        <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => { const n = p.attack ? 1 : rollCount(rolls, settingsOf(char, reg).options); for (let k = 0; k < n; k++) roller.roll(p.damage!, p.attack ? `${def.name} damage` : damageName(def.name, rolls, n, k)) }}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
           : p?.heal ? <button className="s2-dmg" {...diceTip(`${def.name} healing`, p.heal)} onClick={() => roller.roll(untyped(p.heal!), `${def.name} healing`)}>{untyped(p.heal)} HP</button>
           : p?.temp ? <button className="s2-dmg" {...diceTip(`${def.name}: Temporary Hit Points`, p.temp)} onClick={() => roller.roll(untyped(p.temp!), `${def.name}: Temporary Hit Points`)}>{untyped(p.temp)} temp</button> : <small className="muted">{capital(tagsOf(def).find((x) => x !== 'damage') ?? '') || '—'}</small>}</td>
       </tr>)

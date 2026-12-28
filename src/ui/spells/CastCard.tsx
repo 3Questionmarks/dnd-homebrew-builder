@@ -6,7 +6,7 @@ import { critExpr, critRoll, critRuleOf, roll, signed, untyped } from '../../eng
 import { lastCharge } from '../../engine/powers'
 import { settingsOf } from '../../engine/settings'
 import { lasting, spellEffectId } from '../../engine/spellEffects'
-import { bestPay, castSpell, castStops, rollsAt, samePay, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
+import { bestPay, castSpell, castStops, damageName, hitName, rollCount, rollsAt, samePay, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
 import { gainTemp, tempModeOf } from '../../engine/temphp'
 import type { Character, TargetUse } from '../../engine/types'
 import type { Campaign } from '../../online/campaigns'
@@ -60,10 +60,11 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     if (attacks) onAct('attack', `your ${def.name} attack roll`)
     if (def.components?.includes('V') && !s.item) onAct('verbal', `casting ${def.name}`)
     let healed = 0, temp = 0
+    const count = rollCount(rolls, st.options)
     if (!s.item?.on) rolls.parts.forEach((p, i) => {
       const name = p.name && p.name !== def.name ? `${def.name}: ${p.name}` : def.name
-      for (let n = 0; n < (i ? 1 : rolls.times); n++) {
-        const nth = !i && rolls.times > 1 ? `${name} ${rolls.timesName ?? ''}`.trim() + ` ${n + 1}` : name
+      for (let n = 0; n < (i ? 1 : count); n++) {
+        const nth = i ? name : hitName(name, rolls, n)
         let crit = false, miss = false
         if (p.attack) {
           const keys = attackKeys(p, s.ability), t = d20Test(comp, roller.mode, s.hit.total, keys), hit = roll(t.expr, `${nth} attack${t.suffix}`)
@@ -71,7 +72,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
           roller.push(hit); onRoll(keys, `your ${def.name} attack roll`)
         }
         if (p.damage && !miss) {
-          const d = damage(p.damage, `${nth} damage`, crit)
+          const d = damage(p.damage, i ? `${nth} damage` : damageName(name, rolls, count, n), crit)
           if (p.save) d.label += ` (${saveText(reg, p, s.dc.total)}${p.saved === 'half' ? `, ${Math.floor(d.total / 2)} on a success` : ''})`
           roller.push(d)
         }

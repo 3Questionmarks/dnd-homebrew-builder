@@ -6,7 +6,7 @@ import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
 import { tidyCasts } from '../src/engine/casts'
 import { applySettings, settingsOf } from '../src/engine/settings'
-import { castSpell, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
+import { castSpell, damageName, rollCount, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
 import { lasting, spellEffectId } from '../src/engine/spellEffects'
 import { merge } from '../src/online/merge'
 import type { Character, InventoryEntry, OwnSpell, SpellEdit } from '../src/engine/types'
@@ -233,4 +233,18 @@ describe('spells from items', () => {
       for (const s of spellsOf(c, comp(c), reg)) { expect(s.def.name).toBeTruthy(); expect(waysToPay(s, c, comp(c)).length, it.name).toBeGreaterThan(0); expect(s.level).toBeGreaterThanOrEqual(s.def.level) }
     }
   })
+})
+
+describe('spells that hit more than once', () => {
+  const at = (name: string, level: number) => { const c = add(make(), { spell: name, cls: 'wizard' }), s = spellsOf(c, comp(c), reg)[0]; return rollsAt(s, level, comp(c), c.level) }
+  it('roll damage for every hit, or once for darts with the rule for it', () => {
+    const darts = at('magic_missile', 2), rays = at('scorching_ray', 2)
+    expect([rollCount(darts, {}), rollCount(rays, {})]).toEqual([4, 3])
+    expect([rollCount(darts, { oneDartRoll: true }), rollCount(rays, { oneDartRoll: true })]).toEqual([1, 3])
+    expect(damageName('Magic Missile', darts, 4, 1)).toBe('Magic Missile dart 2 damage')
+    expect(damageName('Magic Missile', darts, 1, 0)).toBe('Magic Missile damage, each dart')
+    expect(rollCount(at('fireball', 3), { oneDartRoll: true })).toBe(1)
+    expect(damageName('Fireball', at('fireball', 3), 1, 0)).toBe('Fireball damage')
+  })
+  it('go by the 2024 rules unless changed', () => expect(settingsOf(make(), reg).options.oneDartRoll).toBe(false))
 })
