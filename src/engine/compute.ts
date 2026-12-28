@@ -20,6 +20,7 @@ import type {
   Unidentified,
 } from './types'
 import { unfinishedItem } from './unfinished'
+import { freeUses, LEVELS, slotName } from './spells'
 import type { HitSource } from './hits'
 import { unidentifiedItem } from './unidentified'
 
@@ -104,7 +105,11 @@ export interface Computed {
   /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
-  resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number }[]
+  resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** free uses of the added spell with this id */ spell?: string }[]
+  /** the ability spells are cast with, unless one says another */
+  spellAbility: string
+  /** what stops spells from being cast (Raging) */
+  noSpells: string[]
   /** features used as actions, bonus actions, reactions or otherwise (feature.action), with their limited uses */
   /** this turn's action economy: the normal three plus extras from effects */
   /** extras you can add to an attack (see Effect.rider) */
@@ -621,6 +626,12 @@ export function compute(char: Character, reg: Registry): Computed {
     return abs.reduce((best, a) => ((vars(a) ?? -99) > (vars(best) ?? -99) ? a : best), abs[0])
   }
 
+  const SPELL_RULES: Record<string, string> = { dc: 'spellSaveDC', attack: 'spellAttack' }
+  /** The player's choice, or the best of the abilities classes cast with. */
+  const spellAbility = (): string => {
+    const own = settings.spells?.ability
+    return own && abilityIds.has(own) ? own : ['int', 'wis', 'cha'].filter((a) => abilityIds.has(a)).reduce((best, a) => ((vars(a) ?? -99) > (vars(best) ?? -99) ? a : best), 'int')
+  }
   const unarmored = () => {
     let best = rule('unarmoredAC')
     for (const { effect, source, at } of effects) {
@@ -740,6 +751,14 @@ export function compute(char: Character, reg: Registry): Computed {
       const f = sp?.speeds?.[name.slice(6)]
       return finalize(name, f === undefined ? 0 : ev(f, sp!.name))
     }
+    if (name.startsWith('spell.')) {
+      const [, kind, id] = name.split('.'), ab = id ?? spellAbility(), f = SPELL_RULES[kind]
+      if (!f || !abilityIds.has(ab)) return undefined
+      const base = rule(f, { mod: vars(ab) ?? 0 })
+      // with another ability, what goes for all your spells still counts
+      return id ? finalize(name, base + bonus(`spell.${kind}`) + othersSum(char, `spell.${kind}`)) : finalize(name, base + bonus(`spell.${kind}.${ab}`))
+    }
+    if (name.startsWith('slots.')) return finalize(name, 0)
     if (name.startsWith('passive.')) return finalize(name, rule('passive', { skill: vars(`skill.${name.slice(8)}`)! }))
     if (name in reg.rules.formulas) return finalize(name, rule(name))
     return undefined
@@ -903,6 +922,12 @@ export function compute(char: Character, reg: Registry): Computed {
     }
     if (head === 'speed' && SPEED_KINDS.includes(id)) return char.statAdjust?.matchWalk?.[name]
       ? [{ amount: (vars('speed') ?? 0) - (scaled.speed ?? 0), label: 'Walking speed' }] : [{ amount: ev(sp?.speeds?.[id], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
+    if (head === 'spell') {
+      const ab = forced ?? spellAbility(), f = SPELL_RULES[id]
+      if (!f || !abilityIds.has(ab)) return undefined
+      return [...ruleParts(f, { mod: vars(ab) ?? 0 }, { mod: ab }), ...added(forced ? `spell.${id}` : `spell.${id}.${ab}`), ...(forced ? (char.statAdjust?.others?.[`spell.${id}`] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' })) : [])]
+    }
+    if (head === 'slots') return []
     if (head === 'sense') return [{ amount: ev(sp?.senses?.[id] ?? sp?.details?.[capital(id)]?.match(/\d+/)?.[0], sp?.name ?? ''), label: sp?.name ?? 'Base' }]
     return name in reg.rules.formulas ? ruleParts(name) : undefined
   }
@@ -1061,6 +1086,16 @@ export function compute(char: Character, reg: Registry): Computed {
     if (effect.note) notes.push({ text: interp(effect.note, at), source })
   }
 
+  for (const slot of LEVELS) {
+    const max = Math.max(0, Math.floor(stat(`slots.${slot}`)))
+    if (max) resources.push({ name: slotName(slot), max, baseMax: max, reset: 'long rest', source: 'Spell slots', slot })
+  }
+  for (const { id, ...f } of freeUses(settings.spells?.list ?? [], settings.spells?.edits, reg, stat)) resources.push({ ...f, baseMax: f.max, spell: id })
+  const noSpells = [...new Set([
+    ...effects.filter(({ effect, source, at }) => effect.noSpells && active(effect, source, at)).map(({ source }) => source.replace(/^(Condition|Effect): /, '')),
+    ...(equippedArmor?.armorType && !profs().p.has(`armor.${equippedArmor.armorType}`) ? [`no training with ${equippedArmor.name}`] : []),
+  ])]
+
   const rollMods = (keys: string[]): RollMods => {
     const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
     const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
@@ -1106,7 +1141,7 @@ export function compute(char: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes,
+    attacks, resources, notes, spellAbility: spellAbility(), noSpells,
     riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
     rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!

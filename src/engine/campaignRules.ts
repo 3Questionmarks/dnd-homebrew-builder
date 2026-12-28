@@ -47,7 +47,7 @@ export const RULE_GROUPS: { name: string; parts: string[]; cards: [group: string
   { name: 'Homebrew', parts: ['homebrew'], cards: [] },
   { name: 'Making a character', parts: ['scores', 'hp', 'advancement'], cards: [['multiclass', 'Multiclassing'], ['making', 'Feats']] },
   { name: 'Dice and checks', parts: ['dice', 'skills'], cards: [['rolls', 'Rolls and checks']] },
-  { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration']] },
+  { name: 'Combat', parts: [], cards: [['combat', 'Critical hits, temporary HP and Speed'], ['concentration', 'Concentration'], ['spells', 'Spells']] },
   { name: 'Resting, food and Exhaustion', parts: [], cards: [['resting', 'Resting'], ['food', 'Food'], ['exhaustion', 'Exhaustion']] },
   { name: 'Downtime', parts: [], cards: [['projects', 'Projects'], ['projectHelpers', 'Helpers'], ['projectCosts', 'Crafting time and materials'], ['projectTraining', 'Training'], ['projectComplications', 'Complications']] },
   { name: 'Money and carrying', parts: ['currency'], cards: [['selling', 'Buying and selling'], ['equipment', 'Equipment slots'], ['carrying', 'Carrying']] },

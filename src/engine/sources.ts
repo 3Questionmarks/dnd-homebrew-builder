@@ -10,10 +10,10 @@ export interface SourceEntry { key: string; kind: string; name: string; /** a fe
 export interface Source { id: string; name: string; prefix: string; /** always on as a whole */ required?: boolean; /** listed under Homebrew rather than Sources */ homebrew: boolean; entries: SourceEntry[] }
 
 export const SOURCE_KINDS: [kind: string, name: string][] = [
-  ['class', 'Classes'], ['subclass', 'Subclasses'], ['species', 'Species'], ['background', 'Backgrounds'], ['feat', 'Feats'], ['item', 'Items'],
+  ['class', 'Classes'], ['subclass', 'Subclasses'], ['species', 'Species'], ['background', 'Backgrounds'], ['feat', 'Feats'], ['item', 'Items'], ['spell', 'Spells'],
   ['rules', 'Core rules'], ['glossary', 'Conditions and terms'],
 ]
-const COLL = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items' } as const
+const COLL = { class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds', feat: 'feats', item: 'items', spell: 'spells' } as const
 type CollKind = keyof typeof COLL
 type Thing = { name: string; book?: string; source?: string; switchedOff?: boolean; class?: string; type?: string; rarity?: string }
 const collOf = (reg: Registry, kind: string) => (kind in COLL ? reg[COLL[kind as CollKind]] : {}) as unknown as Record<string, Thing>
@@ -107,6 +107,7 @@ export function usedBy(char: Character, reg: Registry): { kind: string; id: stri
     ...classesOf(char).flatMap((k): [CollKind, string | undefined][] => [['class', k.id], ['subclass', k.subclassId]]), ['species', char.speciesId], ['background', char.backgroundId],
     ...Object.values(char.choices).flat().map((id): [CollKind, string] => ['feat', id]),
     ...char.inventory.flatMap((e): [CollKind, string | undefined][] => (e.custom ? [] : [['item', e.itemId], ['item', e.baseId]])),
+    ...(char.settings?.spells?.list ?? []).map((s): [CollKind, string | undefined] => ['spell', s.spell]),
   ]
   const out = new Map<string, { kind: string; id: string; name: string; off: boolean; homebrew: boolean }>()
   for (const [kind, raw] of ids) {

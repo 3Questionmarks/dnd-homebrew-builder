@@ -72,6 +72,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     hotbar: s.hotbar ?? true,
     hotbarAsk: s.hotbarAsk ?? 'always',
     hotbarOnly: s.hotbarOnly ?? false,
+    spellsTab: s.spellsTab ?? true,
+    spells: s.spells,
     hotbarSlots: s.hotbarSlots,
     readied: s.readied,
     jukebox: s.jukebox ?? true,
@@ -336,7 +338,7 @@ export function applySettings(char: Character, next: CharacterSettings, reg: Reg
   // rolls made on the Build tab since the draft was started are kept, not overwritten by the draft
   const c: Character = { ...char, settings: {
     ...next, hpRolls: cur.hpRolls, hpRollLog: cur.hpRollLog,
-    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent, attuning: cur.attuning, spentAmmo: cur.spentAmmo, readied: cur.readied,
+    levelClasses: cur.levelClasses, classSubclass: cur.classSubclass, hitDiceSpent: cur.hitDiceSpent, attuning: cur.attuning, spentAmmo: cur.spentAmmo, readied: cur.readied, spells: cur.spells,
     rolledArrays: cur.rolledArrays, chosenArray: cur.chosenArray, rolledAssign: cur.rolledAssign,
   } }
   if (next.startingLevel !== cur.startingLevel) {

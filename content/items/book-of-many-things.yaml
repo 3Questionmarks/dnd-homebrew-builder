@@ -486,9 +486,9 @@
 
     In addition, [use=Draw a Card]while you're holding the deck, you can draw a card as an action to expend and roll one of your Hit Dice and add the deck's bonus to the number rolled. One creature you can see within 30 feet of you either takes radiant damage or regains hit points (your choice) equal to the total.[/use]
   variants:
-    - { id: fate_dealers_deck_1, label: "+1", name: "Fate Dealer's Deck, +1", rarity: rare, value: 4000, description: "**This version:** +1.", effects: [{ note: "+1 to spell attack rolls and your spell save DC" }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 1 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 1", heal: true, others: true }] }
-    - { id: fate_dealers_deck_2, label: "+2", name: "Fate Dealer's Deck, +2", rarity: very rare, value: 40000, description: "**This version:** +2.", effects: [{ note: "+2 to spell attack rolls and your spell save DC" }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 2 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 2", heal: true, others: true }] }
-    - { id: fate_dealers_deck_3, label: "+3", name: "Fate Dealer's Deck, +3", rarity: legendary, value: 200000, description: "**This version:** +3.", effects: [{ note: "+3 to spell attack rolls and your spell save DC" }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 3 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 3", heal: true, others: true }] }
+    - { id: fate_dealers_deck_1, label: "+1", name: "Fate Dealer's Deck, +1", rarity: rare, value: 4000, description: "**This version:** +1.", effects: [{ add: { spell.attack: 1, spell.dc: 1 } }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 1 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 1", heal: true, others: true }] }
+    - { id: fate_dealers_deck_2, label: "+2", name: "Fate Dealer's Deck, +2", rarity: very rare, value: 40000, description: "**This version:** +2.", effects: [{ add: { spell.attack: 2, spell.dc: 2 } }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 2 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 2", heal: true, others: true }] }
+    - { id: fate_dealers_deck_3, label: "+3", name: "Fate Dealer's Deck, +3", rarity: legendary, value: 200000, description: "**This version:** +3.", effects: [{ add: { spell.attack: 3, spell.dc: 3 } }], powers: [{ name: Radiant Damage, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 3 radiant" }, { name: Heal, under: Draw a Card, action: action, hitDie: true, roll: "1{hitDie} + 3", heal: true, others: true }] }
 - name: Feywrought Armor
   id: feywrought_armor
   type: magic armor
@@ -630,7 +630,7 @@
 
     **Topsy-Turvy.** When you roll a 1 on a d20, you can treat the roll as if you rolled a 20 instead. Once this property is used, it can't be used again until the next dawn.
   effects:
-    - { note: "+3 to spell attack rolls and spell save DCs that use Charisma" }
+    - { add: { spell.attack.cha: 3, spell.dc.cha: 3 } }
     - { rollHelp: { on: [d20], d20: 20, only: 1, power: topsy_turvy } }
   powers:
     - { name: Marvelous Escape, action: reaction, uses: 1 }

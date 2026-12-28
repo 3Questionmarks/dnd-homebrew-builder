@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { applyCast, asksFirst, dropCasts, tidyCasts, undoCast, type Cast, type CastUndo, type CastWhat } from '../engine/casts'
+import { applyCast, asksFirst, dropCasts, dropHeld, tidyCasts, undoCast, type Cast, type CastUndo, type CastWhat } from '../engine/casts'
 import { settingsOf } from '../engine/settings'
 import { isPast } from '../engine/partyTime'
 import { tempModeOf } from '../engine/temphp'
@@ -83,8 +83,8 @@ export function takeBack(id: string) {
 /** The caster starts concentrating on a cast. Returns how to put things back if it can't be sent. */
 export function castLocally(char: string, group: string, what: CastWhat): () => void {
   const was = charsHere().find((c) => c.id === char), on = !!was?.activeEffects?.includes('concentrating')
-  change(char, (c) => ({ ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), 'concentrating'])], effectsOff: (c.effectsOff ?? []).filter((x) => x !== 'concentrating'),
-    concentratingOn: { id: group, name: what.name }, effectRounds: { ...c.effectRounds, concentrating: what.rounds ?? -1 } }))
+  change(char, (c0) => { const c = dropHeld(c0); return { ...c, activeEffects: [...new Set([...(c.activeEffects ?? []), 'concentrating'])], effectsOff: (c.effectsOff ?? []).filter((x) => x !== 'concentrating'),
+    concentratingOn: { id: group, name: what.name }, effectRounds: { ...c.effectRounds, concentrating: what.rounds ?? -1 } } })
   return () => change(char, (c) => (c.concentratingOn?.id !== group ? c : {
     ...c, concentratingOn: was?.concentratingOn, activeEffects: on ? c.activeEffects : c.activeEffects!.filter((x) => x !== 'concentrating'),
     effectRounds: { ...c.effectRounds, concentrating: was?.effectRounds?.concentrating ?? -1 },
