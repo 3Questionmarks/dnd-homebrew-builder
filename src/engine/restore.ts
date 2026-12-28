@@ -4,7 +4,7 @@ import { cardRest } from './cardRest'
 import { cure, woken } from './casts'
 import { endCondition } from './compute'
 import { nowOf } from './clock'
-import { dayOf } from './calendar'
+import { dayOf, yearDays } from './calendar'
 import { cursesOn, liftCurse } from './curses'
 import { exhMax } from './exhaustion'
 import { settingsOf } from './settings'
@@ -17,9 +17,11 @@ export const kill = (c: Character): Character => ({ ...c, hp: { ...c.hp, current
 /** How long it has been dead by its own clock, in seconds, or undefined when that isn't known. */
 export const deadFor = (c: Character, reg: Registry) => (isDead(c, reg) && c.settings?.diedAt !== undefined ? Math.max(0, nowOf(c) - c.settings.diedAt) : undefined)
 /** The longest a spell can bring someone back after, in seconds. */
-export const reviveWithin = (c: Character, w: NonNullable<NonNullable<SpellDef['restores']>['within']>) => w.n * (w.unit === 'minute' ? 60 : w.unit === 'hour' ? 3600 : dayOf(c))
+/** A year is the calendar's, leap days left out. */
+export const reviveWithin = (c: Character, w: NonNullable<NonNullable<SpellDef['restores']>['within']>, reg: Registry) =>
+  w.n * (w.unit === 'minute' ? 60 : w.unit === 'hour' ? 3600 : w.unit === 'day' ? dayOf(c) : yearDays(settingsOf(c, reg).calendar) * dayOf(c))
 /** Dead too long for it: an unknown time of death never is. */
-export const tooLongDead = (secs: number | undefined, c: Character, r: SpellDef['restores']) => !!r?.within && secs !== undefined && secs > reviveWithin(c, r.within)
+export const tooLongDead = (secs: number | undefined, c: Character, r: SpellDef['restores'], reg: Registry) => !!r?.within && secs !== undefined && secs > reviveWithin(c, r.within, reg)
 /** Keep the time of death on the sheet, by its clock: set when it dies, gone once it isn't dead. */
 export const tidyDied = (c: Character, reg: Registry): Character => {
   const dead = isDead(c, reg), at = c.settings?.diedAt
@@ -62,7 +64,7 @@ export function restore(c0: Character, d: SpellDef, pick: string | undefined, le
   if (!r) return c0
   const dead = isDead(c0, reg)
   let c = c0
-  if (r.revives !== undefined) { if (!dead || tooLongDead(deadFor(c0, reg), c0, r)) return c0; c = revive(c, r.revives === 'full' ? maxHp : r.revives, maxHp, reg); if (r.ordeal) c = own(c, { raised: 4 }) }
+  if (r.revives !== undefined) { if (!dead || tooLongDead(deadFor(c0, reg), c0, r, reg)) return c0; c = revive(c, r.revives === 'full' ? maxHp : r.revives, maxHp, reg); if (r.ordeal) c = own(c, { raised: 4 }) }
   // nothing else here does anything for the dead
   else if (dead) return c0
   if (r.rest && !rested(c, d)) c = own({ ...c, activeEffects: [...(c.activeEffects ?? []), restedId(d)] }, { restGiven: d.name })

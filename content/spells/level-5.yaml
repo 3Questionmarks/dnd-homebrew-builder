@@ -681,7 +681,7 @@
   tags: [healing]
   page: 526
   link: https://www.dndbeyond.com/spells/2618922-raise-dead
-  restores: { revives: 1, conditions: [poisoned], ordeal: true }
+  restores: { revives: 1, conditions: [poisoned], ordeal: true, within: { n: 10, unit: day } }
   description: |-
     With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn’t Undead when it died.
 
@@ -721,7 +721,7 @@
   tags: [healing]
   page: 528
   link: https://www.dndbeyond.com/spells/2618941-reincarnate
-  restores: { revives: full }
+  restores: { revives: full, within: { n: 10, unit: day } }
   tables:
     - name: Species
       dice: 1d10
