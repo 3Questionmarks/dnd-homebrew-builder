@@ -178,11 +178,8 @@ export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'>, level: num
   }
 }
 
-/** How many times the first of its rolls is made: once for every dart that hits on its own, unless a rule has one roll count for all of them. Hits with an attack roll are always apart. */
-export const rollCount = (r: CastRolls, options: Record<string, unknown>) => (options.oneDartRoll === true && r.times > 1 && !r.parts[0]?.attack ? 1 : r.times)
 /** What one of its hits is called: "Magic Missile dart 2". */
 export const hitName = (name: string, r: CastRolls, n: number) => (r.times > 1 ? `${name} ${r.timesName ?? ''}`.trim() + ` ${n + 1}` : name)
-export const damageName = (name: string, r: CastRolls, count: number, n: number) => (count < r.times ? `${name} damage, each ${r.timesName ?? 'hit'}` : `${hitName(name, r, n)} damage`)
 
 // ---------- casting ----------
 

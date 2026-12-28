@@ -787,12 +787,6 @@ options:
     name: One spell slot per turn
     description: "You can only expend one spell slot per turn. Reactions, cantrips, free casts and magic items don't count."
     default: true
-  - id: oneDartRoll
-    group: spells
-    shared: true
-    name: One damage roll for every dart
-    description: "Magic Missile and similar spells roll damage once, and every dart deals that much. Otherwise each dart rolls its own. Spells with an attack roll for each hit, such as Scorching Ray, always roll separately."
-    default: false
   - id: spellHands
     group: spells
     shared: true

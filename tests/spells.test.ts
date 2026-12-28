@@ -1,3 +1,4 @@
+import { rollSpell } from '../src/ui/spells/rollSpell'
 import { describe, expect, it } from 'vitest'
 import { passTime } from '../src/engine/clock'
 import { compute } from '../src/engine/compute'
@@ -6,7 +7,7 @@ import { effectDef } from '../src/engine/effects'
 import { buildRegistry } from '../src/engine/loader'
 import { tidyCasts } from '../src/engine/casts'
 import { applySettings, settingsOf } from '../src/engine/settings'
-import { castSpell, damageName, rollCount, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
+import { castSpell, castStops, bestPay, bookOf, changeOwn, grow, rollsAt, spellNamed, spellsOf, waysToPay, type Pay } from '../src/engine/spells'
 import { lasting, spellEffectId } from '../src/engine/spellEffects'
 import { merge } from '../src/online/merge'
 import type { Character, InventoryEntry, OwnSpell, SpellEdit } from '../src/engine/types'
@@ -236,15 +237,24 @@ describe('spells from items', () => {
 })
 
 describe('spells that hit more than once', () => {
-  const at = (name: string, level: number) => { const c = add(make(), { spell: name, cls: 'wizard' }), s = spellsOf(c, comp(c), reg)[0]; return rollsAt(s, level, comp(c), c.level) }
-  it('roll damage for every hit, or once for darts with the rule for it', () => {
-    const darts = at('magic_missile', 2), rays = at('scorching_ray', 2)
-    expect([rollCount(darts, {}), rollCount(rays, {})]).toEqual([4, 3])
-    expect([rollCount(darts, { oneDartRoll: true }), rollCount(rays, { oneDartRoll: true })]).toEqual([1, 3])
-    expect(damageName('Magic Missile', darts, 4, 1)).toBe('Magic Missile dart 2 damage')
-    expect(damageName('Magic Missile', darts, 1, 0)).toBe('Magic Missile damage, each dart')
-    expect(rollCount(at('fireball', 3), { oneDartRoll: true })).toBe(1)
-    expect(damageName('Fireball', at('fireball', 3), 1, 0)).toBe('Fireball damage')
+  const cast = (name: string, level: number, more: Partial<Parameters<typeof rollSpell>[0]> = {}) => { const char = add(make(), { spell: name, cls: 'wizard' }), c = comp(char), s = spellsOf(char, c, reg)[0]; return rollSpell({ s, rolls: rollsAt(s, level, c, char.level), char, comp: c, reg, mode: 'normal', ...more }) }
+  it('roll each attack with its own damage', () => {
+    for (let k = 0; k < 40; k++) {
+      const rays = cast('scorching_ray', 3)
+      expect(rays.map((h) => h.name)).toEqual([1, 2, 3, 4].map((n) => `Scorching Ray ray ${n}`))
+      for (const h of rays) { expect(h.hit).toBeTruthy(); expect(h.miss).toBe(h.hit!.natural === 1); expect(!!h.damage).toBe(!h.miss); expect(h.crit).toBe(h.hit!.natural === 20) }
+    }
+    const darts = cast('magic_missile', 2)
+    expect(darts).toHaveLength(4)
+    expect(darts.every((h) => !h.hit && h.damage!.total >= 2 && h.damage!.total <= 5)).toBe(true)
+    expect(cast('fireball', 3).map((h) => h.name)).toEqual(['Fireball'])
   })
-  it('go by the 2024 rules unless changed', () => expect(settingsOf(make(), reg).options.oneDartRoll).toBe(false))
+  it('take what is added for this cast on every hit', () => {
+    const plain = cast('scorching_ray', 2)[0].hit!, rays = cast('scorching_ray', 2, { change: { toHit: 100, damage: '5', crit: true, mode: 'advantage' } })
+    for (const h of rays) {
+      expect(h.hit!.total).toBeGreaterThan(100); expect(h.hit!.expr).not.toBe(plain.expr); expect(h.crit).toBe(true)
+      expect(h.damage!.total).toBeGreaterThanOrEqual(9); expect(h.damage!.split).toEqual([{ type: 'fire', total: h.damage!.total }])
+    }
+  })
+  it('can roll only the damage', () => { const l = cast('scorching_ray', 2, { only: 'damage' }); expect(l).toHaveLength(3); expect(l.every((h) => !h.hit && h.damage)).toBe(true) })
 })

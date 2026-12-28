@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
-import { settingsOf } from '../../engine/settings'
-import { levelName, damageName, rollCount, rollsAt, spellsOf, waysToPay, type MySpell } from '../../engine/spells'
+import { levelName, rollsAt, spellsOf, waysToPay, type CastRolls, type MySpell } from '../../engine/spells'
 import { diceTip, statTip } from '../calcTip'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
@@ -14,7 +13,9 @@ import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
 import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
+import { resultsOf, rollSpell } from './rollSpell'
 import { SpellFilters } from './SpellFilters'
+import { showHits } from './SpellHits'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
 
@@ -38,12 +39,19 @@ export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: Spell
 
 /** The Spells part of the sheet: your numbers, your slots, and every spell you can cast, whatever it's from. */
 export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: string) => void }) {
-  const { char, comp, reg, update, roller, onAct, onRoll } = props, all = spellsOf(char, comp, reg), notes = char.settings?.spells?.slotNotes ?? {}
+  const { char, comp, reg, update, roller } = props, all = spellsOf(char, comp, reg), notes = char.settings?.spells?.slotNotes ?? {}
   const [find, setFind] = useState(''), [filter, setFilter] = useState<SpellFilter>({}), [open, setOpen] = useState<string | null>(null), [casting, setCasting] = useState<string | null>(null), [adding, setAdding] = useState(false), [slotsOpen, setSlotsOpen] = useState(false), [item, setItem] = useState<string | null>(null)
   const shown = all.filter((s) => passes(foundOf(s, reg), filter) && fits(foundOf(s, reg), find, reg)), slots = comp.resources.filter((r) => r.slot), cast = all.find((s) => s.key === casting)
   // a level with slots is there without spells of its own, unless something is being looked for
   const looking = !!find.trim() || Object.values(filter).some((x) => x.length), levels = [...new Set([...shown.map((s) => s.def.level), ...(looking ? [] : slots.map((r) => r.slot!))])].sort((a, b) => a - b)
   const dash = <small className="muted">—</small>
+  /** Only the damage. Several rays or darts are each rolled, and shown together. */
+  const rollDamage = (s: MySpell, rolls: CastRolls) => {
+    if (rolls.times < 2) return roller.roll(rolls.parts[0].damage!, `${s.def.name} damage`)
+    const list = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, only: 'damage' })
+    for (const r of resultsOf(list)) roller.push(r)
+    showHits(s.def.name, list)
+  }
   const row = (s: MySpell) => {
     const { def } = s, rolls = rollsAt(s, s.level, comp, char.level), p = rolls.parts[0], ways = waysToPay(s, char, comp), out = !ways.some((w) => !w.why), left = s.item && ways.length ? ways[0].why : '', from = fromText(s, reg)
     return (
@@ -56,8 +64,8 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <td><small>{timeOf(def).replace('Bonus Action', 'Bonus')}</small></td>
         <td>{def.range ? <small>{inShort(rangeOf(def, comp))}</small> : dash}</td>
         <td>{def.area ? <small>{inShort(areaOf(def, comp))}</small> : dash}</td>
-        <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller, onAct, onRoll }} r={p} />}{!p?.attack && !p?.save && dash}</td>
-        <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => { const n = p.attack ? 1 : rollCount(rolls, settingsOf(char, reg).options); for (let k = 0; k < n; k++) roller.roll(p.damage!, p.attack ? `${def.name} damage` : damageName(def.name, rolls, n, k)) }}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
+        <td className="s2-attack-hit">{p && <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={() => setCasting(s.key)} />}{!p?.attack && !p?.save && dash}</td>
+        <td>{p?.damage ? <button className="s2-dmg" {...diceTip(`${def.name} damage`, p.damage)} onClick={() => rollDamage(s, rolls)}>{rolls.times > 1 && `${rolls.times} × `}<DmgLabel expr={p.damage} /></button>
           : p?.heal ? <button className="s2-dmg" {...diceTip(`${def.name} healing`, p.heal)} onClick={() => roller.roll(untyped(p.heal!), `${def.name} healing`)}>{untyped(p.heal)} HP</button>
           : p?.temp ? <button className="s2-dmg" {...diceTip(`${def.name}: Temporary Hit Points`, p.temp)} onClick={() => roller.roll(untyped(p.temp!), `${def.name}: Temporary Hit Points`)}>{untyped(p.temp)} temp</button> : <small className="muted">{capital(tagsOf(def).find((x) => x !== 'damage') ?? '') || '—'}</small>}</td>
       </tr>)

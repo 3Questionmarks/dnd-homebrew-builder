@@ -1,0 +1,25 @@
+import type { ReactNode } from 'react'
+import type { RollResult } from '../../engine/dice'
+import { tell } from '../Ask'
+import { DiceDetail, RollTotal, SplitTotals } from '../DiceDetail'
+import type { SpellHit } from './rollSpell'
+
+/** a roll's detail is the formula, then the dice as rolled: only the dice */
+const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? ls.slice(1) : ls }
+const Num = ({ r, total, under }: { r: RollResult; total: ReactNode; under?: ReactNode }) => <span className="rtip sp-hit-num">{total}{under}
+  <span className="tip"><strong>{r.label}</strong>{lines(r.detail).map((l, i) => <span key={i} className="tip-body"><DiceDetail text={l} /></span>)}</span></span>
+
+/** Every hit in a row of its own: its attack roll, and the damage it does if that hits. */
+function SpellHits({ spell, hits }: { spell: string; hits: SpellHit[] }) {
+  const attacks = hits.some((h) => h.hit), short = (n: string) => { const x = n.slice(spell.length).replace(/^:? /, ''); return x ? x[0].toUpperCase() + x.slice(1) : spell }
+  const all = !attacks && hits.length > 1 && hits.every((h) => h.damage) ? hits.reduce((n, h) => n + h.damage!.total, 0) : 0
+  return (
+    <table className="sp-hits atk-result"><thead><tr><th />{attacks && <th>To hit</th>}<th>Damage</th></tr></thead>
+      <tbody>{hits.map((h, i) => { const d = h.damage, one = d?.split?.length === 1 ? d.split[0].type : ''
+        return <tr key={i} className={h.crit ? 'crit' : h.miss ? 'miss' : ''}>
+          <th scope="row">{short(h.name)}{h.save && <small className="muted block">{h.save}</small>}</th>
+          {attacks && <td>{h.hit && <Num r={h.hit} total={<b className={h.hit.natural === 20 ? 'die-max' : h.hit.natural === 1 ? 'die-min' : ''}>{h.hit.total}</b>} under={(h.crit || h.miss) && <small>{h.crit ? 'Critical hit' : 'Miss'}</small>} />}</td>}
+          <td>{d ? <Num r={d} total={<RollTotal expr={d.expr} total={d.total} />} under={one && one !== 'other' ? <small className={`dmg-${one}`}>{one}</small> : <SplitTotals split={d.split} />} /> : '—'}</td></tr> })}
+        {all > 0 && <tr className="sp-hits-all"><th scope="row">Total</th><td><b>{all}</b></td></tr>}</tbody></table>)
+}
+export const showHits = (spell: string, hits: SpellHit[]) => void tell(spell, <SpellHits spell={spell} hits={hits} />)
