@@ -111,7 +111,7 @@ describe('slots', () => {
     expect(waysToPay(get(c, 'Fireball'), c, comp(c))[1].why).toBe('none left')
   })
   it('one a turn, besides Reactions', () => {
-    let c = slots(add(add(make({ turnBased: true }), { spell: 'fireball' }), { spell: 'shield' }), { 1: 2, 3: 2 })
+    let c = slots(add(add(make({ turnBased: true, inventory: [{ uid: 'p', itemId: 'component_pouch', qty: 1 }] }), { spell: 'fireball' }), { spell: 'shield' }), { 1: 2, 3: 2 })
     const p: Pay = { by: 'slot', level: 3 }
     c = cast(c, 'Fireball', p)
     expect(c.turnUsed).toMatchObject({ action: 1, slotCast: 1 })

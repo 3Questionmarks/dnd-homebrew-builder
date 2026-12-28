@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
 import { heal, type CastWhat } from '../../engine/casts'
+import { costlyOf, fitsFor } from '../../engine/components'
 import { cursesOn, liftCurse } from '../../engine/curses'
 import { roll, signed, untyped, type RollMode } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
 import { lastCharge } from '../../engine/powers'
 import { settingsOf } from '../../engine/settings'
 import { lasting, spellEffectId } from '../../engine/spellEffects'
-import { bestPay, castSpell, castStops, rollsAt, samePay, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
+import { bestPay, castSpell, castStops, componentsUsed, rollsAt, samePay, waysToPay, type MySpell, type Pay, type Rolls } from '../../engine/spells'
 import { countOf, healsArea, type Targets } from '../../engine/spellTargets'
 import { gainTemp, tempModeOf } from '../../engine/temphp'
 import type { Character, TargetUse } from '../../engine/types'
@@ -54,6 +55,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   // shared out: at first each gets what they're missing
   const missing: Record<string, number> = { me: Math.max(0, comp.stat('hp') - (char.hp.current ?? comp.stat('hp'))), ...Object.fromEntries(party.map((m) => [m.character, Math.max(0, (m.card?.max ?? 0) - (m.card?.hp ?? 0))])) }, share = { ...missing, ...amounts }
   const pool = def.split ? roll(untyped(rolls.parts.find((p) => p.heal)?.heal ?? '0'), '').total : 0, over = def.split && (to.me ? share.me : 0) + to.party.reduce((n, x) => n + share[x], 0) + (to.others ? share.others ?? 0 : 0) > pool
+  // what it uses up
+  const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
   const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set())
   const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating'))
   const none = !held && !way ? ways.map((w) => w.why).filter(Boolean)[0] : undefined
@@ -101,7 +104,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const local = !on && !s.item?.on, rolledHeal = local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
     const healed = def.split ? (to.me ? share.me : 0) : self ? rolledHeal : 0, temp = self ? rolledTemp : 0
     const list = s.item?.on ? [] : rollAll()
-    const how = { pay, level, pick, self, others: !!on, id, readied: !!held }
+    const how = { pay, level, pick, self, others: !!on, id, readied: !!held, uses }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     update((c) => {
       let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
@@ -144,6 +147,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {first?.damage && !s.item?.on && <div className="cast-line"><span>{rolls.times > 1 ? `Add to each ${rolls.timesName ?? 'hit'}` : 'Add'}</span><span className="cast-kinds sp-adds">
         {hits && <label>To hit +<input value={hitAdd} placeholder="0" onChange={(e) => setHitAdd(e.target.value.replace(/[^-\d]/g, ''))} /></label>}
         <label>Damage +<input value={dmgAdd} placeholder="e.g. 1d6 fire" onChange={(e) => setDmgAdd(e.target.value)} /></label></span></div>}
+      {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
+        {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
       {def.concentration && char.concentratingOn && !held && <small>Ends Concentration on {char.concentratingOn.name}</small>}
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}

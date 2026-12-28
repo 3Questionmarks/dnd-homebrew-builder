@@ -787,6 +787,12 @@ options:
     name: One spell slot per turn
     description: "You can only expend one spell slot per turn. Reactions, cantrips, free casts and magic items don't count."
     default: true
+  - id: spellComponents
+    group: spells
+    shared: true
+    name: Material components
+    description: "Material components need a Component Pouch or the component itself at hand (not in a Backpack or a Bag of Holding), or an equipped Spellcasting Focus that works for the spell's class. Components with a price are always needed, and ones the spell consumes are used up."
+    default: true
   - id: spellHands
     group: spells
     shared: true

@@ -14,7 +14,7 @@ const special = (it: ItemDef) => !!(it.bonus || it.onHit)
 /** More than an ordinary piece, or it may be. */
 export const isSpecial = (s: Shot) => special(s.it) || !!s.e.unid
 /** Loose, or in something carried that's made to take it from (a Quiver, a Pouch): not in a Backpack or a Bag of Holding. */
-function atHand(c: Character, reg: Registry, { it, e }: Shot): boolean {
+export function atHand(c: Character, reg: Registry, { it, e }: Shot): boolean {
   if (!e.in) return true
   const box = c.inventory.find((x) => x.uid === e.in), b = box && itemOf(reg, box)
   return !box || (!box.in && !!b && (!!b.atHand || (!!b.holds && fitsIn(b, it))))

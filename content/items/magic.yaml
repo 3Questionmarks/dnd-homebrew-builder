@@ -1321,6 +1321,7 @@
   description: You can doff this armor as a [a]Magic[/a] action.
 - name: Cauldron of Rebirth
   id: cauldron_of_rebirth
+  focus: [druid, warlock]
   type: wondrous
   generic: generic_bowl
   rarity: very rare
@@ -1715,6 +1716,7 @@
     - { name: Attack with Hovering Sword, action: bonus, during: toss_sword, uses: 4, starts: 1 }
 - name: Dark Shard Amulet
   id: dark_shard_amulet
+  focus: [warlock]
   type: wondrous
   generic: generic_amulet
   rarity: common
@@ -3059,6 +3061,7 @@
   description: While wearing this hat, you can cast the Disguise Self spell. The spell ends if the hat is removed.
 - name: Hat of Many Spells
   id: hat_of_many_spells
+  focus: [wizard]
   type: wondrous
   generic: generic_headwear
   rarity: very rare
@@ -3106,6 +3109,7 @@
     - { name: Summon Vermin, action: action, charges: 1 }
 - name: Hat of Wizardry
   id: hat_of_wizardry
+  focus: [wizard]
   type: wondrous
   generic: generic_headwear
   rarity: common
@@ -3379,6 +3383,7 @@
   id: instrument_of_illusions
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   rarity: common
   tags:
     - magic
@@ -3389,6 +3394,7 @@
   id: instrument_of_scribing
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   rarity: common
   tags:
     - magic
@@ -3402,6 +3408,7 @@
   id: instrument_of_the_bards
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   tags:
     - magic
   page: 483
@@ -4022,6 +4029,7 @@
     - { name: Try a Lock, action: other, carried: true, chance: { of: 5, name: It unlocks, destroys: true } }
 - name: Nature's Mantle
   id: natures_mantle
+  focus: [druid, ranger]
   type: wondrous
   generic: generic_cloak
   rarity: uncommon
@@ -4364,6 +4372,7 @@
   id: pipe_of_smoke_monsters
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   rarity: common
   tags:
     - magic
@@ -4374,6 +4383,7 @@
   id: pipes_of_haunting
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   rarity: uncommon
   tags:
     - magic
@@ -4387,6 +4397,7 @@
   id: pipes_of_the_sewers
   type: wondrous
   generic: generic_instrument
+  focus: [bard]
   rarity: uncommon
   tags:
     - magic

@@ -539,6 +539,8 @@ export interface ItemDef {
   holds?: { kinds: string[]; count?: number; label: string }
   /** Containers that ammunition can be taken from as part of an attack (Quiver, Pouch). Ones made for it (`holds`) always can. */
   atHand?: boolean
+  /** A Spellcasting Focus: the classes whose spells it works for (by id), or true for any. */
+  focus?: string[] | true
   /** Containers whose contents don't count toward what you carry (Bag of Holding…). */
   weightless?: boolean
   /** Name colour set on the sheet (overrides the rarity colour). */

@@ -79,7 +79,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     if (readied) next.settings = withReadied(c, readied).settings
     if (readied?.cast) {
       const { id: cast, pay } = readied.cast, s = spellsOf(char, comp, reg).find((x) => `spell:${x.key}` === readied.id)
-      if (s) return holdSpell(next, comp, s, pay, cast, id)
+      if (s) return holdSpell(next, comp, reg, s, pay, cast, id)
     }
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)

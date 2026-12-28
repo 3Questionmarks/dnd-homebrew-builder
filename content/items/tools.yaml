@@ -213,6 +213,7 @@
   craft: "Antitoxin, Candle, Healer's Kit, Potion of Healing"
 - name: Musical Instrument
   id: musical_instrument
+  focus: [bard]
   type: tool
   toolKind: musical
   page: 366
