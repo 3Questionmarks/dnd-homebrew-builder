@@ -41,7 +41,9 @@ One live Supabase project holds real players' characters, on a plan without auto
 - `site.config.ts` points at it, so `npm run dev` uses the live database once you sign in. To try database changes in the app, use a Supabase project of your own ([HOSTING.md](HOSTING.md), steps 3 to 5) and never commit that change to `site.config.ts`.
 - Test every change first with the database tests, which run all the migrations in a throwaway Postgres (`tests/support/db.ts`). They need no account.
 - A change is a new file, `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`, later than every other. Never edit one that has been run.
-- **Only run one on the live project after 3Questionmarks has been told in plain words what it changes and said yes.** It goes in before the merge, so it must not break the version that's live.
+- **Running one on the live project:** the person you're working with has to have been told in plain words what it changes and said yes. 3Questionmarks lets helpers who have been given access do this too, without asking about each one. Run the database tests first, and tell 3Questionmarks what was run.
+- **Deleting or rewriting what players have saved, or dropping a table or column, needs 3Questionmarks' own yes**, and a backup made just before.
+- It goes in before the merge, so it must not break the version that's live. Supabase's connector gives a migration a timestamp of its own: rename the file to match.
 - Functions are replaced whole: copy the newest version from the latest migration that defines it, or you undo someone's work. Check no other open pull request replaces it too.
 - **Never use `supabase db push` or `supabase db reset` on the live project.** Two files (`reports`, `projects`) have other timestamps in its own list, so they'd be taken for new.
 - If a migration file is renamed, search `tests/` for its old timestamp.
