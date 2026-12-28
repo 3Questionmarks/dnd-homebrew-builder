@@ -8,6 +8,7 @@ import { effectDef, oneMore } from './effects'
 import { effectOn } from './powers'
 import { formOf, pickName } from './spellEffects'
 import { grow, rollsAt, spellsOf, type CastRolls, type MySpell } from './spells'
+import { leaveForm, takeForm } from './shape'
 import type { Character, Registry, SpellDef, SpellLater } from './types'
 
 export interface Casting { /** the spell, by MySpell.key */ key: string; level: number; type?: string; /** what was picked for it */ pick?: string; /** who it was cast on */ to?: string; /** what it put on others ends with it, by this (online/party.ts); Concentration sees to its own */ group?: string }
@@ -41,7 +42,7 @@ export function settleMade(c: Character): Character {
   return c.inventory.some(over) ? { ...c, inventory: c.inventory.filter((e) => !over(e)) } : c
 }
 /** Spells that are over but still have to be ended for those they were cast on. */
-export const toEnd = (c: Character) => Object.entries(c.settings?.casting ?? {}).filter(([id, x]) => x.group && !c.activeEffects?.includes(id)).map(([id, x]) => ({ id, group: x.group! }))
+export const toEnd = (c: Character) => Object.entries(c.settings?.casting ?? {}).filter(([id, x]) => x.group && !c.activeEffects?.includes(id)).flatMap(([id, x]) => x.group!.split(',').map((group) => ({ id, group })))
 export const forget = (c: Character, ids: string[]): Character => ({ ...c, settings: { ...c.settings, casting: Object.fromEntries(Object.entries(c.settings?.casting ?? {}).filter(([k]) => !ids.includes(k))) } as Character['settings'] })
 export const endOngoing = (c: Character, id: string): Character => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== id) })
 
@@ -78,9 +79,10 @@ export function ongoingOf(char: Character, comp: Computed, reg: Registry): Ongoi
       const total = atLevel(s.def, level).rounds, waited = total && left > 0 ? Math.max(0, total - left) : 0, stopped = l.takes && comp.economyBlocked[l.takes]
       return { l, s, rolls: laterRolls(s, l, level, comp, char.level, type, waited, cast?.pick), why: !l.takes || slotLeft(char, comp, l.takes) ? '' : stopped?.length ? `No ${KIND_NAME[l.takes]}s: ${stopped.join(', ')}` : `No ${KIND_NAME[l.takes]}s left this turn` }
     }
+    const formed = (d: SpellDef) => on.some((x) => x.startsWith(`spell:${d.id}~`))
     // a change of form is one thing to do for each of the others
     const each = (l: SpellLater): (SpellLater & { pick?: string })[] => (l.repick ? (s!.def.picks ?? []).filter((x) => x !== cast.pick).map((x) => ({ ...l, name: pickName(reg, s!.def, x), pick: x })) : [l])
-    const acts = [...(s ? laterOf(s.def).filter((l) => l.by !== 'target').flatMap(each).map((l) => act(s, cast.level, cast.type, l)) : []), ...(from ? laterOf(from.s.def).filter((l) => l.by === 'target').map((l) => act(from.s, from.level, from.type, l)) : [])]
+    const acts = [...(s ? laterOf(s.def).filter((l) => l.by !== 'target' && (l.inForm === undefined || l.inForm === formed(s.def))).flatMap(each).map((l) => act(s, cast.level, cast.type, l)) : []), ...(from ? laterOf(from.s.def).filter((l) => l.by === 'target').map((l) => act(from.s, from.level, from.type, l)) : [])]
     const def = s?.def ?? from?.s.def
     return acts.length && def ? [{ id, name: def.name, def, to: cast?.to, left, acts }] : []
   })
@@ -94,9 +96,11 @@ function rePick(c: Character, id: string, pick: string): Character {
     concentratingOn: c.concentratingOn && { ...c.concentratingOn, holds: c.concentratingOn.holds?.map(swap), ...(c.concentratingOn.by ? { by: swap(c.concentratingOn.by) } : {}) } }
 }
 /** Do one of them: it takes its action, and may switch something on or end the spell. */
-export function useLater(c0: Character, comp: Computed, reg: Registry, o: Pick<OngoingSpell, 'id' | 'name'>, l: SpellLater & { pick?: string }): Character {
+export function useLater(c0: Character, comp: Computed, reg: Registry, o: Pick<OngoingSpell, 'id' | 'name' | 'def'>, l: SpellLater & { pick?: string }): Character {
   let c = l.takes ? takeAction(c0, comp, l.takes as Kind, `${o.name}: ${l.name}`) : c0
   if (l.gives && effectDef(reg, l.gives)) { const id = effectDef(reg, l.gives)!.stacks ? oneMore(c.activeEffects ?? [], l.gives) : l.gives; c = effectOn(c, id, effectDef(reg, l.gives)!.duration) }
+  if (l.leaves) c = leaveForm(c, o.def)
+  if (l.forms) return l.pick ? takeForm(c, o.def, l.pick) : c
   if (l.pick) c = rePick(c, o.id, l.pick)
   return l.ends ? endOngoing(c, o.id) : c
 }

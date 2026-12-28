@@ -3,6 +3,7 @@
 import { addSummons, type Summoned } from './extras'
 import { slotLeft, takeAction, KIND_NAME, type Kind } from './actions'
 import { dropHeld } from './casts'
+import { endShape } from './shape'
 import type { Computed } from './compute'
 import { untyped } from './dice'
 import { effectDef } from './effects'
@@ -281,6 +282,7 @@ export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpe
   // whoever sent it to others has seen to the Concentration already
   const on = weapon ? itemSpellId(def, weapon, level, type, { ability: s.ability, level: c0.level }) : !others && self && lasting(def) ? spellEffectId(def, level, pick ?? type, s.dc.total, amount) : undefined, group = others && !def.concentration ? id : undefined
   if (def.concentration && !others) c = { ...effectOn(dropHeld(c), 'concentrating', def.rounds ?? -1), concentratingOn: { id, name: def.name } }
+  if (on && def.shape) c = endShape(c, reg)
   if (on) c = effectOn({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => !sameSpell(x, on)) }, on, def.rounds ?? effectDef(reg, on)?.duration ?? -1)
   if (on && def.makes) c = { ...c, inventory: [...c.inventory, { uid: `made${id}`, custom: { id: `made_${def.id}`, ...def.makes.item }, qty: def.makes.qty, made: { by: c.id, on } }] }
   // an item that stays on while its spell lasts has an effect already

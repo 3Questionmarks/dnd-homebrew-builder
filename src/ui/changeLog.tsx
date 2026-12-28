@@ -8,6 +8,7 @@ import { overItemSpells, settleItemSpells } from '../engine/itemSpells'
 import { tidyCasts } from '../engine/casts'
 import { effectDef, endedByRoll } from '../engine/effects'
 import { settleMade } from '../engine/ongoing'
+import { settleShape } from '../engine/shape'
 import { endNotices } from '../engine/timed'
 import { notify, type Notice } from '../notices'
 import { fromOtherTab } from '../state'
@@ -118,7 +119,7 @@ export function useChangeLog(char: Character, comp: Computed, reg: Registry, upd
     }
 
     // what items do ends once they're out of use, and leaves something to put right
-    const settle = (c: Character) => settleMade(settleExtras(settleCards(settleAlone(settleCurses(c, reg), reg), reg)))
+    const settle = (c: Character) => settleShape(settleMade(settleExtras(settleCards(settleAlone(settleCurses(c, reg), reg), reg))), reg)
     if (settle(char) !== char) { update(settle); return }
     const over = new Map([...overPowers(char, comp, reg), ...overItemSpells(char, comp, reg)])
     if (over.size) {

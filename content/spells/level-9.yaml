@@ -203,8 +203,10 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  on: self
+  shape: { not: [Construct, Undead], scores: [int, wis, cha], profs: true, spells: true, gear: true, again: true }
   later:
-    - { name: Change Form, takes: action }
+    - { name: Change Form, takes: action, forms: true }
   tags: [shapechanging]
   page: 535
   link: https://www.dndbeyond.com/spells/2618982-shapechange
@@ -280,6 +282,9 @@
   rounds: 600
   save: wis
   saved: none
+  shape: {}
+  ways: [Creature into Creature, Object into Creature, Creature into Object]
+  summons: { upTo: 9, way: Object into Creature }
   tags: [shapechanging, control]
   page: 566
   link: https://www.dndbeyond.com/spells/2619198-true-polymorph

@@ -17,8 +17,8 @@ describe('stat blocks', () => {
   it('has every creature whole', () => {
     expect(reg.errors).toEqual([])
     const all = Object.values(reg.creatures).filter((d) => !d.spellOnly)
-    expect(all.length).toBe(95)
-    for (const d of all) { expect([d.name, typeof d.ac, typeof d.hp, Object.keys(d.scores!).length, !!d.speed, !!d.cr, !!d.page, !!d.actions?.length]).toEqual([d.name, 'number', 'number', 6, true, true, true, true]) }
+    expect(all.length).toBe(326)
+    for (const d of all) { expect([d.name, typeof d.ac, typeof d.hp, Object.keys(d.scores!).length, !!d.speed, !!d.cr, !!d.page, !!d.actions?.length || d.name === 'Shrieker Fungus']).toEqual([d.name, 'number', 'number', 6, true, true, true, true]) }
   })
   it('has a creature and words for everything spells bring', () => {
     for (const s of Object.values(reg.spells)) for (const id of [...(s.summons?.from ?? []), ...(s.summons?.either?.flatMap((g) => g.from) ?? [])]) expect(reg.creatures[id], `${s.name}: ${id}`).toBeTruthy()

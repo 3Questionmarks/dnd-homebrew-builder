@@ -18,6 +18,7 @@ import { showHits } from './SpellHits'
 import { afterHits, pushAll, TableResults } from './SpellTables'
 import { rollTable } from '../../engine/spellTables'
 import { HealArea } from './TargetPick'
+import { FormDialog } from '../shape/Form'
 
 /** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
 export function OngoingButton({ at, className = '', ...props }: Pick<SpellDoing, 'char' | 'comp' | 'reg'> & { at: 'going' | 'goingTab'; className?: string }) {
@@ -34,8 +35,11 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
   const [asking, setAsking] = useState<{ id: string; name: string } | null>(null), [tweaks, setTweaks] = useState(PLAIN), open = !!useHotbarPrefs()[at]
   const asked = list.find((o) => o.id === asking?.id), ask = asked?.acts.find((a) => a.l.name === asking?.name), shut = () => { setAsking(null); setTweaks(PLAIN) }
 
+  const [forming, setForming] = useState<{ o: OngoingSpell; a: LaterAct } | null>(null)
   const go = (o: OngoingSpell, a: LaterAct) => {
     const { l, rolls, s } = a, p = rolls?.parts[0]
+    // someone else's form is changed on their own sheet
+    if (l.forms && (o.def.shape?.later || comp.shape?.spell.id === o.def.id)) return setForming({ o, a })
     update((c) => doLater(c, comp, reg, o, l))
     shut()
     const tables = (l.tables ?? []).map((t) => ({ t, first: rollTable(t, o.name) }))
@@ -70,6 +74,9 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
         <button type="button" className="linkish" aria-label={`End ${o.name}`} title={`End ${o.name}`} onClick={() => update((c) => endOngoing(c, o.id))}>✕</button>
       </div>)}
     </div>
+    {forming && <FormDialog title={forming.o.def.shape!.later ? `${forming.o.name}: ${forming.a.l.name}` : 'Change form'} rule={forming.o.def.shape!} {...{ reg, char }} now={comp.shape?.id.match(/~([^@]+)/)?.[1]} yes={forming.o.def.shape!.later ? forming.a.l.name : 'Change'} onClose={() => setForming(null)}
+      note={forming.a.l.save && `DC ${forming.a.s.dc.total} ${abilityName(reg, forming.a.l.save)} saving throw. Pick the body's stat block if it fails.`}
+      onPick={(pick) => { update((c) => doLater(c, comp, reg, forming.o, { ...forming.a.l, pick })); setForming(null) }} />}
     {asked && ask?.rolls && inBody(<div className="trig-back" onClick={shut} onKeyDown={(e) => e.key === 'Escape' && shut()}>
       <div className="trig-card cast-card" role="dialog" aria-label={`${asked.name}: ${ask.l.name}`} onClick={(e) => e.stopPropagation()}>
         <h3>{asked.name}{ask.l.name !== 'Attack' && `: ${ask.l.name}`}</h3>

@@ -701,8 +701,37 @@ export interface SpellLater extends SpellPart {
   gives?: string
   /** the spell ends with it */
   ends?: boolean
+  /** it takes on a form, or another one; `leaves`: it goes back out of it */
+  forms?: boolean
+  leaves?: boolean
+  /** only there while in one of the spell's forms, or only while not */
+  inForm?: boolean
   /** whoever it was cast on does it, not the caster (Dragon's Breath) */
   by?: 'target'
+}
+/** A new form: which creatures it can be, and what's kept of the character. */
+export interface ShapeRule {
+  /** creature types it has to be, or can't be */
+  types?: string[]
+  not?: string[]
+  /** the highest Challenge Rating, when it isn't the level of whoever changes */
+  cr?: number
+  /** the largest it can be */
+  size?: string
+  /** ability scores that stay their own */
+  scores?: string[]
+  /** they keep their proficiencies, spellcasting, or the use of their equipment */
+  profs?: boolean
+  spells?: boolean
+  gear?: boolean
+  /** it ends once its Temporary Hit Points are gone */
+  fragile?: boolean
+  /** its Hit Points take the place of theirs, and aren't Temporary Hit Points */
+  pool?: boolean
+  /** they can change to another form while it lasts, which takes an action */
+  again?: boolean
+  /** the form isn't taken on when it's cast, but with one of `later` */
+  later?: boolean
 }
 /** Dice whose result decides what happens. Without `rows`, only a number to know. */
 export interface SpellTable {
@@ -804,7 +833,9 @@ export interface SpellDef extends SpellPart {
   /** the creatures it brings, which go in Extras: which can be picked, how many (a formula of slot and mod), and how they differ from their stat block.
    *  `as`: creature types to pick from. `one`: a new one replaces the last. `peaceful`: it can't attack. `fragile`: any damage ends the spell.
    *  `either`: groups of its own number each, only one of which can be picked from, `slot` being the lowest spell slot for it. */
-  summons?: { either?: { from: string[]; count: string; slot?: number }[]; from?: string[]; cr?: string; as?: string[]; count?: string; change?: Partial<CreatureDef>; one?: boolean; peaceful?: boolean; fragile?: boolean }
+  summons?: { either?: { from: string[]; count: string; slot?: number }[]; from?: string[]; cr?: string; as?: string[]; count?: string; change?: Partial<CreatureDef>; one?: boolean; peaceful?: boolean; fragile?: boolean; /** anything with a stat block up to this Challenge Rating */ upTo?: number; /** only with this way of casting it, one of `ways` */ way?: string }
+  /** ways to cast it; the first is the one that gives a new form */
+  ways?: string[]
   /** it goes on a weapon instead of a creature (itemSpells.ts) */
   onWeapon?: {
     /** only one that isn't magical, one of these (item ids), or one that's in its caster's hand for as long as it lasts */ nonmagical?: boolean; only?: string[]; held?: boolean
@@ -819,6 +850,10 @@ export interface SpellDef extends SpellPart {
    *  is one level of it, and curse, scores and max are curses and what lowers ability scores and the Hit Point maximum. `full`: all Hit Points.
    *  `revives`: the dead come back with this many Hit Points. `ordeal`: with -4 on D20 Tests, 1 less after each Long Rest */
   restores?: { conditions?: string[]; curses?: boolean; full?: boolean; stable?: boolean; revives?: number | 'full'; ordeal?: boolean; /** the benefits of a Short Rest, once until a Long Rest */ rest?: boolean }
+  /** it turns whoever it's cast on into a creature (shape.ts) */
+  shape?: ShapeRule
+  /** what its caster is under for as long as it goes on. `shaped` is 1 while in another form */
+  onCaster?: Effect[]
   /** it ends other spells: those up to the level it's cast at, and higher ones with a check */
   dispels?: boolean
   /** what it's rolled on when it's cast */
@@ -1734,6 +1769,8 @@ export interface CharacterSettings {
   revived?: number
   /** the benefits of a Short Rest something gave them, still to be taken: what gave it. It isn't one of the rests there's a limit on */
   restGiven?: string
+  /** What a new form changed that has to be put back (engine/shape.ts). */
+  shape?: import('./shape').ShapeKept
   /** what being raised from the dead still takes off D20 Tests */
   raised?: number
   casting?: Record<string, import('./ongoing').Casting>

@@ -16,27 +16,30 @@ export interface BlockRolls {
   use: (name: string) => void
   /** it can't attack, and why */
   peaceful?: string
+  /** the sheet has its numbers already: only what isn't there can be rolled here */
+  elsewhere?: boolean
 }
 /** "Web (Recharge 5–6)" and "Scare (1/Day)" can be used up. */
 export const limited = (name: string) => /\((?:Recharge|\d+\/Day)/i.test(name)
 export const plainName = (name: string) => name.replace(/ \([^)]*\)$/, '')
 
 export function StatBlock({ b, reg, rolls }: { b: Block; reg: Registry; rolls?: BlockRolls }) {
+  const nums = rolls && !rolls.elsewhere
   const lines: [string, string | undefined][] = [['Skills', b.skills], ['Gear', b.gear], ['Vulnerabilities', b.vulnerable], ['Resistances', b.resist], ['Immunities', b.immune], ['Senses', b.senses], ['Languages', b.languages], ['CR', b.cr]]
   return (
     <div className="sb">
       <p className="muted sb-kind">{[b.size, b.type].filter(Boolean).join(' ')}{b.alignment && `, ${b.alignment}`}</p>
       <p className="sb-top"><span><b>AC</b> {b.ac}</span><span><b>HP</b> {b.hp}{b.hpDice && ` (${b.hpDice})`}</span>{b.speed && <span><b>Speed</b> {b.speed}</span>}
-        {rolls && <button type="button" className="s2-bonus" title="Roll Initiative" onClick={() => rolls.check('Initiative', b.init ?? modOf(b.scores?.dex ?? 10), 'dex')}>Initiative {signed(b.init ?? modOf(b.scores?.dex ?? 10))}</button>}</p>
+        {nums && <button type="button" className="s2-bonus" title="Roll Initiative" onClick={() => rolls.check('Initiative', b.init ?? modOf(b.scores?.dex ?? 10), 'dex')}>Initiative {signed(b.init ?? modOf(b.scores?.dex ?? 10))}</button>}</p>
       {b.scores && <div className="sb-abilities">{reg.rules.abilities.filter((a) => b.scores![a.id] !== undefined).map((a) => { const n = b.scores![a.id], mod = modOf(n), save = saveBonus(b, a.id)
         return <div key={a.id}><b>{a.abbr}</b><span>{n}</span>
-          <button type="button" className="s2-bonus" disabled={!rolls} title={`${a.name} check`} onClick={() => rolls!.check(`${a.name} check`, mod, a.id)}>{signed(mod)}</button>
-          <button type="button" className="s2-bonus" disabled={!rolls} title={`${a.name} saving throw`} onClick={() => rolls!.save(a.id, save)}><small>Save</small> {signed(save)}</button></div> })}</div>}
-      {lines.map(([name, v]) => v && <p key={name} className="sb-line"><b>{name}</b> {name === 'Skills' && rolls && skillsOf(v).length ? skillsOf(v).map((s) => <button type="button" key={s.name} className="linkish" title={`Roll ${s.name}`} onClick={() => rolls.check(s.name, s.bonus)}>{s.name} {signed(s.bonus)}</button>) : <DmgText text={v} />}</p>)}
+          <button type="button" className="s2-bonus" disabled={!nums} title={`${a.name} check`} onClick={() => rolls!.check(`${a.name} check`, mod, a.id)}>{signed(mod)}</button>
+          <button type="button" className="s2-bonus" disabled={!nums} title={`${a.name} saving throw`} onClick={() => rolls!.save(a.id, save)}><small>Save</small> {signed(save)}</button></div> })}</div>}
+      {lines.map(([name, v]) => v && <p key={name} className="sb-line"><b>{name}</b> {name === 'Skills' && nums && skillsOf(v).length ? skillsOf(v).map((s) => <button type="button" key={s.name} className="linkish" title={`Roll ${s.name}`} onClick={() => rolls.check(s.name, s.bonus)}>{s.name} {signed(s.bonus)}</button>) : <DmgText text={v} />}</p>)}
       {PARTS.map(([k, title]) => !!b[k]?.length && <Fragment key={k}><h4>{title}</h4>{b[k]!.map((e, i) => { const r = rollsOf(e), gone = rolls?.used.includes(e.name), limits = limited(e.name) || /Recharges after/i.test(e.name), no = r.attack && rolls?.peaceful
         return <div key={i} className={`sb-entry ${gone ? 'sb-gone' : ''}`}><p>{e.name && <b>{e.name}. </b>}<DmgText text={e.text} /></p>
           {rolls && (r.attack || r.damage || r.heal || limits) && <span className="sb-do">
-            {(r.attack || r.damage || r.heal) && <button type="button" className="going-act" disabled={!!no} title={no || undefined} onClick={() => rolls.entry(e.name, r)}>{r.attack ? `Attack ${signed(r.attack.bonus)}` : r.heal ? 'Heal' : 'Damage'}{r.damage && <small><DmgLabel expr={r.damage} /></small>}{r.heal && <small>{r.heal}</small>}{r.save && <small className="muted">DC {r.save.dc} {abilityName(reg, r.save.ability)}</small>}</button>}
+            {(r.attack ? !rolls.elsewhere : r.damage || r.heal) && <button type="button" className="going-act" disabled={!!no} title={no || undefined} onClick={() => rolls.entry(e.name, r)}>{r.attack ? `Attack ${signed(r.attack.bonus)}` : r.heal ? 'Heal' : 'Damage'}{r.damage && <small><DmgLabel expr={r.damage} /></small>}{r.heal && <small>{r.heal}</small>}{r.save && <small className="muted">DC {r.save.dc} {abilityName(reg, r.save.ability)}</small>}</button>}
             {limits && <button type="button" className={`role-chip ${gone ? 'on' : ''}`} aria-pressed={gone} onClick={() => rolls.use(e.name)}>Used</button>}
           </span>}</div> })}</Fragment>)}
     </div>

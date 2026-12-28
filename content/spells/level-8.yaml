@@ -10,8 +10,10 @@
   components: VS
   duration: 24 hours
   rounds: 14400
+  targets: 20
+  shape: { types: [Beast], cr: 4, size: Large, scores: [int, wis, cha], again: true }
   later:
-    - { name: Transform Again, takes: action }
+    - { name: Transform Again, takes: action, note: "Each target changes with Change Form on its own sheet", forms: true }
   tags: [shapechanging, buff]
   page: 404
   link: https://www.dndbeyond.com/spells/2618851-animal-shapes
