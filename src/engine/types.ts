@@ -1166,6 +1166,8 @@ export interface EffectDef {
   conditions?: string[]
   /** it's about one skill or tool, chosen when it goes on. {pick} in its texts and keys is that skill's key, and {pickName} its name */
   pick?: 'skill'
+  /** where the Conditions editor's menu lists it, when what gives it isn't in the content (Bardic Inspiration, without a Bard class) */
+  group?: 'General' | 'Features' | 'Spells' | 'Automatic'
   /** ends once you make a D20 Test with one of these keys (see Effect.advantage), e.g. ["{pick}"] */
   endsOnRoll?: string[]
   /** given by someone else, it also ends when their next turn starts (Help) */
