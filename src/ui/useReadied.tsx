@@ -23,6 +23,7 @@ export interface ReadiedNow {
   /** what sets it off, in the player's words */
   when?: string
   icon: IconName
+  tint?: string
   /** what stops it now, or '' */
   why: string
   /** Do it, with a Reaction. An attack or an item opens its own menu first. */
@@ -53,7 +54,7 @@ export function useReadied(props: ReadiedProps): { now?: ReadiedNow; dialogs: Re
     else if (act) act.use()
     else setOpen(e!)
   }
-  const now = r && { name: r.name, when: r.when, icon: e?.icon ?? (r.id === MOVE ? 'speed' : 'time') as IconName, why, use, end: () => update(over) }
+  const now = r && { name: r.name, when: r.when, icon: e?.icon ?? (r.id === MOVE ? 'speed' : 'time') as IconName, tint: e?.tint, why, use, end: () => update(over) }
   const shut = () => setOpen(null), powers = open?.powers?.map((x) => ({ ...x, p: { ...x.p, action: 'reaction' as const } }))
   const dialogs = <>
     {acts.dialog}{harm.dialogs}

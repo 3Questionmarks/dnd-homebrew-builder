@@ -1756,6 +1756,8 @@ export interface CharacterSettings {
   hotbarAsk: 'always' | 'uses' | 'never'
   /** The hotbar takes the place of the sheet's Actions tab. */
   hotbarOnly: boolean
+  /** The icons of actions, spells and items take the colour of the text around them. */
+  plainIcons: boolean
   /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
   hotbarSlots?: import('./hotbar').HotbarSlots
   /** Show the sheet's Spells tab. Without it, spells are cast from the hotbar. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type HotbarSlots, MOST, type Placed, addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, withKeys, setKey, spotOf, keyName, moveDivider, removeDivider, resize, setCell, setIcon, take, width } from '../src/engine/hotbar'
+import { type HotbarSlots, MOST, type Placed, addDivider, allPlaced, cellAt, drop, findEntry, firstBar, hidden, isFolder, itemAt, withKeys, setKey, spotOf, keyName, moveDivider, removeDivider, resize, setCell, setLook, take, width } from '../src/engine/hotbar'
 
 const a = (id: string): Placed => ({ id, name: id })
 /** Parts written as rows of letters, "." for an empty square: bar('AB./..C', 'D') */
@@ -88,14 +88,14 @@ it('a square finds another of the same item once its own is gone', () => {
 describe('icons and number keys', () => {
   const x = { id: 'a', name: 'A' }, two = (): HotbarSlots => ({ rows: 2, parts: [{ start: 1, w: 3, cells: { '0,1': x } }, { start: 0, w: 4, cells: { '0,0': { folder: '', holds: [x, x] } } }] })
   it('gives a square its own icon, and takes it away', () => {
-    const s = { part: 0, r: 0, c: 1 }, on = setIcon(two(), s, 'hp')
+    const s = { part: 0, r: 0, c: 1 }, on = setLook(two(), s, 'icon', 'hp')
     expect(itemAt(on, s)).toEqual({ ...x, icon: 'hp' })
-    expect(itemAt(setIcon(on, s), s)).toEqual(x)
+    expect(itemAt(setLook(setLook(setLook(on, s, 'color', '#ff0000'), s, 'icon'), s, 'color'), s)).toEqual(x)
   })
   it('reaches one thing in a folder, or the folder', () => {
     const s = { part: 1, r: 0, c: 0 }
-    expect(itemAt(setIcon(two(), { ...s, at: 1 }, 'hp'), s)).toEqual({ folder: '', holds: [x, { ...x, icon: 'hp' }] })
-    expect(itemAt(setIcon(two(), s, 'hp'), s)).toEqual({ folder: '', holds: [x, x], icon: 'hp' })
+    expect(itemAt(setLook(two(), { ...s, at: 1 }, 'icon', 'hp'), s)).toEqual({ folder: '', holds: [x, { ...x, icon: 'hp' }] })
+    expect(itemAt(setLook(two(), s, 'icon', 'hp'), s)).toEqual({ folder: '', holds: [x, x], icon: 'hp' })
   })
   it('gives the first ten squares in sight 1 to 0, once', () => {
     const on = withKeys(two())

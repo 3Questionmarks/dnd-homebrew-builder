@@ -29,7 +29,7 @@ export function ReadyAsk({ name, onReady, onClose, ...props }: TabProps & { name
   // "When" is there already
   const cue = when.trim().replace(/^when\s+/i, '').slice(0, 200)
   const ready = () => { if (!what) return; onReady({ id: what.id, name: what.name, ...('item' in what && what.item ? { item: what.item } : {}), ...(spell && way ? { cast: { id: crypto.randomUUID(), pay: way.pay, level: way.level } } : {}), ...(cue ? { when: cue } : {}) }); onClose() }
-  const chip = (id: string, label: string, icon: Entry['icon'], stop = '') => <button type="button" key={id} className={`role-chip ready-chip ${picked === id ? 'on' : ''}`} aria-pressed={picked === id} disabled={!!stop} title={stop ? `Can't: ${stop}` : undefined} onClick={() => setPicked(id)}><Icon name={icon} /> <ItemText text={label} /></button>
+  const chip = (id: string, label: string, icon: Entry['icon'], stop = '', tint?: string) => <button type="button" key={id} className={`role-chip ready-chip ${picked === id ? 'on' : ''}`} aria-pressed={picked === id} disabled={!!stop} title={stop ? `Can't: ${stop}` : undefined} onClick={() => setPicked(id)}><Icon name={icon} tint={tint} /> <ItemText text={label} /></button>
   return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <form className="trig-card cast-card" role="dialog" aria-label={name} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); ready() }}>
@@ -37,7 +37,7 @@ export function ReadyAsk({ name, onReady, onClose, ...props }: TabProps & { name
         <label className="ready-when"><b>When</b><input autoFocus value={when} maxLength={200} placeholder="the zombie steps next to me" onChange={(e) => setWhen(e.target.value)} /></label>
         <div className="ready-list">
           <div><b className="small">Movement</b><div className="cast-kinds">{chip(MOVE, 'Move up to your Speed', 'speed')}</div></div>
-          {groups.map((g) => <div key={g}><b className="small">{g}</b><div className="cast-kinds">{list.filter((e) => e.group === g).map((e) => chip(e.id, e.name, e.icon, e.why || (e.lit && !e.act?.end ? "it's already on" : '')))}</div></div>)}
+          {groups.map((g) => <div key={g}><b className="small">{g}</b><div className="cast-kinds">{list.filter((e) => e.group === g).map((e) => chip(e.id, e.name, e.icon, e.why || (e.lit && !e.act?.end ? "it's already on" : ''), e.tint))}</div></div>)}
         </div>
         {ways.length > 1 && way && <div className="cast-line"><span>Cast with</span><span className="cast-kinds">{ways.map((w, i) => <button type="button" key={i} className={`role-chip ${samePay(w.pay, way.pay) ? 'on' : ''}`} aria-pressed={samePay(w.pay, way.pay)} onClick={() => setPay(w.pay)}>{w.label}</button>)}</span></div>}
         {spell && <small>You cast it now and hold it with Concentration until it's released{char.concentratingOn ? `, which ends your Concentration on ${char.concentratingOn.name}` : ''}.</small>}

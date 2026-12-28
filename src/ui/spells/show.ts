@@ -10,10 +10,15 @@ import type { IconName } from '../Icon'
 const TYPES: Record<string, IconName> = { fire: 'spFire', cold: 'spCold', acid: 'spAcid', lightning: 'spLightning', thunder: 'spThunder', psychic: 'spPsychic', necrotic: 'spNecrotic', radiant: 'spRadiant', poison: 'spPoison', force: 'spForce' }
 const SCHOOLS: Record<string, IconName> = { abjuration: 'spAbjuration', conjuration: 'spConjuration', divination: 'spDivination', enchantment: 'charmed', evocation: 'spEvocation', illusion: 'spIllusion', necromancy: 'spNecromancy', transmutation: 'spTransmutation' }
 export const SCHOOL_NAMES = Object.keys(SCHOOLS)
+/** The damage type a spell is shown by, of those with an icon. */
+export function spellType(d: SpellDef): string | undefined {
+  const type = d.types?.[0] ?? (d.damage && splitTyped(d.damage)?.[0]?.type) ?? DAMAGE_TYPES.find((t) => d.damage?.includes(t))
+  return type && TYPES[type] ? type : undefined
+}
 /** Healing, the damage it does, or its school. */
 export function spellIcon(d: SpellDef): IconName {
   if (d.heal) return 'spHeal'
-  const type = d.types?.[0] ?? (d.damage && splitTyped(d.damage)?.[0]?.type) ?? DAMAGE_TYPES.find((t) => d.damage?.includes(t))
+  const type = spellType(d)
   return (type && TYPES[type]) || SCHOOLS[d.school ?? ''] || 'effect'
 }
 

@@ -9,6 +9,7 @@ import { forget, toEnd } from '../engine/ongoing'
 import { endCast } from '../online/party'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
+import { TINTS, weaponTint } from './iconTint'
 import { QuestOverlay, QuestsTab } from './Quests'
 import { ProjectsTab } from './Projects'
 import { projectsOf, tidyProjects } from '../engine/projects'
@@ -715,6 +716,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
   const { gripOf, setTwoH } = useGrip(props)
   const nameOf = (u: string) => itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})?.name ?? ''
   const iconOf = (uid?: string) => { const e = char.inventory.find((x) => x.uid === uid); return e && weaponIcon(reg, e) }
+  const tintOf = (uid?: string) => (uid ? weaponTint(reg, char.inventory.find((x) => x.uid === uid)) : undefined)
   const crit = critRuleOf(st.options)
   // crit is a switch on each attack: while it's on, that attack's damage rolls as a critical hit
   const [armed, setArmed] = useState<Set<string>>(new Set())
@@ -752,13 +754,13 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
       <FormButton comp={comp} at="formTab" /><FormMenu {...props} at="formTab" />
-      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" /> Attack</button>
+      <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" tint={TINTS.attack} /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
       {gear && !(comp.shape && !comp.shape.rule.gear) && <div className="eq-strip">
-        <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
+        <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} tint={tintOf(gear.hands.find((u) => u))} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
         <HandToggles {...props} words />
-        {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
-        {gear.afloat.map((u) => <span key={u} className="eq-side"><Icon name={isShield(itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})) ? 'ac' : iconOf(u) ?? 'slotSide'} /> {nameOf(u)}</span>)}
+        {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} tint={tintOf(u)} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}
+        {gear.afloat.map((u) => <span key={u} className="eq-side"><Icon name={isShield(itemOf(reg, char.inventory.find((e) => e.uid === u) ?? {})) ? 'ac' : iconOf(u) ?? 'slotSide'} tint={tintOf(u)} /> {nameOf(u)}</span>)}
         {gearNote && <small className="muted" role="status">{gearNote}</small>}
       </div>}
       <SpentAmmo {...props} />
@@ -849,7 +851,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
   const chip = (n: string, k: Kind) => {
     const info = <button className="act-info" aria-label={`${n} rules`} onClick={() => open({ kind: 'feature', name: n })}>i</button>
     if ((n === 'Attack' || n === 'Opportunity Attack') && onAttack) return (
-      <span key={n} className="act-chip split"><button {...tips.tip(`${k}:${n}`)} onClick={onAttack}><Icon name="attack" /> {n}</button>{info}</span>
+      <span key={n} className="act-chip split"><button {...tips.tip(`${k}:${n}`)} onClick={onAttack}><Icon name="attack" tint={TINTS.attack} /> {n}</button>{info}</span>
     )
     const a = acts.common(n, k)
     return (
@@ -870,7 +872,7 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
         </div>
       )}
       {readied && <article className="act-entry readied">
-        <header><strong className="act-name"><Icon name={readied.icon} /> Readied: <ItemText text={readied.name} /></strong>
+        <header><strong className="act-name"><Icon name={readied.icon} tint={readied.tint} /> Readied: <ItemText text={readied.name} /></strong>
           {readied.why && <small className="act-blocked">Can't: {readied.why}</small>}
           <button className="act-use" disabled={!!readied.why} onClick={readied.use}>Use</button><button className="act-use readied-end" onClick={readied.end}>Let it go</button></header>
         {readied.when && <div className="act-text">When {readied.when}</div>}
@@ -967,7 +969,7 @@ function Reminders({ comp, readied }: { comp: TabProps['comp']; readied?: Readie
         Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
       </button>}
       {readied && <div className="readied-strip" role="status">
-        <Icon name={readied.icon} /><span className="readied-what"><b>Readied: <ItemText text={readied.name} /></b>{readied.when && <span> when {readied.when}</span>}</span>
+        <Icon name={readied.icon} tint={readied.tint} /><span className="readied-what"><b>Readied: <ItemText text={readied.name} /></b>{readied.when && <span> when {readied.when}</span>}</span>
         <button className="on" disabled={!!readied.why} title={readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'} onClick={readied.use}>Use</button>
         <button className="linkish" aria-label="Let it go" title="Let it go" onClick={readied.end}>✕</button>
       </div>}</div>

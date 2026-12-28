@@ -3323,3 +3323,5 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 /* The form you're in, and picking one */
 .form-menu { display: grid; gap: .5rem; margin: .4rem 0; } .form-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .form-head .icon { width: 20px; height: 20px; color: var(--accent2); }
 .form-block .stb { max-height: 18rem; overflow: auto; padding: .4rem; }
+/* an icon coloured by what it is (iconTint.ts); --icons-plain is set when that's switched off */
+:root svg.tinted.tinted { color: var(--icons-plain, var(--icon)); } :root .hot-sq.lit > svg.tinted.tinted, :root .on > svg.tinted.tinted:not(.hand-toggles svg, .hot-use svg) { color: inherit; }

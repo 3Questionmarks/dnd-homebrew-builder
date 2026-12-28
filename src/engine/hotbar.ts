@@ -3,8 +3,8 @@
 // over squares only covers them, and dragged back shows them again. The same goes for rows below `rows`.
 
 /** Something put on a square, by its id in the book. The rest is for when it isn't there any more. */
-export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string; /** the player's own choice of icon */ icon?: string; /** the key that presses it */ key?: string }
-export interface Folder { folder: string; icon?: string; key?: string; holds: Placed[] }
+export interface Placed { id: string; name: string; /** the item it's from, so another of the same takes its place */ item?: string; /** the player's own choice of icon */ icon?: string; /** and of its colour */ color?: string; /** the key that presses it */ key?: string }
+export interface Folder { folder: string; icon?: string; color?: string; key?: string; holds: Placed[] }
 export type Cell = Placed | Folder
 export interface Part { name?: string; start: number; w: number; /** by "row,column" */ cells: Record<string, Cell> }
 export interface HotbarSlots {
@@ -136,8 +136,8 @@ export function firstBar(groups: { name: string; list: Placed[] }[], rows = 2): 
 }
 
 /** Give what's at a spot another icon, or (without one) its own back. */
-export function setIcon(bar: HotbarSlots, s: Spot, icon?: string): HotbarSlots {
-  const x = cellAt(bar, s), put = <T extends Cell>({ icon: _, ...rest }: T) => (icon ? { ...rest, icon } : rest) as T
+export function setLook(bar: HotbarSlots, s: Spot, what: 'icon' | 'color', to?: string): HotbarSlots {
+  const x = cellAt(bar, s), put = <T extends Cell>({ [what]: _, ...rest }: T) => (to ? { ...rest, [what]: to } : rest) as T
   if (!x) return bar
   return setCell(bar, s, s.at !== undefined && isFolder(x) ? { ...x, holds: x.holds.map((y, i) => (i === s.at ? put(y) : y)) } : put(x))
 }

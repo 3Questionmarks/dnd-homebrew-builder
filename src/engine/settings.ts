@@ -72,6 +72,7 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     hotbar: s.hotbar ?? true,
     hotbarAsk: s.hotbarAsk ?? 'always',
     hotbarOnly: s.hotbarOnly ?? false,
+    plainIcons: s.plainIcons ?? false,
     spellsTab: s.spellsTab ?? true,
     spells: s.spells,
     hotbarSlots: s.hotbarSlots,
