@@ -116,9 +116,6 @@ features:
     name: Tactical Mind
     description: "You have a mind for tactics on and off the battlefield. When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success. Rather than regaining Hit Points, you roll 1d10 and add the number rolled to the ability check, potentially turning it into a success. If the check still fails, this use of Second Wind isn't expended."
     short: "When you fail an ability check, you can expend a use of Second Wind to roll 1d10 and add it to the check. The use isn't expended if the check still fails."
-    improves:
-      feature: Second Wind
-      adds: "You can also expend a use to add 1d10 to an ability check you failed. The use isn't expended if the check still fails."
     action: other
     use: { roll: 1d10, resource: Second Wind, label: "Tactical Mind (add to the failed check)" }
     effects:

@@ -929,6 +929,7 @@ button.s2-mod:hover, button.s2-val:hover, button.s2-rollnum:hover { border-color
 .ttip.has-link, .ttip.rich-tip { pointer-events: auto; }
 .ttip.rich-tip { display: block; z-index: 1190; width: max-content; max-width: min(360px, calc(100vw - 16px)); overflow: auto; animation: none; }
 .rich-tip-text .rich-text-block + .rich-text-block, .rich-part + .rich-part { margin-top: .4rem; }
+.ttip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .rich-tip .src-suffix { font-style: normal; }
 .rich-tip-text + .ttip-src { margin-top: .45rem; }
 /* a click leaves the keyboard on a roll: its tip shouldn't stay over the rest */

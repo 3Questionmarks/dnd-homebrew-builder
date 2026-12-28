@@ -87,6 +87,16 @@ it('puts everything on a page of the book, a class\'s by the level it came at', 
   expect(list.filter((e) => e.tab === 'attacks').map((e) => e.under)).toContain('Weapons')
 })
 
+it('says what can be switched off again, and not what using it does', () => {
+  const { get, list, comp } = book({ level: 2, classId: 'fighter' })
+  const tip = (e: Entry) => renderToStaticMarkup(createElement(RichCtx.Provider, { value: { reg, comp } }, createElement(EntryTip, { e })))
+  const surge = tip(list.find((e) => e.name === 'Action Surge')!)
+  expect(surge).toContain('Toggleable'); expect(surge).not.toContain('Use it')
+  expect(tip(get('std:action:Dodge')!)).toContain('Toggleable')
+  // Dash is taken again, not ended
+  expect(tip(get('std:action:Dash')!)).not.toContain('Toggleable')
+})
+
 it('has damage with no attack roll of its own, such as Sneak Attack', () => {
   const { list } = book({ level: 5, classId: 'rogue', inventory: bag }), e = list.find((x) => x.name === 'Sneak Attack')!
   expect(e).toMatchObject({ tab: 'attacks', under: 'Damage only', attack: { damage: true } })
