@@ -3,6 +3,7 @@
 import type { Computed } from './compute'
 import { DAMAGE_TYPES, signed } from './dice'
 import { evaluate } from './formula'
+import { formsFor } from './shape'
 import type { MySpell } from './spells'
 import { modOf, PARTS } from './statblock'
 import type { Character, CreatureDef, Registry } from './types'
@@ -130,6 +131,7 @@ export const groupsOf = (def: MySpell['def'], nums: CasterNums) => def.summons?.
 export function choicesOf(def: MySpell['def'], reg: Registry): CreatureDef[] {
   const s = def.summons
   if (!s) return []
+  if (s.upTo !== undefined) return formsFor({ cr: s.upTo }, reg, 0).map((x) => reg.creatures[x.id])
   if (s.either) return s.either.flatMap((g) => g.from.flatMap((id) => reg.creatures[id] ?? []))
   return s.cr !== undefined ? Object.values(reg.creatures).filter((x) => !x.switchedOff && !x.spellOnly && String(x.cr) === s.cr && x.type?.startsWith('Beast')).sort((a, b) => a.name.localeCompare(b.name)) : (s.from ?? []).flatMap((id) => reg.creatures[id] ?? [])
 }

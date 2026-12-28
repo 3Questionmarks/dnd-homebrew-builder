@@ -72,6 +72,7 @@ import type { DamagePart } from '../engine/damageTaken'
 import { useDamage, type SheetHistory } from './useDamage'
 import { AttuneSave } from './AttuneSave'
 import { GivenRest } from './GivenRest'
+import { FormButton, FormMenu } from './shape/Form'
 import { RollAsked } from './RollAsked'
 import { HistoryWidget, useChangeLog } from './changeLog'
 import { CharacterDetails } from './CharacterDetails'
@@ -200,7 +201,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           <Portrait char={char} update={update} />
           <div>
             <h1>{char.name}</h1>
-            <div className="muted">{[sp?.name, classText(char, reg, true)].filter(Boolean).join(' · ')}</div>
+            <div className="muted">{[comp.shape?.block.name, sp?.name, classText(char, reg, true)].filter(Boolean).join(' · ')}</div>
             <div className="small">Level {char.level}</div>
           </div>
         </div>
@@ -750,9 +751,10 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
   return (
     <div>
       <Economy char={char} comp={comp} reg={reg} update={update} />
+      <FormButton comp={comp} at="formTab" /><FormMenu {...props} at="formTab" />
       <h3 className="s2-sec s2-sec-row">Attacks <button className="atk-open" onClick={() => setAtkMenu('action')}><Icon name="attack" /> Attack</button>
         <span className="atk-per" title={`Each Attack action lets you make ${comp.attacksPerAction} attack${comp.attacksPerAction > 1 ? 's' : ''}${comp.attacksPerAction > 1 ? ' (Extra Attack)' : ''}`}>{comp.attacksPerAction} attack{comp.attacksPerAction > 1 ? 's' : ''} per action{(char.turnUsed?.attacksLeft ?? 0) > 0 ? ` · ${char.turnUsed!.attacksLeft} left this action` : ''}</span></h3>
-      {gear && <div className="eq-strip">
+      {gear && !(comp.shape && !comp.shape.rule.gear) && <div className="eq-strip">
         <button onClick={() => setEquipping(true)}><Icon name={iconOf(gear.hands.find((u) => u)) ?? 'slotHand'} /> {[...new Set(gear.hands.filter((u): u is string => !!u))].map(nameOf).join(' + ') || 'Empty hands'}</button>
         <HandToggles {...props} words />
         {gear.side.map((u) => <span key={u} className="eq-side"><Icon name={iconOf(u) ?? 'slotSide'} /> {nameOf(u)} <button className="small" onClick={() => void hold(u)}>Draw</button></span>)}

@@ -23,6 +23,10 @@ import type {
 } from './types'
 import { unfinishedItem } from './unfinished'
 import { freeUses, LEVELS, slotName } from './spells'
+import { saveBonus } from './extras'
+import { splitTyped } from './dice'
+import { modOf } from './statblock'
+import { attacksIn, crOf, defensesOf, multiattack, senseOf, shapeOf, skillExtra, speedsOf, unshaped, type Shape } from './shape'
 import type { HitSource } from './hits'
 import { unidentifiedItem } from './unidentified'
 
@@ -107,6 +111,8 @@ export interface Computed {
   /** Rules skills plus custom ones, with the abilities each may use and the one in use. */
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
+  /** the form the character is in, whose numbers these are */
+  shape?: Shape
   resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** slots from Pact Magic, which have their own colour */ pact?: boolean; /** free uses of the added spell with this id */ spell?: string }[]
   /** the classes the character has spells from, each with its ability. None when only features with different ones give any */
   casters: Caster[]
@@ -305,7 +311,10 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
 /** The key a feature's choices are stored under, e.g. "class:fighter/fighting_style". */
 export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? slug(f.name)}`
 
-export function compute(char: Character, reg: Registry): Computed {
+export function compute(char0: Character, reg: Registry): Computed {
+  // in another form its numbers count, without what the player changed about their own
+  const shape = shapeOf(char0, reg), ownComp = shape && compute(unshaped(char0, reg), reg), char: Character = shape && !shape.rule.pool ? { ...char0, statAdjust: undefined, abilityAdjust: undefined, profOverride: shape.rule.profs ? char0.profOverride : undefined, customProfs: shape.rule.profs ? char0.customProfs : undefined, attackOverrides: undefined, defenses: undefined } : char0
+  const melded = !!shape && !shape.rule.gear
   const settings = settingsOf(char, reg)
   // the coin table follows this character's rules (values) and settings (names, colours)
   setCurrencies(settings.currencyDefs, settings.currencyLook)
@@ -409,6 +418,13 @@ export function compute(char: Character, reg: Registry): Computed {
   features.length = 0; choices.length = 0; effects.length = 0; errors.length = 0
   walkAll()
 
+  if (shape && !shape.rule.pool) {
+    // only the rules' own are left, and proficiencies if the spell lets them be kept
+    const kept = effects.flatMap((x): SourcedEffect[] => (x.key?.startsWith('rules/') ? (x.effect.attack ? [] : [x]) : shape.rule.profs && (x.effect.proficiency || x.effect.expertise) ? [{ ...x, effect: { proficiency: x.effect.proficiency, expertise: x.effect.expertise, when: x.effect.when } }] : []))
+    const defense = defensesOf(shape.block, DAMAGE_TYPES, Object.keys(reg.rules.conditionRules ?? {}))
+    effects.splice(0, effects.length, ...kept, ...(defense.length ? [{ effect: { defense }, source: shape.block.name }] : []))
+  }
+
   let equippedArmor: ItemDef | undefined
   let equippedShield: ItemDef | undefined
   const equippedItems: { it: ItemDef; uid: string }[] = [], worked: { entry: Character['inventory'][number]; name: string; works: Effect[] }[] = []
@@ -421,7 +437,7 @@ export function compute(char: Character, reg: Registry): Computed {
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
   const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)) && (!e.needs || !!chargesLeft(it, entry, e.needs)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
-  for (const entry of char.inventory) {
+  for (const entry of melded ? [] : char.inventory) {
     const it = itemOf(reg, entry)
     if (!it) continue
     const broken = isBroken(it, entry), on = entry.equipped && !entry.in && !broken // items in containers can't be equipped
@@ -649,7 +665,37 @@ export function compute(char: Character, reg: Registry): Computed {
     return best
   }
 
+  /** What a stat is before what's added to it, in another form. */
+  const formBase: Record<string, number> = {}
+  const formed = (name: string): number | undefined => {
+    const { block: b, rule: keep } = shape!, own = ownComp!, [head, id, forced] = name.split('.'), kept = (a: string) => !!keep.scores?.includes(a)
+    const from = (base: number, as = name) => { formBase[name] = base; return finalize(name, base, as) }
+    if (name === 'hp') return keep.pool ? b.hp : own.stat('hp')
+    if (name === 'hitDie' || name === 'laterHitDice' || head === 'slots' || head === 'spell') return own.vars(name)
+    if (head === 'score') { if (kept(id)) return own.stat(name); const base = b.scores?.[id] ?? 10; formBase[name] = base; return finalizeSetOnly(name, base + bonus(name)) }
+    if (name === 'speed') return from(speedsOf(b).walk)
+    if (head === 'speed' && SPEED_KINDS.includes(id)) return from(speedsOf(b)[id] ?? 0)
+    if (head === 'sense' && SENSE_KINDS.includes(id)) return from(senseOf(b, id))
+    if (name === 'ac') return from(Math.max(b.ac, unarmored(), keep.gear ? rule('armorClass') : 0))
+    if (name === 'carryMult') { const at = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'].indexOf((b.size ?? '').toLowerCase().split(' ')[0]); return [0.5, 1, 1, 2, 4, 8][at] ?? 1 }
+    // whoever possesses a body keeps everything else of their own
+    if (keep.pool) return undefined
+    if (name === 'prof') return keep.profs ? undefined : from(b.pb ?? 2 + Math.max(0, Math.floor((crOf(b.cr) - 1) / 4)))
+    if (name === 'initiative') return from((b.init ?? modOf(b.scores?.dex ?? 10)) - modOf(b.scores?.dex ?? 10) + (vars('dex') ?? 0))
+    const better = (listed: number, own: number) => (keep.profs ? Math.max(listed, own) : listed)
+    if (head === 'save' && abilityIds.has(id)) return from(better(saveBonus(b, id) - modOf(b.scores?.[id] ?? 10) + vars(id)!, rule('savingThrow', { mod: vars(id)!, ...profOf(name) })))
+    if (head === 'skill') {
+      const key = `skill.${id}`, def = allSkills.find((s) => s.id === id), ab = forced ?? skillAbility(id)
+      if (!def || !ab || !abilityIds.has(ab)) return undefined
+      const base = better((skillExtra(b, def.name, def.ability) ?? 0) + vars(ab)!, rule('skill', { mod: vars(ab)!, ...profOf(key) }))
+      formBase[name] = base
+      return finalize(key, base, name)
+    }
+    return undefined
+  }
   const raw = (name: string): number | undefined => {
+    if (name === 'shaped') return shape ? 1 : 0
+    if (shape) { const v = formed(name); if (v !== undefined) return v }
     if (name === 'level' || name === 'level.total') return char.level
     if (name === 'exhaustion') return char.exhaustion ?? 0
     if (name === 'exhaustion.max') return exhMax(settings.options)
@@ -793,6 +839,7 @@ export function compute(char: Character, reg: Registry): Computed {
   }
   /** Weight carried in lb: every inventory item and what's carried for the party, plus coins when the coin-weight rule is on. */
   const carriedWeight = () => {
+    if (melded) return 0
     let w = weightOf(reg, char.inventory) + weightOf(reg, reg.party?.items ?? [])
     if (settings.options.coinWeight) {
       const coins = [char.currency, reg.party?.coins ?? {}].flatMap((c) => Object.values(c)).reduce((a, b) => a + (b || 0), 0)
@@ -947,7 +994,9 @@ export function compute(char: Character, reg: Registry): Computed {
     const total = stat(name), adj = char.statAdjust, [head, id] = name.split('.')
     const set = adj?.override?.[name] ?? (head === 'score' ? char.abilityAdjust?.override?.[id] : head === 'max' ? char.abilityAdjust?.maxOverride?.[id] : name === 'hp' ? settings.hpOverride : null)
     if (set != null) return [byHand(total)]
-    const base = baseParts(name)
+    if (shape && !(name in formBase) && ownComp && ((name === 'hp' && !shape.rule.pool) || head === 'spell' || (head === 'score' && shape.rule.scores?.includes(id)))) return ownComp.explain(name)
+    if (shape?.rule.pool && name === 'hp') return [{ amount: total, label: shape.block.name, sub: shape.spell.name }]
+    const base = name in formBase ? [{ amount: formBase[name], label: shape!.block.name, sub: shape!.spell.name }] : baseParts(name)
     if (!base) return addsUp([], total)
     const key = head === 'skill' ? `skill.${id}` : abilityIds.has(name) ? `mod.${name}` : name
     const own = (list?: { amount: number; note: string }[]): Part[] => (list ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))
@@ -1056,6 +1105,12 @@ export function compute(char: Character, reg: Registry): Computed {
       damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB), ...more.map((x) => ({ amount: 0, dice: x.dice, type: x.type || mainType, label: x.from }))] : [],
     })
   }
+  for (const { e, r } of shape ? attacksIn(shape.block) : []) {
+    const ranged = !!r.attack!.ranged, kind = ranged ? 'ranged' : 'melee', toHit = r.attack!.bonus + bonus('attack') + bonus(`attack.${kind}`), more = bonus('damage') + bonus(`damage.${kind}`), name = e.name.replace(/ \([^)]*\)$/, '')
+    const split = splitTyped(r.damage ?? ''), damage = more && split ? split.map((x, i) => `${x.expr}${i ? '' : ` ${more < 0 ? '-' : '+'} ${Math.abs(more)}`}${x.type ? ` ${x.type}` : ''}`).join(' + ') : r.damage
+    attacks.push({ name, ranged, toHit, damage: damage || '—', damageType: split?.map((x) => x.type).filter(Boolean).join(' + ') || undefined, range: e.text.match(/(?:reach|range) [\d/]+ (?:ft\.?|feet)/i)?.[0], source: shape!.block.name,
+      hitParts: addsUp([{ amount: r.attack!.bonus, label: shape!.block.name }, ...added('attack'), ...added(`attack.${kind}`)], toHit), damageParts: [{ amount: 0, dice: r.damage, label: name }, ...added('damage'), ...added(`damage.${kind}`)] })
+  }
   // special containers: only certain items fit, and only so many (a Quiver holds 20 Arrows)
   for (const box of char.inventory) {
     const bit = itemOf(reg, box)
@@ -1107,6 +1162,7 @@ export function compute(char: Character, reg: Registry): Computed {
   for (const { id, ...f } of freeUses(settings.spells?.list ?? [], settings.spells?.edits, reg, stat)) resources.push({ ...f, baseMax: f.max, spell: id })
   const noSpells = [...new Set([
     ...effects.filter(({ effect, source, at }) => effect.noSpells && active(effect, source, at)).map(({ source }) => source.replace(/^(Condition|Effect): /, '')),
+    ...(shape && !shape.rule.spells && !shape.rule.pool ? [shape.spell.name] : []),
     ...(equippedArmor?.armorType && !profs().p.has(`armor.${equippedArmor.armorType}`) ? [`no training with ${equippedArmor.name}`] : []),
   ])]
 
@@ -1181,8 +1237,8 @@ export function compute(char: Character, reg: Registry): Computed {
       for (const { effect, source, at } of effects) if (effect.noActions && active(effect, source, at)) for (const k of effect.noActions) out[k] = [...(out[k] ?? []), source.replace(/^(Condition|Effect): /, '')]
       return out
     })(),
-    attacksPerAction: formula('attacksPerAction').f === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
-    actions: features.filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
+    attacksPerAction: shape && !shape.rule.pool ? multiattack(shape.block) : formula('attacksPerAction').f === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
+    shape, actions: (shape && !shape.rule.pool ? [] : features).filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
     acKind, acColor: settings.armorColors[acKind] ?? ARMOR_COLORS[acKind],
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),
@@ -1194,6 +1250,8 @@ export function compute(char: Character, reg: Registry): Computed {
     attunement, sameNamed,
     somaticHandsFull: effects.filter(({ effect, source, at }) => effect.somaticHandsFull && active(effect, source, at)).map((x) => x.source),
   }
+  // what they have is still theirs, even while it can't be used
+  if (ownComp) Object.assign(out, { warnings: ownComp.warnings, resources: ownComp.resources, gear: ownComp.gear, sameNamed: ownComp.sameNamed })
   return out
 }
 

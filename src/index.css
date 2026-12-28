@@ -3299,3 +3299,6 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 /* what a spell's table came up with */
 .sp-odds { display: grid; gap: .5rem; } .sp-odds-set { display: grid; gap: .5rem; } .sp-odds-set + .sp-odds-set { border-top: 1px solid var(--line); padding-top: .5rem; }
 .sp-odds-line { display: flex; gap: .7rem; align-items: baseline; text-align: left; } .sp-odds-line > b { font-size: 1.3rem; min-width: 2.2rem; text-align: center; } .sp-odds > button { justify-self: start; }
+/* The form you're in, and picking one */
+.form-menu { display: grid; gap: .5rem; margin: .4rem 0; } .form-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .form-head .icon { width: 20px; height: 20px; color: var(--accent2); }
+.form-block .sb { max-height: 18rem; overflow: auto; padding: .4rem; }

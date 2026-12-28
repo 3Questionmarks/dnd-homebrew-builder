@@ -716,6 +716,7 @@
   rounds: 600
   save: wis
   saved: none
+  shape: { types: [Beast], fragile: true }
   tags: [shapechanging, control]
   page: 519
   link: https://www.dndbeyond.com/spells/2618876-polymorph

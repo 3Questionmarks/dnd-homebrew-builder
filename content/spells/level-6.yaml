@@ -392,6 +392,16 @@
   components: VSM
   material: a gem, crystal, or reliquary worth 500+ GP
   duration: Until dispelled
+  on: self
+  shape: { types: [Humanoid], cr: 30, scores: [int, wis, cha], pool: true, later: true }
+  onCaster:
+    - when: "!shaped"
+      atMost: { speed: 0, speed.climb: 0, speed.swim: 0, speed.fly: 0, speed.burrow: 0 }
+      noActions: [bonus, reaction]
+  later:
+    - { name: Possess, takes: action, save: cha, note: "A Humanoid you can see within 100 feet. If it saves, you can't try it again for 24 hours", forms: true, inForm: false }
+    - { name: Return to Container, takes: action, note: The container has to be within 100 feet of you, leaves: true, inForm: true }
+    - { name: Return to Your Body, takes: action, note: The spell ends, ends: true, inForm: false }
   tags: [control, deception]
   page: 498
   link: https://www.dndbeyond.com/spells/2619021-magic-jar

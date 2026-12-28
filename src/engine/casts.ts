@@ -5,6 +5,8 @@ import { damageTemp, gainTemp, type TempMode } from './temphp'
 import { effectDef } from './effects'
 import { usedUp } from './powers'
 import { atOnce, isDead, rested, restedId, restore, restoring, revive, skipGivenRest } from './restore'
+import { endShape } from './shape'
+import { sameSpell, spellOfEffect } from './spellEffects'
 import { endNotices } from './timed'
 import type { Character, EffectDef, ItemPower, Registry } from './types'
 
@@ -103,6 +105,8 @@ export function applyCast(c: Character, cast: Cast, reg: Registry, maxHp: number
     undo.was = { hp: c.hp, conditions: c.conditions, exhaustion: c.exhaustion, deathSaves: c.deathSaves, activeEffects: c.activeEffects, effectRounds: c.effectRounds, abilityAdjust: c.abilityAdjust, statAdjust: c.statAdjust, inventory: c.inventory, revived: c.settings?.revived, raised: c.settings?.raised, hpAdjust: c.settings?.hpAdjust }
     if (atOnce(spell.def)) return { char: next, undo }
   }
+  // a new form takes the place of the one before, with its own Hit Points
+  if (w.effect && spellOfEffect(reg, w.effect)?.shape) next = endShape({ ...next, activeEffects: next.activeEffects?.filter((x) => !sameSpell(x, w.effect!)) }, reg)
   if (on) {
     const from = next.effectFrom ?? [], id = on.slice(2)
     // it was already on by hand: it stays when this cast ends

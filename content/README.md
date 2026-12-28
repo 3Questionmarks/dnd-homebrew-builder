@@ -556,6 +556,12 @@ Also `init`, `gear`, `vulnerable`, `resist`, `immune`, `languages`, `bonusAction
 
 One that a spell brings (`spellOnly: true`) can go by its caster: `ac` and `hp` can be formulas of `slot`, `attack`, `dc`, `mod` and `pb`, and texts can have them in braces, such as `{attack}` or `{3 + slot}`. `forms` are kinds of it to pick from. Each has a `name` and whatever is different, and `only: [Fey]` keeps a line to some of them.
 
+The monsters of the free rules are in `content/creatures/monsters.json`, one to a line, because JSON opens much faster than YAML. Their text is from the System Reference Document 5.2.1 by Wizards of the Coast LLC, CC BY 4.0 (https://www.dndbeyond.com/srd).
+
+A spell that turns someone into a creature has `shape`: `types: [Beast]` or `not: [Undead]` for what it can be, `cr` for the highest Challenge Rating (their level without it) and `size` for the largest. `scores: [int, wis, cha]`, `profs`, `spells` and `gear` are what they keep of their own.
+`fragile: true` ends it once its Temporary Hit Points are gone, `again: true` lets them change form later, and `pool: true` uses the form's Hit Points in place of theirs. With `later: true` the form comes from one of the spell's `later` uses that has `forms: true`; `leaves: true` goes back out of it.
+`onCaster` is a list of effects on whoever cast it for as long as it goes on. `ways` are ways to cast it: the first gives the form, and `summons` with `way` is for another.
+
 A spell brings creatures with `summons: { from: [skeleton, zombie], count: 1 + 2 * (slot - 3) }`. When it's so many of one or so many of another, `either: [{ from: [ghoul], count: slot - 3 }, { from: [ghast, wight], count: slot - 6, slot: 8 }]` has each with its own number and the lowest slot for it. The rest of what it can have is in `src/engine/types.ts`.
 
 ## Overriding core mechanics

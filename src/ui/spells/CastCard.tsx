@@ -34,6 +34,7 @@ import { rollTable, tablesFor } from '../../engine/spellTables'
 import { compute } from '../../engine/compute'
 import { fitsChoice, SummonPick, summonOptions } from '../extras/SummonPick'
 import type { Summoned } from '../../engine/extras'
+import { formFor, FormPick } from '../shape/Form'
 import { HealArea, ShareHeal, TargetPick, WeaponPick, type OnWeapon, type PartyMember } from './TargetPick'
 
 export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean, act?: Notice['act']) => void; campaign?: Campaign }
@@ -48,11 +49,13 @@ export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'co
   return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts, { note: `${abilityName(reg, r.save)} saving throw` })}>DC {s.dc.total}</span> : null
 }
 
+/** The spell, cast in one of its ways: only the first gives a new form. */
+const castAs = (d: MySpell['def'], way: string | undefined): MySpell['def'] => (d.ways ? { ...d, ...(way === d.ways[0] ? {} : { shape: undefined }), ...(d.summons?.way && d.summons.way !== way ? { summons: undefined } : {}) } : d)
 /** Casting a spell: what pays for it, what's chosen for it, who it's for. `held`: it was readied, and is only let go. */
 export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
   const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
   const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(null), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
-  const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, def = atLevel(formOf(s.def, pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
+  const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, castWays = s.def.ways, [castWay, setCastWay] = useState(castWays?.[0]), def = atLevel(formOf(castAs(s.def, castWay), pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
   const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0])
   const rolls = rollsAt({ ...s, def }, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
   // what it does can go on this sheet, or someone else's
@@ -67,19 +70,22 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     if (amountRef.current === undefined) { const r = roll(def.amount!, `${def.name}: Hit Points`); roller.push(r); amountRef.current = r.total }
     return amountRef.current
   }
-  const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, pick ?? type, s.dc.total, fixed ?? 0) } : {}), self: true }
+  const shape = def.shape && !def.shape.later ? def.shape : undefined, [forms, setForms] = useState<Record<string, string>>({})
+  const use: TargetUse = { ...(armOf ? { effect: itemSpellId(def, arm!.uid, level) } : lasts || fixes || def.dispels ? { effect: spellEffectId(def, level, shape ? formFor(undefined, shape, reg, char.level) : pick ?? type, s.dc.total, fixed ?? 0) } : {}), self: true }
   const party = def.onWeapon ? (def.onWeapon.held ? [] : (reachable(campaign, reg, [{ effect: itemSpellId(def, '?', level), self: true }]) ?? []).filter((m) => m.character !== reg.party?.character)) : (given || area) && (any || area) ? (reachable(campaign, reg, [use]) ?? []).filter((m) => m.character !== reg.party?.character) : [], limit = rolls.targets
   // the dead only come back with a spell for it, and the dying are who Spare the Dying is for
   const wont = (m: PartyMember) => { const dead = m.card?.dying === 'Dead'; return fixes?.revives !== undefined ? (dead ? undefined : 'Not dead') : fixes?.stable ? (m.card?.dying === 'Dying' ? undefined : dead ? 'Dead' : 'Not dying') : (heals || fixes) && dead ? 'Dead' : fixes?.rest && m.card?.tags?.some((t) => t.id === `e:${restedId(def)}`) ? 'Not until a Long Rest' : undefined }
   const notMe = (fixes?.revives !== undefined && !isDead(char, reg)) || !!fixes?.stable || (!!fixes?.rest && rested(char, def)), sure = fixes?.revives !== undefined || fixes?.stable
   const [picked0, setTo] = useState<Targets>(() => { const first = sure ? party.find((m) => !wont(m)) : undefined; return { me: !notMe, party: first ? [first.character] : [], others: notMe && !first ? 1 : 0 } }), [amounts, setAmounts] = useState<Record<string, number>>({}), [castId] = useState(() => crypto.randomUUID()), task = useTask()
   const to: Targets = any ? { ...picked0, party: picked0.party.filter((x) => party.some((m) => m.character === x)) } : { me: gives, party: [], others: 0 }
+  // what each turns into
+  const levelOf = (who: string) => (who === 'me' ? char.level : party.find((m) => m.character === who)?.card?.level ?? 20), formOn = (who: string) => shape && formFor(forms[who], shape, reg, levelOf(who), who === 'me' ? char : undefined)
   // shared out: at first each gets what they're missing
   const missing: Record<string, number> = { me: Math.max(0, comp.stat('hp') - (char.hp.current ?? comp.stat('hp'))), ...Object.fromEntries(party.map((m) => [m.character, Math.max(0, (m.card?.max ?? 0) - (m.card?.hp ?? 0))])) }, share = { ...missing, ...amounts }
   const pool = def.split ? roll(untyped(rolls.parts.find((p) => p.heal)?.heal ?? '0'), '').total : 0, over = def.split && (to.me ? share.me : 0) + to.party.reduce((n, x) => n + share[x], 0) + (to.others ? share.others ?? 0 : 0) > pool
   // what it uses up
   const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
-  const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set())
+  const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set()), formIds = useRef<string[]>([])
   const [brings, setBrings] = useState<Summoned[] | null>(null), choice = def.summons && !s.item?.on ? summonOptions(char, reg, s, comp, level) : undefined, summon = choice && (brings && fitsChoice(brings, choice) ? brings : choice.start)
   const stops = held ? (slotLeft(char, comp, 'reaction') ? [] : ['No Reactions left this turn']) : castStops(char, comp, reg, s, way?.pay, blockedEffects(comp, reg).get('concentrating'))
   const none = !held && !way ? ways.map((w) => w.why).filter(Boolean)[0] : undefined
@@ -113,6 +119,10 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   /** On the sheets of those picked in the party, with your own among them. */
   const send = async () => {
     const all = [...(to.me ? [reg.party!.character] : []), ...to.party]
+    if (shape) {
+      for (const [i, x] of all.entries()) if (!sent.current.has(x)) { await castOn(campaign!.id, char.id, [x], { ...what(0), effect: spellEffectId(def, level, formOn(x === reg.party!.character ? 'me' : x)) }, !!def.concentration, formIds.current[i] ??= i ? crypto.randomUUID() : castId); sent.current.add(x) }
+      return
+    }
     if (!def.split) return castOn(campaign!.id, char.id, all, what(heals ? amount('heal') : dicey ? amountNow() : 0), !!def.concentration, castId)
     for (const x of to.party) if (share[x] > 0 && !sent.current.has(x)) { await castOn(campaign!.id, char.id, [x], what(share[x]), false, crypto.randomUUID()); sent.current.add(x) }
   }
@@ -132,7 +142,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     const local = !on && !s.item?.on, rolledHeal = local && dicey ? amountNow() : local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
     const healed = def.split ? (to.me ? share.me : 0) : self ? rolledHeal : 0, temp = self ? rolledTemp : 0
     const list = s.item?.on || quiet ? [] : rollAll()
-    const how = { pay, level, pick, self, others: !!on, id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon, amount: local ? amountNow() : 0 }
+    const how = { pay, level, pick: shape ? formOn('me') : pick, self, others: !!on, id: on && formIds.current.length ? formIds.current.join(',') : id, type: natures ? nature : type, to: def.onWeapon ? on ?? (arm?.who === 'other' ? "someone else's weapon" : undefined) : whom(self, on), weapon: arm?.who === 'me' ? arm.uid : undefined, readied: !!held, uses, summon, amount: local ? amountNow() : 0 }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     let made = char
     update((c) => {
@@ -145,7 +155,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     })
     const saves = rolls.parts.find((p) => p.save && !p.damage)
     say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on, held || s.item || !def.components || pay.by === 'ritual' ? undefined : { name: 'Countered', title: 'It was stopped by Counterspell: the spell has no effect and its slot is not used up', run: () => {
-      if (on && !def.concentration && lasts) void endCast(castId).catch(() => undefined)
+      if (on && !def.concentration && lasts) for (const x of formIds.current.length ? formIds.current : [castId]) void endCast(x).catch(() => undefined)
       update((c) => countered(c, def.concentration ? dropHeld({ ...char, concentratingOn: undefined, activeEffects: char.activeEffects?.filter((x) => x !== 'concentrating' && !char.concentratingOn?.holds?.includes(x)) }) : char, made, pay.by === 'slot' ? slotName(pay.level) : undefined))
       say(`${def.name} was countered`)
     } })
@@ -201,9 +211,11 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {types && types.length > 1 && chips('Damage type', types.map((v) => ({ v, name: v[0].toUpperCase() + v.slice(1) })), (v) => v === type, setType)}
       {def.picks && (def.picks.length > 8 ? <div className="cast-line"><span>Choose</span><select aria-label="Choose" value={pick} onChange={(e) => setPick(e.target.value)}>{def.picks.map((v) => <option key={v} value={v}>{pickName(reg, def, v)}</option>)}</select></div>
         : chips('Choose', def.picks.map((v) => ({ v, name: pickName(reg, def, v) })), (v) => v === pick, setPick))}
+      {castWays && chips('Cast as', castWays.map((v) => ({ v, name: v })), (v) => v === castWay, setCastWay)}
       {natures && chips('Damage type', natures.map((v) => ({ v, name: v === 'normal' ? "The weapon's own" : v[0].toUpperCase() + v.slice(1) })), (v) => v === nature, setNature)}
       {def.onWeapon && !s.item?.on && <WeaponPick {...{ def, party, own: arms, value: arm, set: setArm }} range={def.onWeapon.held ? undefined : rangeOf(def, comp)} />}
       {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} range={rangeOf(def, comp)} notMe={notMe} wont={wont} />}
+      {shape && [...(to.me ? ['me'] : []), ...to.party].map((who) => <FormPick key={who} rule={shape} reg={reg} level={levelOf(who)} char={who === 'me' ? char : undefined} value={formOn(who)} set={(id) => setForms({ ...forms, [who]: id })} name={countOf(to) > 1 ? who === 'me' ? 'Your form' : `${party.find((m) => m.character === who)?.name}'s form` : 'Form'} />)}
       {def.dispels && !to.others && <div className="cast-line"><span>Spells on {to.me ? 'you' : party.find((m) => m.character === to.party[0])?.name}</span><span>{onThem.map((x) => <span key={x.id} className="block">{x.name} <small className="muted">level {x.level}{x.level > level ? `, DC ${10 + x.level} check` : ''}</small></span>)}{!onThem.length && <small className="muted">None</small>}</span></div>}
       {def.dispels && !!to.others && <small className="muted">Spells above level {level} need an ability check, DC 10 + the spell's level</small>}
       {choice && <SummonPick choice={choice} value={summon!} set={setBrings} />}
