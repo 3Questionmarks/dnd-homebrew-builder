@@ -44,6 +44,10 @@ describe('Stand Up', () => {
     const c = prone({ turnUsed: { moved: 20 } })
     expect(standUp(c, compute(c, reg), reg)!.why).toMatch(/takes 15 ft of movement and you have 10 ft left/)
   })
+  it('rounds half your Speed down to 5 ft', () => {
+    const c = prone({ statAdjust: { override: { speed: 25 } } })
+    expect(standUp(c, compute(c, reg), reg)!.cost).toBe(10)
+  })
   it('costs half your Speed before a Dash', () => {
     const c = prone({ activeEffects: ['dashing'] })
     expect(standUp(c, compute(c, reg), reg)!.cost).toBe(15)
