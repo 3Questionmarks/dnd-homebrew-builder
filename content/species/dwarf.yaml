@@ -24,7 +24,7 @@ features:
   - name: Dwarven Resilience
     description: "You have [r]Resistance[/r] to Poison damage. You also have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Poisoned[/c] condition."
     short: "You have [r]Resistance[/r] to Poison damage and [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition."
-    effects: [{ defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }]
+    effects: [{ defense: [resist.poison], saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" } }]
     page: 309
   - name: Dwarven Toughness
     description: "Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level."

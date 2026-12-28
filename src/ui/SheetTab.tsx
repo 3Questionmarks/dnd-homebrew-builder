@@ -47,7 +47,7 @@ import { FeatureSource, PartsText, RichDoc, RichText, conditionTip, effectTip } 
 import { TipCard, useRichTip } from './RichTip'
 import { featureText } from '../engine/featureText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
-import { bonusText, d20Test, K, RollTags } from './rolls'
+import { bonusText, d20Test, K, RollTags, short } from './rolls'
 import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
 import { STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
@@ -259,6 +259,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             </div>
           ))}
         </div>
+        {comp.saveWhen.length > 0 && <ul className="save-when">{comp.saveWhen.map((x) => (
+          <li key={x.kind + x.text}><b className={`adv-tag ${x.kind === 'advantage' ? '' : 'dis'}`} title={`${x.kind === 'advantage' ? 'Advantage' : 'Disadvantage'}\nFrom ${x.from.map(short).join(', ')}`}>{x.kind === 'advantage' ? 'ADV' : 'DIS'}</b><span><RichText text={x.text} /></span></li>))}</ul>}
         <h3 className="s2-foot">Saving throws<RollTags comp={comp} keys={K.save('')} /></h3>
       </section>
     ),

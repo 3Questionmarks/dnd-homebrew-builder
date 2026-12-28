@@ -54,7 +54,8 @@ effects:
   - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
   - attack: { name: Bite, ability: str, damage: 1d6, damageType: piercing }  # extra row in the attack table
   - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
-  - note: "Advantage on saves vs. poison"   # reminder on the sheet, may contain {formula}
+  - saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }   # or `disadvantage`: on saves against some things, listed under Saving throws
+  - note: "You can breathe underwater"   # reminder on the sheet, may contain {formula}
   - add: { ac: 1 }                # on an item that requires attunement: effects only work while attuned,
     withoutAttunement: true       # unless marked like this
   - add: { save.con: 1 }          # on an item: works while it's only carried, not just worn or held

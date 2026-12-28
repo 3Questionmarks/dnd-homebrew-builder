@@ -49,6 +49,7 @@
 
 ## Advantage and Disadvantage tags
 - Use `.roll-box` around a roll button with its `RollTags`. The tags sit centred below ability scores and saves, centred above an attack's Hit / DC, to the left for skills and tools, and in the bottom right corner otherwise.
+- Advantage or Disadvantage on saves against only some things (Fey Ancestry) is listed inside the Saving throws box, as D&D Beyond does, not in Reminders: the effect `saveWhen`. The same one from several things is one line, with what gives it on hover.
 - Corner tags are 3 letters and the same width. Two or more become one MOD tag with a tooltip listing them.
 
 ## Condition tags and the party bar

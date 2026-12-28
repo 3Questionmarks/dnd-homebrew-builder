@@ -31,7 +31,7 @@ features:
     page: 311
   - name: Fey Ancestry
     description: "You have [r]Advantage[/r] on saving throws you make to avoid or end the [c]Charmed[/c] condition."
-    effects: [{ note: "Advantage on saves vs. Charmed" }]
+    effects: [{ saveWhen: { advantage: "to avoid or end the [c]Charmed[/c] condition" } }]
     page: 311
   - name: Keen Senses
     description: "You have proficiency in the Insight, Perception, or Survival skill."
