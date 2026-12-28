@@ -16,13 +16,13 @@ export function BlockForm({ reg, def, set }: { reg: Registry; def: CreatureDef; 
         <textarea rows={6} value={paste} aria-label="Stat block" placeholder={'Goblin\nSmall Humanoid, Neutral\nAC 15\nHP 7 (2d6)\n…'} onChange={(e) => setPaste(e.target.value)} />
         <div className="row"><button type="button" disabled={!reads} onClick={() => { set({ id: def.id, ...found, name: found!.name ?? def.name }); setPaste(''); setRound(round + 1) }}>Fill in</button>{paste.trim() && !reads && <small className="muted">Can't read this as a stat block</small>}</div></details>
       <label className="wide">Name<input required maxLength={80} value={def.name} onChange={(e) => put({ name: e.target.value })} /></label>
-      <label>Size<input list="sb-sizes" value={def.size ?? ''} maxLength={40} onChange={(e) => put({ size: words(e.target.value) })} /><datalist id="sb-sizes">{SIZES.map((s) => <option key={s} value={s} />)}</datalist></label>
+      <label>Size<input list="stb-sizes" value={def.size ?? ''} maxLength={40} onChange={(e) => put({ size: words(e.target.value) })} /><datalist id="stb-sizes">{SIZES.map((s) => <option key={s} value={s} />)}</datalist></label>
       <label>Type<input value={def.type ?? ''} maxLength={60} placeholder="Beast" onChange={(e) => put({ type: words(e.target.value) })} /></label>
       <label>AC<input type="number" value={def.ac ?? ''} onChange={(e) => put({ ac: num(e.target.value) })} /></label>
       <label>Hit Points<input type="number" min={1} value={def.hp ?? ''} onChange={(e) => put({ hp: num(e.target.value) })} /></label>
       <label>Hit Point Dice<input value={def.hpDice ?? ''} maxLength={40} placeholder="2d8 + 2" onChange={(e) => put({ hpDice: words(e.target.value) })} /></label>
       <label>Initiative<input type="number" value={def.init ?? ''} placeholder="Dexterity" onChange={(e) => put({ init: num(e.target.value) })} /></label>
-      <div className="wide sb-scores"><span />{reg.rules.abilities.map((a) => <b key={a.id}>{a.abbr}</b>)}
+      <div className="wide stb-scores"><span />{reg.rules.abilities.map((a) => <b key={a.id}>{a.abbr}</b>)}
         <span>Score</span>{reg.rules.abilities.map((a) => <input key={a.id} type="number" aria-label={`${a.name} score`} placeholder="10" value={def.scores?.[a.id] ?? ''} onChange={(e) => score('scores', a.id, e.target.value)} />)}
         <span>Save</span>{reg.rules.abilities.map((a) => <input key={a.id} type="number" aria-label={`${a.name} save`} value={def.saves?.[a.id] ?? ''} placeholder={String(Math.floor(((def.scores?.[a.id] ?? 10) - 10) / 2))} onChange={(e) => score('saves', a.id, e.target.value)} />)}</div>
       {TEXTS.map(([k, name, eg]) => <label key={k}>{name}<input value={def[k] ?? ''} maxLength={300} placeholder={eg} onChange={(e) => put({ [k]: words(e.target.value) })} /></label>)}

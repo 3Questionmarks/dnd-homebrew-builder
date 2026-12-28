@@ -98,14 +98,14 @@ export function DiceLog({ rolls, roller, critRange, pending, sendTo }: {
     <aside className={`dicelog ${open ? 'open' : ''}`}>
       {toast && !open && (
         <div className={`roll-toast ${toast.natural !== undefined && toast.natural >= critRange ? 'nat20' : toast.natural === 1 ? 'nat1' : ''}`} role="status" onClick={() => setToast(null)}>
-          <div className="r-top"><span><ItemText text={toast.label} /></span><RollTotal expr={toast.expr} total={toast.total} /></div>
+          <div className="r-top"><span><ItemText text={toast.label} /></span><RollTotal expr={toast.expr} total={toast.total} label={toast.label} /></div>
           <SplitTotals split={toast.split} />
           <small className="muted"><DiceDetail text={toast.detail} /></small>
         </div>
       )}
       <div className="dice-head" onClick={() => setOpen(!open)}>
         <strong><Icon name="dice" /> Rolls</strong>
-        {last && !open && <span className="dice-last"><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} /></span>}
+        {last && !open && <span className="dice-last"><ItemText text={last.label} />: <RollTotal expr={last.expr} total={last.total} label={last.label} /></span>}
         <span className="spacer" />
         {sendTo && to !== 'all' && <small className="muted">{sentTo(sendTo, to)}</small>}
         <span>{open ? '▾' : '▴'}</span>
@@ -163,7 +163,7 @@ export function DiceLog({ rolls, roller, critRange, pending, sendTo }: {
         {last && (
           <ol className="rolls">
             <li key={rolls.length} className={last.natural !== undefined && last.natural >= critRange ? 'nat20' : last.natural === 1 ? 'nat1' : ''}>
-              <div className="r-top"><span><ItemText text={last.label} /></span><RollTotal expr={last.expr} total={last.total} /></div>
+              <div className="r-top"><span><ItemText text={last.label} /></span><RollTotal expr={last.expr} total={last.total} label={last.label} /></div>
               <SplitTotals split={last.split} />
               <small className="muted"><DiceDetail text={last.detail} /></small>
             </li>

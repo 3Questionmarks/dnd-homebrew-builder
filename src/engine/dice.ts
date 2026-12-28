@@ -413,6 +413,11 @@ export function rollHit(expr: string, label: string, crit?: { rule: CritRule; fl
   return whole === expr ? { ...body, hit: { expr } } : lessen(body, roll(off.join(' + ')), expr)
 }
 
+/** What a roll's name ends with when a save halves it. Kept in the name so that everyone it's sent to sees the half too. */
+export const FOR_HALF = 'for half'
+/** The damage on a successful save, for a roll whose name says a save halves it. */
+export const halfOf = (label: string, total: number) => (/save for half\b|half damage on a success/.test(label) ? Math.floor(total / 2) : undefined)
+
 /** Reroll die number `n` (see diceOf) and keep the new result. */
 export function rerollDie(r: RollResult, n: number): RollResult | null {
   if (r.hit?.body && r.hit.less) {

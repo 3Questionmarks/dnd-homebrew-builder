@@ -1,6 +1,6 @@
 import type { Computed, ComputedAttack } from '../engine/compute'
 import { gainBack } from '../engine/casts'
-import { roll, type RollResult } from '../engine/dice'
+import { FOR_HALF, roll, type RollResult } from '../engine/dice'
 import { attackHits, saveText, spendHit, type HitOption } from '../engine/hits'
 import { lastCharge } from '../engine/powers'
 import { settingsOf } from '../engine/settings'
@@ -21,7 +21,7 @@ const withSave = (label: string, save: string) => (save ? `${label} (${save})` :
 
 /** "DC 15 Dexterity" */
 export const dcText = (reg: Registry, s: ForcedSave) => saveText(reg, { ability: s.ability, dc: s.dc }).replace(/ save$/, '')
-/** What a roll with a save says once it's rolled: with half damage on a success, how much that is. */
-export const savedNote = (reg: Registry, p: ItemPower, total?: number) => (p.forces ? `${dcText(reg, p.forces)} save${p.forces.saved === 'only' && total !== undefined ? ', on a success' : ''}${p.forces.saved === 'half' && total !== undefined ? `, ${Math.floor(total / 2)} on a success` : ''}` : '')
+/** What a roll with a save says once it's rolled: whether it's for half the damage. */
+export const savedNote = (reg: Registry, p: ItemPower, total?: number) => (p.forces ? `${dcText(reg, p.forces)} save${p.forces.saved === 'only' && total !== undefined ? ', on a success' : ''}${p.forces.saved === 'half' && total !== undefined ? ` ${FOR_HALF}` : ''}` : '')
 /** What an attack in the list can add; what it can do by spending something is under Actions. */
 export const tableHits = (char: Character, comp: Computed, reg: Registry, a: ComputedAttack) => attackHits(char, comp, reg, a).filter((h) => !h.source.x)

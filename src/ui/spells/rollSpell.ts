@@ -5,7 +5,7 @@ import { settingsOf } from '../../engine/settings'
 import { hitName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Character, Registry } from '../../engine/types'
 import { d20Test, K } from '../rolls'
-import { saveText } from './show'
+import { saveNote } from './show'
 
 export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === 'ranged', ability || undefined)
 
@@ -49,7 +49,7 @@ export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }
         h.damage = damageOf(expr, `${name} damage`, h.crit)
         if (def.bursts && !i) h.damage = burst(h.damage, s.ability ? comp.stat(s.ability) : 0)
         if (def.leaps && !i) { const d8 = (h.damage.dice ?? []).filter((d) => d.sides === 8).map((d) => d.value); h.leaps = new Set(d8).size < d8.length }
-        if (p.save) { h.save = `${saveText(reg, p, s.dc.total)}${p.saved === 'half' ? `, ${Math.floor(h.damage.total / 2)} on a success` : ''}`; h.damage.label += ` (${h.save})` }
+        if (p.save) { h.save = saveNote(reg, s.dc.total, p.save, p.saved === 'half'); h.damage.label += ` (${h.save})` }
       }
       out.push(h)
     }

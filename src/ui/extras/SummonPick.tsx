@@ -41,7 +41,7 @@ export function SummonPick({ choice: c, value, set }: { choice: SummonChoice; va
   const alike = (o: Option) => !at || o.set === at.set, most = at?.most ?? c.most, several = options.some((o) => o.set)
   // one of another group takes the place of what was picked
   const put = (o: Option, n: number) => set([...(alike(o) ? value.filter((x) => keyOf(x) !== o.key) : []), ...Array.from({ length: Math.max(0, n) }, (_, i): Summoned => (o.pick.extra && i ? { copy: o.pick.extra } : o.pick))])
-  return <div className="cast-line sb-many"><span>Creatures<small className="muted block">{total} of {most}</small></span><span>{options.map((o) => <span key={o.key} className="sb-count">
+  return <div className="cast-line stb-many"><span>Creatures<small className="muted block">{total} of {most}</small></span><span>{options.map((o) => <span key={o.key} className="stb-count">
     <button type="button" className="small" aria-label={`One less ${o.name}`} disabled={!count(o)} onClick={() => put(o, count(o) - 1)}>−</button><b>{count(o)}</b><button type="button" className="small" aria-label={`One more ${o.name}`} disabled={alike(o) && total + o.cost > most} onClick={() => put(o, count(o) + 1)}>+</button>
     {o.name}{several && <small className="muted"> up to {o.most}</small>}{o.cost > 1 && <small className="muted"> counts as {o.cost}</small>}{o.group !== 'New' && <small className="muted"> from Extras</small>}</span>)}</span></div>
 }
