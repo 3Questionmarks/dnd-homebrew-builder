@@ -8,6 +8,7 @@
 - Icon buttons rather than words. The fold-away button is a small one on the bar's bottom edge. Folders show no spare empty square.
 - Contents are in `char.settings.hotbarSlots`. Place and size are per browser. Styles start with `hot-`; `hb-` is the Homebrew page's. `actionBar` is the older action tracker's setting.
 - It can replace the sheet's own actions (`hotbarOnly`, off by default), and pop out to another window (`src/popout.ts`). Browsers allow one always-in-front window per tab, so opening a second closes the first. Its title strip and background can't be removed by a site.
+- The panels it opens (Active spells, Extras, Form) move by their title bar and change size from their corner (`src/ui/hotbar/Float.tsx`). Where they are and their size are kept in this browser (`panels` in the hotbar's settings), not online; ⟲ puts one back.
 - Using something asks first, with a setting to skip that.
 - Not confirmed: on by default but folded to a small tab; hidden on phone-sized screens; folders one level deep.
 
