@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
 import { levelName, rollsAt, spellsOf, waysToPay, type CastRolls, type MySpell } from '../../engine/spells'
 import { diceTip, statTip } from '../calcTip'
+import { AttackMenu } from '../AttackMenu'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
@@ -9,6 +10,7 @@ import { Pips } from '../Pips'
 import { DmgLabel } from '../DmgText'
 import { d20Test, K, RollTags } from '../rolls'
 import { ItemSidePanel } from '../SheetInventory'
+import { useGrip } from '../useGrip'
 import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter'
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
@@ -84,13 +86,20 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         {own.length > 0 && <table className="s2-attacks sp-table"><thead><tr><th /><th>Spell</th><th>Time</th><th>Range</th><th>Area</th><th>Hit / DC</th><th>Effect</th></tr></thead><tbody>{own.map(row)}</tbody></table>}</section> })}
       {!all.length && <p className="muted">No spells yet.</p>}
       {all.length > 0 && !shown.length && <p className="muted">No spells match.</p>}
-      {cast && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}
+      {cast?.def.onHit && <HitWith {...props} spell={cast.key} onClose={() => setCasting(null)} />}
+      {cast && !cast.def.onHit && <CastDialog {...props} s={cast} onClose={() => setCasting(null)} onName={() => { setCasting(null); setOpen(cast.key) }} />}
       {open && <SpellPanel {...props} id={open} onClose={() => setOpen(null)} />}
       {adding && <AddSpell {...props} onClose={() => setAdding(false)} />}
       {slotsOpen && <SpellSlots {...props} onStat={(id) => { setSlotsOpen(false); onStat(id) }} onClose={() => setSlotsOpen(false)} />}
       {item && <ItemSidePanel {...props} u={item} onClose={() => setItem(null)} />}
     </div>
   )
+}
+
+/** The attack menu, with a spell that's cast on the hit picked already. */
+function HitWith({ spell, onClose, ...props }: SpellDoing & { spell: string; onClose: () => void }) {
+  const { gripOf } = useGrip(props), [foes, setFoes] = useState<Set<string>>(new Set())
+  return <AttackMenu {...props} {...{ gripOf, foes, setFoes, onClose }} initialSpell={spell} />
 }
 
 /** The casting menu over the page. */

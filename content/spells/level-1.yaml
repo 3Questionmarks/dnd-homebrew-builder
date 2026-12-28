@@ -362,6 +362,7 @@
   classes: [ paladin ]
   time: bonus
   trigger: immediately after hitting a target with a Melee weapon or an Unarmed Strike
+  onHit: melee
   range: Self
   components: V
   duration: Instantaneous
@@ -380,6 +381,7 @@
   classes: [ ranger ]
   time: bonus
   trigger: immediately after hitting a creature with a weapon
+  onHit: any
   range: Self
   components: V
   concentration: true
@@ -914,6 +916,7 @@
   classes: [ paladin ]
   time: bonus
   trigger: immediately after hitting a target with a Melee weapon or an Unarmed Strike
+  onHit: melee
   range: Self
   components: V
   duration: 1 minute

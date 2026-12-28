@@ -688,6 +688,8 @@ export interface SpellDef extends SpellPart {
   time?: string
   /** when its Reaction can be taken */
   trigger?: string
+  /** cast right after a hit with a weapon or Unarmed Strike, from the attack menu: `melee` ones only, or any. Its damage is the attack's, unless the target saves first */
+  onHit?: 'melee' | 'any'
   ritual?: boolean
   concentration?: boolean
   range?: string

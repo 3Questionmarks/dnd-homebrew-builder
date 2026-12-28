@@ -504,6 +504,7 @@ One list per level in `content/spells`. The texts are from the System Reference 
   inflicts: [prone]         # conditions it can give, to search by
   page: 455                 # with link: its own page on D&D Beyond
   targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
+  onHit: melee              # cast right after a hit, from the attack menu (Divine Smite): with a melee attack, or `any`. Its damage joins the attack's, unless there's a save
   split: true               # what it heals is shared out between them (Mass Heal)
 ```
 

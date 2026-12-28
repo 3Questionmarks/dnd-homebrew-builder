@@ -181,6 +181,20 @@ export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'>, level: num
 /** What one of its hits is called: "Magic Missile dart 2". */
 export const hitName = (name: string, r: CastRolls, n: number) => (r.times > 1 ? `${name} ${r.timesName ?? ''}`.trim() + ` ${n + 1}` : name)
 
+// ---------- after a hit ----------
+
+/** A spell cast as part of a hit (Divine Smite), at one level: what it adds, and why it can't be. */
+export interface HitSpell { key: string; s: MySpell; way: PayWay; ways: PayWay[]; damage?: string; save?: string; stop: string }
+/** Those that can go on this attack. `levels`: the slot picked for each, by its key. */
+export function hitSpells(char: Character, comp: Computed, reg: Registry, ranged: boolean, levels: Record<string, Pay> = {}, blocked?: string): HitSpell[] {
+  return spellsOf(char, comp, reg).filter((s) => s.def.onHit === 'any' || (s.def.onHit === 'melee' && !ranged)).flatMap((s) => {
+    const ways = waysToPay(s, char, comp).filter((w) => w.pay.by !== 'ritual'), way = ways.find((w) => levels[s.key] && samePay(w.pay, levels[s.key]) && !w.why) ?? bestPay(ways) ?? ways[0]
+    if (!way) return []
+    const p = rollsAt(s, way.level, comp, char.level).parts[0]
+    return [{ key: s.key, s, way, ways: ways.filter((w) => !w.why), damage: p?.save ? undefined : p?.damage, save: p?.save, stop: way.why ? 'No uses or spell slots left' : castStops(char, comp, reg, s, way.pay, blocked)[0] ?? '' }]
+  })
+}
+
 // ---------- casting ----------
 
 /** What pays for a cast: one of its free uses, a spell slot, the item's charges, 10 more minutes, or nothing. */

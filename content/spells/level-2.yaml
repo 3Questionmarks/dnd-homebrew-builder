@@ -1001,6 +1001,7 @@
   classes: [ paladin ]
   time: bonus
   trigger: immediately after hitting a creature with a Melee weapon or an Unarmed Strike
+  onHit: melee
   range: Self
   components: V
   concentration: true

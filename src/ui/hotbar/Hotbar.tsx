@@ -187,6 +187,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
           onAttacked={() => { const { uid, two } = e.attack!; if (uid && two !== undefined && gripOf(uid).two !== two) setTwoH(uid, two) }} />
           <Hands {...{ char, comp, reg, update }} onSlots={props.onSlots} onItem={setPanel} a={comp.attacks.find((x) => x.name === e.attack!.name && x.itemUid === e.attack!.uid)} two={e.attack.two} /></>
           : e.powers ? <ItemPowers {...{ char, comp, reg, update, roller, say, onRoll, campaign }} hurt={harm.hurt} onItem={setPanel} list={e.powers} />
+          : e.spell?.def.onHit ? <AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} inline initialSpell={e.spell.key} onClose={close} />
           : e.spell ? <CastCard key={e.id} {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} s={e.spell} onDone={close} onCancel={close} />
           : e.test ? <>
             <RollTags comp={comp} keys={e.test.keys} />

@@ -21,6 +21,9 @@ import { tell } from './Ask'
 import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
 import { inBody } from './InBody'
+import { castSpell, hitSpells, samePay, type HitSpell, type Pay } from '../engine/spells'
+import { blockedEffects } from './changeLog'
+import { saveText } from './spells/show'
 
 type Rider = Computed['riders'][number]
 /** a roll's detail is the formula, then the dice as rolled: show the rolled line(s) */
@@ -42,11 +45,11 @@ export const trueShot = async <T extends Shot | undefined>(reg: Registry, comp: 
  * The Attack menu: pick a weapon, tick any extras (maneuvers, Sneak Attack…), and roll the attack and its damage together.
  * Extras you decide on after seeing the roll (on a hit, or a miss for Precision Attack) can be added afterwards.
  */
-export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, foes, setFoes, initialUses = 'action', initialAttack, only, inline, onAttacked }: {
+export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gripOf, foes, setFoes, initialUses = 'action', initialAttack, initialSpell, only, inline, onAttacked }: {
   /** just this attack with this grip, inside something else (the hotbar) */ only?: { name: string; two?: boolean }; /** drawn where it is, not as a panel over the page */ inline?: boolean; onAttacked?: () => void
   char: Character; update: (fn: (c: Character) => Character) => void; comp: Computed; reg: Registry; roller: Roller
   /** what the weapons are used against, as "weapon:what" */ foes: Set<string>; setFoes: (s: Set<string>) => void
-  onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string
+  onAct: (event: string, what: string) => void; onClose: () => void; /** how a Versatile weapon is held, and whether two hands can */ gripOf: (uid: string) => { two: boolean; can: boolean }; initialUses?: 'action' | 'bonus' | 'reaction' | 'free'; /** the attack it opens on, by name */ initialAttack?: string; /** a spell to cast on the hit, by its key */ initialSpell?: string
 }) {
   const pickedFor = (w: ComputedAttack) => against(w, (n) => foes.has(`${w.name}:${n}`), comp), attacks = comp.attacks.filter((a) => a.toHit !== null).map(pickedFor)
   const [pick, setPick] = useState((attacks.find((x) => x.name === (only?.name ?? initialAttack)) ?? attacks.find((x) => x.name === char.defaultAttack) ?? attacks[0])?.name ?? '')
@@ -61,6 +64,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
+  // spells cast on the hit: those picked beforehand, and the slot for each
+  const [spells, setSpells] = useState<Set<string>>(new Set(initialSpell ? [initialSpell] : [])), [slots, setSlots] = useState<Record<string, Pay>>({})
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
   const held = useHolding(), gear = useGear({ char, update, comp, reg })
   // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
@@ -107,6 +112,18 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
       <p className="muted">No attacks yet. Equip a weapon in Build → Equipment.</p>
     </aside></div>)
 
+  const onHit = hitSpells(char, comp, reg, !!a.ranged, slots, blockedEffects(comp, reg).get('concentrating'))
+  const spellSave = (x: HitSpell) => saveText(reg, { save: x.save }, x.s.dc.total)
+  const slotPick = (x: HitSpell) => x.ways.length > 1 && <select aria-label={`Spell slot for ${x.s.def.name}`} value={x.ways.findIndex((w) => samePay(w.pay, x.way.pay))} onChange={(e) => setSlots({ ...slots, [x.key]: x.ways[+e.target.value].pay })}>{x.ways.map((w, i) => <option key={i} value={i}>{w.label}</option>)}</select>
+  /** Cast it on the hit: pay for it, and roll what it adds. */
+  const castOnHit = (x: HitSpell, isCrit: boolean) => {
+    const { def } = x.s, out = x.damage ? damageRoll(x.damage, `${a.name}: ${def.name}`, isCrit) : undefined
+    if (out) roller.push(out)
+    onAct('spell', `casting ${def.name}`)
+    if (def.components?.includes('V') && !x.s.item) onAct('verbal', `casting ${def.name}`)
+    update((c) => castSpell(c, comp, reg, x.s, { pay: x.way.pay, level: x.way.level, id: crypto.randomUUID() }))
+    return { name: def.name, total: out?.total ?? 0, to: out ? 'damage' : 'none', split: out?.split }
+  }
   const riders = comp.riders
   const before = riders.filter((r) => r.when === 'before' || (r.when === 'hit' && r.to === 'damage'))
   /** The damage as it's set up now, and the extras in it. */
@@ -147,7 +164,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     const faded = shot?.it.fades === 'hit' && (hit.natural !== 1 || forceCrit)
     if (shot) update((c) => fire(c, reg, shot, faded))
     onAttacked?.()
-    setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), later: only && !missed ? { expr, extras } : undefined })
+    const cast = missed || only ? [] : onHit.filter((x) => spells.has(x.key) && !x.stop).map((x) => castOnHit(x, isCrit))
+    setSpells(new Set())
+    setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: [...extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), ...cast], later: only && !missed ? { expr, extras } : undefined })
     setChosen(new Set()); setForceCrit(false)
   }
   const rollLater = () => {
@@ -176,6 +195,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // Bardic Inspiration: add the die to the attack roll after seeing it (once, then it's used up)
   const die = char.inspirationDie ?? 6
   const inspired = !!res && comp.activeEffects.includes('inspired') && !res.added.some((x) => x.name === 'Bardic Inspiration')
+  const spellsNow = res && !noDmg ? onHit.filter((x) => !res.added.some((y) => y.name === x.s.def.name)) : []
   const laters = res ? riders.filter((r) => (miss ? false : (r.when === 'hit' && !noDmg) || r.when === 'miss') && !res.added.some((x) => x.name === r.name)) : []
 
   // what the weapon and what it fired can do more on this hit; the weapon as it is now, as using one can take a charge
@@ -262,7 +282,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
           <small className="muted">For this attack only.</small>
         </details>
 
-        {(before.length > 0 || foesOf(a).length > 0) && (
+        {(before.length > 0 || foesOf(a).length > 0 || onHit.length > 0) && (
           <section>
             <h4>Add to this attack</h4>
             {foesOf(a).map((h) => (
@@ -282,6 +302,11 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 </label>
               )
             })}
+            {onHit.map((x) => (
+              <div key={x.key} className={`atk-rider atk-spell ${x.stop ? 'off' : ''}`} title={x.stop || undefined}>
+                <label><input type="checkbox" disabled={!!x.stop} checked={spells.has(x.key) && !x.stop} onChange={() => setSpells(flip(spells, x.key))} />
+                  <span><strong>{x.s.def.name}</strong> <span className="muted">{x.damage ? `+${x.damage}` : spellSave(x)}</span><small className="muted block">{x.stop || 'Bonus Action, cast if it hits'}</small></span></label>{slotPick(x)}
+              </div>))}
           </section>
         )}
 
@@ -318,7 +343,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 : <small key={h.key}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}{h.note && `. ${h.note}`}</small>)}
               {res.shot?.it.fades === 'hit' && <button onClick={() => { update((c) => setFaded(c, reg, res.shot!, !res.faded)); setRes({ ...res, faded: !res.faded }) }}>{res.faded ? 'Missed? It keeps its magic' : 'Hit? It loses its magic'}</button>}
             </div>}
-            {(laters.length > 0 || inspired) && (
+            {(laters.length > 0 || inspired || spellsNow.length > 0) && (
               <div className="atk-after">
                 <h4>After the roll</h4>
                 {inspired && (
@@ -329,6 +354,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                     setRes({ ...res, added: [...res.added, { name: 'Bardic Inspiration', total: out.total, to: 'attack' }] })
                   }}>Use <span className="effect-text">Bardic Inspiration</span> (+1d{die} to hit)</button>
                 )}
+                {spellsNow.map((x) => <div key={x.key} className="atk-spell"><button disabled={!!x.stop} title={x.stop || undefined} onClick={() => setRes({ ...res, added: [...res.added, castOnHit(x, res.crit)] })}>Hit? Cast {x.s.def.name} ({x.damage ? `+${x.damage}` : spellSave(x)})</button>{slotPick(x)}</div>)}
                 {laters.map((r) => {
                   const no = why(r, res.a)
                   return (
