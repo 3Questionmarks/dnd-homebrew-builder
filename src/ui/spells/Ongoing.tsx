@@ -84,7 +84,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
           <div className="sp-rolls"><div><HitOrDc {...{ comp, reg, roller }} s={ask.s} r={ask.rolls.parts[0]} />{ask.rolls.parts[0].damage && <DmgLabel expr={ask.rolls.parts[0].damage} />}</div></div>
           {ask.l.note && <small>{ask.l.note}</small>}
           <RollTweaks part={ask.rolls.parts[0]} rolls={ask.rolls} {...{ tweaks, setTweaks }} />
-          <div className="row"><button type="button" className="hot-go on" autoFocus disabled={!!ask.why} onClick={() => go(asked, ask)}>Roll</button><button type="button" onClick={shut}>Cancel</button></div>
+          <div className="row cast-go"><button type="button" className="hot-go on" autoFocus disabled={!!ask.why} onClick={() => go(asked, ask)}>Roll</button><button type="button" onClick={shut}>Cancel</button></div>
         </div>
       </div></div>)}
   </>

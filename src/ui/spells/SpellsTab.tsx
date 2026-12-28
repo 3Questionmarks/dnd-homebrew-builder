@@ -91,7 +91,6 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
         <OngoingButton {...props} at="goingTab" />
       </div>
       <Ongoing {...props} at="goingTab" />
-      {slots.length > 0 && <div className="sp-totals" role="group" aria-label="Spell slots">{slots.map((r) => <span key={r.slot} className="sp-slot"><small>{levelName(r.slot!)}</small><Pips r={r} char={char} update={update} /></span>)}</div>}
       <SpellFilters reg={reg} list={all.map((s) => foundOf(s, reg))} value={filter} onChange={setFilter} find={find} onFind={all.length ? setFind : undefined} clsName="Source" nameOf={(x) => x}>
         <SpellMenu onAdd={() => setAdding(true)} onSlots={() => setSlotsOpen(true)} />
       </SpellFilters>
@@ -122,8 +121,9 @@ export function CastDialog({ s, onClose, onName, held, ...props }: SpellDoing & 
   return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="trig-card cast-card" role="dialog" aria-label={`Cast ${s.def.name}`} onClick={(e) => e.stopPropagation()}>
-        <h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
-        <CastCard {...props} s={s} held={held} onDone={onClose} onCancel={onClose} />
+        <header className="cast-head"><Icon name={spellIcon(s.def)} /><div><h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
+          <small className="muted">{[timeOf(s.def), inShort(rangeOf(s.def, props.comp)), inShort(areaOf(s.def, props.comp)), s.def.concentration && 'Concentration'].filter(Boolean).join(' · ')}</small></div></header>
+        <CastCard {...props} s={s} held={held} headed onDone={onClose} onCancel={onClose} />
       </div>
     </div>)
 }

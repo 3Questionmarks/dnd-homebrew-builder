@@ -114,7 +114,7 @@ function OneExtra({ x, b, name, open, toggle, char, reg, update, roller }: Props
           <h3>{name}: {plainName(asking.name)}</h3>
           <div className="sp-cast"><div className="sp-rolls"><div><b>{signed(asking.r.attack!.bonus)}</b>{asking.r.damage && <DmgLabel expr={asking.r.damage} />}</div></div>
             <RollTweaks part={{ attack: asking.r.attack!.ranged ? 'ranged' : 'melee', damage: asking.r.damage }} rolls={{ parts: [], times: 1, targets: 1 }} {...{ tweaks, setTweaks }} />
-            <div className="row"><button type="button" className="hot-go on" autoFocus onClick={() => go(asking.name, asking.r)}>Roll</button><button type="button" onClick={shut}>Cancel</button></div></div>
+            <div className="row cast-go"><button type="button" className="hot-go on" autoFocus onClick={() => go(asking.name, asking.r)}>Roll</button><button type="button" onClick={shut}>Cancel</button></div></div>
         </div></div>)}
       {editing && <EditBlock {...{ reg }} def={editing} set={setEditing} onClose={() => setEditing(null)} onSave={() => { set((y) => ({ ...y, block: { ...editing, name: editing.name.trim() || b.name } })); setEditing(null) }} onReset={x.block && x.from ? () => { set((y) => ({ ...y, block: undefined })); setEditing(null) } : undefined} />}
     </section>

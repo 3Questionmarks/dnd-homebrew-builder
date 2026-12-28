@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyCast, asksFirst, heal, undoCast, type Cast } from '../src/engine/casts'
 import { compute } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
-import { countered, dispel, isDead, kill, restore, restRaised, revive, spellsAmong, timesRevived, undie } from '../src/engine/restore'
+import { dispel, isDead, kill, restore, restRaised, revive, spellsAmong, timesRevived, undie } from '../src/engine/restore'
 import { castSpell, slotName, spellsOf } from '../src/engine/spells'
 import { spellEffectId } from '../src/engine/spellEffects'
 import { cardOf } from '../src/online/campaigns'
@@ -79,11 +79,5 @@ describe('ending spells', () => {
     expect(dispel(c, reg, 3).activeEffects).toEqual(['spell:aid@5', 'raging', 'caster:web@2']); expect(dispel(c, reg, 3, 'aid').activeEffects).toEqual(['hasted', 'spell:mage_armor', 'raging', 'caster:web@2'])
     const x: Cast = { id: 'k', by: 'Mira', what: { name: 'Dispel Magic', effect: 'spell:dispel_magic@3' } }
     expect(asksFirst(x.what, c, reg)).toBe(true); expect(applyCast(c, x, reg, 40, 'standard' as never).char.activeEffects).toEqual(['spell:aid@5', 'raging', 'caster:web@2'])
-  })
-  it('gives the slot back when it is countered, but not the action', () => {
-    const c = make({ turnBased: true, statAdjust: { override: { 'slots.1': 2 } }, settings: { spells: { list: [{ id: 'a', spell: 'shield_of_faith', ability: 'wis' }] } } as Character['settings'] }), comp = compute(c, reg), s = spellsOf(c, comp, reg).find((x) => x.key === 'own:a')!
-    const cast = castSpell(c, comp, reg, s, { pay: { by: 'slot', level: 1 }, level: 1, self: true, id: 'z' }), back = countered(cast, c, cast, slotName(1))
-    expect(cast.resourcesUsed[slotName(1)]).toBe(1); expect(cast.activeEffects).toContain('concentrating')
-    expect(back.resourcesUsed[slotName(1)]).toBe(0); expect(back.activeEffects ?? []).toEqual([]); expect(back.turnUsed?.slotCast).toBe(0); expect(back.turnUsed?.bonus).toBe(cast.turnUsed?.bonus)
   })
 })

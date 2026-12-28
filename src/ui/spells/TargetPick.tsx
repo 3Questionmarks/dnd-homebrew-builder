@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { fitsKind } from '../../engine/itemSpells'
 import { countOf, pickTarget, setOthers, type Targets } from '../../engine/spellTargets'
 import type { SpellDef } from '../../engine/types'
@@ -9,13 +9,13 @@ export type PartyMember = Pick<Member, 'character' | 'name' | 'card'>
 const hpOf = (m: PartyMember) => (m.card?.dying ? m.card.dying : m.card?.hp !== undefined && m.card.max !== undefined ? `${m.card.hp}/${m.card.max}` : '')
 
 /** Click who the spell goes on: yourself, the others in the party, and anyone without a sheet here. */
-export function TargetPick({ value: t, set, limit, party, range, notMe, wont }: { /** it can't go on yourself */ notMe?: boolean; /** why it does nothing for this one */ wont?: (m: PartyMember) => string | undefined; value: Targets; set: (t: Targets) => void; limit: number; party: PartyMember[]; range?: string }) {
+export function TargetPick({ value: t, set, limit, party, own, range, notMe, wont }: { /** your own Hit Points */ own: { hp: number; max: number }; /** it can't go on yourself */ notMe?: boolean; /** why it does nothing for this one */ wont?: (m: PartyMember) => string | undefined; value: Targets; set: (t: Targets) => void; limit: number; party: PartyMember[]; range?: string }) {
   const full = limit > 1 && countOf(t) >= limit
-  const chip = (key: string, on: boolean, name: string, who: Parameters<typeof pickTarget>[1], hp = '', why?: string) =>
-    <button type="button" key={key} className={`role-chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={(full && !on) || !!why} title={why} onClick={() => set(pickTarget(t, who, limit))}>{name}{hp && <small> {hp}</small>}</button>
+  const chip = (key: string, on: boolean, name: string, who: Parameters<typeof pickTarget>[1], hp = '', why?: string, full01?: number) =>
+    <button type="button" key={key} className={on ? 'on' : ''} style={full01 === undefined ? undefined : { '--hp': `${Math.round(Math.min(1, Math.max(0, full01)) * 100)}%` } as CSSProperties} aria-pressed={on} disabled={(full && !on) || !!why} title={why} onClick={() => set(pickTarget(t, who, limit))}><span>{name}</span>{hp && <small>{hp}</small>}</button>
   return (
     <div className="cast-line sp-targets"><span>{limit > 1 ? 'Targets' : 'Target'}<small className="muted block">{[range, limit > 1 && `${countOf(t)} of ${limit}`].filter(Boolean).join(' · ')}</small></span>
-      <span className="cast-kinds">{!notMe && chip('me', t.me, 'You', 'me')}{party.map((m) => chip(m.character, t.party.includes(m.character), m.name, { party: m.character }, hpOf(m), wont?.(m)))}
+      <span className="who-tiles">{!notMe && chip('me', t.me, 'You', 'me', `${own.hp}/${own.max}`, undefined, own.hp / own.max)}{party.map((m) => chip(m.character, t.party.includes(m.character), m.name, { party: m.character }, hpOf(m), wont?.(m), m.card?.hp !== undefined && m.card.max ? m.card.hp / m.card.max : undefined))}
         {chip('others', t.others > 0, limit > 1 ? 'Other targets' : 'Other target', 'others')}
         {limit > 1 && t.others > 0 && <input type="number" min={1} max={limit} aria-label="How many other targets" value={t.others} onChange={(e) => set(setOthers(t, +e.target.value, limit))} />}</span></div>)
 }
