@@ -125,6 +125,7 @@ button.equip.on { background: var(--good); border-color: var(--good); }
 .rolls li.nat1 b { color: var(--c-nat1); }
 .r-top { display: flex; justify-content: space-between; }
 .r-top b { font-size: 1.2rem; }
+.roll-both { display: inline-flex; align-items: baseline; gap: .3rem; white-space: nowrap; } .roll-half { color: var(--muted); font-size: 1rem; font-weight: 600; cursor: help; } .hw-list .roll-half, .dice-last .roll-half, .ph-list .roll-half { font-size: .8rem; }
 
 /* ---------- builder ---------- */
 .mt { margin-top: .8rem; }
@@ -3254,13 +3255,13 @@ html:has(> .popout-window .hot) { scrollbar-width: none; }
 body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 
 /* the Spells tab, and spells wherever else they are */
-.sp-head { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: flex-start; margin-top: .6rem; }
-.sp-nums { display: grid; grid-template-columns: repeat(3, minmax(4.6rem, auto)); gap: .5rem; } .sp-nums .s2-box { padding: .4rem .6rem; gap: .2rem; min-height: 4.2rem; } .sp-nums .s2-big { font-size: 1.35rem; } .sp-nums button.s2-big { padding: 0 .45rem; }
+.sp-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: .8rem; align-items: start; margin-top: .6rem; } .sp-head > .sp-who { grid-column: 2; } .sp-head > .going-open { grid-column: 3; justify-self: end; }
+.sp-nums { display: grid; grid-template-columns: repeat(3, minmax(4.6rem, auto)); gap: .5rem; } .sp-nums .s2-box { padding: .4rem .6rem; gap: .2rem; min-height: 4.2rem; box-sizing: border-box; text-align: center; } .sp-nums .s2-big { font-size: 1.35rem; } .sp-nums button.s2-big { padding: 0 .45rem; } .sp-nums .s2-box > :last-child { display: grid; place-items: center; min-height: 1.9rem; }
 .sp-nums select { font-size: .8rem; max-width: 7rem; padding: .15rem .2rem; }
 .sp-slot { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; } .sp-slot small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
 .sp-menu { position: relative; display: inline-flex; } .sp-menu > button { display: inline-flex; align-items: center; } .sp-menu > button.on { border-color: var(--accent2); } .sp-menu svg { width: 1.15rem; height: 1.15rem; }
 .sp-menu-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; display: grid; min-width: 8rem; padding: .3rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 22px #0008; } .sp-menu-list button { background: none; border: 0; text-align: left; white-space: nowrap; } .sp-menu-list button:hover { background: var(--panel2); } .hot .sp-menu { justify-self: start; } .hot .sp-menu-list { right: auto; left: 0; }
-.sp-totals { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .8rem; } .sp-totals small { color: var(--muted); }
+.sp-totals { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.2rem; margin-top: .8rem; } .sp-totals small { color: var(--muted); }
 .sp-tab .sp-filters { margin-top: .8rem; } .sp-filters { display: grid; gap: .55rem; } .sp-bar input { flex: 1; min-width: 8rem; } .sp-bar { flex-wrap: wrap; }
 .sp-levels { display: flex; flex-wrap: wrap; gap: .3rem; } .sp-filters .role-chip { padding: .15rem .6rem; font-size: .78rem; } .sp-groups { display: grid; gap: .6rem; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; } .sp-groups .cast-kinds { gap: .3rem; margin-top: .25rem; } .sp-add .sp-groups { max-height: 38vh; overflow: auto; }
 .sp-level { justify-content: space-between; } .sp-level .sp-slot { text-transform: none; letter-spacing: 0; font-weight: 400; flex-direction: row-reverse; }
@@ -3274,7 +3275,7 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .sp-targets input { width: 3.4rem; } .sp-cast .sp-adds input[type=number] { width: 4.4rem; } .sp-targets > span:first-child .block { white-space: nowrap; } .sp-hits-heal { display: grid; grid-template-columns: 1fr; gap: .4rem; padding: .5rem; border-top: 1px solid var(--line); } .sp-hits-heal b { font-size: 1.3rem; } .sp-heal-area { display: grid; gap: .3rem; }
 .atk-spell { display: flex; align-items: center; gap: .5rem; } .atk-spell > label { display: flex; flex-direction: row; align-items: flex-start; gap: .5rem; flex: 1; cursor: inherit; } .atk-spell > button { flex: 1; } .atk-spell select { flex: none; width: auto; }
 .focus-tags { display: grid; gap: .25rem; font-size: .85rem; } .focus-tags .role-chip button { padding: 0; } .focus-tags select { width: auto; }
-.going-open { display: inline-flex; align-items: center; gap: .3rem; } .going-open .icon { width: 20px; height: 20px; color: var(--accent2); } .going-open.on { border-color: var(--accent2); } .sp-head .going-open { margin-left: auto; }
+.going-open { display: inline-flex; align-items: center; gap: .3rem; } .going-open .icon { width: 20px; height: 20px; color: var(--accent2); } .going-open.on { border-color: var(--accent2); }
 .going { display: grid; gap: .35rem; } .sp-tab > .going { margin-bottom: .8rem; padding: .5rem .7rem; border: 1px solid var(--accent2); border-radius: 10px; }
 .going-spell { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; font-size: .88rem; } .going-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; } .going-acts { display: flex; flex-wrap: wrap; gap: .3rem; flex: 1; }
 .going-act { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .6rem; font-size: .82rem; } .going-act .econ-shape { display: block; width: 10px; height: 10px; }
@@ -3292,21 +3293,21 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .hot-use .hot-slot { height: 20px; font-size: 1rem; line-height: 20px; color: var(--accent2); } .hot-use.spent .hot-slot { opacity: .35; }
 @media (max-width: 760px) { .s2-attacks.sp-table th:nth-child(3), .s2-attacks.sp-table td:nth-child(3), .s2-attacks.sp-table th:nth-child(4), .s2-attacks.sp-table td:nth-child(4), .s2-attacks.sp-table th:nth-child(5), .s2-attacks.sp-table td:nth-child(5) { display: none; } .s2-attacks.sp-table th:nth-child(2) { width: 44%; } .s2-attacks.sp-table th:nth-child(6) { width: 18%; } }
 .sp-slots-panel .sd-calc th:nth-child(1) { width: 5rem; } .sp-slots-panel .sd-calc th:nth-child(2) { width: 5rem; }
-.sp-who { display: grid; gap: .5rem; justify-items: start; } .sp-who .seg { flex-wrap: wrap; } .sp-fixed b { display: block; padding: .35rem 0; }
+.sp-who { display: grid; gap: .5rem; justify-items: center; } .sp-who .seg { flex-wrap: wrap; justify-content: center; } .sp-fixed b { display: block; padding: .35rem 0; }
 .ex-tab { display: grid; gap: .7rem; margin-top: .6rem; } .ex-list { display: grid; gap: .5rem; } .ex-one { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .7rem; display: grid; gap: .45rem; } .ex-away { opacity: .7; } .ex-down .ex-name { text-decoration: line-through; }
 .ex-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; } .ex-name { display: flex; align-items: center; gap: .5rem; text-align: left; flex: 1 1 11rem; text-decoration: none; color: var(--text); } .ex-name .icon { width: 1.5rem; height: 1.5rem; color: var(--accent2); flex: none; }
 .ex-num { display: grid; justify-items: center; line-height: 1.15; } .ex-num > small { color: var(--muted); font-size: .68rem; } .ex-hp { min-width: 4.2rem; } .ex-hp i { font-style: normal; color: var(--c-temp, #5aaee8); font-size: .85em; } .ex-bar { width: 100%; height: 4px; border-radius: 2px; background: var(--panel2); overflow: hidden; } .ex-bar i { display: block; height: 100%; background: var(--c-hp-ok); }
 .ex-hurt { display: flex; gap: .3rem; align-items: center; } .ex-hurt input { width: 3.4rem; } .ex-quick { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; } .ex-body { display: grid; gap: .6rem; border-top: 1px solid var(--line); padding-top: .5rem; }
 .ex-tools { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: .85rem; } .ex-tools label { display: inline-flex; align-items: center; gap: .35rem; } .ex-notes { display: grid; gap: .2rem; } .ex-notes textarea { width: 100%; box-sizing: border-box; }
 .ex-menu { display: block; box-sizing: border-box; max-width: 100%; width: 38rem; max-height: min(26rem, 50vh); overflow: auto; margin-bottom: 6px; padding: 6px; }
-.sb { display: grid; gap: .35rem; font-size: .9rem; } .sb p, .sb h4 { margin: 0; } .sb h4 { border-bottom: 1px solid var(--line); padding-bottom: .1rem; margin-top: .3rem; } .sb-kind { font-style: italic; } .sb-top { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: center; } .sb-line .linkish { margin-right: .6rem; }
-.sb-abilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: .3rem; } .sb-abilities > div { display: grid; justify-items: center; gap: .15rem; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .2rem; } .sb-abilities .s2-bonus { font-size: .8rem; }
-.sb-do { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; } .sb-do .role-chip { font-size: .75rem; padding: .1rem .5rem; } .sb-gone p { opacity: .6; }
-.sb-scores { display: grid; grid-template-columns: auto repeat(6, 1fr); gap: .25rem .35rem; align-items: center; text-align: center; font-size: .82rem; } .sp-form .sb-scores input { padding: .2rem; text-align: center; } .sp-form textarea { width: 100%; box-sizing: border-box; }
-.sb-many { align-items: flex-start; } .sb-many > span:last-child { display: grid; gap: .3rem; } .sb-count { display: flex; align-items: center; gap: .4rem; } .sb-count b { min-width: 1rem; text-align: center; }
+.stb { display: grid; gap: .35rem; font-size: .9rem; } .stb p, .stb h4 { margin: 0; } .stb h4 { border-bottom: 1px solid var(--line); padding-bottom: .1rem; margin-top: .3rem; } .stb-kind { font-style: italic; } .stb-top { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: center; } .stb-line .linkish { margin-right: .6rem; }
+.stb-abilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: .3rem; } .stb-abilities > div { display: grid; justify-items: center; gap: .15rem; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .2rem; } .stb-abilities .s2-bonus { font-size: .8rem; }
+.stb-do { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; } .stb-do .role-chip { font-size: .75rem; padding: .1rem .5rem; } .stb-gone p { opacity: .6; }
+.stb-scores { display: grid; grid-template-columns: auto repeat(6, 1fr); gap: .25rem .35rem; align-items: center; text-align: center; font-size: .82rem; } .sp-form .stb-scores input { padding: .2rem; text-align: center; } .sp-form textarea { width: 100%; box-sizing: border-box; }
+.stb-many { align-items: flex-start; } .stb-many > span:last-child { display: grid; gap: .3rem; } .stb-count { display: flex; align-items: center; gap: .4rem; } .stb-count b { min-width: 1rem; text-align: center; }
 /* what a spell's table came up with */
 .sp-odds { display: grid; gap: .5rem; } .sp-odds-set { display: grid; gap: .5rem; } .sp-odds-set + .sp-odds-set { border-top: 1px solid var(--line); padding-top: .5rem; }
 .sp-odds-line { display: flex; gap: .7rem; align-items: baseline; text-align: left; } .sp-odds-line > b { font-size: 1.3rem; min-width: 2.2rem; text-align: center; } .sp-odds > button { justify-self: start; }
 /* The form you're in, and picking one */
 .form-menu { display: grid; gap: .5rem; margin: .4rem 0; } .form-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .form-head .icon { width: 20px; height: 20px; color: var(--accent2); }
-.form-block .sb { max-height: 18rem; overflow: auto; padding: .4rem; }
+.form-block .stb { max-height: 18rem; overflow: auto; padding: .4rem; }

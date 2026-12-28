@@ -1,5 +1,5 @@
 import { colorDamage } from './DmgText'
-import { DAMAGE_TYPES } from '../engine/dice'
+import { DAMAGE_TYPES, halfOf } from '../engine/dice'
 import type { ReactNode } from 'react'
 import { exprDist } from '../engine/diceDist'
 
@@ -47,10 +47,16 @@ function rangeOf(expr: string) {
 }
 
 /** A roll's total, green when it's the highest the formula can give and red when it's the lowest. */
-export function RollTotal({ expr, total, className = '' }: { expr: string; total: number; className?: string }) {
+export function RollTotal({ expr, total, className = '', label }: { expr: string; total: number; className?: string; /** what it was for, to show what a save makes of it */ label?: string }) {
   const r = rangeOf(expr)
   const cls = r && r.max !== r.min ? (total === r.max ? 'die-max' : total === r.min ? 'die-min' : '') : ''
-  return <b className={`${className} ${cls}`.trim()}>{total}</b>
+  const num = <b className={`${className} ${cls}`.trim()}>{total}</b>
+  return label && halfOf(label, total) !== undefined ? <span className="roll-both">{num}<RollHalf label={label} total={total} /></span> : num
+}
+/** Beside the damage: what's left of it on a successful save. */
+export function RollHalf({ label, total }: { label: string; total: number }) {
+  const half = halfOf(label, total)
+  return half === undefined ? null : <span className="roll-half" title="On a successful save">/ {half}</span>
 }
 
 /** A damage roll's total for each damage type: "9 slashing · 4 fire". */

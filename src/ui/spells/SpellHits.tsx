@@ -24,7 +24,7 @@ export function HitRows({ spell, hits }: { spell: string; hits: SpellHit[] }) {
         return <tr key={i} className={h.crit ? 'crit' : h.miss ? 'miss' : ''}>
           <th scope="row">{short(h.name)}{h.save && <small className="muted block">{h.save}</small>}</th>
           {attacks && <td>{h.hit && <Num r={h.hit} total={<b className={h.hit.natural === 20 ? 'die-max' : h.hit.natural === 1 ? 'die-min' : ''}>{h.hit.total}</b>} under={(h.crit || h.miss) && <small>{h.crit ? 'Critical hit' : 'Miss'}</small>} />}</td>}
-          <td>{d ? <Num r={d} total={<RollTotal expr={d.expr} total={d.total} />} under={one && one !== 'other' ? <small className={`dmg-${one}`}>{one}</small> : <SplitTotals split={d.split} />} /> : '—'}</td></tr> })}
+          <td>{d ? <Num r={d} total={<RollTotal expr={d.expr} total={d.total} label={d.label} />} under={one && one !== 'other' ? <small className={`dmg-${one}`}>{one}</small> : <SplitTotals split={d.split} />} /> : '—'}</td></tr> })}
         {all > 0 && <tr className="sp-hits-all"><th scope="row">Total</th><td><b>{all}</b></td></tr>}</tbody></table>}</>
 }
 export const showHits = (spell: string, hits: SpellHit[], heals?: Healing[], foot?: ReactNode) => void tell(spell, <SpellHits spell={spell} hits={hits} heals={heals} foot={foot} />)

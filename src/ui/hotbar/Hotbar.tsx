@@ -331,7 +331,7 @@ function LastRoll() {
     window.addEventListener('dnd-roll', on)
     return () => { window.removeEventListener('dnd-roll', on); clearTimeout(t) }
   }, [])
-  return roll && <div className="hot-roll" role="status"><ItemText text={roll.label} /> <RollTotal expr={roll.expr} total={roll.total} /></div>
+  return roll && <div className="hot-roll" role="status"><ItemText text={roll.label} /> <RollTotal expr={roll.expr} total={roll.total} label={roll.label} /></div>
 }
 
 /** How high the site may make the window in front at the width it has: a browser stops it at a quarter of the screen. */

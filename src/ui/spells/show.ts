@@ -1,5 +1,5 @@
 import type { Computed } from '../../engine/compute'
-import { DAMAGE_TYPES, splitTyped, untyped } from '../../engine/dice'
+import { DAMAGE_TYPES, FOR_HALF, splitTyped, untyped } from '../../engine/dice'
 import { timeName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Found } from '../../engine/spellFilter'
 import type { Registry, SpellDef } from '../../engine/types'
@@ -32,6 +32,8 @@ export const className = (reg: Registry, id: string) => reg.classes[id]?.name ??
 export const fromText = (s: MySpell, reg: Registry) => [...new Set([s.source, s.cls && className(reg, s.cls)])].filter(Boolean).join(' · ')
 /** "DC 15 Dex save, half on a success" */
 export const saveText = (reg: Registry, r: Rolls, dc: number) => (r.save ? `DC ${dc} ${abilityName(reg, r.save)} save` : '')
+/** What a roll of damage says about its save: "DC 15 DEX save for half". */
+export const saveNote = (reg: Registry, dc: number, ability: string, half?: boolean) => `DC ${dc} ${abbrOf(reg, ability)} save${half ? ` ${FOR_HALF}` : ''}`
 /** One of a spell's numbers, under its name. */
 export interface Glance { name: string; text: string; /** a damage formula, in its types' colours */ damage?: boolean; /** the ability a save is made with, in its colour */ ability?: { abbr: string; color?: string } }
 /** What a spell does at a glance: how it hits, what it deals or heals, how far, how wide and how long. */

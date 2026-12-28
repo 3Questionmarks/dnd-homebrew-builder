@@ -3,7 +3,7 @@ import { addDamage, d20, roll, splitTyped, type RollMode } from '../../engine/di
 import { hampered, type Extra } from '../../engine/extras'
 import type { EntryRolls } from '../../engine/statblock'
 import type { Character, Registry } from '../../engine/types'
-import { abilityName } from '../spells/show'
+import { saveNote } from '../spells/show'
 import { rollDamage, type RollChanges, type SpellHit } from '../spells/rollSpell'
 
 /** Advantage and Disadvantage cancel. Its conditions are named after the roll. */
@@ -24,7 +24,7 @@ export function rollEntry({ x, who, name, r, char, reg, mode, change = {} }: { x
   const expr = r.damage && change.damage?.trim() ? addDamage([r.damage, change.damage], splitTyped(r.damage)?.[0].type) : r.damage
   if (expr && !h.miss) {
     h.damage = rollDamage(expr, `${label} damage`, h.crit, char, reg)
-    if (r.save) { h.save = `DC ${r.save.dc} ${abilityName(reg, r.save.ability)} save${r.save.half ? `, ${Math.floor(h.damage.total / 2)} on a success` : ''}`; h.damage.label += ` (${h.save})` }
+    if (r.save) { h.save = saveNote(reg, r.save.dc, r.save.ability, r.save.half); h.damage.label += ` (${h.save})` }
   }
   return h
 }

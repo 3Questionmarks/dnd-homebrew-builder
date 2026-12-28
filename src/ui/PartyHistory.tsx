@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Campaign, PartyEvent } from '../online/campaigns'
 import { NEWS, newsOf, setPrefs, subject, useParty } from '../online/party'
 import { othersIn } from '../online/rollTo'
+import { RollHalf } from './DiceDetail'
 
 /** The colour of a kind of news (Settings → Party history colours). */
 const color = (kind: string) => `var(--c-party-${kind})`
@@ -35,7 +36,7 @@ export function PartyHistory({ campaign, compact }: { campaign: Campaign; compac
           {shown.map((e) => (
             <li key={e.id} style={{ '--hc': color(newsOf(e.kind)) } as React.CSSProperties} className={e.id > campaign.seen && !e.mine ? 'new' : ''} onClick={e.data?.detail ? () => setOpen(open === e.id ? undefined : e.id) : undefined}>
               <b>{subject(e)}</b><span className="ph-text">{e.text}{e.private && <small className="muted"> · {whoSees(campaign, e)}</small>}</span>
-              {e.data?.result !== undefined && <b>{e.data.result}</b>}<span className="ch-time">{time(e.at)}</span>
+              {e.data?.result !== undefined && <span className="roll-both"><b>{e.data.result}</b><RollHalf label={e.text} total={e.data.result} /></span>}<span className="ch-time">{time(e.at)}</span>
               {open === e.id && <span className="ph-detail muted small">{e.data!.detail}</span>}
             </li>
           ))}

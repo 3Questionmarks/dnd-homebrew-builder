@@ -311,7 +311,7 @@ export function HistoryWidget({ log, clear, colors, gameText, campaign }: { camp
                 onClick={canOpen ? () => setOpenRow(isOpen ? null : rk) : undefined}>
                 <span className="ct-icon">{ICON[e.kind]}</span>
                 <span className="ch-text"><ItemText text={e.text} /></span>
-                {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
+                {e.kind === 'roll' ? (e.detail ? <RollTotal className="ch-result" expr={e.detail.split('\n')[0]} total={e.result ?? 0} label={e.text} /> : <b className="ch-result">{e.result}</b>) : <span className={`ch-by ${e.auto ? 'auto' : ''}`}>{e.auto ? 'sheet' : 'you'}</span>}
                 <span className="ch-time">{hhmm(e.time)}</span>
                 {e.split && e.split.length > 1 && <span className="ch-split"><SplitTotals split={e.split} /></span>}
                 {isOpen && (e.detail || e.game !== undefined) && <span className="ch-detail">
