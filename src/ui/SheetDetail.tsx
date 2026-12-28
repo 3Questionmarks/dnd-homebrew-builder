@@ -1,5 +1,6 @@
 import { because, BY_HAND } from '../engine/why'
 import { effectDef, timesOn, withPick } from '../engine/effects'
+import { effectChoices, withAmount, type EffectChoice } from '../engine/effectList'
 import { ColorInput } from './ColorInput'
 import { PickSkill } from './UseOn'
 import { Icon } from './Icon'
@@ -713,6 +714,40 @@ function DefenseEditor({ char, update, comp, reg }: TabProps) {
   )
 }
 
+/** Every effect there is, by section, to switch on or off. */
+function EffectMenu({ comp, reg, q, setQ, amounts, setAmounts, blocked, onToggle }: Pick<TabProps, 'comp' | 'reg'> & { q: string; setQ: (q: string) => void; amounts: Record<string, string>; setAmounts: (a: Record<string, string>) => void; blocked: Map<string, string>; onToggle: (id: string) => void }) {
+  const on = (c: EffectChoice) => comp.activeEffects.some((id) => id === c.id || (c.amount && id.startsWith(`${c.id}+`)) || c.picks?.some((p) => p.id === id))
+  const find = q.trim().toLowerCase(), shown = effectChoices(reg).filter((c) => (!find || c.name.toLowerCase().includes(find))
+    && (c.group !== 'Automatic' || on(c) || !reg.rules.effects?.find((d) => d.id === c.id)?.showWhen || !!comp.evalF(reg.rules.effects!.find((d) => d.id === c.id)!.showWhen!)))
+  const picks = (reg.rules.effects ?? []).filter((d) => d.pick && (!find || d.name.toLowerCase().includes(find)))
+  const sections: [string, EffectChoice[]][] = [['General', shown.filter((c) => c.group === 'General')], ['Features', shown.filter((c) => c.group === 'Features')],
+    ...[...new Set(shown.filter((c) => c.group === 'Spells').map((c) => c.level ?? 0))].map((l): [string, EffectChoice[]] => [`Spells · ${l ? `Level ${l}` : 'Cantrips'}`, shown.filter((c) => c.group === 'Spells' && (c.level ?? 0) === l)]),
+    ['Automatic', shown.filter((c) => c.group === 'Automatic')]]
+  const chip = (c: EffectChoice) => {
+    const d = effectDef(reg, withAmount(c, 0)), by = blocked.get(c.id), now = on(c), tip = d ? effectTip(reg, d, by && `Blocked: ${by} rules it out`) : {}
+    if (c.picks) return <li key={c.id} className="eff-pick" {...tip}><span>{c.name}</span>
+      <select aria-label={c.name} value="" onChange={(e) => { const id = e.target.value; if (id) onToggle(id) }}><option value="">Choose one…</option>
+        {c.picks.map((p) => <option key={p.id} value={p.id}>{comp.activeEffects.includes(p.id) ? `✓ ${p.name}` : p.name}</option>)}</select></li>
+    if (c.amount && !now) return <li key={c.id} className="eff-pick" {...tip}><span>{c.name}</span>
+      <input type="number" className="eff-amount" aria-label={`${c.name}: ${c.spell?.amount === 'mod' ? "its caster's spellcasting modifier" : `the ${c.spell?.amount} rolled`}`} placeholder={c.spell?.amount === 'mod' ? 'Mod' : c.spell?.amount} value={amounts[c.id] ?? ''} onChange={(e) => setAmounts({ ...amounts, [c.id]: e.target.value })} />
+      <button className="chip eff" disabled={amounts[c.id] === undefined || amounts[c.id] === ''} onClick={() => onToggle(withAmount(c, +amounts[c.id]))}>Add</button></li>
+    return <li key={c.id}><button className={`chip eff ${now ? 'on' : ''} ${by ? 'blocked' : ''}`} aria-disabled={!!by} {...tip}
+      onClick={() => { if (by) return; onToggle(now ? comp.activeEffects.find((id) => id === c.id || id.startsWith(`${c.id}+`))! : c.id) }}>{c.name}</button></li>
+  }
+  return <div className="eff-menu">
+    <input type="search" className="prof-search" placeholder="Search…" aria-label="Search effects" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+    <div className="prof-pick-groups">
+      {sections.map(([name, list]) => (list.length > 0 || (name === 'General' && picks.length > 0)) && <div key={name}>
+        <h5>{name}</h5>
+        <ul className="prof-pick">{list.map(chip)}
+          {name === 'General' && picks.map((d) => <li key={d.id} className="eff-pick" title={d.description?.replaceAll('{pickName}', 'the chosen skill or tool')}><span>{d.name}</span>
+            <PickSkill reg={reg} value="" label={d.name} onChange={(k) => { const id = withPick(d.id, k); if (k && !comp.activeEffects.includes(id)) onToggle(id) }} /></li>)}
+        </ul></div>)}
+      {!sections.some(([, l]) => l.length) && !picks.length && <p className="muted small">No effects match.</p>}
+    </div>
+  </div>
+}
+
 /** Conditions (with what each brings along) and effects. Auto ones (0 HP, Bloodied) show why; click to toggle. */
 function ConditionEditor({ char, update, comp, reg }: TabProps) {
   const active = new Map(comp.conditions.map((c) => [c.id, c]))
@@ -724,8 +759,9 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
   })
   const ex = char.exhaustion ?? 0
   const setEx = (n: number) => update((c) => ({ ...c, exhaustion: clampExh(n, settingsOf(c, reg).options) }))
-  const defs = [...(reg.rules.effects ?? []).filter((d) => !d.pick && (!d.readies || comp.activeEffects.includes(d.id)) && (!d.showWhen || !!comp.evalF(d.showWhen) || comp.activeEffects.includes(d.id))),
-    ...comp.activeEffects.filter((id) => id.includes(':')).flatMap((id) => effectDef(reg, id) ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  // what's on, or switched off, is shown; everything else is added from the menu
+  const defs = [...new Set([...comp.activeEffects, ...(char.effectsOff ?? [])])].flatMap((id) => effectDef(reg, id) ?? []).sort((a, b) => a.name.localeCompare(b.name))
+  const [adding, setAdding] = useState(false), [q, setQ] = useState(''), [amounts, setAmounts] = useState<Record<string, string>>({})
   const blocked = blockedEffects(comp, reg)
   const toggleEffect = (id: string) => update((c) => {
     const on = c.activeEffects ?? [], off = c.effectsOff ?? []
@@ -761,6 +797,7 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
       <div className="sd-field">
         <h4>Effects</h4>
         <ul className="prof-pick">
+          {!defs.length && <li className="muted small">None</li>}
           {defs.map((d) => {
             const on = comp.activeEffects.includes(d.id), auto = d.auto && on && !(char.activeEffects ?? []).includes(d.id)
             const off = (char.effectsOff ?? []).includes(d.id)
@@ -769,9 +806,9 @@ function ConditionEditor({ char, update, comp, reg }: TabProps) {
               {...effectTip(reg, d, by ? `Blocked: ${by} rules it out` : auto ? 'On automatically (click to switch off)' : off ? 'Switched off (click to allow it again)' : undefined)}
               onClick={() => { if (!by) toggleEffect(d.id) }}>{d.name}{auto && ' · auto'}{off && '*'}{by && <span className="blocked-by"> · blocked by {by}</span>}</button></li>
           })}
-          {(reg.rules.effects ?? []).filter((d) => d.pick).map((d) => <li key={d.id} className="eff-pick" title={d.description?.replaceAll('{pickName}', 'the chosen skill or tool')}><span>{d.name}</span>
-            <PickSkill reg={reg} value="" label={d.name} onChange={(k) => { const id = withPick(d.id, k); if (k && !comp.activeEffects.includes(id)) toggleEffect(id) }} /></li>)}
+          <li><button className={`chip add-eff ${adding ? 'on' : ''}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>+ Add effect</button></li>
         </ul>
+        {adding && <EffectMenu {...{ comp, reg, q, setQ, amounts, setAmounts, blocked }} onToggle={toggleEffect} />}
         {(char.activeEffects ?? []).some((id) => char.effectRounds?.[id] != null || defs.find((d) => d.id === id)?.duration) && (
           <div className="eff-durations">
             <h4>Time left</h4>

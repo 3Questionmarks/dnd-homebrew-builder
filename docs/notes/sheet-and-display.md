@@ -54,6 +54,7 @@
 
 ## Condition tags and the party bar
 - A tag shows only the condition; time left is on hover. A setting switches between icon and word (`conditionLook`). Hovering always gives the name and what it does.
+- The Conditions editor shows only the effects that are on, and adds others from a menu with a search, by section: General, Features (an effect some content `applies`), Spells by level, and Automatic. Spells are listed by the spell's name, one with a choice (Guidance) as one entry with a list, and one with a number (Heroism) asks for it. Left out: spells that change your form or are used with their caster's numbers (Polymorph, Dragon's Breath), and item and card effects, which come from using them (`src/engine/effectList.ts`).
 - A new built-in condition or effect needs an icon in `src/ui/conditionIcons.ts` (a test checks).
 - The caster's own tag for a spell on someone else ("Haste - Caster") has the icon of what it gives, else the spell's (`effectIcon`). Its border is dashed, so it isn't taken for being Hasted. Not confirmed: the dashed border.
 - Party bar: AC on its shield, HP on its bar, one thin row of tags. Gold is one small value, with the coins on hover. No raw ability scores.
