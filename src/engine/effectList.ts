@@ -31,7 +31,7 @@ export function effectChoices(reg: Registry): EffectChoice[] {
   for (const e of reg.rules.effects ?? []) {
     if (e.pick || e.readies) continue
     const spell = ofSpell.get(e.id)
-    out.push({ id: e.id, name: spell?.gives === e.id ? spell.name : e.name, group: e.auto ? 'Automatic' : spell ? 'Spells' : features.includes(e.id) ? 'Features' : 'General', ...(spell && !e.auto ? { spell, level: spell.level } : {}) })
+    out.push({ id: e.id, name: spell?.gives === e.id ? spell.name : e.name, group: e.group ?? (e.auto ? 'Automatic' : spell ? 'Spells' : features.includes(e.id) ? 'Features' : 'General'), ...(spell && !e.auto ? { spell, level: spell.level } : {}) })
   }
   for (const d of spells) {
     if (d.gives) continue

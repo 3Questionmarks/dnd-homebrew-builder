@@ -606,6 +606,7 @@ on, the sheet shows the template with `#` replaced by the value; hovering shows 
 and the calculation. With it off, the book words are shown. `{formula}` alone shows just the value.
 
 Effects (rules.yaml `effects:`) can also have:
+- `group: Features` — the section of the Conditions editor's menu it's listed in (`General`, `Features`, `Spells` or `Automatic`), when what gives it isn't in the content to tell.
 - `conditions: [invisible]` — conditions you have while it's on (Hidden → Invisible)
 - `pick: skill` — it's about one skill or tool, chosen when it goes on. Write `{pick}` for it in keys
   (`advantage: ["{pick}"]`) and `{pickName}` in texts.

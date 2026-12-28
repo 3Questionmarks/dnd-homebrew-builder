@@ -6,7 +6,7 @@ import { buildRegistry } from '../src/engine/loader'
 const reg = buildRegistry(), all = effectChoices(reg), group = (g: string) => all.filter((c) => c.group === g).map((c) => c.id)
 
 it('sorts every effect into its section, spells with their level', () => {
-  expect(group('Features')).toEqual(expect.arrayContaining(['raging', 'reckless', 'stonecunning', 'surging', 'tacticalShift']))
+  expect(group('Features')).toEqual(expect.arrayContaining(['inspired', 'raging', 'reckless', 'stonecunning', 'surging', 'tacticalShift']))
   expect(group('General')).toEqual(expect.arrayContaining(['dashing', 'dodging', 'hidden', 'concentrating']))
   expect(group('Automatic')).toEqual(expect.arrayContaining(['bloodied', 'dead']))
   expect(all.filter((c) => ['blessed', 'hasted', 'lethargic'].includes(c.id)).map((c) => [c.group, c.level])).toEqual([['Spells', 1], ['Spells', 3], ['Spells', 3]])
