@@ -22,10 +22,11 @@ describe('karmic dice', () => {
   it('raises the average d20 and cuts long low streaks', () => {
     setRng({ method: 'karmic', low: 7, streak: 2, extra: 1 })
     const N = 100_000
-    let sum = 0, run = 0, longest = 0
-    for (let i = 0; i < N; i++) { const v = die(20); sum += v; run = v <= 7 ? run + 1 : 0; longest = Math.max(longest, run) }
+    // runs of four low rolls: about 975 with fair dice, about 120 with these. The longest run alone is down to luck.
+    let sum = 0, run = 0, fours = 0
+    for (let i = 0; i < N; i++) { const v = die(20); sum += v; run = v <= 7 ? run + 1 : 0; if (run === 4) fours++ }
     setRng(DEFAULT_RNG)
     expect(sum / N).toBeGreaterThan(10.6)
-    expect(longest).toBeLessThan(10)
+    expect(fours).toBeLessThan(300)
   })
 })
