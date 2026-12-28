@@ -2179,6 +2179,9 @@ button.reset:disabled { opacity: .4; }
 .cast-card p { margin: 0; }
 .eff-pick { display: flex; align-items: center; gap: .4rem; font-size: .84rem; }
 .eff-pick select { max-width: 13rem; }
+.eff-menu { margin-top: .3rem; } .eff-menu .prof-search { margin-bottom: .2rem; }
+.eff-amount { width: 4.2rem; }
+.prof-pick .chip.add-eff { border-style: dashed; }
 .cast-kinds { display: flex; flex-wrap: wrap; gap: .4rem; }
 .cast-line { display: flex; flex-direction: row; align-items: center; gap: .6rem; }
 .cast-line > span:first-child { flex: 0 0 7.5rem; }
