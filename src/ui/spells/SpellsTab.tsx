@@ -15,10 +15,11 @@ import { abbrOf, fromText, rangeOf, spellIcon, timeOf } from './show'
 import { SpellPanel } from './SpellPanel'
 import { SpellSlots } from './SpellSlots'
 
-/** The save DC, to hit and spellcasting ability of your spells, with a tab for each class or feature that casts with its own. */
+/** The save DC, to hit and spellcasting ability of your spells, with a tab for each class. What a feature gives has its own beside each spell. */
 export function SpellNumbers({ comp, reg, roller, onAct, onRoll, onStat }: SpellDoing & { onStat: (id: string) => void }) {
-  const [picked, setPicked] = useState(''), who = comp.casters.find((x) => x.id === picked) ?? comp.casters[0], by = who.id ? `.${who.id}` : '', dc = `spell.dc${by}`, hit = `spell.attack${by}`, label = `${who.name ? `${who.name} spell` : 'Spell'} attack`
-  const keys = K.attack(true, who.ability), changed = !!who.given && who.ability !== who.given
+  const [picked, setPicked] = useState(''), who = comp.casters.find((x) => x.id === picked) ?? comp.casters[0], by = who?.id ? `.${who.id}` : '', dc = `spell.dc${by}`, hit = `spell.attack${by}`, label = `${who?.name ? `${who.name} spell` : 'Spell'} attack`
+  const keys = K.attack(true, who?.ability), changed = !!who?.given && who.ability !== who.given
+  if (!who) return null
   return (
     <div className="sp-who">
       {comp.casters.length > 1 && <span className="seg" role="tablist" aria-label="Spells from">{comp.casters.map((x) => <button key={x.id} role="tab" aria-selected={x === who} className={x === who ? 'on' : ''} onClick={() => setPicked(x.id)}>{x.name}</button>)}</span>}

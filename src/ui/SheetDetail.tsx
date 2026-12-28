@@ -199,7 +199,7 @@ export function SheetDetail({ detail, onClose, onOpen, roller, ...props }: TabPr
       lateRows = later; finish(comp.baseStat('speed') - lateSum - othersSum(props.char, 'speed')); total = comp.baseStat('speed'); rules.push('Speed')
       body = <Speeds {...props} />
     } else if (id.startsWith('spell.')) {
-      const [, kind, by = ''] = id.split('.'), all = `spell.${kind}`, dc = kind === 'dc', caster = comp.casters.find((x) => x.id === by) ?? comp.casters[0], ability = caster.ability && ab(caster.ability), mine = props.char.settings?.spells
+      const [, kind, by = ''] = id.split('.'), all = `spell.${kind}`, dc = kind === 'dc', caster = comp.casters.find((x) => x.id === by) ?? comp.casters[0] ?? { id: '', name: '', ability: comp.spellAbility, own: false }, ability = caster.ability && ab(caster.ability), mine = props.char.settings?.spells
       title = `${caster.name ? `${caster.name} spell` : 'Spell'} ${dc ? 'save DC' : 'attack bonus'}`
       rows = [...(dc ? [['Base', 8] as Row] : []), ...(ability ? [[`${ability.name} modifier`, stat(ability.id)] as Row] : []), ['Proficiency bonus', prof], ...parts,
         ...(by ? [...contrib(all), ...(props.char.statAdjust?.others?.[all] ?? []).map((m): Row => [m.note || 'All your spells', m.amount || 0])] : []), ...(ability && by !== ability.id ? contrib(`${all}.${ability.id}`) : [])]

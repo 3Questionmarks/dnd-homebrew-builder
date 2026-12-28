@@ -62,7 +62,7 @@ describe('save DC and spell attacks', () => {
   it('go by the class each spell is from, side by side', () => {
     let c = add(add(add(make(), { spell: 'fireball', cls: 'wizard' }), { spell: 'hex', cls: 'warlock' }), { spell: 'misty_step', from: 'Fey Touched', ability: 'wis' })
     c = { ...c, statAdjust: { others: { 'spell.dc.wizard': [{ amount: 1, note: 'Boon' }] } } }
-    expect(comp(c).casters.map((x) => [x.name, x.ability, x.own])).toEqual([['Wizard', 'int', true], ['Warlock', 'cha', true], ['Fey Touched', 'wis', false]])
+    expect(comp(c).casters.map((x) => [x.name, x.ability, x.own])).toEqual([['Wizard', 'int', true], ['Warlock', 'cha', true]])
     expect(['wizard', 'warlock', 'wis'].map((x) => comp(c).stat(`spell.dc.${x}`))).toEqual([13, 14, 11])
     expect(['Fireball', 'Hex', 'Misty Step'].map((n) => [get(c, n).ability, get(c, n).dc.total])).toEqual([['int', 13], ['cha', 14], ['wis', 11]])
     // one class with another ability leaves the others alone
@@ -70,6 +70,12 @@ describe('save DC and spell attacks', () => {
     expect(comp(c).casters[0]).toMatchObject({ ability: 'cha', given: 'int' })
     expect([get(c, 'Fireball').dc.total, get(c, 'Hex').dc.total]).toEqual([15, 14])
     for (const s of spellsOf(c, comp(c), reg)) for (const n of [s.dc, s.hit]) expect(n.parts.reduce((t, p) => t + p.amount, 0)).toBe(n.total)
+  })
+  it('show a feature\'s only on its own spells once there is more than one', () => {
+    const one = add(make(), { spell: 'misty_step', from: 'Fey Touched', ability: 'wis' }), two = add(one, { spell: 'fireball', from: 'Gift', ability: 'int' })
+    expect(comp(one).casters).toMatchObject([{ id: 'wis', name: '', own: false }])
+    expect(comp(two).casters).toEqual([])
+    expect([get(two, 'Misty Step').dc.total, get(two, 'Fireball').dc.total]).toEqual([11, 12])
   })
   it('come from the ability of a class or subclass that says it', () => {
     const own = buildRegistry([{ name: 'x', text: 'kind: class\nid: seer\nname: Seer\nhitDie: 6\nspellcasting: wis\nfeatures: []' }])

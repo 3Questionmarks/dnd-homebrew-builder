@@ -1,4 +1,4 @@
-import { castersOf, type Caster } from './casters'
+import { castersOf, featureAbilities, type Caster } from './casters'
 import { isBroken } from './body'
 import { onQuest, withTraits } from './traits'
 import { cursesOn } from './curses'
@@ -107,7 +107,7 @@ export interface Computed {
   skills: { id: string; name: string; abilities: string[]; ability: string; custom: boolean; uses?: string; see?: string[] }[]
   attacks: ComputedAttack[]
   resources: { name: string; max: number; reset?: string; source: string; feature?: ResolvedFeature; baseMax?: number; /** spell slots of this level */ slot?: number; /** free uses of the added spell with this id */ spell?: string }[]
-  /** what the character has spells from, each with its ability */
+  /** the classes the character has spells from, each with its ability. None when only features with different ones give any */
   casters: Caster[]
   /** the ability of spells that have none of their own, '' without one */
   spellAbility: string
@@ -632,7 +632,7 @@ export function compute(char: Character, reg: Registry): Computed {
   const SPELL_RULES: Record<string, string> = { dc: 'spellSaveDC', attack: 'spellAttack' }
   const casters = castersOf(char, reg)
   /** What spells without a class or ability of their own are cast with, such as an item's: the best of what the character has. */
-  const spellAbility = (): string => casters.reduce((best, { ability: a }) => (a && (!best || (vars(a) ?? -99) > (vars(best) ?? -99)) ? a : best), '')
+  const spellAbility = (): string => (casters.length ? casters.map((x) => x.ability) : featureAbilities(char, reg)).reduce<string>((best, a) => (a && (!best || (vars(a) ?? -99) > (vars(best) ?? -99)) ? a : best), '')
   /** What a spell stat goes by: spell.dc is the usual one, spell.dc.wizard a class's and spell.dc.int an ability's. */
   const castWith = (id?: string): { ab: string; cls: boolean } | undefined => {
     if (id === undefined) return { ab: spellAbility(), cls: false }
