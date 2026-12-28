@@ -65,7 +65,7 @@ const NOT_GIVEN = ['concentrating']
 /** The DM gives an effect, a condition, healing or temporary hit points to one character, some, or everyone. */
 function GiveDialog({ campaign: c, reg, roller, onClose }: { campaign: Campaign; reg: Registry; roller: Roller; onClose: () => void }) {
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
-  const effects = (reg.rules.effects ?? []).filter((e) => !e.auto && !NOT_GIVEN.includes(e.id)).sort(byName)
+  const effects = (reg.rules.effects ?? []).filter((e) => !e.auto && !e.readies && !NOT_GIVEN.includes(e.id)).sort(byName)
   const conds = Object.values(reg.glossary).filter((g) => g.category === 'condition' && !g.switchedOff && g.id !== 'condition:exhaustion').sort(byName)
   const [kind, setKind] = useState<'effect' | 'cond' | 'heal' | 'temp'>('effect'), [eff, setEff] = useState(''), [skill, setSkill] = useState('')
   const [name, setName] = useState(''), [amount, setAmount] = useState(''), [die, setDie] = useState(6), [cond, setCond] = useState('')

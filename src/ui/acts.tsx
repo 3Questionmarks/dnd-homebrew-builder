@@ -3,12 +3,14 @@ import type { Roller } from '../App'
 import { blockedKind, KIND_NAME, slotLeft, spendSlot, takeAction, tookIt, type Kind } from '../engine/actions'
 import { roll as rollDice } from '../engine/dice'
 import { effectDef, effectName, oneMore, timesOn } from '../engine/effects'
+import { withReadied, type Readied } from '../engine/readied'
 import { settingsOf } from '../engine/settings'
 import { gainTemp, tempModeOf } from '../engine/temphp'
 import type { TargetUse } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { blockedEffects } from './changeLog'
 import type { TabProps } from './common'
+import { ReadyAsk } from './ReadyAsk'
 import { d20Test, K } from './rolls'
 import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 
@@ -54,19 +56,26 @@ export interface Act {
 /** `dialog` has to be shown: it asks who an action is used on. */
 export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign }: TabProps & ActDoing): { common: (name: string, kind: Kind) => Act; own: (a: OwnAction, kind?: Kind) => Act; dialog: ReactNode } {
   const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; key?: string; done: (on?: string) => void } | null>(null)
+  const [readying, setReadying] = useState<{ name: string; done: (r: Readied) => void } | null>(null)
   const effName = (id: string) => effectName(reg, id)
   const isOn = (id: string) => comp.activeEffects.includes(id)
   const blocked = blockedEffects(comp, reg)
   const cant = (k?: Kind) => { const why = k && blockedKind(comp, k); return why ? `no ${KIND_NAME[k].toLowerCase()}s (${why})` : '' }
   const stacks = (id?: string) => !!id && !!effectDef(reg, id)?.stacks
+  const readies = (id?: string) => !!id && !!effectDef(reg, id)?.readies
   const times = (id?: string) => (id ? timesOn(char.activeEffects ?? [], id).length || (isOn(id) ? 1 : 0) : 0)
   // taking the action switches its effect on (spending a use, granting Temporary HP); clicking again ends it, or
   // takes it again where that adds to it
-  const toggle = (id: string, r?: Res, tempHp?: number, name = '', k?: Kind) => update((c) => {
+  const toggle = (id: string, r?: Res, tempHp?: number, name = '', k?: Kind) => {
+    if (!readies(id) || isOn(id)) return flip(id, r, tempHp, name, k)
+    setReadying({ name, done: (readied) => { if (k && !slotLeft(char, comp, k)) say(`${name}: you had no ${KIND_NAME[k]}s left this turn`, true); flip(id, r, tempHp, name, k, readied) } })
+  }
+  const flip = (id: string, r?: Res, tempHp?: number, name = '', k?: Kind, readied?: Readied) => update((c) => {
     const on = c.activeEffects ?? [], more = stacks(id)
     if (on.includes(id) && !more) return { ...c, activeEffects: on.filter((x) => x !== id) }
     // taking it spends the action, Bonus Action or Reaction it needs
     const next = { ...(k ? spendSlot(c, comp, k) : c), activeEffects: [...on, more ? oneMore(on, id) : id], effectsOff: (c.effectsOff ?? []).filter((x) => x !== id) }
+    if (readied) next.settings = withReadied(c, readied).settings
     if (r) next.resourcesUsed = { ...c.resourcesUsed, [r.name]: (c.resourcesUsed[r.name] ?? 0) + 1 }
     if (tempHp) next.hp = gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), tempHp, name)
     return next
@@ -98,7 +107,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
   const common = (n: string, k: Kind): Act => {
     const g = Object.values(reg.glossary).find((x) => x.name === n)
     const id = g?.applies, on = !!id && isOn(id), more = stacks(id), why = (!on || more) && ((id && blocked.get(id)) || cant(k)) || '', did = !id && tookIt(char, n), others = waysFor(campaign, reg, usesOf(g?.target)).length > 0
-    const tip = why ? `Can't: ${why}` : did ? 'Taken this turn' : ''
+    const tip = why ? `Can't: ${why}` : did ? 'Taken this turn' : on && readies(id) ? 'Click to let it go' : ''
     const use = () => {
       if (!id) { ask(n, g?.target, k, (who) => take(n, k, who)); return }
       if (on && more && noMore(n, k)) return
@@ -112,9 +121,9 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
         onRoll(keys, `your ${n} roll`)
         if (!pass && settingsOf(char, reg).options.checkGates !== false) { update((c) => spendSlot(c, comp, k)); return }
       }
-      toggle(id, undefined, undefined, '', k)
+      toggle(id, undefined, undefined, n, k)
     }
-    return { name: n, kind: k, tip, why, none: false, on, times: times(id), toggles: !!id && !more, did, effect: id, left: Infinity, others, use, end: on && more ? () => endOnce(id) : undefined }
+    return { name: n, kind: k, tip, why, none: false, on, times: times(id), toggles: !!id && !more && !readies(id), did, effect: id, left: Infinity, others, use, end: on && more ? () => endOnce(id) : undefined }
   }
 
   const own = ({ feature: f, resource }: OwnAction, kind?: Kind): Act => {
@@ -139,11 +148,12 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
     const tip = on && !more ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
-      : [u?.roll && `Roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}`, ft.tempHp && 'You gain its Temporary Hit Points', others && 'You choose who it works on', spent && `Uses ${spent}`, id && !more && 'Toggleable'].filter(Boolean).join('\n')
-    return { name: ft.name, kind, tip, why, none, on, times: times(id), toggles: !!id && !more, did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
+      : [u?.roll && `Roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}`, ft.tempHp && 'You gain its Temporary Hit Points', others && 'You choose who it works on', spent && `Uses ${spent}`, id && !more && !readies(id) && 'Toggleable'].filter(Boolean).join('\n')
+    return { name: ft.name, kind, tip, why, none, on, times: times(id), toggles: !!id && !more && !readies(id), did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
   }
 
-  const dialog = asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />
+  const dialog = readying ? <ReadyAsk {...{ char, update, reg, comp }} name={readying.name} onReady={readying.done} onClose={() => setReadying(null)} />
+    : asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />
   return { common, own, dialog }
 }
 

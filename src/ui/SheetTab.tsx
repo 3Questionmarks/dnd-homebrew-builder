@@ -54,6 +54,7 @@ import { ask } from './Ask'
 import { SpentAmmo } from './SpentAmmo'
 import { put, useGear } from './useGear'
 import { useGrip } from './useGrip'
+import { useReadied, type ReadiedNow } from './useReadied'
 import { useHurt } from './useHurt'
 import { Hotbar } from './hotbar/Hotbar'
 import { useSmall } from './hotbar/prefs'
@@ -121,6 +122,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   const mine = ownQuests(partyQuests, campaign, online, char, update, questId)
   const activeOf = (c?: Character) => (c?.quests ?? []).filter((q) => q.status === 'active').length
   const history = useChangeLog(char, comp, reg, update, others)
+  const readied = useReadied({ ...props, history, campaign: others ? undefined : campaign, onAct: history.onEvent, onRoll: history.onRoll, say: history.say })
   // clicking a number rolls it; clicking anywhere else on the box opens its details
   const open = (d: Detail) => () => setDetail(d)
   const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } }
@@ -337,7 +339,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           ))}
         </nav>
         {barOnly && <SpentAmmo {...props} />}
-        {tab === 'actions' && <Actions {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
+        {tab === 'actions' && <Actions {...props} readied={readied.now} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} history={history} onAct={history.onEvent} onRoll={history.onRoll} say={history.say} campaign={others ? undefined : campaign} />}
         {tab === 'inventory' && <SheetInventory {...props} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} onCarry={(id) => open({ kind: 'stat', id })()} onProject={openProject} />}
         {tab === 'equipment' && <Equipment {...props} onItem={setWornItem} onSlots={open({ kind: 'stat', id: 'attunementSlots' })} />}
         {tab === 'equipment' && wornItem && <ItemSidePanel {...props} u={wornItem} onClose={() => setWornItem(null)} />}
@@ -373,7 +375,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
         </section>
       )}
 
-      <Reminders comp={comp} />
+      <Reminders comp={comp} readied={readied.now} />{readied.dialogs}
       {!others && <>
       <NoticeTray tray="sheet" />
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g, len) => gameTimeText(char, reg, g, len)} />
@@ -675,7 +677,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
 }
 
 interface Doing { roller: Roller; history: SheetHistory; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
-function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void }) {
+function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: () => void; readied?: ReadiedNow }) {
   const { char, update, comp, reg, roller } = props
   const st = settingsOf(char, reg)
   const [itemPanel, setItemPanel] = useState<string | null>(null)
@@ -788,7 +790,7 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
 
       <ActionGroup title="Actions" kind="action" onAttack={() => setAtkMenu('action')} std={STD_ACTIONS} list={comp.actions.filter((x) => x.type === 'action')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
       <ActionGroup title="Bonus Actions" kind="bonus" onAttack={() => setAtkMenu('action')} list={comp.actions.filter((x) => x.type === 'bonus')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
-      <ActionGroup title="Reactions" kind="reaction" onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
+      <ActionGroup title="Reactions" kind="reaction" readied={readied} onAttack={() => setAtkMenu('reaction')} std={['Opportunity Attack']} list={comp.actions.filter((x) => x.type === 'reaction')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
       <ActionGroup title="Other" list={comp.actions.filter((x) => x.type === 'other')} open={setFeatPanel} onItem={setItemPanel} hurt={harm.hurt} {...props} />
 
       {loose.length > 0 && (
@@ -807,7 +809,8 @@ function Actions({ onSlots, ...props }: TabProps & Doing & { onSlots: () => void
 }
 
 /** One Actions group: the standard ones as a line of names, then each feature with its book text and uses. */
-function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem, hurt }: TabProps & Omit<Doing, 'history'> & {
+function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, roller, onAttack, onRoll, say, campaign, onItem, hurt, readied }: TabProps & Omit<Doing, 'history'> & {
+  readied?: ReadiedNow
   hurt: (damage: DamagePart[]) => void
   onItem: (uid: string) => void
   onAttack?: () => void; title: string; /** what these take; "Other" ones take nothing */ kind?: Kind; std?: string[]; list: TabProps['comp']['actions']; open: (t: FeatureTarget) => void
@@ -844,6 +847,12 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
           <div className="act-chips">{known.map((n) => chip(n, kind))}</div>
         </div>
       )}
+      {readied && <article className="act-entry readied">
+        <header><strong className="act-name"><Icon name={readied.icon} /> Readied: <ItemText text={readied.name} /></strong>
+          {readied.why && <small className="act-blocked">Can't: {readied.why}</small>}
+          <button className="act-use" disabled={!!readied.why} onClick={readied.use}>Use</button><button className="act-use readied-end" onClick={readied.end}>Let it go</button></header>
+        {readied.when && <div className="act-text">When {readied.when}</div>}
+      </article>}
       {list.map((entry) => {
         const { feature: f, resource: own } = entry, ft = f.feature, a = acts.own(entry, kind)
         return (
@@ -921,10 +930,10 @@ function FeatureList(props: TabProps) {
 }
 
 /** Reminders: things the sheet can't do for you, in a tab hanging from the top of the screen that opens or hides. */
-function Reminders({ comp }: { comp: TabProps['comp'] }) {
+function Reminders({ comp, readied }: { comp: TabProps['comp']; readied?: ReadiedNow }) {
   const [open, setOpenState] = useState(() => localStorage.getItem('dnd.remindersOpen') === '1')
   const setOpen = (v: boolean) => { setOpenState(v); localStorage.setItem('dnd.remindersOpen', v ? '1' : '0') }
-  if (comp.notes.length === 0) return null
+  if (comp.notes.length === 0 && !readied) return null
   const short = (s: string) => s.replace(/^(Effect|Condition): /, '')
   return inBody(<div className={`reminders ${open ? 'open' : ''}`}>
       {open && (
@@ -932,9 +941,14 @@ function Reminders({ comp }: { comp: TabProps['comp'] }) {
           <ul>{comp.notes.map((n, i) => <li key={i}><RichText text={n.text} /> <small className="muted">· {short(n.source)}</small></li>)}</ul>
         </div>
       )}
-      <button className="reminders-tab" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <div className="reminders-row">{comp.notes.length > 0 && <button className="reminders-tab" onClick={() => setOpen(!open)} aria-expanded={open}>
         Reminders <b>{comp.notes.length}</b> {open ? '▴' : '▾'}
-      </button>
+      </button>}
+      {readied && <div className="readied-strip" role="status">
+        <Icon name={readied.icon} /><span className="readied-what"><b>Readied: <ItemText text={readied.name} /></b>{readied.when && <span> when {readied.when}</span>}</span>
+        <button className="on" disabled={!!readied.why} title={readied.why ? `Can't: ${readied.why}` : 'Uses your Reaction'} onClick={readied.use}>Use</button>
+        <button className="linkish" aria-label="Let it go" title="Let it go" onClick={readied.end}>✕</button>
+      </div>}</div>
     </div>)
 }
 
