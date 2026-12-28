@@ -42,7 +42,7 @@ export function FormDialog({ title, rule, reg, char, note, now, yes, onPick, onC
     <div className="trig-card cast-card" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
       <h3>{title}</h3>
       <div className="sp-cast">{note && <small>{note}</small>}<FormPick {...{ rule, reg, char }} level={char.level} value={id} set={setPicked} />
-        <div className="row"><button type="button" className="hot-go on" disabled={!id} onClick={() => onPick(id!)}>{yes}</button><button type="button" onClick={onClose}>Cancel</button></div></div>
+        <div className="row cast-go"><button type="button" className="hot-go on" disabled={!id} onClick={() => onPick(id!)}>{yes}</button><button type="button" onClick={onClose}>Cancel</button></div></div>
     </div></div>)
 }
 
