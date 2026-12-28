@@ -944,7 +944,7 @@
   duration: 1 hour
   rounds: 600
   on: any
-  effects: [ { defense: [ resist.poison ], note: "Protection from Poison: Advantage on saves to avoid or end the Poisoned condition" } ]
+  effects: [ { defense: [ resist.poison ], saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" } } ]
   tags: [warding, buff]
   page: 525
   link: https://www.dndbeyond.com/spells/2618915-protection-from-poison

@@ -399,7 +399,7 @@
   base: Any Melee Weapon
   bonus: 1
   effects:
-    - { note: Advantage on saves against being sent to another plane against your will }
+    - { saveWhen: { advantage: "against being sent to another plane against your will" } }
   powers:
     - { name: Isolating Smite, uses: 1, onHit: true, forces: { ability: cha, dc: 16, fail: banished until the end of its next turn } }
 - name: Dried Leech
@@ -504,7 +504,7 @@
 
     This armor has 3 charges. [use=Compulsion]You can use an action to expend a charge to cast the Compulsion spell (save DC 15) from this armor.[/use] The armor regains 1d3 expended charges daily at dawn.
   effects:
-    - { note: Advantage on saves to avoid or end Charmed }
+    - { saveWhen: { advantage: "to avoid or end the [c]Charmed[/c] condition" } }
   spells: { Compulsion: { cost: 1, forces: { ability: wis, dc: 15 } } }
 - name: Fool's Blade
   id: fools_blade
@@ -574,7 +574,7 @@
 
     This armor has 3 charges. [use=Calm Emotions]You can expend a charge to cast the Calm Emotions spell (save DC 15) from the armor.[/use] This armor regains 1d3 expended charges daily at dawn.
   effects:
-    - { note: Advantage on saves to avoid or end Frightened }
+    - { saveWhen: { advantage: "to avoid or end the [c]Frightened[/c] condition" } }
   spells: { Calm Emotions: { cost: 1, forces: { ability: cha, dc: 15 } } }
 - name: Grasping Whip
   id: grasping_whip
@@ -781,7 +781,7 @@
     **Curse.** The greaves are cursed, and becoming attuned to them extends the curse to you. You can't remove the greaves or end your attunement to them until you are targeted by a Remove Curse spell or similar magic.
 
     You have [r]disadvantage[/r] on saving throws against the [c]frightened[/c] condition. [use=Scream]Whenever you start your turn frightened, the greaves release an ear-piercing scream. You and each creature within 10 feet of you must make a DC 15 Constitution saving throw, taking 9 (2d8) thunder damage on a failed save, or half as much damage on a successful one.[/use]
-  curse: { effects: [{ note: Disadvantage on saves against Frightened }] }
+  curse: { effects: [{ saveWhen: { disadvantage: "against the [c]Frightened[/c] condition" } }] }
   powers:
     - { name: Haste of the Greaves, action: bonus, charges: 1, lasts: 10, effects: [{ add: { speed: 30 }, advantage: [save.dex] }] }
     - { name: Scream, roll: "2d8 thunder", forces: { ability: con, dc: 15, saved: half } }

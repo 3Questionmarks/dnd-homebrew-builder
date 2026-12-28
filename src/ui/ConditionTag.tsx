@@ -3,7 +3,7 @@ import { effectDef } from '../engine/effects'
 import type { CharacterSettings, Registry } from '../engine/types'
 import type { Card } from '../online/campaigns'
 import { tagsOf, type CardTag } from '../online/cardTags'
-import { conditionIcon } from './conditionIcons'
+import { conditionIcon, effectIcon } from './conditionIcons'
 import { Icon } from './Icon'
 import { conditionTip, effectTip } from './RichText'
 import { roundsText } from './SheetTab'
@@ -19,7 +19,7 @@ export function hpClass(k: Card | null) {
 /** A condition or effect's name, or its icon when that's the setting and it has one. `level`: Exhaustion's. */
 export function ConditionLabel({ id, name, level, times, look, own }: { /** c:prone, e:raging */ id: string; name: ReactNode; level?: number; /** how often it's on */ times?: number; look: Look; /** the effect's own icon */ own?: string }) {
   const icon = look === 'icon' ? conditionIcon(id, own) : undefined
-  return <>{icon ? <><Icon name={icon} className="cond-icon" /><span className="sr-only">{name}</span></> : name}{level ? <b className="cond-level"> {level}</b> : null}{(times ?? 1) > 1 && <b className="cond-level"> ×{times}</b>}</>
+  return <>{icon ? <><Icon name={icon} className={`cond-icon${id.startsWith('e:caster:') ? ' of-caster' : ''}`} /><span className="sr-only">{name}</span></> : name}{level ? <b className="cond-level"> {level}</b> : null}{(times ?? 1) > 1 && <b className="cond-level"> ×{times}</b>}</>
 }
 
 /** "3 hr and 24 hr left": the time left of each time something is on. */
@@ -42,7 +42,7 @@ export function PartyTags({ card, reg, look, units, max = Infinity }: { card: Ca
   const shown = all.length > max ? all.slice(0, max - 1) : all, rest = all.slice(shown.length)
   return (
     <span className="pc-tags">
-      {shown.map((t) => <span key={t.id ?? t.name} className={`def-chip ${t.condition ? 'cond-chip' : 'eff-chip'}`} {...tipOf(t, reg, units)}><ConditionLabel id={t.id ?? ''} name={t.name} level={t.level} times={t.times} look={look} own={t.id?.startsWith('e:') ? effectDef(reg, t.id.slice(2))?.icon : undefined} /></span>)}
+      {shown.map((t) => <span key={t.id ?? t.name} className={`def-chip ${t.condition ? 'cond-chip' : 'eff-chip'}`} {...tipOf(t, reg, units)}><ConditionLabel id={t.id ?? ''} name={t.name} level={t.level} times={t.times} look={look} own={t.id?.startsWith('e:') ? effectIcon(reg, t.id.slice(2)) : undefined} /></span>)}
       {rest.length > 0 && <span className="def-chip" title={`Also\n${rest.map((t) => `${t.name}${t.level ? ` ${t.level}` : ''}${t.times ? ` ×${t.times}` : ''}`).join('\n')}`}>+{rest.length}</span>}
     </span>
   )

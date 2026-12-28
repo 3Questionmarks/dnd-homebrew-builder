@@ -737,7 +737,7 @@
   value: 4000
   effects:
     - { add: { score.con: 2 }, proficiency: [language.dwarvish], note: "Advantage on Persuasion checks with dwarves and duergar" }
-    - { when: "!species.dwarf", atLeast: { sense.darkvision: 60 }, defense: [resist.poison], note: "Advantage on saves vs. Poisoned" }
+    - { when: "!species.dwarf", atLeast: { sense.darkvision: 60 }, defense: [resist.poison], saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" } }
   description: |-
     While wearing this belt, you gain the following benefits:
 
@@ -1947,7 +1947,7 @@
   value: 40000
   effects:
     - { add: { ac: 1, attack.unarmed: 1, damage.unarmed: 1 }, unarmed: { damage: 1d8, damageType: slashing }, proficiency: [language.abyssal] }
-  curse: { worn: true, effects: [{ note: "Disadvantage on attack rolls against demons and on saving throws against their spells and special abilities" }] }
+  curse: { worn: true, effects: [{ saveWhen: { disadvantage: "against the spells and special abilities of demons" }, note: "Disadvantage on attack rolls against demons" }] }
   description: |-
     While wearing this armor, you gain a +1 bonus to Armor Class, and you know Abyssal. In addition, the armor's clawed gauntlets allow your Unarmed Strikes to deal 1d8 Slashing damage instead of the usual Bludgeoning damage, and you gain a +1 bonus to the attack and damage rolls of your Unarmed Strikes.
 
@@ -2028,61 +2028,61 @@
       label: Black
       name: Dragon Scale Mail (Black)
       effects:
-        - { add: { ac: 1 }, defense: [resist.acid], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.acid], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Black · **Resistance:** Acid."
     - id: dragon_scale_mail_blue
       label: Blue
       name: Dragon Scale Mail (Blue)
       effects:
-        - { add: { ac: 1 }, defense: [resist.lightning], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.lightning], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Blue · **Resistance:** Lightning."
     - id: dragon_scale_mail_brass
       label: Brass
       name: Dragon Scale Mail (Brass)
       effects:
-        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.fire], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Brass · **Resistance:** Fire."
     - id: dragon_scale_mail_bronze
       label: Bronze
       name: Dragon Scale Mail (Bronze)
       effects:
-        - { add: { ac: 1 }, defense: [resist.lightning], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.lightning], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Bronze · **Resistance:** Lightning."
     - id: dragon_scale_mail_copper
       label: Copper
       name: Dragon Scale Mail (Copper)
       effects:
-        - { add: { ac: 1 }, defense: [resist.acid], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.acid], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Copper · **Resistance:** Acid."
     - id: dragon_scale_mail_gold
       label: Gold
       name: Dragon Scale Mail (Gold)
       effects:
-        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.fire], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Gold · **Resistance:** Fire."
     - id: dragon_scale_mail_green
       label: Green
       name: Dragon Scale Mail (Green)
       effects:
-        - { add: { ac: 1 }, defense: [resist.poison], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.poison], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Green · **Resistance:** Poison."
     - id: dragon_scale_mail_red
       label: Red
       name: Dragon Scale Mail (Red)
       effects:
-        - { add: { ac: 1 }, defense: [resist.fire], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.fire], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Red · **Resistance:** Fire."
     - id: dragon_scale_mail_silver
       label: Silver
       name: Dragon Scale Mail (Silver)
       effects:
-        - { add: { ac: 1 }, defense: [resist.cold], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.cold], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** Silver · **Resistance:** Cold."
     - id: dragon_scale_mail_white
       label: White
       name: Dragon Scale Mail (White)
       effects:
-        - { add: { ac: 1 }, defense: [resist.cold], note: "Advantage on saves vs. dragons' breath weapons" }
+        - { add: { ac: 1 }, defense: [resist.cold], saveWhen: { advantage: "against the breath weapons of Dragons" } }
       description: "**Dragon:** White · **Resistance:** Cold."
   powers:
     - { name: Sense Dragon, action: action, uses: 1 }
@@ -3257,7 +3257,7 @@
   value: 200000
   bonus: 3
   effects:
-    - { note: "You and friendly creatures within {class.paladin >= 17 ? 30 : 10} feet have Advantage on saves vs. spells and other magical effects" }
+    - { saveWhen: { advantage: "against spells and other magical effects" }, note: "Friendly creatures within {class.paladin >= 17 ? 30 : 10} feet have Advantage on saves vs. spells and other magical effects" }
   onHit: { name: Against Fiends and Undead, dice: 2d10 radiant }
   description: |-
     You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.
@@ -3815,7 +3815,7 @@
   attunement: Requires Attunement
   value: 4000
   effects:
-    - { note: "Advantage on saves vs. spells" }
+    - { saveWhen: { advantage: "against spells" } }
   description: You have [r]Advantage[/r] on saving throws against spells while you wear this cloak.
 - name: Manual of Bodily Health
   id: manual_of_bodily_health
@@ -4055,7 +4055,7 @@
   attunement: Requires Attunement
   value: 400
   effects:
-    - { note: "Advantage on saves vs. Poisoned, and you can breathe in any environment" }
+    - { saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }, note: "You can breathe in any environment" }
   description: While wearing this necklace, you can breathe normally in any environment, and you have [r]Advantage[/r] on saving throws made to avoid or end the [c]Poisoned[/c] condition.
 - name: Necklace of Fireballs
   id: necklace_of_fireballs
@@ -4314,7 +4314,7 @@
   attunement: Requires Attunement
   value: 400
   effects:
-    - { note: "Advantage on saves vs. Poisoned" }
+    - { saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" } }
   description: |-
     [use=Regain Hit Points]While wearing this pendant, you can take a [a]Magic[/a] action to regain 2d4 + 2 Hit Points. Once used, this property can't be used again until the next dawn.[/use]
 
@@ -5471,7 +5471,7 @@
   attunement: Requires Attunement
   value: 200000
   effects:
-    - { note: "Advantage on saves vs. spells" }
+    - { saveWhen: { advantage: "against spells" } }
   powers:
     - { name: Deflect Spell, action: reaction }
   description: While wearing this ring, you have [r]Advantage[/r] on saving throws against spells. [use=Deflect Spell]If you succeed on the save for a spell of level 7 or lower, the spell has no effect on you. If that spell targeted only you and didn't create an area of effect, you can take a [r]Reaction[/r] to deflect the spell back at the spell's caster; the caster must make a saving throw against the spell using their own spell save DC.[/use]
@@ -5653,7 +5653,7 @@
   attunement: Requires Attunement by a Sorcerer, Warlock, or Wizard
   value: 200000
   effects:
-    - { unarmoredAC: "15 + dex", add: { spell.dc: 2, spell.attack: 2 }, note: "Advantage on saves vs. spells and other magical effects" }
+    - { unarmoredAC: "15 + dex", add: { spell.dc: 2, spell.attack: 2 }, saveWhen: { advantage: "against spells and other magical effects" } }
   description: |-
     This elegant garment is made from exquisite cloth and adorned with runes.
 
@@ -5971,7 +5971,7 @@
   attunement: Requires Attunement
   value: 200000
   effects:
-    - { add: { ac: 1 }, note: "Advantage on saves vs. spells", carried: true }
+    - { add: { ac: 1 }, saveWhen: { advantage: "against spells" }, carried: true }
   description: |-
     This beetle-shaped medallion provides three benefits while it is on your person.
 
@@ -6277,7 +6277,7 @@
   attunement: Requires Attunement
   value: 40000
   effects:
-    - { note: "Advantage on saves vs. spells and other magical effects; spell attacks against you have Disadvantage" }
+    - { saveWhen: { advantage: "against spells and other magical effects" }, note: "Spell attacks against you have Disadvantage" }
   description: While holding this Shield, you have [r]Advantage[/r] on saving throws against spells and other magical effects, and spell attack rolls have [r]Disadvantage[/r] against you.
 - name: Spell Scroll (Level 2)
   id: spell_scroll_level_2
@@ -6722,7 +6722,7 @@
   value: 200000
   bonus: 2
   effects:
-    - { note: "Advantage on saves vs. spells" }
+    - { saveWhen: { advantage: "against spells" } }
   description: |-
     This staff has 50 charges and can be wielded as a magic Quarterstaff that grants a +2 bonus to attack rolls and damage rolls made with it.
 

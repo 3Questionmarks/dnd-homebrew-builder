@@ -107,6 +107,11 @@ export interface Effect {
    */
   advantage?: string[]
   disadvantage?: string[]
+  /**
+   * Advantage or Disadvantage on saves against only some things, which the sheet can't know when it rolls: listed under
+   * Saving throws. What they're for, after "Advantage": "against spells". May hold {formula}.
+   */
+  saveWhen?: { advantage?: string; disadvantage?: string }
   /** Extra dice or numbers on those rolls (same keys), e.g. { attack: "1d4", save: "1d4" } or { d20: "-2 * exhaustion" } */
   rollBonus?: Record<string, Formula>
   /** The d20 of these rolls counts as this, and nothing changes it: { initiative: 1 } */

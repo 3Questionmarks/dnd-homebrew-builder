@@ -5,6 +5,7 @@ import { SheetBoard, useWide } from './SheetBoard'
 import { Icon } from './Icon'
 import { inShort, OwnFeature } from './OwnFeature'
 import { ConditionLabel, timesLeft } from './ConditionTag'
+import { effectIcon } from './conditionIcons'
 import { stackId } from '../engine/powers'
 import { forget, toEnd } from '../engine/ongoing'
 import { endCast } from '../online/party'
@@ -46,7 +47,7 @@ import { FeatureSource, PartsText, RichDoc, RichText, conditionTip, effectTip } 
 import { TipCard, useRichTip } from './RichTip'
 import { featureText } from '../engine/featureText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
-import { bonusText, d20Test, K, RollTags } from './rolls'
+import { bonusText, d20Test, K, RollTags, short } from './rolls'
 import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
 import { STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
@@ -258,6 +259,8 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
             </div>
           ))}
         </div>
+        {comp.saveWhen.length > 0 && <ul className="save-when">{comp.saveWhen.map((x) => (
+          <li key={x.kind + x.text}><b className={`adv-tag ${x.kind === 'advantage' ? '' : 'dis'}`} title={`${x.kind === 'advantage' ? 'Advantage' : 'Disadvantage'}\nFrom ${x.from.map(short).join(', ')}`}>{x.kind === 'advantage' ? 'ADV' : 'DIS'}</b><span><RichText text={x.text} /></span></li>))}</ul>}
         <h3 className="s2-foot">Saving throws<RollTags comp={comp} keys={K.save('')} /></h3>
       </section>
     ),
@@ -693,7 +696,7 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
           const manual = (char.activeEffects ?? []).includes(d.id)
           const on = d.id === 'concentrating' ? char.concentratingOn?.name : undefined, from = castBy(char, `e:${d.id}`), times = ids.length
           const tip = effectTip(reg, times > 1 ? { ...d, name: `${d.name} ×${times}` } : d, on ? `On ${on}: ending it ends that for everyone it was cast on` : from ? `From ${from.join(', ')}` : manual ? undefined : 'On automatically', timesLeft(ids.map(left), st.durationUnits))
-          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} times={times} look={look} own={d.icon} />
+          const label = <ConditionLabel id={`e:${d.id}`} name={d.name} times={times} look={look} own={effectIcon(reg, d.id, char)} />
           return manual
             ? <button key={d.id} className="def-chip eff-chip removable" {...tip} onClick={(e) => { e.stopPropagation(); removeEffect(d.id) }}>{label}<span className="x">×</span></button>
             : <span key={d.id} className="def-chip eff-chip" {...tip}>{label}</span>

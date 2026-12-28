@@ -141,6 +141,8 @@ export interface Computed {
   attacksPerAction: number
   actions: { feature: ResolvedFeature; type: NonNullable<Feature['action']>; resource?: Computed['resources'][number] }[]
   notes: { text: string; source: string }[]
+  /** Advantage and Disadvantage on saves against some things (Effect.saveWhen), each once with all it comes from */
+  saveWhen: { kind: 'advantage' | 'disadvantage'; text: string; from: string[] }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
   rollMods: (keys: string[]) => RollMods
   /** Rules option: Advantage and Disadvantage sources are counted against each other instead of cancelling outright. */
@@ -874,10 +876,11 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (key.startsWith('rules')) return 'Core rules'
     return 'Other'
   }
-  const interp = (text: string, at?: Record<string, number>) => units.text(text
+  /** With its numbers filled in, keeping its marks. */
+  const filled = (text: string, at?: Record<string, number>) => units.text(text.replace(/\{([^}]+)\}/g, (_, inner: string) => { const { f, tpl } = splitFormula(inner); return worded(ev(f, text, at), tpl) }))
+  const interp = (text: string, at?: Record<string, number>) => filled(text
     .replace(/\[(\w+)(?:=[^\]]+)?\]([\s\S]*?)\[\/\1\]/g, '$2')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\{([^}]+)\}/g, (_, inner: string) => { const { f, tpl } = splitFormula(inner); return worded(ev(f, text, at), tpl) }))
+    .replace(/\*\*([^*]+)\*\*/g, '$1'), at)
 
   // ---------- what the numbers are made of ----------
   const byHand = (amount: number): Part => ({ amount, label: 'Set by hand', keep: true })
@@ -1144,7 +1147,7 @@ export function compute(char0: Character, reg: Registry): Computed {
 
   // ---------- 4. resources & notes ----------
   const resources: Computed['resources'] = []
-  const notes: Computed['notes'] = []
+  const notes: Computed['notes'] = [], saveWhen: Computed['saveWhen'] = []
   for (const { effect, source, key, at } of effects) {
     if (!active(effect, source, at)) continue
     if (effect.resource) {
@@ -1153,6 +1156,10 @@ export function compute(char0: Character, reg: Registry): Computed {
       resources.push({ ...effect.resource, max: set ?? baseMax, baseMax, source, feature: key ? featureByKey.get(key) : undefined })
     }
     if (effect.note) notes.push({ text: interp(effect.note, at), source })
+    for (const kind of ['advantage', 'disadvantage'] as const) {
+      const text = effect.saveWhen?.[kind] && filled(effect.saveWhen[kind], at), same = saveWhen.find((x) => x.kind === kind && x.text === text)
+      if (same) { if (!same.from.includes(source)) same.from.push(source) } else if (text) saveWhen.push({ kind, text, from: [source] })
+    }
   }
 
   for (const slot of LEVELS) {
@@ -1211,7 +1218,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, casters, spellAbility: spellAbility(), noSpells,
+    attacks, resources, notes, saveWhen, casters, spellAbility: spellAbility(), noSpells,
     riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
     rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!
