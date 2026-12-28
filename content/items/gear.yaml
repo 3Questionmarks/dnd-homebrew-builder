@@ -67,7 +67,7 @@
   description: As a [r]Bonus Action[/r], you can drink a vial of Antitoxin to gain [r]Advantage[/r] on saving throws to avoid or end the [c]Poisoned[/c] condition for 1 hour.
 - name: Arcane Focus
   id: arcane_focus
-  focus: [sorcerer, warlock, wizard]
+  focus: [arcane]
   type: gear
   tags:
     - focus
@@ -333,7 +333,7 @@
   description: "A Diplomat's Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox."
 - name: Druidic Focus
   id: druidic_focus
-  focus: [druid, ranger]
+  focus: [druidic]
   type: gear
   tags:
     - focus
@@ -433,7 +433,7 @@
   description: A Healer's Kit has ten uses. As a [a]Utilize[/a] action, you can expend one of its uses to stabilize an [c]Unconscious[/c] creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.
 - name: Holy Symbol
   id: holy_symbol
-  focus: [cleric, paladin]
+  focus: [holy]
   type: gear
   tags:
     - focus

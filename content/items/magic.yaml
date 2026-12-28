@@ -3383,7 +3383,7 @@
   id: instrument_of_illusions
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   rarity: common
   tags:
     - magic
@@ -3394,7 +3394,7 @@
   id: instrument_of_scribing
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   rarity: common
   tags:
     - magic
@@ -3408,7 +3408,7 @@
   id: instrument_of_the_bards
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   tags:
     - magic
   page: 483
@@ -4372,7 +4372,7 @@
   id: pipe_of_smoke_monsters
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   rarity: common
   tags:
     - magic
@@ -4383,7 +4383,7 @@
   id: pipes_of_haunting
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   rarity: uncommon
   tags:
     - magic
@@ -4397,7 +4397,7 @@
   id: pipes_of_the_sewers
   type: wondrous
   generic: generic_instrument
-  focus: [bard]
+  focus: [musical]
   rarity: uncommon
   tags:
     - magic

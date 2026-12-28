@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { costlyOf, fitsFor, focusFor, materialsFor } from '../src/engine/components'
-import { compute } from '../src/engine/compute'
+import { costlyOf, fitsFor, focusFor, focusKinds, focusNames, materialsFor } from '../src/engine/components'
+import { compute, itemOf } from '../src/engine/compute'
 import { buildRegistry } from '../src/engine/loader'
 import { castStops, componentsUsed, castSpell, spellsOf } from '../src/engine/spells'
 import { newCharacter } from '../src/state'
@@ -13,7 +13,7 @@ const stops = (c: Character) => { const comp = compute(c, reg), s = spellsOf(c, 
 
 describe('ordinary Material components', () => {
   it('need a pouch at hand, not in a backpack', () => {
-    expect(stops(make([]))).toEqual(['No Component Pouch or Wizard focus at hand (Material)'])
+    expect(stops(make([]))).toEqual(['No Component Pouch or Arcane Focus at hand (Material)'])
     expect(stops(make([item('component_pouch')]))).toEqual([])
     expect(stops(make([item('backpack'), item('component_pouch', { in: 'backpack' })]))).toHaveLength(1)
     expect(stops(make([], 'fireball', 'wizard', { spellComponents: false }))).toEqual([])
@@ -25,8 +25,29 @@ describe('ordinary Material components', () => {
     expect(stops(make([item('druidic_focus_yew_wand', { equipped: true })], 'fireball', 'druid'))).toEqual([])
     expect(stops(make([item('flute', { equipped: true })], 'fireball', 'bard'))).toEqual([])
     expect(stops(make([item('arcane_focus_orb', { equipped: true })], 'fireball', undefined))).toHaveLength(0)
-    expect(focusFor(reg.items.holy_symbol, 'cleric')).toBe(true)
-    expect(focusFor(reg.items.holy_symbol, 'wizard')).toBe(false)
+    expect(focusFor(reg.items.holy_symbol, 'cleric', ['holy'])).toBe(true)
+    expect(focusFor(reg.items.holy_symbol, 'wizard', ['arcane'])).toBe(false)
+  })
+  it('a Quarterstaff counts as the staff of an Arcane or Druidic Focus, magic ones too', () => {
+    for (const id of ['quarterstaff', 'staff_of_fire']) {
+      const it = itemOf(reg, item(id))!
+      expect(['wizard', 'druid', 'cleric'].map((c) => focusFor(it, c, focusKinds(make([]), reg, c))), id).toEqual([true, true, false])
+    }
+    expect(stops(make([item('quarterstaff', { equipped: true })]))).toEqual([])
+  })
+  it("tools, class focuses and the player's own tags", () => {
+    const smith = itemOf(reg, item('smiths_tools'))!, kinds = (c: string) => focusKinds(make([]), reg, c)
+    expect(focusFor(smith, 'artificer', kinds('artificer'))).toBe(true)
+    expect(focusFor(smith, 'wizard', kinds('wizard'))).toBe(false)
+    expect(focusNames(reg.items.dark_shard_amulet, reg)).toEqual(['Focus for Warlock spells'])
+    expect(stops(make([item('dagger', { equipped: true, edits: { focus: ['arcane'] } })]))).toEqual([])
+    expect(stops(make([item('arcane_focus_orb', { equipped: true, edits: { focus: [] } })]))).toHaveLength(1)
+  })
+  it('a subclass can add a kind', () => {
+    const knights = { ...reg, subclasses: { ...reg.subclasses, ek: { id: 'ek', name: 'Eldritch Knight', class: 'fighter', spellcasting: 'int', spellFocus: ['arcane'], features: [] } } }
+    expect(focusKinds({ ...make([]), subclassId: 'ek' }, knights, 'fighter')).toEqual(['arcane'])
+    expect(focusKinds(make([]), knights, 'fighter')).toEqual([])
+    for (const f of reg.rules.focuses!) expect(f.classes?.length, f.id).toBeGreaterThan(0)
   })
   it('a worn symbol needs no hand', () => {
     const c = make([item('holy_symbol_amulet', { equipped: true }), item('holy_symbol_emblem', { equipped: true })], 'bless', 'cleric', { equipSlots: 'rules' })

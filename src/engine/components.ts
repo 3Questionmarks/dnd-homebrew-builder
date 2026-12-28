@@ -1,6 +1,7 @@
 // The Material components of spells: a Component Pouch or a Spellcasting Focus for ordinary ones, the thing itself for
 // those with a price.
 import { atHand } from './ammo'
+import { classesOf } from './classes'
 import { costCp } from './coins'
 import { itemOf, requiresAttunement } from './compute'
 import { isShield } from './equipment'
@@ -46,16 +47,27 @@ export function takeComponent(c: Character, f: { uid: string; n: number }): Char
   return next
 }
 
-const ARCANE = ['sorcerer', 'warlock', 'wizard']
-/** Whether it's a Spellcasting Focus for this class's spells. Magic rods, staffs and wands are taken as an Arcane Focus. */
-export function focusFor(it: ItemDef, cls: string | undefined): boolean {
-  const works = it.focus ?? (it.tags?.includes('focus') ? true : ['rod', 'staff', 'wand'].includes(it.type ?? '') ? ARCANE : undefined)
-  return works === true || (!!works && !!cls && works.includes(cls))
+/** The kinds of Spellcasting Focus a class's spells can use: its own, and what the character's subclass of it adds. */
+export function focusKinds(char: Character, reg: Registry, cls: string | undefined): string[] {
+  if (!cls) return []
+  const sub = classesOf(char).find((c) => c.id === cls)?.subclassId
+  return [...new Set([...(reg.rules.focuses ?? []).filter((f) => f.classes?.includes(cls)).map((f) => f.id), ...(reg.classes[cls]?.spellFocus ?? []), ...((sub && reg.subclasses[sub]?.spellFocus) || [])])]
 }
+/** Whether it's a Spellcasting Focus for this class's spells: `kinds` are what those can use. */
+export function focusFor(it: ItemDef, cls: string | undefined, kinds: string[]): boolean {
+  const is = it.focus ?? (it.tags?.includes('focus') ? true : [])
+  return is === true || (!!cls && is.some((x) => x === cls || kinds.includes(x)))
+}
+export const classNamed = (reg: Registry, id: string) => reg.classes[id]?.name ?? id.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())
+export const kindNamed = (reg: Registry, id: string) => reg.rules.focuses?.find((f) => f.id === id)?.name
+/** What an item counts as, in words: "Arcane Focus", "Focus for Warlock spells". */
+export const focusNames = (it: ItemDef, reg: Registry): string[] => (it.focus === true ? ['Focus for any spell'] : (it.focus ?? []).map((x) => kindNamed(reg, x) ?? `Focus for ${classNamed(reg, x)} spells`))
+/** Every class whose spells a focus could be for. */
+export const focusClasses = (reg: Registry): string[] => [...new Set([...reg.rules.abilities.flatMap((a) => a.casters ?? []), ...(reg.rules.focuses ?? []).flatMap((f) => f.classes ?? []), ...Object.values(reg.classes).filter((c) => c.spellcasting).map((c) => c.id)])].sort()
 
 /** Whether there's anything for its ordinary Material components: `focus` is one that's worn, `held` one in hand. */
 export function materialsFor(c: Character, comp: Computed, reg: Registry, def: Pick<SpellDef, 'material'>, cls: string | undefined): { ok: boolean; worn: boolean } {
-  const gear = comp.gear, on = c.inventory.flatMap((e) => { const it = e.equipped && !e.in ? itemOf(reg, e) : undefined; return it && focusFor(it, cls) && (!comp.attunement || !requiresAttunement(it) || e.attuned) ? [{ e, it }] : [] })
+  const gear = comp.gear, kinds = focusKinds(c, reg, cls), on = c.inventory.flatMap((e) => { const it = e.equipped && !e.in ? itemOf(reg, e) : undefined; return it && focusFor(it, cls, kinds) && (!comp.attunement || !requiresAttunement(it) || e.attuned) ? [{ e, it }] : [] })
   const inHand = (uid: string) => !gear || gear.hands.includes(uid), shield = !!gear?.hands.some((u) => { const e = c.inventory.find((x) => x.uid === u), it = e && itemOf(reg, e); return !!it && isShield(it) })
   const worn = !!gear && on.some(({ e, it }) => !inHand(e.uid) && !gear.side.includes(e.uid) && !gear.sheathed.includes(e.uid) && (it.variantId !== 'holy_symbol_emblem' || shield || !gear.hands.length))
   const held = on.some(({ e }) => inHand(e.uid))

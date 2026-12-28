@@ -79,7 +79,7 @@ export function resolveItem(reg: Registry, id: string, cfg: ItemConfig = {}): It
 
 /** What makes a rod, staff or wand something to fight with: the weapon's stats, while it stays a rod, staff or wand. */
 export const wieldedAs = (it: ItemDef, b: ItemDef): ItemDef => ({
-  ...it, baseId: b.id, category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties, range: b.range, mastery: b.mastery,
+  ...it, baseId: b.id, focus: it.focus ?? b.focus, category: b.category, damage: b.damage, damageType: b.damageType, versatile: b.versatile, properties: b.properties, range: b.range, mastery: b.mastery,
 })
 /** The ids a weapon goes by in effects and proficiencies: its own, and those of the weapon it's made from. */
 export const weaponIds = (it: ItemDef) => (it.baseId && it.baseId !== it.id ? [it.id, it.baseId] : [it.id])

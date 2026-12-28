@@ -5,7 +5,7 @@ import { dropHeld } from './casts'
 import type { Computed } from './compute'
 import { untyped } from './dice'
 import { effectDef } from './effects'
-import { costlyOf, fitsFor, focusFor, materialsFor, takeComponent } from './components'
+import { costlyOf, fitsFor, focusFor, focusKinds, kindNamed, materialsFor, takeComponent } from './components'
 import { handsStopSpell } from './equipment'
 import type { Part } from './explain'
 import { slug } from './loader'
@@ -233,14 +233,14 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   if (def.concentration && blocked) out.push(`You can't concentrate: ${blocked}`)
   if (pay?.by === 'slot' && kind !== 'reaction' && char.turnBased && char.turnUsed?.slotCast && opt.oneSlotSpell !== false) out.push('Already cast with a slot this turn')
   // an item needs no components
-  const mats = s.item || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
+  const kinds = focusKinds(char, reg, s.cls), mats = s.item || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
   if (mats && opt.spellComponents !== false) {
     const priced = costlyOf(def.material)
     for (const x of priced) if (!fitsFor(char, reg, x).length) out.push(`You don't have ${x.what} worth ${x.gp.toLocaleString('en-US')}+ GP at hand`)
-    if (!priced.length && !mats.ok) out.push(`No Component Pouch${s.cls ? ` or ${reg.classes[s.cls]?.name ?? s.cls[0].toUpperCase() + s.cls.slice(1)} focus` : ''} at hand (Material)`)
+    if (!priced.length && !mats.ok) out.push(`No Component Pouch${kinds.map((k, i) => `${i === kinds.length - 1 ? ' or' : ','} ${kindNamed(reg, k) ?? k}`).join('')} at hand (Material)`)
   }
   if (!s.item && comp.gear && opt.spellHands !== false) {
-    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls) }, comp.somaticHandsFull.length > 0)
+    const c = def.components ?? '', no = handsStopSpell(char, reg, comp.gear, { somatic: c.includes('S'), material: c.includes('M'), worn: mats?.worn, focus: (it) => focusFor(it, s.cls, kinds) }, comp.somaticHandsFull.length > 0)
     if (no) out.push(no)
   }
   return out
