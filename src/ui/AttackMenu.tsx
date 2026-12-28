@@ -21,6 +21,7 @@ import { itemOf } from '../engine/compute'
 import { tell } from './Ask'
 import { RichCtx, RichDoc } from './RichText'
 import { DmgFormula } from './DmgText'
+import { ConcWarning } from './ConcWarning'
 import { inBody } from './InBody'
 import { bestPay, castSpell, castStops, hitSpells, samePay, spellsOf, waysToPay, type HitSpell, type Pay } from '../engine/spells'
 import { blockedEffects } from './changeLog'
@@ -331,6 +332,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               </div>))}
           </section>
         )}
+        {char.concentratingOn && onHit.some((x) => x.s.def.concentration && spells.has(x.key) && !x.stop) && <ConcWarning on={char.concentratingOn.name} />}
 
         <button className="primary atk-go" onClick={() => go()}>Roll attack and damage</button>
         <div className="atk-apart"><button onClick={() => go(false, true)}>Attack roll only</button><button onClick={justDamage}>Damage only</button></div>

@@ -30,6 +30,7 @@ import type { SheetHistory } from '../useDamage'
 import { useGrip } from '../useGrip'
 import { useHurt } from '../useHurt'
 import { Ongoing, OngoingButton } from '../spells/Ongoing'
+import { kindText } from '../spells/show'
 import { FormButton, FormMenu } from '../shape/Form'
 import { ExtrasButton, ExtrasMenu } from '../extras/ExtrasTab'
 import { useReadied } from '../useReadied'
@@ -184,7 +185,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     const close = () => setOpen(null)
     return (
       <div className="hot-card" role="dialog" aria-label={e.name}>
-        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
+        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{e.spell && !e.spell.bare ? kindText(e.spell.def) : KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
         {e.why && !e.spell && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
         {e.attack?.damage ? <DamageOnly a={comp.attacks.find((x) => x.name === e.attack!.name)!} {...{ char, reg, roller, close }} /> : e.attack ? <><AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}

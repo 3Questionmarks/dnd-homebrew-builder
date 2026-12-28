@@ -34,9 +34,11 @@ export function DamageOf({ type, children }: { type?: string; children: ReactNod
   return type ? <RichCtx.Provider value={ctx && { ...ctx, damage: type }}>{children}</RichCtx.Provider> : <>{children}</>
 }
 
-/** The damage type of dice in a sentence: the word after them, or `own` when it's still about damage. */
+const REGAINS = /\b(?:regain|restore)\w*\b[^.\n]*\bHit Points\b[^.\n]*$|\bhealing\b[^.\n]*$/i
+/** The damage type of dice in a sentence: the word after them, "heal" for healing, or `own` when it's still about damage. */
 export function diceType(before: string, after: string, own?: string) {
   const said = new RegExp(`^\\s+(${DAMAGE_TYPES.join('|')})\\b`, 'i').exec(after)?.[1]
+  if (!said && !/^\s*(?:extra )?damage/i.test(after) && !/\bdamage\b[^.\n]*$/i.test(before) && (REGAINS.test(before) ? !/^\s*(minutes|hours|rounds|days|feet)/i.test(after) : /\b(?:regain|restore)\w*\b[^.\n]*$/i.test(before) && /^\s*Hit Points\b/i.test(after))) return 'heal'
   return said?.toLowerCase() ?? (own && /\bdamage\b[^.\n]*$/i.test(before) && !/^\s*(Hit Points|minutes|hours|rounds|days|feet)/i.test(after) ? own : undefined)
 }
 

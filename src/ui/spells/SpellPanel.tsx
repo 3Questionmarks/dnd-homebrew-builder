@@ -5,7 +5,7 @@ import type { SpellEdit } from '../../engine/types'
 import { ask } from '../Ask'
 import { partsTip } from '../calcTip'
 import type { TabProps } from '../common'
-import { DmgFormula } from '../DmgText'
+import { DmgFormula, Heals } from '../DmgText'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
@@ -81,7 +81,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
 export function SpellFacts({ s, comp, reg, rolls }: Pick<TabProps, 'comp' | 'reg'> & { s: MySpell; rolls: ReturnType<typeof rollsAt> }) {
   const { def } = s, p = rolls.parts[0], comps = def.components && [def.components.split('').join(', '), def.material && `(${def.material})`].filter(Boolean).join(' '), from = fromText(s, reg)
   const attack = rolls.parts.some((x) => x.attack), save = rolls.parts.find((x) => x.save)
-  const hit = [p?.damage && <DmgFormula expr={p.damage} key="d" />, p?.heal && untyped(p.heal), p?.temp && `${untyped(p.temp)} temporary`].filter(Boolean)
+  const hit = [p?.damage && <DmgFormula expr={p.damage} key="d" />, p?.heal && <Heals key="h">{untyped(p.heal)}</Heals>, p?.temp && `${untyped(p.temp)} temporary`].filter(Boolean)
   return (
     <dl className="feat-stats">
       {from && <><dt>Source</dt><dd><ItemText text={from} /></dd></>}

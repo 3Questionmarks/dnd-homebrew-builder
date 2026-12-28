@@ -5,7 +5,7 @@ import { endOngoing, ongoingOf, useLater as doLater, type LaterAct, type Ongoing
 import { settingsOf } from '../../engine/settings'
 import { castOn } from '../../online/party'
 import { timesLeft } from '../ConditionTag'
-import { DmgLabel } from '../DmgText'
+import { DmgLabel, Heals } from '../DmgText'
 import { setHotbarPrefs, useHotbarPrefs } from '../hotbar/prefs'
 import { Icon } from '../Icon'
 import { inBody } from '../InBody'
@@ -61,6 +61,8 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     const hits = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(hits)) roller.push(r)
     if (p.attack) { onAct('attack', `your ${o.name} attack roll`); onRoll(attackKeys(p, s.ability), `your ${o.name} attack roll`) }
+    // one roll of damage is in the rolls already
+    if (hits.length < 2 && !p.attack && !tables.length && !(l.rolls && (o.def.drains || o.def.leaps))) return
     showHits(o.name, hits, undefined, <>{l.rolls && afterHits({ def: o.def, list: hits, level: o.def.level, spell: o.name, again: () => hits, onHeal: (n) => update((c) => heal(c, n, comp.stat('hp'), reg)) })}{foot}</>)
   }
   if (!list.length || !open) return null
@@ -71,7 +73,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
         <span className="going-acts">{o.acts.map((a) => { const p = a.rolls?.parts[0]
           return <button key={a.l.name} type="button" className="going-act" disabled={!!a.why} title={[a.l.name, a.l.takes && TAKES[a.l.takes], a.l.note, p?.save && `DC ${a.s.dc.total} ${abilityName(reg, p.save)} saving throw${p.saved === 'half' ? ', half damage on a success' : ''}`, a.why && `Can't: ${a.why}`].filter(Boolean).join('\n')}
             onClick={() => (p?.attack ? setAsking({ id: o.id, name: a.l.name }) : go(o, a))}>
-            {a.l.takes && <span className={`econ-${a.l.takes}`}><i className="econ-shape" /></span>}{a.l.name}{p?.damage && <small><DmgLabel expr={p.damage} /></small>}{p?.heal && <small>{untyped(p.heal)} HP</small>}{p?.save && <small className="muted">DC {a.s.dc.total}</small>}</button> })}</span>
+            {a.l.takes && <span className={`econ-${a.l.takes}`}><i className="econ-shape" /></span>}{a.l.name}{p?.damage && <small><DmgLabel expr={p.damage} /></small>}{p?.heal && <small><Heals>{untyped(p.heal)} HP</Heals></small>}{p?.save && <small className="muted">DC {a.s.dc.total}</small>}</button> })}</span>
         <button type="button" className="linkish" aria-label={`End ${o.name}`} title={`End ${o.name}`} onClick={() => update((c) => endOngoing(c, o.id))}>✕</button>
       </div>)}
     </div>

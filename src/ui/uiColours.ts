@@ -32,6 +32,7 @@ export const UI_COLOURS = {
     { id: 'nat1', name: 'Natural 1', color: '#ef6a5c' },
     { id: 'die-max', name: 'Highest on a die', color: '#5fd08f' },
     { id: 'die-min', name: 'Lowest on a die', color: '#ff8a7a' },
+    { id: 'ic-heal', name: 'Healing', color: '#5fd08f', hint: 'Dice, totals and icons for healing' },
     { id: 'bonus', name: 'Added bonuses', color: '#6cb6ff', hint: 'Bonuses from effects, shown beside the number they add to' },
   ],
   actions: [
@@ -49,7 +50,6 @@ export const UI_COLOURS = {
     { id: 'ic-class', name: 'Class features', color: '@accent2' },
     { id: 'ic-other', name: 'Species and feats', color: '#b797ff' },
     { id: 'ic-item', name: 'Items', color: '#d6a673', hint: 'Items that aren\'t magic' },
-    { id: 'ic-heal', name: 'Healing', color: '#5fd08f' },
     { id: 'ic-check', name: 'Initiative', color: '#7cb7f0', hint: 'Other checks and saves take their ability\'s colour' },
     { id: 'sch-abjuration', name: 'Abjuration', color: '#6fa8ff' },
     { id: 'sch-conjuration', name: 'Conjuration', color: '#f2cf4a' },

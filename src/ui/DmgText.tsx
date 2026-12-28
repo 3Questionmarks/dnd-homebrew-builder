@@ -51,6 +51,9 @@ export function DmgFormula({ expr, type }: { expr: string; type?: string }) {
   )
 }
 
+/** A healing formula or total, in healing's colour. */
+export const Heals = ({ children }: { children: ReactNode }) => <span className="dmg-t dmg-heal">{children}</span>
+
 /** "+7 to hit · 1d8 + 4 slashing", with the damage coloured. */
 export const DmgLine = ({ text }: { text: string }) => <>{text.split(' · ').map((x, i) => <span key={i}>{i > 0 && ' · '}{splitTyped(x) ? <DmgFormula expr={x} /> : <DmgText text={x} />}</span>)}</>
 

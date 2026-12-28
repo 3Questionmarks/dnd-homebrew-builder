@@ -40,7 +40,7 @@ export const saveText = (reg: Registry, r: Rolls, dc: number) => (r.save ? `DC $
 /** What a roll of damage says about its save: "DC 15 DEX save for half". */
 export const saveNote = (reg: Registry, dc: number, ability: string, half?: boolean) => `DC ${dc} ${abbrOf(reg, ability)} save${half ? ` ${FOR_HALF}` : ''}`
 /** One of a spell's numbers, under its name. */
-export interface Glance { name: string; text: string; /** a damage formula, in its types' colours */ damage?: boolean; /** the ability a save is made with, in its colour */ ability?: { abbr: string; color?: string } }
+export interface Glance { name: string; text: string; /** a damage formula, in its types' colours */ damage?: boolean; /** healing, in its colour */ heal?: boolean; /** the ability a save is made with, in its colour */ ability?: { abbr: string; color?: string } }
 /** What a spell does at a glance: how it hits, what it deals or heals, how far, how wide and how long. */
 export function glanceOf(s: MySpell, rolls: CastRolls, comp: Computed, reg: Registry): Glance[] {
   const { def } = s, { parts, times } = rolls, save = parts.find((p) => p.save)?.save, of = (what: 'damage' | 'heal' | 'temp') => [...new Set(parts.flatMap((p, i) => (p[what] ? [`${i === 0 && times > 1 ? `${times} × ` : ''}${what === 'damage' ? p[what] : untyped(p[what]!)}`] : [])))]
@@ -49,7 +49,7 @@ export function glanceOf(s: MySpell, rolls: CastRolls, comp: Computed, reg: Regi
     ...row('To hit', parts.some((p) => p.attack) && `${s.hit.total < 0 ? '−' : '+'}${Math.abs(s.hit.total)}`),
     ...(save ? [{ name: 'Save', text: `DC ${s.dc.total}`, ability: { abbr: abbrOf(reg, save), color: comp.colors[save] } }] : []),
     ...of('damage').flatMap((d) => row('Damage', d, true)),
-    ...of('heal').flatMap((d) => row('Healing', d)),
+    ...of('heal').map((text) => ({ name: 'Healing', text, heal: true })),
     ...row('Temporary HP', of('temp')[0]),
     ...row('Range', inShort(rangeOf(def, comp))),
     ...row('Area', inShort(areaOf(def, comp))),

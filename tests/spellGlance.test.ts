@@ -29,7 +29,11 @@ describe('the damage type of dice in a text', () => {
   it('is the word after them, or the only one of the spell', () => {
     expect(diceType('taking ', ' Fire damage on a failed save', 'cold')).toBe('fire')
     expect(diceType('The damage increases by ', ' for each spell slot level above 3.', 'fire')).toBe('fire')
-    expect(diceType('regains ', ' Hit Points', 'fire')).toBeUndefined()
+    expect(diceType('regains ', ' Hit Points', 'fire')).toBe('heal')
+    expect(diceType('The target regains Hit Points equal to ', ' plus your spellcasting ability modifier.')).toBe('heal')
+    expect(diceType('The healing increases by ', ' for each spell slot level above 1.', 'fire')).toBe('heal')
+    expect(diceType('It regains ', ' expended charges daily at dawn')).toBeUndefined()
+    expect(diceType('You regain Hit Points, and the target takes ', ' damage')).toBeUndefined()
     expect(diceType('The damage increases by ', ' for each', undefined)).toBeUndefined()
   })
 })
