@@ -27,6 +27,7 @@ import { useRichTip } from '../RichTip'
 import type { SheetHistory } from '../useDamage'
 import { useGrip } from '../useGrip'
 import { useHurt } from '../useHurt'
+import { Ongoing } from '../spells/Ongoing'
 import { useReadied } from '../useReadied'
 import { FeaturePanel, type FeatureTarget } from '../FeaturePanel'
 import { Pips } from '../Pips'
@@ -261,6 +262,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
 
       <div className="hot-row" ref={row}>
         <div className="hot-mid">
+          <Ongoing {...{ char, comp, reg, update, roller, say, onAct, onRoll, campaign }} className="hot-side" />
           <div className="hot-top">
             <div className="hot-side hot-pips"><div className={char.turnBased ? '' : 'off'} inert={!char.turnBased || undefined}><EconPips {...{ char, comp, update }} /><ObjectPip {...{ char, comp, reg, update }} /></div>
               <HandToggles {...{ char, comp, reg, update }} say={say} />

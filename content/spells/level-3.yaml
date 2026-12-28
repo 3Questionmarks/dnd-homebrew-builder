@@ -48,6 +48,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  roundsAt: { 4: 100, 5: 4800, 7: 14400, 9: -1 }
+  freeAt: 5 # no Concentration from this level
   save: wis
   saved: none
   tags: [debuff]
@@ -71,6 +73,8 @@
   components: VS
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Roll, dice: 1d6, note: "At the end of your turn: on a 4 to 6 you vanish until your next turn" }
   tags: [warding]
   page: 418
   link: https://www.dndbeyond.com/spells/2618939-blink
@@ -88,6 +92,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Strike, takes: action, rolls: true, note: "At the same point or a different one" }
   save: dex
   saved: half
   damage: 3d10 lightning
@@ -116,6 +122,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Switch Sense, takes: bonus, note: "Between seeing and hearing" }
   tags: [scrying, exploration]
   page: 423
   link: https://www.dndbeyond.com/spells/2618972-clairvoyance
@@ -135,6 +143,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When the pack moves within 10 feet of a creature, or one comes within 10 feet or ends its turn there, once per turn" }
   save: dex
   saved: none
   damage: 3d10 slashing
@@ -435,6 +445,7 @@
   material: salt and powdered silver worth 100+ GP, which the spell consumes
   duration: 1 hour
   rounds: 600
+  roundsAt: { 4: 1200, 5: 1800, 6: 2400, 7: 3000, 8: 3600, 9: 4200 }
   tags: [warding, control]
   page: 498
   link: https://www.dndbeyond.com/spells/2619018-magic-circle
@@ -461,6 +472,10 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  roundsAt: { 4: -1 }
+  freeAt: 4 # no Concentration from this level
+  later:
+    - { name: Move Image, takes: action, note: "Anywhere within range" }
   tags: [deception]
   page: 500
   link: https://www.dndbeyond.com/spells/2619025-major-image
@@ -716,6 +731,8 @@
   concentration: true
   duration: 10 minutes
   rounds: 100
+  later:
+    - { name: Damage, rolls: true, note: "When a creature enters it or ends its turn there, once per turn" }
   save: wis
   saved: half
   damage: 3d8 radiant
@@ -778,6 +795,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Attack, takes: action, rolls: true, note: "You regain half the damage dealt" }
   attack: melee
   damage: 3d6 necrotic
   upcast: 1d6 necrotic

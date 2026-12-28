@@ -5,7 +5,7 @@ import { attuneEffect } from './attunement'
 import { curseEffect } from './curses'
 import { profName } from './describe'
 import { powerEffect } from './powers'
-import { spellEffect } from './spellEffects'
+import { casterEffect, spellEffect } from './spellEffects'
 import { fillPick } from './traits'
 import type { EffectDef, Registry } from './types'
 
@@ -22,6 +22,7 @@ export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   if (id.startsWith('attune:') || id.startsWith('drain:')) return attuneEffect(reg, id)
   if (id.startsWith('curse:')) return curseEffect(reg, id)
   if (id.startsWith('spell:')) return spellEffect(reg, id)
+  if (id.startsWith('caster:')) return casterEffect(reg, id)
   const base = baseEffect(id), pick = id.slice(base.length + 1), d = defs.find((x) => x.id === base)
   if (!d?.pick) return undefined
   const name = profName(pick, reg)

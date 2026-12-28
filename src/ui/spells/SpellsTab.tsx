@@ -15,6 +15,7 @@ import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
 import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, rangeOf, spellIcon, timeOf } from './show'
+import { Ongoing } from './Ongoing'
 import { resultsOf, rollSpell } from './rollSpell'
 import { SpellFilters } from './SpellFilters'
 import { showHits } from './SpellHits'
@@ -74,6 +75,7 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
   }
   return (
     <div className="sp-tab">
+      <Ongoing {...props} />
       <div className="sp-head">
         <SpellNumbers {...props} onStat={onStat} />
       </div>

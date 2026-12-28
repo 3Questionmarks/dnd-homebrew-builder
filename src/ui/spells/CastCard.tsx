@@ -3,8 +3,9 @@ import { slotLeft } from '../../engine/actions'
 import { heal, type CastWhat } from '../../engine/casts'
 import { costlyOf, fitsFor } from '../../engine/components'
 import { cursesOn, liftCurse } from '../../engine/curses'
-import { roll, signed, untyped, type RollMode } from '../../engine/dice'
+import { roll, signed, untyped } from '../../engine/dice'
 import { effectDef } from '../../engine/effects'
+import { atLevel } from '../../engine/ongoing'
 import { lastCharge } from '../../engine/powers'
 import { settingsOf } from '../../engine/settings'
 import { lasting, spellEffectId } from '../../engine/spellEffects'
@@ -19,7 +20,8 @@ import { partsTip, rollTip } from '../calcTip'
 import { blockedEffects } from '../changeLog'
 import type { TabProps } from '../common'
 import { DmgLabel } from '../DmgText'
-import { RollTags, useHolding } from '../rolls'
+import { RollTags } from '../rolls'
+import { changesOf, PLAIN, RollTweaks, type Tweaks } from './RollTweaks'
 import { reachable } from '../UseOn'
 import { useTask } from '../useTask'
 import { attackKeys, resultsOf, rollSpell } from './rollSpell'
@@ -30,25 +32,25 @@ import { HealArea, ShareHeal, TargetPick } from './TargetPick'
 export type SpellDoing = TabProps & { roller: Roller; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
 
 /** Its to hit, as a button if there's something for it to do, or its save DC, with their tooltips. */
-export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'comp' | 'reg' | 'roller'> & { s: MySpell; r: Rolls; onHit: () => void }) {
+export function HitOrDc({ s, r, comp, reg, roller, onHit }: Pick<SpellDoing, 'comp' | 'reg' | 'roller'> & { s: MySpell; r: Rolls; onHit?: () => void }) {
   if (r.attack) {
     const keys = attackKeys(r, s.ability)
     return <span className="roll-box"><button className="s2-bonus" data-d20 {...rollTip(comp, `${s.def.name} to hit`, s.hit.total, s.hit.parts, keys, { mode: roller.mode })}
-      onClick={onHit}>{signed(s.hit.total)}</button><RollTags comp={comp} keys={keys} corner /></span>
+      disabled={!onHit} onClick={onHit}>{signed(s.hit.total)}</button><RollTags comp={comp} keys={keys} corner /></span>
   }
   return r.save ? <span className="sp-dc" {...partsTip(`${s.def.name} save DC`, s.dc.total, s.dc.parts, { note: `${abilityName(reg, r.save)} saving throw` })}>DC {s.dc.total}</span> : null
 }
 
 /** Casting a spell: what pays for it, what's chosen for it, who it's for. `held`: it was readied, and is only let go. */
 export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; onDone: () => void; onCancel?: () => void }) {
-  const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props, { def } = s
+  const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
   const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(null), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
-  const level = held?.level ?? way?.level ?? def.level, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
+  const level = held?.level ?? way?.level ?? s.def.level, def = atLevel(s.def, level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
   const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0]), [pick, setPick] = useState(def.picks?.[0])
   const rolls = rollsAt(s, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
   // what it does can go on this sheet, or someone else's
   const curses = def.liftsCurses ? cursesOn(char, reg) : [], given = lasts || heals || temps, gives = given || curses.length > 0, any = gives && def.on !== 'self' && !(temps && !heals && !lasts && def.range === 'Self')
-  const use: TargetUse = { ...(lasts ? { effect: spellEffectId(def, level, pick) } : {}), self: true }
+  const use: TargetUse = { ...(lasts ? { effect: spellEffectId(def, level, pick ?? type, s.dc.total) } : {}), self: true }
   const party = (given || area) && (any || area) ? (reachable(campaign, reg, [use]) ?? []).filter((m) => m.character !== reg.party?.character) : [], limit = rolls.targets
   const [picked0, setTo] = useState<Targets>({ me: true, party: [], others: 0 }), [amounts, setAmounts] = useState<Record<string, number>>({}), [castId] = useState(() => crypto.randomUUID()), task = useTask()
   const to: Targets = any ? { ...picked0, party: picked0.party.filter((x) => party.some((m) => m.character === x)) } : { me: gives, party: [], others: 0 }
@@ -63,9 +65,9 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
   const out = !held && !way ? (ways.length ? (s.item ? `Can't: ${none}` : 'No uses left') : 'No spell slots left') : ''
 
   // this cast only: how it's rolled, and what's added
-  const first = rolls.parts[0], hits = !!first?.attack, [mode, setMode] = useState<'auto' | RollMode>('auto'), [crit, setCrit] = useState(false), [hitAdd, setHitAdd] = useState(''), [dmgAdd, setDmgAdd] = useState(''), holding = useHolding()
+  const first = rolls.parts[0], hits = !!first?.attack && !quiet, [tweaks, setTweaks] = useState<Tweaks>(PLAIN)
   const rollAll = () => {
-    const list = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: { mode: mode === 'auto' ? undefined : mode, toHit: parseInt(hitAdd, 10) || 0, damage: dmgAdd, crit: hits && crit } })
+    const list = rollSpell({ s, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(list)) roller.push(r)
     if (hits) onAct('attack', `your ${def.name} attack roll`)
     for (const h of list) if (h.hit) onRoll(attackKeys(first, s.ability), `your ${def.name} attack roll`)
@@ -95,6 +97,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     if (t.party.length) await castOn(campaign!.id, char.id, t.party, { name: name.slice(0, 80), heal: n }, false, crypto.randomUUID())
     if (t.me) update((c) => heal(c, n, comp.stat('hp'), reg))
   }
+  /** Who it's on, for keeping track of it. */
+  const whom = (self: boolean, on?: string) => (any ? [on ?? (self ? 'yourself' : ''), to.others ? (to.others === 1 ? 'someone else' : `${to.others} others`) : ''].filter(Boolean).join(', ') || undefined : undefined)
   /** `on`: who has it instead, when what it gives went on their sheets. */
   const cast = (self: boolean, on?: string) => {
     const id = castId, st = settingsOf(char, reg)
@@ -103,8 +107,8 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
     // rolled even when it's only for someone without a sheet
     const local = !on && !s.item?.on, rolledHeal = local && heals && !def.split ? amount('heal') : 0, rolledTemp = local && temps ? amount('temp') : 0
     const healed = def.split ? (to.me ? share.me : 0) : self ? rolledHeal : 0, temp = self ? rolledTemp : 0
-    const list = s.item?.on ? [] : rollAll()
-    const how = { pay, level, pick, self, others: !!on, id, readied: !!held, uses }
+    const list = s.item?.on || quiet ? [] : rollAll()
+    const how = { pay, level, pick, self, others: !!on, id, type, to: whom(self, on), readied: !!held, uses }
     if (s.item && !held && lastCharge(s.item.it, char, castSpell(char, comp, reg, s, how), s.item.uid)) roller.push(roll('1d20', `${s.item.it.name}: last charge`))
     update((c) => {
       let next = castSpell(held ? held.over(c) : c, comp, reg, s, how)
@@ -131,7 +135,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {(rolls.parts.length > 0) && <div className="sp-rolls">{rolls.parts.map((p, i) => <div key={i}>
         {p.name && p.name !== def.name && <small className="muted">{p.name}</small>}
         {!i && rolls.times > 1 && <b>{rolls.times} ×</b>}
-        <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={rollOnly} />
+        <HitOrDc {...{ s, comp, reg, roller }} r={p} onHit={quiet ? undefined : rollOnly} />
         {p.damage && <DmgLabel expr={p.damage} />}
         {p.damage && p.save && p.saved === 'half' && <small className="muted">half on save</small>}
         {p.heal && <span>{untyped(p.heal)} Hit Points</span>}
@@ -142,11 +146,7 @@ export function CastCard({ s, held, onDone, onCancel, ...props }: SpellDoing & {
       {def.picks && chips('Choose', def.picks.map((v, i) => ({ v, name: def.pickNames?.[i] ?? reg.rules.abilities.find((a) => a.id === v)?.name ?? v[0].toUpperCase() + v.slice(1) })), (v) => v === pick, setPick)}
       {any && !s.item?.on && <TargetPick value={to} set={setTo} limit={limit} party={party} range={rangeOf(def, comp)} />}
       {def.split && <ShareHeal value={to} party={party} pool={pool} amounts={share} set={setAmounts} />}
-      {hits && !s.item?.on && <div className="cast-line"><span>Roll</span><span className="cast-kinds">{(['disadvantage', 'auto', 'advantage'] as const).map((m) => <button type="button" key={m} className={`role-chip ${mode === m || (mode === 'auto' && holding === m) ? 'on' : ''}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === 'auto' ? 'Normal' : m === 'advantage' ? 'Advantage' : 'Disadvantage'}</button>)}
-        <button type="button" className={`role-chip ${crit ? 'on' : ''}`} aria-pressed={crit} onClick={() => setCrit(!crit)}>Critical hit</button></span></div>}
-      {first?.damage && !s.item?.on && <div className="cast-line"><span>{rolls.times > 1 ? `Add to each ${rolls.timesName ?? 'hit'}` : 'Add'}</span><span className="cast-kinds sp-adds">
-        {hits && <label>To hit +<input value={hitAdd} placeholder="0" onChange={(e) => setHitAdd(e.target.value.replace(/[^-\d]/g, ''))} /></label>}
-        <label>Damage +<input value={dmgAdd} placeholder="e.g. 1d6 fire" onChange={(e) => setDmgAdd(e.target.value)} /></label></span></div>}
+      {!s.item?.on && !quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} />}
       {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
         {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
       {def.concentration && char.concentratingOn && !held && <small>Ends Concentration on {char.concentratingOn.name}</small>}

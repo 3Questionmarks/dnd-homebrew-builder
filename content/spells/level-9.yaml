@@ -192,6 +192,8 @@
   concentration: true
   duration: 1 hour
   rounds: 600
+  later:
+    - { name: Change Form, takes: action }
   tags: [shapechanging]
   page: 535
   link: https://www.dndbeyond.com/spells/2618982-shapechange
@@ -214,6 +216,11 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Acid Rain, damage: 4d6 acid, note: "Turn 2" }
+    - { name: Lightning, save: dex, saved: half, damage: 10d6 lightning, note: "Turn 3: six targets" }
+    - { name: Hail, damage: 2d6 bludgeoning, note: "Turn 4" }
+    - { name: Freezing Rain, damage: 1d6 cold, note: "Turns 5 to 10" }
   save: con
   saved: none
   damage: 2d6 thunder
@@ -311,6 +318,8 @@
   concentration: true
   duration: 1 minute
   rounds: 10
+  later:
+    - { name: Damage, save: wis, saved: none, damage: 5d10 psychic, note: "At the end of each of its turns. A success ends it for that target" }
   save: wis
   saved: half
   damage: 10d10 psychic

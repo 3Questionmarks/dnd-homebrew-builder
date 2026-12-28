@@ -509,6 +509,12 @@ One list per level in `content/spells`. The texts are from the System Reference 
   targets: 3                # how many it reaches, and targetsUp: more for each level above. Without it, a spell that heals and has an `area` picks nobody and is only rolled
   onHit: melee              # cast right after a hit, from the attack menu (Divine Smite): with a melee attack, or `any`. Its damage joins the attack's, unless there's a save
   split: true               # what it heals is shared out between them (Mass Heal)
+  roundsAt: { 3: 4800 }     # how long it lasts from these levels on (-1: no limit); freeAt: 5 = no Concentration from this level
+  quiet: true               # casting it rolls nothing yet (Dragon's Breath); what it rolls comes with `later`
+  later:                    # what it lets you do while it lasts, shown above the hotbar and in Spells
+    - { name: Attack, takes: bonus, rolls: true, note: Move it up to 20 feet first }   # takes: action | bonus | reaction; rolls: what the spell itself rolls
+    - { name: Crush, takes: bonus, damage: 4d6 bludgeoning, save: str }                # or a roll of its own
+                            # also dice: 1d6 (just a die), gives: dashing (an effect from rules.yaml), grows: 1d6 fire (for each round waited), ends: true, by: target (whoever it's on does it)
 ```
 
 What a spell does while it lasts is `effects` (or `conditions`), the same as anywhere else, and goes on the caster (`on: self`) or anyone
