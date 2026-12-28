@@ -25,7 +25,7 @@ export interface ActDoing { roller: Roller; onRoll: (keys: string[], what: strin
 export interface Act {
   name: string
   kind?: Kind
-  /** what using it does now, in words */
+  /** what using it does now that its text doesn't say, or '' */
   tip: string
   /** what stops it, or '' */
   why: string
@@ -34,6 +34,8 @@ export interface Act {
   /** its effect is on, and how many times */
   on: boolean
   times: number
+  /** using it switches its effect on, and using it again switches it off */
+  toggles: boolean
   /** taken this turn */
   did: boolean
   /** the effect it puts on you */
@@ -94,10 +96,9 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
   }
 
   const common = (n: string, k: Kind): Act => {
-    const g = Object.values(reg.glossary).find((x) => x.name === n), kn = KIND_NAME[k]
+    const g = Object.values(reg.glossary).find((x) => x.name === n)
     const id = g?.applies, on = !!id && isOn(id), more = stacks(id), why = (!on || more) && ((id && blocked.get(id)) || cant(k)) || '', did = !id && tookIt(char, n), others = waysFor(campaign, reg, usesOf(g?.target)).length > 0
-    const tip = why ? `Can't: ${why}` : on && !more ? `Click to end ${effName(id)}` : on ? `Click to take it again${char.turnBased ? `: it uses your ${kn}` : ''}` : id ? `Click to take it: you're ${effName(id)} until ${more ? 'the end of your turn' : 'you click again'}`
-      : `${did ? 'Taken this turn. ' : ''}Click to ${did ? 'take it again' : 'take it'}${char.turnBased ? `: it uses your ${kn}` : ''}${others ? ', and you choose what for' : ''}`
+    const tip = why ? `Can't: ${why}` : did ? 'Taken this turn' : ''
     const use = () => {
       if (!id) { ask(n, g?.target, k, (who) => take(n, k, who)); return }
       if (on && more && noMore(n, k)) return
@@ -113,7 +114,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
       }
       toggle(id, undefined, undefined, '', k)
     }
-    return { name: n, kind: k, tip, why, none: false, on, times: times(id), did, effect: id, left: Infinity, others, use, end: on && more ? () => endOnce(id) : undefined }
+    return { name: n, kind: k, tip, why, none: false, on, times: times(id), toggles: !!id && !more, did, effect: id, left: Infinity, others, use, end: on && more ? () => endOnce(id) : undefined }
   }
 
   const own = ({ feature: f, resource }: OwnAction, kind?: Kind): Act => {
@@ -138,8 +139,8 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
     const tip = on && !more ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
-      : `Use it${again ? ' again' : id ? `: ${effName(id)} comes on` : u?.roll ? `: roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}` : ''}${ft.tempHp ? ', and you gain its Temporary Hit Points' : ''}${others ? ', and choose who it works on' : ''}${spent ? `\nUses ${spent}` : ''}`
-    return { name: ft.name, kind, tip, why, none, on, times: times(id), did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
+      : [u?.roll && `Roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}`, ft.tempHp && 'You gain its Temporary Hit Points', others && 'You choose who it works on', spent && `Uses ${spent}`, id && !more && 'Toggleable'].filter(Boolean).join('\n')
+    return { name: ft.name, kind, tip, why, none, on, times: times(id), toggles: !!id && !more, did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
   }
 
   const dialog = asking && <UseOn {...{ campaign, reg, char, roller }} comp={comp.at(asking.key)} name={asking.name} uses={asking.uses} spends={asking.kind && KIND_NAME[asking.kind]} onUse={(on, self) => { asking.done(on); if (self) putOn(self) }} onClose={() => setAsking(null)} />

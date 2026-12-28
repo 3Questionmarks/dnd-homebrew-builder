@@ -29,11 +29,11 @@ describe('what a feature says', () => {
   it('changes with what improves it', () => {
     const s = (level: number) => sheet({ classId: 'fighter', level }).short('Second Wind')
     expect(s(1)).not.toMatch(/ability check|Opportunity/)
-    expect(s(2)).toMatch(/add 1d10 to an ability check/)
+    // it has an action of its own
+    expect(s(2)).not.toMatch(/ability check/)
     expect(s(4)).not.toMatch(/Opportunity/)
     expect(s(5)).toMatch(/regain 1d10 \+ 5 Hit Points, and you can move up to 15 feet without provoking Opportunity Attacks/)
-    expect(s(5)).toMatch(/3 times[^]*add 1d10 to an ability check/)
-    expect(sheet({ classId: 'fighter', level: 5 }).full('Second Wind')).toMatch(/stamina[^]*Tactical Mind\.[^]*Tactical Shift\. Whenever you activate/)
+    expect(sheet({ classId: 'fighter', level: 5 }).full('Second Wind')).toMatch(/stamina[^]*Tactical Shift\. Whenever you activate/)
   })
   it('lets homebrew improve a feature: adding, replacing, by id, and several at once', () => {
     const base: Feature = { id: 'zap', name: 'Zap', short: 'Zap one.', description: 'Long zap.' }
@@ -55,7 +55,7 @@ describe('what a feature says', () => {
 it('every improvement in the content names a feature there is', () => {
   const all = [...Object.values(reg.classes), ...Object.values(reg.subclasses), ...Object.values(reg.species), ...Object.values(reg.feats)].flatMap((x) => x.features)
   const improves = all.flatMap((f) => [f.improves ?? []].flat())
-  expect(improves.length).toBeGreaterThan(4)
+  expect(improves.length).toBeGreaterThan(3)
   for (const x of improves) expect(all.map((f) => f.name)).toContain(typeof x === 'string' ? x : x.feature)
 })
 it('every long feature in the books has a short text', () => {
