@@ -44,6 +44,15 @@ describe('Stand Up', () => {
     const c = prone({ turnUsed: { moved: 20 } })
     expect(standUp(c, compute(c, reg), reg)!.why).toMatch(/takes 15 ft of movement and you have 10 ft left/)
   })
+  it('rounds half your Speed up to 5 ft', () => {
+    const at = (speed: number) => { const c = prone({ statAdjust: { override: { speed } } }); return standUp(c, compute(c, reg), reg)!.cost }
+    expect([at(5), at(25), at(30), at(35)]).toEqual([5, 15, 15, 20])
+  })
+  it("is what the fighter's features show too", () => {
+    const c = prone({ classId: 'fighter', level: 5, statAdjust: { override: { speed: 25 } } })
+    const sw = compute(c, reg).features.find((f) => f.feature.name === 'Tactical Shift')!
+    expect(compute(c, reg).interp(sw.feature.short!)).toContain('15 feet')
+  })
   it('costs half your Speed before a Dash', () => {
     const c = prone({ activeEffects: ['dashing'] })
     expect(standUp(c, compute(c, reg), reg)!.cost).toBe(15)

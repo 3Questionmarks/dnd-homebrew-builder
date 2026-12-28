@@ -12,7 +12,7 @@ features:
   - level: 3
     name: Remarkable Athlete
     description: "Thanks to your athleticism, you have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nIn addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking [r]Opportunity Attacks[/r]."
-    short: "You have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nRight after you score a [r]Critical Hit[/r], you can move up to {floor(speed / 2)|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
+    short: "You have [r]Advantage[/r] on [r]Initiative[/r] rolls and Strength (Athletics) checks.\n\nRight after you score a [r]Critical Hit[/r], you can move up to {ceil(speed / 10) * 5|half your Speed|# feet} without provoking [r]Opportunity Attacks[/r]."
     effects: [{ advantage: [initiative, skill.athletics] }]
     page: 164
   - level: 15

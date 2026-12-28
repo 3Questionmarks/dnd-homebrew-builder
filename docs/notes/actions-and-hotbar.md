@@ -17,6 +17,7 @@
 - Things you've used can be clicked to get them back, but not marked as used by hand.
 - Item actions, spells and features on others start from something the character has, never a general "cast on" menu.
 - `target` (`TargetUse` in `src/engine/types.ts`) and `src/ui/UseOn.tsx` handle others. Look effects up with `effectDef(reg, id)`, as ids can carry more, such as `helped:skill.athletics`.
+- **Half your Speed is always rounded up to 5 ft** (`halfSpeed`, and `ceil(speed / 10) * 5` in content): 25 ft gives 15. 3Questionmarks chose this over the 2024 rule's round down, so a 5 ft Speed can't stand up for free and every half Speed is the same.
 - Stand Up (`src/engine/standUp.ts`) takes half your Speed before any Dash and ends Prone. It can't while something else keeps you Prone (Unconscious, a spell's effect), and in turn-based mode only with that much movement left. On the sheet it shows among the combat actions only while Prone; the hotbar's book always has it.
 - Help on a check lists only what the helper is proficient with. Distracting an enemy targets no player: it puts a "Distracting" effect on the helper as a reminder.
 
