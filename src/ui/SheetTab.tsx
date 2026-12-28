@@ -7,7 +7,8 @@ import { inShort, OwnFeature } from './OwnFeature'
 import { ConditionLabel, timesLeft } from './ConditionTag'
 import { effectIcon } from './conditionIcons'
 import { stackId } from '../engine/powers'
-import { forget, toEnd } from '../engine/ongoing'
+import { concentratingApart, forget, ongoingOf, toEnd } from '../engine/ongoing'
+import { spellsOf } from '../engine/spells'
 import { endCast } from '../online/party'
 import { NoticeTray } from './Notices'
 import { lookOnTheme } from './uiColours'
@@ -114,7 +115,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
   }
   const abbr = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.abbr ?? id.toUpperCase()
   const watching = !!useAccess()
-  const [picked, setTab] = useState<SheetTabId>('actions'), small = useSmall(), canBar = st.hotbar && !small && !watching, barOnly = canBar && st.hotbarOnly, spellsOn = st.spellsTab || !canBar, tab = (picked === 'equipment' && !comp.gear) || (picked === 'actions' && barOnly) || (picked === 'spells' && !spellsOn) ? (barOnly ? 'inventory' : 'actions') : picked
+  const [picked, setTab] = useState<SheetTabId>('actions'), small = useSmall(), canBar = st.hotbar && !small && !watching, barOnly = canBar && st.hotbarOnly, spellsOn = (st.spellsTab || !canBar) && (hasSpells(char, comp, reg) || (!canBar && !watching)), tab = (picked === 'equipment' && !comp.gear) || (picked === 'actions' && barOnly) || (picked === 'spells' && !spellsOn) ? (barOnly ? 'inventory' : 'actions') : picked
   const [wornItem, setWornItem] = useState<string | null>(null)
   const [notesSub, setNotesSub] = useState<'notes' | 'quests' | 'projects'>('notes')
   const [questId, setQuestId] = useState<string>()
@@ -705,6 +706,9 @@ function Conditions({ comp, reg, char, update, onEdit }: TabProps & { onEdit: ()
     </PopBox>
   )
 }
+
+/** Whether there's anything for the Spells tab: a spell, or one going that someone else cast. Without one it's hidden, while the hotbar can add one. */
+const hasSpells = (char: TabProps['char'], comp: TabProps['comp'], reg: TabProps['reg']) => { const going = ongoingOf(char, comp, reg); return going.length > 0 || !!concentratingApart(char, going) || spellsOf(char, comp, reg).length > 0 }
 
 interface Doing { roller: Roller; history: SheetHistory; onAct: (event: string, what: string) => void; onRoll: (keys: string[], what: string) => void; say: (text: string, quiet?: boolean) => void; campaign?: Campaign }
 function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: () => void; readied?: ReadiedNow }) {
