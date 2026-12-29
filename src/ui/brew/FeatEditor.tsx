@@ -7,6 +7,7 @@ import type { Registry } from '../../engine/types'
 import { download, newCharacter } from '../../state'
 import { FeatDetail } from '../FeatPicker'
 import { ModTable, Options } from './Mods'
+import { Actions, KINDS, UseFields } from './Actions'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
@@ -69,13 +70,17 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
       </Section>
 
       <Section title="Modifiers" sub="What the sheet works out by itself">
-        <Field label="Used as" wide><Segments label="Used as" value={f.action ?? ''} options={[['', 'Not an action'], ['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]} onChange={(v) => up({ action: (v || undefined) as FeatForm['action'] })} /></Field>
         <ModTable mods={f.gives.mods} onChange={(mods) => up({ gives: { ...f.gives, mods } })} reg={reg} />
-        {f.more.length > 0 && <small className="muted">It has {f.more.length} more feature{f.more.length > 1 ? 's' : ''}, kept as they are. Edit them as YAML.</small>}
       </Section>
 
       <Section title="Options" sub="Choices between named options, each with its own modifiers">
         <Options groups={f.gives.groups} onChange={(groups) => up({ gives: { ...f.gives, groups } })} reg={reg} />
+      </Section>
+
+      <Section title="Actions" sub="What it lets the character do as an Action, Bonus Action or Reaction">
+        <Field label="The feat itself is used as" wide><Segments label="The feat itself is used as" value={f.act.action ?? ''} options={KINDS} onChange={(v) => up({ act: { ...f.act, action: (v || undefined) as FeatForm['act']['action'] } })} /></Field>
+        {(f.act.action || f.act.uses || f.act.roll !== undefined || f.act.attack || f.act.target.length > 0 || f.act.applies) && <UseFields p={f.act} set={(act) => up({ act })} reg={view.r} name={f.name || 'it'} />}
+        <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} />
       </Section>
 
       <Section title="Source">

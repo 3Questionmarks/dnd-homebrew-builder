@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { buildRegistry, slug } from '../src/engine/loader'
 import { emptyFeat, featFile, featForm, featOf, featSiteFile, prerequisiteOf } from '../src/engine/brew/feat'
 import { requiresCheck, requiresText } from '../src/engine/prereq'
+import { actionOf, emptyAction, featureOf } from '../src/engine/brew/actions'
+import type { Feature } from '../src/engine/types'
 import { compute } from '../src/engine/compute'
 import { newCharacter } from '../src/state'
 
@@ -53,7 +55,9 @@ describe('the homebrew editor: feats', () => {
     expect(r.feats.iron_hide.features[0].effects).toEqual([{ add: { ac: 1 } }, { resource: { name: 'Iron Hide', max: 'prof', reset: 'long rest' } }, { defense: ['resist.fire'] }])
     // and back: the same rows
     const back = featForm(feat, reg).gives.mods.map((m) => [m.type, m.sub, m.value].join(' '))
-    expect(back).toEqual(['bonus ac 1', 'uses Iron Hide prof', 'resist fire ', 'chooseScore  1', 'chooseSkill  '])
+    expect(back).toEqual(['bonus ac 1', 'resist fire ', 'chooseScore  1', 'chooseSkill  '])
+    // its own uses are the feat's, under Actions
+    expect(featForm(feat, reg).act.uses).toEqual({ name: 'Iron Hide', max: 'prof', reset: 'long rest', at: 1 })
   })
   it('options give their own modifiers, and rows of one effect stay one effect', () => {
     const f = { ...emptyFeat(), name: 'Elemental Gift', gives: { mods: [
@@ -69,6 +73,24 @@ describe('the homebrew editor: feats', () => {
       { name: 'Fire', description: 'Heat.', effects: [{ defense: ['resist.fire'] }] },
       { name: 'Cold', effects: [{ defense: ['resist.cold'] }], choices: [{ id: 'languages', name: 'Languages', from: 'languages' }] },
     ] }])
+  })
+})
+
+describe('the homebrew editor: actions', () => {
+  it('every feature in the app comes back the same as an action', () => {
+    const all = [...Object.values(reg.classes), ...Object.values(reg.subclasses), ...Object.values(reg.species), ...Object.values(reg.feats)].flatMap((x) => (x as { features?: Feature[] }).features ?? [])
+    expect(all.length).toBeGreaterThan(50)
+    for (const ft of all) { const was = JSON.parse(JSON.stringify(ft)); expect(featureOf(actionOf(was)), ft.name).toEqual(was) }
+  })
+  it('a feat with an action: uses, a save, and something it does to others', () => {
+    const f = { ...emptyFeat(), name: 'Dragon Gift', actions: [{ ...emptyAction(), name: 'Breath of Fire', description: 'You exhale fire.',
+      uses: { name: '', max: 'prof', reset: 'long rest' }, attack: { def: { name: 'Breath of Fire', damageOnly: true, damage: '2d6', damageType: 'fire', range: '15 ft. cone', notes: 'DC {8 + prof + con} Dexterity saving throw, half damage on a success' } } },
+      { ...emptyAction(), name: 'Warm Words', action: 'bonus', target: [{ temp: 'prof', targets: '2' }] }] } as never
+    const feat = featOf(f), r = buildRegistry([{ name: 'd.yaml', text: featFile(feat) }])
+    expect(r.errors).toEqual([])
+    const [, breath, words] = r.feats.dragon_gift.features
+    expect(breath).toMatchObject({ name: 'Breath of Fire', action: 'action', effects: [{ resource: { name: 'Breath of Fire', max: 'prof', reset: 'long rest' } }, { attack: { name: 'Breath of Fire', damageOnly: true, damage: '2d6' } }] })
+    expect(words).toMatchObject({ action: 'bonus', target: { temp: 'prof', targets: 2 } })
   })
 })
 

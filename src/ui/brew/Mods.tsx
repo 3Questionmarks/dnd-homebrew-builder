@@ -120,7 +120,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} onChange={(v) => set(i, { ...m, sub: v })} />
           : isChoice(m.type) ? <ChoiceCount m={m} set={(x) => set(i, x)} /> : null}</div>
         <div>{val === 'formula' || val === 'dice' ? <input aria-label="Value" value={m.value} title={val === 'dice' ? 'Dice or a number: 1d4, -2, prof' : 'A number, or a formula: prof, level, 2 * level, max(1, wis)'} onChange={(e) => set(i, { ...m, value: e.target.value })} />
-          : val === 'amount' ? <label className="brew-inline">+<input type="number" aria-label="Each adds" min={1} max={4} value={m.value} onChange={(e) => set(i, { ...m, value: String(Math.max(1, +e.target.value || 1)) })} /> each</label>
+          : val === 'amount' ? <label className="brew-inline">+<input type="number" aria-label="Each adds" min={1} max={4} value={m.value || '1'} onChange={(e) => set(i, { ...m, value: String(Math.max(1, +e.target.value || 1)) })} /> each</label>
           : null}
           {m.type === 'uses' && <select aria-label="Back on" value={m.reset ?? 'long rest'} onChange={(e) => set(i, { ...m, reset: e.target.value })}><option value="long rest">Long Rest</option><option value="short rest">Short or Long Rest</option></select>}</div>
         </>}

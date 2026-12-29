@@ -3454,3 +3454,9 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-option .brew-mod { background: var(--panel); }
 @media (max-width: 700px) { .brew-mod { grid-template-columns: 1fr 1fr; } .brew-mod.head { display: none; } }
 .brew-mod-wide { grid-column: span 2; }
+.brew-actions-list { display: grid; gap: .6rem; justify-items: start; } .brew-actions-list > article { width: 100%; }
+.brew-action { border: 1px solid var(--line); border-left: 3px solid var(--good, var(--accent2)); border-radius: 8px; padding: .5rem .7rem .7rem; display: grid; gap: .5rem; background: var(--sunk); }
+.brew-act { display: grid; gap: .5rem; }
+.brew-does { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.brew-attack, .brew-target { border: 1px solid var(--line2); border-radius: 6px; padding: .4rem .6rem; display: grid; gap: .4rem; }
+.brew-targets { display: grid; gap: .4rem; justify-items: start; } .brew-targets > article { width: 100%; }
