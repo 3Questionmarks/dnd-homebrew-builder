@@ -24,6 +24,9 @@ import { FormDialog } from '../shape/Form'
 import { asked, dropLong, finishOut, isReady, keepCasting, keepStop, longCastOf, ROUND } from '../../engine/longCast'
 import { spellsOf } from '../../engine/spells'
 import { span } from '../Attune'
+import { END_FORM } from '../acts'
+import { leaveForm } from '../../engine/shape'
+import { KIND_NAME, slotLeft, takeAction } from '../../engine/actions'
 import { CastDialog } from './SpellsTab'
 
 /** Opens and closes the menu of what your lasting spells let you do. Only there while one does. */
@@ -72,6 +75,14 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
   }
   const l = longCastOf(char), [finishing, setFinishing] = useState(false), mine = l && spellsOf(char, comp, reg).find((s) => s.key === l.spell)
   if ((!list.length && !apart && !l) || !open) return <>{finishing && mine && <CastDialog {...props} s={mine} long={{ ritual: l!.ritual }} onClose={() => setFinishing(false)} />}</>
+  /** A form its spell lets you end yourself (Animal Shapes), with what that takes */
+  const unform = (o: OngoingSpell) => {
+    const s = comp.shape, kind = s?.spell.id === o.def.id ? s.rule.endAs : undefined
+    if (!s || !kind) return null
+    const why = slotLeft(char, comp, kind) ? '' : `No ${KIND_NAME[kind]} left`
+    return <button type="button" className="going-end" disabled={!!why} title={[`${END_FORM}: back to your own shape`, char.turnBased && `Uses your ${KIND_NAME[kind]}`, why && `Can't: ${why}`].filter(Boolean).join('\n')}
+      onClick={() => update((c) => because(c, leaveForm(takeAction(c, comp, kind, END_FORM), s.spell), `${END_FORM}: ${s.block.name}`))}>End</button>
+  }
   const end = (o?: OngoingSpell) => <button type="button" className="going-end" title={`End ${o?.name ?? apart?.name}\nEnds Concentration`} onClick={() => update((c) => endEarly(c, o))}>End</button>
   return <>
     <div className={`going ${className}`} role="group" aria-label="Active spells">
@@ -82,7 +93,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
           return <button key={a.l.name} type="button" className="going-act" disabled={!!a.why} title={[a.l.name, a.l.takes && TAKES[a.l.takes], a.l.note, p?.save && `DC ${a.s.dc.total} ${abilityName(reg, p.save)} saving throw${p.saved === 'half' ? ', half damage on a success' : ''}`, a.why && `Can't: ${a.why}`].filter(Boolean).join('\n')}
             onClick={() => (p?.attack ? setAsking({ id: o.id, name: a.l.name }) : go(o, a))}>
             {a.l.takes && <span className={`econ-${a.l.takes}`}><i className="econ-shape" /></span>}{a.l.name}{p?.damage && <small><DmgLabel expr={p.damage} /></small>}{p?.heal && <small><Heals>{untyped(p.heal)} HP</Heals></small>}{p?.save && <small className="muted">DC {a.s.dc.total}</small>}</button> })}</span>
-        {o.stop && end(o)}
+        {o.stop ? end(o) : unform(o)}
       </div>)}
       {apart && <div className="going-spell"><span className="going-name"><Icon name="concentrating" /> <strong>{apart.name}</strong>{apart.left > 0 && <small className="muted"> · {timesLeft([apart.left], units)}</small>}</span><span className="going-acts" />{end()}</div>}
     </div>
