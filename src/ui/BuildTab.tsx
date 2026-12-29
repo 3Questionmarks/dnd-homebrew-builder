@@ -997,7 +997,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     <div key={c.key} className="nested"><ChoiceBlock {...props} ch={c} /></div>
   )))
 
-  // Nothing to decide (e.g. Acolyte's Origin feat is always Tough): show what's granted, no toggles.
+  // Nothing to decide (e.g. the Soldier's Origin feat is always Savage Attacker): show what's granted, no toggles.
   const fixed = !dup && ch.options.length > 0 && ch.options.length <= n
   if (fixed) {
     return (

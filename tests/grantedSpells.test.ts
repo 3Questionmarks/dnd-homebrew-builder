@@ -62,3 +62,12 @@ describe('Magic Initiate', () => {
     expect(k.resources.find((r) => r.name.startsWith('Bless'))).toMatchObject({ max: 1, reset: 'long rest' })
   })
 })
+
+describe('Acolyte', () => {
+  it('gives Magic Initiate (Cleric), not Tough', () => {
+    const c: Character = { ...make({}), customFeatures: [], backgroundId: 'acolyte' }
+    const k = compute(c, reg)
+    expect(k.choices.find((x) => x.key.startsWith('bg:') && x.choice.from === 'feats')?.selected).toEqual(['magic_initiate_cleric'])
+    expect(k.choices.some((x) => x.key.endsWith('/cantrips') && x.choice.lists?.includes('cleric'))).toBe(true)
+  })
+})
