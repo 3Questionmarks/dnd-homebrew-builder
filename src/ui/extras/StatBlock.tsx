@@ -32,7 +32,8 @@ export function StatBlock({ b, reg, rolls }: { b: Block; reg: Registry; rolls?: 
     <div className="stb-wrap"><div className="stb"><div className="stb-a">
       <p className="muted stb-kind">{[b.size, b.type].filter(Boolean).join(' ')}{b.alignment && `, ${b.alignment}`}</p>
       <p className="stb-top"><span><b>AC</b> {b.ac}</span><span><b>HP</b> {b.hp}{b.hpDice && ` (${b.hpDice})`}</span>{b.speed && <span><b>Speed</b> {b.speed}</span>}
-        {nums && <button type="button" className="s2-bonus" title="Roll Initiative" onClick={() => rolls.check('Initiative', b.init ?? modOf(b.scores?.dex ?? 10), 'dex')}>Initiative {signed(b.init ?? modOf(b.scores?.dex ?? 10))}</button>}</p>
+        {nums ? <button type="button" className="s2-bonus" title="Roll Initiative" onClick={() => rolls.check('Initiative', b.init ?? modOf(b.scores?.dex ?? 10), 'dex')}>Initiative {signed(b.init ?? modOf(b.scores?.dex ?? 10))}</button>
+          : <span><b>Initiative</b> {signed(b.init ?? modOf(b.scores?.dex ?? 10))}</span>}</p>
       {b.scores && <div className="stb-abilities">{reg.rules.abilities.filter((a) => b.scores![a.id] !== undefined).map((a) => { const n = b.scores![a.id], mod = modOf(n), save = saveBonus(b, a.id)
         return <div key={a.id}><b>{a.abbr}</b><span>{n}</span>
           <button type="button" className="s2-bonus" disabled={!nums} title={`${a.name} check`} onClick={() => rolls!.check(`${a.name} check`, mod, a.id)}>{signed(mod)}</button>

@@ -3373,3 +3373,8 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .form-menu.ex-menu, .float .form-menu { margin: 0; }
 .s2-form-card { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; margin: .4rem 0 .8rem; }
 .stb-abilities .s2-bonus { white-space: nowrap; }
+/* the empty space around the hotbar's panels passes clicks to the sheet underneath */
+.hot:not(.out), .hot-row, .hot-mid, .hot-top, .hot-have { pointer-events: none; }
+.hot:not(.out) > :not(.hot-row), .hot-row > :not(.hot-mid), .hot-mid > :not(.hot-top), .hot-top > :not(.hot-have), .hot-have > * { pointer-events: auto; }
+.meld-tag { margin-left: .35rem; opacity: .75; }
+.sinv-row:has(.meld-tag) .sinv-name { opacity: .6; }

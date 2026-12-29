@@ -43,6 +43,7 @@ import { addToInventory, CartView, useItemFilters, PossessionsEditor, Charges, I
 
 import { isConfigurable, isContainer, needsBase, typeLine } from '../engine/items'
 import { inBody } from './InBody'
+import { meldedOf } from '../engine/shape'
 
 type Inv = TabProps['char']['inventory'][number]
 type Panel = { kind: 'item'; uid: string } | { kind: 'add' } | { kind: 'coins' } | { kind: 'possessions' } | null
@@ -101,7 +102,7 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     `Carried: ${w(weight)}${st.options.coinWeight ? ` (coins ${w(coinWeight(char, comp, reg))})` : ''}`,
   ].join('\n')
 
-  const patch = patcher(update), { toggleEquip, blocked } = useGear(props), gear = comp.gear
+  const patch = patcher(update), { toggleEquip, blocked } = useGear(props), gear = comp.gear, melded = meldedOf(char, reg)
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const byUid = new Map(char.inventory.map((e) => [e.uid, e]))
   const parentOf = (e: Inv) => (e.in && byUid.has(e.in) ? e.in : undefined)
@@ -193,10 +194,10 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
                 <td onClick={(ev) => ev.stopPropagation()}>{parentOf(e) ? <span className="muted small" title="In a container">↳</span> : !canEquip(it) ? null : <button className={`act-box ${e.equipped ? 'on' : ''}`} aria-pressed={!!e.equipped} aria-label={e.equipped ? 'Unequip' : 'Equip'} disabled={!!blocked(e.uid)} title={blocked(e.uid) || undefined} onClick={() => toggleEquip(e.uid)} />}</td>
                 <td>
                   <span className={`sinv-name ${rarityClass(it?.rarity)} ${e.edits && Object.keys(e.edits).length ? 'edited' : ''}`} style={it?.color ? { color: it.color } : undefined}>
-                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}<OfferedTag uid={e.uid} reg={reg} />
+                    {it?.name ?? e.itemId}{e.edits && Object.keys(e.edits).length ? '*' : ''}</span>{e.tint && isContainer(it) && <TintDot color={e.tint} />}{it?.switchedOff && <OffTag />}{melded?.has(e.uid) && <MeldTag comp={comp} />}<OfferedTag uid={e.uid} reg={reg} />
                   {comp.attunement && (requiresAttunement(it) || (it?.unidentified && e.attuned)) && (e.attuned ? <span className="attuned-mark small" title="Attuned"> ◆</span> : <span className="muted small" title="Requires attunement (not attuned)"> ◇</span>)}
                   {(it?.food ?? 0) > 0 && <small className="tag food-tag" title={`Food value ${it!.food} each · ${it!.food! * e.qty} in all`}>food {it!.food! * e.qty}</small>}
-                  {(it?.food ?? 0) > 0 && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
+                  {(it?.food ?? 0) > 0 && !melded?.has(e.uid) && <button className="linkish small eat-btn" title={`Eat one now (${it!.food} food)`} onClick={(ev) => { ev.stopPropagation(); update((c) => eatNow(c, it!.food!, e.uid)) }}>eat</button>}
                   {it?.familyId && needsBase(reg.items[it.familyId]) && !it.baseId
                     ? <small className="block choose-base">choose {baseWord(reg, reg.items[it.familyId]).toLowerCase()}{it.rarity ? <span className="muted"> · {it.rarity}</span> : null}</small>
                     : it && <small className="muted block">{typeLine(it)}{it.rarity ? ` · ${it.rarity}` : ''}{gear && (gear.side.includes(e.uid) ? ' · side arm' : gear.sheathed.includes(e.uid) ? ' · sheathed' : gear.afloat.includes(e.uid) ? ' · out of your hands' : gear.hands.includes(e.uid) ? ` · ${handName(gear.hands.indexOf(e.uid)).toLowerCase()}` : '')}{spellsOnItem(char, reg, e.uid).map((x) => ` · ${x}`)}</small>}
@@ -241,6 +242,9 @@ export function SheetInventory(props: TabProps & { onSlots?: () => void; onCarry
     </div>
   )
 }
+
+/** Carried when the form began: it can't be used until the form ends. */
+const MeldTag = ({ comp }: { comp: TabProps['comp'] }) => <small className="tag meld-tag" title={`Melded into your form${comp.shape ? ` (${comp.shape.block.name})` : ''}. It works again once the form ends.`}>melded</small>
 
 function PanelHead({ title, onClose }: { title: React.ReactNode; onClose: () => void }) {
   useEffect(() => {
@@ -484,7 +488,7 @@ function Coins({ char, comp, reg, update, onClose }: TabProps & { onClose: () =>
 function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, onProject }: TabProps & {
   onProject?: (id: string) => void; u: string; patch: (u: string, fn: (e: Inv) => void) => void; toggleEquip: (u: string) => void; onClose: () => void
 }) {
-  const e = char.inventory.find((x) => x.uid === u), campaign = useCampaignOf(reg)
+  const e = char.inventory.find((x) => x.uid === u), campaign = useCampaignOf(reg), melds = !!meldedOf(char, reg)?.has(u)
   if (!e) return <PanelHead title="Item removed" onClose={onClose} />
   const it = itemOf(reg, e)
   const base = itemOf(reg, { ...e, edits: undefined })
@@ -503,8 +507,9 @@ function ItemPanel({ char, reg, comp, update, u, patch, toggleEquip, onClose, on
       <div className="sinv-actions">
         {!canEquip(it) ? null : e.in && !e.equipped
           ? <span title="Take it out of the container to equip it"><button className="equip" disabled>Equip</button></span>
-          : <EquipButton e={e} side={comp.gear?.side.includes(u)} why={comp.gear ? toggle(char, reg, comp.gear.limits, u).why ?? '' : wearStop(char, reg, u)} onClick={() => toggleEquip(u)} />}
-        {(it?.food ?? 0) > 0 && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
+          : <EquipButton e={e} side={comp.gear?.side.includes(u)} why={melds ? 'Melded into your form' : comp.gear ? toggle(char, reg, comp.gear.limits, u).why ?? '' : wearStop(char, reg, u)} onClick={() => toggleEquip(u)} />}
+        {melds && <MeldTag comp={comp} />}
+        {(it?.food ?? 0) > 0 && !melds && <button title={`Eat one now: ${it!.food} food. It feeds today and counts towards your next rest's food.`} onClick={() => { update((c) => eatNow(c, it!.food!, u)); if (e.qty <= 1) onClose() }}>Eat one</button>}
         {e.project && onProject && <button className="good" onClick={() => onProject(e.project!.id)}>Open the project</button>}
         {!e.project && <span className="qty">
           <button onClick={() => patch(u, (x) => { x.qty = Math.max(1, x.qty - 1) })}>−</button>

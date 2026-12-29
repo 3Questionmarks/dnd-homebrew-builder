@@ -29,6 +29,18 @@ export function shapeOf(c: Character, reg: Registry): Shape | undefined {
   }
   return undefined
 }
+/** What was carried when it took on a form that melds gear: the inventory uids, none of which work or can be used until it's out of it. Anything got since does. Undefined when nothing is melded. */
+export function meldedOf(c: Character, reg: Registry): Set<string> | undefined {
+  const s = shapeOf(c, reg)
+  if (!s || s.rule.gear || s.rule.pool) return undefined
+  return new Set(c.settings?.melded ?? c.inventory.map((e) => e.uid))
+}
+/** Keep the list of what melded on the sheet: made when a form starts, gone when it ends. */
+export function tidyMelded(c: Character, reg: Registry): Character {
+  const s = shapeOf(c, reg), melds = !!s && !s.rule.gear && !s.rule.pool, has = c.settings?.melded !== undefined
+  if (melds === has) return c
+  return { ...c, settings: { ...c.settings, melded: melds ? c.inventory.map((e) => e.uid) : undefined } as Character['settings'] }
+}
 /** The same character without its forms. */
 export const unshaped = (c: Character, reg: Registry): Character => ({ ...c, activeEffects: c.activeEffects?.filter((id) => { const p = parse(id); return !(p && Object.hasOwn(reg.spells, p.spell) && reg.spells[p.spell].shape) }) })
 

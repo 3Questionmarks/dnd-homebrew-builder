@@ -26,7 +26,7 @@ import { freeUses, LEVELS, slotName } from './spells'
 import { saveBonus } from './extras'
 import { splitTyped } from './dice'
 import { modOf } from './statblock'
-import { attacksIn, crOf, defensesOf, multiattack, senseOf, shapeOf, skillExtra, speedsOf, unshaped, type Shape } from './shape'
+import { attacksIn, crOf, defensesOf, meldedOf, multiattack, senseOf, shapeOf, skillExtra, speedsOf, unshaped, type Shape } from './shape'
 import type { HitSource } from './hits'
 import { unidentifiedItem } from './unidentified'
 
@@ -316,7 +316,7 @@ export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? s
 export function compute(char0: Character, reg: Registry): Computed {
   // in another form its numbers count, without what the player changed about their own
   const shape = shapeOf(char0, reg), ownComp = shape && compute(unshaped(char0, reg), reg), char: Character = shape && !shape.rule.pool ? { ...char0, statAdjust: undefined, abilityAdjust: undefined, profOverride: shape.rule.profs ? char0.profOverride : undefined, customProfs: shape.rule.profs ? char0.customProfs : undefined, attackOverrides: undefined, defenses: undefined } : char0
-  const melded = !!shape && !shape.rule.gear
+  const meldedSet = meldedOf(char0, reg), working0 = meldedSet ? char.inventory.filter((e) => !meldedSet.has(e.uid)) : char.inventory
   const settings = settingsOf(char, reg)
   // the coin table follows this character's rules (values) and settings (names, colours)
   setCurrencies(settings.currencyDefs, settings.currencyLook)
@@ -439,7 +439,7 @@ export function compute(char0: Character, reg: Registry): Computed {
   const asleep = (it: ItemDef, entry: Character['inventory'][number]) => onQuest(reg, entry) || attunement && requiresAttunement(it) && !entry.attuned && !(it.study?.lasts && hasStudied(char, it, entry))
   const working = (it: ItemDef, entry: Character['inventory'][number]) => (it.effects ?? []).filter((e) => (!asleep(it, entry) || e.withoutAttunement) && (!e.studied || hasStudied(char, it, entry)) && (!e.needs || !!chargesLeft(it, entry, e.needs)))
   const powers: PowerOf[] = [], floating = outOfHand(char, reg)
-  for (const entry of melded ? [] : char.inventory) {
+  for (const entry of working0) {
     const it = itemOf(reg, entry)
     if (!it) continue
     const broken = isBroken(it, entry), on = entry.equipped && !entry.in && !broken // items in containers can't be equipped
@@ -841,8 +841,7 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   /** Weight carried in lb: every inventory item and what's carried for the party, plus coins when the coin-weight rule is on. */
   const carriedWeight = () => {
-    if (melded) return 0
-    let w = weightOf(reg, char.inventory) + weightOf(reg, reg.party?.items ?? [])
+    let w = weightOf(reg, working0) + weightOf(reg, reg.party?.items ?? [])
     if (settings.options.coinWeight) {
       const coins = [char.currency, reg.party?.coins ?? {}].flatMap((c) => Object.values(c)).reduce((a, b) => a + (b || 0), 0)
       w += coins * ev(reg.rules.formulas.coinWeight ?? 0.02, 'rule coinWeight')
@@ -999,7 +998,9 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (set != null) return [byHand(total)]
     if (shape && !(name in formBase) && ownComp && ((name === 'hp' && !shape.rule.pool) || head === 'spell' || (head === 'score' && shape.rule.scores?.includes(id)))) return ownComp.explain(name)
     if (shape?.rule.pool && name === 'hp') return [{ amount: total, label: shape.block.name, sub: shape.spell.name }]
-    const base = name in formBase ? [{ amount: formBase[name], label: shape!.block.name, sub: shape!.spell.name }] : baseParts(name)
+    const formInit = name === 'initiative' && name in formBase && shape ? (shape.block.init ?? modOf(shape.block.scores?.dex ?? 10)) - modOf(shape.block.scores?.dex ?? 10) : 0
+    const base = formInit ? [{ amount: formBase[name] - formInit, label: 'Dexterity', sub: shape!.block.name }, { amount: formInit, label: shape!.block.name, sub: 'its Initiative, more than its Dexterity' }]
+      : name in formBase ? [{ amount: formBase[name], label: shape!.block.name, sub: shape!.spell.name }] : baseParts(name)
     if (!base) return addsUp([], total)
     const key = head === 'skill' ? `skill.${id}` : abilityIds.has(name) ? `mod.${name}` : name
     const own = (list?: { amount: number; note: string }[]): Part[] => (list ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))
