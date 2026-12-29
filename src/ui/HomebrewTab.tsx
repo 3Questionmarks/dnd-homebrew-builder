@@ -1,69 +1,105 @@
 import { useEffect, useRef, useState } from 'react'
-import { homebrewEntries } from '../engine/homebrew'
+import { parseAllDocuments } from 'yaml'
+import { homebrewEntries, type HomebrewEntry } from '../engine/homebrew'
 import type { LocalFile } from '../engine/loader'
 import { markUse } from '../engine/marks'
 import type { Registry } from '../engine/types'
 import { download } from '../state'
 import { ask } from './Ask'
+import { FeatEditor } from './brew/FeatEditor'
+import { Icon, type IconName } from './Icon'
+import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
 import { useSelected } from './useSelected'
 
-const TEMPLATE = `# Browser homebrew: saved in this browser only.
-# For permanent content, put the same YAML in a file under content/ in the repo.
-# Each entry needs a kind: class | subclass | species | background | feat | item | rules
-kind: subclass
-class: fighter
-name: Rune Knight
-features:
-  - level: 3
-    name: Giant's Might
-    description: Bonus action to become Large; extra 1d6 damage once per turn.
-    effects:
-      - resource: { name: Giant's Might, max: prof, reset: long rest }
----
-# Example of overriding a core mechanic for everyone:
-kind: rules
-formulas:
-  # Proficiency bonus that grows every 3 levels instead of 4
-  proficiencyBonus: "2 + floor((level - 1) / 3)"
-`
+/** What each kind starts as, written by hand. */
+export const TEMPLATES: Record<string, string> = {
+  class: `kind: class\nname: My Class\nhitDie: 8\nsavingThrows: [dex, wis]\nfeatures:\n  - level: 1\n    name: First Feature\n    description: What it does.\n`,
+  subclass: `kind: subclass\nclass: fighter\nname: Rune Knight\nfeatures:\n  - level: 3\n    name: Giant's Might\n    description: Bonus action to become Large; extra 1d6 damage once per turn.\n    effects:\n      - resource: { name: Giant's Might, max: prof, reset: long rest }\n`,
+  species: `kind: species\nname: My Species\nsize: Medium\nspeed: 30\nfeatures:\n  - name: A Trait\n    description: What it does.\n`,
+  background: `kind: background\nname: My Background\nfeatures:\n  - name: Skill Proficiencies\n    effects: [{ proficiency: [skill.insight, skill.religion] }]\n`,
+  item: `kind: item\nname: My Item\ntype: wondrous\nrarity: uncommon\ndescription: What it does.\n`,
+  spell: `kind: spell\nname: My Spell\nlevel: 1\nschool: evocation\nclasses: [wizard]\ntime: action\nrange: 60 feet\ncomponents: VS\nduration: Instantaneous\ndescription: What it does.\n`,
+  creature: `kind: creature\nname: My Creature\nsize: Medium\ntype: Beast\nac: 12\nhp: 11\nspeed: 30 ft.\nscores: {str: 12, dex: 14, con: 12, int: 2, wis: 12, cha: 6}\ncr: '1/4'\n`,
+  rules: `# Changes a core rule for everyone using this homebrew\nkind: rules\nformulas:\n  # Proficiency bonus that grows every 3 levels instead of 4\n  proficiencyBonus: "2 + floor((level - 1) / 3)"\n`,
+}
+const TILES: [string, IconName, boolean][] = [
+  ['feat', 'roleQuill', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', false], ['background', 'roleCompass', false],
+  ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['rules', 'roleScales', false],
+]
+const iconOf = (kind: string): IconName => TILES.find((t) => t[0] === kind)?.[1] ?? 'roleBook'
 
-/** What's being written, kept while another page is open. */
-let kept: { editing: number | null; name: string; text: string } = { editing: null, name: '', text: '' }
+type Open = { as: 'yaml'; file: number } | { as: 'feat'; file: number; doc: number; start?: Record<string, unknown> }
+/** What's open, kept while another page is open. */
+let kept: { open: Open | null; name: string; text: string } = { open: null, name: '', text: '' }
+
+/** The document a feat is in, if it has one of its own the form can replace. */
+function featDoc(f: LocalFile, name: string): { doc: number; start: Record<string, unknown> } | undefined {
+  if (f.name.endsWith('.json')) return undefined
+  const docs = parseAllDocuments(f.text)
+  if (docs.some((d) => d.errors.length)) return undefined
+  const i = docs.findIndex((d) => { const v = d.toJS() as Record<string, unknown> | null; return !!v && !Array.isArray(v) && v.kind === 'feat' && !v.patch && v.name === name })
+  return i < 0 ? undefined : { doc: i, start: docs[i].toJS() as Record<string, unknown> }
+}
+/** The file with one of its documents replaced, or added at the end. */
+function withDoc(f: LocalFile, doc: number, text: string): string {
+  if (doc < 0) return text
+  const docs = parseAllDocuments(f.text).map((d) => String(d).replace(/^---\s*\n/, ''))
+  docs[doc] = text
+  return docs.map((d) => (d.endsWith('\n') ? d : `${d}\n`)).join('---\n')
+}
 
 export function HomebrewTab({ reg, files, setFiles }: {
   reg: Registry
   files: LocalFile[]
   setFiles: (fn: (f: LocalFile[]) => LocalFile[]) => void
 }) {
-  const [editing, setEditing] = useState(kept.editing)
+  const [open, setOpen] = useState<Open | null>(kept.open)
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
-  const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, editing !== null), [action, setAction] = useState('')
+  const [shown, setShown] = useState('all')
+  const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, open?.as === 'yaml'), [action, setAction] = useState('')
 
-  useEffect(() => { kept = { editing, name, text } }, [editing, name, text])
+  useEffect(() => { kept = { open, name, text } }, [open, name, text])
 
-  const startNew = () => { setEditing(-1); setName('my-homebrew.yaml'); setText(TEMPLATE) }
-  const save = () => {
+  const writeNew = (kind: string) => { setOpen({ as: 'yaml', file: -1 }); setName(`my-${kind}.yaml`); setText(TEMPLATES[kind] ?? '') }
+  const saveYaml = () => {
+    setFiles((fs) => (open?.as === 'yaml' && open.file >= 0 ? fs.map((f, i) => (i === open.file ? { name, text } : f)) : [...fs, { name, text }]))
+    setOpen(null)
+  }
+  const saveFeat = (o: Extract<Open, { as: 'feat' }>) => (fileName: string, featText: string) => {
     setFiles((fs) => {
-      const next = [...fs]
-      if (editing === -1 || editing === null) next.push({ name, text })
-      else next[editing] = { name, text }
-      return next
+      if (o.file >= 0) return fs.map((f, i) => (i === o.file ? { ...f, text: withDoc(f, o.doc, featText) } : f))
+      let n = fileName, k = 1
+      while (fs.some((f) => f.name === n)) n = fileName.replace(/(\.ya?ml)$/, `-${++k}$1`)
+      return [...fs, { name: n, text: featText }]
     })
-    setEditing(null)
+    setOpen(null)
+  }
+  const edit = (e: HomebrewEntry) => {
+    const i = files.findIndex((f) => f.name === e.file), at = e.kind === 'feat' && i >= 0 ? featDoc(files[i], e.name) : undefined
+    if (at) return setOpen({ as: 'feat', file: i, ...at })
+    setOpen({ as: 'yaml', file: i }); setName(files[i].name); setText(files[i].text)
+  }
+  const remove = async (f: LocalFile) => {
+    const has = homebrewEntries([f])
+    if (!await ask({ title: `Delete ${has.length === 1 ? has[0].name : f.name}?`, yes: 'Delete', danger: true, body: <p>{has.length > 1 ? `Everything in ${f.name} goes: ${has.map((e) => e.name).join(', ')}. ` : ''}This can't be undone. Characters using it lose it. Download it first if you might want it back.</p> })) return
+    setFiles((fs) => fs.filter((x) => x !== f)); setOpen(null)
   }
 
+  if (open?.as === 'feat') return <div className="homebrew">
+    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New feat'}</h1></div>
+    <FeatEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
+  </div>
+
+  const entries = homebrewEntries(files), kinds = [...new Set(entries.map((e) => e.kind))]
+  const list = entries.filter((e) => shown === 'all' || e.kind === shown)
   const counts = {
     classes: Object.keys(reg.classes).length, subclasses: Object.keys(reg.subclasses).length,
     species: Object.keys(reg.species).length, backgrounds: Object.keys(reg.backgrounds).length,
     feats: Object.keys(reg.feats).length, items: Object.keys(reg.items).length,
   }
-
-  const remove = async (f: LocalFile) => {
-    if (!await ask({ title: `Delete ${f.name}?`, yes: 'Delete file', danger: true, body: <p>This can't be undone. Characters using what's in it lose it. Download it first if you might want it back.</p> })) return
-    setFiles((fs) => fs.filter((x) => x !== f)); setEditing(null)
-  }
+  const copyFrom = Object.values(reg.feats).filter((f) => f.book !== 'Homebrew').sort((a, b) => a.name.localeCompare(b.name))
 
   return (
     <div className="homebrew">
@@ -75,47 +111,67 @@ export function HomebrewTab({ reg, files, setFiles }: {
         </section>
       )}
 
-      <section className="card">
-        <h2>Your homebrew files</h2>
-        <p className="muted">Each file can hold classes, subclasses, species, backgrounds, feats, items, glossary terms and changes to the core rules. An entry with the same id as one in the app replaces it.</p>
-        {files.map((f, i) => (
-          <div key={i} className="row file">
-            <code>{f.name}</code>
-            <span className="small file-has">{homebrewEntries([f]).map((e) => <Link key={e.key} to={['rules', 'homebrew', e.key.replace(':patch-', ':').replace(/^glossary:(.*?)-/, 'glossary:$1:')]}>{e.name}</Link>)}</span>
-            <span className="spacer" />
-            <button onClick={() => { setEditing(i); setName(f.name); setText(f.text) }}>Edit</button>
-            <button onClick={() => download(f.name, f.text, 'text/yaml')}>Download</button>
-            <button className="danger" onClick={() => void remove(f)}>Delete</button>
-          </div>
-        ))}
-        {editing === null ? (
-          <div className="row tight">
-          <button onClick={startNew}>+ New homebrew file</button>
-          <label className="button-like">Import file
-            <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
-              const picked = [...(e.target.files ?? [])]
-              const loaded = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))
-              // re-importing a file with the same name replaces it
-              setFiles((fs) => [...fs.filter((f) => !loaded.some((l) => l.name === f.name)), ...loaded])
-              e.target.value = ''
-            }} />
-          </label>
-          </div>
-        ) : (
+      {open?.as === 'yaml' ? (
+        <section className="card">
+          <h2>{open.file >= 0 ? `Edit ${name}` : 'New homebrew file'}</h2>
           <div className="editor">
-            <input value={name} onChange={(e) => setName(e.target.value)} />
-            <textarea ref={area} rows={20} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <input value={name} aria-label="File name" onChange={(e) => setName(e.target.value)} />
+            <textarea ref={area} rows={20} spellCheck={false} value={text} aria-label="YAML" onChange={(e) => setText(e.target.value)} />
             <form className="row tight" onSubmit={(e) => { e.preventDefault(); setText(markUse(text, picked[0], picked[1], action)); setAction('') }}>
               <input aria-label="Action name" placeholder="Action name" maxLength={80} value={action} onChange={(e) => setAction(e.target.value.replace(/[[\]]/g, ''))} />
               <button disabled={!action.trim() || !text.slice(...picked).trim()} title="Select the part of an item's description that says what the action does">Make selection an item action</button>
             </form>
             <div className="row">
-              <button className="good" onClick={save}>Save</button>
-              <button onClick={() => setEditing(null)}>Cancel</button>
+              <button className="good" onClick={saveYaml}>Save</button>
+              <button onClick={() => setOpen(null)}>Cancel</button>
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      ) : <>
+        <section className="card">
+          <h2>Create</h2>
+          <div className="brew-tiles">
+            {TILES.map(([kind, icon, visual]) => <button key={kind} type="button" className="brew-tile" onClick={() => (visual ? setOpen({ as: 'feat', file: -1, doc: -1 }) : writeNew(kind))}>
+              <Icon name={icon} /><strong>{KIND[kind]}</strong>{!visual && <small className="muted">In YAML</small>}</button>)}
+          </div>
+          <label className="brew-copy">Or start from a copy of <select value="" onChange={(e) => { const d = reg.feats[e.target.value]; if (d) { const { source: _s, switchedOff: _o, book: _b, page: _p, link: _l, ...rest } = d as unknown as Record<string, unknown>; setOpen({ as: 'feat', file: -1, doc: -1, start: { ...rest, name: `${d.name} (copy)`, id: undefined } }) } }}>
+            <option value="">a feat…</option>{copyFrom.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+        </section>
+
+        <section className="card">
+          <div className="brew-head"><h2>My homebrew</h2><span className="spacer" />
+            <label className="button-like">Import file
+              <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
+                const picked = [...(e.target.files ?? [])]
+                const loaded = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))
+                // re-importing a file with the same name replaces it
+                setFiles((fs) => [...fs.filter((f) => !loaded.some((l) => l.name === f.name)), ...loaded])
+                e.target.value = ''
+              }} />
+            </label></div>
+          {kinds.length > 1 && <div className="brew-chips">{['all', ...kinds].map((k) => <button key={k} type="button" className={`chip ${shown === k ? 'on' : ''}`} onClick={() => setShown(k)}>{k === 'all' ? 'All' : KIND[k] ?? k}</button>)}</div>}
+          {!entries.length && !files.length && <p className="muted">Nothing yet. Make something above, or import a file.</p>}
+          <div className="brew-cards">
+            {list.map((e) => { const f = files.find((x) => x.name === e.file)!
+              return <article key={`${e.file}/${e.key}`} className="brew-card">
+                <Icon name={iconOf(e.kind)} />
+                <div className="brew-card-main"><strong>{e.name}</strong>
+                  <small className="muted">{KIND[e.kind] ?? e.kind}{replacesCore(e) ? ' · replaces the app\'s' : ''} · {e.file}</small></div>
+                <div className="brew-card-acts">
+                  <button onClick={() => edit(e)}>Edit</button>
+                  {e.kind === 'feat' && featDoc(f, e.name) && <button className="linkish" onClick={() => { const i = files.indexOf(f); setOpen({ as: 'yaml', file: i }); setName(f.name); setText(f.text) }}>YAML</button>}
+                  <button className="linkish" onClick={() => download(f.name, f.text, 'text/yaml')}>Download</button>
+                  <button className="linkish danger" onClick={() => void remove(f)}>Delete</button>
+                </div>
+              </article> })}
+            {/* files with nothing the app can read */}
+            {shown === 'all' && files.filter((f) => !entries.some((e) => e.file === f.name)).map((f) => <article key={f.name} className="brew-card">
+              <Icon name="roleBook" /><div className="brew-card-main"><strong>{f.name}</strong><small className="muted">Nothing the app can read yet</small></div>
+              <div className="brew-card-acts"><button onClick={() => { setOpen({ as: 'yaml', file: files.indexOf(f) }); setName(f.name); setText(f.text) }}>Edit</button>
+                <button className="linkish danger" onClick={() => void remove(f)}>Delete</button></div></article>)}
+          </div>
+        </section>
+      </>}
 
       <section className="card">
         <h2>Loaded content</h2>

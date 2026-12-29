@@ -13,7 +13,9 @@
 ## Homebrew and books, on and off
 - Homebrew can be switched off as a whole, by category, and one thing at a time, in its own part of the rules page, not inside Sources.
 - `homebrewOff` and `sourcesOff` hold only what's off, so new homebrew is on. Switched-off things stay on characters that have them, marked `switchedOff`. A new list to choose from must use `offered(...)`. Code: `src/engine/sources.ts`, `src/ui/Sources.tsx`.
-- The Homebrew page is meant to become a more visual editor later.
+- The Homebrew page is becoming a visual editor like D&D Beyond's, one category at a time. Feats are done (`src/ui/brew/`, `src/engine/brew/feat.ts`); the other kinds still open a YAML template. Each form writes the same YAML the content files use, so anything it doesn't know is kept, and YAML stays there for the rest.
+- A feat made with the form is a file of its own in this browser's homebrew. A feat inside a file with other things is edited in place; the rest of the file stays as it was.
+- **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
 
 ## Rule templates
 - Rules can be saved, used on other characters and campaigns, and shared as a file, with homebrew if chosen. Code: `src/engine/templates.ts`, `src/ui/Templates.tsx`.
