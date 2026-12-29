@@ -6,7 +6,7 @@ import { buildRegistry, slug, type LocalFile } from '../../engine/loader'
 import type { Registry } from '../../engine/types'
 import { download, newCharacter } from '../../state'
 import { FeatDetail } from '../FeatPicker'
-import { Benefits } from './Benefits'
+import { ModTable, Options } from './Mods'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
@@ -68,10 +68,14 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
           <TextBox label="Short text" value={f.short} rows={3} onChange={(short) => up({ short })} placeholder="Only what matters when using it. Without it, the description is used." /></details>
       </Section>
 
-      <Section title="What it gives" sub="What the sheet works out by itself">
+      <Section title="Modifiers" sub="What the sheet works out by itself">
         <Field label="Used as" wide><Segments label="Used as" value={f.action ?? ''} options={[['', 'Not an action'], ['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]} onChange={(v) => up({ action: (v || undefined) as FeatForm['action'] })} /></Field>
-        <Benefits list={f.benefits} onChange={(benefits) => up({ benefits })} reg={reg} />
+        <ModTable mods={f.gives.mods} onChange={(mods) => up({ gives: { ...f.gives, mods } })} reg={reg} />
         {f.more.length > 0 && <small className="muted">It has {f.more.length} more feature{f.more.length > 1 ? 's' : ''}, kept as they are. Edit them as YAML.</small>}
+      </Section>
+
+      <Section title="Options" sub="Choices between named options, each with its own modifiers">
+        <Options groups={f.gives.groups} onChange={(groups) => up({ gives: { ...f.gives, groups } })} reg={reg} />
       </Section>
 
       <Section title="Source">

@@ -1,0 +1,237 @@
+// What a feat (and later other homebrew) gives, as the editor shows it: a table of modifiers, one change a row, and
+// options, choices the player makes between named options that each give their own. Made into effects and choices, and back.
+import { parse as parseYaml, stringify } from 'yaml'
+import { slug } from '../loader'
+import type { Choice, ChoiceOption, Effect, Formula } from '../types'
+
+export type ModType =
+  | 'bonus' | 'set' | 'atLeast' | 'atMost' | 'scale'
+  | 'advantage' | 'disadvantage' | 'autoFail' | 'rollBonus'
+  | 'proficiency' | 'expertise'
+  | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
+  | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
+  | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat'
+  | 'raw'
+
+export interface Mod {
+  type: ModType
+  /** what it changes: a stat, a roll, a proficiency, a damage type or condition; the name of limited uses */
+  sub: string
+  /** how: a number or formula, dice, or words. For a choice of scores, how much each pick adds */
+  value: string
+  /** only while this formula is true */
+  when?: string
+  /** a choice's: how many, out of which (none: any), and its id and name as they were */
+  count?: number
+  from?: string[]
+  grant?: 'proficiency' | 'expertise'
+  /** a choice of scores can take the same one twice; a choice of feats doesn't need the DM's permission */
+  twice?: boolean
+  skipsDm?: boolean
+  cid?: string
+  cname?: string
+  /** limited uses come back on this rest */
+  reset?: string
+  /** anything else, kept as YAML: an effect or a choice */
+  as?: 'effect' | 'choice'
+  /** rows from one effect are written as one effect again */
+  g?: number
+}
+
+/** A choice between named options, each with its own modifiers and options. */
+export interface OptionGroup {
+  id: string
+  name: string
+  count: number
+  options: OptionForm[]
+  /** its place among the choices it was read from */
+  at?: number
+  /** keys it was written with, kept when they're empty */
+  had?: string[]
+  rest: Record<string, unknown>
+}
+export interface OptionForm {
+  name: string
+  description: string
+  mods: Mod[]
+  groups: OptionGroup[]
+  had?: string[]
+  rest: Record<string, unknown>
+}
+
+export interface Gives { mods: Mod[]; groups: OptionGroup[] }
+
+const MAPS = { bonus: 'add', set: 'set', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus' } as const
+const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise' } as const
+const DEFENSES = ['resist', 'immune', 'vulnerable', 'conditionImmune'] as const
+const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string }>> = {
+  chooseScore: { from: 'abilities', base: 'asi', name: 'Ability Score Increase' },
+  chooseSkill: { from: 'skills', base: 'skills', name: 'Skills' },
+  chooseLanguage: { from: 'languages', base: 'languages', name: 'Languages' },
+  chooseFeat: { from: 'feats', base: 'feat', name: 'Feat' },
+}
+export const isChoice = (t: ModType) => t in CHOOSE
+
+let groupCount = 0
+/** a group for a new row: its own effect */
+export const newGroup = () => --groupCount
+
+const num = (v: string): Formula => (/^-?\d+(\.\d+)?$/.test(v.trim()) ? +v : v.trim())
+const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
+const isFormula = (v: unknown): v is Formula => typeof v === 'string' || typeof v === 'number'
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
+
+// ---------- read ----------
+
+/** The rows one effect is, or one raw row. */
+function effectMods(e: Effect, g: number): Mod[] {
+  const raw = (): Mod[] => [{ type: 'raw', as: 'effect', sub: '', value: yamlOf(e), g }]
+  const rec = e as Record<string, unknown>
+  const when = e.when === undefined ? undefined : String(e.when)
+  if (e.when !== undefined && !isFormula(e.when)) return raw()
+  const out: Mod[] = []
+  const row = (m: Omit<Mod, 'g' | 'when'>) => out.push({ ...m, ...(when !== undefined ? { when } : {}), g })
+  for (const [k, v] of Object.entries(rec)) {
+    if (k === 'when') continue
+    const map = (Object.entries(MAPS) as [ModType, string][]).find(([, key]) => key === k)
+    const list = (Object.entries(LISTS) as [ModType, string][]).find(([, key]) => key === k)
+    if (map) {
+      if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every(isFormula)) return raw()
+      for (const [sub, x] of Object.entries(v as Record<string, Formula>)) row({ type: map[0], sub, value: String(x) })
+    } else if (list) {
+      if (!strings(v)) return raw()
+      for (const sub of v) row({ type: list[0], sub, value: '' })
+    } else if (k === 'defense') {
+      if (!strings(v)) return raw()
+      for (const d of v) {
+        const [as, ...t] = d.split('.')
+        if (!(DEFENSES as readonly string[]).includes(as) || !t.length) return raw()
+        row({ type: as as ModType, sub: t.join('.'), value: '' })
+      }
+    } else if (k === 'saveWhen') {
+      if (!v || typeof v !== 'object' || !Object.entries(v).every(([a, x]) => (a === 'advantage' || a === 'disadvantage') && typeof x === 'string')) return raw()
+      for (const [a, x] of Object.entries(v as Record<string, string>)) row({ type: a === 'advantage' ? 'saveAdv' : 'saveDis', sub: '', value: x })
+    } else if (k === 'unarmoredAC' && isFormula(v)) row({ type: 'unarmoredAC', sub: '', value: String(v) })
+    else if (k === 'note' && typeof v === 'string') row({ type: 'note', sub: '', value: v })
+    else if (k === 'resource') {
+      const r = v as Record<string, unknown>
+      if (!r || typeof r.name !== 'string' || !isFormula(r.max) || !Object.keys(r).every((x) => ['name', 'max', 'reset'].includes(x)) || (r.reset !== undefined && typeof r.reset !== 'string')) return raw()
+      row({ type: 'uses', sub: r.name, value: String(r.max), ...(r.reset !== undefined ? { reset: r.reset as string } : {}) })
+    } else return raw()
+  }
+  return out.length ? out : raw()
+}
+
+/** A choice as a row, or undefined if it's one with options or one the rows can't make. */
+function choiceMod(c: Choice): Mod | undefined {
+  const type = (Object.entries(CHOOSE) as [ModType, { from: string }][]).find(([, x]) => x.from === c.from)?.[0]
+  if (!type || c.options) return
+  const keys: Record<string, string[]> = {
+    chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm'],
+  }
+  if (!Object.keys(c).every((k) => ['id', 'name', 'from', 'choose', ...keys[type]].includes(k))) return
+  const from = type === 'chooseFeat' ? (c.category === undefined ? [] : [c.category].flat()) : c.filter ?? []
+  if (!strings(from) || (c.choose !== undefined && typeof c.choose !== 'number') || (c.amount !== undefined && typeof c.amount !== 'number')) return
+  if (type === 'chooseFeat' && Array.isArray(c.category) && c.category.length === 1) return // a list of one would come back as one
+  return {
+    type, sub: '', value: type === 'chooseScore' ? String(c.amount ?? 1) : '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}),
+    ...(c.choose !== undefined ? { count: c.choose } : {}), from,
+    ...(c.grant ? { grant: c.grant } : {}), ...(c.allowDuplicates ? { twice: true } : {}), ...(c.skipsDm ? { skipsDm: true } : {}),
+  }
+}
+
+const OPTION_KEYS = ['name', 'description', 'effects', 'choices']
+function optionGroup(c: Choice, at: number): OptionGroup | undefined {
+  if (!Array.isArray(c.options) || c.from !== undefined || !c.options.every((o) => o && typeof o.name === 'string')) return
+  if (c.choose !== undefined && typeof c.choose !== 'number') return
+  const { id, name, choose, options, ...rest } = c
+  const had = (o: object, keys: string[]) => keys.filter((k) => k in o)
+  return {
+    id, name: name ?? '', count: choose ?? 1, at, had: had(c, ['name', 'choose']), rest,
+    options: options!.map((o): OptionForm => ({
+      name: o.name, description: o.description ?? '', ...givesOf(o.effects ?? [], o.choices ?? []), had: had(o, ['description', 'effects', 'choices']),
+      rest: Object.fromEntries(Object.entries(o).filter(([k]) => !OPTION_KEYS.includes(k))),
+    })),
+  }
+}
+
+/** What some effects and choices are, as rows and options. */
+export function givesOf(effects: Effect[], choices: Choice[]): Gives {
+  const mods: Mod[] = [], groups: OptionGroup[] = []
+  effects.forEach((e) => mods.push(...effectMods(e, newGroup())))
+  choices.forEach((c, i) => {
+    const g = optionGroup(c, i)
+    if (g) { groups.push(g); return }
+    mods.push(choiceMod(c) ?? { type: 'raw', as: 'choice', sub: '', value: yamlOf(c), g: newGroup() })
+  })
+  return { mods, groups }
+}
+
+// ---------- write ----------
+
+const choiceId = (base: string, used: Set<string>) => { let id = base, k = 1; while (used.has(id)) id = `${base}${++k}`; used.add(id); return id }
+
+/** The effects and choices for some rows and options. */
+export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]; choices: Choice[] } {
+  for (const m of g.mods) if (m.cid) used.add(m.cid)
+  for (const o of g.groups) used.add(o.id)
+  const effects: Effect[] = [], choices: Choice[] = []
+  let cur: Record<string, unknown> | undefined, curG: number | undefined, curWhen: string | undefined
+  const start = (m: Mod) => { cur = m.when ? { when: num(m.when) } : {}; curG = m.g; curWhen = m.when; effects.push(cur as Effect) }
+  /** this row's place in the current effect; a new effect when it's from another one, or has the key already */
+  const into = (m: Mod, key: string, sub?: string) => {
+    if (!cur || m.g === undefined || curG !== m.g || curWhen !== m.when) start(m)
+    else if (sub === undefined ? key in cur! && !Array.isArray(cur![key]) : (cur![key] as Record<string, unknown> | undefined)?.[sub] !== undefined) start(m)
+    return cur!
+  }
+  for (const m of g.mods) {
+    const map = MAPS[m.type as keyof typeof MAPS], list = LISTS[m.type as keyof typeof LISTS], ch = CHOOSE[m.type]
+    if (ch) {
+      const c: Record<string, unknown> = { id: m.cid ?? choiceId(ch.base, used), name: m.cname ?? (m.type === 'chooseSkill' && m.grant === 'expertise' ? 'Expertise' : ch.name), from: ch.from }
+      if (m.count !== undefined && (m.cid || m.count !== 1)) c.choose = m.count
+      if (m.type === 'chooseScore') { c.amount = +m.value || 1; if (m.twice) c.allowDuplicates = true }
+      if (m.type === 'chooseSkill' && m.grant === 'expertise') c.grant = 'expertise'
+      if (m.type === 'chooseFeat') { if (m.from?.length) c.category = m.from.length === 1 ? m.from[0] : m.from; if (m.skipsDm) c.skipsDm = true }
+      else if (m.from?.length) c.filter = m.from
+      choices.push(c as unknown as Choice)
+      continue
+    }
+    if (m.type === 'raw') {
+      try {
+        const v = parseYaml(m.value) as unknown
+        if (v && typeof v === 'object' && !Array.isArray(v)) (m.as === 'choice' ? choices : effects).push(v as never)
+      } catch { /* the editor shows the error */ }
+      cur = undefined
+      continue
+    }
+    if (map) { if (!m.sub) continue; const e = into(m, map, m.sub); e[map] = { ...(e[map] as object), [m.sub]: num(m.value) } }
+    else if (list) { if (!m.sub) continue; const e = into(m, list); e[list] = [...((e[list] as string[]) ?? []), m.sub] }
+    else if ((DEFENSES as readonly string[]).includes(m.type)) { if (!m.sub) continue; const e = into(m, 'defense'); e.defense = [...((e.defense as string[]) ?? []), `${m.type}.${m.sub}`] }
+    else if (m.type === 'saveAdv' || m.type === 'saveDis') {
+      if (!m.value.trim()) continue
+      const k = m.type === 'saveAdv' ? 'advantage' : 'disadvantage', e = into(m, 'saveWhen', k)
+      e.saveWhen = { ...(e.saveWhen as object), [k]: m.value.trim() }
+    } else if (m.type === 'unarmoredAC') { if (m.value.trim()) into(m, 'unarmoredAC').unarmoredAC = num(m.value) }
+    else if (m.type === 'note') { if (m.value.trim()) into(m, 'note').note = m.value.trim() }
+    else if (m.type === 'uses') { if (m.sub.trim()) into(m, 'resource').resource = { name: m.sub.trim(), max: num(m.value || '1'), ...(m.reset ? { reset: m.reset } : {}) } }
+  }
+  // the options, each where it was among the choices
+  for (const o of [...g.groups].sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) {
+    const had = (k: string, x: { had?: string[] }) => x.had?.includes(k)
+    const c = {
+      id: o.id || choiceId(slug(o.name) || 'option', used), ...(o.name || had('name', o) ? { name: o.name } : {}), ...(o.count !== 1 || had('choose', o) ? { choose: o.count } : {}), ...o.rest,
+      options: o.options.map((x): ChoiceOption => {
+        const p = partsOf({ mods: x.mods, groups: x.groups }, used)
+        return {
+          name: x.name, ...(x.description || had('description', x) ? { description: x.description } : {}),
+          ...(p.effects.length || had('effects', x) ? { effects: p.effects } : {}), ...(p.choices.length || had('choices', x) ? { choices: p.choices } : {}), ...x.rest,
+        } as ChoiceOption
+      }),
+    } as Choice
+    choices.splice(o.at === undefined ? choices.length : Math.min(o.at, choices.length), 0, c)
+  }
+  return { effects, choices }
+}
+
+/** A new option group. */
+export const emptyGroup = (): OptionGroup => ({ id: '', name: '', count: 1, options: [{ name: '', description: '', mods: [], groups: [], rest: {} }], rest: {} })

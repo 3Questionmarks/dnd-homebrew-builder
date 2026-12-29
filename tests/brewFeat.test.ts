@@ -43,15 +43,32 @@ describe('the homebrew editor: feats', () => {
   })
   it('what it makes loads, and works on a character', () => {
     const f = { ...emptyFeat(), name: 'Iron Hide', category: 'general', description: 'Tough skin.',
-      benefits: [{ kind: 'asi', abilities: ['str', 'con'], amount: 1 }, { kind: 'bonus', stat: 'ac', value: '1' }, { kind: 'uses', name: 'Iron Hide', max: 'prof', reset: 'long rest' },
-        { kind: 'defense', as: 'resist', types: ['fire'] }, { kind: 'skills', choose: 2, grant: 'proficiency', filter: [] }] } as never
+      gives: { groups: [], mods: [
+        { type: 'chooseScore', sub: '', value: '1', count: 1, from: ['str', 'con'] }, { type: 'bonus', sub: 'ac', value: '1' }, { type: 'uses', sub: 'Iron Hide', value: 'prof', reset: 'long rest' },
+        { type: 'resist', sub: 'fire', value: '' }, { type: 'chooseSkill', sub: '', value: '', count: 2, from: [], grant: 'proficiency' }] } } as never
     const feat = featOf(f), r = buildRegistry([{ name: 'iron.yaml', text: featFile(feat) }])
     expect(r.errors).toEqual([])
     expect(r.feats.iron_hide.features[0].choices?.map((c) => c.id)).toEqual(['asi', 'skills'])
     expect(featSiteFile(feat).path).toBe('content/feats/iron_hide.yaml')
-    // choices come after effects once it's saved
-    const key = (x: unknown) => JSON.stringify(x)
-    expect(featForm(feat, reg).benefits.map(key).sort()).toEqual((f as { benefits: unknown[] }).benefits.map(key).sort())
+    expect(r.feats.iron_hide.features[0].effects).toEqual([{ add: { ac: 1 } }, { resource: { name: 'Iron Hide', max: 'prof', reset: 'long rest' } }, { defense: ['resist.fire'] }])
+    // and back: the same rows
+    const back = featForm(feat, reg).gives.mods.map((m) => [m.type, m.sub, m.value].join(' '))
+    expect(back).toEqual(['bonus ac 1', 'uses Iron Hide prof', 'resist fire ', 'chooseScore  1', 'chooseSkill  '])
+  })
+  it('options give their own modifiers, and rows of one effect stay one effect', () => {
+    const f = { ...emptyFeat(), name: 'Elemental Gift', gives: { mods: [
+      { type: 'bonus', sub: 'speed', value: '10', when: '!armored', g: 1 }, { type: 'advantage', sub: 'initiative', value: '', when: '!armored', g: 1 }, { type: 'bonus', sub: 'ac', value: '1', g: 2 },
+    ], groups: [{ id: '', name: 'Element', count: 1, rest: {}, options: [
+      { name: 'Fire', description: 'Heat.', mods: [{ type: 'resist', sub: 'fire', value: '' }], groups: [], rest: {} },
+      { name: 'Cold', description: '', mods: [{ type: 'resist', sub: 'cold', value: '' }, { type: 'chooseLanguage', sub: '', value: '', count: 1, from: [] }], groups: [], rest: {} },
+    ] }] } } as never
+    const feat = featOf(f), r = buildRegistry([{ name: 'e.yaml', text: featFile(feat) }]), x = r.feats.elemental_gift.features[0]
+    expect(r.errors).toEqual([])
+    expect(x.effects).toEqual([{ when: '!armored', add: { speed: 10 }, advantage: ['initiative'] }, { add: { ac: 1 } }])
+    expect(x.choices).toEqual([{ id: 'element', name: 'Element', options: [
+      { name: 'Fire', description: 'Heat.', effects: [{ defense: ['resist.fire'] }] },
+      { name: 'Cold', effects: [{ defense: ['resist.cold'] }], choices: [{ id: 'languages', name: 'Languages', from: 'languages' }] },
+    ] }])
   })
 })
 

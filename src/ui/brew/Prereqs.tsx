@@ -2,7 +2,7 @@
 import { FEAT_TAGS } from '../../engine/featTags'
 import type { Need, Requires } from '../../engine/prereq'
 import type { Registry } from '../../engine/types'
-import { profGroups } from './Benefits'
+import { profGroups } from './Mods'
 import { Chips, Field, Segments } from './parts'
 
 type Key = keyof Need
