@@ -51,7 +51,7 @@ import { featureText } from '../engine/featureText'
 import { damageTip, hitTip, rollTip, statTip } from './calcTip'
 import { bonusText, d20Test, K, RollTags, short } from './rolls'
 import { KIND_NAME, type Kind, takeAttack } from '../engine/actions'
-import { STAND, STD_ACTIONS, usable, useActs, type Act } from './acts'
+import { END_FORM, STAND, STD_ACTIONS, usable, useActs, type Act } from './acts'
 import { Economy } from './Economy'
 import { rollInitiative, useFight, useTurnMode } from './Fight'
 import { itemSpellName } from '../engine/itemSpells'
@@ -878,15 +878,19 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
       <button className="act-info" aria-label="Prone rules" onClick={() => open({ kind: 'feature', name: reg.glossary['condition:prone']?.name ?? 'Prone' })}>i</button>
     </span>
   }
+  /** Ending your form, where its spell lets you (Animal Shapes) */
+  const unform = acts.unform(), unformHere = !!kind && unform?.kind === kind
+  const unformChip = () => unform && <span className={`act-chip ${unform.why ? 'blocked' : ''}`}>
+    <button title={unform.tip} disabled={!!unform.why} onClick={unform.use}><Icon name="rolePaw" tint={TINTS.common} /> {END_FORM}</button></span>
   const items = powersFor(comp, kind ?? 'other')
-  if (!known.length && !list.length && !items.length) return null
+  if (!known.length && !list.length && !items.length && !unformHere) return null
   return (
     <section className="act-group">
       <h3 className="s2-sec">{title}</h3>
-      {known.length > 0 && kind && (
+      {(known.length > 0 || unformHere) && kind && (
         <div className="act-std">
-          <strong>{title === 'Reactions' ? 'Reactions everyone has' : 'Actions in combat'}</strong>
-          <div className="act-chips">{known.map((n) => chip(n, kind))}{kind === 'action' && standChip()}</div>
+          {known.length > 0 && <strong>{title === 'Reactions' ? 'Reactions everyone has' : 'Actions in combat'}</strong>}
+          <div className="act-chips">{known.map((n) => chip(n, kind))}{kind === 'action' && standChip()}{unformHere && unformChip()}</div>
         </div>
       )}
       {readied && <article className="act-entry readied">

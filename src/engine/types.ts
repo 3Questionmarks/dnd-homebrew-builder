@@ -718,6 +718,8 @@ export interface SpellLater extends SpellPart {
 }
 /** A new form: which creatures it can be, and what's kept of the character. */
 export interface ShapeRule {
+  /** whoever is in the form can end it with this (Animal Shapes: a Bonus Action) */
+  endAs?: 'action' | 'bonus'
   /** creature types it has to be, or can't be */
   types?: string[]
   not?: string[]
