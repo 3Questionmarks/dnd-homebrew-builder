@@ -21,7 +21,7 @@ const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   feat: 'feats', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
 }
 
-type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[] }
+type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[]; needsHomebrew?: unknown[]; unmet?: string[] }
 
 /** Work out what a file is from its path, e.g. /content/classes/fighter/champion.yaml -> subclass of fighter. */
 function inferFromPath(path: string): { kind?: Kind; parentClass?: string } {
@@ -197,8 +197,24 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
     reg.files.push({ file: src.file, kind: fileKind, ids, origin: src.origin })
   }
 
+  // what needs homebrew that's missing or switched off is switched off too, and so on down the line
+  const swappable = ['class', 'subclass', 'species', 'background', 'feat', 'item', 'spell', 'creature'] as const
+  const find = (key: string): Swappable | undefined => {
+    const i = key.indexOf(':'), kind = key.slice(0, i) as (typeof swappable)[number], id = key.slice(i + 1)
+    if (!swappable.includes(kind)) return undefined
+    const coll = reg[COLLECTION[kind]] as unknown as Record<string, Swappable>
+    return Object.hasOwn(coll, id) ? coll[id] : undefined
+  }
+  for (let changed = true, round = 0; changed && round < 20; round++) {
+    changed = false
+    for (const kind of swappable) for (const d of Object.values(reg[COLLECTION[kind]] as unknown as Record<string, Swappable>)) {
+      if (d.switchedOff || !Array.isArray(d.needsHomebrew)) continue
+      const unmet = d.needsHomebrew.map(String).filter((k) => { const t = find(k); return !t || (t.switchedOff && !t.replacedBy?.length) })
+      if (unmet.length) { d.unmet = unmet; d.switchedOff = true; changed = true }
+    }
+  }
   // homebrew that replaces something hides it, as if switched off; one alongside it is offered with it
-  for (const kind of ['class', 'subclass', 'species', 'background', 'feat', 'item', 'spell', 'creature'] as const) {
+  for (const kind of swappable) {
     const coll = reg[COLLECTION[kind]] as unknown as Record<string, Swappable>
     for (const d of Object.values(coll)) for (const [k, by] of [['replaces', 'replacedBy'], ['alongside', 'alongsideBy']] as const) {
       const id = d[k]

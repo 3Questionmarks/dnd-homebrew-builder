@@ -1,3 +1,4 @@
+import { homebrewEntries } from '../../engine/homebrew'
 // The homebrew editor's form for a feat, with how it will look beside it.
 import { useDeferredValue, useMemo, useState } from 'react'
 import { emptyFeat, featFile, featForm, featOf, featSiteFile, prerequisiteOf, type FeatForm } from '../../engine/brew/feat'
@@ -37,6 +38,8 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
     return { r, def: r.feats[id], errors: r.errors.filter((e) => e.file.endsWith(name)), comp: compute(newCharacter(r.rules.abilities.map((a) => a.id)), r) }
   }, [shown, others, name, id])
   const core = !!id && replacesCore({ kind: 'feat', key: `feat:${id}` })
+  // the other homebrew there is, that this can need
+  const hb = useMemo(() => homebrewEntries(others).filter((e) => e.key !== `feat:${id}` && e.kind !== 'rules' && !e.key.includes(':patch-')).sort((a, b) => a.name.localeCompare(b.name)), [others, id])
   const custom = !CATEGORIES.some(([c]) => c === f.category)
   const pre = prerequisiteOf(f, view.r)
   /** what the player picks when taking it */
@@ -88,6 +91,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
       </Section>
 
       <Section title="Source">
+        {(hb.length > 0 || f.needs.length > 0) && <Field label="Needs this homebrew" wide><div className="brew-row">
+          <Chips label="Needs this homebrew" value={f.needs} options={f.needs.map((k): [string, string] => [k, hb.find((e) => e.key === k)?.name ?? k])} onChange={(needs) => up({ needs })} />
+          <select aria-label="Add homebrew it needs" value="" onChange={(e) => e.target.value && up({ needs: [...f.needs, e.target.value] })}><option value="">Add…</option>
+            {hb.filter((e) => !f.needs.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.name} ({e.kind})</option>)}</select></div></Field>}
         <div className="brew-row">
           <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>

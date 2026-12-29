@@ -8,7 +8,7 @@ import { allRules, isShared, requiredRules, RULE_GROUPS, ruleName, rulesUnder, t
 import { setCurrencies } from '../engine/coins'
 import { compute } from '../engine/compute'
 import { signed } from '../engine/dice'
-import { homebrewEntries } from '../engine/homebrew'
+import { homebrewEntries, withNeeds, type HomebrewEntry } from '../engine/homebrew'
 import { buildRegistry, type LocalFile } from '../engine/loader'
 import { settingsOf, viewFor } from '../engine/settings'
 import { getStandard, pick, useStandard } from '../engine/standard'
@@ -354,13 +354,14 @@ function Homebrew({ campaign: c, files }: { campaign: Campaign; files: LocalFile
       {!may(c, 'homebrew') ? <p className="muted">Your roles don't let you send in homebrew. {whoMay(c, 'homebrew')} can.</p> : <section className="card"><h2>{c.is_dm ? 'Add your homebrew' : 'Send in your homebrew'}</h2>
         <p className="muted small">{c.is_dm ? 'In use as soon as you add it.' : `${c.dm} approves it before anyone can use it.`}</p>
         {looking ? <p className="muted">{c.view!.name}'s own homebrew is only on their computer and account, so it can't be shown here.</p> : mine.length === 0 && <p className="muted">You have no homebrew yet. Add some on the Homebrew page.</p>}
-        {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c} />)}
+        {mine.map((e) => <Send key={e.key} e={e} sent={list.find((h) => h.mine && h.key === e.key)} campaign={c}
+          also={withNeeds([e], mine).filter((n) => n.key !== e.key && !list.some((h) => h.key === n.key && h.text === n.text))} />)}
       </section>}
     </>
   )
 }
 
-function Send({ e, sent, campaign: c }: { e: ReturnType<typeof homebrewEntries>[number]; sent?: CampaignHomebrew; campaign: Campaign }) {
+function Send({ e, sent, campaign: c, also }: { e: ReturnType<typeof homebrewEntries>[number]; sent?: CampaignHomebrew; campaign: Campaign; /** what it needs that isn't there yet, sent with it */ also: HomebrewEntry[] }) {
   const t = useTask(), changed = !!sent && sent.text !== e.text
   const say = !sent ? '' : changed ? (sent.approved ? 'Changed since it was approved. The approved version stays in use.' : 'Changed since you sent it.')
     : sent.status === 'waiting' ? (sent.approved ? 'Your change is waiting for the DM. The approved version stays in use.' : 'Waiting for the DM.')
@@ -368,7 +369,8 @@ function Send({ e, sent, campaign: c }: { e: ReturnType<typeof homebrewEntries>[
   return (
     <div className="hb-row">
       <div className="row wrap"><strong>{e.name}</strong><span className="muted small">{KIND[e.kind]} · {e.file}</span><span className={`small ${sent?.status === 'declined' && !changed ? 'err' : 'muted'}`}>{say}</span><span className="spacer" />
-        {(!sent || changed) && <button className="on" disabled={t.busy} onClick={() => t.run(() => submitHomebrew(c.id, e))}>{c.is_dm ? (sent ? 'Update' : 'Add') : sent ? 'Send the change' : 'Send in'}</button>}
+        {(!sent || changed) && <button className="on" disabled={t.busy} title={also.length ? `With what it needs: ${also.map((x) => x.name).join(', ')}` : undefined}
+          onClick={() => t.run(() => also.length ? submitAll(c.id, [...also, e]) : submitHomebrew(c.id, e))}>{c.is_dm ? (sent ? 'Update' : 'Add') : sent ? 'Send the change' : 'Send in'}{also.length ? ` with ${also.length} more` : ''}</button>}
         {sent && !c.is_dm && sent.status === 'waiting' && <button disabled={t.busy} onClick={() => t.run(() => removeHomebrew(c.id, sent.id))}>Take back</button>}</div>
       {t.error && <p className="err small" role="alert">{t.error}</p>}
     </div>

@@ -102,10 +102,11 @@ function Kind({ s, off, setOff, uses, kind, name, list }: TreeProps & { kind: st
       {open && <div className="src-things">
         {list.length > 15 && <input type="search" aria-label={`Search ${name.toLowerCase()}`} placeholder={`Search ${name.toLowerCase()}`} value={find} onChange={(e) => setFind(e.target.value)} />}
         {hits.slice(0, max).map((e) => {
-          const on = entryOn(off, s, e)
+          const on = entryOn(off, s, e), lacks = (e.needs ?? []).filter((k) => { const n = s.entries.find((x) => x.key === k); return !n || !entryOn(off, s, n) })
           return (
             <div key={e.key} className={`setting-row ${on ? '' : 'src-off'}`}>
-              <span>{e.name} {e.note && <span className="muted small">{e.note}</span>}{uses.has(e.key.replace(':patch-', ':')) && <span className="hb-tag">In use</span>}</span>
+              <span>{e.name} {e.note && <span className="muted small">{e.note}</span>}{uses.has(e.key.replace(':patch-', ':')) && <span className="hb-tag">In use</span>}
+                {on && lacks.length > 0 && <span className="err small"> Off until it has {lacks.map((k) => s.entries.find((x) => x.key === k)?.name ?? k).join(', ')}</span>}</span>
               <Switch state={on ? 'on' : 'off'} label={e.name} onClick={() => setOff(setEntry(off, s, e, !on))} />
             </div>
           )

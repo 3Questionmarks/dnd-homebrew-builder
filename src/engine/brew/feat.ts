@@ -17,6 +17,8 @@ export interface FeatForm {
   swap: '' | 'replaces' | 'alongside'
   /** the feat it replaces or is offered with */
   of: string
+  /** other homebrew it can't be used without, as `kind:id` */
+  needs: string[]
   /** the prerequisite: any one of these ways */
   requires: Requires
   /** its words, written by hand; '' = made from the parts */
@@ -38,7 +40,7 @@ export interface FeatForm {
   actions: ActionForm[]
 }
 
-export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], swap: '', of: '', requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
+export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], swap: '', of: '', needs: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
 
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
 
@@ -75,7 +77,7 @@ function readPrerequisite(text: string | undefined, check: string | undefined, r
 
 // ---------- the whole feat ----------
 
-const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page', 'replaces', 'alongside']
+const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
 const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
@@ -88,6 +90,7 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.tags = (d.tags as string[] | undefined) ?? []
   f.swap = typeof d.replaces === 'string' ? 'replaces' : typeof d.alongside === 'string' ? 'alongside' : ''
   f.of = f.swap ? String(d[f.swap]) : ''
+  f.needs = Array.isArray(d.needsHomebrew) ? d.needsHomebrew.map(String) : []
   f.description = String(d.description ?? '')
   f.short = String(d.short ?? '')
   f.book = d.book as string | undefined
@@ -129,7 +132,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
   return {
     ...(id ? { id } : {}), name: f.name.trim(), category: f.category,
     ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true } : {}),
-    ...(f.swap && f.of ? { [f.swap]: f.of } : {}),
+    ...(f.swap && f.of ? { [f.swap]: f.of } : {}), ...(f.needs.length ? { needsHomebrew: f.needs } : {}),
     ...pre,
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),

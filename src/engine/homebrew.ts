@@ -3,7 +3,17 @@ import { entryKey, parseDocs, type LocalFile } from './loader'
 import type { Registry } from './types'
 
 /** One thing from a homebrew file, on its own, as it's sent to a campaign. */
-export interface HomebrewEntry { key: string; kind: string; name: string; text: string; file: string }
+export interface HomebrewEntry { key: string; kind: string; name: string; text: string; file: string; /** other homebrew it can't be used without, as keys */ needs?: string[] }
+
+/** These, with all the homebrew they need, and what that needs, from `all` */
+export function withNeeds<T extends { key: string; needs?: string[] }>(chosen: T[], all: T[]): T[] {
+  const out = new Map(chosen.map((e) => [e.key, e])), todo = [...chosen]
+  for (let e = todo.pop(); e; e = todo.pop()) for (const k of e.needs ?? []) {
+    const n = all.find((x) => x.key === k)
+    if (n && !out.has(k)) { out.set(k, n); todo.push(n) }
+  }
+  return [...out.values()]
+}
 
 const RULE_WORDS: Record<string, string> = { formulas: 'formulas', options: 'optional rules', effects: 'effects', conditionRules: 'conditions', features: 'features', skills: 'skills', abilities: 'abilities', books: 'books', xpTable: 'XP table' }
 
@@ -22,7 +32,8 @@ export function homebrewEntries(files: LocalFile[]): HomebrewEntry[] {
       const name = kind === 'rules' ? `Core rules: ${Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort().map((k) => RULE_WORDS[k] ?? k).join(', ')}`
         : d.patch ? `Changes to ${String(d.patch)}` : String(d.name)
       // the last one with an id is the one the app uses
-      out.set(key, { key, kind, name: name.slice(0, 120), text: stringify({ ...d, kind }), file: f.name })
+      const needs = Array.isArray(d.needsHomebrew) ? d.needsHomebrew.map(String).filter((k) => k !== key) : []
+      out.set(key, { key, kind, name: name.slice(0, 120), text: stringify({ ...d, kind }), file: f.name, ...(needs.length ? { needs } : {}) })
     }
   }
   return [...out.values()]
