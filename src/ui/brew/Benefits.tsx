@@ -62,11 +62,7 @@ function BenefitFields({ b, set, reg }: { b: Benefit; set: (b: Benefit) => void;
       <Field label="Adds"><input value={b.value} onChange={(e) => set({ ...b, value: e.target.value })} title="A number, or a formula: prof, level, 2 * level, max(1, wis)" /></Field>
       <Field label="Only while" wide><input value={b.when ?? ''} placeholder="Always (or a formula, e.g. !armored)" onChange={(e) => set({ ...b, when: e.target.value || undefined })} /></Field></div>
     case 'prof': case 'expertise': {
-      const groups: [string, [string, string][]][] = b.kind === 'expertise' ? [['Skills', skills.map(([v, n]) => [`skill.${v}`, n])]] : [
-        ['Skills', skills.map(([v, n]) => [`skill.${v}`, n])], ['Saving throws', abilities.map(([v, n]) => [`save.${v}`, n])],
-        ['Armor', [['armor.light', 'Light'], ['armor.medium', 'Medium'], ['armor.heavy', 'Heavy'], ['armor.shield', 'Shields']]],
-        ['Weapons', [['weapon.simple', 'Simple'], ['weapon.martial', 'Martial']]],
-        ['Tools', Object.values(reg.items).filter((it) => it.type === 'tool').map((it): [string, string] => [`tool.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))]]
+      const groups = profGroups(reg, b.kind === 'expertise')
       return <>{groups.map(([g, opts]) => <div key={g} className="brew-group"><small className="muted">{g}</small>
         <Chips label={g} value={b.list.filter((x) => opts.some(([v]) => v === x))} options={opts} onChange={(v) => set({ ...b, list: [...b.list.filter((x) => !opts.some(([o]) => o === x)), ...v] })} /></div>)}</>
     }
@@ -104,3 +100,13 @@ const STATS = (reg: Registry): [string, string, string?][] => [
   ...reg.rules.abilities.map((a): [string, string, string] => [`save.${a.id}`, a.name, 'Saving throw']),
   ...reg.rules.skills.map((s): [string, string, string] => [`skill.${s.id}`, s.name, 'Skill']),
 ]
+
+/** What can be proficient, by group: [group, [id, name][]]. With `skillsOnly`, for Expertise. */
+export function profGroups(reg: Registry, skillsOnly = false): [string, [string, string][]][] {
+  const skills = reg.rules.skills.map((s): [string, string] => [`skill.${s.id}`, s.name])
+  if (skillsOnly) return [['Skills', skills]]
+  return [['Skills', skills], ['Saving throws', reg.rules.abilities.map((a): [string, string] => [`save.${a.id}`, a.name])],
+    ['Armor', [['armor.light', 'Light'], ['armor.medium', 'Medium'], ['armor.heavy', 'Heavy'], ['armor.shield', 'Shields']]],
+    ['Weapons', [['weapon.simple', 'Simple'], ['weapon.martial', 'Martial']]],
+    ['Tools', Object.values(reg.items).filter((it) => it.type === 'tool').map((it): [string, string] => [`tool.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))]]
+}

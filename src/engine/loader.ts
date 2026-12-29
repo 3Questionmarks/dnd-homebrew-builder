@@ -2,6 +2,7 @@ import { parseAllDocuments } from 'yaml'
 import type { CardDef, ItemDef, Registry, RulesDef } from './types'
 import { applyBase, wieldedAs } from './items'
 import { readMarks } from './marks'
+import { needsDm, requiresCheck, requiresText } from './prereq'
 
 // Every .yaml/.yml/.json file under /content is bundled at build time.
 // (A static site can't list folders at runtime, so Vite builds the file list for us.)
@@ -207,6 +208,13 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   for (const it of Object.values(reg.items)) {
     const g = it.generic ? reg.items[it.generic] : undefined
     if (g && it.weight === undefined) it.weight = g.weight
+  }
+  // prerequisites written as parts, once everything they name is in
+  for (const ft of Object.values(reg.feats)) {
+    if (!Array.isArray(ft.requires) || !ft.requires.length) continue
+    ft.prerequisite ??= requiresText(ft.requires, reg) || undefined
+    ft.prerequisiteCheck ??= requiresCheck(ft.requires, ft.id)
+    if (needsDm(ft.requires)) ft.prerequisiteDm ??= requiresCheck(ft.requires, ft.id, true)
   }
   return reg
 }

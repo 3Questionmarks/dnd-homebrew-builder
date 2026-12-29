@@ -171,6 +171,8 @@ export interface Choice {
   amount?: number
   /** For from: feats — only feats in this category (or any of these categories). */
   category?: string | string[]
+  /** feats taken here don't need the DM's permission their prerequisite asks for (an Epic Boon at level 19) */
+  skipsDm?: boolean
   /** For from: skills — grant proficiency (default) or expertise. */
   grant?: 'proficiency' | 'expertise'
 }
@@ -378,6 +380,10 @@ export interface FeatDef {
   prerequisite?: string
   /** Formula checked against the character, e.g. "level >= 4 && score.str >= 13" */
   prerequisiteCheck?: Formula
+  /** the prerequisite as parts, from which the two above are made when they're not given (engine/prereq.ts) */
+  requires?: import('./prereq').Requires
+  /** the check with the DM's permission taken as given: when it's true but prerequisiteCheck isn't, only the DM is missing */
+  prerequisiteDm?: Formula
   description?: string
   /** see Feature.short */
   short?: string
@@ -1806,6 +1812,8 @@ export interface CharacterSettings {
   deathSavesHidden?: boolean
   /** when it died, by its clock (nowOf), for spells that only bring back the recently dead */
   diedAt?: number
+  /** feats the DM has allowed for this character (ids), for prerequisites that need it */
+  dmAllows?: string[]
   /** what it carried when it took on a form that melds gear (inventory uids) */
   melded?: string[]
   /** A spell that takes longer than an Action, being cast (engine/longCast.ts). */

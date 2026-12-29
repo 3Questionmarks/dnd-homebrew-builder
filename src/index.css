@@ -3431,3 +3431,11 @@ pre.brew-yaml { background: var(--sunk); border: 1px solid var(--line); border-r
 .brew-text textarea { font-family: inherit; line-height: 1.45; }
 .brew-tile { align-content: center; }
 .brew-picks { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.brew-ways { display: grid; gap: .5rem; justify-items: start; } .brew-ways > div { width: 100%; }
+.brew-way { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: .5rem .7rem .7rem; display: grid; gap: .5rem; background: var(--sunk); }
+.brew-way > header { display: flex; align-items: center; gap: .5rem; }
+.brew-or { text-align: center; color: var(--accent2); font-weight: 600; text-transform: uppercase; font-size: .8rem; margin: .2rem 0; }
+.brew-need { border-top: 1px solid var(--line2); padding-top: .4rem; display: grid; gap: .3rem; }
+.brew-need-head { display: flex; align-items: center; } .brew-need-head small { color: var(--muted); }
+.brew-amounts { display: grid; gap: .3rem; justify-items: start; }
+.feat-dm { margin-top: .5rem; }

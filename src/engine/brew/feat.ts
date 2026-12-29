@@ -2,7 +2,8 @@
 // Anything the form doesn't know is kept as it was, so editing a feat by hand and then here loses nothing.
 import { parse as parseYaml, stringify } from 'yaml'
 import { slug } from '../loader'
-import type { Choice, Effect, Feature } from '../types'
+import type { Choice, Effect, Feature, Registry } from '../types'
+import { requiresCheck, requiresText, type Need, type Requires } from '../prereq'
 
 /** One thing the feat gives, as the editor shows it. `raw` is anything else, kept as YAML. */
 export type Benefit =
@@ -17,21 +18,18 @@ export type Benefit =
   | { kind: 'note'; text: string }
   | { kind: 'raw'; as: 'effect' | 'choice'; yaml: string }
 
-export interface PreAbility { id: string; min: number }
 export interface FeatForm {
   id?: string
   name: string
   category: string
   repeatable: boolean
   tags: string[]
-  /** the prerequisite, built from these */
-  level?: number
-  abilities: PreAbility[]
-  /** one of the abilities is enough, not all */
-  anyAbility: boolean
-  otherPre: string
-  /** a prerequisite the form can't take apart, kept as it is */
-  rawPre?: { text: string; check: string }
+  /** the prerequisite: any one of these ways */
+  requires: Requires
+  /** its words, written by hand; '' = made from the parts */
+  preText: string
+  /** a prerequisite written as text and a check: what it was, kept while the parts aren't changed */
+  kept?: { parts: string; text?: string; check?: string }
   description: string
   short: string
   /** it's used as one of these and listed with them on the sheet */
@@ -46,51 +44,40 @@ export interface FeatForm {
   more: Feature[]
 }
 
-export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], abilities: [], anyAbility: false, otherPre: '', description: '', short: '', benefits: [], rest: {}, restFeature: {}, more: [] })
+export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], requires: [], preText: '', description: '', short: '', benefits: [], rest: {}, restFeature: {}, more: [] })
 
 const ABILITY_KEY = /^score\.(\w+)$/
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
 
 // ---------- prerequisites ----------
 
-/** The prerequisite's text and its check, e.g. "Level 4+, Strength or Dexterity 13+" and "level >= 4 && (score.str >= 13 || score.dex >= 13)". */
-export function prerequisiteOf(f: FeatForm, abilityName: (id: string) => string): { text?: string; check?: string } {
-  if (f.rawPre) return { text: f.rawPre.text || undefined, check: f.rawPre.check || undefined }
-  const text: string[] = [], check: string[] = []
-  if (f.level && f.level > 1) { text.push(`Level ${f.level}+`); check.push(`level >= ${f.level}`) }
-  const abs = f.abilities.filter((a) => a.id && a.min > 0)
-  if (abs.length) {
-    const same = abs.every((a) => a.min === abs[0].min)
-    if (f.anyAbility && abs.length > 1) {
-      text.push(same ? `${abs.map((a) => abilityName(a.id)).join(' or ')} ${abs[0].min}+` : abs.map((a) => `${abilityName(a.id)} ${a.min}+`).join(' or '))
-      check.push(`(${abs.map((a) => `score.${a.id} >= ${a.min}`).join(' || ')})`)
-    } else for (const a of abs) { text.push(`${abilityName(a.id)} ${a.min}+`); check.push(`score.${a.id} >= ${a.min}`) }
-  }
-  if (f.otherPre.trim()) text.push(f.otherPre.trim())
-  return { text: text.join(', ') || undefined, check: check.join(' && ') || undefined }
+/** The prerequisite's words and its check. */
+export function prerequisiteOf(f: FeatForm, reg: Registry): { text?: string; check?: string } {
+  if (f.kept && f.kept.parts === JSON.stringify(f.requires) && !f.preText) return { text: f.kept.text, check: f.kept.check }
+  const r = f.requires.filter((n) => Object.keys(n).length)
+  return { text: f.preText.trim() || requiresText(r, reg) || undefined, check: r.length ? requiresCheck(r, f.id ?? slug(f.name)) : undefined }
 }
 
-/** Takes a prerequisite apart into the form's fields, or keeps it whole if it isn't one the form makes. */
-function readPrerequisite(text: string | undefined, check: string | undefined, f: FeatForm, abilityName: (id: string) => string) {
-  if (!text && !check) return
-  const parts = (check ?? '').split(' && ').map((s) => s.trim()).filter(Boolean)
+/** A prerequisite written as words and a check, as parts: one way, or the check kept whole as "anything else". */
+function readPrerequisite(text: string | undefined, check: string | undefined, reg: Registry): Requires {
+  if (!text && !check) return []
+  const n: Need = {}
   let ok = true
-  for (const p of parts) {
-    const lv = p.match(/^level >= (\d+)$/), ab = p.match(/^score\.(\w+) >= (\d+)$/), any = p.match(/^\((.+)\)$/)
-    if (lv) f.level = +lv[1]
-    else if (ab) f.abilities.push({ id: ab[1], min: +ab[2] })
-    else if (any && !f.anyAbility && f.abilities.length === 0) {
+  for (const p of (check ?? '').split(' && ').map((x) => x.trim()).filter(Boolean)) {
+    const lv = p.match(/^level(?:\.total)? >= (\d+)$/), ab = p.match(/^score\.(\w+) >= (\d+)$/), any = p.match(/^\((.+)\)$/)
+    if (lv && !n.level) n.level = +lv[1]
+    else if (ab) n.scores = { ...n.scores, [ab[1]]: +ab[2] }
+    else if (any && !n.anyScore) {
       const each = any[1].split(' || ').map((x) => x.trim().match(/^score\.(\w+) >= (\d+)$/))
       if (each.some((x) => !x)) { ok = false; break }
-      f.abilities.push(...each.map((x) => ({ id: x![1], min: +x![2] }))); f.anyAbility = true
+      n.anyScore = Object.fromEntries(each.map((x) => [x![1], +x![2]]))
     } else { ok = false; break }
   }
-  const made = ok ? prerequisiteOf({ ...f, otherPre: '' }, abilityName).text ?? '' : ''
-  if (ok && (text ?? '') === made) return
-  if (ok && made && text?.startsWith(`${made}, `)) { f.otherPre = text.slice(made.length + 2); return }
-  if (ok && !made && text && !check) { f.otherPre = text; return }
-  f.level = undefined; f.abilities = []; f.anyAbility = false
-  f.rawPre = { text: text ?? '', check: check ?? '' }
+  const made = ok ? requiresText([n], reg) : ''
+  if (ok && (text ?? '') === made) return [n]
+  if (ok && made && text?.startsWith(`${made}, `)) return [{ ...n, note: text.slice(made.length + 2) }]
+  if (ok && !made && text) return [{ note: text }]
+  return [{ formula: { check: check ?? '1', text: text ?? '' } }]
 }
 
 // ---------- benefits ----------
@@ -158,11 +145,11 @@ function choiceBenefit(c: Choice): Benefit {
 
 // ---------- the whole feat ----------
 
-const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'description', 'short', 'repeatable', 'features', 'book', 'page']
+const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page']
 const FEATURE_KEYS = ['name', 'description', 'short', 'action', 'effects', 'choices']
 
 /** A feat from a file, as the form. */
-export function featForm(d: Record<string, unknown>, abilityName: (id: string) => string): FeatForm {
+export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   const f = emptyFeat(), features = (d.features as Feature[] | undefined) ?? []
   f.id = d.id as string | undefined
   f.name = String(d.name ?? '')
@@ -173,7 +160,11 @@ export function featForm(d: Record<string, unknown>, abilityName: (id: string) =
   f.short = String(d.short ?? '')
   f.book = d.book as string | undefined
   f.page = d.page === undefined ? undefined : String(d.page)
-  readPrerequisite(d.prerequisite as string | undefined, d.prerequisiteCheck as string | undefined, f, abilityName)
+  if (Array.isArray(d.requires)) { f.requires = structuredClone(d.requires) as Requires; f.preText = String(d.prerequisite ?? '') }
+  else if (d.prerequisite || d.prerequisiteCheck) {
+    f.requires = readPrerequisite(d.prerequisite as string | undefined, d.prerequisiteCheck as string | undefined, reg)
+    f.kept = { parts: JSON.stringify(f.requires), text: d.prerequisite as string | undefined, check: d.prerequisiteCheck as string | undefined }
+  }
   f.rest = Object.fromEntries(Object.entries(d).filter(([k]) => !FEAT_KEYS.includes(k)))
   const [first, ...more] = features
   if (first) {
@@ -189,8 +180,12 @@ export function featForm(d: Record<string, unknown>, abilityName: (id: string) =
 }
 
 /** The feat the form makes, without `kind`. */
-export function featOf(f: FeatForm, abilityName: (id: string) => string): Record<string, unknown> {
-  const pre = prerequisiteOf(f, abilityName), { effects, choices } = benefitParts(f.benefits)
+export function featOf(f: FeatForm): Record<string, unknown> {
+  const { effects, choices } = benefitParts(f.benefits), r = f.requires.filter((n) => Object.keys(n).length)
+  // kept as it was written while it's the same; otherwise as parts, the words and check made from them when it loads
+  const pre = f.kept && f.kept.parts === JSON.stringify(f.requires) && !f.preText
+    ? { ...(f.kept.text ? { prerequisite: f.kept.text } : {}), ...(f.kept.check ? { prerequisiteCheck: f.kept.check } : {}) }
+    : { ...(f.preText.trim() ? { prerequisite: f.preText.trim() } : {}), ...(r.length ? { requires: r } : {}) }
   const feature: Record<string, unknown> = {
     name: f.name.trim(), ...(f.action ? { action: f.action } : {}),
     ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}),
@@ -200,7 +195,7 @@ export function featOf(f: FeatForm, abilityName: (id: string) => string): Record
   return {
     ...(id ? { id } : {}), name: f.name.trim(), category: f.category,
     ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true } : {}),
-    ...(pre.text ? { prerequisite: pre.text } : {}), ...(pre.check ? { prerequisiteCheck: pre.check } : {}),
+    ...pre,
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),
     ...f.rest,

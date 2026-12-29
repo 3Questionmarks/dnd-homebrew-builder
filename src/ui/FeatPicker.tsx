@@ -4,9 +4,10 @@ import type { ChoiceOption, FeatDef, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
 import { describeFeature } from '../engine/describe'
 import { RichDoc, SourceSuffix } from './RichText'
+import { ask } from './Ask'
 
 const CATEGORY_NAMES: Record<string, string> = {
-  origin: 'Origin', general: 'General', fighting_style: 'Fighting Style', epic_boon: 'Epic Boon',
+  origin: 'Origin', general: 'General', fighting_style: 'Fighting Style', epic_boon: 'Epic Boon', racial: 'Racial',
 }
 const titleCase = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 export const categoryName = (c: string) => CATEGORY_NAMES[c] ?? titleCase(c)
@@ -14,6 +15,12 @@ export const categoryName = (c: string) => CATEGORY_NAMES[c] ?? titleCase(c)
 export function featMet(ft: FeatDef | undefined, comp: Computed) {
   if (!ft?.prerequisiteCheck) return true
   try { return !!comp.evalF(ft.prerequisiteCheck) } catch { return true }
+}
+
+/** Only the DM's permission is missing. */
+export function dmOnly(ft: FeatDef | undefined, comp: Computed) {
+  if (!ft?.prerequisiteDm || featMet(ft, comp)) return false
+  try { return !!comp.evalF(ft.prerequisiteDm) } catch { return false }
 }
 
 export function FeatTags({ ft }: { ft: FeatDef }) {
@@ -45,13 +52,17 @@ export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry;
 }
 
 /** Dropdown list of feats with a hover preview of what each does. */
-export function FeatPicker({ options, selected, max, onToggle, reg, comp }: {
+export function FeatPicker({ options, selected, max, onToggle, reg, comp, skipsDm, allowDm }: {
   options: ChoiceOption[]; selected: string[]; max: number
   onToggle: (id: string) => void; reg: Registry; comp: Computed
+  /** the feature giving the choice lets its feats be taken without the DM's permission (an Epic Boon at level 19) */
+  skipsDm?: boolean
+  /** outside a campaign, the player can say their DM allows a feat */
+  allowDm?: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [cat, setCat] = useState<string>('all')
+  const [cat, setCat] = useState<string>('all'), [tag, setTag] = useState('')
   const [hover, setHover] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -70,13 +81,19 @@ export function FeatPicker({ options, selected, max, onToggle, reg, comp }: {
     .sort((a, b) => a.ft.name.localeCompare(b.ft.name)), [options, reg])
   const cats = [...new Set(rows.map((r) => r.ft.category).filter(Boolean) as string[])]
   const q = query.trim().toLowerCase()
-  const shown = rows.filter((r) => (cat === 'all' || r.ft.category === cat)
+  const tags = [...new Set(rows.flatMap((r) => r.ft.tags ?? []))].sort()
+  const shown = rows.filter((r) => (cat === 'all' || r.ft.category === cat) && (!tag || r.ft.tags?.includes(tag))
     && (!q || r.ft.name.toLowerCase().includes(q) || (r.ft.description ?? '').toLowerCase().includes(q)))
   const previewId = hover ?? selected[selected.length - 1] ?? shown[0]?.o.id
   const preview = rows.find((r) => r.o.id === previewId)
   const chosen = selected.map((id) => rows.find((r) => r.o.id === id)).filter(Boolean) as typeof rows
 
-  const pick = (id: string) => {
+  /** met, as far as this choice goes */
+  const meets = (ft: FeatDef) => featMet(ft, comp) || (!!skipsDm && dmOnly(ft, comp))
+  const locked = (ft: FeatDef) => dmOnly(ft, comp) && !meets(ft)
+  const pick = async (id: string) => {
+    const ft = rows.find((r) => r.o.id === id)?.ft
+    if (ft && !selected.includes(id) && !meets(ft) && !await ask({ title: `Take ${ft.name} anyway?`, yes: 'Take it', body: <p>Its prerequisite isn't met: {ft.prerequisite}.</p> })) return
     onToggle(id)
     if (max === 1) setOpen(false)
   }
@@ -101,19 +118,21 @@ export function FeatPicker({ options, selected, max, onToggle, reg, comp }: {
                 ))}
               </div>
             )}
+            {tags.length > 0 && <select className="feat-tag-filter" aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}>
+              <option value="">Any tag</option>{tags.map((t) => <option key={t} value={t}>{titleCase(t)}</option>)}</select>}
           </div>
           <div className="feat-pop-body">
             <ul className="feat-list" role="listbox">
               {shown.length === 0 && <li className="muted small pad">No feats match.</li>}
               {shown.map(({ o, ft }) => {
                 const on = selected.includes(o.id!)
-                const met = featMet(ft, comp)
+                const met = meets(ft), lock = locked(ft)
                 const full = !on && selected.length >= max && max > 1
                 return (
                   <li key={o.id} role="option" aria-selected={on}
                     className={`feat-row ${on ? 'on' : ''} ${met ? '' : 'unmet'} ${hover === o.id ? 'hover' : ''}`}
                     onMouseEnter={() => setHover(o.id!)}>
-                    <button disabled={(!met || full) && !on} onClick={() => pick(o.id!)} onFocus={() => setHover(o.id!)}>
+                    <button disabled={(lock || full) && !on} title={lock ? "Needs your DM's permission" : undefined} onClick={() => void pick(o.id!)} onFocus={() => setHover(o.id!)}>
                       <span className="feat-row-name">{ft.name}</span>
                       <FeatTags ft={ft} />
                       {ft.prerequisite && <span className="feat-row-pre">{met ? '' : 'Needs '}{ft.prerequisite}</span>}
@@ -123,7 +142,8 @@ export function FeatPicker({ options, selected, max, onToggle, reg, comp }: {
               })}
             </ul>
             <div className="feat-preview">
-              {preview ? <FeatDetail ft={preview.ft} reg={reg} comp={comp} met={featMet(preview.ft, comp)} />
+              {preview ? <><FeatDetail ft={preview.ft} reg={reg} comp={comp} met={meets(preview.ft)} />
+                {locked(preview.ft) && allowDm && <button type="button" className="feat-dm" onClick={() => allowDm(preview.ft.id)}>My DM allows it</button>}</>
                 : <span className="muted small">Hover a feat to see what it does.</span>}
             </div>
           </div>

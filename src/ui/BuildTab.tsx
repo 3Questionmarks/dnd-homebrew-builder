@@ -1028,7 +1028,8 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
         <span className={`count ${ch.selected.length < n ? 'todo' : 'done'}`}>{ch.selected.length}/{n}{dup ? ' · can repeat' : ''}</span>
       </div>
       {ch.choice.from === 'feats' && ch.options.length > 1 ? (
-        <FeatPicker options={ch.options} selected={ch.selected} max={n} onToggle={toggle} reg={reg} comp={comp} />
+        <FeatPicker options={ch.options} selected={ch.selected} max={n} onToggle={toggle} reg={reg} comp={comp}
+          skipsDm={ch.choice.skipsDm} allowDm={reg.campaign ? undefined : (id) => update((c) => ({ ...c, settings: { ...c.settings, dmAllows: [...new Set([...(c.settings?.dmAllows ?? []), id])] } as typeof c.settings }))} />
       ) : (
       <div className={compact ? 'opt-chips' : 'opt-grid'}>
         {ch.options.map((o) => {

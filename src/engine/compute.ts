@@ -739,6 +739,12 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
     if (name.startsWith('species.')) return char.speciesId === name.slice(8) ? 1 : 0
     if (name.startsWith('expert.')) return profs().x.has(name.slice(7)) ? 1 : 0
+    // how many proficiencies (or Expertise) of a kind: profs.skill, experts.skill, profs.any
+    if (name.startsWith('profs.') || name.startsWith('experts.')) { const [set, kind] = name.split('.'), all = set === 'profs' ? profs().p : profs().x; return [...all].filter((x) => kind === 'any' || x.startsWith(`${kind}.`)).length }
+    if (name === 'spellcasting') return casters.length ? 1 : 0
+    if (name.startsWith('feat.')) return featsTaken.has(name.slice(5)) ? 1 : 0
+    if (name.startsWith('feats.tag.')) { const t = name.slice(10); return [...featsTaken.keys()].filter((id) => reg.feats[id]?.tags?.includes(t)).length }
+    if (name.startsWith('dm.')) return char.settings?.dmAllows?.includes(name.slice(3)) ? 1 : 0
     if (name.startsWith('has.')) return profs().p.has(name.slice(4)) ? 1 : 0
     if (name.startsWith('bonus.')) return bonus(name.slice(6))
     // the carrying limits can be changed on the sheet, so effects see the changed values
