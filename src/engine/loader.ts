@@ -21,6 +21,8 @@ const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   feat: 'feats', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
 }
 
+type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[] }
+
 /** Work out what a file is from its path, e.g. /content/classes/fighter/champion.yaml -> subclass of fighter. */
 function inferFromPath(path: string): { kind?: Kind; parentClass?: string } {
   const parts = path.replace(/^\/content\//, '').split('/')
@@ -195,6 +197,18 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
     reg.files.push({ file: src.file, kind: fileKind, ids, origin: src.origin })
   }
 
+  // homebrew that replaces something hides it, as if switched off; one alongside it is offered with it
+  for (const kind of ['class', 'subclass', 'species', 'background', 'feat', 'item', 'spell', 'creature'] as const) {
+    const coll = reg[COLLECTION[kind]] as unknown as Record<string, Swappable>
+    for (const d of Object.values(coll)) for (const [k, by] of [['replaces', 'replacedBy'], ['alongside', 'alongsideBy']] as const) {
+      const id = d[k]
+      if (!id || d.switchedOff) continue
+      const t = Object.hasOwn(coll, id) ? coll[id] : undefined
+      if (!t || t === d) { reg.errors.push({ file: d.source ?? '?', message: `${k}: no ${kind} with id "${id}"` }); continue }
+      t[by] = [...(t[by] ?? []), d.id]
+      if (by === 'replacedBy') t.switchedOff = true
+    }
+  }
   for (const sc of Object.values(reg.subclasses)) {
     if (!reg.classes[sc.class]) {
       reg.errors.push({ file: sc.source ?? '?', message: `Subclass "${sc.name}" points at unknown class "${sc.class}"` })

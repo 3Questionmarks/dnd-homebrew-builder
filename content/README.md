@@ -479,7 +479,7 @@ With `base:` the copy takes the chosen item's damage, AC, properties and weight,
 `Any Weapon that Deals Bludgeoning Damage` work too.
 
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
-and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it.
+and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it. Homebrew with a new id can instead say `replaces: <id>` (the original is hidden, and this is offered wherever it was named; several are a choice among them) or `alongside: <id>` (offered with it). Characters that have the original keep it.
 
 ### Spells
 

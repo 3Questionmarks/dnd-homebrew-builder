@@ -53,6 +53,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
         <Field label="Category" wide><div className="brew-row">
           <Segments label="Category" value={custom ? '' : f.category} options={[...CATEGORIES, ['', 'Other']]} onChange={(category) => up({ category: category || 'homebrew' })} />
           {custom && <input aria-label="Category name" value={f.category} onChange={(e) => up({ category: slug(e.target.value) || 'homebrew' })} />}</div></Field>
+        <Field label="It is" wide><div className="brew-row">
+          <Segments label="It is" value={f.swap} options={[['', 'New'], ['replaces', 'A replacement for'], ['alongside', 'A choice with']]} onChange={(swap) => up({ swap: swap as FeatForm['swap'] })} />
+          {f.swap && <select aria-label="Which feat" value={f.of} onChange={(e) => up({ of: e.target.value })}><option value="">Which feat?</option>
+            {Object.values(reg.feats).filter((x) => x.id !== (f.id ?? slug(f.name))).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div></Field>
         <label className="brew-check"><input type="checkbox" checked={f.repeatable} onChange={(e) => up({ repeatable: e.target.checked })} /> Can be taken more than once</label>
         <Field label="Tags" wide><Chips label="Tags" value={f.tags} options={[...new Set([...FEAT_TAGS, ...Object.values(reg.feats).flatMap((x) => x.tags ?? []), ...f.tags])].map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
           <input aria-label="Add your own tag" placeholder="+ Your own tag (Enter)" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && slug(tagDraft)) { e.preventDefault(); up({ tags: [...new Set([...f.tags, slug(tagDraft)])] }); setTagDraft('') } }} /></Field>
