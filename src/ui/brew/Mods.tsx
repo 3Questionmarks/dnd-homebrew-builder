@@ -8,7 +8,7 @@ import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -50,6 +50,10 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['chooseLanguage', 'Languages to choose', 'The player chooses', 'none', 'none'],
   ['chooseFeat', 'A feat to choose', 'The player chooses', 'none', 'none'],
   ['chooseTool', 'A tool to choose', 'The player chooses', 'none', 'none'],
+  ['chooseSpell', 'Spells to choose', 'The player chooses', 'none', 'none'],
+  ['chooseSpellAbility', 'The ability its spells are cast with', 'The player chooses', 'none', 'none'],
+  ['spell', 'A spell', 'Spells', 'spellId', 'none'],
+  ['spellAbility', 'Its spells are cast with', 'Spells', 'ability', 'none'],
   ['uses', 'Limited uses', 'Other', 'name', 'formula'],
   ['note', 'Reminder on the sheet', 'Other', 'none', 'text'],
   ['raw', 'Anything else (YAML)', 'Other', 'none', 'none'],
@@ -88,6 +92,8 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     case 'valueKey': return [['Numbers', [['deathSaveMin', 'Death Saving Throws are at least'], ['dawnTemp', 'Temporary Hit Points at each dawn']]]]
     case 'actionKind': return [['Kinds', [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions']]]]
     case 'effect': return [['Effects', (reg.rules.effects ?? []).map((e): Opt => [e.id, e.name])]]
+    case 'ability': return [['Abilities', ab.map((a): Opt => [a.id, a.name])]]
+    case 'spellId': return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): [string, Opt[]] => [l ? `Level ${l}` : 'Cantrips', Object.values(reg.spells).filter((x) => x.level === l).sort((a, b) => a.name.localeCompare(b.name)).map((x): Opt => [x.id, x.name])]).filter(([, o]) => o.length)
     case 'condition': return [['Conditions', Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name)).map((g): Opt => [g.id, g.name])]]
     default: return []
   }
@@ -128,6 +134,8 @@ const fresh = (type: ModType, reg: Registry): Mod => {
     eachTurn: { heal: '1' }, regains: { dice: '1d6', every: 6 }, unarmed: { damage: '1d6', damageType: 'bludgeoning' },
   }
   if (obj[type]) m.obj = obj[type]
+  if (type === 'spell') m.obj = {}
+  if (type === 'chooseSpell') Object.assign(m, { obj: {}, levels: [1], schools: [] })
   return m
 }
 
@@ -141,7 +149,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
       const [, , , sub, val] = info(m.type)
       // changing the type keeps what can be kept
       const retype = (type: ModType) => { const n = fresh(type, reg), s = info(type)[3]; set(i, { ...n, ...(s === sub && sub !== 'none' ? { sub: m.sub } : {}), when: m.when }) }
-      return <div key={i} className={`brew-mod ${isChoice(m.type) || m.type === 'raw' || m.obj ? 'tall' : ''}`}>
+      return <div key={i} className={`brew-mod ${isChoice(m.type) || m.type === 'raw' || m.obj || m.type === 'spell' ? 'tall' : ''}`}>
         <select aria-label="Type" value={m.type} onChange={(e) => retype(e.target.value as ModType)}>
           {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
@@ -159,7 +167,8 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button></div>
         {isChoice(m.type) && <ChoiceFrom m={m} set={(x) => set(i, x)} reg={reg} />}
         {m.type === 'raw' && <RawRow m={m} set={(x) => set(i, x)} />}
-        {m.obj && (m.type === 'attack' ? <div className="brew-mod-more"><AttackFields a={m.obj as unknown as AttackDef} set={(a) => set(i, { ...m, obj: a as unknown as Record<string, unknown> })} reg={reg} /></div>
+        {m.type === 'spell' && <div className="brew-mod-more"><GrantFields o={m.obj ?? {}} set={(obj) => set(i, { ...m, obj })} reg={reg} /></div>}
+        {m.obj && !isChoice(m.type) && m.type !== 'spell' && (m.type === 'attack' ? <div className="brew-mod-more"><AttackFields a={m.obj as unknown as AttackDef} set={(a) => set(i, { ...m, obj: a as unknown as Record<string, unknown> })} reg={reg} /></div>
           : <ObjFields m={m} set={(x) => set(i, x)} reg={reg} />)}
       </div>
     })}
@@ -174,8 +183,9 @@ function ChoiceCount({ m, set }: { m: Mod; set: (m: Mod) => void }) {
 }
 
 function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
+  if (m.type === 'chooseSpell') return <SpellChoice m={m} set={set} reg={reg} />
   const from = m.from ?? []
-  const opts: Opt[] = m.type === 'chooseScore' ? reg.rules.abilities.map((a) => [a.id, a.name])
+  const opts: Opt[] = m.type === 'chooseScore' || m.type === 'chooseSpellAbility' ? reg.rules.abilities.map((a) => [a.id, a.name])
     : m.type === 'chooseSkill' ? reg.rules.skills.map((s) => [s.id, s.name])
     : m.type === 'chooseLanguage' ? (reg.rules.languages ?? []).map((l): Opt => [l.id ?? slug(l.name), l.name])
     : m.type === 'chooseTool' ? [...new Set(Object.values(reg.items).filter((it) => it.type === 'tool').map((it) => it.toolKind ?? '').filter(Boolean))].map((c): Opt => [c, up(c)])
@@ -266,5 +276,44 @@ function ObjFields({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regist
         <Chips label={label} value={(o[k] as string[] | undefined) ?? []} options={kind.list} onChange={(v) => put(k, v.length ? v : undefined)} /></div>
       : Array.isArray(kind) ? <Field key={k} label={label}><select value={String(o[k] ?? '')} onChange={(e) => put(k, e.target.value)}>{kind.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
       : <Field key={k} label={label}><input type={kind === 'num' ? 'number' : 'text'} value={o[k] === undefined ? '' : String(o[k])} onChange={(e) => put(k, kind === 'num' ? (e.target.value === '' ? undefined : +e.target.value) : e.target.value)} /></Field>)}
+  </div>
+}
+
+const FREE: Opt[] = [['long', 'Long Rest'], ['short', 'Short or Long Rest'], ['dawn', 'Dawn'], ['never', 'Never']]
+/** how a spell it gives is cast */
+function GrantFields({ o, set, reg }: { o: Record<string, unknown>; set: (o: Record<string, unknown>) => void; reg: Registry }) {
+  const free = o.free as { by: string; n?: number; per: string } | undefined, put = (k: string, v: unknown) => set({ ...o, [k]: v === '' || v === false ? undefined : v })
+  const classes = Object.values(reg.classes).map((c): Opt => [c.id, c.name])
+  return <div className="brew-obj">
+    <Field label="Cast with"><select value={String(o.ability ?? '')} onChange={(e) => put('ability', e.target.value)}><option value="">The ability chosen for it, or the best</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+    <Field label="Counts as a spell of"><select value={String(o.cls ?? '')} onChange={(e) => put('cls', e.target.value)}><option value="">No class</option>{classes.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+    <Field label="Free casts"><select value={free?.by ?? ''} onChange={(e) => put('free', e.target.value ? { by: e.target.value, ...(e.target.value === 'number' ? { n: free?.n ?? 1 } : {}), per: free?.per ?? 'long' } : undefined)}>
+      <option value="">None</option><option value="number">A number</option><option value="prof">Proficiency Bonus</option>{reg.rules.abilities.map((a) => <option key={a.id} value={a.id}>{a.name} modifier</option>)}</select></Field>
+    {free?.by === 'number' && <Field label="How many"><input type="number" min={1} max={20} value={free.n ?? 1} onChange={(e) => put('free', { ...free, n: Math.max(1, +e.target.value || 1) })} /></Field>}
+    {free && <Field label="Back on"><select value={free.per} onChange={(e) => put('free', { ...free, per: e.target.value })}>{FREE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>}
+    <label className="brew-check"><input type="checkbox" checked={!!o.noSlot} onChange={(e) => put('noSlot', e.target.checked)} /> Never with a spell slot</label>
+  </div>
+}
+
+function SpellChoice({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
+  const spells = Object.values(reg.spells), ids = m.ids ?? []
+  const schools = [...new Set(spells.map((x) => x.school ?? '').filter(Boolean))].sort().map((x): Opt => [x, up(x)])
+  const lists = [...new Set(spells.flatMap((x) => x.classes ?? []))].sort().map((x): Opt => [x, reg.classes[x]?.name ?? up(x)])
+  const levels = (m.levels ?? []).map(String)
+  const fits = spells.filter((x) => (!m.levels?.length || m.levels.includes(x.level)) && (!m.schools?.length || m.schools.includes(x.school ?? '')) && (!m.from?.length || m.from.some((c) => x.classes?.includes(c))) && (!ids.length || ids.includes(x.id)))
+  return <div className="brew-mod-more">
+    <div className="brew-group"><small className="muted">Levels{levels.length ? '' : ' (any)'}</small>
+      <Chips label="Levels" value={levels} options={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): Opt => [String(l), l ? String(l) : 'Cantrip'])} onChange={(v) => set({ ...m, levels: v.map(Number).sort((a, b) => a - b) })} /></div>
+    <div className="brew-group"><small className="muted">From the spell lists of{m.from?.length ? '' : ' (any)'}</small>
+      <Chips label="Spell lists" value={m.from ?? []} options={lists} onChange={(v) => set({ ...m, from: v })} /></div>
+    <div className="brew-group"><small className="muted">Schools{m.schools?.length ? '' : ' (any)'}</small>
+      <Chips label="Schools" value={m.schools ?? []} options={schools} onChange={(v) => set({ ...m, schools: v })} /></div>
+    <div className="brew-row"><small className="muted">Only these{ids.length ? '' : ' (none: any)'}:</small>
+      <Chips label="Only these" value={ids} options={ids.map((id): Opt => [id, reg.spells[id]?.name ?? id])} onChange={(v) => set({ ...m, ids: v.length ? v : undefined })} />
+      <select aria-label="Add a spell" value="" onChange={(e) => e.target.value && set({ ...m, ids: [...ids, e.target.value] })}><option value="">Add…</option>
+        {spells.filter((x) => !ids.includes(x.id)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+    <small className="muted">{fits.length} spell{fits.length === 1 ? '' : 's'} to choose from</small>
+    <GrantFields o={m.obj ?? {}} set={(obj) => set({ ...m, obj })} reg={reg} />
+    <Field label="Called"><input value={m.cname ?? ''} placeholder="Spell" onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>
   </div>
 }

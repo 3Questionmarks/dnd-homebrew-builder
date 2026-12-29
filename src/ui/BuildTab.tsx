@@ -952,7 +952,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
   const { ch, update, reg, comp } = props
   const n = ch.choice.choose ?? 1
   const dup = !!ch.choice.allowDuplicates
-  const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities' || ch.choice.from === 'languages'
+  const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities' || ch.choice.from === 'languages' || ch.choice.from === 'spells'
 
   const setSel = (sel: string[]) => update((c) => {
     // drop nested selections under this choice so they don't linger after a change
@@ -997,7 +997,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     <div key={c.key} className="nested"><ChoiceBlock {...props} ch={c} /></div>
   )))
 
-  // Nothing to decide (e.g. Acolyte's Origin feat is always Tough): show what's granted, no toggles.
+  // Nothing to decide (e.g. the Soldier's Origin feat is always Savage Attacker): show what's granted, no toggles.
   const fixed = !dup && ch.options.length > 0 && ch.options.length <= n
   if (fixed) {
     return (

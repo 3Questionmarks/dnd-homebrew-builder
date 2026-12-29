@@ -109,8 +109,8 @@
       page: 296
     - name: Origin Feat
       requires: option.originFeats
-      description: "Tough (see chapter 5). In the Player's Handbook the Acolyte's feat is Magic Initiate (Cleric); spells aren't in the builder yet, so Tough stands in."
+      description: "Magic Initiate (Cleric) (see chapter 5)."
       choices:
-        - { id: feat, name: Feat, from: feats, filter: [tough] }
+        - { id: feat, name: Feat, from: feats, filter: [magic_initiate_cleric] }
       page: 296
   page: 296
