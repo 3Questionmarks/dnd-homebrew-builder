@@ -119,6 +119,10 @@ export function usedBy(char: Character, reg: Registry): { kind: string; id: stri
   return [...out.values()]
 }
 
+/** These ids, each with what homebrew replaces it with or offers alongside it */
+export const withSwaps = (all: Record<string, { replacedBy?: string[]; alongsideBy?: string[] }>, ids: string[]): string[] =>
+  [...new Set(ids.flatMap((id) => [id, ...(all[id]?.replacedBy ?? []), ...(all[id]?.alongsideBy ?? [])]))]
+
 /** Things to choose from: not what's switched off, unless it's what's chosen now. */
 export const offered = <T extends { id: string; switchedOff?: boolean }>(all: Record<string, T>, current?: string): T[] =>
   Object.values(all).filter((e) => !e.switchedOff || e.id === current)

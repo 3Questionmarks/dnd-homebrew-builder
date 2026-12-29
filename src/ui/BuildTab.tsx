@@ -85,7 +85,7 @@ export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rules
 
 // ---------- pages ----------
 
-interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string; switchedOff?: boolean }
+interface Entry { id: string; name: string; description?: string; features: Feature[]; book?: string; page?: number | string; link?: string; switchedOff?: boolean; replacedBy?: string[] }
 
 function EntryPicker({ items, onSelect, facts, current, blocked }: {
   items: Record<string, Entry>
@@ -99,7 +99,7 @@ function EntryPicker({ items, onSelect, facts, current, blocked }: {
     <div className="entry-grid">
       {offered(items, current).sort((a, b) => a.name.localeCompare(b.name)).map((it) => (
         <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} disabled={!!blocked?.(it.id)} onClick={() => onSelect(it.id)}>
-          <strong>{it.name}{it.switchedOff && <OffTag />}</strong>
+          <strong>{it.name}{it.switchedOff && <OffTag by={it.replacedBy?.map((id) => items[id]?.name ?? id)} />}</strong>
           {blocked?.(it.id) && <small className="err">{blocked(it.id)}</small>}
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
           {it.description && <span className="desc"><RichText text={it.description} /></span>}
@@ -303,7 +303,8 @@ function ClassPage(props: TabProps) {
   }
   const subLevel = cls.subclassLevel ?? 3
   const sub = mine.subclassId ? reg.subclasses[mine.subclassId] : undefined
-  const subclasses = offered(reg.subclasses, mine.subclassId).filter((s) => s.class === cls.id)
+  // a class that replaces another, or is offered with it, has its subclasses too
+  const subclasses = offered(reg.subclasses, mine.subclassId).filter((s) => s.class === cls.id || (!!s.class && (s.class === cls.replaces || s.class === cls.alongside)))
   // the levels the other classes have can't be this one's
   const levels = Array.from({ length: Math.max(level, most - (char.level - level)) }, (_, i) => i + 1)
   const { requiresOk } = comp.at(`class:${cls.id}`), ok = (f: Feature) => requiresOk(f.requires)
@@ -364,7 +365,7 @@ function ClassPage(props: TabProps) {
                     {subclasses.map((s) => (
                       <button key={s.id} className={`opt-chip ${mine.subclassId === s.id ? 'on' : ''}`}
                         onClick={() => update((c) => setSubclass(c, cls.id, mine.subclassId === s.id ? undefined : s.id))}>
-                        {s.name}{s.switchedOff && <OffTag />}
+                        {s.name}{s.switchedOff && <OffTag by={s.replacedBy?.map((id) => reg.subclasses[id]?.name ?? id)} />}
                       </button>
                     ))}
                     {subclasses.length === 0 && <p className="muted">No subclasses found. Add a file to content/classes/{cls.id}/.</p>}

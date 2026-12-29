@@ -38,7 +38,7 @@ export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry;
   return (
     <div className="feat-detail">
       <div className="feat-detail-head">
-        <strong>{ft.name}{ft.switchedOff && <OffTag />}</strong>
+        <strong>{ft.name}{ft.switchedOff && <OffTag by={ft.replacedBy?.map((id) => reg.feats[id]?.name ?? id)} />}</strong>
         <SourceSuffix book={ft.book} page={ft.page} link={ft.link} />
       </div>
       <FeatTags ft={ft} />

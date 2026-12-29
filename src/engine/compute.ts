@@ -1,3 +1,4 @@
+import { withSwaps } from './sources'
 import { castersOf, featureAbilities, type Caster } from './casters'
 import { isBroken } from './body'
 import { onQuest, withTraits } from './traits'
@@ -267,7 +268,9 @@ export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').r
 const optId = (o: ChoiceOption) => o.id ?? slug(o.name)
 
 export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
-  const f = choice.filter
+  // what a list names comes with what homebrew replaces it with, or offers alongside it
+  const coll = choice.from === 'feats' ? reg.feats : choice.from === 'spells' ? reg.spells : choice.from === 'tools' ? reg.items : undefined
+  const f = choice.filter && coll ? withSwaps(coll, choice.filter) : choice.filter
   const keep = (id: string) => !f || f.includes(id)
   if (choice.options) return choice.options.map((o) => ({ ...o, id: optId(o) }))
   switch (choice.from) {
@@ -1192,9 +1195,10 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (!effect.spells?.length || !active(effect, source, at)) continue
     const root = rootOf(key), picked = effects.find((x) => x.effect.spellAbility && rootOf(x.key) === root && active(x.effect, x.source, x.at))?.effect.spellAbility
     for (const g of effect.spells) {
-      const id = `${root}~${g.spell}`
+      // a spell homebrew replaces with one other is that one
+      const was = reg.spells[g.spell]?.replacedBy, spell = was?.length === 1 ? was[0] : g.spell, id = `${root}~${spell}`
       if (granted.some((x) => x.id === id)) continue
-      granted.push({ id, spell: g.spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
+      granted.push({ id, spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
         ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}) })
     }
   }

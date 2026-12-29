@@ -289,6 +289,13 @@ export interface ClassDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -313,6 +320,13 @@ export interface SubclassDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -351,6 +365,13 @@ export interface SpeciesDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -371,6 +392,13 @@ export interface BackgroundDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -403,6 +431,13 @@ export interface FeatDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -651,6 +686,13 @@ export interface ItemDef {
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -792,6 +834,13 @@ export interface SpellDef extends SpellPart {
   link?: string
   source?: string
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   /** 0 = a cantrip */
   level: number
   school?: string
@@ -910,6 +959,13 @@ export interface CreatureDef {
   link?: string
   source?: string
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   size?: string
   type?: string
   alignment?: string
@@ -1243,6 +1299,13 @@ export interface GlossaryEntry {
   category: string
   aliases?: string[]
   switchedOff?: boolean
+  /** homebrew: this hides the entry with this id, which it stands in for everywhere */
+  replaces?: string
+  /** homebrew: offered wherever the entry with this id is, as a choice with it */
+  alongside?: string
+  /** filled in when loading: what replaces this, and what is offered with it */
+  replacedBy?: string[]
+  alongsideBy?: string[]
   description: string
   /** the same in short, for tooltips (see Feature.short) */
   short?: string
