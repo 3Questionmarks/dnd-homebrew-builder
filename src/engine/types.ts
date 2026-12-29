@@ -296,6 +296,10 @@ export interface ClassDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -327,6 +331,10 @@ export interface SubclassDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -372,6 +380,10 @@ export interface SpeciesDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -399,6 +411,10 @@ export interface BackgroundDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -438,6 +454,10 @@ export interface FeatDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -693,6 +713,10 @@ export interface ItemDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
   book?: string
   /** Page in the source book. */
@@ -841,6 +865,10 @@ export interface SpellDef extends SpellPart {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   /** 0 = a cantrip */
   level: number
   school?: string
@@ -966,6 +994,10 @@ export interface CreatureDef {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   size?: string
   type?: string
   alignment?: string
@@ -1306,6 +1338,10 @@ export interface GlossaryEntry {
   /** filled in when loading: what replaces this, and what is offered with it */
   replacedBy?: string[]
   alongsideBy?: string[]
+  /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
+  needsHomebrew?: string[]
+  /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
+  unmet?: string[]
   description: string
   /** the same in short, for tooltips (see Feature.short) */
   short?: string

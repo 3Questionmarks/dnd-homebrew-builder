@@ -6,7 +6,7 @@ import type { Character, Registry } from './types'
 // Where content comes from, and switching it on and off: all of a source, a kind of thing in it, or one thing.
 // Only what's off is kept, so anything added later is on unless its kind or its whole source is off.
 
-export interface SourceEntry { key: string; kind: string; name: string; /** a few words on what it is or where it's from */ note?: string }
+export interface SourceEntry { key: string; kind: string; name: string; /** a few words on what it is or where it's from */ note?: string; /** homebrew it can't be used without */ needs?: string[] }
 export interface Source { id: string; name: string; prefix: string; /** always on as a whole */ required?: boolean; /** listed under Homebrew rather than Sources */ homebrew: boolean; entries: SourceEntry[] }
 
 export const SOURCE_KINDS: [kind: string, name: string][] = [
@@ -26,7 +26,7 @@ const isAdded = (e: { source?: string }) => !!e.source?.startsWith('Homebrew')
 export function sourcesOf(reg: Registry, bundled: Registry): Source[] {
   const added: Source = { id: 'added', name: reg.campaign ? `Homebrew in ${reg.campaign.name}` : 'Added homebrew', prefix: '', homebrew: true, entries: homebrewEntries(reg.local ?? []).map((e) => {
     const target = e.key.startsWith(`${e.kind}:patch-`) ? collOf(reg, e.kind)[e.key.slice(e.kind.length + 7)] : undefined
-    return { key: e.key, kind: e.kind, name: target ? `Changes to ${target.name}` : e.name, note: e.file }
+    return { key: e.key, kind: e.kind, name: target ? `Changes to ${target.name}` : e.name, note: e.file, ...(e.needs ? { needs: e.needs } : {}) }
   }) }
   const books = new Map<string, Source>()
   for (const kind of Object.keys(COLL)) for (const [id, e] of Object.entries(collOf(bundled, kind))) {
@@ -82,8 +82,12 @@ export function setKind(off: string[], s: Source, kind: string, on: boolean): st
   return [...next]
 }
 
-/** One thing. Switching it on while its kind is off leaves the rest of its kind off. */
-export function setEntry(off: string[], s: Source, e: SourceEntry, on: boolean): string[] {
+/** One thing. Switching it on while its kind is off leaves the rest of its kind off. Switched on, what it needs comes on too. */
+export function setEntry(off: string[], s: Source, e: SourceEntry, on: boolean, seen = new Set<string>()): string[] {
+  if (on && !seen.has(e.key)) {
+    seen.add(e.key)
+    for (const k of e.needs ?? []) { const n = s.entries.find((x) => x.key === k); if (n && isOff(new Set(off), s.prefix, n.key)) off = setEntry(off, s, n, true, seen) }
+  }
   const next = new Set(off)
   if (!on) return [...next.add(s.prefix + e.key)]
   const opened = openSource(next, s, e.kind)

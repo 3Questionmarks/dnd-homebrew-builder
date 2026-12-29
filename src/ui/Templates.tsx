@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { setCurrencies } from '../engine/coins'
-import { homebrewEntries, type HomebrewEntry } from '../engine/homebrew'
+import { homebrewEntries, withNeeds, type HomebrewEntry } from '../engine/homebrew'
 import { buildRegistry, isOff, type LocalFile } from '../engine/loader'
 import { viewFor } from '../engine/settings'
 import { asFile, FILE_LIMIT, readTemplate, templateFile } from '../engine/templateFile'
@@ -117,7 +117,8 @@ function SaveNew({ groups, homebrew, off: switchedOff, save, cancel }: { groups:
   const [name, setName] = useState(''), [off, setOff] = useState<string[]>([])
   // everything in use goes along until it's left out
   const [without, setWithout] = useState<string[]>(() => { const set = new Set(switchedOff); return homebrew.filter((e) => isOff(set, '', e.key)).map((e) => e.key) })
-  const rules = groups.filter((g) => !off.includes(g.name)).flatMap((g) => g.rules), taken = homebrew.filter((e) => !without.includes(e.key))
+  // what's taken brings along what it needs
+  const rules = groups.filter((g) => !off.includes(g.name)).flatMap((g) => g.rules), taken = withNeeds(homebrew.filter((e) => !without.includes(e.key)), homebrew)
   const chip = (key: string, label: string, list: string[], set: (l: string[]) => void, title?: string) => {
     const on = !list.includes(key)
     return <button key={key} type="button" title={title} className={`opt-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set(on ? [...list, key] : list.filter((x) => x !== key))}>{label}</button>
@@ -130,7 +131,7 @@ function SaveNew({ groups, homebrew, off: switchedOff, save, cancel }: { groups:
       {homebrew.length > 0 && <>
         <div className="row wrap"><strong>Homebrew to include</strong><span className="muted small">{taken.length} of {homebrew.length}</span>
           <button type="button" onClick={() => setWithout([])}>All</button><button type="button" onClick={() => setWithout(homebrew.map((e) => e.key))}>None</button></div>
-        <div className="opt-chips template-hb" role="group" aria-label="Homebrew to include">{homebrew.map((e) => chip(e.key, e.name, without, setWithout, KIND[e.kind]))}</div>
+        <div className="opt-chips template-hb" role="group" aria-label="Homebrew to include">{homebrew.map((e) => chip(e.key, e.name, without.filter((k) => !taken.some((t) => t.key === k)), setWithout, KIND[e.kind]))}</div>
       </>}
       <div className="row tight"><button className="on" disabled={!name.trim() || (!rules.length && !taken.length)}>Save template</button><button type="button" onClick={cancel}>Cancel</button></div>
     </form>
