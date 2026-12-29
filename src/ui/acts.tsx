@@ -16,6 +16,7 @@ import { ReadyAsk } from './ReadyAsk'
 import { d20Test, K } from './rolls'
 import { reachable, UseOn, usesOf, waysFor } from './UseOn'
 import { standUp } from '../engine/standUp'
+import { leaveForm } from '../engine/shape'
 
 // What a character can do besides attacking and using items, and what doing it does. The sheet's Actions and the
 // hotbar both work from this, so an action does the same wherever it's taken from.
@@ -23,6 +24,8 @@ import { standUp } from '../engine/standUp'
 /** The actions everyone has (PHB Rules Glossary), listed like D&D Beyond's "Actions in Combat". */
 /** Standing up from Prone, which takes movement rather than an action */
 export const STAND = 'Stand Up'
+/** Going back to your own shape, where the spell lets whoever is in the form end it (Animal Shapes) */
+export const END_FORM = 'End Form'
 export const STD_ACTIONS = ['Attack', 'Dash', 'Disengage', 'Dodge', 'Help', 'Hide', 'Influence', 'Magic', 'Ready', 'Search', 'Study', 'Utilize']
 
 type Res = TabProps['comp']['resources'][number]
@@ -59,7 +62,7 @@ export interface Act {
 }
 
 /** `dialog` has to be shown: it asks who an action is used on. */
-export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign }: TabProps & ActDoing): { common: (name: string, kind: Kind) => Act; own: (a: OwnAction, kind?: Kind) => Act; stand: () => Act; dialog: ReactNode } {
+export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign }: TabProps & ActDoing): { common: (name: string, kind: Kind) => Act; own: (a: OwnAction, kind?: Kind) => Act; stand: () => Act; unform: () => (Act & { kind: Kind }) | undefined; dialog: ReactNode } {
   const [asking, setAsking] = useState<{ name: string; uses: TargetUse[]; kind?: Kind; key?: string; done: (on?: string) => void } | null>(null)
   const [readying, setReadying] = useState<{ name: string; done: (r: Readied) => void } | null>(null)
   const effName = (id: string) => effectName(reg, id)
@@ -170,7 +173,17 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     return { name: STAND, tip, why, none: false, on: false, times: 0, toggles: false, did: false, left: Infinity, others: false, use: () => { if (s && !why) update(s.stand) } }
   }
 
-  return { common, own, stand, dialog }
+  /** Ending the form you're in, where its spell lets you. Undefined when it doesn't. */
+  const unform = (): (Act & { kind: Kind }) | undefined => {
+    const s = comp.shape, kind = s?.rule.endAs
+    if (!s || !kind) return undefined
+    const why = slotLeft(char, comp, kind) ? '' : `no ${KIND_NAME[kind]} left`
+    const tip = why ? `Can't: ${why}` : [`Back to your own shape, ending ${s.spell.name} on you`, char.turnBased && `Uses your ${KIND_NAME[kind]}`].filter(Boolean).join('\n')
+    return { name: END_FORM, kind, tip, why, none: false, on: false, times: 0, toggles: false, did: false, left: Infinity, others: false,
+      use: () => { if (!why) update((c) => because(c, leaveForm(takeAction(c, comp, kind, END_FORM), s.spell), `${END_FORM}: ${s.block.name}`)) } }
+  }
+
+  return { common, own, stand, unform, dialog }
 }
 
 /** Whether a feature gets a button: it takes an action, does something or has uses. What only adds to something else doesn't. */

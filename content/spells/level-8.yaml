@@ -11,7 +11,7 @@
   duration: 24 hours
   rounds: 14400
   targets: 20
-  shape: { types: [Beast], cr: 4, size: Large, scores: [int, wis, cha], again: true }
+  shape: { types: [Beast], cr: 4, size: Large, scores: [int, wis, cha], again: true, endAs: bonus }
   later:
     - { name: Transform Again, takes: action, note: "Each target picks its new form on its own sheet, with Change Form", forms: true }
   tags: [shapechanging, buff]
