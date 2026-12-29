@@ -4,6 +4,8 @@ import { parse } from 'yaml'
 import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
 import { slug } from '../../engine/loader'
+import { optionsIn } from '../../engine/compute'
+import { optionLists, takers } from '../../engine/optionLists'
 import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, TextBox } from './parts'
@@ -52,6 +54,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['chooseTool', 'A tool to choose', 'The player chooses', 'none', 'none'],
   ['chooseSpell', 'Spells to choose', 'The player chooses', 'none', 'none'],
   ['chooseSpellAbility', 'The ability its spells are cast with', 'The player chooses', 'none', 'none'],
+  ['chooseOption', 'Options from a list (fighting styles…)', 'The player chooses', 'none', 'none'],
   ['spell', 'A spell', 'Spells', 'spellId', 'none'],
   ['spellAbility', 'Its spells are cast with', 'Spells', 'ability', 'none'],
   ['uses', 'Limited uses', 'Other', 'name', 'formula'],
@@ -136,6 +139,7 @@ const fresh = (type: ModType, reg: Registry): Mod => {
   if (obj[type]) m.obj = obj[type]
   if (type === 'spell') m.obj = {}
   if (type === 'chooseSpell') Object.assign(m, { obj: {}, levels: [1], schools: [] })
+  if (type === 'chooseOption') { const l = optionLists(reg)[0]; Object.assign(m, { sub: l?.id ?? '', cname: l?.name, obj: {} }) }
   return m
 }
 
@@ -184,6 +188,7 @@ function ChoiceCount({ m, set }: { m: Mod; set: (m: Mod) => void }) {
 
 function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
   if (m.type === 'chooseSpell') return <SpellChoice m={m} set={set} reg={reg} />
+  if (m.type === 'chooseOption') return <ListChoice m={m} set={set} reg={reg} />
   const from = m.from ?? []
   const opts: Opt[] = m.type === 'chooseScore' || m.type === 'chooseSpellAbility' ? reg.rules.abilities.map((a) => [a.id, a.name])
     : m.type === 'chooseSkill' ? reg.rules.skills.map((s) => [s.id, s.name])
@@ -205,6 +210,34 @@ function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
       {m.type === 'chooseFeat' && <label className="brew-check"><input type="checkbox" checked={!!m.skipsDm} onChange={(e) => set({ ...m, skipsDm: e.target.checked || undefined })} /> Doesn't need the DM's permission</label>}
       <Field label="Called"><input value={m.cname ?? ''} placeholder={modName(m.type)} onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>
     </div>
+  </div>
+}
+
+/** A choice from a list of options: which list, what it leaves out, and who it picks as */
+function ListChoice({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
+  const lists = optionLists(reg), o = m.obj ?? {}, ids = m.ids ?? [], not = (o.exclude as string[] | undefined) ?? [], tags = (o.tags as string[] | undefined) ?? []
+  const inList = optionsIn({ list: m.sub }, reg), named: Opt[] = inList.map((x) => [x.id, x.name]), allTags = [...new Set(inList.flatMap((x) => x.tags ?? []))].sort()
+  const put = (k: string, v: unknown) => set({ ...m, obj: { ...o, [k]: v } })
+  const pickIds = (label: string, value: string[], onChange: (v: string[]) => void) => <div className="brew-row"><small className="muted">{label}:</small>
+    <Chips label={label} value={value} options={value.map((id): Opt => [id, named.find(([x]) => x === id)?.[1] ?? id])} onChange={onChange} />
+    <select aria-label={`${label}: add one`} value="" onChange={(e) => e.target.value && onChange([...value, e.target.value])}><option value="">Add…</option>
+      {named.filter(([x]) => !value.includes(x)).map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select></div>
+  return <div className="brew-mod-more">
+    <div className="brew-row">
+      <Field label="From the list"><input list="brew-lists" value={lists.find((l) => l.id === m.sub)?.name ?? m.sub} placeholder="Fighting Style"
+        onChange={(e) => { const l = lists.find((x) => x.name === e.target.value); set({ ...m, sub: l?.id ?? slug(e.target.value), ...(l && (!m.cname || lists.some((x) => x.name === m.cname)) ? { cname: l.name } : {}) }) }} />
+        <datalist id="brew-lists">{lists.map((l) => <option key={l.id} value={l.name}>{l.n} options</option>)}</datalist></Field>
+      <Field label="Called"><input value={m.cname ?? ''} placeholder={modName(m.type)} onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>
+    </div>
+    {!inList.length && m.sub && <small className="muted">Nothing is in this list yet. Options join it by naming it.</small>}
+    {pickIds(`Only these${ids.length ? '' : ' (none: any)'}`, ids, (v) => set({ ...m, ids: v.length ? v : undefined }))}
+    {pickIds('Not these', not, (v) => put('exclude', v.length ? v : undefined))}
+    {allTags.length > 0 && <div className="brew-row"><small className="muted">Only with a tag{tags.length ? '' : ' (none: any)'}:</small>
+      <Chips label="Only with a tag" value={tags} options={allTags.map((t): Opt => [t, up(t)])} onChange={(v) => put('tags', v.length ? v : undefined)} /></div>}
+    <div className="brew-row"><Field label="Options that say who can take them count it as" wide>
+      <select value={typeof o.as === 'string' ? o.as : ''} onChange={(e) => put('as', e.target.value || undefined)}>
+        <option value="">What gives this choice</option>
+        {takers(reg).map(([g, l]) => <optgroup key={g} label={g}>{l.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>)}</select></Field></div>
   </div>
 }
 

@@ -152,6 +152,8 @@ export interface ChoiceOption {
   effects?: Effect[]
   /** Pull in a feat's features by id. */
   feat?: string
+  /** Pull in an option's features, from a list (OptionDef), by id. */
+  option?: string
   /** Its item is switched off under Sources. */
   switchedOff?: boolean
   /** Nested choices revealed when this option is picked. */
@@ -184,6 +186,13 @@ export interface Choice {
   spell?: Omit<GrantSpell, 'spell'>
   /** For from: abilities — the pick is the ability its feature's spells are cast with, not an increase */
   spellAbility?: boolean
+  /** For from: options — the list it picks from ("fighting_style"), and */
+  list?: string
+  /** ...not these options, by id; only options with one of these tags; */
+  exclude?: string[]
+  tags?: string[]
+  /** ...and who it picks as, for options that say who can take them ("class:fighter"): by default, what gives the choice */
+  as?: string | string[]
   /** For from: skills — grant proficiency (default) or expertise. */
   grant?: 'proficiency' | 'expertise'
 }
@@ -421,6 +430,17 @@ export interface BackgroundDef {
   page?: number | string
   /** Where this is in the book's online reader, relative to the book url, e.g. character-classes#Fighter */
   link?: string
+}
+
+/** One of a list of options features pick from: a fighting style, a maneuver, an invocation (content/options). Like a feat, it has features. */
+export interface OptionDef extends Omit<FeatDef, 'kind'> {
+  kind?: 'option'
+  /** the list it's in: its name as written ("Fighting Style"); once loaded, the list's id (fighting_style) */
+  list: string
+  /** filled in when loading: the list's name */
+  listName?: string
+  /** who can take it, when not everything with the list can: "class:paladin", "subclass:battle_master", "feat:fighting_initiate", "species:elf", "bg:soldier". A subclass counts as its class too. */
+  for?: string[]
 }
 
 export interface FeatDef {
@@ -1544,6 +1564,8 @@ export interface Registry {
   species: Record<string, SpeciesDef>
   backgrounds: Record<string, BackgroundDef>
   feats: Record<string, FeatDef>
+  /** content/options: what lists of options (fighting styles, maneuvers…) hold */
+  options: Record<string, OptionDef>
   items: Record<string, ItemDef>
   spells: Record<string, SpellDef>
   /** content/creatures: stat blocks for summons, familiars and mounts */

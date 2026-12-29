@@ -11,6 +11,9 @@ export interface FeatForm {
   id?: string
   name: string
   category: string
+  /** an option, not a feat: the list it's in, as written, and who can take it (none: anything with the list) */
+  list?: string
+  for?: string[]
   repeatable: boolean
   tags: string[]
   /** new, or standing in for one of the app's feats (hiding it), or offered as a choice with it */
@@ -77,7 +80,7 @@ function readPrerequisite(text: string | undefined, check: string | undefined, r
 
 // ---------- the whole feat ----------
 
-const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
+const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
 const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
@@ -86,6 +89,7 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.id = d.id as string | undefined
   f.name = String(d.name ?? '')
   f.category = String(d.category ?? 'general')
+  if (d.kind === 'option' || d.list !== undefined) { f.list = String(d.listName ?? d.list ?? ''); f.for = d.for === undefined ? [] : [d.for].flat().map(String) }
   f.repeatable = !!d.repeatable
   f.tags = (d.tags as string[] | undefined) ?? []
   f.swap = typeof d.replaces === 'string' ? 'replaces' : typeof d.alongside === 'string' ? 'alongside' : ''
@@ -130,7 +134,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
   }
   const id = f.id && f.id !== slug(f.name) ? f.id : undefined
   return {
-    ...(id ? { id } : {}), name: f.name.trim(), category: f.category,
+    ...(id ? { id } : {}), name: f.name.trim(), ...(f.list !== undefined ? { list: f.list.trim(), ...(f.for?.length ? { for: f.for } : {}) } : { category: f.category }),
     ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true } : {}),
     ...(f.swap && f.of ? { [f.swap]: f.of } : {}), ...(f.needs.length ? { needsHomebrew: f.needs } : {}),
     ...pre,
@@ -141,10 +145,12 @@ export function featOf(f: FeatForm): Record<string, unknown> {
   }
 }
 
-/** A homebrew file of one feat. */
-export const featFile = (feat: Record<string, unknown>) => `${yamlOf({ kind: 'feat', ...feat })}\n`
-/** The same feat as a file for the site's content/feats/. */
-export const featSiteFile = (feat: Record<string, unknown>) => ({
-  path: `content/feats/${slug(String(feat.id ?? feat.name)) || 'feat'}.yaml`,
-  text: `# Made with the Homebrew editor. Goes in content/feats/, and needs no "kind".\n${yamlOf([feat])}\n`,
-})
+/** A homebrew file of one feat, or option. */
+export const featFile = (feat: Record<string, unknown>) => `${yamlOf({ kind: feat.list !== undefined ? 'option' : 'feat', ...feat })}\n`
+/** The same as a file for the site's content/feats/ (or content/options/). */
+export const featSiteFile = (feat: Record<string, unknown>) => {
+  const dir = feat.list !== undefined ? 'options' : 'feats'
+  return { path: `content/${dir}/${slug(String(feat.id ?? feat.name)) || 'new'}.yaml`, text: `# Made with the Homebrew editor. Goes in content/${dir}/, and needs no "kind".\n${yamlOf([feat])}\n` }
+}
+/** A new option, in a list */
+export const emptyOption = (list = ''): FeatForm => ({ ...emptyFeat(), list, for: [] })

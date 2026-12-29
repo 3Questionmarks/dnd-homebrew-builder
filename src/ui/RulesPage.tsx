@@ -6,7 +6,9 @@ import { homebrewEntries, isHomebrew, type HomebrewEntry } from '../engine/homeb
 import { buildRegistry, slug, type LocalFile } from '../engine/loader'
 import { standardSettings } from '../engine/settings'
 import { levelName } from '../engine/spells'
-import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
+import { optionLists, takerName } from '../engine/optionLists'
+import { optionsIn } from '../engine/compute'
+import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, OptionDef, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
 import { campaignRegistry, useCampaigns } from '../online/campaigns'
 import { ItemDetails, ItemMeta } from './EquipmentTab'
 import { categoryName } from './FeatPicker'
@@ -23,10 +25,10 @@ export const SECTIONS = [
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
 
-type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | ItemDef | CreatureDef | SpellDef | GlossaryEntry) & { source?: string }
+type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | OptionDef | ItemDef | CreatureDef | SpellDef | GlossaryEntry) & { source?: string }
 interface Entry { key: string; kind: string; section: Section; name: string; def: Any; /** explained here in full, rather than linked to a book */ homebrew: boolean; /** the player's (or campaign's) own, not the app's */ own: boolean }
 
-const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', spell: 'Spell', creature: 'Creature', glossary: 'Term' }
+const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', option: 'Option', item: 'Item', spell: 'Spell', creature: 'Creature', glossary: 'Term' }
 const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic')
 
 function entriesOf(reg: Registry): Entry[] {
@@ -35,7 +37,7 @@ function entriesOf(reg: Registry): Entry[] {
     for (const [id, def] of Object.entries(all)) out.push({ key: `${kind}:${id}`, kind, section: section(def), name: def.name, def, homebrew: isHomebrew(def, reg), own: !!def.source?.startsWith('Homebrew') })
   }
   add('class', reg.classes, () => 'classes'); add('subclass', reg.subclasses, () => 'classes'); add('species', reg.species, () => 'species')
-  add('background', reg.backgrounds, () => 'backgrounds'); add('feat', reg.feats, () => 'feats')
+  add('background', reg.backgrounds, () => 'backgrounds'); add('feat', reg.feats, () => 'feats'); add('option', reg.options, () => 'classes')
   add('spell', reg.spells, () => 'spells'); add('creature', Object.fromEntries(Object.entries(reg.creatures).filter(([, d]) => !d.spellOnly)), () => 'creatures'); add('item', reg.items, (d) => (isMagic(d as ItemDef) ? 'magic-items' : 'equipment')); add('glossary', reg.glossary, () => 'glossary')
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -115,7 +117,8 @@ function List({ entries, kinds, changes, reg }: { entries: Entry[]; kinds?: bool
 
 function SectionList({ section, name, all, changes, reg }: { section: Section; name: string; all: Entry[]; changes: Map<string, HomebrewEntry>; reg: Registry }) {
   const groups: [string, Entry[]][] = section === 'classes'
-    ? all.filter((e) => e.kind === 'class').map((c) => [c.name, [c, ...all.filter((s) => s.kind === 'subclass' && (s.def as SubclassDef).class === c.def.id)]])
+    ? [...all.filter((e) => e.kind === 'class').map((c): [string, Entry[]] => [c.name, [c, ...all.filter((s) => s.kind === 'subclass' && (s.def as SubclassDef).class === c.def.id)]]),
+      ...optionLists(reg).map((l): [string, Entry[]] => [l.name, all.filter((e) => e.kind === 'option' && (e.def as OptionDef).list === l.id)])].filter(([, l]) => l.length)
     : section === 'spells' ? [...new Set(all.map((e) => (e.def as SpellDef).level))].sort((a, b) => a - b).map((l) => [l ? levelName(l) : 'Cantrips', all.filter((e) => (e.def as SpellDef).level === l)])
     : section === 'glossary' ? [...new Set(all.map((e) => (e.def as GlossaryEntry).category))].map((k) => [`${k[0].toUpperCase()}${k.slice(1)}s`, all.filter((e) => (e.def as GlossaryEntry).category === k)])
     : [['', all]]
@@ -206,6 +209,7 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
     const s = e.def as SpeciesDef
     return <>{about}<Facts list={[['Type', s.creatureType], ['Size', [s.size, s.sizeNote].filter(Boolean).join(', ')], ['Speed', s.speed && `${s.speed} ft`], ['Other speeds', feet(s.speeds)], ['Senses', feet(s.senses)], ['Languages', s.languages?.map((l) => languageName(l, reg)).join(', ')], ...Object.entries(s.details ?? {})]} /><Features list={s.features} reg={reg} />{s.lore && <><h4>Lore</h4><RichDoc text={s.lore} /></>}</>
   }
+  if (e.kind === 'option') { const o = e.def as OptionDef; return <>{about}<Facts list={[['List', o.listName], ['Only for', o.for?.map((k) => takerName(reg, k)).join(', ')], ['Prerequisite', o.prerequisite], ['Repeatable', o.repeatable && 'Yes']]} /><Features list={o.features} reg={reg} /></> }
   if (e.kind === 'feat') { const f = e.def as FeatDef; return <>{about}<Facts list={[['Category', f.category && categoryName(f.category)], ['Prerequisite', f.prerequisite], ['Repeatable', f.repeatable && 'Yes']]} /><Features list={f.features} reg={reg} /></> }
   const b = e.def as BackgroundDef
   return <>{about}<Features list={b.features} reg={reg} /><Facts list={(b.startingEquipment ?? []).map((o): [string, ReactNode] => [`Equipment ${o.label}`, [...(o.items ?? []).map((i) => (typeof i === 'string' ? i : `${i.qty ?? 1} ${i.item}`)), o.gold !== undefined && `${o.gold} GP`, o.description].filter(Boolean).join(', ')])} /></>
@@ -231,6 +235,7 @@ function Choose({ c, reg }: { c: Choice; reg: Registry }) {
     <div className="rules-choice">
       <strong>{c.name ?? 'Choose'}: pick {n}{c.from ? ` ${names.length ? `of ${names.join(', ')}` : `from ${c.from}`}` : ''}</strong>
       {c.options && <ul className="join-notes">{c.options.map((o) => <li key={o.id ?? o.name}><b>{o.name}</b>{o.description && <> · <RichText text={o.description} /></>}</li>)}</ul>}
+      {c.from === 'options' && <ul className="join-notes">{optionsIn(c, reg).filter((o) => !o.switchedOff).map((o) => <li key={o.id}><Link to={['rules', 'classes', `option:${o.id}`]}><b>{o.name}</b></Link>{o.for?.length ? <small className="muted"> ({o.for.map((k) => takerName(reg, k)).join(', ')} only)</small> : null}{o.description && <> · <RichText text={o.description} /></>}</li>)}</ul>}
     </div>
   )
 }

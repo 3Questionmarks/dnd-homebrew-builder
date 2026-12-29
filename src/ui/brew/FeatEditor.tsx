@@ -1,10 +1,11 @@
 import { homebrewEntries } from '../../engine/homebrew'
 // The homebrew editor's form for a feat, with how it will look beside it.
 import { useDeferredValue, useMemo, useState } from 'react'
-import { emptyFeat, featFile, featForm, featOf, featSiteFile, prerequisiteOf, type FeatForm } from '../../engine/brew/feat'
+import { emptyFeat, emptyOption, featFile, featForm, featOf, featSiteFile, prerequisiteOf, type FeatForm } from '../../engine/brew/feat'
 import { compute } from '../../engine/compute'
 import { buildRegistry, slug, type LocalFile } from '../../engine/loader'
-import type { Registry } from '../../engine/types'
+import type { FeatDef, Registry } from '../../engine/types'
+import { optionLists, takerName, takers } from '../../engine/optionLists'
 import { download, newCharacter } from '../../state'
 import { FeatDetail } from '../FeatPicker'
 import { ModTable, Options } from './Mods'
@@ -16,8 +17,10 @@ import { replacesCore } from '../homebrewKinds'
 
 const CATEGORIES: [string, string][] = [['origin', 'Origin'], ['general', 'General'], ['fighting_style', 'Fighting Style'], ['epic_boon', 'Epic Boon'], ['racial', 'Racial']]
 
-export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
+export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, option }: {
   reg: Registry
+  /** a new option in a list (a fighting style…), not a feat */
+  option?: boolean
   /** the feat as its file has it, or nothing for a new one */
   start?: Record<string, unknown>
   /** the other homebrew files, for the preview */
@@ -27,19 +30,22 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
   onCancel: () => void
 }) {
   const ability = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id
-  const [f, setF] = useState<FeatForm>(() => (start ? featForm(start, reg) : emptyFeat()))
+  const [f, setF] = useState<FeatForm>(() => (start ? featForm(start, reg) : option ? emptyOption(optionLists(reg)[0]?.name) : emptyFeat()))
+  // an option is a feat in all but where it's offered: in a list, to what can take it
+  const isOpt = f.list !== undefined, coll: Record<string, FeatDef> = isOpt ? reg.options as unknown as Record<string, FeatDef> : reg.feats, what = isOpt ? 'option' : 'feat'
+  const lists = optionLists(reg)
   const up = (p: Partial<FeatForm>) => setF((x) => ({ ...x, ...p })), [tagDraft, setTagDraft] = useState('')
   const feat = useMemo(() => featOf(f), [f])
-  const id = String(feat.id ?? slug(f.name)), name = fileName ?? `feat-${id || 'new'}.yaml`
+  const id = String(feat.id ?? slug(f.name)), name = fileName ?? `${what}-${id || 'new'}.yaml`
   const text = featFile(feat), shown = useDeferredValue(text)
   // the feat as the app reads it, with the rest of this browser's homebrew
   const view = useMemo(() => {
     const r = buildRegistry([...others.filter((o) => o.name !== name), { name, text: shown }])
-    return { r, def: r.feats[id], errors: r.errors.filter((e) => e.file.endsWith(name)), comp: compute(newCharacter(r.rules.abilities.map((a) => a.id)), r) }
-  }, [shown, others, name, id])
-  const core = !!id && replacesCore({ kind: 'feat', key: `feat:${id}` })
+    return { r, def: (isOpt ? r.options[id] : r.feats[id]) as FeatDef | undefined, errors: r.errors.filter((e) => e.file.endsWith(name)), comp: compute(newCharacter(r.rules.abilities.map((a) => a.id)), r) }
+  }, [shown, others, name, id, isOpt])
+  const core = !!id && replacesCore({ kind: what, key: `${what}:${id}` })
   // the other homebrew there is, that this can need
-  const hb = useMemo(() => homebrewEntries(others).filter((e) => e.key !== `feat:${id}` && e.kind !== 'rules' && !e.key.includes(':patch-')).sort((a, b) => a.name.localeCompare(b.name)), [others, id])
+  const hb = useMemo(() => homebrewEntries(others).filter((e) => e.key !== `${what}:${id}` && e.kind !== 'rules' && !e.key.includes(':patch-')).sort((a, b) => a.name.localeCompare(b.name)), [others, id, what])
   const custom = !CATEGORIES.some(([c]) => c === f.category)
   const pre = prerequisiteOf(f, view.r)
   /** what the player picks when taking it */
@@ -51,17 +57,26 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
   return <div className="brew-edit">
     <div className="brew-form">
       <Section title="Basics">
-        <Field label="Name" wide><input className="brew-name" value={f.name} autoFocus={!start} placeholder="Name of the feat" onChange={(e) => up({ name: e.target.value })} /></Field>
-        {core && <small className="brew-warn">The app has a feat called {f.name.trim()}: this one takes its place.</small>}
-        <Field label="Category" wide><div className="brew-row">
+        <Field label="Name" wide><input className="brew-name" value={f.name} autoFocus={!start} placeholder={`Name of the ${what}`} onChange={(e) => up({ name: e.target.value })} /></Field>
+        {core && <small className="brew-warn">The app has {isOpt ? 'an option' : 'a feat'} called {f.name.trim()}: this one takes its place.</small>}
+        {isOpt ? <>
+          <Field label="In the list" wide><input list="brew-opt-lists" value={f.list} placeholder="Fighting Style" onChange={(e) => up({ list: e.target.value })} />
+            <datalist id="brew-opt-lists">{lists.map((l) => <option key={l.id} value={l.name}>{l.n} options</option>)}</datalist>
+            {f.list?.trim() && !lists.some((l) => l.id === slug(f.list!)) && <small className="muted">A new list. A feature offers it with "Options from a list" under Modifiers.</small>}</Field>
+          <Field label="Who can take it" wide><div className="brew-row">
+            <Chips label="Who can take it" value={f.for ?? []} options={(f.for ?? []).map((k): [string, string] => [k, takerName(reg, k)])} onChange={(v) => up({ for: v })} />
+            <select aria-label="Add who can take it" value="" onChange={(e) => e.target.value && up({ for: [...(f.for ?? []), e.target.value] })}><option value="">{f.for?.length ? 'Add…' : 'Anything with the list. Only…'}</option>
+              {takers(reg).map(([g, l]) => <optgroup key={g} label={g}>{l.filter(([k]) => !f.for?.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>)}</select></div>
+            {(f.for?.length ?? 0) > 0 && <small className="muted">A subclass counts as its class. A feature can also pick as something else.</small>}</Field>
+        </> : <Field label="Category" wide><div className="brew-row">
           <Segments label="Category" value={custom ? '' : f.category} options={[...CATEGORIES, ['', 'Other']]} onChange={(category) => up({ category: category || 'homebrew' })} />
-          {custom && <input aria-label="Category name" value={f.category} onChange={(e) => up({ category: slug(e.target.value) || 'homebrew' })} />}</div></Field>
+          {custom && <input aria-label="Category name" value={f.category} onChange={(e) => up({ category: slug(e.target.value) || 'homebrew' })} />}</div></Field>}
         <Field label="It is" wide><div className="brew-row">
           <Segments label="It is" value={f.swap} options={[['', 'New'], ['replaces', 'A replacement for'], ['alongside', 'A choice with']]} onChange={(swap) => up({ swap: swap as FeatForm['swap'] })} />
-          {f.swap && <select aria-label="Which feat" value={f.of} onChange={(e) => up({ of: e.target.value })}><option value="">Which feat?</option>
-            {Object.values(reg.feats).filter((x) => x.id !== (f.id ?? slug(f.name))).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div></Field>
+          {f.swap && <select aria-label={`Which ${what}`} value={f.of} onChange={(e) => up({ of: e.target.value })}><option value="">Which {what}?</option>
+            {Object.values(coll).filter((x) => x.id !== (f.id ?? slug(f.name))).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div></Field>
         <label className="brew-check"><input type="checkbox" checked={f.repeatable} onChange={(e) => up({ repeatable: e.target.checked })} /> Can be taken more than once</label>
-        <Field label="Tags" wide><Chips label="Tags" value={f.tags} options={[...new Set([...FEAT_TAGS, ...Object.values(reg.feats).flatMap((x) => x.tags ?? []), ...f.tags])].map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
+        <Field label="Tags" wide><Chips label="Tags" value={f.tags} options={[...new Set([...(isOpt ? [] : FEAT_TAGS), ...Object.values(coll).flatMap((x) => x.tags ?? []), ...f.tags])].map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
           <input aria-label="Add your own tag" placeholder="+ Your own tag (Enter)" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && slug(tagDraft)) { e.preventDefault(); up({ tags: [...new Set([...f.tags, slug(tagDraft)])] }); setTagDraft('') } }} /></Field>
       </Section>
 
@@ -85,7 +100,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
       </Section>
 
       <Section title="Actions" sub="What it lets the character do as an Action, Bonus Action or Reaction">
-        <Field label="The feat itself is used as" wide><Segments label="The feat itself is used as" value={f.act.action ?? ''} options={KINDS} onChange={(v) => up({ act: { ...f.act, action: (v || undefined) as FeatForm['act']['action'] } })} /></Field>
+        <Field label={`The ${what} itself is used as`} wide><Segments label={`The ${what} itself is used as`} value={f.act.action ?? ''} options={KINDS} onChange={(v) => up({ act: { ...f.act, action: (v || undefined) as FeatForm['act']['action'] } })} /></Field>
         {(f.act.action || f.act.uses || f.act.roll !== undefined || f.act.attack || f.act.target.length > 0 || f.act.applies) && <UseFields p={f.act} set={(act) => up({ act })} reg={view.r} name={f.name || 'it'} />}
         <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} />
       </Section>
@@ -109,7 +124,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel }: {
       <details className="brew-more"><summary>As YAML</summary><pre className="brew-yaml">{text}</pre></details>
       <div className="brew-actions">
         <button className="good" disabled={!f.name.trim()} onClick={() => onSave(name, text)}>Save to my homebrew</button>
-        <button disabled={!f.name.trim()} title="A file for the site's content/feats/ folder, to add it for everyone through a pull request" onClick={() => { const s = featSiteFile(feat); download(s.path.split('/').pop()!, s.text, 'text/yaml') }}>Download for the site</button>
+        <button disabled={!f.name.trim()} title={`A file for the site's content/${isOpt ? 'options' : 'feats'}/ folder, to add it for everyone through a pull request`} onClick={() => { const s = featSiteFile(feat); download(s.path.split('/').pop()!, s.text, 'text/yaml') }}>Download for the site</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
     </aside>

@@ -14,6 +14,7 @@ import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
 import { go } from '../route'
 import { appHomebrewGroups } from './RulesPage'
+import { optionLists } from '../engine/optionLists'
 import { useSelected } from './useSelected'
 
 /** What each kind starts as, written by hand. */
@@ -25,17 +26,18 @@ export const TEMPLATES: Record<string, string> = {
   item: `kind: item\nname: My Item\ntype: wondrous\nrarity: uncommon\ndescription: What it does.\n`,
   spell: `kind: spell\nname: My Spell\nlevel: 1\nschool: evocation\nclasses: [wizard]\ntime: action\nrange: 60 feet\ncomponents: VS\nduration: Instantaneous\ndescription: What it does.\n`,
   creature: `kind: creature\nname: My Creature\nsize: Medium\ntype: Beast\nac: 12\nhp: 11\nspeed: 30 ft.\nscores: {str: 12, dex: 14, con: 12, int: 2, wis: 12, cha: 6}\ncr: '1/4'\n`,
+  option: `kind: option\nlist: Fighting Style\nname: My Style\ndescription: What it does.\nfeatures:\n  - name: My Style\n    effects: [{ add: { ac: 1 } }]\n`,
   rules: `# Changes a core rule for everyone using this homebrew\nkind: rules\nformulas:\n  # Proficiency bonus that grows every 3 levels instead of 4\n  proficiencyBonus: "2 + floor((level - 1) / 3)"\n`,
 }
 const TILES: [string, IconName, boolean][] = [
-  ['feat', 'roleQuill', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', false], ['background', 'roleCompass', false],
+  ['feat', 'roleQuill', true], ['option', 'cardShield', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', false], ['background', 'roleCompass', false],
   ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['glossary', 'roleLantern', true], ['rules', 'roleScales', false],
 ]
 /** the kinds with a form of their own, and what it's called */
-const FORMS = { feat: 'feat', glossary: 'tooltip' } as const
+const FORMS = { feat: 'feat', option: 'option', glossary: 'tooltip' } as const
 const iconOf = (kind: string): IconName => TILES.find((t) => t[0] === kind)?.[1] ?? 'roleBook'
 
-type Open = { as: 'yaml'; file: number } | { as: 'feat' | 'tooltip'; file: number; doc: number; start?: Record<string, unknown> }
+type Open = { as: 'yaml'; file: number } | { as: 'feat' | 'option' | 'tooltip'; file: number; doc: number; start?: Record<string, unknown> }
 /** What's open, kept while another page is open. */
 let kept: { open: Open | null; name: string; text: string } = { open: null, name: '', text: '' }
 
@@ -90,7 +92,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
     setFiles((fs) => (open?.as === 'yaml' && open.file >= 0 ? fs.map((f, i) => (i === open.file ? { name, text } : f)) : [...fs, { name, text }]))
     done(open?.as === 'yaml' && open.file < 0)
   }
-  const saveFeat = (o: Extract<Open, { as: 'feat' | 'tooltip' }>) => (fileName: string, featText: string) => {
+  const saveFeat = (o: Extract<Open, { as: 'feat' | 'option' | 'tooltip' }>) => (fileName: string, featText: string) => {
     setFiles((fs) => {
       if (o.file >= 0) return fs.map((f, i) => (i === o.file ? { ...f, text: withDoc(f, o.doc, featText) } : f))
       let n = fileName, k = 1
@@ -110,9 +112,9 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
     setFiles((fs) => fs.filter((x) => x !== f)); setOpen(null)
   }
 
-  if (open?.as === 'feat') return <div className="homebrew">
-    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New feat'}</h1></div>
-    <FeatEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
+  if (open?.as === 'feat' || open?.as === 'option') return <div className="homebrew">
+    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : `New ${open.as}`}</h1></div>
+    <FeatEditor key={open.as} option={open.as === 'option'} reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
   </div>
   if (open?.as === 'tooltip') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New tooltip'}</h1></div>
@@ -161,8 +163,9 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
             {TILES.map(([kind, icon, visual]) => <button key={kind} type="button" className="brew-tile" onClick={() => (visual ? setOpen({ as: FORMS[kind as keyof typeof FORMS], file: -1, doc: -1 }) : writeNew(kind))}>
               <Icon name={icon} /><strong>{KIND[kind]}</strong>{!visual && <small className="muted">In YAML</small>}</button>)}
           </div>
-          <label className="brew-copy">Or start from a copy of <select value="" onChange={(e) => { const d = reg.feats[e.target.value]; if (d) { const { source: _s, switchedOff: _o, book: _b, page: _p, link: _l, ...rest } = d as unknown as Record<string, unknown>; setOpen({ as: 'feat', file: -1, doc: -1, start: { ...rest, name: `${d.name} (copy)`, id: undefined } }) } }}>
-            <option value="">a feat…</option>{copyFrom.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+          <label className="brew-copy">Or start from a copy of <select value="" onChange={(e) => { const [as, id] = e.target.value.split(':') as ['feat' | 'option', string], d = as === 'option' ? reg.options[id] : reg.feats[id]; if (d) { const { source: _s, switchedOff: _o, book: _b, page: _p, link: _l, replacedBy: _r, alongsideBy: _a, ...rest } = d as unknown as Record<string, unknown>; setOpen({ as, file: -1, doc: -1, start: { ...rest, kind: as, name: `${d.name} (copy)`, id: undefined } }) } }}>
+            <option value="">a feat or option…</option><optgroup label="Feats">{copyFrom.map((f) => <option key={f.id} value={`feat:${f.id}`}>{f.name}</option>)}</optgroup>
+            {optionLists(reg).map((l) => <optgroup key={l.id} label={l.name}>{Object.values(reg.options).filter((o) => o.list === l.id).sort((a, b) => a.name.localeCompare(b.name)).map((o) => <option key={o.id} value={`option:${o.id}`}>{o.name}</option>)}</optgroup>)}</select></label>
         </section>
 
   </div>

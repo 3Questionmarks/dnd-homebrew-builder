@@ -19,7 +19,7 @@ import { classesOf, classFeatures, classProblems, givesSaves, levelOrder } from 
 import { hpForLevel, maxLevelOf, optionVar, settingsOf } from './settings'
 import { restLength } from './timed'
 import type {
-  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, ItemTrait, InventoryEntry, Project, Registry,
+  AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, OptionDef, Feature, ItemDef, ItemTrait, InventoryEntry, Project, Registry,
   Unidentified,
   OwnSpell,
 } from './types'
@@ -269,7 +269,7 @@ const optId = (o: ChoiceOption) => o.id ?? slug(o.name)
 
 export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
   // what a list names comes with what homebrew replaces it with, or offers alongside it
-  const coll = choice.from === 'feats' ? reg.feats : choice.from === 'spells' ? reg.spells : choice.from === 'tools' ? reg.items : undefined
+  const coll = choice.from === 'feats' ? reg.feats : choice.from === 'options' ? reg.options : choice.from === 'spells' ? reg.spells : choice.from === 'tools' ? reg.items : undefined
   const f = choice.filter && coll ? withSwaps(coll, choice.filter) : choice.filter
   const keep = (id: string) => !f || f.includes(id)
   if (choice.options) return choice.options.map((o) => ({ ...o, id: optId(o) }))
@@ -316,6 +316,8 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
         // its first sentence: the whole text is on the Spells tab once it's chosen
         .map((s) => ({ id: s.id, name: s.name, description: `${s.level ? `Level ${s.level}` : 'Cantrip'}${s.school ? `, ${s.school[0].toUpperCase()}${s.school.slice(1)}` : ''}. ${(s.description ?? '').split('\n')[0].match(/^.*?[.!?](?=\s|$)/)?.[0] ?? ''}`.trim(), switchedOff: s.switchedOff, effects: [{ spells: [{ ...choice.spell, spell: s.id }] }] }))
     }
+    case 'options':
+      return optionsIn(choice, reg).filter((o) => keep(o.id)).map((o) => ({ id: o.id, name: o.name, description: o.description, option: o.id, switchedOff: o.switchedOff }))
     case 'feats':
       return Object.values(reg.feats)
         .filter((ft) => keep(ft.id) && (!choice.category || [choice.category].flat().includes(ft.category ?? '')))
@@ -324,6 +326,17 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
       return []
   }
 }
+
+/** What a choice from a list can offer, before who's choosing is known: the list's options, with what homebrew puts in place of them or alongside them, less what the choice leaves out */
+export function optionsIn(choice: Pick<Choice, 'list' | 'exclude' | 'tags'>, reg: Registry): OptionDef[] {
+  const list = slug(choice.list ?? ''), all = Object.values(reg.options), inList = all.filter((o) => o.list === list).map((o) => o.id)
+  const ids = new Set(withSwaps(reg.options, inList))
+  return all.filter((o) => ids.has(o.id) && !choice.exclude?.includes(o.id) && (!choice.tags?.length || choice.tags.some((t) => o.tags?.includes(t))))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Who can take an option: anyone, unless it says; `who` is what's choosing, as "class:fighter" and the like */
+export const mayTake = (o: OptionDef | undefined, who: string[]) => !o?.for?.length || who.includes('*') || o.for.some((w) => who.includes(w))
 
 /** The key a feature's choices are stored under, e.g. "class:fighter/fighting_style". */
 export const featureKey = (prefix: string, f: Feature) => `${prefix}/${f.id ?? slug(f.name)}`
@@ -366,15 +379,28 @@ export function compute(char0: Character, reg: Registry): Computed {
   // where an effect comes from, as specific as we can say: "Fighter level 1: Proficiencies", "Dwarf: Dwarven Resilience", "Tough (feat)"
   const where = (source: string, f: Feature) => {
     if (source.startsWith('Feat: ')) { const n = source.slice(6); return f.name === n ? `${n} (feat)` : `${n} (feat): ${f.name}` }
+    if (source.startsWith('Option: ')) { const n = source.slice(8); return f.name === n ? n : `${n}: ${f.name}` }
     if (source === 'Core rules' || source === 'Custom') return f.name
     return f.level ? `${source} level ${f.level}: ${f.name}` : `${source}: ${f.name}`
+  }
+  // who is choosing, for options that say who can take them: what a key is under ("class:fighter/…"), or the feat or option it's in
+  const whoOf = new Map<string, string[]>()
+  const whoAt = (key: string): string[] => {
+    const inner = [...whoOf.keys()].filter((p) => key.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0]
+    if (inner) return whoOf.get(inner)!
+    const head = key.split('/')[0]
+    if (head === 'custom') return ['*']
+    const [kind, id] = head.split(':')
+    return kind === 'subclass' ? [head, `class:${reg.subclasses[id]?.class}`] : [head]
   }
   const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number, origin = featureName) => {
     if (!list || depth > 8) return
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
+      const who = choice.as ? [choice.as].flat() : whoAt(key)
       const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires, atOf(key))
-        && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key)))
+        && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key))
+        && !(o.option && (!mayTake(reg.options[o.option], who) || (!reg.options[o.option]?.repeatable && takenElsewhere(`option:${o.option}`, key)))))
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
       if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
@@ -393,8 +419,17 @@ export function compute(char0: Character, reg: Registry): Computed {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
           const ft = reg.feats[opt.feat]
-          if (ft) for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1, Infinity, { book: ft.book, link: ft.link })
+          if (ft) { whoOf.set(`${optPrefix}/feat`, [`feat:${ft.id}`]); for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1, Infinity, { book: ft.book, link: ft.link }) }
           else errors.push(`Unknown feat "${opt.feat}"`)
+        }
+        if (opt.option) {
+          const k = `option:${opt.option}`
+          if (!collected.has(k)) collected.set(k, new Set())
+          collected.get(k)!.add(key)
+          const od = reg.options[opt.option]
+          // what it gives counts as the option's, and keeps the level of what it's from
+          if (od) { whoOf.set(`${optPrefix}/option`, [k, ...whoAt(key)]); for (const fe of od.features) walkFeature(fe, `${optPrefix}/option`, `Option: ${od.name}`, depth + 1, Infinity, { book: od.book, link: od.link }) }
+          else errors.push(`Unknown option "${opt.option}"`)
         }
         walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1, `${origin}: ${opt.name}`)
       })
@@ -432,7 +467,7 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   walkAll()
   featsTaken = new Map(collected)
-  features.length = 0; choices.length = 0; effects.length = 0; errors.length = 0
+  features.length = 0; choices.length = 0; effects.length = 0; errors.length = 0; whoOf.clear()
   walkAll()
 
   if (shape && !shape.rule.pool) {

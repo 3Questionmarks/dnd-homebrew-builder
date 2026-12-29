@@ -1,0 +1,52 @@
+- defaults: { book: "Player's Handbook (2024)", list: "Fighting Style" }
+
+- name: Archery
+  link: feats#FightingStyleFeats
+  description: You gain a +2 bonus to attack rolls you make with Ranged weapons.
+  features:
+    - name: Archery
+      effects:
+        - add:
+            attack.ranged: 2
+      page: 157
+  page: 157
+
+- name: Defense
+  link: feats#FightingStyleFeats
+  description: While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.
+  features:
+    - name: Defense
+      effects:
+        - when: armored
+          add:
+            ac: 1
+      page: 157
+  page: 157
+
+- name: Dueling
+  link: feats#FightingStyleFeats
+  description: When you're holding a Melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.
+  features:
+    - name: Dueling
+      effects:
+        - note: "Dueling: +2 damage when wielding a one-handed melee weapon and no other weapons"
+      page: 157
+  page: 157
+
+- name: Great Weapon Fighting
+  link: feats#FightingStyleFeats
+  description: When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit.
+  features:
+    - name: Great Weapon Fighting
+      effects:
+        - note: "Great Weapon Fighting: treat 1-2 on damage dice as 3 with two-handed/versatile weapons"
+      page: 157
+  page: 157
+
+- name: Two-Weapon Fighting
+  link: feats#FightingStyleFeats
+  description: When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren't already adding it to the damage.
+  features:
+    - name: Two-Weapon Fighting
+      page: 157
+  page: 157

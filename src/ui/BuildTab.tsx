@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
 import { compute, featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
-import type { Character, ChoiceOption, Feature, SpeciesDef } from '../engine/types'
+import type { Character, ChoiceOption, FeatDef, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
 import { evaluate } from '../engine/formula'
 import type { TabProps } from './common'
@@ -983,6 +983,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     if (optionDesc(o)) return []
     const lines = (o.effects ?? []).flatMap((e) => describeEffect(e, reg, comp.evalF))
     if (o.feat && reg.feats[o.feat]) lines.push(...reg.feats[o.feat].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
+    if (o.option && reg.options[o.option]) lines.push(...reg.options[o.option].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
     // generated skill/ability options already say what they do in the description
     return compact ? [] : lines.map(comp.interp)
   }
@@ -1039,6 +1040,9 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
           const full = !on && ch.selected.length >= n && n > 1
           const desc = optionDesc(o)
           const grants = optionGrants(o)
+          // an option from a list can have a prerequisite: it can still be taken, after asking
+          const od = o.option ? reg.options[o.option] as unknown as FeatDef | undefined : undefined, unmet = !!od && !featMet(od, comp)
+          const take = async () => { if (unmet && !on && !await ask({ title: `Take ${o.name} anyway?`, yes: 'Take it', body: <p>Its prerequisite isn't met: {od!.prerequisite}.</p> })) return; toggle(o.id!) }
           return compact ? (
             <button key={o.id} className={`opt-chip ${on ? 'on' : ''} ${alreadyHave(o) && !on ? 'have' : ''}`}
               disabled={full || (alreadyHave(o) && !on)}
@@ -1047,8 +1051,9 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
               {o.name}{count > 1 && ` ×${count}`}{alreadyHave(o) && !on && <span className="have-mark"> ✓</span>}
             </button>
           ) : (
-            <button key={o.id} className={`opt-card ${on ? 'on' : ''}`} disabled={full} onClick={() => toggle(o.id!)}>
+            <button key={o.id} className={`opt-card ${on ? 'on' : ''} ${unmet ? 'unmet' : ''}`} disabled={full} onClick={() => void take()}>
               <span className="opt-head"><strong>{o.name}{count > 1 && ` ×${count}`}</strong><span className="opt-tick" /></span>
+              {od?.prerequisite && <span className={`feat-prereq ${unmet ? 'unmet' : ''}`}><span className="muted">Prerequisite:</span> {od.prerequisite}{unmet && ' (not met)'}</span>}
               {desc && <span className="opt-desc"><RichText text={desc} /></span>}
               {grants.length > 0 && <span className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</span>}
             </button>
