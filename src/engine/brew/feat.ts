@@ -4,6 +4,7 @@ import { stringify } from 'yaml'
 import { slug } from '../loader'
 import type { Feature, Registry } from '../types'
 import { givesOf, partsOf, type Gives } from './mods'
+import { actionOf, emptyParts, featureOf, PART_KEYS, readParts, writeParts, type ActionForm, type ActionParts } from './actions'
 import { requiresCheck, requiresText, type Need, type Requires } from '../prereq'
 
 export interface FeatForm {
@@ -20,8 +21,8 @@ export interface FeatForm {
   kept?: { parts: string; text?: string; check?: string }
   description: string
   short: string
-  /** it's used as one of these and listed with them on the sheet */
-  action?: 'action' | 'bonus' | 'reaction'
+  /** what using the feat itself does: as an Action or the like, its uses, a roll, an attack… */
+  act: ActionParts
   /** what it gives: modifiers, and options the player picks between */
   gives: Gives
   book?: string
@@ -29,11 +30,11 @@ export interface FeatForm {
   /** what else was on the feat and its feature, kept */
   rest: Record<string, unknown>
   restFeature: Record<string, unknown>
-  /** its other features, kept as they are */
-  more: Feature[]
+  /** its other features, each an action (or a feature that isn't one) */
+  actions: ActionForm[]
 }
 
-export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, more: [] })
+export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
 
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
 
@@ -71,7 +72,7 @@ function readPrerequisite(text: string | undefined, check: string | undefined, r
 // ---------- the whole feat ----------
 
 const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page']
-const FEATURE_KEYS = ['name', 'description', 'short', 'action', 'effects', 'choices']
+const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
 export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
@@ -93,28 +94,30 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.rest = Object.fromEntries(Object.entries(d).filter(([k]) => !FEAT_KEYS.includes(k)))
   const [first, ...more] = features
   if (first) {
-    f.action = ['action', 'bonus', 'reaction'].includes(String(first.action)) ? first.action as FeatForm['action'] : undefined
-    f.gives = givesOf(first.effects ?? [], first.choices ?? [])
-    f.restFeature = Object.fromEntries(Object.entries(first).filter(([k]) => !FEATURE_KEYS.includes(k) && !(k === 'action' && f.action)))
+    const { parts, effects, kept } = readParts(first)
+    f.act = parts
+    f.gives = givesOf(effects, first.choices ?? [])
+    f.restFeature = { ...Object.fromEntries(Object.entries(first).filter(([k]) => !FEATURE_KEYS.includes(k))), ...(Object.keys(kept).length ? { __kept: kept } : {}) }
     // a feature's own text that isn't the feat's is kept too
     for (const k of ['description', 'short'] as const) if (first[k] && first[k] !== d[k]) f.restFeature[k] = first[k]
     if (first.name && first.name !== d.name) f.restFeature.name = first.name
   }
-  f.more = more
+  f.actions = more.map(actionOf)
   return f
 }
 
 /** The feat the form makes, without `kind`. */
 export function featOf(f: FeatForm): Record<string, unknown> {
-  const { effects, choices } = partsOf(f.gives), r = f.requires.filter((n) => Object.keys(n).length)
+  const { effects, choices } = partsOf(f.gives), { __kept, ...restFeature } = f.restFeature as { __kept?: Record<string, unknown> }
+  const w = writeParts(f.act, f.name.trim(), effects, __kept), r = f.requires.filter((n) => Object.keys(n).length)
   // kept as it was written while it's the same; otherwise as parts, the words and check made from them when it loads
   const pre = f.kept && f.kept.parts === JSON.stringify(f.requires) && !f.preText
     ? { ...(f.kept.text ? { prerequisite: f.kept.text } : {}), ...(f.kept.check ? { prerequisiteCheck: f.kept.check } : {}) }
     : { ...(f.preText.trim() ? { prerequisite: f.preText.trim() } : {}), ...(r.length ? { requires: r } : {}) }
   const feature: Record<string, unknown> = {
-    name: f.name.trim(), ...(f.action ? { action: f.action } : {}),
-    ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}),
-    ...f.restFeature,
+    name: f.name.trim(), ...w.fields,
+    ...(w.effects.length ? { effects: w.effects } : {}), ...(choices.length ? { choices } : {}),
+    ...restFeature,
   }
   const id = f.id && f.id !== slug(f.name) ? f.id : undefined
   return {
@@ -124,7 +127,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),
     ...f.rest,
-    features: [feature, ...f.more],
+    features: [feature, ...f.actions.map(featureOf)],
   }
 }
 

@@ -134,7 +134,7 @@ function choiceMod(c: Choice): Mod | undefined {
   if (!strings(from) || (c.choose !== undefined && typeof c.choose !== 'number') || (c.amount !== undefined && typeof c.amount !== 'number')) return
   if (type === 'chooseFeat' && Array.isArray(c.category) && c.category.length === 1) return // a list of one would come back as one
   return {
-    type, sub: '', value: type === 'chooseScore' ? String(c.amount ?? 1) : '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}),
+    type, sub: '', value: type === 'chooseScore' && c.amount !== undefined ? String(c.amount) : '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}),
     ...(c.choose !== undefined ? { count: c.choose } : {}), from,
     ...(c.grant ? { grant: c.grant } : {}), ...(c.allowDuplicates ? { twice: true } : {}), ...(c.skipsDm ? { skipsDm: true } : {}),
   }
@@ -189,7 +189,7 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     if (ch) {
       const c: Record<string, unknown> = { id: m.cid ?? choiceId(ch.base, used), name: m.cname ?? (m.type === 'chooseSkill' && m.grant === 'expertise' ? 'Expertise' : ch.name), from: ch.from }
       if (m.count !== undefined && (m.cid || m.count !== 1)) c.choose = m.count
-      if (m.type === 'chooseScore') { c.amount = +m.value || 1; if (m.twice) c.allowDuplicates = true }
+      if (m.type === 'chooseScore') { if (m.value.trim()) c.amount = +m.value || 1; if (m.twice) c.allowDuplicates = true }
       if (m.type === 'chooseSkill' && m.grant === 'expertise') c.grant = 'expertise'
       if (m.type === 'chooseFeat') { if (m.from?.length) c.category = m.from.length === 1 ? m.from[0] : m.from; if (m.skipsDm) c.skipsDm = true }
       else if (m.from?.length) c.filter = m.from
