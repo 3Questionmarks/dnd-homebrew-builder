@@ -289,7 +289,7 @@ export default function App() {
         ) : page === 'host' ? (
           <HostPage />
         ) : page === 'homebrew' ? (
-          <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} />
+          <HomebrewTab reg={ownReg} files={homebrew} setFiles={setHomebrew} part={parts[0]} />
         ) : page === 'settings' ? (
           <StandardPage reg={ownReg} sample={last && { char: last, reg: regFor(last) }} part={parts[0] === 'rules' ? 'rules' : settingsPart(parts[0])} setPart={(p) => go('settings', p === 'cosmetic' ? undefined : p)} />
         ) : page === 'profile' ? (

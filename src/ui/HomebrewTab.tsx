@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { parseAllDocuments } from 'yaml'
 import { homebrewEntries, type HomebrewEntry } from '../engine/homebrew'
 import type { LocalFile } from '../engine/loader'
@@ -8,9 +8,12 @@ import { download } from '../state'
 import { ask } from './Ask'
 import { FeatEditor } from './brew/FeatEditor'
 import { TooltipEditor } from './brew/TooltipEditor'
+import { ExportPicker, ImportPreview } from './brew/Transfer'
 import { Icon, type IconName } from './Icon'
 import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
+import { go } from '../route'
+import { AppHomebrew, appHomebrewGroups } from './RulesPage'
 import { useSelected } from './useSelected'
 
 /** What each kind starts as, written by hand. */
@@ -52,15 +55,30 @@ function withDoc(f: LocalFile, doc: number, text: string): string {
   return docs.map((d) => (d.endsWith('\n') ? d : `${d}\n`)).join('---\n')
 }
 
-export function HomebrewTab({ reg, files, setFiles }: {
+export function HomebrewTab({ reg, files, setFiles, part }: {
   reg: Registry
   files: LocalFile[]
   setFiles: (fn: (f: LocalFile[]) => LocalFile[]) => void
+  /** mine, app or new; none for the menu */
+  part?: string
 }) {
   const [open, setOpen] = useState<Open | null>(kept.open)
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
-  const [shown, setShown] = useState('all')
+  const [shown, setShown] = useState('all'), [find, setFind] = useState('')
+  // files picked to import, shown before they're added; or the export open
+  const [incoming, setIncoming] = useState<LocalFile[] | null>(null), [exporting, setExporting] = useState(false)
+  const importInput = (label: string) => <label className="button-like">{label}
+    <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
+      const picked = [...(e.target.files ?? [])]
+      e.target.value = ''
+      if (!picked.length) return
+      setIncoming(await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))); setExporting(false)
+      if (part !== 'mine') go('homebrew', 'mine')
+    }} /></label>
+  const appGroups = useMemo(() => appHomebrewGroups(reg), [reg]), appCount = appGroups.reduce((n, g) => n + g.n, 0)
+  // a new thing, once saved, is with the rest of yours
+  const done = (wasNew: boolean) => { setOpen(null); if (wasNew) go('homebrew', 'mine') }
   const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, open?.as === 'yaml'), [action, setAction] = useState('')
 
   useEffect(() => { kept = { open, name, text } }, [open, name, text])
@@ -68,7 +86,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
   const writeNew = (kind: string) => { setOpen({ as: 'yaml', file: -1 }); setName(`my-${kind}.yaml`); setText(TEMPLATES[kind] ?? '') }
   const saveYaml = () => {
     setFiles((fs) => (open?.as === 'yaml' && open.file >= 0 ? fs.map((f, i) => (i === open.file ? { name, text } : f)) : [...fs, { name, text }]))
-    setOpen(null)
+    done(open?.as === 'yaml' && open.file < 0)
   }
   const saveFeat = (o: Extract<Open, { as: 'feat' | 'tooltip' }>) => (fileName: string, featText: string) => {
     setFiles((fs) => {
@@ -77,7 +95,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
       while (fs.some((f) => f.name === n)) n = fileName.replace(/(\.ya?ml)$/, `-${++k}$1`)
       return [...fs, { name: n, text: featText }]
     })
-    setOpen(null)
+    done(o.file < 0)
   }
   const edit = (e: HomebrewEntry) => {
     const form = FORMS[e.kind as keyof typeof FORMS], i = files.findIndex((f) => f.name === e.file), at = form && i >= 0 ? featDoc(files[i], e.name, e.kind) : undefined
@@ -108,17 +126,9 @@ export function HomebrewTab({ reg, files, setFiles }: {
   }
   const copyFrom = Object.values(reg.feats).filter((f) => f.book !== 'Homebrew').sort((a, b) => a.name.localeCompare(b.name))
 
-  return (
-    <div className="homebrew">
-      <div className="page-head"><h1>Homebrew</h1><span className="spacer" /><Link to={['rules', 'homebrew']}>See it explained under Rules →</Link></div>
-      {reg.errors.length > 0 && (
-        <section className="card warn">
-          <h2>Content errors</h2>
-          {reg.errors.map((e, i) => <div key={i} className="err"><code>{e.file}</code>: {e.message}</div>)}
-        </section>
-      )}
+  const back = <Link to={['homebrew']} className="src-back">‹ Homebrew</Link>
+  if (open?.as === 'yaml') return <div className="homebrew">
 
-      {open?.as === 'yaml' ? (
         <section className="card">
           <h2>{open.file >= 0 ? `Edit ${name}` : 'New homebrew file'}</h2>
           <div className="editor">
@@ -134,9 +144,17 @@ export function HomebrewTab({ reg, files, setFiles }: {
             </div>
           </div>
         </section>
-      ) : <>
+  </div>
+  if (part === 'new') return <div className="homebrew">
+    {back}<div className="page-head"><h1>Create homebrew</h1></div>
+      {reg.errors.length > 0 && (
+        <section className="card warn">
+          <h2>Content errors</h2>
+          {reg.errors.map((e, i) => <div key={i} className="err"><code>{e.file}</code>: {e.message}</div>)}
+        </section>
+      )}
+
         <section className="card">
-          <h2>Create</h2>
           <div className="brew-tiles">
             {TILES.map(([kind, icon, visual]) => <button key={kind} type="button" className="brew-tile" onClick={() => (visual ? setOpen({ as: FORMS[kind as keyof typeof FORMS], file: -1, doc: -1 }) : writeNew(kind))}>
               <Icon name={icon} /><strong>{KIND[kind]}</strong>{!visual && <small className="muted">In YAML</small>}</button>)}
@@ -145,19 +163,28 @@ export function HomebrewTab({ reg, files, setFiles }: {
             <option value="">a feat…</option>{copyFrom.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
         </section>
 
+  </div>
+  if (part === 'app') return <div className="homebrew">
+    {back}<div className="page-head"><h1>Comes with the app</h1></div>
+    <input type="search" className="brew-find" aria-label="Search the app's homebrew" placeholder="Search by name" value={find} onChange={(e) => setFind(e.target.value)} />
+    <AppHomebrew reg={reg} find={find} head="House rules and homebrew" />
+  </div>
+  if (part === 'mine') return <div className="homebrew">
+    {back}<div className="page-head"><h1>My homebrew</h1><span className="spacer" /><Link to={['homebrew', 'new']} className="button-like">+ Create</Link></div>
+      {reg.errors.length > 0 && (
+        <section className="card warn">
+          <h2>Content errors</h2>
+          {reg.errors.map((e, i) => <div key={i} className="err"><code>{e.file}</code>: {e.message}</div>)}
+        </section>
+      )}
+    {incoming && <ImportPreview incoming={incoming} files={files} setFiles={setFiles} done={() => setIncoming(null)} />}
+    {exporting && !incoming && <ExportPicker files={files} done={() => setExporting(false)} />}
         <section className="card">
-          <div className="brew-head"><h2>My homebrew</h2><span className="spacer" />
-            <label className="button-like">Import file
-              <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
-                const picked = [...(e.target.files ?? [])]
-                const loaded = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))
-                // re-importing a file with the same name replaces it
-                setFiles((fs) => [...fs.filter((f) => !loaded.some((l) => l.name === f.name)), ...loaded])
-                e.target.value = ''
-              }} />
-            </label></div>
+          <div className="brew-head"><span className="spacer" />
+            {importInput('Import…')}
+            <button type="button" disabled={!entries.length} onClick={() => { setExporting(true); setIncoming(null) }}>Export…</button></div>
           {kinds.length > 1 && <div className="brew-chips">{['all', ...kinds].map((k) => <button key={k} type="button" className={`chip ${shown === k ? 'on' : ''}`} onClick={() => setShown(k)}>{k === 'all' ? 'All' : KIND[k] ?? k}</button>)}</div>}
-          {!entries.length && !files.length && <p className="muted">Nothing yet. Make something above, or import a file.</p>}
+          {!entries.length && !files.length && <p className="muted">Nothing yet. <Link to={['homebrew', 'new']}>Create something</Link>, or import a file.</p>}
           <div className="brew-cards">
             {list.map((e) => { const f = files.find((x) => x.name === e.file)!
               return <article key={`${e.file}/${e.key}`} className="brew-card">
@@ -178,8 +205,6 @@ export function HomebrewTab({ reg, files, setFiles }: {
                 <button className="linkish danger" onClick={() => void remove(f)}>Delete</button></div></article>)}
           </div>
         </section>
-      </>}
-
       <section className="card">
         <h2>Loaded content</h2>
         <details><summary className="small">{Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(' · ')}</summary>
@@ -194,6 +219,49 @@ export function HomebrewTab({ reg, files, setFiles }: {
             ))}
           </tbody>
         </table></details>
+      </section>
+  </div>
+
+  return (
+    <div className="homebrew">
+      <div className="page-head"><h1>Homebrew</h1></div>
+      {reg.errors.length > 0 && (
+        <section className="card warn">
+          <h2>Content errors</h2>
+          {reg.errors.map((e, i) => <div key={i} className="err"><code>{e.file}</code>: {e.message}</div>)}
+        </section>
+      )}
+
+      <p className="hb-lead">Make your own feats, rules and things, or change the app's. They're kept in this browser, can be switched on and off in the rules, and can be shared with a campaign.</p>
+      <div className="hb-menu">
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'mine']} className="hb-tile-head"><Icon name="roleChest" /><span><strong>My homebrew</strong><small>{entries.length ? `${entries.length} thing${entries.length === 1 ? '' : 's'} you've made or imported` : 'Nothing yet'}</small></span></Link>
+          {entries.length ? <ul className="hb-peek">{[...entries].reverse().slice(0, 5).map((e) => <li key={`${e.file}/${e.key}`}><Icon name={iconOf(e.kind)} /><button type="button" className="linkish" onClick={() => edit(e)}>{e.name}</button><small className="muted">{KIND[e.kind] ?? e.kind}</small></li>)}
+            {entries.length > 5 && <li><Link to={['homebrew', 'mine']}>and {entries.length - 5} more ›</Link></li>}</ul>
+            : <p className="muted small">What you make or import shows here. You can also import a file someone sent you.</p>}
+          <div className="row tight hb-tile-acts"><Link to={['homebrew', 'mine']} className="button-like">Open my homebrew</Link>
+            {importInput('Import…')}
+            {entries.length > 0 && <button type="button" onClick={() => { setExporting(true); setIncoming(null); go('homebrew', 'mine') }}>Export…</button>}</div>
+        </section>
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'app']} className="hb-tile-head"><Icon name="roleBook" /><span><strong>Comes with the app</strong><small>{appCount} house rules and homebrew things, in full</small></span></Link>
+          <ul className="hb-peek">{appGroups.map((g) => <li key={g.name}><strong>{g.n}</strong><span>{g.name}</span><small className="muted">{g.some.slice(0, 2).join(', ')}{g.n > 2 ? '…' : ''}</small></li>)}</ul>
+          <Link to={['homebrew', 'app']} className="button-like">Read them</Link>
+        </section>
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'new']} className="hb-tile-head"><Icon name="roleQuill" /><span><strong>Create new</strong><small>Feats and tooltips with a form, the rest in YAML</small></span></Link>
+          <div className="hb-kinds">{TILES.map(([kind, icon, visual]) => <button key={kind} type="button" title={visual ? `New ${KIND[kind].toLowerCase()}` : `New ${KIND[kind].toLowerCase()}, in YAML`} onClick={() => (visual ? setOpen({ as: FORMS[kind as keyof typeof FORMS], file: -1, doc: -1 }) : writeNew(kind))}><Icon name={icon} /><small>{KIND[kind]}</small></button>)}</div>
+          <Link to={['homebrew', 'new']} className="button-like">More ways to start</Link>
+        </section>
+      </div>
+      <section className="card hb-share">
+        <h2>Using it</h2>
+        <div className="hb-ways">
+          <div><Icon name="roleScales" /><span><strong>Switch it on or off</strong><small>In <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</small></span></div>
+          <div><Icon name="roleFlag" /><span><strong>Share it with a campaign</strong><small>Send it from the campaign's Homebrew tab in <Link to={['campaigns']}>My Campaigns</Link>. The DM approves it.</small></span></div>
+          <div><Icon name="roleCompass" /><span><strong>Keep it in a template</strong><small>Rule templates can take your homebrew with them, to use again or send as a file.</small></span></div>
+          <div><Icon name="roleLantern" /><span><strong>Read it under Rules</strong><small>Everything is explained in full on the <Link to={['rules', 'homebrew']}>Rules page</Link>.</small></span></div>
+        </div>
       </section>
     </div>
   )
