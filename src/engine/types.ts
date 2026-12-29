@@ -1804,6 +1804,8 @@ export interface CharacterSettings {
   deathSavesHidden?: boolean
   /** when it died, by its clock (nowOf), for spells that only bring back the recently dead */
   diedAt?: number
+  /** what it carried when it took on a form that melds gear (inventory uids) */
+  melded?: string[]
   /** A spell that takes longer than an Action, being cast (engine/longCast.ts). */
   longCast?: LongCast
   /** What a new form changed that has to be put back (engine/shape.ts). */

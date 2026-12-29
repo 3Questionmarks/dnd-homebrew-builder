@@ -44,6 +44,8 @@
 
 ## Forms
 - `shape` on a spell, `src/engine/shape.ts`, `src/ui/shape/Form.tsx`. A form is the effect `spell:polymorph~<creature>`.
+- In a form that doesn't keep its gear, what was carried when it began melds into it (`settings.melded`, kept while the form lasts): it does nothing, can't be equipped, taken off, drawn or eaten, and shows "melded" in Inventory. Anything got while in the form works.
+- A form's Initiative is the stat block's, which for some 2024 creatures is more than their Dexterity (they add their Proficiency Bonus: Mammoth −1 + 3 = +2). Its tooltip shows the two parts.
 - The form's stat block is a panel on the hotbar, or a card at the top of Actions without it (its button is under the turn bar). Its attacks open the attack menu on that attack, with the sheet's numbers. A stat block goes side by side (numbers and traits, then actions) when there's room.
 - 3Questionmarks won't play with the 2024 rules for Polymorph and Wild Shape: `shape: { pool: true }` swaps your Hit Points for the form's and gives yours back after. That homebrew comes later.
 
