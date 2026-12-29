@@ -3460,3 +3460,4 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-does { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 .brew-attack, .brew-target { border: 1px solid var(--line2); border-radius: 6px; padding: .4rem .6rem; display: grid; gap: .4rem; }
 .brew-targets { display: grid; gap: .4rem; justify-items: start; } .brew-targets > article { width: 100%; }
+.brew-obj { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: end; } .brew-obj .brew-group { grid-column: 1 / -1; }

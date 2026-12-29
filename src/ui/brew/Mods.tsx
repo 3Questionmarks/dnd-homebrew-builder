@@ -4,10 +4,11 @@ import { parse } from 'yaml'
 import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
 import { slug } from '../../engine/loader'
-import type { Registry } from '../../engine/types'
+import type { AttackDef, Registry } from '../../engine/types'
+import { AttackFields } from './Attack'
 import { Chips, Field, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -17,22 +18,38 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['atMost', 'No more than', 'Numbers', 'stat', 'formula'],
   ['scale', 'Change by a percentage', 'Numbers', 'stat', 'formula'],
   ['unarmoredAC', 'Armor Class without armor', 'Numbers', 'none', 'formula'],
+  ['override', "Change a rule's formula", 'Numbers', 'rule', 'formula'],
+  ['value', 'A number of its own', 'Numbers', 'valueKey', 'formula'],
   ['advantage', 'Advantage', 'Rolls', 'roll', 'none'],
   ['disadvantage', 'Disadvantage', 'Rolls', 'roll', 'none'],
   ['rollBonus', 'Add dice or a number', 'Rolls', 'roll', 'dice'],
   ['autoFail', 'Fails automatically', 'Rolls', 'roll', 'none'],
   ['saveAdv', 'Advantage on saves against…', 'Rolls', 'none', 'text'],
   ['saveDis', 'Disadvantage on saves against…', 'Rolls', 'none', 'text'],
+  ['d20Is', 'The d20 counts as', 'Rolls', 'roll', 'formula'],
+  ['rollHelp', 'Help with a roll', 'Rolls', 'none', 'none'],
+  ['attack', 'An attack in the list', 'Attacks', 'none', 'none'],
+  ['rider', 'Add-on to an attack', 'Attacks', 'none', 'none'],
+  ['hitDice', 'Extra damage on every hit', 'Attacks', 'none', 'none'],
+  ['unarmed', 'Unarmed Strikes deal', 'Attacks', 'none', 'none'],
   ['proficiency', 'Proficiency', 'Proficiencies', 'prof', 'none'],
   ['expertise', 'Expertise', 'Proficiencies', 'expert', 'none'],
   ['resist', 'Resistance', 'Defenses', 'damage', 'none'],
   ['immune', 'Immunity', 'Defenses', 'damage', 'none'],
   ['vulnerable', 'Vulnerability', 'Defenses', 'damage', 'none'],
   ['conditionImmune', 'Immunity to a condition', 'Defenses', 'condition', 'none'],
+  ['lessDamage', 'Less damage taken', 'Defenses', 'none', 'none'],
+  ['extraAction', 'An extra action', 'Turns and rests', 'none', 'none'],
+  ['noActions', "Can't take", 'Turns and rests', 'actionKind', 'none'],
+  ['eachTurn', 'At the start of each turn', 'Turns and rests', 'none', 'none'],
+  ['regains', 'Regains Hit Points over time', 'Turns and rests', 'none', 'none'],
+  ['keepsSpeed', "Speed isn't lowered by", 'Turns and rests', 'effect', 'none'],
+  ['flag', 'Always on', 'Turns and rests', 'flag', 'none'],
   ['chooseScore', 'Ability scores to choose', 'The player chooses', 'none', 'amount'],
   ['chooseSkill', 'Skills to choose', 'The player chooses', 'none', 'none'],
   ['chooseLanguage', 'Languages to choose', 'The player chooses', 'none', 'none'],
   ['chooseFeat', 'A feat to choose', 'The player chooses', 'none', 'none'],
+  ['chooseTool', 'A tool to choose', 'The player chooses', 'none', 'none'],
   ['uses', 'Limited uses', 'Other', 'name', 'formula'],
   ['note', 'Reminder on the sheet', 'Other', 'none', 'text'],
   ['raw', 'Anything else (YAML)', 'Other', 'none', 'none'],
@@ -66,6 +83,11 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
     case 'damage': return [['Damage', DAMAGE_TYPES.map((t): Opt => [t, up(t)])]]
+    case 'rule': return [['Rules', Object.keys(reg.rules.formulas ?? {}).map((k): Opt => [k, up(k.replace(/([A-Z])/g, ' $1').toLowerCase())])]]
+    case 'flag': return [['On', [['deathSaveAgain', 'A failed Death Saving Throw is rolled again'], ['doubleHitDice', 'Hit Point Dice heal twice as much'], ['maxHitDice', 'Hit Point Dice heal as much as they can'], ['wards', 'Drops to 1 Hit Point instead of 0, once'], ['noSpells', "Can't cast spells"], ['somaticHandsFull', 'Somatic components with hands full']]]]
+    case 'valueKey': return [['Numbers', [['deathSaveMin', 'Death Saving Throws are at least'], ['dawnTemp', 'Temporary Hit Points at each dawn']]]]
+    case 'actionKind': return [['Kinds', [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions']]]]
+    case 'effect': return [['Effects', (reg.rules.effects ?? []).map((e): Opt => [e.id, e.name])]]
     case 'condition': return [['Conditions', Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name)).map((g): Opt => [g.id, g.name])]]
     default: return []
   }
@@ -99,6 +121,13 @@ const fresh = (type: ModType, reg: Registry): Mod => {
   if (isChoice(type)) Object.assign(m, { count: 1, from: [], ...(type === 'chooseSkill' ? { grant: 'proficiency' } : {}) })
   if (type === 'uses') m.reset = 'long rest'
   if (type === 'raw') { m.as = 'effect'; m.value = 'add: { speed: 10 }' }
+  if (type === 'd20Is') m.value = '10'
+  const obj: Partial<Record<ModType, Record<string, unknown>>> = {
+    attack: { name: 'Attack', ability: 'str', damage: '1d6', damageType: 'bludgeoning' }, rider: { name: '', when: 'hit', add: '1d6', to: 'damage', oncePerTurn: true },
+    lessDamage: { name: '', halve: true, reaction: true }, rollHelp: { name: '', on: ['check'], add: '1d4' }, hitDice: { dice: '1d4' }, extraAction: { kind: 'action' },
+    eachTurn: { heal: '1' }, regains: { dice: '1d6', every: 6 }, unarmed: { damage: '1d6', damageType: 'bludgeoning' },
+  }
+  if (obj[type]) m.obj = obj[type]
   return m
 }
 
@@ -112,7 +141,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
       const [, , , sub, val] = info(m.type)
       // changing the type keeps what can be kept
       const retype = (type: ModType) => { const n = fresh(type, reg), s = info(type)[3]; set(i, { ...n, ...(s === sub && sub !== 'none' ? { sub: m.sub } : {}), when: m.when }) }
-      return <div key={i} className={`brew-mod ${isChoice(m.type) || m.type === 'raw' ? 'tall' : ''}`}>
+      return <div key={i} className={`brew-mod ${isChoice(m.type) || m.type === 'raw' || m.obj ? 'tall' : ''}`}>
         <select aria-label="Type" value={m.type} onChange={(e) => retype(e.target.value as ModType)}>
           {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
@@ -124,12 +153,14 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           : null}
           {m.type === 'uses' && <select aria-label="Back on" value={m.reset ?? 'long rest'} onChange={(e) => set(i, { ...m, reset: e.target.value })}><option value="long rest">Long Rest</option><option value="short rest">Short or Long Rest</option></select>}</div>
         </>}
-        <div>{!isChoice(m.type) && m.type !== 'raw' && <input aria-label="Only while" value={m.when ?? ''} placeholder="Always" title="A formula, e.g. !armored or level >= 5" onChange={(e) => set(i, { ...m, when: e.target.value || undefined })} />}</div>
+        <div>{!isChoice(m.type) && m.type !== 'raw' && m.type !== 'flag' && <input aria-label="Only while" value={m.when ?? ''} placeholder="Always" title="A formula, e.g. !armored or level >= 5" onChange={(e) => set(i, { ...m, when: e.target.value || undefined })} />}</div>
         <div className="brew-mod-acts">
           <button type="button" className="linkish" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => onChange(mods.map((x, j) => (j === i - 1 ? m : j === i ? mods[i - 1] : x)))}>↑</button>
           <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button></div>
         {isChoice(m.type) && <ChoiceFrom m={m} set={(x) => set(i, x)} reg={reg} />}
         {m.type === 'raw' && <RawRow m={m} set={(x) => set(i, x)} />}
+        {m.obj && (m.type === 'attack' ? <div className="brew-mod-more"><AttackFields a={m.obj as unknown as AttackDef} set={(a) => set(i, { ...m, obj: a as unknown as Record<string, unknown> })} reg={reg} /></div>
+          : <ObjFields m={m} set={(x) => set(i, x)} reg={reg} />)}
       </div>
     })}
     <select className="brew-mod-add" aria-label="Add a modifier" value="" onChange={(e) => e.target.value && onChange([...mods, fresh(e.target.value as ModType, reg)])}>
@@ -147,10 +178,17 @@ function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
   const opts: Opt[] = m.type === 'chooseScore' ? reg.rules.abilities.map((a) => [a.id, a.name])
     : m.type === 'chooseSkill' ? reg.rules.skills.map((s) => [s.id, s.name])
     : m.type === 'chooseLanguage' ? (reg.rules.languages ?? []).map((l): Opt => [l.id ?? slug(l.name), l.name])
+    : m.type === 'chooseTool' ? [...new Set(Object.values(reg.items).filter((it) => it.type === 'tool').map((it) => it.toolKind ?? '').filter(Boolean))].map((c): Opt => [c, up(c)])
     : [...new Set(['origin', 'general', 'fighting_style', 'epic_boon', 'racial', ...Object.values(reg.feats).map((f) => f.category ?? '').filter(Boolean)])].map((c) => [c, up(c)])
+  const byCat = m.type === 'chooseFeat' || m.type === 'chooseTool', ids = m.ids ?? []
+  const all: Opt[] = m.type === 'chooseFeat' ? Object.values(reg.feats).map((f) => [f.id, f.name]) : Object.values(reg.items).filter((it) => it.type === 'tool').map((it) => [it.id, it.name])
   return <div className="brew-mod-more">
-    <small className="muted">{m.type === 'chooseFeat' ? 'Of the categories' : 'Out of'} {from.length ? 'these' : `any (pick some to limit it)`}:</small>
+    <small className="muted">{from.length ? (byCat ? 'Of these kinds:' : 'Out of these:') : `${byCat ? 'Of any kind' : 'Out of any'} (pick some to limit it):`}</small>
     <Chips label="Out of" value={from} options={opts} onChange={(v) => set({ ...m, from: v })} />
+    {byCat && <div className="brew-row"><small className="muted">Only these{ids.length ? '' : ' (none: any)'}:</small>
+      <Chips label="Only these" value={ids} options={ids.map((id): Opt => [id, all.find(([x]) => x === id)?.[1] ?? id])} onChange={(v) => set({ ...m, ids: v.length ? v : undefined })} />
+      <select aria-label="Add one" value="" onChange={(e) => e.target.value && set({ ...m, ids: [...ids, e.target.value] })}><option value="">Add…</option>
+        {all.filter(([x]) => !ids.includes(x)).sort((a, b) => a[1].localeCompare(b[1])).map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select></div>}
     <div className="brew-row">
       {m.type === 'chooseSkill' && <label className="brew-check"><input type="checkbox" checked={m.grant === 'expertise'} onChange={(e) => set({ ...m, grant: e.target.checked ? 'expertise' : 'proficiency' })} /> Expertise instead of proficiency</label>}
       {m.type === 'chooseScore' && <label className="brew-check"><input type="checkbox" checked={!!m.twice} onChange={(e) => set({ ...m, twice: e.target.checked || undefined })} /> The same score can be picked twice</label>}
@@ -194,5 +232,39 @@ export function Options({ groups, onChange, reg, depth = 0 }: { groups: OptionGr
       </article>
     })}
     <button type="button" onClick={() => onChange([...groups, emptyGroup()])}>{depth ? '+ A choice inside this option' : '+ Add options (the player picks between them)'}</button>
+  </div>
+}
+
+type Kind = 'text' | 'dice' | 'num' | 'bool' | Opt[] | { list: Opt[] }
+/** the fields of each row that is one object: [key, label, kind] */
+function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
+  const ab: Opt[] = reg.rules.abilities.map((a) => [a.id, a.name]), dmg: Opt[] = DAMAGE_TYPES.map((d) => [d, up(d)])
+  const rolls = subs('roll', reg).flatMap(([g, o]) => o.map(([v, n]): Opt => [v, g === 'Any' ? n : `${g}: ${n}`]))
+  switch (t) {
+    case 'rider': return [['name', 'Called', 'text'], ['when', 'Decided', [['before', 'Before the roll'], ['hit', 'On a hit'], ['miss', 'On a miss']]], ['add', 'Adds', 'dice'], ['to', 'To', [['damage', 'Damage'], ['attack', 'The attack roll']]],
+      ['oncePerTurn', 'Once per turn', 'bool'], ['weapons', 'Only with weapons that are', { list: [['finesse', 'Finesse'], ['ranged', 'Ranged'], ['light', 'Light'], ['heavy', 'Heavy'], ['thrown', 'Thrown'], ['versatile', 'Versatile'], ['reach', 'Reach'], ['two-handed', 'Two-Handed']] }],
+      ['ability', 'Uses the modifier of', [['', '—'], ...ab]], ['resource', 'Spends a use of', 'text'], ['note', 'Note', 'text']]
+    case 'lessDamage': return [['name', 'Called', 'text'], ['from', 'From', [['', 'Anything'], ['attack', 'An attack'], ['save', 'A save']]], ['save', 'Only these saves', { list: ab }], ['types', 'Only these damage types', { list: dmg }],
+      ['evasion', 'Evasion: none on a success, half on a failure', 'bool'], ['halve', 'Halves it', 'bool'], ['reduce', 'Reduces it by', 'dice'], ['reaction', 'Takes your Reaction', 'bool'], ['resource', 'Spends a use of', 'text'], ['note', 'Note', 'text']]
+    case 'rollHelp': return [['name', 'Called', 'text'], ['on', 'On', { list: rolls }], ['failed', 'Only once the roll has failed', 'bool'], ['add', 'Adds', 'dice'], ['reroll', 'Rerolls the d20', 'bool'],
+      ['d20', 'Turns the d20 into', 'num'], ['only', 'Only a d20 that came up as', 'num'], ['ability', 'A skill check with this ability instead', [['', '—'], ...ab]], ['resource', 'Spends a use of', 'text'], ['keepIfFailed', "The use isn't spent if it still fails", 'bool'], ['power', "Spends this power of the item's", 'text']]
+    case 'hitDice': return [['dice', 'Dice', 'dice'], ['type', 'Type', [['', "The attack's own"], ...dmg]], ['only', 'With', [['', 'Weapons and Unarmed Strikes'], ['weapon', 'Weapons'], ['melee', 'Melee weapons'], ['unarmed', 'Unarmed Strikes']]]]
+    case 'extraAction': return [['kind', 'An extra', [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]], ['attacks', 'Attacks with it', 'num'], ['note', 'Only for', 'text']]
+    case 'eachTurn': return [['heal', 'Regains Hit Points', 'dice'], ['atZero', 'Only at 0 Hit Points', 'bool'], ['temp', 'Temporary Hit Points', 'dice']]
+    case 'regains': return [['dice', 'Regains', 'dice'], ['every', 'Every so many seconds (6 is a round)', 'num']]
+    case 'unarmed': return [['damage', 'Damage', 'dice'], ['damageType', 'Type', [['', '—'], ...dmg]]]
+    default: return []
+  }
+}
+
+function ObjFields({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
+  const o = m.obj ?? {}, put = (k: string, v: unknown) => set({ ...m, obj: { ...o, [k]: v === '' || v === false ? undefined : v } })
+  return <div className="brew-mod-more brew-obj">
+    {fieldsOf(m.type, reg).map(([k, label, kind]) => kind === 'bool'
+      ? <label key={k} className="brew-check"><input type="checkbox" checked={!!o[k]} onChange={(e) => put(k, e.target.checked)} /> {label}</label>
+      : typeof kind === 'object' && 'list' in kind ? <div key={k} className="brew-group"><small className="muted">{label}</small>
+        <Chips label={label} value={(o[k] as string[] | undefined) ?? []} options={kind.list} onChange={(v) => put(k, v.length ? v : undefined)} /></div>
+      : Array.isArray(kind) ? <Field key={k} label={label}><select value={String(o[k] ?? '')} onChange={(e) => put(k, e.target.value)}>{kind.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+      : <Field key={k} label={label}><input type={kind === 'num' ? 'number' : 'text'} value={o[k] === undefined ? '' : String(o[k])} onChange={(e) => put(k, kind === 'num' ? (e.target.value === '' ? undefined : +e.target.value) : e.target.value)} /></Field>)}
   </div>
 }

@@ -10,7 +10,9 @@ export type ModType =
   | 'proficiency' | 'expertise'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
-  | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat'
+  | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'flag' | 'value'
+  | 'rider' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
+  | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool'
   | 'raw'
 
 export interface Mod {
@@ -30,6 +32,12 @@ export interface Mod {
   skipsDm?: boolean
   cid?: string
   cname?: string
+  /** a choice of feats or tools: only these ids (the categories are `from`) */
+  ids?: string[]
+  /** the categories were written as a list */
+  catList?: boolean
+  /** the fields of a row that is one object: an add-on to attacks, less damage, an attack… */
+  obj?: Record<string, unknown>
   /** limited uses come back on this rest */
   reset?: string
   /** anything else, kept as YAML: an effect or a choice */
@@ -61,14 +69,31 @@ export interface OptionForm {
 
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
-const MAPS = { bonus: 'add', set: 'set', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus' } as const
-const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise' } as const
+const MAPS = { bonus: 'add', set: 'set', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
+const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed' } as const
+/** effects that are on or off: `flag` rows, the key as `sub` */
+export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull'] as const
+/** effects that are one number: `value` rows */
+export const VALUES = ['dawnTemp', 'deathSaveMin'] as const
+/** effects that are one object, and the keys each can have */
+export const OBJECTS: Partial<Record<ModType, string[]>> = {
+  rider: ['name', 'when', 'add', 'to', 'resource', 'oncePerTurn', 'weapons', 'ability', 'note'],
+  lessDamage: ['name', 'from', 'save', 'types', 'evasion', 'halve', 'reduce', 'reaction', 'resource', 'note'],
+  rollHelp: ['name', 'on', 'ability', 'reroll', 'd20', 'only', 'power', 'add', 'failed', 'resource', 'keepIfFailed'],
+  hitDice: ['dice', 'type', 'only'],
+  extraAction: ['kind', 'note', 'attacks'],
+  regains: ['dice', 'every'],
+  eachTurn: ['heal', 'atZero', 'temp'],
+  unarmed: ['damage', 'damageType'],
+  attack: ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
+}
 const DEFENSES = ['resist', 'immune', 'vulnerable', 'conditionImmune'] as const
 const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string }>> = {
   chooseScore: { from: 'abilities', base: 'asi', name: 'Ability Score Increase' },
   chooseSkill: { from: 'skills', base: 'skills', name: 'Skills' },
   chooseLanguage: { from: 'languages', base: 'languages', name: 'Languages' },
   chooseFeat: { from: 'feats', base: 'feat', name: 'Feat' },
+  chooseTool: { from: 'tools', base: 'tool', name: 'Tool' },
 }
 export const isChoice = (t: ModType) => t in CHOOSE
 
@@ -111,7 +136,12 @@ function effectMods(e: Effect, g: number): Mod[] {
     } else if (k === 'saveWhen') {
       if (!v || typeof v !== 'object' || !Object.entries(v).every(([a, x]) => (a === 'advantage' || a === 'disadvantage') && typeof x === 'string')) return raw()
       for (const [a, x] of Object.entries(v as Record<string, string>)) row({ type: a === 'advantage' ? 'saveAdv' : 'saveDis', sub: '', value: x })
-    } else if (k === 'unarmoredAC' && isFormula(v)) row({ type: 'unarmoredAC', sub: '', value: String(v) })
+    } else if (k in OBJECTS) {
+      if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).every((x) => OBJECTS[k as ModType]!.includes(x))) return raw()
+      row({ type: k as ModType, sub: '', value: '', obj: structuredClone(v) as Record<string, unknown> })
+    } else if ((FLAGS as readonly string[]).includes(k) && v === true) row({ type: 'flag', sub: k, value: '' })
+    else if ((VALUES as readonly string[]).includes(k) && isFormula(v)) row({ type: 'value', sub: k, value: String(v) })
+    else if (k === 'unarmoredAC' && isFormula(v)) row({ type: 'unarmoredAC', sub: '', value: String(v) })
     else if (k === 'note' && typeof v === 'string') row({ type: 'note', sub: '', value: v })
     else if (k === 'resource') {
       const r = v as Record<string, unknown>
@@ -127,15 +157,15 @@ function choiceMod(c: Choice): Mod | undefined {
   const type = (Object.entries(CHOOSE) as [ModType, { from: string }][]).find(([, x]) => x.from === c.from)?.[0]
   if (!type || c.options) return
   const keys: Record<string, string[]> = {
-    chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm'],
+    chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm', 'filter'], chooseTool: ['category', 'filter'],
   }
   if (!Object.keys(c).every((k) => ['id', 'name', 'from', 'choose', ...keys[type]].includes(k))) return
-  const from = type === 'chooseFeat' ? (c.category === undefined ? [] : [c.category].flat()) : c.filter ?? []
-  if (!strings(from) || (c.choose !== undefined && typeof c.choose !== 'number') || (c.amount !== undefined && typeof c.amount !== 'number')) return
-  if (type === 'chooseFeat' && Array.isArray(c.category) && c.category.length === 1) return // a list of one would come back as one
+  const byCat = type === 'chooseFeat' || type === 'chooseTool'
+  const from = byCat ? (c.category === undefined ? [] : [c.category].flat()) : c.filter ?? []
+  if (!strings(from) || (byCat && c.filter !== undefined && !strings(c.filter)) || (c.choose !== undefined && typeof c.choose !== 'number') || (c.amount !== undefined && typeof c.amount !== 'number')) return
   return {
     type, sub: '', value: type === 'chooseScore' && c.amount !== undefined ? String(c.amount) : '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}),
-    ...(c.choose !== undefined ? { count: c.choose } : {}), from,
+    ...(c.choose !== undefined ? { count: c.choose } : {}), from, ...(byCat && c.filter ? { ids: c.filter } : {}), ...(Array.isArray(c.category) ? { catList: true } : {}),
     ...(c.grant ? { grant: c.grant } : {}), ...(c.allowDuplicates ? { twice: true } : {}), ...(c.skipsDm ? { skipsDm: true } : {}),
   }
 }
@@ -191,8 +221,11 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       if (m.count !== undefined && (m.cid || m.count !== 1)) c.choose = m.count
       if (m.type === 'chooseScore') { if (m.value.trim()) c.amount = +m.value || 1; if (m.twice) c.allowDuplicates = true }
       if (m.type === 'chooseSkill' && m.grant === 'expertise') c.grant = 'expertise'
-      if (m.type === 'chooseFeat') { if (m.from?.length) c.category = m.from.length === 1 ? m.from[0] : m.from; if (m.skipsDm) c.skipsDm = true }
-      else if (m.from?.length) c.filter = m.from
+      if (m.type === 'chooseFeat' || m.type === 'chooseTool') {
+        if (m.from?.length) c.category = m.from.length === 1 && !m.catList ? m.from[0] : m.from
+        if (m.skipsDm) c.skipsDm = true
+        if (m.ids?.length) c.filter = m.ids
+      } else if (m.from?.length) c.filter = m.from
       choices.push(c as unknown as Choice)
       continue
     }
@@ -211,7 +244,10 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       if (!m.value.trim()) continue
       const k = m.type === 'saveAdv' ? 'advantage' : 'disadvantage', e = into(m, 'saveWhen', k)
       e.saveWhen = { ...(e.saveWhen as object), [k]: m.value.trim() }
-    } else if (m.type === 'unarmoredAC') { if (m.value.trim()) into(m, 'unarmoredAC').unarmoredAC = num(m.value) }
+    } else if (OBJECTS[m.type]) { if (m.obj) into(m, m.type)[m.type] = tidy(m.obj) }
+    else if (m.type === 'flag') { if (m.sub) into(m, m.sub)[m.sub] = true }
+    else if (m.type === 'value') { if (m.sub && m.value.trim()) into(m, m.sub)[m.sub] = num(m.value) }
+    else if (m.type === 'unarmoredAC') { if (m.value.trim()) into(m, 'unarmoredAC').unarmoredAC = num(m.value) }
     else if (m.type === 'note') { if (m.value.trim()) into(m, 'note').note = m.value.trim() }
     else if (m.type === 'uses') { if (m.sub.trim()) into(m, 'resource').resource = { name: m.sub.trim(), max: num(m.value || '1'), ...(m.reset ? { reset: m.reset } : {}) } }
   }
@@ -232,6 +268,9 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
   }
   return { effects, choices }
 }
+
+/** an object row's fields as written, without empty ones (the form gives numbers where they're numbers) */
+const tidy = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)))
 
 /** A new option group. */
 export const emptyGroup = (): OptionGroup => ({ id: '', name: '', count: 1, options: [{ name: '', description: '', mods: [], groups: [], rest: {} }], rest: {} })
