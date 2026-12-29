@@ -47,7 +47,7 @@ export function PartsText({ parts, damage }: { parts: TextPart[]; damage?: strin
   return <DamageOf type={damage}>{parts.map((p, i) => <div key={i} className="rich-part"><AtFeature k={p.key}><RichDoc text={p.text} /></AtFeature></div>)}</DamageOf>
 }
 
-const TAG_ALIASES: Record<string, string> = { a: 'action', c: 'condition', r: 'rule', d: 'damage', s: 'sense', sk: 'skill' }
+export const TAG_ALIASES: Record<string, string> = { a: 'action', c: 'condition', r: 'rule', d: 'damage', s: 'sense', sk: 'skill' }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 
 export function lookupGlossary(reg: Registry, tag: string, text: string, id?: string): GlossaryEntry | undefined {

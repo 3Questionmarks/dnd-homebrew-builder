@@ -7,6 +7,7 @@ import type { Registry } from '../engine/types'
 import { download } from '../state'
 import { ask } from './Ask'
 import { FeatEditor } from './brew/FeatEditor'
+import { TooltipEditor } from './brew/TooltipEditor'
 import { Icon, type IconName } from './Icon'
 import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
@@ -25,20 +26,22 @@ export const TEMPLATES: Record<string, string> = {
 }
 const TILES: [string, IconName, boolean][] = [
   ['feat', 'roleQuill', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', false], ['background', 'roleCompass', false],
-  ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['rules', 'roleScales', false],
+  ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['glossary', 'roleLantern', true], ['rules', 'roleScales', false],
 ]
+/** the kinds with a form of their own, and what it's called */
+const FORMS = { feat: 'feat', glossary: 'tooltip' } as const
 const iconOf = (kind: string): IconName => TILES.find((t) => t[0] === kind)?.[1] ?? 'roleBook'
 
-type Open = { as: 'yaml'; file: number } | { as: 'feat'; file: number; doc: number; start?: Record<string, unknown> }
+type Open = { as: 'yaml'; file: number } | { as: 'feat' | 'tooltip'; file: number; doc: number; start?: Record<string, unknown> }
 /** What's open, kept while another page is open. */
 let kept: { open: Open | null; name: string; text: string } = { open: null, name: '', text: '' }
 
-/** The document a feat is in, if it has one of its own the form can replace. */
-function featDoc(f: LocalFile, name: string): { doc: number; start: Record<string, unknown> } | undefined {
+/** The document a feat or tooltip is in, if it has one of its own the form can replace. */
+function featDoc(f: LocalFile, name: string, kind = 'feat'): { doc: number; start: Record<string, unknown> } | undefined {
   if (f.name.endsWith('.json')) return undefined
   const docs = parseAllDocuments(f.text)
   if (docs.some((d) => d.errors.length)) return undefined
-  const i = docs.findIndex((d) => { const v = d.toJS() as Record<string, unknown> | null; return !!v && !Array.isArray(v) && v.kind === 'feat' && !v.patch && v.name === name })
+  const i = docs.findIndex((d) => { const v = d.toJS() as Record<string, unknown> | null; return !!v && !Array.isArray(v) && v.kind === kind && !v.patch && v.name === name })
   return i < 0 ? undefined : { doc: i, start: docs[i].toJS() as Record<string, unknown> }
 }
 /** The file with one of its documents replaced, or added at the end. */
@@ -67,7 +70,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
     setFiles((fs) => (open?.as === 'yaml' && open.file >= 0 ? fs.map((f, i) => (i === open.file ? { name, text } : f)) : [...fs, { name, text }]))
     setOpen(null)
   }
-  const saveFeat = (o: Extract<Open, { as: 'feat' }>) => (fileName: string, featText: string) => {
+  const saveFeat = (o: Extract<Open, { as: 'feat' | 'tooltip' }>) => (fileName: string, featText: string) => {
     setFiles((fs) => {
       if (o.file >= 0) return fs.map((f, i) => (i === o.file ? { ...f, text: withDoc(f, o.doc, featText) } : f))
       let n = fileName, k = 1
@@ -77,8 +80,8 @@ export function HomebrewTab({ reg, files, setFiles }: {
     setOpen(null)
   }
   const edit = (e: HomebrewEntry) => {
-    const i = files.findIndex((f) => f.name === e.file), at = e.kind === 'feat' && i >= 0 ? featDoc(files[i], e.name) : undefined
-    if (at) return setOpen({ as: 'feat', file: i, ...at })
+    const form = FORMS[e.kind as keyof typeof FORMS], i = files.findIndex((f) => f.name === e.file), at = form && i >= 0 ? featDoc(files[i], e.name, e.kind) : undefined
+    if (at) return setOpen({ as: form, file: i, ...at })
     setOpen({ as: 'yaml', file: i }); setName(files[i].name); setText(files[i].text)
   }
   const remove = async (f: LocalFile) => {
@@ -90,6 +93,10 @@ export function HomebrewTab({ reg, files, setFiles }: {
   if (open?.as === 'feat') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New feat'}</h1></div>
     <FeatEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
+  </div>
+  if (open?.as === 'tooltip') return <div className="homebrew">
+    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New tooltip'}</h1></div>
+    <TooltipEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
   </div>
 
   const entries = homebrewEntries(files), kinds = [...new Set(entries.map((e) => e.kind))]
@@ -131,7 +138,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
         <section className="card">
           <h2>Create</h2>
           <div className="brew-tiles">
-            {TILES.map(([kind, icon, visual]) => <button key={kind} type="button" className="brew-tile" onClick={() => (visual ? setOpen({ as: 'feat', file: -1, doc: -1 }) : writeNew(kind))}>
+            {TILES.map(([kind, icon, visual]) => <button key={kind} type="button" className="brew-tile" onClick={() => (visual ? setOpen({ as: FORMS[kind as keyof typeof FORMS], file: -1, doc: -1 }) : writeNew(kind))}>
               <Icon name={icon} /><strong>{KIND[kind]}</strong>{!visual && <small className="muted">In YAML</small>}</button>)}
           </div>
           <label className="brew-copy">Or start from a copy of <select value="" onChange={(e) => { const d = reg.feats[e.target.value]; if (d) { const { source: _s, switchedOff: _o, book: _b, page: _p, link: _l, ...rest } = d as unknown as Record<string, unknown>; setOpen({ as: 'feat', file: -1, doc: -1, start: { ...rest, name: `${d.name} (copy)`, id: undefined } }) } }}>
@@ -159,7 +166,7 @@ export function HomebrewTab({ reg, files, setFiles }: {
                   <small className="muted">{KIND[e.kind] ?? e.kind}{replacesCore(e) ? ' · replaces the app\'s' : ''} · {e.file}</small></div>
                 <div className="brew-card-acts">
                   <button onClick={() => edit(e)}>Edit</button>
-                  {e.kind === 'feat' && featDoc(f, e.name) && <button className="linkish" onClick={() => { const i = files.indexOf(f); setOpen({ as: 'yaml', file: i }); setName(f.name); setText(f.text) }}>YAML</button>}
+                  {e.kind in FORMS && featDoc(f, e.name, e.kind) && <button className="linkish" onClick={() => { const i = files.indexOf(f); setOpen({ as: 'yaml', file: i }); setName(f.name); setText(f.text) }}>YAML</button>}
                   <button className="linkish" onClick={() => download(f.name, f.text, 'text/yaml')}>Download</button>
                   <button className="linkish danger" onClick={() => void remove(f)}>Delete</button>
                 </div>
