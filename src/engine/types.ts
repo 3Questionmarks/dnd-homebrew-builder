@@ -71,6 +71,10 @@ export interface Effect {
   eachTurn?: { heal?: Formula; atZero?: boolean; temp?: Formula }
   /** When you would drop to 0 Hit Points you drop to 1 instead, and the effect ends (Death Ward) */
   wards?: boolean
+  /** Spells it gives, on the character's Spells tab without being added (Magic Initiate, Fey Touched) */
+  spells?: GrantSpell[]
+  /** the spells the same feature gives are cast with this ability (picked with a choice of `spellAbility: true`) */
+  spellAbility?: string
   /** Free-text note shown on the sheet (e.g. "Advantage on saves vs. poison"). */
   note?: string
   /** Effects that don't end on their `endsOn` events while this is active, e.g. keeps: [hidden] lets you attack and stay hidden. */
@@ -173,6 +177,13 @@ export interface Choice {
   category?: string | string[]
   /** feats taken here don't need the DM's permission their prerequisite asks for (an Epic Boon at level 19) */
   skipsDm?: boolean
+  /** For from: spells — of these levels (0 = cantrips), schools, and class lists; and how the picked spells are cast */
+  level?: number | number[]
+  school?: string | string[]
+  lists?: string[]
+  spell?: Omit<GrantSpell, 'spell'>
+  /** For from: abilities — the pick is the ability its feature's spells are cast with, not an increase */
+  spellAbility?: boolean
   /** For from: skills — grant proficiency (default) or expertise. */
   grant?: 'proficiency' | 'expertise'
 }
@@ -958,6 +969,8 @@ export interface SpellEdit {
 }
 /** How many free uses: a number, the Proficiency Bonus ("prof") or an ability modifier (its id, at least 1). */
 export interface FreeUses { by: 'number' | 'prof' | string; n?: number; per: 'short' | 'long' | 'dawn' | 'never' }
+/** A spell a feature gives, and how it's cast: with this ability, free uses, never with a slot, as a spell of a class. */
+export interface GrantSpell { spell: string; ability?: string; free?: FreeUses; noSlot?: boolean; cls?: string }
 /** A spell added to a character by hand. */
 export interface OwnSpell {
   id: string
@@ -973,6 +986,8 @@ export interface OwnSpell {
   /** it can't be cast with a spell slot */
   noSlot?: boolean
   free?: FreeUses
+  /** a feature gives it: it isn't removed or changed here */
+  given?: boolean
 }
 export interface SpellBook {
   list?: OwnSpell[]

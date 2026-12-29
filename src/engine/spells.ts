@@ -129,7 +129,7 @@ export function spellsOf(char: Character, comp: Computed, reg: Registry): MySpel
     const base = comp.explain(at), all = of([...ofClass, ...own])
     return { total: comp.stat(at) + all.total, parts: [...base, ...all.parts] }
   }
-  const own = (book.list ?? []).flatMap((s): MySpell[] => {
+  const own = [...(book.list ?? []), ...(comp.granted ?? [])].flatMap((s): MySpell[] => {
     const d = ownDef(reg, s), key = ownKey(s.id), edit = book.edits?.[key] ?? {}
     const mine = named(edit.ability ?? '') ? edit.ability : undefined, of = comp.casters.find((x) => x.own && x.id && x.id === s.cls)?.ability, says = mine ?? of ?? (named(s.ability ?? '') ? s.ability : undefined), ability = says ?? comp.spellAbility, free = comp.resources.find((r) => r.spell === s.id)
     const def = d ?? { id: s.spell ?? s.id, name: s.spell?.replace(/_/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase()) ?? 'Spell', level: 0 }

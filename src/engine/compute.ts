@@ -20,6 +20,7 @@ import { restLength } from './timed'
 import type {
   AttackDef, Character, ProfLevel, SkillDef, Choice, ChoiceOption, Effect, Feature, ItemDef, ItemTrait, InventoryEntry, Project, Registry,
   Unidentified,
+  OwnSpell,
 } from './types'
 import { unfinishedItem } from './unfinished'
 import { freeUses, LEVELS, slotName } from './spells'
@@ -118,6 +119,8 @@ export interface Computed {
   casters: Caster[]
   /** the ability of spells that have none of their own, '' without one */
   spellAbility: string
+  /** spells its features give, as if added (Effect.spells) */
+  granted: OwnSpell[]
   /** what stops spells from being cast (Raging) */
   noSpells: string[]
   /** features used as actions, bonus actions, reactions or otherwise (feature.action), with their limited uses */
@@ -275,6 +278,7 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
         effects: [choice.grant === 'expertise' ? { expertise: [`skill.${s.id}`] } : { proficiency: [`skill.${s.id}`] }],
       }))
     case 'abilities':
+      if (choice.spellAbility) return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({ id: a.id, name: a.name, effects: [{ spellAbility: a.id }] }))
       return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({
         id: a.id, name: `${a.name} +${choice.amount ?? 1}`,
         description: `Increase your ${a.name} score by ${choice.amount ?? 1}.`,
@@ -301,6 +305,14 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
           description: `Proficiency with ${t.name}${t.ability ? ` (${reg.rules.abilities.find((a) => a.id === t.ability)?.name ?? t.ability} checks)` : ''}.${t.utilize ? ` Utilize: ${t.utilize}.` : ''}`,
           effects: [{ proficiency: [`tool.${t.id}`] }],
         }))
+    case 'spells': {
+      const lv = choice.level === undefined ? undefined : [choice.level].flat(), sc = choice.school === undefined ? undefined : [choice.school].flat().map((x) => x.toLowerCase())
+      return Object.values(reg.spells)
+        .filter((s) => keep(s.id) && (!lv || lv.includes(s.level)) && (!sc || sc.includes((s.school ?? '').toLowerCase())) && (!choice.lists?.length || choice.lists.some((c) => s.classes?.includes(c))))
+        .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+        // its first sentence: the whole text is on the Spells tab once it's chosen
+        .map((s) => ({ id: s.id, name: s.name, description: `${s.level ? `Level ${s.level}` : 'Cantrip'}${s.school ? `, ${s.school[0].toUpperCase()}${s.school.slice(1)}` : ''}. ${(s.description ?? '').split('\n')[0].match(/^.*?[.!?](?=\s|$)/)?.[0] ?? ''}`.trim(), switchedOff: s.switchedOff, effects: [{ spells: [{ ...choice.spell, spell: s.id }] }] }))
+    }
     case 'feats':
       return Object.values(reg.feats)
         .filter((ft) => keep(ft.id) && (!choice.category || [choice.category].flat().includes(ft.category ?? '')))
@@ -1173,7 +1185,20 @@ export function compute(char0: Character, reg: Registry): Computed {
     const max = Math.max(0, Math.floor(stat(`slots.${slot}`)))
     if (max) resources.push({ name: slotName(slot), max, baseMax: max, reset: 'long rest', source: 'Spell slots', slot })
   }
-  for (const { id, ...f } of freeUses(settings.spells?.list ?? [], settings.spells?.edits, reg, stat)) resources.push({ ...f, baseMax: f.max, spell: id })
+  // spells features give: cast with what they say, or the ability picked for the feature that gives them
+  const rootOf = (key = '') => features.map((f) => f.key).filter((k) => key === k || key.startsWith(`${k}/`)).sort((a, b) => b.length - a.length)[0] ?? key
+  const granted: OwnSpell[] = []
+  for (const { effect, source, key, at } of effects) {
+    if (!effect.spells?.length || !active(effect, source, at)) continue
+    const root = rootOf(key), picked = effects.find((x) => x.effect.spellAbility && rootOf(x.key) === root && active(x.effect, x.source, x.at))?.effect.spellAbility
+    for (const g of effect.spells) {
+      const id = `${root}~${g.spell}`
+      if (granted.some((x) => x.id === id)) continue
+      granted.push({ id, spell: g.spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
+        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}) })
+    }
+  }
+  for (const { id, ...f } of freeUses([...(settings.spells?.list ?? []), ...granted], settings.spells?.edits, reg, stat)) resources.push({ ...f, baseMax: f.max, spell: id })
   const noSpells = [...new Set([
     ...effects.filter(({ effect, source, at }) => effect.noSpells && active(effect, source, at)).map(({ source }) => source.replace(/^(Condition|Effect): /, '')),
     ...(shape && !shape.rule.spells && !shape.rule.pool ? [shape.spell.name] : []),
@@ -1225,7 +1250,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
-    attacks, resources, notes, saveWhen, casters, spellAbility: spellAbility(), noSpells,
+    attacks, resources, notes, saveWhen, casters, spellAbility: spellAbility(), noSpells, granted,
     riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
     rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!

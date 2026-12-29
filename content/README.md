@@ -118,6 +118,9 @@ choices:
   - id: feat
     from: feats
     category: [origin, general] # feats only: one category or a list
+    # from: spells — level: 0 or [0, 1], school, lists: [wizard], and how the picked ones are cast:
+    #   spell: { ability: int, free: { by: number, n: 1, per: long }, noSlot: true, cls: wizard }
+    # from: abilities with spellAbility: true — the pick is the ability the feature's spells are cast with
     skipsDm: true               # feats only: no DM's permission needed for those whose prerequisite asks for it (an Epic Boon at level 19)
 ```
 
@@ -528,7 +531,7 @@ A spell that rolls on a table has `tables: [{ dice: 1d10, rows: [{ to: 1, text: 
 `gives: hasted` uses an effect from rules.yaml. `endsOn: [attack, spell]` ends it when you attack or cast a spell. `restores` is what it takes off or gives back at once: `{ conditions: [blinded, "{pick}"], rest: true, curses: true, full: true, stable: true, revives: 1, within: { n: 1, unit: minute }, rises: true }` (`within` is how long dead they can be, in minutes, hours, days or years; `rises` gets them to their feet, ending Prone, which otherwise stays when they come round; all of it in `src/engine/types.ts`), and `dispels: true` ends other spells. `aside` is more to roll once it's cast: `{ name, damage, save }`, or `check: true` for an ability check with the spellcasting ability (Dispel Magic). `revived` in a formula is how many times the character has come back from the dead.
 
 Bonuses to all your spells are effects on `spell.attack` and `spell.dc`; `spell.dc.cha` is only for those cast with Charisma, `spell.dc.warlock` for
-those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage).
+those that count as a Warlock's. Each class has a DC and attack bonus of its own, with the ability from its `spellcasting`. `slots.1` to `slots.9` are spell slots: `add: { slots.1: 2 }`. `noSpells: true` stops you casting (Rage). `spells: [{ spell: misty_step, free: { by: number, n: 1, per: long } }]` gives spells, on the Spells tab without being added, with the same `ability`, `free`, `noSlot` and `cls` as one added by hand; `spellAbility: int` is the ability the feature's spells are cast with when they say none.
 
 ## Creatures
 

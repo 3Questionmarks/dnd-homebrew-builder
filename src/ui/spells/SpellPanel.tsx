@@ -51,7 +51,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
         <SpellFacts {...{ s, comp, reg }} rolls={rolls} />
         {s.free && <div className="act-uses"><Pips r={s.free} char={char} update={update} /><small className="muted">{freeText(s.free)}</small></div>}
         {edit.note && <p className="small">{edit.note}</p>}
-        {own && <details className="feat-custom"><summary>Casting options</summary>
+        {own && !own.given && <details className="feat-custom"><summary>Casting options</summary>
           <OwnFields {...{ reg, own }} cantrip={def.level === 0} casters={comp.casters} best={comp.spellAbility} set={setOwn} /></details>}
         {own?.custom && <details className="feat-custom"><summary>Edit spell</summary><MadeFields reg={reg} def={own.custom} set={(p) => setOwn({ custom: { ...own.custom, ...p } })} /></details>}
         <details className="feat-custom" open={changed > 0}>
@@ -72,7 +72,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
         </details>
         {def.description && <div className="sd-rule"><DamageOf type={oneType(rolls)}><RichDoc text={def.description} /></DamageOf>{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
         {!def.description && s.item && <div className="sd-rule"><p className="muted">See <ItemText text={s.item.it.name} />.</p></div>}
-        {own && <button className="mt danger" onClick={() => void remove()}>Remove spell</button>}
+        {own && !own.given && <button className="mt danger" onClick={() => void remove()}>Remove spell</button>}
       </aside>
     </div>)
 }
