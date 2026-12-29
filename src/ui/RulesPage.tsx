@@ -148,32 +148,30 @@ function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Regi
   )
 }
 
-/** The house rules and homebrew that come with the app, in full. With words, only what has them in its name. */
-export function AppHomebrew({ reg, all: given, open, find = '', head = 'Homebrew that comes with the app' }: { reg: Registry; all?: Entry[]; open?: string; find?: string; head?: ReactNode }) {
-  const all = useMemo(() => given ?? entriesOf(reg), [given, reg]), words = find.toLowerCase().split(/\s+/).filter(Boolean)
-  const fits = (name: string) => words.every((w) => name.toLowerCase().includes(w))
-  const builtIn = all.filter((e) => e.homebrew && !e.own && fits(e.name)), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o) && fits(o.name))
-  const groups = [...new Set(builtIn.map(groupOf))], many = words.length > 0
+/** The house rules and homebrew that come with the app, in full. */
+function AppHomebrew({ reg, all, open }: { reg: Registry; all: Entry[]; open?: string }) {
+  const builtIn = all.filter((e) => e.homebrew && !e.own), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o))
+  const groups = [...new Set(builtIn.map(groupOf))]
   return (
-    <RichCtx.Provider value={useMemo(() => ({ reg, bookText: true }), [reg])}>
+    <>
       <section className="card">
-        <h2>{head}</h2>
-        {rules.length > 0 && <details className="rules-group" open={many || open?.startsWith('rules:')}><summary>Rules <small className="muted">{rules.length}</small></summary>
+        <h2>Homebrew that comes with the app</h2>
+        {rules.length > 0 && <details className="rules-group" open={open?.startsWith('rules:')}><summary>Rules <small className="muted">{rules.length}</small></summary>
           <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
           {rules.map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}</details>}
         {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
-          <details key={g} className="rules-group" open={many || list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
+          <details key={g} className="rules-group" open={list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
             {list.map((e) => <Fold key={e.key} id={e.key} open={open === e.key} name={e.name} what={KIND[e.kind]}><Detail e={e} reg={reg} /></Fold>)}</details>) })}
-        {!rules.length && !groups.length && <p className="muted">{many ? 'Nothing has that in its name.' : 'None.'}</p>}
+        {!rules.length && !groups.length && <p className="muted">None.</p>}
       </section>
-    </RichCtx.Provider>
+    </>
   )
 }
 const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
 /** The house rules and homebrew that come with the app, by group: how many, and a few names */
-export function appHomebrewGroups(reg: Registry): { name: string; n: number; some: string[] }[] {
-  const rules = topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o]) => o.name), built = entriesOf(reg).filter((e) => e.homebrew && !e.own)
-  return [{ name: 'Rules', n: rules.length, some: rules }, ...[...new Set(built.map(groupOf))].map((g) => { const l = built.filter((e) => groupOf(e) === g); return { name: g, n: l.length, some: l.map((e) => e.name) } })].filter((g) => g.n)
+export function appHomebrewGroups(reg: Registry): { name: string; n: number; some: { key: string; name: string }[] }[] {
+  const rules = topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o]) => ({ key: `rules:${o.id}`, name: o.name })), built = entriesOf(reg).filter((e) => e.homebrew && !e.own)
+  return [{ name: 'Rules', n: rules.length, some: rules }, ...[...new Set(built.map(groupOf))].map((g) => { const l = built.filter((e) => groupOf(e) === g); return { name: g, n: l.length, some: l.map((e) => ({ key: e.key, name: e.name })) } })].filter((g) => g.n)
 }
 
 /** One thing, opened to read it. */

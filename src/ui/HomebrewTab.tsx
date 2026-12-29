@@ -13,7 +13,7 @@ import { Icon, type IconName } from './Icon'
 import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
 import { go } from '../route'
-import { AppHomebrew, appHomebrewGroups } from './RulesPage'
+import { appHomebrewGroups } from './RulesPage'
 import { useSelected } from './useSelected'
 
 /** What each kind starts as, written by hand. */
@@ -65,7 +65,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   const [open, setOpen] = useState<Open | null>(kept.open)
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
-  const [shown, setShown] = useState('all'), [find, setFind] = useState('')
+  const [shown, setShown] = useState('all')
   // files picked to import, shown before they're added; or the export open
   const [incoming, setIncoming] = useState<LocalFile[] | null>(null), [exporting, setExporting] = useState(false)
   const importInput = (label: string) => <label className="button-like">{label}
@@ -82,6 +82,8 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, open?.as === 'yaml'), [action, setAction] = useState('')
 
   useEffect(() => { kept = { open, name, text } }, [open, name, text])
+  // the app's homebrew is read on the Rules page; an old link to it here goes there
+  useEffect(() => { if (part === 'app') go('rules', 'homebrew') }, [part])
 
   const writeNew = (kind: string) => { setOpen({ as: 'yaml', file: -1 }); setName(`my-${kind}.yaml`); setText(TEMPLATES[kind] ?? '') }
   const saveYaml = () => {
@@ -164,11 +166,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
         </section>
 
   </div>
-  if (part === 'app') return <div className="homebrew">
-    {back}<div className="page-head"><h1>Comes with the app</h1></div>
-    <input type="search" className="brew-find" aria-label="Search the app's homebrew" placeholder="Search by name" value={find} onChange={(e) => setFind(e.target.value)} />
-    <AppHomebrew reg={reg} find={find} head="House rules and homebrew" />
-  </div>
+  if (part === 'app') return null
   if (part === 'mine') return <div className="homebrew">
     {back}<div className="page-head"><h1>My homebrew</h1><span className="spacer" /><Link to={['homebrew', 'new']} className="button-like">+ Create</Link></div>
       {reg.errors.length > 0 && (
@@ -244,9 +242,9 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
             {entries.length > 0 && <button type="button" onClick={() => { setExporting(true); setIncoming(null); go('homebrew', 'mine') }}>Export…</button>}</div>
         </section>
         <section className="card hb-tile">
-          <Link to={['homebrew', 'app']} className="hb-tile-head"><Icon name="roleBook" /><span><strong>Comes with the app</strong><small>{appCount} house rules and homebrew things, in full</small></span></Link>
-          <ul className="hb-peek">{appGroups.map((g) => <li key={g.name}><strong>{g.n}</strong><span>{g.name}</span><small className="muted">{g.some.slice(0, 2).join(', ')}{g.n > 2 ? '…' : ''}</small></li>)}</ul>
-          <Link to={['homebrew', 'app']} className="button-like">Read them</Link>
+          <Link to={['rules', 'homebrew']} className="hb-tile-head"><Icon name="roleBook" /><span><strong>Comes with the app</strong><small>{appCount} house rules and homebrew things, in full</small></span></Link>
+          <ul className="hb-peek">{appGroups.map((g) => <li key={g.name}><strong>{g.n}</strong><span>{g.name}</span><small className="muted">{g.some.slice(0, 2).map((x, i) => <span key={x.key}>{i ? ', ' : ''}<Link to={['rules', 'homebrew', x.key]}>{x.name}</Link></span>)}{g.n > 2 ? '…' : ''}</small></li>)}</ul>
+          <Link to={['rules', 'homebrew']} className="button-like">Read them under Rules</Link>
         </section>
         <section className="card hb-tile">
           <Link to={['homebrew', 'new']} className="hb-tile-head"><Icon name="roleQuill" /><span><strong>Create new</strong><small>Feats and tooltips with a form, the rest in YAML</small></span></Link>
