@@ -8,6 +8,7 @@ import { download } from '../state'
 import { ask } from './Ask'
 import { FeatEditor } from './brew/FeatEditor'
 import { TooltipEditor } from './brew/TooltipEditor'
+import { ExportPicker, ImportPreview } from './brew/Transfer'
 import { Icon, type IconName } from './Icon'
 import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
@@ -65,6 +66,16 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
   const [shown, setShown] = useState('all'), [find, setFind] = useState('')
+  // files picked to import, shown before they're added; or the export open
+  const [incoming, setIncoming] = useState<LocalFile[] | null>(null), [exporting, setExporting] = useState(false)
+  const importInput = (label: string) => <label className="button-like">{label}
+    <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
+      const picked = [...(e.target.files ?? [])]
+      e.target.value = ''
+      if (!picked.length) return
+      setIncoming(await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))); setExporting(false)
+      if (part !== 'mine') go('homebrew', 'mine')
+    }} /></label>
   const appGroups = useMemo(() => appHomebrewGroups(reg), [reg]), appCount = appGroups.reduce((n, g) => n + g.n, 0)
   // a new thing, once saved, is with the rest of yours
   const done = (wasNew: boolean) => { setOpen(null); if (wasNew) go('homebrew', 'mine') }
@@ -166,18 +177,12 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
           {reg.errors.map((e, i) => <div key={i} className="err"><code>{e.file}</code>: {e.message}</div>)}
         </section>
       )}
-
+    {incoming && <ImportPreview incoming={incoming} files={files} setFiles={setFiles} done={() => setIncoming(null)} />}
+    {exporting && !incoming && <ExportPicker files={files} done={() => setExporting(false)} />}
         <section className="card">
           <div className="brew-head"><span className="spacer" />
-            <label className="button-like">Import file
-              <input type="file" accept=".yaml,.yml,.json" multiple hidden onChange={async (e) => {
-                const picked = [...(e.target.files ?? [])]
-                const loaded = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })))
-                // re-importing a file with the same name replaces it
-                setFiles((fs) => [...fs.filter((f) => !loaded.some((l) => l.name === f.name)), ...loaded])
-                e.target.value = ''
-              }} />
-            </label></div>
+            {importInput('Import…')}
+            <button type="button" disabled={!entries.length} onClick={() => { setExporting(true); setIncoming(null) }}>Export…</button></div>
           {kinds.length > 1 && <div className="brew-chips">{['all', ...kinds].map((k) => <button key={k} type="button" className={`chip ${shown === k ? 'on' : ''}`} onClick={() => setShown(k)}>{k === 'all' ? 'All' : KIND[k] ?? k}</button>)}</div>}
           {!entries.length && !files.length && <p className="muted">Nothing yet. <Link to={['homebrew', 'new']}>Create something</Link>, or import a file.</p>}
           <div className="brew-cards">
@@ -234,7 +239,9 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
           {entries.length ? <ul className="hb-peek">{[...entries].reverse().slice(0, 5).map((e) => <li key={`${e.file}/${e.key}`}><Icon name={iconOf(e.kind)} /><button type="button" className="linkish" onClick={() => edit(e)}>{e.name}</button><small className="muted">{KIND[e.kind] ?? e.kind}</small></li>)}
             {entries.length > 5 && <li><Link to={['homebrew', 'mine']}>and {entries.length - 5} more ›</Link></li>}</ul>
             : <p className="muted small">What you make or import shows here. You can also import a file someone sent you.</p>}
-          <Link to={['homebrew', 'mine']} className="button-like">Open my homebrew</Link>
+          <div className="row tight hb-tile-acts"><Link to={['homebrew', 'mine']} className="button-like">Open my homebrew</Link>
+            {importInput('Import…')}
+            {entries.length > 0 && <button type="button" onClick={() => { setExporting(true); setIncoming(null); go('homebrew', 'mine') }}>Export…</button>}</div>
         </section>
         <section className="card hb-tile">
           <Link to={['homebrew', 'app']} className="hb-tile-head"><Icon name="roleBook" /><span><strong>Comes with the app</strong><small>{appCount} house rules and homebrew things, in full</small></span></Link>

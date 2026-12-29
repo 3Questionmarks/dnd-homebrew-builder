@@ -3495,3 +3495,12 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .hb-ways span { display: grid; gap: .2rem; }
 .hb-ways small { color: var(--muted); line-height: 1.45; }
 .hb-peek li > button.linkish { color: var(--text); text-decoration: none; padding: 0; text-align: left; } .hb-peek li > button.linkish:hover { text-decoration: underline; }
+.hb-tile-acts { margin-top: auto; flex-wrap: wrap; }
+.hb-tile-acts .button-like { color: var(--text); text-decoration: none; }
+.brew-import, .brew-export { border-color: var(--accent2); }
+.brew-import-file { padding: .5rem 0; border-top: 1px solid var(--line); }
+.brew-import-file.off { opacity: .6; }
+.brew-import-list { list-style: none; margin: .3rem 0 0; padding: 0 0 0 1.6rem; display: grid; gap: .2rem; }
+.brew-import-list li { display: flex; gap: .5rem; align-items: baseline; }
+.brew-import-list .hb-tag.warn { border-color: var(--warn, #d9a441); color: var(--warn, #d9a441); }
+.brew-export h3 { margin: .6rem 0 .3rem; font-size: .9rem; }
