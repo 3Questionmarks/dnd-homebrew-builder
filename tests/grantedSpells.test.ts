@@ -48,3 +48,17 @@ describe('spells in the homebrew editor', () => {
     expect(back).toEqual({ effects: was.effects, choices: was.choices })
   })
 })
+
+describe('Magic Initiate', () => {
+  it('gives the spells chosen from its list, cast with the ability chosen', () => {
+    for (const l of ['cleric', 'druid', 'wizard']) expect(reg.feats[`magic_initiate_${l}`]?.category).toBe('origin')
+    const c0: Character = { ...make({}), customFeatures: [{ name: 'Origin', choices: [{ id: 'feat', name: 'Feat', from: 'feats', filter: ['magic_initiate_cleric'] }] }] }
+    const k0 = compute(c0, reg), key = (s: string) => k0.choices.find((x) => x.key.endsWith(`/${s}`))!.key
+    expect(k0.choices.find((x) => x.key.endsWith('/spell'))!.options.every((o) => reg.spells[o.id!].classes?.includes('cleric') && reg.spells[o.id!].level === 1)).toBe(true)
+    const c = { ...c0, choices: { [key('ability')]: ['wis'], [key('cantrips')]: ['guidance', 'sacred_flame'], [key('spell')]: ['bless'] } }
+    const k = compute(c, reg), mine = spellsOf(c, k, reg)
+    expect(mine.map((s) => s.def.name).sort()).toEqual(['Bless', 'Guidance', 'Sacred Flame'])
+    expect(mine.every((s) => s.ability === 'wis' && s.source === 'Magic Initiate (Cleric)')).toBe(true)
+    expect(k.resources.find((r) => r.name.startsWith('Bless'))).toMatchObject({ max: 1, reset: 'long rest' })
+  })
+})

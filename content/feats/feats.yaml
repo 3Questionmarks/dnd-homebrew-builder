@@ -44,6 +44,51 @@
       page: 329
   page: 329
 
+- name: Magic Initiate (Cleric)
+  id: magic_initiate_cleric
+  link: feats#MagicInitiate
+  category: origin
+  description: "You gain the following benefits.\n\n**Two Cantrips.** You learn two cantrips of your choice from the Cleric spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).\n\n**Level 1 Spell.** Choose a level 1 spell from the Cleric spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a [r]Long Rest[/r]. You can also cast the spell using any spell slots you have.\n\n**Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the Cleric spell list.\n\n**Repeatable.** You can take this feat more than once, but you must choose a different spell list each time."
+  short: "Two Cleric cantrips and a level 1 Cleric spell, cast with Intelligence, Wisdom, or Charisma. You can cast the spell once without a slot each [r]Long Rest[/r]."
+  features:
+    - name: Magic Initiate (Cleric)
+      choices:
+        - { id: ability, name: Spellcasting ability, from: abilities, spellAbility: true, filter: [int, wis, cha] }
+        - { id: cantrips, name: Cantrips, from: spells, choose: 2, level: 0, lists: [cleric] }
+        - { id: spell, name: Level 1 spell, from: spells, level: 1, lists: [cleric], spell: { free: { by: number, n: 1, per: long } } }
+      page: 328
+  page: 328
+
+- name: Magic Initiate (Druid)
+  id: magic_initiate_druid
+  link: feats#MagicInitiate
+  category: origin
+  description: "You gain the following benefits.\n\n**Two Cantrips.** You learn two cantrips of your choice from the Druid spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).\n\n**Level 1 Spell.** Choose a level 1 spell from the Druid spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a [r]Long Rest[/r]. You can also cast the spell using any spell slots you have.\n\n**Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the Druid spell list.\n\n**Repeatable.** You can take this feat more than once, but you must choose a different spell list each time."
+  short: "Two Druid cantrips and a level 1 Druid spell, cast with Intelligence, Wisdom, or Charisma. You can cast the spell once without a slot each [r]Long Rest[/r]."
+  features:
+    - name: Magic Initiate (Druid)
+      choices:
+        - { id: ability, name: Spellcasting ability, from: abilities, spellAbility: true, filter: [int, wis, cha] }
+        - { id: cantrips, name: Cantrips, from: spells, choose: 2, level: 0, lists: [druid] }
+        - { id: spell, name: Level 1 spell, from: spells, level: 1, lists: [druid], spell: { free: { by: number, n: 1, per: long } } }
+      page: 328
+  page: 328
+
+- name: Magic Initiate (Wizard)
+  id: magic_initiate_wizard
+  link: feats#MagicInitiate
+  category: origin
+  description: "You gain the following benefits.\n\n**Two Cantrips.** You learn two cantrips of your choice from the Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).\n\n**Level 1 Spell.** Choose a level 1 spell from the Wizard spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a [r]Long Rest[/r]. You can also cast the spell using any spell slots you have.\n\n**Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the Wizard spell list.\n\n**Repeatable.** You can take this feat more than once, but you must choose a different spell list each time."
+  short: "Two Wizard cantrips and a level 1 Wizard spell, cast with Intelligence, Wisdom, or Charisma. You can cast the spell once without a slot each [r]Long Rest[/r]."
+  features:
+    - name: Magic Initiate (Wizard)
+      choices:
+        - { id: ability, name: Spellcasting ability, from: abilities, spellAbility: true, filter: [int, wis, cha] }
+        - { id: cantrips, name: Cantrips, from: spells, choose: 2, level: 0, lists: [wizard] }
+        - { id: spell, name: Level 1 spell, from: spells, level: 1, lists: [wizard], spell: { free: { by: number, n: 1, per: long } } }
+      page: 328
+  page: 328
+
 - name: Great Weapon Master
   link: feats#GreatWeaponMaster
   category: general
