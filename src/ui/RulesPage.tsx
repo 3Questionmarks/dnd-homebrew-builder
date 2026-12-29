@@ -153,7 +153,6 @@ export function AppHomebrew({ reg, all: given, open, find = '', head = 'Homebrew
   const all = useMemo(() => given ?? entriesOf(reg), [given, reg]), words = find.toLowerCase().split(/\s+/).filter(Boolean)
   const fits = (name: string) => words.every((w) => name.toLowerCase().includes(w))
   const builtIn = all.filter((e) => e.homebrew && !e.own && fits(e.name)), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o) && fits(o.name))
-  const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
   const groups = [...new Set(builtIn.map(groupOf))], many = words.length > 0
   return (
     <RichCtx.Provider value={useMemo(() => ({ reg, bookText: true }), [reg])}>
@@ -170,8 +169,12 @@ export function AppHomebrew({ reg, all: given, open, find = '', head = 'Homebrew
     </RichCtx.Provider>
   )
 }
-/** How many house rules and homebrew things come with the app */
-export const appHomebrewCount = (reg: Registry) => entriesOf(reg).filter((e) => e.homebrew && !e.own).length + topOptions(reg).filter(([, o]) => saysHomebrew(o)).length
+const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
+/** The house rules and homebrew that come with the app, by group: how many, and a few names */
+export function appHomebrewGroups(reg: Registry): { name: string; n: number; some: string[] }[] {
+  const rules = topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o]) => o.name), built = entriesOf(reg).filter((e) => e.homebrew && !e.own)
+  return [{ name: 'Rules', n: rules.length, some: rules }, ...[...new Set(built.map(groupOf))].map((g) => { const l = built.filter((e) => groupOf(e) === g); return { name: g, n: l.length, some: l.map((e) => e.name) } })].filter((g) => g.n)
+}
 
 /** One thing, opened to read it. */
 function Fold({ id, name, what, open, children }: { id: string; name: string; what: string; open: boolean; children: ReactNode }) {

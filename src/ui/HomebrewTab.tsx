@@ -12,7 +12,7 @@ import { Icon, type IconName } from './Icon'
 import { KIND, replacesCore } from './homebrewKinds'
 import { Link } from './Link'
 import { go } from '../route'
-import { AppHomebrew, appHomebrewCount } from './RulesPage'
+import { AppHomebrew, appHomebrewGroups } from './RulesPage'
 import { useSelected } from './useSelected'
 
 /** What each kind starts as, written by hand. */
@@ -65,7 +65,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   const [name, setName] = useState(kept.name)
   const [text, setText] = useState(kept.text)
   const [shown, setShown] = useState('all'), [find, setFind] = useState('')
-  const appCount = useMemo(() => appHomebrewCount(reg), [reg])
+  const appGroups = useMemo(() => appHomebrewGroups(reg), [reg]), appCount = appGroups.reduce((n, g) => n + g.n, 0)
   // a new thing, once saved, is with the rest of yours
   const done = (wasNew: boolean) => { setOpen(null); if (wasNew) go('homebrew', 'mine') }
   const area = useRef<HTMLTextAreaElement>(null), picked = useSelected(area, open?.as === 'yaml'), [action, setAction] = useState('')
@@ -219,7 +219,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
 
   return (
     <div className="homebrew">
-      <div className="page-head"><h1>Homebrew</h1><span className="spacer" /><Link to={['rules', 'homebrew']}>See it explained under Rules →</Link></div>
+      <div className="page-head"><h1>Homebrew</h1></div>
       {reg.errors.length > 0 && (
         <section className="card warn">
           <h2>Content errors</h2>
@@ -227,11 +227,35 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
         </section>
       )}
 
-      <div className="home-tiles">
-        <Link to={['homebrew', 'mine']} className="card hb"><strong>My homebrew</strong><span>{entries.length ? `${entries.length} thing${entries.length === 1 ? '' : 's'} you've made or imported` : 'Nothing yet'}</span></Link>
-        <Link to={['homebrew', 'app']} className="card"><strong>Comes with the app</strong><span>{appCount} house rules and homebrew things, in full</span></Link>
-        <Link to={['homebrew', 'new']} className="card"><strong>Create new</strong><span>A feat or tooltip with a form, or anything else in YAML</span></Link>
+      <p className="hb-lead">Make your own feats, rules and things, or change the app's. They're kept in this browser, can be switched on and off in the rules, and can be shared with a campaign.</p>
+      <div className="hb-menu">
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'mine']} className="hb-tile-head"><Icon name="roleChest" /><span><strong>My homebrew</strong><small>{entries.length ? `${entries.length} thing${entries.length === 1 ? '' : 's'} you've made or imported` : 'Nothing yet'}</small></span></Link>
+          {entries.length ? <ul className="hb-peek">{[...entries].reverse().slice(0, 5).map((e) => <li key={`${e.file}/${e.key}`}><Icon name={iconOf(e.kind)} /><button type="button" className="linkish" onClick={() => edit(e)}>{e.name}</button><small className="muted">{KIND[e.kind] ?? e.kind}</small></li>)}
+            {entries.length > 5 && <li><Link to={['homebrew', 'mine']}>and {entries.length - 5} more ›</Link></li>}</ul>
+            : <p className="muted small">What you make or import shows here. You can also import a file someone sent you.</p>}
+          <Link to={['homebrew', 'mine']} className="button-like">Open my homebrew</Link>
+        </section>
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'app']} className="hb-tile-head"><Icon name="roleBook" /><span><strong>Comes with the app</strong><small>{appCount} house rules and homebrew things, in full</small></span></Link>
+          <ul className="hb-peek">{appGroups.map((g) => <li key={g.name}><strong>{g.n}</strong><span>{g.name}</span><small className="muted">{g.some.slice(0, 2).join(', ')}{g.n > 2 ? '…' : ''}</small></li>)}</ul>
+          <Link to={['homebrew', 'app']} className="button-like">Read them</Link>
+        </section>
+        <section className="card hb-tile">
+          <Link to={['homebrew', 'new']} className="hb-tile-head"><Icon name="roleQuill" /><span><strong>Create new</strong><small>Feats and tooltips with a form, the rest in YAML</small></span></Link>
+          <div className="hb-kinds">{TILES.map(([kind, icon, visual]) => <button key={kind} type="button" title={visual ? `New ${KIND[kind].toLowerCase()}` : `New ${KIND[kind].toLowerCase()}, in YAML`} onClick={() => (visual ? setOpen({ as: FORMS[kind as keyof typeof FORMS], file: -1, doc: -1 }) : writeNew(kind))}><Icon name={icon} /><small>{KIND[kind]}</small></button>)}</div>
+          <Link to={['homebrew', 'new']} className="button-like">More ways to start</Link>
+        </section>
       </div>
+      <section className="card hb-share">
+        <h2>Using it</h2>
+        <div className="hb-ways">
+          <div><Icon name="roleScales" /><span><strong>Switch it on or off</strong><small>In <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</small></span></div>
+          <div><Icon name="roleFlag" /><span><strong>Share it with a campaign</strong><small>Send it from the campaign's Homebrew tab in <Link to={['campaigns']}>My Campaigns</Link>. The DM approves it.</small></span></div>
+          <div><Icon name="roleCompass" /><span><strong>Keep it in a template</strong><small>Rule templates can take your homebrew with them, to use again or send as a file.</small></span></div>
+          <div><Icon name="roleLantern" /><span><strong>Read it under Rules</strong><small>Everything is explained in full on the <Link to={['rules', 'homebrew']}>Rules page</Link>.</small></span></div>
+        </div>
+      </section>
     </div>
   )
 }
