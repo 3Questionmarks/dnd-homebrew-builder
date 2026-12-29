@@ -3465,3 +3465,7 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-attack, .brew-target { border: 1px solid var(--line2); border-radius: 6px; padding: .4rem .6rem; display: grid; gap: .4rem; }
 .brew-targets { display: grid; gap: .4rem; justify-items: start; } .brew-targets > article { width: 100%; }
 .brew-obj { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: end; } .brew-obj .brew-group { grid-column: 1 / -1; }
+.homebrew > .src-back { display: inline-block; color: var(--accent2); }
+.homebrew > .home-tiles { margin-bottom: 1rem; }
+.brew-find { width: 100%; max-width: 28rem; margin-bottom: .8rem; }
+.homebrew .page-head a.button-like { color: var(--text); text-decoration: none; }

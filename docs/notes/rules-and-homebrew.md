@@ -13,6 +13,7 @@
 ## Homebrew and books, on and off
 - Homebrew can be switched off as a whole, by category, and one thing at a time, in its own part of the rules page, not inside Sources.
 - `homebrewOff` and `sourcesOff` hold only what's off, so new homebrew is on. Switched-off things stay on characters that have them, marked `switchedOff`. A new list to choose from must use `offered(...)`. Code: `src/engine/sources.ts`, `src/ui/Sources.tsx`.
+- The Homebrew page is a menu of three: **My homebrew** (`#/homebrew/mine`), **Comes with the app** (`#/homebrew/app`: the app's house rules and homebrew in full, the same as under Rules → Homebrew, with a search) and **Create new** (`#/homebrew/new`). Saving something new goes to My homebrew.
 - The Homebrew page is becoming a visual editor like D&D Beyond's, one category at a time. Feats are done (`src/ui/brew/`, `src/engine/brew/feat.ts`); the other kinds still open a YAML template. Each form writes the same YAML the content files use, so anything it doesn't know is kept, and YAML stays there for the rest.
 - A feat made with the form is a file of its own in this browser's homebrew. A feat inside a file with other things is edited in place; the rest of the file stays as it was.
 - **Everything the app's own content uses has to be possible in the editor.** When content needs something new, add it to the editor too.

@@ -132,10 +132,8 @@ function SectionList({ section, name, all, changes, reg }: { section: Section; n
 
 function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Registry; all: Entry[]; own: HomebrewEntry[]; changes: Map<string, HomebrewEntry>; open?: string; campaign?: string }) {
   const fileOf = new Map(own.map((e) => [e.key, e.file])), rules = own.filter((e) => e.kind === 'rules')
-  const mine = all.filter((e) => e.own), builtIn = all.filter((e) => e.homebrew && !e.own)
+  const mine = all.filter((e) => e.own)
   const patched = [...changes].flatMap(([key, e]) => { const was = all.find((x) => x.key === key); return was ? [{ key, e, was }] : [] })
-  const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
-  const groups = [...new Set(builtIn.map(groupOf))]
   return (
     <>
       <section className="card">
@@ -145,18 +143,35 @@ function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Regi
         {patched.map(({ key, e, was }) => <Fold key={key} id={key} open={open === key} name={was.name} what={`Changes to a ${KIND[was.kind].toLowerCase()} · ${e.file}`}><Changed e={e} was={was} reg={reg} /></Fold>)}
         {mine.filter((e) => !changes.has(e.key)).map((e) => <Fold key={e.key} id={e.key} open={open === e.key} name={e.name} what={[KIND[e.kind], fileOf.get(e.kind === 'glossary' ? e.key.replace(/^glossary:(.*?):/, 'glossary:$1-') : e.key)].filter(Boolean).join(' · ')}><Detail e={e} reg={reg} /></Fold>)}
       </section>
-      <section className="card">
-        <h2>Homebrew that comes with the app</h2>
-        <h3>Rules</h3>
-        <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
-        {topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}
-        {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
-          <details key={g} className="rules-group" open={list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
-            {list.map((e) => <Fold key={e.key} id={e.key} open={open === e.key} name={e.name} what={KIND[e.kind]}><Detail e={e} reg={reg} /></Fold>)}</details>) })}
-      </section>
+      <AppHomebrew reg={reg} all={all} open={open} />
     </>
   )
 }
+
+/** The house rules and homebrew that come with the app, in full. With words, only what has them in its name. */
+export function AppHomebrew({ reg, all: given, open, find = '', head = 'Homebrew that comes with the app' }: { reg: Registry; all?: Entry[]; open?: string; find?: string; head?: ReactNode }) {
+  const all = useMemo(() => given ?? entriesOf(reg), [given, reg]), words = find.toLowerCase().split(/\s+/).filter(Boolean)
+  const fits = (name: string) => words.every((w) => name.toLowerCase().includes(w))
+  const builtIn = all.filter((e) => e.homebrew && !e.own && fits(e.name)), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o) && fits(o.name))
+  const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
+  const groups = [...new Set(builtIn.map(groupOf))], many = words.length > 0
+  return (
+    <RichCtx.Provider value={useMemo(() => ({ reg, bookText: true }), [reg])}>
+      <section className="card">
+        <h2>{head}</h2>
+        {rules.length > 0 && <details className="rules-group" open={many || open?.startsWith('rules:')}><summary>Rules <small className="muted">{rules.length}</small></summary>
+          <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
+          {rules.map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}</details>}
+        {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
+          <details key={g} className="rules-group" open={many || list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
+            {list.map((e) => <Fold key={e.key} id={e.key} open={open === e.key} name={e.name} what={KIND[e.kind]}><Detail e={e} reg={reg} /></Fold>)}</details>) })}
+        {!rules.length && !groups.length && <p className="muted">{many ? 'Nothing has that in its name.' : 'None.'}</p>}
+      </section>
+    </RichCtx.Provider>
+  )
+}
+/** How many house rules and homebrew things come with the app */
+export const appHomebrewCount = (reg: Registry) => entriesOf(reg).filter((e) => e.homebrew && !e.own).length + topOptions(reg).filter(([, o]) => saysHomebrew(o)).length
 
 /** One thing, opened to read it. */
 function Fold({ id, name, what, open, children }: { id: string; name: string; what: string; open: boolean; children: ReactNode }) {
