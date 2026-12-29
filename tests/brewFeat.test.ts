@@ -3,7 +3,8 @@ import { buildRegistry, slug } from '../src/engine/loader'
 import { emptyFeat, featFile, featForm, featOf, featSiteFile, prerequisiteOf } from '../src/engine/brew/feat'
 import { requiresCheck, requiresText } from '../src/engine/prereq'
 import { actionOf, emptyAction, featureOf } from '../src/engine/brew/actions'
-import type { Feature } from '../src/engine/types'
+import type { Choice, Effect, Feature } from '../src/engine/types'
+import { givesOf, partsOf } from '../src/engine/brew/mods'
 import { compute } from '../src/engine/compute'
 import { newCharacter } from '../src/state'
 
@@ -91,6 +92,30 @@ describe('the homebrew editor: actions', () => {
     const [, breath, words] = r.feats.dragon_gift.features
     expect(breath).toMatchObject({ name: 'Breath of Fire', action: 'action', effects: [{ resource: { name: 'Breath of Fire', max: 'prof', reset: 'long rest' } }, { attack: { name: 'Breath of Fire', damageOnly: true, damage: '2d6' } }] })
     expect(words).toMatchObject({ action: 'bonus', target: { temp: 'prof', targets: 2 } })
+  })
+})
+
+describe('the homebrew editor: the modifiers table', () => {
+  it("every effect and choice in the app's content comes back the same through it, and only items' own keys are left as YAML", () => {
+    const lists: { effects?: Effect[]; choices?: Choice[]; at: string }[] = []
+    const walk = (v: unknown, at: string) => {
+      if (Array.isArray(v)) v.forEach((x) => walk(x, at))
+      else if (v && typeof v === 'object') {
+        const o = v as Record<string, unknown>
+        if (Array.isArray(o.effects)) lists.push({ effects: o.effects as Effect[], at })
+        if (Array.isArray(o.choices)) lists.push({ choices: o.choices as Choice[], at })
+        for (const x of Object.values(o)) walk(x, at)
+      }
+    }
+    for (const [kind, rec] of Object.entries({ classes: reg.classes, subclasses: reg.subclasses, species: reg.species, backgrounds: reg.backgrounds, feats: reg.feats, items: reg.items, spells: reg.spells })) for (const [id, d] of Object.entries(rec)) walk(d, `${kind}:${id}`)
+    walk(reg.rules.effects, 'rules')
+    expect(lists.length).toBeGreaterThan(300)
+    const ITEM_ONLY = ['carried', 'needs', 'studied', 'withoutAttunement', 'strengthens']
+    for (const l of lists) {
+      const was = JSON.parse(JSON.stringify(l.effects ?? l.choices)), g = l.effects ? givesOf(was, []) : givesOf([], was), back = partsOf(g)
+      expect(l.effects ? back.effects : back.choices, l.at).toEqual(was)
+      for (const m of g.mods.filter((x) => x.type === 'raw')) expect(ITEM_ONLY.some((k) => new RegExp(`^${k}:`, 'm').test(m.value)), `${l.at}: ${m.value}`).toBe(true)
+    }
   })
 })
 
