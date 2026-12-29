@@ -118,6 +118,7 @@ choices:
   - id: feat
     from: feats
     category: [origin, general] # feats only: one category or a list
+    skipsDm: true               # feats only: no DM's permission needed for those whose prerequisite asks for it (an Epic Boon at level 19)
 ```
 
 ## Text markup

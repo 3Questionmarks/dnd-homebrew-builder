@@ -13,7 +13,20 @@
 ## Homebrew and books, on and off
 - Homebrew can be switched off as a whole, by category, and one thing at a time, in its own part of the rules page, not inside Sources.
 - `homebrewOff` and `sourcesOff` hold only what's off, so new homebrew is on. Switched-off things stay on characters that have them, marked `switchedOff`. A new list to choose from must use `offered(...)`. Code: `src/engine/sources.ts`, `src/ui/Sources.tsx`.
-- The Homebrew page is meant to become a more visual editor later.
+- The Homebrew page is becoming a visual editor like D&D Beyond's, one category at a time. Feats are done (`src/ui/brew/`, `src/engine/brew/feat.ts`); the other kinds still open a YAML template. Each form writes the same YAML the content files use, so anything it doesn't know is kept, and YAML stays there for the rest.
+- A feat made with the form is a file of its own in this browser's homebrew. A feat inside a file with other things is edited in place; the rest of the file stays as it was.
+- **Everything the app's own content uses has to be possible in the editor.** When content needs something new, add it to the editor too.
+- Still to come, in this order: modifiers as a table and options (choices with their own modifiers); actions (uses, attacks, damage, saves); spells a feat grants, with choices; a replacement for, or a choice with, one of the app's things; homebrew that requires other homebrew; inserting glossary tooltips in descriptions, and a glossary editor.
+- A replacement hides the original. If several replace the same thing they're a choice among them, without the original. To keep the original as an option, it's made "a choice with the normal one".
+- Feat categories: Origin, General, Fighting Style, Epic Boon and Racial (feats for one species), or any other. Tags come from `FEAT_TAGS` (`src/engine/featTags.ts`) plus any of your own. They filter the feat list, and prerequisites can count them.
+- **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
+
+## Feat prerequisites
+- Written as `requires`: ways to meet it, any one of which is enough, each needing all of its conditions (`src/engine/prereq.ts`). The words and the check are made from it when it loads; `prerequisite` replaces the words.
+- Conditions: level, levels in classes, species, ability scores (each, or one of some), Spellcasting or Pact Magic, proficiency or Expertise (all of a list, some of it, or a number of a kind), other feats, a number of feats with a tag, the DM's permission, words only, or a formula.
+- An unmet prerequisite warns and lets the player take the feat anyway, by 3Questionmarks' choice.
+- **Not confirmed:** the DM's permission is the exception: the feat stays locked until it's given. Outside a campaign the player gives it ("My DM allows it", `settings.dmAllows`). In a campaign only the DM will, which needs a database change that isn't made yet, so until then such a feat can't be taken in a campaign.
+- A feature whose feat choice has `skipsDm: true` doesn't need the DM's permission (an Epic Boon at level 19).
 
 ## Rule templates
 - Rules can be saved, used on other characters and campaigns, and shared as a file, with homebrew if chosen. Code: `src/engine/templates.ts`, `src/ui/Templates.tsx`.
