@@ -1,6 +1,11 @@
 // Pieces the homebrew editor's forms are made of, the same for every kind of homebrew.
-import { useRef, useState, type ReactNode } from 'react'
-import { RichDoc } from '../RichText'
+import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { slug } from '../../engine/compute'
+import { tagOf } from '../../engine/brew/tooltip'
+import type { GlossaryEntry, Registry } from '../../engine/types'
+import { lookupGlossary, RichCtx, RichDoc } from '../RichText'
+
+const MARK = /\[(\w+)(?:=([^\]]+))?\]([\s\S]*?)\[\/\1\]/g
 
 export function Section({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
   return <section className="brew-sec"><header><h3>{title}</h3>{sub && <small className="muted">{sub}</small>}</header>{children}</section>
@@ -31,7 +36,17 @@ const MARKS: [string, string, string, string][] = [
 
 /** A description, with buttons for the markup and a preview of how it reads. */
 export function TextBox({ value, onChange, rows = 6, label, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; label: string; placeholder?: string }) {
-  const area = useRef<HTMLTextAreaElement>(null), [preview, setPreview] = useState(false)
+  const area = useRef<HTMLTextAreaElement>(null), [preview, setPreview] = useState(false), [finding, setFinding] = useState(false)
+  const reg = useContext(RichCtx)?.reg
+  // marked words with no tooltip to show
+  const missing = useMemo(() => !reg ? [] : [...new Set([...value.matchAll(MARK)].filter((m) => m[1] !== 'use' && !lookupGlossary(reg, m[1], m[3], m[2])).map((m) => m[2] ?? m[3]))], [value, reg])
+  const insert = (text: string) => {
+    const t = area.current, [s, e] = t ? [t.selectionStart, t.selectionEnd] : [value.length, value.length]
+    onChange(value.slice(0, s) + text + value.slice(e))
+    setFinding(false)
+    requestAnimationFrame(() => { if (t) { t.focus(); t.setSelectionRange(s + text.length, s + text.length) } })
+  }
+  const selected = () => { const t = area.current; return t ? value.slice(t.selectionStart, t.selectionEnd).trim() : '' }
   const wrap = (a: string, b: string) => {
     const t = area.current
     if (!t) return
@@ -42,10 +57,29 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
   return <div className="brew-text">
     <div className="brew-text-bar" role="toolbar" aria-label={`${label} markup`}>
       {MARKS.map(([name, tip, a, b]) => <button type="button" key={name} title={tip} disabled={preview} onClick={() => wrap(a, b)}>{name === 'B' ? <b>B</b> : name}</button>)}
+      {reg && <button type="button" title="Insert one of the tooltips there are, around the words picked" disabled={preview} aria-expanded={finding} onClick={() => setFinding(!finding)}>Tooltip…</button>}
       <span className="spacer" />
       <button type="button" className={preview ? 'on' : ''} aria-pressed={preview} onClick={() => setPreview(!preview)}>Preview</button>
     </div>
+    {finding && reg && <TipFinder reg={reg} words={selected()} pick={(g) => {
+      const tag = tagOf(g.category), words = selected()
+      insert(!words ? `[${tag}]${g.name}[/${tag}]` : lookupGlossary(reg, tag, words) === g ? `[${tag}]${words}[/${tag}]` : `[${tag}=${slug(g.name)}]${words}[/${tag}]`)
+    }} close={() => setFinding(false)} />}
     {preview ? <div className="brew-text-preview entry-desc">{value.trim() ? <RichDoc text={value} /> : <span className="muted">Nothing yet</span>}</div>
       : <textarea ref={area} aria-label={label} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+    {missing.length > 0 && <small className="brew-warn">No tooltip for {missing.join(', ')}. Make one on the Homebrew page, under Tooltip.</small>}
+  </div>
+}
+
+/** Search the tooltips there are, and pick one. */
+function TipFinder({ reg, words, pick, close }: { reg: Registry; words: string; pick: (g: GlossaryEntry) => void; close: () => void }) {
+  const [find, setFind] = useState(words), w = find.toLowerCase().split(/\s+/).filter(Boolean)
+  const all = useMemo(() => Object.values(reg.glossary).filter((g) => !g.switchedOff).sort((a, b) => a.name.localeCompare(b.name)), [reg])
+  const hits = all.filter((g) => w.every((x) => `${g.name} ${(g.aliases ?? []).join(' ')} ${g.category}`.toLowerCase().includes(x))).slice(0, 40)
+  return <div className="brew-tipfind">
+    <input autoFocus type="search" aria-label="Find a tooltip" placeholder="Find a tooltip" value={find} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && hits[0]) { e.preventDefault(); pick(hits[0]) } }} />
+    <div className="brew-tipfind-list">{hits.map((g) => <button type="button" key={g.id} title={g.short ?? g.description} onClick={() => pick(g)}>
+      <strong>{g.name}</strong> <span className="tip-cat">{g.category}</span></button>)}
+      {!hits.length && <small className="muted">None by that name</small>}</div>
   </div>
 }
