@@ -794,7 +794,11 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name === 'restHours.short' || name === 'restHours.long' || name === 'restHours.full') return finalize(name, restLength(name.slice(10) as 'short', settings.options))
     if (name.startsWith('class.')) return levelIn(name.slice(6))
     if (name.startsWith('subclass.')) return taken.some((t) => t.subclassId === name.slice(9)) ? 1 : 0
-    if (name.startsWith('species.')) return char.speciesId === name.slice(8) ? 1 : 0
+    if (name.startsWith('species.')) {
+      // species.elf, or a subspecies: species.elf.drow, an option chosen in one of its choices
+      const [id, opt] = name.slice(8).split('.')
+      return char.speciesId === id && (!opt || Object.entries(char.choices).some(([k, v]) => k.startsWith(`species:${id}/`) && v.includes(opt))) ? 1 : 0
+    }
     if (name.startsWith('expert.')) return profs().x.has(name.slice(7)) ? 1 : 0
     // how many proficiencies (or Expertise) of a kind: profs.skill, experts.skill, profs.any
     if (name.startsWith('profs.') || name.startsWith('experts.')) { const [set, kind] = name.split('.'), all = set === 'profs' ? profs().p : profs().x; return [...all].filter((x) => kind === 'any' || x.startsWith(`${kind}.`)).length }

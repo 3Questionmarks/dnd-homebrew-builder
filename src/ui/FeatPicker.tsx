@@ -30,6 +30,7 @@ export function featType(ft: FeatDef, reg: Registry): string | undefined {
   if (od.list) return od.listName
   const c = ft.category
   if (!c || c === 'general' || c === 'homebrew') return undefined
+  if (c === 'epic_boon') return 'Epic Boon'
   if (c !== 'racial') return `${categoryName(c)} Feat`
   // a racial feat says whose: the species its prerequisite names, or its tags do
   const ids = [...new Set([...(ft.requires ?? []).flatMap((n) => n.species ?? []), ...(ft.tags ?? []).filter((t) => reg.species[t])])]
