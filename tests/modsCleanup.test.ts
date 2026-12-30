@@ -108,3 +108,14 @@ describe('Minimum roll and Re-roll on damage dice', () => {
     for (let i = 0; i < 100; i++) expect(rollDice(compute(ch([{ d20Min: { 'damage.fire': 3 } }]) as never, r).damageDice('4d6 fire', [])).total).toBeGreaterThanOrEqual(12)
   })
 })
+
+describe('keys of some spell levels', () => {
+  it('are one row in the editor and each level in the file', async () => {
+    const { featForm, featOf } = await import('../src/engine/brew/feat')
+    const feat = { name: 'X', category: 'general', features: [{ name: 'X', effects: [{ add: { 'slots.1': 1, 'slots.2': 1, 'slots.3': 1, 'slots.5': 2 } }, { reroll: { 'damage.spell.0': 1, 'damage.spell.1': 1 } }] }] }
+    const form = featForm(structuredClone(feat), r), mods = JSON.stringify(form)
+    expect(mods).toContain('"levels":[1,2,3]')
+    expect(mods).toContain('"levels":[0,1]')
+    expect(featOf(form)).toEqual(feat)
+  })
+})

@@ -11,7 +11,7 @@ import { Prereqs } from './Prereqs'
 import { readPrerequisite } from '../../engine/brew/feat'
 import { modernNeed, requiresCheck, requiresText } from '../../engine/prereq'
 import { parse } from 'yaml'
-import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
+import { emptyGroup, isChoice, newGroup, ofLevels, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
 import { slug } from '../../engine/loader'
 import { optionsIn } from '../../engine/compute'
@@ -119,7 +119,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Spells', [['spell.attack', 'Spell attack rolls'], ['spell.dc', 'Spell save DC'],
         ...ab.flatMap((a): Opt[] => [[`spell.attack.${a.id}`, `Spell attacks cast with ${a.name}`], [`spell.dc.${a.id}`, `Spell save DC with ${a.name}`]]),
         ...Object.values(reg.classes).filter((c) => c.spellcasting || ab.some((a) => a.casters?.includes(c.id)) || Object.values(reg.subclasses).some((x) => x.class === c.id && x.spellcasting)).flatMap((c): Opt[] => [[`spell.attack.${c.id}`, `${c.name} spell attacks`], [`spell.dc.${c.id}`, `${c.name} spell save DC`]])]],
-      ['Spell slots', [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): Opt => [`slots.${n}`, `Level ${n} slots`])],
+      ['Spell slots', [['slots.L', 'Spell slots of some levels']]],
       ['Turns', [['actionsPerTurn', 'Actions each turn'], ['bonusActionsPerTurn', 'Bonus Actions each turn'], ['reactionsPerTurn', 'Reactions each turn'], ['attacksPerAction', 'Attacks with the Attack action']]],
       ['Gear', [['attunementSlots', 'Attunement slots'], ['carryingCapacity', 'Carrying capacity'], ['dragLimit', 'Push, drag or lift'], ['encumberedAt', 'Encumbered over (variant rule)'], ['heavilyEncumberedAt', 'Heavily Encumbered over (variant rule)'],
         ['gradedLightAt', 'Light load up to (graded rule)'], ['gradedMidAt', 'Heavy load over (graded rule)'], ['gradedHeavyAt', 'Encumbered over (graded rule)'], ...KINDS.filter(([k]) => k !== 'other').map(([k, n]): Opt => [`slot.${k}`, `Slots for ${n.toLowerCase()}`])]],
@@ -142,7 +142,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     ]
     case 'dieRule': return [...subs('roll', reg),
       ['Damage dice', [['damage', 'All damage'], ['damage.weapon', 'Weapon damage'], ['damage.melee', 'Melee weapon damage'], ['damage.ranged', 'Ranged weapon damage'], ['damage.unarmed', 'Unarmed Strike damage'], ['damage.natural', 'Natural weapon damage'],
-        ['damage.spell', 'Spell damage'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): Opt => [`damage.spell.${l}`, l ? `Level ${l} spell damage` : 'Cantrip damage'])]],
+        ['damage.spell', 'Spell damage'], ['damage.spell.L', 'Spell damage of some levels']]],
       ['Damage of a type', DAMAGE_TYPES.map((t): Opt => [`damage.${t}`, `${up(t)} damage`])],
       ['Damage of a weapon', weaponKinds(reg, 'damage')]]
     case 'prof': return profGroups(reg)
@@ -201,6 +201,17 @@ function Pick({ value, groups, onChange, label, items }: { value: string; groups
   </div>
 }
 
+/** the spell levels a key of some levels goes for, and a quick way to pick a level and those below it */
+function Levels({ m, set }: { m: Mod; set: (m: Mod) => void }) {
+  const from = m.sub.startsWith('slots.') ? 1 : 0, all = Array.from({ length: 10 - from }, (_, k) => k + from), name = (l: number) => (l ? String(l) : 'Cantrips')
+  return <div className="brew-mod-more">
+    <small className="muted">Spell levels</small>
+    <div className="brew-levels"><Chips label="Spell levels" value={(m.levels ?? []).map(String)} options={all.map((l): Opt => [String(l), name(l)])} onChange={(v) => set({ ...m, levels: v.map(Number).sort((a, b) => a - b) })} />
+    <select aria-label="Up to level" value="" onChange={(e) => e.target.value && set({ ...m, levels: all.filter((l) => l <= +e.target.value) })}>
+      <option value="">Up to level…</option>{all.filter((l) => l).map((l) => <option key={l} value={l}>{l} and below</option>)}</select></div>
+  </div>
+}
+
 const fresh = (type: ModType, reg: Registry): Mod => {
   const [, , , sub, val] = info(type), first = subs(sub, reg)[0]?.[1][0]?.[0] ?? ''
   const m: Mod = { type, sub: sub === 'name' ? '' : first, value: val === 'formula' ? (type === 'uses' ? 'prof' : type === 'unarmoredAC' ? '10 + dex + con' : '1') : val === 'dice' ? '1d4' : val === 'amount' ? '1' : '', g: newGroup() }
@@ -236,7 +247,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g && (!HIDDEN.includes(t[0]) || m.type === t[0])).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
         <div>{sub === 'name' ? <input aria-label="Called" value={m.sub} placeholder="Name, e.g. the feat's" onChange={(e) => set(i, { ...m, sub: e.target.value })} />
-          : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} items={sub === 'spellId' ? spellMenu(reg) : undefined} onChange={(v) => set(i, { ...m, sub: v })} />
+          : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} items={sub === 'spellId' ? spellMenu(reg) : undefined} onChange={(v) => set(i, { ...m, sub: v, levels: ofLevels(v) ? m.levels ?? [v.startsWith('slots.') ? 1 : 0] : undefined })} />
           : isChoice(m.type) ? <ChoiceCount m={m} set={(x) => set(i, x)} /> : null}</div>
         <div>{val === 'dice' ? <input aria-label="Value" value={m.value} title="Dice or a number: 1d4, -2, prof" onChange={(e) => set(i, { ...m, value: e.target.value })} />
           : val === 'formula' ? <ValueBox value={m.value} reg={reg} onChange={(value) => set(i, { ...m, value })} />
@@ -249,6 +260,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
         <div className="brew-mod-acts">
           <button type="button" className="linkish" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => onChange(mods.map((x, j) => (j === i - 1 ? m : j === i ? mods[i - 1] : x)))}>↑</button>
           <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button></div>
+        {ofLevels(m.sub) && <Levels m={m} set={(x) => set(i, x)} />}
         {isChoice(m.type) && <ChoiceFrom m={m} set={(x) => set(i, x)} reg={reg} />}
         {m.type === 'raw' && <RawRow m={m} set={(x) => set(i, x)} />}
         {m.type === 'spell' && <div className="brew-mod-more"><GrantFields o={m.obj ?? {}} set={(obj) => set(i, { ...m, obj })} reg={reg} /></div>}
