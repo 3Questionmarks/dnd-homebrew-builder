@@ -3,9 +3,11 @@ import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { slug } from '../../engine/compute'
 import { tagOf } from '../../engine/brew/tooltip'
 import type { GlossaryEntry, Registry } from '../../engine/types'
-import { lookupGlossary, RichCtx, RichDoc } from '../RichText'
+import { FORMATS, lookupGlossary, RichCtx, RichDoc } from '../RichText'
 
 const MARK = /\[(\w+)(?:=([^\]]+))?\]([\s\S]*?)\[\/\1\]/g
+/** the tooltip marks in some text, including those inside formatting ([i][c]Prone[/c][/i]) */
+const marks = (t: string): RegExpMatchArray[] => [...t.matchAll(MARK)].flatMap((m) => (FORMATS.has(m[1].toLowerCase()) ? marks(m[3]) : [m]))
 
 export function Section({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
   return <section className="brew-sec"><header><h3>{title}</h3>{sub && <small className="muted">{sub}</small>}</header>{children}</section>
@@ -26,8 +28,11 @@ export function Chips({ value, options, onChange, label }: { value: string[]; op
   return <div className="brew-chips" role="group" aria-label={label}>{options.map(([v, name]) => <button type="button" key={v} aria-pressed={on.has(v)} className={`chip ${on.has(v) ? 'on' : ''}`} onClick={() => onChange(on.has(v) ? value.filter((x) => x !== v) : [...value, v])}>{name}</button>)}</div>
 }
 
+const COLORS = ['#e0b440', '#d9534f', '#5fae5f', '#4a90d9', '#a66bd6', '#9a8f80']
+const STYLES: [ReactNode, string, string, string][] = [
+  [<b>B</b>, 'Bold', '**', '**'], [<i>I</i>, 'Italic', '[i]', '[/i]'], [<u>U</u>, 'Underline', '[u]', '[/u]'], [<s>S</s>, 'Strikethrough', '[strike]', '[/strike]'],
+]
 const MARKS: [string, string, string, string][] = [
-  ['B', 'Bold: the part that matters', '**', '**'],
   ['Rule', 'A rule from the glossary, hoverable: Initiative, Reaction…', '[r]', '[/r]'],
   ['Condition', 'A condition, hoverable: Prone, Frightened…', '[c]', '[/c]'],
   ['Action', 'An action, hoverable: Dash, Help…', '[a]', '[/a]'],
@@ -39,7 +44,7 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
   const area = useRef<HTMLTextAreaElement>(null), [preview, setPreview] = useState(false), [finding, setFinding] = useState(false)
   const reg = useContext(RichCtx)?.reg
   // marked words with no tooltip to show
-  const missing = useMemo(() => !reg ? [] : [...new Set([...value.matchAll(MARK)].filter((m) => m[1] !== 'use' && !lookupGlossary(reg, m[1], m[3], m[2])).map((m) => m[2] ?? m[3]))], [value, reg])
+  const missing = useMemo(() => !reg ? [] : [...new Set(marks(value).filter((m) => m[1] !== 'use' && !lookupGlossary(reg, m[1], m[3], m[2])).map((m) => m[2] ?? m[3]))], [value, reg])
   const insert = (text: string) => {
     const t = area.current, [s, e] = t ? [t.selectionStart, t.selectionEnd] : [value.length, value.length]
     onChange(value.slice(0, s) + text + value.slice(e))
@@ -47,6 +52,21 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
     requestAnimationFrame(() => { if (t) { t.focus(); t.setSelectionRange(s + text.length, s + text.length) } })
   }
   const selected = () => { const t = area.current; return t ? value.slice(t.selectionStart, t.selectionEnd).trim() : '' }
+  /** put something at the start of each line picked (a list), or on lines of its own (a line across) */
+  const lines = (each: (i: number) => string) => {
+    const t = area.current
+    if (!t) return
+    const s = value.lastIndexOf('\n', t.selectionStart - 1) + 1, e0 = value.indexOf('\n', t.selectionEnd), e = e0 < 0 ? value.length : e0
+    const out = value.slice(s, e).split('\n').map((l, i) => each(i) + l.replace(/^(\s*• |\s*\d+[.)] |#{1,3} )/, '')).join('\n')
+    onChange(value.slice(0, s) + out + value.slice(e))
+    requestAnimationFrame(() => { t.focus(); t.setSelectionRange(s, s + out.length) })
+  }
+  const block = (text: string) => {
+    const t = area.current, at = t ? t.selectionEnd : value.length
+    const before = value.slice(0, at), after = value.slice(at)
+    insert(`${before && !before.endsWith('\n') ? '\n' : ''}${text}${after.startsWith('\n') ? '' : '\n'}`)
+  }
+  const [linking, setLinking] = useState<string | null>(null), [colouring, setColouring] = useState(false)
   const wrap = (a: string, b: string) => {
     const t = area.current
     if (!t) return
@@ -56,11 +76,28 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
   }
   return <div className="brew-text">
     <div className="brew-text-bar" role="toolbar" aria-label={`${label} markup`}>
-      {MARKS.map(([name, tip, a, b]) => <button type="button" key={name} title={tip} disabled={preview} onClick={() => wrap(a, b)}>{name === 'B' ? <b>B</b> : name}</button>)}
+      {STYLES.map(([face, tip, a, b]) => <button type="button" key={tip} title={tip} aria-label={tip} disabled={preview} onClick={() => wrap(a, b)}>{face}</button>)}
+      <button type="button" title="Colour" aria-label="Colour" aria-expanded={colouring} disabled={preview} onClick={() => setColouring(!colouring)}><span className="brew-text-a">A</span></button>
+      <select aria-label="Size" title="Size" value="" disabled={preview} onChange={(e) => { const v = e.target.value; if (v === 'h') lines(() => '### '); else if (v) wrap(`[${v}]`, `[/${v}]`) }}>
+        <option value="">Size</option><option value="h">Heading</option><option value="big">Bigger</option><option value="small">Smaller</option></select>
+      <span className="brew-text-sep" />
+      <button type="button" title="Bulleted list" disabled={preview} onClick={() => lines(() => '• ')}>• List</button>
+      <button type="button" title="Numbered list" disabled={preview} onClick={() => lines((i) => `${i + 1}. `)}>1. List</button>
+      <button type="button" title="A line across, like the one under a feat's prerequisite" disabled={preview} onClick={() => block('---')}>Line</button>
+      <button type="button" title="Hidden until it's clicked" disabled={preview} onClick={() => wrap('[spoiler]', '[/spoiler]')}>Spoiler</button>
+      <button type="button" title="A link to a web page" disabled={preview} aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? '' : null)}>Link</button>
+      <span className="brew-text-sep" />
+      {MARKS.map(([name, tip, a, b]) => <button type="button" key={name} title={tip} disabled={preview} onClick={() => wrap(a, b)}>{name}</button>)}
       {reg && <button type="button" title="Insert one of the tooltips there are, around the words picked" disabled={preview} aria-expanded={finding} onClick={() => setFinding(!finding)}>Tooltip…</button>}
       <span className="spacer" />
       <button type="button" className={preview ? 'on' : ''} aria-pressed={preview} onClick={() => setPreview(!preview)}>Preview</button>
     </div>
+    {colouring && !preview && <div className="brew-text-colours">{COLORS.map((c) => <button key={c} type="button" className="jr-color" style={{ background: c }} aria-label={`Colour ${c}`}
+      onClick={() => { setColouring(false); wrap(`[color=${c}]`, '[/color]') }} />)}
+      <label className="jr-color jr-pick" title="Any colour"><input type="color" onChange={(e) => { setColouring(false); wrap(`[color=${e.target.value}]`, '[/color]') }} />+</label></div>}
+    {linking !== null && !preview && <form className="brew-text-link" onSubmit={(e) => { e.preventDefault(); const u = linking.trim(); if (!/^https?:\/\//i.test(u)) return; setLinking(null); const w = selected(); if (w) wrap(`[link=${u}]`, '[/link]'); else insert(`[link=${u}]${u}[/link]`) }}>
+      <input autoFocus type="url" aria-label="Web address" placeholder="https://…" value={linking} onChange={(e) => setLinking(e.target.value)} />
+      <button type="submit" disabled={!/^https?:\/\/\S+/i.test(linking.trim())}>Add link</button><button type="button" className="linkish" onClick={() => setLinking(null)}>Cancel</button></form>}
     {finding && reg && <TipFinder reg={reg} words={selected()} pick={(g) => {
       const tag = tagOf(g.category), words = selected()
       insert(!words ? `[${tag}]${g.name}[/${tag}]` : lookupGlossary(reg, tag, words) === g ? `[${tag}]${words}[/${tag}]` : `[${tag}=${slug(g.name)}]${words}[/${tag}]`)

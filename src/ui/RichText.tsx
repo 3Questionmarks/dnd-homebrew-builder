@@ -4,7 +4,7 @@ import { partsTip } from './calcTip'
 //   {formula} or {formula|label}  -> calculated value (raw view shows the label/formula)
 //   1d10 + {level|fighter level}  -> highlighted dice; hover for the breakdown, click to roll
 //   [action]Dash[/action], [a]Dash[/a], [condition=prone]knocked down[/condition] -> hoverable glossary keyword
-import { createContext, Fragment, useContext, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useState, type ReactNode } from 'react'
 import { originOf, type TextPart } from '../engine/featureText'
 import { DAMAGE_TYPES } from '../engine/dice'
 import { splitFormula, worded } from '../engine/formula'
@@ -80,6 +80,32 @@ export function diceStats(expr: string) {
   return { mean, sd: Math.sqrt(varr), min, max }
 }
 
+/** Formatting written as tags: [i]italic[/i], [color=#d9534f]…, [spoiler]…, [link=https://…]… */
+export const FORMATS = new Set(['b', 'i', 'u', 'strike', 'color', 'big', 'small', 'spoiler', 'link'])
+/** a colour that's safe to put in a style: a name or a hex code */
+const safeColor = (c?: string) => (c && /^(#[0-9a-f]{3,8}|[a-z]+)$/i.test(c.trim()) ? c.trim() : undefined)
+function Format({ tag, arg, text, raw }: { tag: string; arg?: string; text: string; raw: boolean }) {
+  const [shown, setShown] = useState(false)
+  const inner = <RichText text={text} raw={raw} />
+  switch (tag) {
+    case 'b': return <strong>{inner}</strong>
+    case 'i': return <em>{inner}</em>
+    case 'u': return <u>{inner}</u>
+    case 'strike': return <s>{inner}</s>
+    case 'color': return <span style={{ color: safeColor(arg) }}>{inner}</span>
+    case 'big': return <span className="rich-big">{inner}</span>
+    case 'small': return <span className="rich-small">{inner}</span>
+    case 'spoiler': return <span className={`rich-spoiler ${shown ? 'shown' : ''}`} role="button" tabIndex={0} title={shown ? undefined : 'Spoiler: click to show'}
+      onClick={(e) => { e.stopPropagation(); setShown(!shown) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShown(!shown) } }}>{inner}</span>
+    case 'link': {
+      // only web links: never javascript: or anything else that runs
+      const href = arg?.trim() ?? (/^https?:\/\//.test(text.trim()) ? text.trim() : '')
+      return /^https?:\/\//i.test(href) ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{inner}</a> : inner
+    }
+  }
+  return inner
+}
+
 export function RichText({ text, raw = false }: { text?: string; raw?: boolean }) {
   const ctx = useContext(RichCtx)
   if (!text) return null
@@ -96,7 +122,8 @@ export function RichText({ text, raw = false }: { text?: string; raw?: boolean }
     if (m.index! > last) out.push(<Fragment key={`t${last}`}>{colorDamage(conv(text.slice(last, m.index)), true)}</Fragment>)
     last = m.index! + m[0].length
     const key = i++
-    if (m[1]) {
+    if (m[1] && FORMATS.has(m[1].toLowerCase())) out.push(<Format key={key} tag={m[1].toLowerCase()} arg={m[2]} text={m[3]} raw={raw} />)
+    else if (m[1]) {
       // keyword
       const g = lookupGlossary(reg, m[1], m[3], m[2])
       out.push(
@@ -235,7 +262,7 @@ export const FeatureSource = ({ f }: { f: ResolvedFeature }) => <SourceSuffix bo
  */
 export function RichDoc({ text, raw }: { text?: string; raw?: boolean }) {
   if (!text) return null
-  const blocks: { table?: string[][]; text?: string; bullet?: boolean }[] = []
+  const blocks: { table?: string[][]; text?: string; bullet?: boolean; num?: string; head?: boolean; line?: boolean }[] = []
   for (const line of text.split('\n')) {
     const last = blocks[blocks.length - 1]
     if (line.startsWith('| ')) {
@@ -243,13 +270,16 @@ export function RichDoc({ text, raw }: { text?: string; raw?: boolean }) {
       if (last?.table) last.table.push(cells)
       else blocks.push({ table: [cells] })
     } else if (!line.trim()) blocks.push({})                       // a blank line ends the paragraph
+    else if (/^\s*-{3,}\s*$/.test(line)) blocks.push({ line: true }, {})   // --- a line across
+    else if (/^#{1,3} /.test(line)) blocks.push({ text: line.replace(/^#+ /, ''), head: true }, {})
+    else if (/^\s*\d+[.)] /.test(line)) blocks.push({ text: line.replace(/^\s*\d+[.)] /, ''), num: line.match(/\d+/)![0] }, {})
     else if (/^\s*• /.test(line)) blocks.push({ text: line.replace(/^\s*• /, ''), bullet: true }, {})
     else if (last && last.text !== undefined && !last.bullet) last.text += '\n' + line
     else blocks.push({ text: line })
   }
   return (
     <>
-      {blocks.filter((b) => b.table || b.text?.trim()).map((b, i) => b.table ? (
+      {blocks.filter((b) => b.table || b.line || b.text?.trim()).map((b, i) => b.line ? <hr key={i} className="rich-line" /> : b.head ? <h4 key={i} className="rich-head"><RichText text={b.text!} raw={raw} /></h4> : b.table ? (
         <table key={i} className="rich-table">
           {b.table.length > 1 && <thead><tr>{b.table[0].map((c, j) => <th key={j}>{c.replace(/\[(\w+)[^\]]*\]([\s\S]*?)\[\/\1\]/g, "$2")}</th>)}</tr></thead>}
           <tbody>
@@ -259,7 +289,7 @@ export function RichDoc({ text, raw }: { text?: string; raw?: boolean }) {
           </tbody>
         </table>
       ) : (
-        <div key={i} className={b.bullet ? 'rich-text-block rich-bullet' : 'rich-text-block'}><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} raw={raw} /></div>
+        <div key={i} className={b.bullet ? 'rich-text-block rich-bullet' : b.num ? 'rich-text-block rich-bullet rich-num' : 'rich-text-block'} data-n={b.num}><RichText text={b.text!.replace(/^\n+|\n+$/g, '')} raw={raw} /></div>
       ))}
     </>
   )

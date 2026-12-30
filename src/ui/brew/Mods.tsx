@@ -1,5 +1,6 @@
 // What homebrew gives: a table of modifiers, a type, what it changes and how, each row; and options, a choice between
 // named options that each have modifiers of their own. engine/brew/mods.ts makes them into effects and choices.
+import { AddMenu } from './AddMenu'
 import { parse } from 'yaml'
 import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
@@ -61,6 +62,23 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['note', 'Reminder on the sheet', 'Other', 'none', 'text'],
   ['raw', 'Anything else (YAML)', 'Other', 'none', 'none'],
 ]
+/** a line under each in the add menu */
+const HINTS: Partial<Record<ModType, string>> = {
+  bonus: 'Add to a number: +1 AC, +10 Speed', set: 'Make a number this, whatever else it would be', atLeast: "A number can't be lower than this",
+  atMost: "A number can't be higher than this", scale: 'Double or halve a number', unarmoredAC: 'A way to work out AC without armor (Unarmored Defense)',
+  override: "Rewrite how one of the app's rules is worked out", value: 'A number other parts can use by name',
+  advantage: 'On some rolls', disadvantage: 'On some rolls', rollBonus: 'Bless, Guidance: +1d4 to some rolls', autoFail: 'Some rolls fail without rolling',
+  saveAdv: 'Against charm, poison…', saveDis: 'Against charm, poison…', d20Is: 'Reliable Talent: a d20 below 10 counts as 10', rollHelp: 'A reroll, or a die to add',
+  attack: 'A weapon or a natural attack', rider: 'Extra damage or an effect when an attack hits', hitDice: 'Every hit deals this much more', unarmed: "Unarmed Strikes' damage die",
+  proficiency: 'Skills, saves, tools, weapons, armor, languages', expertise: 'Double Proficiency Bonus',
+  resist: 'Half damage of a type', immune: 'No damage of a type', vulnerable: 'Double damage of a type', conditionImmune: "Can't be Frightened, Poisoned…", lessDamage: 'Heavy Armor Master: take 3 less',
+  extraAction: 'Action Surge, a Bonus Action…', noActions: 'No Reactions, no Bonus Actions…', eachTurn: 'Something at the start of each turn', regains: 'Regeneration',
+  keepsSpeed: 'Difficult terrain, armor…', flag: 'Something that is simply always true',
+  chooseScore: 'Raise ability scores', chooseSkill: 'Proficiency in skills of their choice', chooseLanguage: 'Languages of their choice', chooseFeat: 'A feat of their choice',
+  chooseTool: 'Proficiency with a tool', chooseSpell: 'Spells from a list', chooseSpellAbility: 'Intelligence, Wisdom or Charisma', chooseOption: 'From a list such as Fighting Styles',
+  spell: 'Always prepared, or cast in its own way', spellAbility: 'The ability for its spells', uses: 'Times it can be used, and when they come back', note: 'Words shown on the sheet',
+  raw: 'Write it out as the content files do',
+}
 const info = (t: ModType) => TYPES.find((x) => x[0] === t)!
 const modName = (t: ModType) => info(t)[1]
 const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -176,9 +194,8 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           : <ObjFields m={m} set={(x) => set(i, x)} reg={reg} />)}
       </div>
     })}
-    <select className="brew-mod-add" aria-label="Add a modifier" value="" onChange={(e) => e.target.value && onChange([...mods, fresh(e.target.value as ModType, reg)])}>
-      <option value="">+ Add a modifier…</option>
-      {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
+    <AddMenu className="brew-mod-add" label="+ Add a modifier" items={TYPES.filter((t) => groups.includes(t[2])).map(([t, name, group]) => ({ id: t, name, group, hint: HINTS[t] }))}
+      onPick={(t) => onChange([...mods, fresh(t as ModType, reg)])} />
   </div>
 }
 
