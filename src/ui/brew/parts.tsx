@@ -47,7 +47,8 @@ const NUMBERS: MenuItem[] = [
   ...['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a): [string, string, string] => [`score.${a}`, `${{ str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' }[a]} score`, 'Abilities']),
   ['floor(level / 2)', 'Half the class level, rounded down', 'Worked out'], ['prof * 2', 'Twice Proficiency Bonus', 'Worked out'],
   ['max(1, cha)', 'Charisma modifier, at least 1', 'Worked out'], ['level * 5', '5 times the class level', 'Worked out'],
-].map(([id, name, group]) => ({ id, name, group, hint: `{${id}}` }))
+  ['', 'Your own formula', 'Your own'],
+].map(([id, name, group]) => ({ id: id || '*', name, group, hint: id ? `{${id}}` : 'Type it between { }' }))
 /** a long list of tooltips in groups by first letter, so it can be gone through */
 const lettered = (names: string[]) => {
   if (names.length <= 24) return () => 'All'
@@ -114,8 +115,9 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
         return <AddMenu key={name} label={name} title={tip} disabled={preview} items={all.map((g) => ({ id: `${g.category}:${slug(g.name)}`, name: g.name, group: by(g.name) }))}
           onPick={(id) => { const g = all.find((x) => `${x.category}:${slug(x.name)}` === id); if (g) tip1(g) }} />
       })}
-      <AddMenu label="Number" title="A number worked out for the character, e.g. Proficiency Bonus" disabled={preview} items={NUMBERS}
-        onPick={(f) => { const w = selected(); insert(w ? `{${f}|${w}}` : `{${f}}`) }} />
+      <AddMenu label="Formula" title="A number worked out for the character, e.g. Proficiency Bonus" disabled={preview} items={NUMBERS}
+        onPick={(f) => { const w = selected(); if (f === '*') wrap('{', '}'); else insert(w ? `{${f}|${w}}` : `{${f}}`) }}
+        footer={<>Any formula works between {'{ }'}: <code>{'{level + prof}'}</code>, <code>{'{max(1, cha)}'}</code>. Words after <code>|</code> are shown when numbers aren't filled in: <code>{'{level + prof|your level plus your Proficiency Bonus}'}</code>. The names it can use are listed under a prerequisite's Formula.</>} />
       {reg && <button type="button" title="Insert one of the tooltips there are, around the words picked" disabled={preview} aria-expanded={finding} onClick={() => setFinding(!finding)}>Tooltip…</button>}
       <span className="spacer" />
       <button type="button" className={preview ? 'on' : ''} aria-pressed={preview} onClick={() => setPreview(!preview)}>Preview</button>
