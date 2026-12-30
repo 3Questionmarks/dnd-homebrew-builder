@@ -22,11 +22,12 @@ export function toolInfo(id: string, char: Character, reg: Registry, comp: Compu
   const lv = comp.profLevel(key)
   const prof = comp.stat('prof')
   const profPart = lv === 'expertise' ? 2 * prof : lv === 'prof' ? prof : lv === 'half' ? Math.floor(prof / 2) : 0
-  const bonus = applyAdjust(char, key, (ability ? comp.stat(ability) : 0) + profPart)
+  const extra = comp.contributions(key), bonus = applyAdjust(char, key, (ability ? comp.stat(ability) : 0) + profPart + extra.reduce((n, x) => n + x.amount, 0))
   const set = char.statAdjust?.override?.[key]
   const parts: Part[] = set != null ? [{ amount: bonus, label: 'Set by hand', keep: true }] : addsUp([
     ...(ability ? [{ amount: comp.stat(ability), label: reg.rules.abilities.find((a) => a.id === ability)?.name ?? ability, keep: true }] : []),
     { amount: profPart, label: lv === 'half' ? 'Half proficiency' : 'Proficiency', sub: lv === 'expertise' ? 'Expertise, doubled' : undefined },
+    ...extra.map((x) => ({ amount: x.amount, label: x.label })),
     ...(char.statAdjust?.others?.[key] ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' })),
   ], bonus)
   const skills = char.toolSkills?.[id] ?? (item as { skills?: string[] } | undefined)?.skills ?? []
