@@ -3557,3 +3557,12 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-opt-part > h6 { margin: 0; font-size: .8rem; color: var(--accent2); font-weight: 600; }
 .brew-picks { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .8rem; }
 .brew-picks > .brew-row { flex-basis: 100%; }
+.when { position: relative; }
+.when-btn { width: 100%; text-align: left; font-size: .85rem; color: var(--muted); background: var(--sunk); border: 1px dashed var(--line); padding: .35rem .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.when-btn.set { color: var(--accent2); border-style: solid; }
+.when-pop { position: absolute; z-index: 35; top: calc(100% + 4px); right: 0; width: min(30rem, 90vw); display: grid; gap: .45rem; padding: .6rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.when-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.when-row select, .when-row input[type=number] { width: auto; }
+.when-and { width: 100%; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.when-formula { flex: 1; font-family: var(--mono, monospace); }
