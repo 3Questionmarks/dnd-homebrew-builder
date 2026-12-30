@@ -2,6 +2,9 @@
 // named options that each have modifiers of their own. engine/brew/mods.ts makes them into effects and choices.
 import { AddMenu } from './AddMenu'
 import { Actions } from './Actions'
+import { Prereqs } from './Prereqs'
+import { readPrerequisite } from '../../engine/brew/feat'
+import { modernNeed, requiresCheck, requiresText } from '../../engine/prereq'
 import { parse } from 'yaml'
 import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
@@ -322,6 +325,11 @@ export function Options({ groups, onChange, reg, depth = 0, byClass }: { groups:
           <TextBox label="What it says" value={o.description} rows={2} onChange={(description) => setOpt(k, { ...o, description })} />
           <details className="brew-more" open={!!o.short}><summary>Shorter text for the sheet</summary>
             <TextBox label="Short text" value={o.short ?? ''} rows={2} onChange={(short) => setOpt(k, { ...o, short })} /></details>
+          <details className="brew-more" open={!!o.pre}><summary>Prerequisite{o.pre?.text ? `: ${o.pre.text}` : ''}</summary>
+            <Prereqs reg={reg} value={o.requires ?? readPrerequisite(o.pre?.text, o.pre?.check, reg).map(modernNeed)} onChange={(r) => {
+              const ways = r.filter((n) => Object.keys(n).length), id = slug(o.name) || 'option'
+              setOpt(k, { ...o, requires: r, pre: ways.length ? { text: requiresText(ways, reg) || undefined, check: requiresCheck(ways, id) } : undefined })
+            }} /></details>
           <small className="muted">If it's picked:</small>
           <ModTable mods={o.mods} onChange={(mods) => setOpt(k, { ...o, mods })} reg={reg} />
           <details className="brew-more" open={(o.actions?.length ?? 0) > 0}><summary>Actions it gives{o.actions?.length ? ` (${o.actions.length})` : ''}</summary>

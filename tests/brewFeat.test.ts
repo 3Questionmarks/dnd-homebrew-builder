@@ -151,6 +151,13 @@ describe('choices unlocked by level, with actions in their options', () => {
     expect(back).toMatchObject({ levels: [1, 1, 8], levelsBy: 'character', allowDuplicates: true, description: 'Pick gifts.', short: 'Gifts' })
     expect(back.options?.[0]).toMatchObject({ short: 'Burns', features: [{ name: 'Flame Burst', action: 'action' }] })
   })
+  it("keeps an option's prerequisite", async () => {
+    const { givesOf, partsOf } = await import('../src/engine/brew/mods')
+    const c = { id: 'g', options: [{ name: 'Big', prerequisite: 'Fighter 5+', prerequisiteCheck: 'class.fighter >= 5' }, { name: 'Small' }] }
+    const g = givesOf([], [c])
+    expect(g.groups[0].options[0].pre).toEqual({ text: 'Fighter 5+', check: 'class.fighter >= 5' })
+    expect(partsOf(g).choices[0].options?.[0]).toMatchObject({ prerequisite: 'Fighter 5+', prerequisiteCheck: 'class.fighter >= 5' })
+  })
   it('the sheet offers the picks reached, and the picked option gives its actions', () => {
     const r = buildRegistry()
     const gifted = { id: 'gifted', name: 'Gifted', choices: [{ id: 'gift', name: 'Gift', levels: [1, 1, 8], levelsBy: 'character',

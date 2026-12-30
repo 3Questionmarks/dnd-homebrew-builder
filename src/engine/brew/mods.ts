@@ -4,6 +4,7 @@ import { parse as parseYaml, stringify } from 'yaml'
 import { slug } from '../loader'
 import type { Choice, ChoiceOption, Effect, Formula } from '../types'
 import { actionOf, featureOf, type ActionForm } from './actions'
+import type { Requires } from '../prereq'
 
 export type ModType =
   | 'bonus' | 'set' | 'atLeast' | 'atMost' | 'scale'
@@ -78,6 +79,9 @@ export interface OptionForm {
   name: string
   description: string
   short?: string
+  /** its prerequisite as written (words and check), and as parts once it's been edited */
+  pre?: { text?: string; check?: string }
+  requires?: Requires
   /** features it gives, as actions */
   actions?: ActionForm[]
   mods: Mod[]
@@ -214,7 +218,7 @@ function choiceMod(c: Choice): Mod | undefined {
   }
 }
 
-const OPTION_KEYS = ['name', 'description', 'short', 'features', 'effects', 'choices']
+const OPTION_KEYS = ['name', 'description', 'short', 'prerequisite', 'prerequisiteCheck', 'features', 'effects', 'choices']
 function optionGroup(c: Choice, at: number): OptionGroup | undefined {
   if (!Array.isArray(c.options) || c.from !== undefined || !c.options.every((o) => o && typeof o.name === 'string')) return
   if (c.choose !== undefined && typeof c.choose !== 'number') return
@@ -225,7 +229,8 @@ function optionGroup(c: Choice, at: number): OptionGroup | undefined {
     id, name: name ?? '', count: choose ?? 1, at, had: had(c, ['name', 'choose']), rest,
     ...(description ? { description } : {}), ...(short ? { short } : {}), ...(levels ? { unlock: levels } : {}), ...(levelsBy ? { unlockBy: levelsBy } : {}), ...(allowDuplicates ? { twice: true } : {}),
     options: options!.map((o): OptionForm => ({
-      name: o.name, description: o.description ?? '', ...(o.short ? { short: o.short } : {}), ...(o.features?.length ? { actions: o.features.map(actionOf) } : {}),
+      name: o.name, description: o.description ?? '', ...(o.short ? { short: o.short } : {}),
+      ...(o.prerequisite || o.prerequisiteCheck ? { pre: { text: o.prerequisite, check: o.prerequisiteCheck } } : {}), ...(o.features?.length ? { actions: o.features.map(actionOf) } : {}),
       ...givesOf(o.effects ?? [], o.choices ?? []), had: had(o, ['description', 'effects', 'choices']),
       rest: Object.fromEntries(Object.entries(o).filter(([k]) => !OPTION_KEYS.includes(k))),
     })),
@@ -325,6 +330,7 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
         const p = partsOf({ mods: x.mods, groups: x.groups }, used)
         return {
           name: x.name, ...(x.description || had('description', x) ? { description: x.description } : {}), ...(x.short?.trim() ? { short: x.short } : {}),
+          ...(x.pre?.text ? { prerequisite: x.pre.text } : {}), ...(x.pre?.check ? { prerequisiteCheck: x.pre.check } : {}),
           ...(x.actions?.length ? { features: x.actions.filter((a) => a.name.trim()).map(featureOf) } : {}),
           ...(p.effects.length || had('effects', x) ? { effects: p.effects } : {}), ...(p.choices.length || had('choices', x) ? { choices: p.choices } : {}), ...x.rest,
         } as ChoiceOption

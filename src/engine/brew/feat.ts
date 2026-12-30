@@ -59,7 +59,7 @@ export function prerequisiteOf(f: FeatForm, reg: Registry): { text?: string; che
 }
 
 /** A prerequisite written as words and a check, as parts: one way, or the check kept whole as "anything else". */
-function readPrerequisite(text: string | undefined, check: string | undefined, reg: Registry): Requires {
+export function readPrerequisite(text: string | undefined, check: string | undefined, reg: Registry): Requires {
   if (!text && !check) return []
   const n: Need = {}
   let ok = true

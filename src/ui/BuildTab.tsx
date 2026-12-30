@@ -1050,7 +1050,9 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
           const desc = optionDesc(o)
           const grants = optionGrants(o)
           // an option from a list can have a prerequisite: it can still be taken, after asking
-          const od = o.option ? reg.options[o.option] as unknown as FeatDef | undefined : undefined, unmet = !!od && !featMet(od, comp)
+          // an option from a list, or one written in the choice, with a prerequisite of its own
+          const od = o.option ? reg.options[o.option] as unknown as FeatDef | undefined : o.prerequisiteCheck || o.prerequisite ? { prerequisite: o.prerequisite, prerequisiteCheck: o.prerequisiteCheck } as FeatDef : undefined
+          const unmet = !!od && !featMet(od, comp)
           const take = async () => { if (unmet && !on && !await ask({ title: `Take ${o.name} anyway?`, yes: 'Take it', body: <p>Its prerequisite isn't met: {od!.prerequisite}.</p> })) return; toggle(o.id!) }
           return compact ? (
             <button key={o.id} className={`opt-chip ${on ? 'on' : ''} ${alreadyHave(o) && !on ? 'have' : ''}`}

@@ -160,6 +160,9 @@ export interface ChoiceOption {
   choices?: Choice[]
   /** shorter words for the sheet */
   short?: string
+  /** a prerequisite, as a feat's: the words, and the check (unmet ones warn, and can be taken anyway) */
+  prerequisite?: string
+  prerequisiteCheck?: string
   /** features it gives when picked, each of which can be an action */
   features?: Feature[]
 }

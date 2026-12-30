@@ -52,6 +52,7 @@
 
 - A choice in the editor (Choices) has its own name, description and short text. Its picks come all at once, or unlocked by level (`levels: [1, 1, 1, 8, 8, 8]` is 3 at level 1 and 3 more at 8). The levels count levels in the class (`levelsBy: class`, the default under a class or subclass) or character level (`levelsBy: character`, the default elsewhere), as 3Questionmarks asked: either can be picked. The editor always writes which. Picks not reached yet are shown as "3 more at level 8". Lists of options and the other "choose from" modifiers take the same levels.
 - An option of a choice can give actions (`features` on the option), as well as modifiers and choices inside it.
+- An option of a choice can have a prerequisite, made with the same conditions as a feat's (`prerequisite` and `prerequisiteCheck` on the option). As with feats, an unmet one shows "(not met)" and asks before it's taken.
 
 ## Lists of options
 
