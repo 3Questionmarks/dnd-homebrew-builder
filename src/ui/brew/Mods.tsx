@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { AddMenu } from './AddMenu'
 import { Actions } from './Actions'
 import { WhenPicker } from './When'
+import { KINDS } from '../../engine/equipment'
 import { Prereqs } from './Prereqs'
 import { readPrerequisite } from '../../engine/brew/feat'
 import { modernNeed, requiresCheck, requiresText } from '../../engine/prereq'
@@ -53,6 +54,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['eachTurn', 'At the start of each turn', 'Turns and rests', 'none', 'none'],
   ['regains', 'Regains Hit Points over time', 'Turns and rests', 'none', 'none'],
   ['keepsSpeed', "Speed isn't lowered by", 'Turns and rests', 'effect', 'none'],
+  ['keeps', "Doesn't end an effect", 'Turns and rests', 'effect', 'none'],
   ['flag', 'Always on', 'Turns and rests', 'flag', 'none'],
   ['chooseScore', 'Ability scores to choose', 'The player chooses', 'none', 'amount'],
   ['chooseSkill', 'Skills to choose', 'The player chooses', 'none', 'none'],
@@ -79,7 +81,7 @@ const HINTS: Partial<Record<ModType, string>> = {
   proficiency: 'Skills, saves, tools, weapons, armor, languages', expertise: 'Double Proficiency Bonus',
   resist: 'Half damage of a type', immune: 'No damage of a type', vulnerable: 'Double damage of a type', conditionImmune: "Can't be Frightened, Poisoned…", lessDamage: 'Heavy Armor Master: take 3 less',
   extraAction: 'Action Surge, a Bonus Action…', noActions: 'No Reactions, no Bonus Actions…', eachTurn: 'Something at the start of each turn', regains: 'Regeneration',
-  keepsSpeed: 'Difficult terrain, armor…', flag: 'Something that is simply always true',
+  keepsSpeed: 'Difficult terrain, armor…', keeps: 'Attacking without ending Hidden…', flag: 'Something that is simply always true',
   chooseScore: 'Raise ability scores', chooseSkill: 'Proficiency in skills of their choice', chooseLanguage: 'Languages of their choice', chooseFeat: 'A feat of their choice',
   chooseTool: 'Proficiency with a tool', chooseSpell: 'Spells from a list', chooseSpellAbility: 'Intelligence, Wisdom or Charisma', chooseOption: 'From a list such as Fighting Styles',
   spell: 'Always prepared, or cast in its own way', spellAbility: 'The ability for its spells', uses: 'Times it can be used, and when they come back', note: 'Words shown on the sheet',
@@ -95,21 +97,30 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   const ab = reg.rules.abilities, sk = reg.rules.skills
   switch (kind) {
     case 'stat': return [
-      ['General', [['ac', 'Armor Class'], ['hp', 'Hit Point maximum'], ['initiative', 'Initiative'], ['prof', 'Proficiency Bonus'], ['passive.perception', 'Passive Perception'], ['critRange', 'Critical Hit range']]],
+      ['General', [['ac', 'Armor Class'], ['hp', 'Hit Point maximum'], ['initiative', 'Initiative'], ['prof', 'Proficiency Bonus'], ['critRange', 'Critical Hit range'], ['concentrationDC', 'Concentration save DC']]],
+      ['Passive', sk.map((s): Opt => [`passive.${s.id}`, `Passive ${s.name}`])],
       ['Speed', [['speed', 'Speed'], ['speed.fly', 'Fly Speed'], ['speed.swim', 'Swim Speed'], ['speed.climb', 'Climb Speed'], ['speed.burrow', 'Burrow Speed']]],
       ['Senses', [['sense.darkvision', 'Darkvision'], ['sense.blindsight', 'Blindsight'], ['sense.tremorsense', 'Tremorsense'], ['sense.truesight', 'Truesight']]],
       ['Ability scores', ab.map((a): Opt => [`score.${a.id}`, a.name])],
       ['Ability score maximum', ab.map((a): Opt => [`max.${a.id}`, a.name])],
       ['Attacks', [['attack', 'Attack rolls'], ['attack.melee', 'Melee attack rolls'], ['attack.ranged', 'Ranged attack rolls'], ['attack.unarmed', 'Unarmed Strikes'], ['damage', 'Damage'], ['damage.melee', 'Melee damage'], ['damage.ranged', 'Ranged damage']]],
-      ['Spells', [['spell.attack', 'Spell attack rolls'], ['spell.dc', 'Spell save DC']]],
+      ['Spells', [['spell.attack', 'Spell attack rolls'], ['spell.dc', 'Spell save DC'],
+        ...ab.flatMap((a): Opt[] => [[`spell.attack.${a.id}`, `Spell attacks cast with ${a.name}`], [`spell.dc.${a.id}`, `Spell save DC with ${a.name}`]]),
+        ...Object.values(reg.classes).filter((c) => c.spellcasting || ab.some((a) => a.casters?.includes(c.id)) || Object.values(reg.subclasses).some((x) => x.class === c.id && x.spellcasting)).flatMap((c): Opt[] => [[`spell.attack.${c.id}`, `${c.name} spell attacks`], [`spell.dc.${c.id}`, `${c.name} spell save DC`]])]],
+      ['Spell slots', [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): Opt => [`slots.${n}`, `Level ${n} slots`])],
+      ['Turns', [['actionsPerTurn', 'Actions each turn'], ['bonusActionsPerTurn', 'Bonus Actions each turn'], ['reactionsPerTurn', 'Reactions each turn'], ['attacksPerAction', 'Attacks with the Attack action']]],
+      ['Gear', [['attunementSlots', 'Attunement slots'], ['carryingCapacity', 'Carrying capacity'], ['dragLimit', 'Push, drag or lift'], ...KINDS.map(([k, n]): Opt => [`slot.${k}`, `${n} slots`])]],
+      ['Rests and time', [['restHours.short', 'Hours for a Short Rest'], ['restHours.long', 'Hours for a Long Rest'], ['foodNeed', 'Food needed a day'], ['workSpeed', 'Speed at projects']]],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
       ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
+      ['Tools', tools(reg)],
     ]
     case 'roll': return [
       ['Any', [['d20', 'Every D20 Test'], ['check', 'Ability checks'], ['save', 'Saving throws'], ['attack', 'Attack rolls'], ['attack.melee', 'Melee attack rolls'], ['attack.ranged', 'Ranged attack rolls'], ['initiative', 'Initiative'], ['deathSave', 'Death Saving Throws']]],
       ['Ability checks', ab.map((a): Opt => [`check.${a.id}`, a.name])],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
       ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
+      ['Tools', tools(reg)],
     ]
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
@@ -126,6 +137,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   }
 }
 
+const tools = (reg: Registry) => Object.values(reg.items).filter((it) => it.type === 'tool').map((it): Opt => [`tool.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))
 /** What can be proficient, by group. */
 export function profGroups(reg: Registry, skillsOnly = false): [string, Opt[]][] {
   const skills = reg.rules.skills.map((s): Opt => [`skill.${s.id}`, s.name])
@@ -133,7 +145,8 @@ export function profGroups(reg: Registry, skillsOnly = false): [string, Opt[]][]
   return [['Skills', skills], ['Saving throws', reg.rules.abilities.map((a): Opt => [`save.${a.id}`, a.name])],
     ['Armor', [['armor.light', 'Light'], ['armor.medium', 'Medium'], ['armor.heavy', 'Heavy'], ['armor.shield', 'Shields']]],
     ['Weapons', [['weapon.simple', 'Simple'], ['weapon.martial', 'Martial']]],
-    ['Tools', Object.values(reg.items).filter((it) => it.type === 'tool').map((it): Opt => [`tool.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))],
+    ['One weapon', Object.values(reg.items).filter((it) => it.type === 'weapon' && !it.rarity).map((it): Opt => [`weapon.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))],
+    ['Tools', tools(reg)],
     ['Languages', (reg.rules.languages ?? []).map((l): Opt => [`language.${l.id ?? slug(l.name)}`, l.name])]]
 }
 

@@ -12,7 +12,7 @@ export type ModType =
   | 'proficiency' | 'expertise'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
-  | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'flag' | 'value'
+  | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
   | 'rider' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
   | 'spell' | 'spellAbility'
   | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool' | 'chooseSpell' | 'chooseSpellAbility' | 'chooseOption'
@@ -93,7 +93,7 @@ export interface OptionForm {
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
 const MAPS = { bonus: 'add', set: 'set', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
-const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed' } as const
+const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
 export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull'] as const
 /** effects that are one number: `value` rows */

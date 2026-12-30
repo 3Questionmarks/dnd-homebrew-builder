@@ -1319,7 +1319,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     maxHitDice: effects.some(({ effect, source, at }) => effect.maxHitDice && active(effect, source, at)),
     economy: [
       ...(['action', 'bonus', 'reaction'] as const).flatMap((k) => {
-        const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f).f === undefined ? 1 : rule(f) })())
+        const n = Math.max(0, char.economyBase?.[k] ?? (() => { const f = `${k === 'action' ? 'actions' : k === 'bonus' ? 'bonusActions' : 'reactions'}PerTurn`; return formula(f).f === undefined ? finalize(f, 1) : stat(f) })())
         return Array.from({ length: n }, (_, i) => ({ id: i ? `${k}${i + 1}` : k, kind: k }))
       }),
       ...effects.filter(({ effect, source, at }) => effect.extraAction && active(effect, source, at)).map(({ effect, source }) => ({ id: `extra:${source}`, kind: effect.extraAction!.kind, source, note: effect.extraAction!.note, attacks: effect.extraAction!.attacks })),
@@ -1329,7 +1329,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       for (const { effect, source, at } of effects) if (effect.noActions && active(effect, source, at)) for (const k of effect.noActions) out[k] = [...(out[k] ?? []), source.replace(/^(Condition|Effect): /, '')]
       return out
     })(),
-    attacksPerAction: shape && !shape.rule.pool ? multiattack(shape.block) : formula('attacksPerAction').f === undefined ? 1 : Math.max(1, rule('attacksPerAction')),
+    attacksPerAction: shape && !shape.rule.pool ? multiattack(shape.block) : formula('attacksPerAction').f === undefined ? Math.max(1, finalize('attacksPerAction', 1)) : Math.max(1, stat('attacksPerAction')),
     shape, actions: (shape && !shape.rule.pool ? [] : features).filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
     acKind, acColor: settings.armorColors[acKind] ?? ARMOR_COLORS[acKind],
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
