@@ -1,7 +1,7 @@
 // What homebrew gives: a table of modifiers, a type, what it changes and how, each row; and options, a choice between
 // named options that each have modifiers of their own. engine/brew/mods.ts makes them into effects and choices.
 import { useState, type ReactNode } from 'react'
-import { AddMenu } from './AddMenu'
+import { AddMenu, type MenuItem } from './AddMenu'
 import { Actions } from './Actions'
 import { effectOptions } from '../../engine/effectList'
 import { WhenPicker } from './When'
@@ -179,13 +179,24 @@ export function profGroups(reg: Registry, skillsOnly = false): [string, Opt[]][]
     ['Languages', (reg.rules.languages ?? []).map((l): Opt => [`language.${l.id ?? slug(l.name)}`, l.name])]]
 }
 
+/** Every spell, by level, found by its name, school or class */
+const spellMenu = (reg: Registry, skip: string[] = []): MenuItem[] => Object.values(reg.spells).filter((x) => !skip.includes(x.id)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  .map((x) => ({ id: x.id, name: x.name, group: x.level ? `Level ${x.level}` : 'Cantrips', hint: [x.school && up(x.school), (x.classes ?? []).map(up).join(', ')].filter(Boolean).join(' · ') }))
+const asMenu = (groups: [string, Opt[]][]): MenuItem[] => groups.flatMap(([g, o]) => o.map(([id, name]) => ({ id, name, group: g })))
+/** A long list as a button that opens it with a search, in its groups */
+function Choose({ value, items, onChange, label, none }: { value: string; items: MenuItem[]; onChange: (v: string) => void; label: string; none?: string }) {
+  const at = items.find((x) => x.id === value)
+  return <AddMenu className="brew-choose" title={label} label={`${at?.name ?? (value || none || 'Choose…')} ▾`} items={[...(none ? [{ id: '', name: none, group: items[0]?.group ?? '' }] : []), ...items]} onPick={onChange} />
+}
+const LONG = 12
+
 /** One of a list in groups, or anything typed. */
-function Pick({ value, groups, onChange, label }: { value: string; groups: [string, Opt[]][]; onChange: (v: string) => void; label: string }) {
-  const known = groups.some(([, o]) => o.some(([v]) => v === value))
+function Pick({ value, groups, onChange, label, items }: { value: string; groups: [string, Opt[]][]; onChange: (v: string) => void; label: string; items?: MenuItem[] }) {
+  const known = groups.some(([, o]) => o.some(([v]) => v === value)), many = groups.reduce((n, [, o]) => n + o.length, 0) > LONG
   return <div className="brew-pick">
-    <select aria-label={label} value={known ? value : '*'} onChange={(e) => onChange(e.target.value === '*' ? '' : e.target.value)}>
+    {many ? <Choose label={label} value={known ? value : ''} none={known ? undefined : 'Something else…'} items={[...(items ?? asMenu(groups)), { id: '*', name: 'Something else…', group: 'Something else' }]} onChange={(v) => onChange(v === '*' ? '' : v)} /> : <select aria-label={label} value={known ? value : '*'} onChange={(e) => onChange(e.target.value === '*' ? '' : e.target.value)}>
       {groups.map(([g, o]) => <optgroup key={g} label={g}>{o.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</optgroup>)}
-      <option value="*">Something else…</option></select>
+      <option value="*">Something else…</option></select>}
     {!known && <input aria-label={`${label}, as a key`} value={value} placeholder="a key, e.g. passive.insight" onChange={(e) => onChange(e.target.value.trim())} />}
   </div>
 }
@@ -225,7 +236,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g && (!HIDDEN.includes(t[0]) || m.type === t[0])).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
         <div>{sub === 'name' ? <input aria-label="Called" value={m.sub} placeholder="Name, e.g. the feat's" onChange={(e) => set(i, { ...m, sub: e.target.value })} />
-          : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} onChange={(v) => set(i, { ...m, sub: v })} />
+          : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} items={sub === 'spellId' ? spellMenu(reg) : undefined} onChange={(v) => set(i, { ...m, sub: v })} />
           : isChoice(m.type) ? <ChoiceCount m={m} set={(x) => set(i, x)} /> : null}</div>
         <div>{val === 'dice' ? <input aria-label="Value" value={m.value} title="Dice or a number: 1d4, -2, prof" onChange={(e) => set(i, { ...m, value: e.target.value })} />
           : val === 'formula' ? <ValueBox value={m.value} reg={reg} onChange={(value) => set(i, { ...m, value })} />
@@ -299,8 +310,7 @@ function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
     <Chips label="Out of" value={from} options={opts} onChange={(v) => set({ ...m, from: v })} />
     {byCat && <div className="brew-row"><small className="muted">Only these{ids.length ? '' : ' (none: any)'}:</small>
       <Chips label="Only these" value={ids} options={ids.map((id): Opt => [id, all.find(([x]) => x === id)?.[1] ?? id])} onChange={(v) => set({ ...m, ids: v.length ? v : undefined })} />
-      <select aria-label="Add one" value="" onChange={(e) => e.target.value && set({ ...m, ids: [...ids, e.target.value] })}><option value="">Add…</option>
-        {all.filter(([x]) => !ids.includes(x)).sort((a, b) => a[1].localeCompare(b[1])).map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select></div>}
+      <AddMenu label="Add…" title="Add one" items={(m.type === 'chooseFeat' ? Object.values(reg.feats).map((f) => ({ id: f.id, name: f.name, group: up(f.category ?? 'feats') })) : all.map(([id, name]) => ({ id, name, group: 'Tools' }))).filter((x) => !ids.includes(x.id)).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name))} onPick={(id) => set({ ...m, ids: [...ids, id] })} /></div>}
     <div className="brew-row">
       {m.type === 'chooseSkill' && <label className="brew-check"><input type="checkbox" checked={m.grant === 'expertise'} onChange={(e) => set({ ...m, grant: e.target.checked ? 'expertise' : 'proficiency' })} /> Expertise instead of proficiency</label>}
       {m.type === 'chooseScore' && <label className="brew-check"><input type="checkbox" checked={!!m.twice} onChange={(e) => set({ ...m, twice: e.target.checked || undefined })} /> The same score can be picked twice</label>}
@@ -318,8 +328,7 @@ function ListChoice({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
   const put = (k: string, v: unknown) => set({ ...m, obj: { ...o, [k]: v } })
   const pickIds = (label: string, value: string[], onChange: (v: string[]) => void) => <div className="brew-row"><small className="muted">{label}:</small>
     <Chips label={label} value={value} options={value.map((id): Opt => [id, named.find(([x]) => x === id)?.[1] ?? id])} onChange={onChange} />
-    <select aria-label={`${label}: add one`} value="" onChange={(e) => e.target.value && onChange([...value, e.target.value])}><option value="">Add…</option>
-      {named.filter(([x]) => !value.includes(x)).map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select></div>
+    <AddMenu label="Add…" title={`${label}: add one`} items={inList.filter((x) => !value.includes(x.id)).map((x) => ({ id: x.id, name: x.name, group: x.tags?.[0] ? up(x.tags[0]) : label }))} onPick={(id) => onChange([...value, id])} /></div>
   return <div className="brew-mod-more">
     <div className="brew-row">
       <Field label="From the list"><input list="brew-lists" value={lists.find((l) => l.id === m.sub)?.name ?? m.sub} placeholder="Fighting Style"
@@ -431,8 +440,8 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
     case 'hitDice': return [['dice', 'Dice', 'dice'], ['type', 'Type', [['', "The attack's own"], ...dmg]], ['only', 'With', [['', 'Weapons and Unarmed Strikes'], ['weapon', 'Weapons'], ['melee', 'Melee weapons'], ['unarmed', 'Unarmed Strikes']]]]
     case 'dice': return [['to', 'To the damage of', [['damage', 'Every attack'], ['damage.weapon', 'Every weapon'], ['damage.melee', 'Melee attacks'], ['damage.ranged', 'Ranged attacks'], ['damage.unarmed', 'Unarmed Strikes'], ['damage.natural', 'Natural weapons'], ...weaponKinds(reg, 'damage')]],
       ['dice', 'Dice', 'dice'], ['type', 'Of the type', [['', "The attack's own"], ...dmg]]]
-    case 'spellBonus': return [['to', 'Adds to', [['damage', 'Damage'], ['attack', 'Spell attack rolls'], ['dc', 'Spell save DC'], ['range', 'Range, in feet'], ['time', 'Sets the casting time']]],
-      ['add', 'How much (a number, a formula or dice)', 'text'], ['set', 'Casting time', [['', '—'], ['1 action', 'An Action'], ['1 bonus action', 'A Bonus Action'], ['1 reaction', 'A Reaction'], ['1 minute', '1 minute']]], ['type', 'Dice of the type', [['', "The spell's own"], ...dmg]],
+    case 'spellBonus': return [['to', 'Changes', [['damage', 'Damage'], ['attack', 'Spell attack rolls'], ['dc', 'Spell save DC'], ['range', 'Range, in feet'], ['time', 'Casting time']]],
+      ['how', 'It', [['', 'Adds'], ['multiply', 'Multiplies by'], ['setBase', 'Sets the base to'], ['set', 'Sets it to']]], ['add', 'Value (a number, a formula or dice)', 'text'], ['set', 'Casting time', [['', '—'], ['1 action', 'An Action'], ['1 bonus action', 'A Bonus Action'], ['1 reaction', 'A Reaction'], ['1 minute', '1 minute']]], ['type', 'Dice of the type', [['', "The spell's own"], ...dmg]],
       ['levels', 'Only spells of level', { list: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): Opt => [String(l), l ? String(l) : 'Cantrips']) }],
       ['ability', 'Only those cast with', [['', 'Any ability'], ...ab]],
       ['class', 'Only spells of the class', [['', 'Any class'], ...Object.values(reg.classes).map((c): Opt => [c.id, c.name])]],
@@ -448,10 +457,12 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
 function ObjFields({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
   const o = m.obj ?? {}, put = (k: string, v: unknown) => set({ ...m, obj: { ...o, [k]: v === '' || v === false ? undefined : v } })
   return <div className="brew-mod-more brew-obj">
-    {fieldsOf(m.type, reg).filter(([k]) => m.type !== 'spellBonus' || (o.to === 'time' ? !['add', 'type'].includes(k) : k !== 'set' && (k !== 'type' || o.to === 'damage'))).map(([k, label, kind]) => kind === 'bool'
+    {fieldsOf(m.type, reg).filter(([k]) => m.type !== 'spellBonus' || (o.to === 'time' ? !['how', 'add', 'type'].includes(k) : k !== 'set' && (k !== 'type' || o.to === 'damage'))).map(([k, label, kind]) => kind === 'bool'
       ? <label key={k} className="brew-check"><input type="checkbox" checked={!!o[k]} onChange={(e) => put(k, e.target.checked)} /> {label}</label>
       : typeof kind === 'object' && 'list' in kind ? <div key={k} className="brew-group"><small className="muted">{label}</small>
         <Chips label={label} value={(o[k] as string[] | undefined) ?? []} options={kind.list} onChange={(v) => put(k, v.length ? v : undefined)} /></div>
+      : k === 'spell' && m.type === 'spellBonus' ? <Field key={k} label={label}><Choose label={label} value={String(o[k] ?? '')} none="Any spell" items={spellMenu(reg)} onChange={(v) => put(k, v)} /></Field>
+      : Array.isArray(kind) && kind.length > LONG ? <Field key={k} label={label}><Choose label={label} value={String(o[k] ?? '')} items={kind.map(([id, name]) => ({ id, name, group: label }))} onChange={(v) => put(k, v)} /></Field>
       : Array.isArray(kind) ? <Field key={k} label={label}><select value={String(o[k] ?? '')} onChange={(e) => put(k, e.target.value)}>{kind.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
       : <Field key={k} label={label}><input type={kind === 'num' ? 'number' : 'text'} value={o[k] === undefined ? '' : String(o[k])} onChange={(e) => put(k, kind === 'num' ? (e.target.value === '' ? undefined : +e.target.value) : e.target.value)} /></Field>)}
   </div>
@@ -488,8 +499,7 @@ function SpellChoice({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regi
       <Chips label="Schools" value={m.schools ?? []} options={schools} onChange={(v) => set({ ...m, schools: v })} /></div>
     <div className="brew-row"><small className="muted">Only these{ids.length ? '' : ' (none: any)'}:</small>
       <Chips label="Only these" value={ids} options={ids.map((id): Opt => [id, reg.spells[id]?.name ?? id])} onChange={(v) => set({ ...m, ids: v.length ? v : undefined })} />
-      <select aria-label="Add a spell" value="" onChange={(e) => e.target.value && set({ ...m, ids: [...ids, e.target.value] })}><option value="">Add…</option>
-        {spells.filter((x) => !ids.includes(x.id)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+      <AddMenu label="Add a spell…" title="Add a spell" items={spellMenu(reg, ids).filter((x) => spells.some((y) => y.id === x.id))} onPick={(id) => set({ ...m, ids: [...ids, id] })} /></div>
     <small className="muted">{fits.length} spell{fits.length === 1 ? '' : 's'} to choose from</small>
     <GrantFields o={m.obj ?? {}} set={(obj) => set({ ...m, obj })} reg={reg} />
     <Field label="Called"><input value={m.cname ?? ''} placeholder="Spell" onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>

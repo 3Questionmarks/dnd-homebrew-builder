@@ -114,7 +114,7 @@ export const OBJECTS: Partial<Record<ModType, string[]>> = {
   unarmed: ['damage', 'damageType'],
   attack: ['name', 'natural', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
   dice: ['to', 'dice', 'type'],
-  spellBonus: ['to', 'add', 'set', 'type', 'levels', 'ability', 'class', 'spell'],
+  spellBonus: ['to', 'how', 'add', 'set', 'type', 'levels', 'ability', 'class', 'spell'],
 }
 const DEFENSES = ['resist', 'immune', 'vulnerable', 'conditionImmune'] as const
 const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string }>> = {

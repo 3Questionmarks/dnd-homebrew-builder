@@ -56,7 +56,7 @@ export interface Effect {
   /** Dice added to the damage of some attacks: `to` damage, damage.melee, damage.ranged, damage.<weapon id, kind or property>, damage.unarmed or damage.natural */
   dice?: { to: string; dice: string; type?: string }
   /** What goes for some spells (by spell level, the ability cast with, the class, or one spell): more damage (a number or dice), attack, DC or range, or a casting time */
-  spellBonus?: { to: 'damage' | 'attack' | 'dc' | 'range' | 'time'; add?: Formula; set?: string; type?: string; levels?: number[]; ability?: string; class?: string; spell?: string }
+  spellBonus?: { to: 'damage' | 'attack' | 'dc' | 'range' | 'time'; /** what it does with `add`: adds it (the default), multiplies by it, sets the base to it, or sets it */ how?: 'multiply' | 'setBase' | 'set'; add?: Formula; set?: string; type?: string; levels?: number[]; ability?: string; class?: string; spell?: string }
   /** Half proficiency bonus (rounded down) on these, unless proficient; `*checks` is every ability check without it */
   halfProficiency?: string[]
   /** Half proficiency bonus on every ability check that doesn't already add it: skills, tools, plain checks and Initiative (Jack of All Trades) */
