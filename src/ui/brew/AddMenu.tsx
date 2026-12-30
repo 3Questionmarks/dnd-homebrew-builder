@@ -6,7 +6,7 @@ export interface MenuItem { id: string; name: string; group: string; hint?: stri
  * A button that opens everything that can be added, in groups: the groups down the side, what's in the one picked
  * beside them, and a search over all of it. Arrow keys move, Enter adds, Escape closes.
  */
-export function AddMenu({ label, items, onPick, className, disabled, title }: { label: string; items: MenuItem[]; onPick: (id: string) => void; className?: string; disabled?: boolean; title?: string }) {
+export function AddMenu({ label, items, onPick, className, disabled, title, footer }: { label: string; items: MenuItem[]; onPick: (id: string) => void; className?: string; disabled?: boolean; title?: string; footer?: React.ReactNode }) {
   const [open, setOpen] = useState(false), [find, setFind] = useState(''), [at, setAt] = useState(0)
   const groups = useMemo(() => [...new Set(items.map((x) => x.group))], [items])
   const [picked, setGroup] = useState(groups[0] ?? ''), group = groups.includes(picked) ? picked : groups[0] ?? ''
@@ -47,6 +47,7 @@ export function AddMenu({ label, items, onPick, className, disabled, title }: { 
           {!shown.length && <p className="muted">Nothing found</p>}
         </div>
       </div>
+      {footer && <div className="add-menu-foot">{footer}</div>}
     </div>}
   </div>
 }

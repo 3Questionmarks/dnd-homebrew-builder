@@ -3411,9 +3411,6 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .brew-text textarea { width: 100%; border: 0; border-radius: 0; resize: vertical; background: var(--sunk); display: block; }
 .brew-text-bar { display: flex; gap: 2px; padding: 3px; background: var(--panel2); border-bottom: 1px solid var(--line); }
 .brew-text-bar button { padding: .15rem .5rem; font-size: .85rem; background: transparent; border-color: transparent; }
-.brew-tipfind { display: grid; gap: .3rem; padding: .4rem; background: var(--panel2); border-bottom: 1px solid var(--line); }
-.brew-tipfind-list { display: flex; flex-wrap: wrap; gap: .25rem; max-height: 9rem; overflow: auto; }
-.brew-tipfind-list button { padding: .15rem .5rem; font-size: .85rem; }
 .brew-tip-preview .kw { font-size: 1.05rem; }
 .brew-text-bar button:hover:not(:disabled), .brew-text-bar button.on { border-color: var(--line); background: var(--panel); }
 .brew-text-preview { padding: .5rem .7rem; min-height: 4rem; background: var(--sunk); }
@@ -3541,3 +3538,4 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .add-menu-item.at { background: var(--panel2); border-color: var(--line); }
 .brew-text-bar select { max-width: 6.5rem; }
 .brew-text-bar .add-menu-pop { right: auto; } .brew-text-bar .add-menu:nth-last-of-type(-n+2) .add-menu-pop { left: auto; right: 0; }
+.add-menu-foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .4rem; line-height: 1.5; }
