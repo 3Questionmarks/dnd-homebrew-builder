@@ -608,16 +608,16 @@ function RestProgressPanel({ char, update, reg, onClose, led }: { char: Characte
         ))}
         <p className="muted small">When the rest finishes: {[rp.finish.exhaustion > 0 && `Exhaustion −${rp.finish.exhaustion}`, rp.kind === 'full' ? 'your Long Rests come back' : !rp.finish.partial && 'your Short Rests come back', rp.finish.endEffects.length > 0 && 'timed effects end', ...(rp.finish.brew ?? []).map((b) => `you brew a ${b.name}`), rp.finish.dropMods.length > 0 && 'the modifiers you picked are removed'].filter(Boolean).join(', ') || 'nothing more'}.</p>
         {led ? <><p className="small">{led} moves this rest on for everyone.</p>
-          <div className="row mt"><button onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }} title="The hours still pass for you">{asLong ? 'Stop resting: counts as a Long Rest' : 'Stop resting, and keep what you recovered'}</button></div></> : rp.paused ? (
+          <div className="row mt"><button onClick={() => { update((c) => stopRest(c, longLeft, dropMods, reg)); onClose() }} title="The hours still pass for you">{asLong ? 'Stop resting: counts as a Long Rest' : 'Stop resting, and keep what you recovered'}</button></div></> : rp.paused ? (
           <div className="row mt">
             <button className="primary" onClick={() => update((c) => resumeRest(c, o.restInterruptHour !== false))}>Resume{o.restInterruptHour !== false ? ' (+1 hour)' : ''}</button>
-            <button onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop: counts as a Long Rest' : 'Stop: keep what you recovered'}</button>
+            <button onClick={() => { update((c) => stopRest(c, longLeft, dropMods, reg)); onClose() }}>{asLong ? 'Stop: counts as a Long Rest' : 'Stop: keep what you recovered'}</button>
           </div>
         ) : (
           <div className="rest-acts mt">
             <HourButtons left={rp.total - rp.hours} go={(h) => { go(h ?? rp.total); if (h === null) onClose() }} />
             <button onClick={() => update((c) => ({ ...c, restProgress: { ...c.restProgress!, paused: true } }))}>Interrupted</button>
-            <button className="link danger" onClick={() => { update((c) => stopRest(c, longLeft, dropMods)); onClose() }}>{asLong ? 'Stop (counts as a Long Rest)' : 'Stop here'}</button>
+            <button className="link danger" onClick={() => { update((c) => stopRest(c, longLeft, dropMods, reg)); onClose() }}>{asLong ? 'Stop (counts as a Long Rest)' : 'Stop here'}</button>
           </div>
         )}
       </aside>

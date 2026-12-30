@@ -9,6 +9,7 @@ import { optionLists, takerName, takers } from '../../engine/optionLists'
 import { download, newCharacter } from '../../state'
 import { FeatDetail } from '../FeatPicker'
 import { ModTable, Options } from './Mods'
+import { ScaleEditor, ScalesCtx } from './Values'
 import { Actions, KINDS, UseFields } from './Actions'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
@@ -54,7 +55,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
     return c.from === 'abilities' ? `${c.name ?? 'Ability Score Increase'}, +${c.amount ?? 1} to ${from}` : c.from === 'skills' ? `${n} ${from}${c.grant === 'expertise' ? ', Expertise' : ''}` : c.name ?? c.id
   })
 
-  return <div className="brew-edit">
+  return <ScalesCtx.Provider value={f.scales}><div className="brew-edit">
     <div className="brew-form">
       <Section title="Basics">
         <Field label="Name" wide><input className="brew-name" value={f.name} autoFocus={!start} placeholder={isOpt ? 'New Option' : 'New Feat'} onChange={(e) => up({ name: e.target.value })} /></Field>
@@ -90,6 +91,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         <TextBox label="Description" value={f.description} rows={8} onChange={(description) => up({ description })} placeholder="You gain the following benefits." />
         <details className="brew-more" open={!!f.short}><summary>Shorter text for the sheet</summary>
           <TextBox label="Short text" value={f.short} rows={3} onChange={(short) => up({ short })} placeholder="Only what matters when using it. Without it, the description is used." /></details>
+      </Section>
+
+      <Section title="Scaling values" sub={f.scales.length ? f.scales.map((s) => s.name).filter(Boolean).join(', ') : 'Numbers of its own that change as you level'}>
+        <ScaleEditor list={f.scales} onChange={(scales) => up({ scales })} />
       </Section>
 
       <Section title="Modifiers" sub="What the sheet works out by itself">
@@ -129,5 +134,5 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         <button onClick={onCancel}>Cancel</button>
       </div>
     </aside>
-  </div>
+  </div></ScalesCtx.Provider>
 }

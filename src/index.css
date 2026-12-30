@@ -3566,3 +3566,10 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .when-row select, .when-row input[type=number] { width: auto; }
 .when-and { width: 100%; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .when-formula { flex: 1; font-family: var(--mono, monospace); }
+.brew-value { display: flex; gap: .25rem; align-items: center; }
+.brew-value > input { flex: 1; min-width: 0; }
+.brew-value-menu > button { padding: .3rem .55rem; font-style: italic; font-family: Georgia, serif; }
+.brew-scales { display: grid; gap: .6rem; }
+.brew-scale { display: grid; gap: .4rem; padding: .5rem .6rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 6px; background: var(--sunk); }
+.brew-scale-rows { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
+.brew-scale-rows input[type=number] { width: 4.2rem; }

@@ -1,3 +1,4 @@
+import { tempAt } from './tempGiven'
 import { because } from './why'
 import { restExtras } from './extras'
 import { restRaised } from './restore'
@@ -114,7 +115,7 @@ function restNow(c0: Character, p: RestPlan, reg: Registry, still: boolean): Cha
   if (long) next = { ...next, shortRestsTaken: p.partial ? c.shortRestsTaken : undefined, longRestsTaken: p.kind === 'full' ? undefined : o.fullRests === true && p.counts ? (c.longRestsTaken ?? 0) + 1 : c.longRestsTaken }
   if (p.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (p.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (p.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  next = restRaised(restExtras(brew(next, p.brew), p.kind), p.kind)
+  next = tempAt(restRaised(restExtras(brew(next, p.brew), p.kind), p.kind), reg, long ? 'long' : 'short')
   return workOn(p.after && !still ? passTime(next, p.after * 3600, reg) : next, p.work, reg)
 }
 
@@ -164,8 +165,8 @@ export function restStretch(c: Character, seconds: number, part: RestPart | unde
     const rp = next.restProgress
     if (rp && rp.party === part.id) {
       next = { ...next, restProgress: { ...rp, total: (rp.base ?? rp.total) + part.extra, interruptions: part.extra } }
-      next = restHours(next, seconds / 3600, dropMods, dayOpts(next, reg))
-      if (part.stopped) next = stopRest(next, longRestLeft(next, dayOpts(next, reg)), dropMods)
+      next = restHours(next, seconds / 3600, dropMods, dayOpts(next, reg), reg)
+      if (part.stopped) next = stopRest(next, longRestLeft(next, dayOpts(next, reg)), dropMods, reg)
     }
   }
   const left = end - nowOf(next)

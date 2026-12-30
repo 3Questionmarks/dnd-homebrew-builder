@@ -92,7 +92,7 @@ export const noteDay = (c: Character, id: string, day: number, html: string): Ch
 
 /** Downtime begins, or the player picks something else on the way. No time passes yet. What they pick is where the next one starts. */
 export function planDays(c0: Character, id: string, total: number, plan: DowntimePlan, reg: Registry, party?: boolean): Character {
-  const old = logOf(c0, id), c = old ? c0 : stopRest(c0, longRestLeft(c0, dayOpts(c0, reg)), dropMods)
+  const old = logOf(c0, id), c = old ? c0 : stopRest(c0, longRestLeft(c0, dayOpts(c0, reg)), dropMods, reg)
   return { ...put(c, old ? { ...old, plan } : { id, from: nowOf(c), total, done: 0, plan, ...(party ? { party } : {}) }), downtime: plan === NO_PLAN ? c.downtime : { rest: plan.rest, food: plan.food === 'party' ? 'supplies' : plan.food } }
 }
 /** Some days of it go by. */

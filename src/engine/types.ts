@@ -25,6 +25,8 @@ export interface Effect {
   regains?: { dice: string; every: number }
   /** Temporary Hit Points it gives at each dawn (Sun card) */
   dawnTemp?: number
+  /** Temporary Hit Points it gives each dawn, as a Short or Long Rest ends, as each of your turns starts, or once as the effect it's in starts */
+  tempHp?: { amount: Formula; on: TempOn }
   /** a failed Death Saving Throw is rolled again. Being healed ends the effect */
   deathSaveAgain?: boolean
   /** Death Saving Throws come up as at least this much */
@@ -43,6 +45,10 @@ export interface Effect {
   atMost?: Record<string, Formula>
   /** changes a stat by a percentage of itself, rounded to the nearest 5 (speeds), e.g. { speed: -25 } */
   scale?: Record<string, Formula>
+  /** multiplies a stat, after what adds to it: { speed: 1.5 }, or { speed: { by: 1.25, round: up } }. Rounds down unless it says; speeds to 5 ft */
+  multiply?: Record<string, Formula | { by: Formula; round?: 'down' | 'nearest' | 'up' }>
+  /** replaces a stat's base, before what adds to it (highest wins): { speed: 60 } and Longstrider still adds 10 ft */
+  setBase?: Record<string, Formula>
   /** Grant proficiency, e.g. ["skill.athletics", "save.wis", "armor.heavy", "weapon.martial", "tool.thieves"] */
   proficiency?: string[]
   /** Double proficiency bonus on these skills. */
@@ -247,10 +253,18 @@ export interface Improvement {
   description?: string
 }
 
+/** A number of a feature's own that changes as you level (Rage Damage 2, then 3 at 9th): `scale.<id>` in that feature's formulas only.
+ * `values` by level, the highest reached counts. It counts levels in the class for a class's features unless `by: character`. */
+export type TempOn = 'dawn' | 'short' | 'long' | 'turn' | 'start'
+
+export interface ScaleValue { id?: string; name: string; values: Record<number, number>; by?: 'class' | 'character' }
+
 export interface Feature {
   id?: string
   name: string
   level?: number
+  /** numbers of its own that change as you level */
+  scales?: ScaleValue[]
   description?: string
   /** What matters when using it, without flavour or what it gains later: shown on the sheet and in tooltips, with the whole description in its side panel. */
   short?: string

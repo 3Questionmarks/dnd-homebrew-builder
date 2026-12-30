@@ -7,7 +7,7 @@ import { actionOf, featureOf, type ActionForm } from './actions'
 import type { Requires } from '../prereq'
 
 export type ModType =
-  | 'bonus' | 'set' | 'atLeast' | 'atMost' | 'scale'
+  | 'bonus' | 'set' | 'setBase' | 'atLeast' | 'atMost' | 'scale' | 'multiply' | 'tempHp'
   | 'advantage' | 'disadvantage' | 'autoFail' | 'rollBonus'
   | 'proficiency' | 'expertise'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
@@ -26,6 +26,8 @@ export interface Mod {
   value: string
   /** only while this formula is true */
   when?: string
+  /** a Multiplier's rounding: down unless it says */
+  round?: 'nearest' | 'up'
   /** a choice's: how many, out of which (none: any), and its id and name as they were */
   count?: number
   from?: string[]
@@ -92,7 +94,7 @@ export interface OptionForm {
 
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
-const MAPS = { bonus: 'add', set: 'set', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
+const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
 const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
 export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull'] as const
@@ -107,6 +109,7 @@ export const OBJECTS: Partial<Record<ModType, string[]>> = {
   extraAction: ['kind', 'note', 'attacks'],
   regains: ['dice', 'every'],
   eachTurn: ['heal', 'atZero', 'temp'],
+  tempHp: ['amount', 'on'],
   unarmed: ['damage', 'damageType'],
   attack: ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
 }
@@ -149,7 +152,16 @@ function effectMods(e: Effect, g: number): Mod[] {
     if (k === 'when') continue
     const map = (Object.entries(MAPS) as [ModType, string][]).find(([, key]) => key === k)
     const list = (Object.entries(LISTS) as [ModType, string][]).find(([, key]) => key === k)
-    if (map) {
+    if (k === 'multiply') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return raw()
+      for (const [sub, x] of Object.entries(v as Record<string, unknown>)) {
+        if (isFormula(x)) row({ type: 'multiply', sub, value: String(x) })
+        else if (x && typeof x === 'object' && isFormula((x as { by: Formula }).by) && Object.keys(x).every((y) => y === 'by' || y === 'round')) {
+          const r = (x as { round?: string }).round
+          row({ type: 'multiply', sub, value: String((x as { by: Formula }).by), ...(r === 'nearest' || r === 'up' ? { round: r } : {}) })
+        } else return raw()
+      }
+    } else if (map) {
       if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every(isFormula)) return raw()
       for (const [sub, x] of Object.entries(v as Record<string, Formula>)) row({ type: map[0], sub, value: String(x) })
     } else if (list) {
@@ -302,7 +314,8 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       cur = undefined
       continue
     }
-    if (map) { if (!m.sub) continue; const e = into(m, map, m.sub); e[map] = { ...(e[map] as object), [m.sub]: num(m.value) } }
+    if (m.type === 'multiply') { if (!m.sub) continue; const e = into(m, 'multiply', m.sub); e.multiply = { ...(e.multiply as object), [m.sub]: m.round ? { by: num(m.value), round: m.round } : num(m.value) } }
+    else if (map) { if (!m.sub) continue; const e = into(m, map, m.sub); e[map] = { ...(e[map] as object), [m.sub]: num(m.value) } }
     else if (list) { if (!m.sub) continue; const e = into(m, list); e[list] = [...((e[list] as string[]) ?? []), m.sub] }
     else if ((DEFENSES as readonly string[]).includes(m.type)) { if (!m.sub) continue; const e = into(m, 'defense'); e.defense = [...((e.defense as string[]) ?? []), `${m.type}.${m.sub}`] }
     else if (m.type === 'saveAdv' || m.type === 'saveDis') {
