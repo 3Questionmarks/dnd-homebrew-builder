@@ -43,7 +43,7 @@ export interface Mod {
   ids?: string[]
   /** the categories were written as a list */
   catList?: boolean
-  /** a choice of spells: of these levels and schools (`from` is the class lists), and whether each was written as a list */
+  /** a choice of spells: of these levels and schools (`from` is the class lists), and whether each was written as a list; for a key of some spell levels (`slots.L`, `damage.spell.L`), those levels */
   levels?: number[]
   schools?: string[]
   lists?: { level?: boolean; school?: boolean }
@@ -96,6 +96,9 @@ export interface OptionForm {
 
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
+/** keys with a spell level in them, which the editor shows as one with the levels picked: slots.1, damage.spell.0 */
+const LEVELLED = /^(slots|damage\.spell)\.(\d)$/
+export const ofLevels = (sub: string) => sub.endsWith('.L')
 const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is', d20Min: 'd20Min', reroll: 'reroll' } as const
 const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', halfProficiency: 'halfProficiency', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
@@ -166,7 +169,15 @@ function effectMods(e: Effect, g: number): Mod[] {
       }
     } else if (map) {
       if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every(isFormula)) return raw()
-      for (const [sub, x] of Object.entries(v as Record<string, Formula>)) row({ type: map[0], sub, value: String(x) })
+      const same = new Map<string, Mod>()
+      for (const [sub, x] of Object.entries(v as Record<string, Formula>)) {
+        const l = sub.match(LEVELLED)
+        if (!l) { row({ type: map[0], sub, value: String(x) }); continue }
+        const at = same.get(`${l[1]}=${x}`)
+        if (at) { at.levels = [...at.levels!, +l[2]].sort((a, b) => a - b); continue }
+        row({ type: map[0], sub: `${l[1]}.L`, value: String(x), levels: [+l[2]] })
+        same.set(`${l[1]}=${x}`, out.at(-1)!)
+      }
     } else if (list) {
       if (!strings(v)) return raw()
       for (const sub of v) row({ type: list[0], sub, value: '' })
@@ -328,7 +339,13 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       continue
     }
     if (m.type === 'multiply') { if (!m.sub) continue; const e = into(m, 'multiply', m.sub); e.multiply = { ...(e.multiply as object), [m.sub]: m.round ? { by: num(m.value), round: m.round } : num(m.value) } }
-    else if (map) { if (!m.sub) continue; const e = into(m, map, m.sub); e[map] = { ...(e[map] as object), [m.sub]: num(m.value) } }
+    else if (map) {
+      if (!m.sub) continue
+      const keys = ofLevels(m.sub) ? (m.levels ?? []).map((l) => m.sub.replace(/L$/, String(l))) : [m.sub]
+      if (!keys.length) continue
+      const e = into(m, map, keys[0])
+      e[map] = { ...(e[map] as object), ...Object.fromEntries(keys.map((k) => [k, num(m.value)])) }
+    }
     else if (list) { if (!m.sub) continue; const e = into(m, list); e[list] = [...((e[list] as string[]) ?? []), m.sub] }
     else if ((DEFENSES as readonly string[]).includes(m.type)) { if (!m.sub) continue; const e = into(m, 'defense'); e.defense = [...((e.defense as string[]) ?? []), `${m.type}.${m.sub}`] }
     else if (m.type === 'saveAdv' || m.type === 'saveDis') {
