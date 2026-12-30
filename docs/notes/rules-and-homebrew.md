@@ -50,6 +50,9 @@
 - Buttons that add one of many things (a modifier, a prerequisite's condition, and the description box's Tooltip and Formula) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds. Tooltip's groups are Rules, Conditions, Actions, and Other tooltips for any other kind (homebrew senses and so on). Picked with words selected, the tooltip goes around those words.
 - The shorter text is what the sheet's Features list and action cards show, with "More" for the whole description. Tooltips about the feature use it too.
 
+- A choice in the editor (Choices) has its own name, description and short text. Its picks come all at once, or unlocked by level (`levels: [1, 1, 1, 8, 8, 8]` is 3 at level 1 and 3 more at 8). The levels count levels in the class (`levelsBy: class`, the default under a class or subclass) or character level (`levelsBy: character`, the default elsewhere), as 3Questionmarks asked: either can be picked. The editor always writes which. Picks not reached yet are shown as "3 more at level 8". Lists of options and the other "choose from" modifiers take the same levels.
+- An option of a choice can give actions (`features` on the option), as well as modifiers and choices inside it.
+
 ## Lists of options
 
 Fighting styles, Battle Master maneuvers, and later Warlock invocations and the like, are **options in lists** (`kind: option`, `content/options/`), not feats and not written inside one feature. 3Questionmarks asked for this so homebrew can add to them, and so one list can be offered by more than one thing.

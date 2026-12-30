@@ -930,7 +930,7 @@ function FeatureList(props: TabProps) {
   const groups = new Map<string, typeof comp.features>()
   for (const f of comp.features) groups.set(f.source, [...(groups.get(f.source) ?? []), f])
   // the choices this feature asks for (not ones nested inside an option)
-  const choicesOf = (f: TabProps['comp']['features'][number]) => comp.choices.filter((c) => c.source === f.source && c.feature === f.feature.name && !/\/\d+\//.test(c.key.slice(c.key.lastIndexOf('/choice') + 1)))
+  const choicesOf = (f: TabProps['comp']['features'][number]) => comp.choices.filter((c) => c.choice.choose !== 0 && c.source === f.source && c.feature === f.feature.name && !/\/\d+\//.test(c.key.slice(c.key.lastIndexOf('/choice') + 1)))
   const optName = (c: TabProps['comp']['choices'][number], id: string) => c.options.find((o) => (o.id ?? o.name) === id)?.name ?? id
   return (
     <div className="features">

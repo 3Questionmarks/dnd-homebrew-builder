@@ -99,9 +99,13 @@ choices:
   - id: style                 # required, unique within the feature
     name: Fighting style
     choose: 1                 # how many to pick (default 1)
+    # levels: [1, 1, 1, 8, 8, 8]   # or picks unlocked by level: 3 at level 1, 3 more at 8 (replaces choose)
+    # levelsBy: class         # what those levels count: class (default under a class) or character
+    # description: …          # the choice's own words; short: for the sheet
     options:                  # explicit options...
       - name: Defense
         description: +1 AC while wearing armor.
+        # features: [{ name: …, action: bonus }]   # actions (features) it gives when picked
         effects: [{ when: armored, add: { ac: 1 } }]
         choices: [ ... ]      # options can have nested choices
         feat: tough           # or grant a feat by id

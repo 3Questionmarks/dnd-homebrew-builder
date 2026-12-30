@@ -1,6 +1,7 @@
 // What homebrew gives: a table of modifiers, a type, what it changes and how, each row; and options, a choice between
 // named options that each have modifiers of their own. engine/brew/mods.ts makes them into effects and choices.
 import { AddMenu } from './AddMenu'
+import { Actions } from './Actions'
 import { parse } from 'yaml'
 import { emptyGroup, isChoice, newGroup, type Mod, type ModType, type OptionForm, type OptionGroup } from '../../engine/brew/mods'
 import { DAMAGE_TYPES } from '../../engine/dice'
@@ -9,7 +10,7 @@ import { optionsIn } from '../../engine/compute'
 import { optionLists, takers } from '../../engine/optionLists'
 import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
-import { Chips, Field, TextBox } from './parts'
+import { Chips, Field, Segments, TextBox } from './parts'
 
 type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
@@ -200,7 +201,36 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
 }
 
 function ChoiceCount({ m, set }: { m: Mod; set: (m: Mod) => void }) {
+  if (m.unlock?.length) return <span className="brew-inline muted">{unlockText(m.unlock)}</span>
   return <label className="brew-inline">Choose <input type="number" aria-label="How many" min={1} max={20} value={m.count ?? 1} onChange={(e) => set({ ...m, count: Math.max(1, +e.target.value || 1) })} /></label>
+}
+
+/** "3 at level 1, 3 more at level 8" */
+const unlockText = (u: number[]) => byLevel(u).map(([l, n], i) => `${n}${i ? ' more' : ''} at level ${l}`).join(', ')
+const byLevel = (u: number[]): [number, number][] => [...new Set([...u].sort((a, b) => a - b))].map((l) => [l, u.filter((x) => x === l).length])
+const flat = (rows: [number, number][]) => rows.flatMap(([l, n]) => Array.from({ length: n }, () => l))
+
+/** How many picks: all at once, or unlocked level by level (1, 1, 1, 8, 8, 8 is 3 at level 1 and 3 more at 8), counting class or character levels */
+export function Picks({ count, unlock, unlockBy, set, byClass }: {
+  count: number; unlock?: number[]; unlockBy?: 'class' | 'character'; byClass?: boolean
+  set: (v: { count?: number; unlock?: number[]; unlockBy?: 'class' | 'character' }) => void
+}) {
+  const rows = byLevel(unlock ?? []), put = (r: [number, number][]) => set({ unlock: flat(r), unlockBy: unlockBy ?? (byClass ? 'class' : 'character') })
+  return <div className="brew-picks">
+    <Segments label="Picks" value={unlock?.length ? 'level' : 'once'} options={[['once', 'All at once'], ['level', 'Unlocked by level']]}
+      onChange={(v) => v === 'level' ? put([[1, Math.max(1, count)]]) : set({ count: Math.max(1, unlock?.length || count), unlock: undefined, unlockBy: undefined })} />
+    {!unlock?.length ? <Field label="Pick"><input type="number" min={1} max={20} value={count} onChange={(e) => set({ count: Math.max(1, +e.target.value || 1) })} /></Field>
+      : <>
+        {rows.map(([l, n], j) => <div key={j} className="brew-row">
+          <Field label="At level"><input type="number" min={1} max={20} value={l} onChange={(e) => put(rows.map((r, y) => (y === j ? [Math.min(20, Math.max(1, +e.target.value || 1)), r[1]] : r)))} /></Field>
+          <Field label={j ? 'Pick this many more' : 'Pick'}><input type="number" min={1} max={20} value={n} onChange={(e) => put(rows.map((r, y) => (y === j ? [r[0], Math.max(1, +e.target.value || 1)] : r)))} /></Field>
+          {rows.length > 1 && <button type="button" className="linkish danger" aria-label="Remove" onClick={() => put(rows.filter((_, y) => y !== j))}>✕</button>}</div>)}
+        <div className="brew-row">
+          <button type="button" className="linkish" onClick={() => put([...rows, [Math.min(20, (rows.at(-1)?.[0] ?? 1) + 4), 1]])}>+ More at a later level</button>
+          <Field label="Levels counted"><select value={unlockBy ?? (byClass ? 'class' : 'character')} onChange={(e) => set({ unlock, unlockBy: e.target.value as 'class' | 'character' })}>
+            <option value="class">Levels in this class</option><option value="character">Character level</option></select></Field></div>
+      </>}
+  </div>
 }
 
 function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
@@ -227,6 +257,7 @@ function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
       {m.type === 'chooseFeat' && <label className="brew-check"><input type="checkbox" checked={!!m.skipsDm} onChange={(e) => set({ ...m, skipsDm: e.target.checked || undefined })} /> Doesn't need the DM's permission</label>}
       <Field label="Called"><input value={m.cname ?? ''} placeholder={modName(m.type)} onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>
     </div>
+    <Picks count={m.count ?? 1} unlock={m.unlock} unlockBy={m.unlockBy} set={(v) => set({ ...m, ...v })} />
   </div>
 }
 
@@ -246,6 +277,7 @@ function ListChoice({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
         <datalist id="brew-lists">{lists.map((l) => <option key={l.id} value={l.name}>{l.n} options</option>)}</datalist></Field>
       <Field label="Called"><input value={m.cname ?? ''} placeholder={modName(m.type)} onChange={(e) => set({ ...m, cname: e.target.value || undefined })} /></Field>
     </div>
+    <Picks count={m.count ?? 1} unlock={m.unlock} unlockBy={m.unlockBy} set={(v) => set({ ...m, ...v })} />
     {!inList.length && m.sub && <small className="muted">Nothing is in this list yet. Options join it by naming it.</small>}
     {pickIds(`Only these${ids.length ? '' : ' (none: any)'}`, ids, (v) => set({ ...m, ids: v.length ? v : undefined }))}
     {pickIds('Not these', not, (v) => put('exclude', v.length ? v : undefined))}
@@ -269,7 +301,7 @@ function RawRow({ m, set }: { m: Mod; set: (m: Mod) => void }) {
 }
 
 /** Options: choices between named options, each giving its own modifiers. */
-export function Options({ groups, onChange, reg, depth = 0 }: { groups: OptionGroup[]; onChange: (g: OptionGroup[]) => void; reg: Registry; depth?: number }) {
+export function Options({ groups, onChange, reg, depth = 0, byClass }: { groups: OptionGroup[]; onChange: (g: OptionGroup[]) => void; reg: Registry; depth?: number; byClass?: boolean }) {
   const set = (i: number, g: OptionGroup) => onChange(groups.map((x, j) => (j === i ? g : x)))
   return <div className="brew-groups">
     {groups.map((g, i) => {
@@ -277,21 +309,29 @@ export function Options({ groups, onChange, reg, depth = 0 }: { groups: OptionGr
       return <article key={i} className="brew-group-card">
         <header className="brew-row">
           <Field label="The choice is called" wide><input value={g.name} placeholder="e.g. Elemental Focus" onChange={(e) => set(i, { ...g, name: e.target.value })} /></Field>
-          <Field label="Pick"><input type="number" min={1} max={Math.max(1, g.options.length)} value={g.count} onChange={(e) => set(i, { ...g, count: Math.max(1, +e.target.value || 1) })} /></Field>
           <button type="button" className="linkish danger" aria-label="Remove this choice" title="Remove this choice" onClick={() => onChange(groups.filter((_, j) => j !== i))}>✕</button>
         </header>
+        <TextBox label="Description" value={g.description ?? ''} rows={2} onChange={(description) => set(i, { ...g, description })} />
+        <details className="brew-more" open={!!g.short}><summary>Shorter text for the sheet</summary>
+          <TextBox label="Short text" value={g.short ?? ''} rows={2} onChange={(short) => set(i, { ...g, short })} /></details>
+        <Picks count={g.count} unlock={g.unlock} unlockBy={g.unlockBy} byClass={byClass} set={(v) => set(i, { ...g, ...('count' in v ? { count: v.count! } : {}), unlock: v.unlock, unlockBy: v.unlockBy })} />
+        <label className="brew-check"><input type="checkbox" checked={!!g.twice} onChange={(e) => set(i, { ...g, twice: e.target.checked || undefined })} /> The same option can be picked more than once</label>
         {g.options.map((o, k) => <div key={k} className="brew-option">
           <div className="brew-row"><Field label={`Option ${k + 1}`} wide><input value={o.name} placeholder="Name" onChange={(e) => setOpt(k, { ...o, name: e.target.value })} /></Field>
             <button type="button" className="linkish danger" aria-label="Remove this option" title="Remove this option" onClick={() => set(i, { ...g, options: g.options.filter((_, j) => j !== k) })}>✕</button></div>
           <TextBox label="What it says" value={o.description} rows={2} onChange={(description) => setOpt(k, { ...o, description })} />
+          <details className="brew-more" open={!!o.short}><summary>Shorter text for the sheet</summary>
+            <TextBox label="Short text" value={o.short ?? ''} rows={2} onChange={(short) => setOpt(k, { ...o, short })} /></details>
           <small className="muted">If it's picked:</small>
           <ModTable mods={o.mods} onChange={(mods) => setOpt(k, { ...o, mods })} reg={reg} />
-          {(depth < 1 || o.groups.length > 0) && <Options groups={o.groups} onChange={(gs) => setOpt(k, { ...o, groups: gs })} reg={reg} depth={depth + 1} />}
+          <details className="brew-more" open={(o.actions?.length ?? 0) > 0}><summary>Actions it gives{o.actions?.length ? ` (${o.actions.length})` : ''}</summary>
+            <Actions list={o.actions ?? []} onChange={(actions) => setOpt(k, { ...o, actions })} reg={reg} /></details>
+          {(depth < 1 || o.groups.length > 0) && <Options groups={o.groups} onChange={(gs) => setOpt(k, { ...o, groups: gs })} reg={reg} depth={depth + 1} byClass={byClass} />}
         </div>)}
         <button type="button" onClick={() => set(i, { ...g, options: [...g.options, { name: '', description: '', mods: [], groups: [], rest: {} }] })}>+ Another option</button>
       </article>
     })}
-    <button type="button" onClick={() => onChange([...groups, emptyGroup()])}>{depth ? '+ A choice inside this option' : '+ Add options (the player picks between them)'}</button>
+    <button type="button" onClick={() => onChange([...groups, emptyGroup()])}>{depth ? '+ A choice inside this option' : '+ Add a choice'}</button>
   </div>
 }
 

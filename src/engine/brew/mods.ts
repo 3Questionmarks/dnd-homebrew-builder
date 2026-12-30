@@ -3,6 +3,7 @@
 import { parse as parseYaml, stringify } from 'yaml'
 import { slug } from '../loader'
 import type { Choice, ChoiceOption, Effect, Formula } from '../types'
+import { actionOf, featureOf, type ActionForm } from './actions'
 
 export type ModType =
   | 'bonus' | 'set' | 'atLeast' | 'atMost' | 'scale'
@@ -45,6 +46,9 @@ export interface Mod {
   obj?: Record<string, unknown>
   /** limited uses come back on this rest */
   reset?: string
+  /** a choice's picks unlocked by level, one level each, and what the levels count */
+  unlock?: number[]
+  unlockBy?: 'class' | 'character'
   /** anything else, kept as YAML: an effect or a choice */
   as?: 'effect' | 'choice'
   /** rows from one effect are written as one effect again */
@@ -55,7 +59,14 @@ export interface Mod {
 export interface OptionGroup {
   id: string
   name: string
+  description?: string
+  short?: string
   count: number
+  /** picks unlocked by level, one level each, and what the levels count */
+  unlock?: number[]
+  unlockBy?: 'class' | 'character'
+  /** the same option can be picked more than once */
+  twice?: boolean
   options: OptionForm[]
   /** its place among the choices it was read from */
   at?: number
@@ -66,6 +77,9 @@ export interface OptionGroup {
 export interface OptionForm {
   name: string
   description: string
+  short?: string
+  /** features it gives, as actions */
+  actions?: ActionForm[]
   mods: Mod[]
   groups: OptionGroup[]
   had?: string[]
@@ -196,19 +210,23 @@ function choiceMod(c: Choice): Mod | undefined {
     type, sub: '', value: type === 'chooseScore' && c.amount !== undefined ? String(c.amount) : '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}),
     ...(c.choose !== undefined ? { count: c.choose } : {}), from, ...(byCat && c.filter ? { ids: c.filter } : {}), ...(Array.isArray(c.category) ? { catList: true } : {}),
     ...(c.grant ? { grant: c.grant } : {}), ...(c.allowDuplicates ? { twice: true } : {}), ...(c.skipsDm ? { skipsDm: true } : {}),
+    ...(Array.isArray(c.levels) ? { unlock: c.levels } : {}), ...(c.levelsBy ? { unlockBy: c.levelsBy } : {}),
   }
 }
 
-const OPTION_KEYS = ['name', 'description', 'effects', 'choices']
+const OPTION_KEYS = ['name', 'description', 'short', 'features', 'effects', 'choices']
 function optionGroup(c: Choice, at: number): OptionGroup | undefined {
   if (!Array.isArray(c.options) || c.from !== undefined || !c.options.every((o) => o && typeof o.name === 'string')) return
   if (c.choose !== undefined && typeof c.choose !== 'number') return
-  const { id, name, choose, options, ...rest } = c
+  if (c.levels !== undefined && !(Array.isArray(c.levels) && c.levels.every((l) => typeof l === 'number'))) return
+  const { id, name, choose, options, description, short, levels, levelsBy, allowDuplicates, ...rest } = c
   const had = (o: object, keys: string[]) => keys.filter((k) => k in o)
   return {
     id, name: name ?? '', count: choose ?? 1, at, had: had(c, ['name', 'choose']), rest,
+    ...(description ? { description } : {}), ...(short ? { short } : {}), ...(levels ? { unlock: levels } : {}), ...(levelsBy ? { unlockBy: levelsBy } : {}), ...(allowDuplicates ? { twice: true } : {}),
     options: options!.map((o): OptionForm => ({
-      name: o.name, description: o.description ?? '', ...givesOf(o.effects ?? [], o.choices ?? []), had: had(o, ['description', 'effects', 'choices']),
+      name: o.name, description: o.description ?? '', ...(o.short ? { short: o.short } : {}), ...(o.features?.length ? { actions: o.features.map(actionOf) } : {}),
+      ...givesOf(o.effects ?? [], o.choices ?? []), had: had(o, ['description', 'effects', 'choices']),
       rest: Object.fromEntries(Object.entries(o).filter(([k]) => !OPTION_KEYS.includes(k))),
     })),
   }
@@ -247,7 +265,8 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     const map = MAPS[m.type as keyof typeof MAPS], list = LISTS[m.type as keyof typeof LISTS], ch = CHOOSE[m.type]
     if (ch) {
       const c: Record<string, unknown> = { id: m.cid ?? choiceId(ch.base, used), name: m.cname ?? (m.type === 'chooseSkill' && m.grant === 'expertise' ? 'Expertise' : ch.name), from: ch.from }
-      if (m.count !== undefined && (m.cid || m.count !== 1)) c.choose = m.count
+      if (m.unlock?.length) { c.levels = [...m.unlock].sort((a, b) => a - b); if (m.unlockBy) c.levelsBy = m.unlockBy }
+      else if (m.count !== undefined && (m.cid || m.count !== 1)) c.choose = m.count
       if (m.type === 'chooseScore') { if (m.value.trim()) c.amount = +m.value || 1; if (m.twice) c.allowDuplicates = true }
       if (m.type === 'chooseSkill' && m.grant === 'expertise') c.grant = 'expertise'
       if (m.type === 'chooseSpell') {
@@ -298,11 +317,15 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
   for (const o of [...g.groups].sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) {
     const had = (k: string, x: { had?: string[] }) => x.had?.includes(k)
     const c = {
-      id: o.id || choiceId(slug(o.name) || 'option', used), ...(o.name || had('name', o) ? { name: o.name } : {}), ...(o.count !== 1 || had('choose', o) ? { choose: o.count } : {}), ...o.rest,
+      id: o.id || choiceId(slug(o.name) || 'option', used), ...(o.name || had('name', o) ? { name: o.name } : {}),
+      ...(o.description?.trim() ? { description: o.description } : {}), ...(o.short?.trim() ? { short: o.short } : {}),
+      ...(o.unlock?.length ? { levels: [...o.unlock].sort((a, b) => a - b), ...(o.unlockBy ? { levelsBy: o.unlockBy } : {}) } : o.count !== 1 || had('choose', o) ? { choose: o.count } : {}),
+      ...(o.twice ? { allowDuplicates: true } : {}), ...o.rest,
       options: o.options.map((x): ChoiceOption => {
         const p = partsOf({ mods: x.mods, groups: x.groups }, used)
         return {
-          name: x.name, ...(x.description || had('description', x) ? { description: x.description } : {}),
+          name: x.name, ...(x.description || had('description', x) ? { description: x.description } : {}), ...(x.short?.trim() ? { short: x.short } : {}),
+          ...(x.actions?.length ? { features: x.actions.filter((a) => a.name.trim()).map(featureOf) } : {}),
           ...(p.effects.length || had('effects', x) ? { effects: p.effects } : {}), ...(p.choices.length || had('choices', x) ? { choices: p.choices } : {}), ...x.rest,
         } as ChoiceOption
       }),

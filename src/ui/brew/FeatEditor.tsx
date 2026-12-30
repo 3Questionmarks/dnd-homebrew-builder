@@ -96,7 +96,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         <ModTable mods={f.gives.mods} onChange={(mods) => up({ gives: { ...f.gives, mods } })} reg={reg} />
       </Section>
 
-      <Section title="Options" sub="Choices between named options, each with its own modifiers">
+      <Section title="Choices" sub="The player picks from named options, each with its own modifiers and actions">
         <Options groups={f.gives.groups} onChange={(groups) => up({ gives: { ...f.gives, groups } })} reg={reg} />
       </Section>
 

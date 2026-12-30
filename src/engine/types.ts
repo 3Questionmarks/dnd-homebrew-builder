@@ -158,13 +158,24 @@ export interface ChoiceOption {
   switchedOff?: boolean
   /** Nested choices revealed when this option is picked. */
   choices?: Choice[]
+  /** shorter words for the sheet */
+  short?: string
+  /** features it gives when picked, each of which can be an action */
+  features?: Feature[]
 }
 
 export interface Choice {
   id: string
   name?: string
+  /** its own words, and shorter ones for the sheet */
+  description?: string
+  short?: string
   /** How many to pick. Default 1. */
   choose?: number
+  /** Picks unlocked by level, one level for each: [1, 1, 1, 8, 8, 8] is 3 at level 1 and 3 more at 8. Replaces `choose`. */
+  levels?: number[]
+  /** what those levels count: levels in this class (the default under a class or subclass) or character level (elsewhere) */
+  levelsBy?: 'class' | 'character'
   /** Allow picking the same option more than once (e.g. +1 to the same ability twice). */
   allowDuplicates?: boolean
   /** Explicit option list... */
