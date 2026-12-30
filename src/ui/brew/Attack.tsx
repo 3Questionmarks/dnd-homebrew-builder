@@ -25,6 +25,7 @@ export function AttackFields({ a, set, reg }: { a: AttackDef; set: (a: AttackDef
       <Field label="Then" wide><input value={save ? save[3] ?? '' : a.notes ?? ''} placeholder="half damage on a success" onChange={(e) => (save ? setSave(saveAb, dcBy, e.target.value) : set({ ...a, notes: e.target.value || undefined }))} /></Field>
     </div> : <div className="brew-row">
       <label className="brew-check"><input type="checkbox" checked={a.proficient !== false} onChange={(e) => set({ ...a, proficient: e.target.checked ? undefined : false })} /> Proficient</label>
+      <label className="brew-check"><input type="checkbox" checked={!!a.natural} onChange={(e) => set({ ...a, natural: e.target.checked || undefined })} /> A natural weapon (claws, bite…)</label>
       <label className="brew-check"><input type="checkbox" checked={a.addAbilityToDamage !== false} onChange={(e) => set({ ...a, addAbilityToDamage: e.target.checked ? undefined : false })} /> Adds the modifier to damage</label>
       <Field label="Extra to hit"><input value={a.toHit ?? ''} placeholder="0" onChange={(e) => set({ ...a, toHit: e.target.value || undefined })} /></Field>
       <Field label="Notes" wide><input value={a.notes ?? ''} onChange={(e) => set({ ...a, notes: e.target.value || undefined })} /></Field>

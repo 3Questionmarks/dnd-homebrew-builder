@@ -1170,6 +1170,9 @@ export function compute(char0: Character, reg: Registry): Computed {
   const onHits = (...kinds: ('weapon' | 'melee' | 'unarmed')[]) => effects.filter(({ effect, source, at }) => effect.hitDice && kinds.includes(effect.hitDice.only ?? kinds[0]) && active(effect, source, at))
     .map(({ effect, source, at }) => ({ dice: interp(effect.hitDice!.dice, at), type: effect.hitDice!.type ?? '', from: source.split(': ').at(-1)! }))
 
+  /** the dice effects add to the damage of attacks these keys are for */
+  const diceFor = (keys: string[]) => effects.filter(({ effect, source, at }) => effect.dice && keys.includes(effect.dice.to) && active(effect, source, at))
+    .map(({ effect, source, at }) => ({ dice: interp(effect.dice!.dice, at), type: effect.dice!.type ?? '', from: source.split(': ').at(-1)! }))
   const attackFrom = (a: AttackDef, source: string, extra = 0, profOverride?: boolean, at?: Record<string, number>) => {
     const abId = a.ability ?? 'str'
     const mod = abilityIds.has(abId) ? stat(abId) : ev(abId, `${source}: ${a.name}`, at)
@@ -1197,7 +1200,9 @@ export function compute(char0: Character, reg: Registry): Computed {
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
     const it0 = more.length ? { ...cast.it, extraDamage: [...(cast.it.extraDamage ?? []), ...more] } : cast.it
     // a bonus to one weapon, or to every weapon of its kind (simple, martial) or with a property (finesse, thrown)
-    const it = it0, ids = [...weaponIds(it0), ...new Set([it0.category, ...(it0.properties ?? []).map((x) => x.toLowerCase().split(' ')[0])].filter((x): x is string => !!x))]
+    const kinds0 = [...weaponIds(it0), ...new Set([it0.category, ...(it0.properties ?? []).map((x) => x.toLowerCase().split(' ')[0])].filter((x): x is string => !!x))], ids = kinds0
+    const rolled = diceFor(['damage', it0.ranged ? 'damage.ranged' : 'damage.melee', ...ids.map((x) => `damage.${x}`)])
+    const it = rolled.length ? { ...it0, extraDamage: [...(it0.extraDamage ?? []), ...rolled] } : it0
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
@@ -1226,17 +1231,17 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (!effect.attack || !active(effect, source, at)) continue
     const o = char.attackOverrides?.[effect.attack.name] ?? {}
     const a: AttackDef = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
-    const bare = a.name === 'Unarmed Strike'
+    const bare = a.name === 'Unarmed Strike', sort = bare ? 'unarmed' : a.natural ? 'natural' : undefined
     if (bare) for (const { effect: e, source: from, at: t } of effects) {
       // the biggest die, as with more than one feature that changes it
       if (e.unarmed?.damage && active(e, from, t) && avgOf(interp(e.unarmed.damage, t)) > avgOf(interp(a.damage ?? '0', at))) { a.damage = interp(e.unarmed.damage, t); a.damageType = e.unarmed.damageType ?? a.damageType }
     }
-    const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (bare ? bonus('attack.unarmed') : 0), dmgB = base.dmgB + (bare ? bonus('damage.unarmed') : 0)
-    const hitParts = bare ? [...base.hitParts, ...added('attack.unarmed')] : base.hitParts, dmgParts = bare ? [...base.dmgParts, ...added('damage.unarmed')] : base.dmgParts
-    const more = bare && !o.damage && a.damage ? onHits('unarmed') : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
+    const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (sort ? bonus(`attack.${sort}`) : 0), dmgB = base.dmgB + (sort ? bonus(`damage.${sort}`) : 0)
+    const hitParts = sort ? [...base.hitParts, ...added(`attack.${sort}`)] : base.hitParts, dmgParts = sort ? [...base.dmgParts, ...added(`damage.${sort}`)] : base.dmgParts
+    const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor([`damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
+      name: a.name, ...(sort ? { keys: [`attack.${sort}`] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
       damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
