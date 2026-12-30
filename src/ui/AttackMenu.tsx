@@ -107,7 +107,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     return { ...c, resourcesUsed: ru, turnUsed: tu }
   })
   const mainType = (w: ComputedAttack) => (w.damageType ?? '').split(' + ')[0].trim()
-  const damageRoll = (expr: string, label: string, isCrit: boolean) => rollHit(expr, label, isCrit && crit)
+  const damageRoll = (expr: string, label: string, isCrit: boolean) => rollHit(comp.damageDice(expr, a?.damageKeys ?? [], a ? mainType(a) : undefined), label, isCrit && crit)
 
   if (!a) return inBody(
     <div className="sd-backdrop" onClick={onClose}><aside className="sd-panel atk-menu" onClick={(e) => e.stopPropagation()}>

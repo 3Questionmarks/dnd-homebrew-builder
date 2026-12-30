@@ -27,7 +27,7 @@ import type {
 import { unfinishedItem } from './unfinished'
 import { freeUses, LEVELS, slotName } from './spells'
 import { saveBonus } from './extras'
-import { splitTyped } from './dice'
+import { splitTyped, withDieRules } from './dice'
 import { modOf } from './statblock'
 import { attacksIn, crOf, defensesOf, meldedOf, multiattack, senseOf, shapeOf, skillExtra, speedsOf, unshaped, type Shape } from './shape'
 import type { HitSource } from './hits'
@@ -55,6 +55,8 @@ export interface ComputedAttack {
   name: string
   /** roll keys of its own, for Advantage and the like on it: attack.longsword, attack.martial, attack.finesse */
   keys?: string[]
+  /** what its damage counts as, for Minimum roll and Re-roll: damage.weapon, damage.melee, damage.longsword */
+  damageKeys?: string[]
   toHit: number | null
   ranged?: boolean
   damage: string
@@ -152,6 +154,8 @@ export interface Computed {
   saveWhen: { kind: 'advantage' | 'disadvantage'; text: string; from: string[] }[]
   /** What applies to a D20 Test with these keys (see Effect.advantage): Advantage/Disadvantage sources, extra dice, auto-fail */
   rollMods: (keys: string[]) => RollMods
+  /** A damage roll with the Minimum roll and Re-roll that go on it: `keys` are what it's the damage of (damage, damage.weapon, damage.spell.0…), its type in each part, or `main` */
+  damageDice: (expr: string, keys: string[], main?: string) => string
   /** Rules option: Advantage and Disadvantage sources are counted against each other instead of cancelling outright. */
   advStacking: boolean
   warnings: string[]
@@ -1227,7 +1231,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
       ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type || it.damageType, label: x.from ?? it.name }))]
     attacks.push({
-      name: it.name, keys: [...ids.map((x) => `attack.${x}`), ...(proficient ? ['attack.proficient'] : [])], ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
+      name: it.name, keys: [...ids.map((x) => `attack.${x}`), ...(proficient ? ['attack.proficient'] : [])], damageKeys: ['damage.weapon', `damage.${kind}`, ...ids.map((x) => `damage.${x}`)], ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
       damage: typedDmg(it, fmtDmg(it.damage!, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
@@ -1250,7 +1254,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor(['damage', `damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
+      name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
       damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
@@ -1364,6 +1368,24 @@ export function compute(char0: Character, reg: Registry): Computed {
     }
     return out
   }
+  const damageDice = (expr: string, keys: string[], main?: string) => {
+    const rules: { kind: 'min' | 'reroll'; key: string; n: number }[] = []
+    for (const { effect, source, at } of effects) {
+      if (!(effect.d20Min || effect.reroll) || !active(effect, source, at)) continue
+      for (const [kind, list] of [['min', effect.d20Min], ['reroll', effect.reroll]] as const) for (const [k, f] of Object.entries(list ?? {})) if (k === 'damage' || k.startsWith('damage.')) rules.push({ kind, key: k, n: ev(f, source, at) })
+    }
+    if (!rules.length) return expr
+    const ks = new Set(['damage', ...keys])
+    return withDieRules(expr, (type) => {
+      const out: { min?: number; reroll?: number } = {}
+      for (const r of rules) {
+        const t = r.key.slice(7)
+        if (!(DAMAGE_TYPES.includes(t) ? t === type?.toLowerCase() : ks.has(r.key)) || r.n <= 0) continue
+        if (r.n > (out[r.kind] ?? 0)) out[r.kind] = r.n
+      }
+      return out
+    }, main)
+  }
 
   // touch the common stats so errors surface
   ;['ac', 'hp', 'initiative', 'speed', 'prof'].forEach(stat)
@@ -1417,7 +1439,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       return out
     })(),
     attacksPerAction: shape && !shape.rule.pool ? multiattack(shape.block) : formula('attacksPerAction').f === undefined ? Math.max(1, finalize('attacksPerAction', 1)) : Math.max(1, stat('attacksPerAction')),
-    shape, actions: (shape && !shape.rule.pool ? [] : features).filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
+    shape, actions: (shape && !shape.rule.pool ? [] : features).filter((f) => f.feature.action).map((f) => ({ feature: f, type: f.feature.action!, resource: resources.find((r) => r.feature?.key === f.key) })), rollMods, damageDice, advStacking: settings.options.advStacking === true, warnings, ...evalAt(), at: (key) => { const at = atOf(key); return at ? { ...out, ...evalAt(at) } : out }, scaled, adjusted, units,
     acKind, acColor: settings.armorColors[acKind] ?? ARMOR_COLORS[acKind],
     speedColors: Object.fromEntries(Object.keys(SPEED_COLORS).map((k) => [k, settings.speedColors[k] ?? SPEED_COLORS[k]])),
     colors: Object.fromEntries(reg.rules.abilities.map((a) => [a.id, settings.abilityColors[a.id] ?? a.color ?? '#9aa0ab'])),

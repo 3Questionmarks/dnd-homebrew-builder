@@ -20,7 +20,7 @@ import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, Segments, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'tempOn' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'tempOn' | 'dieRule' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -41,8 +41,8 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['saveAdv', 'Advantage on saves against…', 'Rolls', 'none', 'text'],
   ['saveDis', 'Disadvantage on saves against…', 'Rolls', 'none', 'text'],
   ['d20Is', 'The d20 counts as', 'Rolls', 'roll', 'formula'],
-  ['d20Min', 'Minimum roll', 'Rolls', 'roll', 'formula'],
-  ['reroll', 'Re-roll', 'Rolls', 'roll', 'formula'],
+  ['d20Min', 'Minimum roll', 'Rolls', 'dieRule', 'formula'],
+  ['reroll', 'Re-roll', 'Rolls', 'dieRule', 'formula'],
   ['rollHelp', 'Help with a roll', 'Rolls', 'none', 'none'],
   ['attack', 'An attack in the list', 'Attacks', 'none', 'none'],
   ['rider', 'Add-on to an attack', 'Attacks', 'none', 'none'],
@@ -83,7 +83,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
 const HINTS: Partial<Record<ModType, string>> = {
   bonus: 'Add to a number, or take away: +1 AC, +10 Speed', set: 'Make a number this, whatever else it would be', setBase: 'Its base, with bonuses still added: Speed 60',
   atLeast: "If it's lower, it becomes this", atMost: "If it's higher, it becomes this", multiply: 'Times this: 1.25 is 25% more', scale: 'By a percentage: +100% doubles',
-  tempHp: 'At dawn, after a rest, each turn or as it starts', d20Min: 'The d20 counts as at least this (Reliable Talent)', reroll: 'The d20 is rolled again once at or below this (a 1, for Halfling Luck)', dice: '1d6 more on a weapon, a kind, Unarmed Strikes', spellBonus: 'Damage, attack, DC, range or casting time of some spells', value: 'The d20 of a Death Saving Throw counts as at least this', unarmoredAC: 'A way to work out AC without armor (Unarmored Defense)',
+  tempHp: 'At dawn, after a rest, each turn or as it starts', d20Min: 'The d20, or each damage die, counts as at least this (Reliable Talent, Elemental Adept)', reroll: 'A d20 or damage die at or below this is rolled again once (Halfling Luck)', dice: '1d6 more on a weapon, a kind, Unarmed Strikes', spellBonus: 'Damage, attack, DC, range or casting time of some spells', value: 'The d20 of a Death Saving Throw counts as at least this', unarmoredAC: 'A way to work out AC without armor (Unarmored Defense)',
   override: "Rewrite how one of the app's rules is worked out",
   advantage: 'On some rolls', disadvantage: 'On some rolls', rollBonus: 'Bless, Guidance: +1d4 to some rolls', autoFail: 'Some rolls fail without rolling',
   saveAdv: 'Against charm, poison…', saveDis: 'Against charm, poison…', d20Is: 'Reliable Talent: a d20 below 10 counts as 10', rollHelp: 'A reroll, or a die to add',
@@ -140,6 +140,11 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Tools', tools(reg)],
       ['Weapon attacks', [['attack.unarmed', 'Unarmed Strikes'], ['attack.natural', 'Natural weapons'], ...weaponKinds(reg, 'attack')]],
     ]
+    case 'dieRule': return [...subs('roll', reg),
+      ['Damage dice', [['damage', 'All damage'], ['damage.weapon', 'Weapon damage'], ['damage.melee', 'Melee weapon damage'], ['damage.ranged', 'Ranged weapon damage'], ['damage.unarmed', 'Unarmed Strike damage'], ['damage.natural', 'Natural weapon damage'],
+        ['damage.spell', 'Spell damage'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): Opt => [`damage.spell.${l}`, l ? `Level ${l} spell damage` : 'Cantrip damage'])]],
+      ['Damage of a type', DAMAGE_TYPES.map((t): Opt => [`damage.${t}`, `${up(t)} damage`])],
+      ['Damage of a weapon', weaponKinds(reg, 'damage')]]
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
     case 'half': return [['Every check', [['*checks', 'Every ability check without proficiency (Jack of All Trades)']]], ...profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools' || g === 'Saving throws')]

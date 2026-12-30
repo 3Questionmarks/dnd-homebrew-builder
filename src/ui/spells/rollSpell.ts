@@ -31,7 +31,7 @@ export function burst(r: RollResult, most: number): RollResult {
 }
 /** Rolls the spell's attacks and damage. `only`: just the damage of what hits first, without attack rolls. */
 export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }: { s: MySpell; rolls: CastRolls; char: Character; comp: Computed; reg: Registry; mode: RollMode; change?: RollChanges; only?: 'damage' }): SpellHit[] {
-  const { def } = s, out: SpellHit[] = [], damageOf = (expr: string, label: string, crit: boolean) => rollDamage(expr, label, crit, char, reg)
+  const { def } = s, out: SpellHit[] = [], damageOf = (expr: string, label: string, crit: boolean) => rollDamage(comp.damageDice(expr, ['damage.spell', `damage.spell.${def.level}`]), label, crit, char, reg)
   for (const [i, p] of rolls.parts.entries()) {
     if (only ? i > 0 || !p.damage : !p.attack && !p.damage) continue
     const base = p.name && p.name !== def.name ? `${def.name}: ${p.name}` : def.name, times = i ? 1 : rolls.times

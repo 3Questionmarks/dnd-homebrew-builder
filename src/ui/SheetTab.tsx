@@ -745,8 +745,9 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
     window.addEventListener('dnd-roll', on)
     return () => window.removeEventListener('dnd-roll', on)
   }, [st.autoCrit, comp.attacks, critRange])
-  const rollDamage = (name: string, dmg: string, label: string) => {
+  const rollDamage = (name: string, dmg0: string, label: string) => {
     setWasCrit(armed.has(name) ? name : '')
+    const at = comp.attacks.find((x) => x.name === name), dmg = comp.damageDice(dmg0, at?.damageKeys ?? [], at?.damageType?.split(' + ')[0])
     const isCrit = armed.has(name), ex = isCrit ? critExpr(dmg, crit.rule) : dmg, out = rollHit(dmg, label, isCrit && crit)
     // one that can't be written as a formula is rolled at once
     if (ex === null || out.hit?.less) roller.push(out)
