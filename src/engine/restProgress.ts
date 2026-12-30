@@ -1,3 +1,4 @@
+import { tempAt } from './tempGiven'
 import { because } from './why'
 import { restExtras } from './extras'
 import { restRaised } from './restore'
@@ -132,11 +133,11 @@ export function restHours(c: Character, h: number, dropMods: (c: Character, keys
   }
   if (rp.work && reg) next = workOn(next, workWithin(rp.work, rp.total - workHours(rp.work), from, to), reg)
   next = { ...next, restProgress: rp }
-  return rp.hours >= rp.total ? finishRest(next, dropMods) : next
+  return rp.hours >= rp.total ? finishRest(next, dropMods, undefined, reg) : next
 }
 
 /** The end-of-rest steps: Exhaustion, the rest counters, effects and modifiers you chose to end. */
-export function finishRest(c: Character, dropMods: (c: Character, keys: Set<string>) => Character, as: 'long' | 'full' = c.restProgress?.kind ?? 'long'): Character {
+export function finishRest(c: Character, dropMods: (c: Character, keys: Set<string>) => Character, as: 'long' | 'full' = c.restProgress?.kind ?? 'long', reg?: Registry): Character {
   const rp = c.restProgress
   if (!rp) return c
   const f = rp.finish
@@ -153,14 +154,15 @@ export function finishRest(c: Character, dropMods: (c: Character, keys: Set<stri
   else next = { ...next, shortRestsTaken: f.partial ? next.shortRestsTaken : undefined, longRestsTaken: rp.kind === 'full' ? (next.longRestsTaken ?? 0) + 1 : next.longRestsTaken }
   if (f.temps === 'all') next = { ...next, hp: { ...next.hp, temp: 0 } }
   else if (f.temps?.length) next = { ...next, hp: setSources(next.hp, (next.hp.tempSources ?? []).map((t) => (f.temps!.includes(t.name) ? { ...t, amount: 0 } : t))) }
-  return because(c, restRaised(restExtras(brew(next, f.brew), as), as), restName(rp), { max: rp.maxHp })
+  const done = restRaised(restExtras(brew(next, f.brew), as), as)
+  return because(c, reg ? tempAt(done, reg, 'long') : done, restName(rp), { max: rp.maxHp })
 }
 
 /**
  * Stop the rest before its end. A Full Rest of 8 hours or more counts as a Long Rest when you have one left:
  * you get at least a Long Rest's recovery and its end-of-rest steps. Otherwise you keep what you've recovered.
  */
-export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Character, keys: Set<string>) => Character): Character {
+export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Character, keys: Set<string>) => Character, reg?: Registry): Character {
   const rp = c.restProgress
   if (!rp) return c
   if (rp.kind === 'full' && rp.hours >= (rp.longAt ?? 8) && longLeft && rp.asLong) {
@@ -172,7 +174,7 @@ export function stopRest(c: Character, longLeft: boolean, dropMods: (c: Characte
     const moreHd = Math.max(0, rp.asLong.hdBack - hdGiven)
     if (moreHd) next = { ...next, hitDiceUsed: Math.max(0, (next.hitDiceUsed ?? 0) - moreHd) || undefined }
     for (const name of rp.asLong.resources) delete next.resourcesUsed[name]
-    return finishRest(next, dropMods, 'long')
+    return finishRest(next, dropMods, 'long', reg)
   }
   return { ...c, restProgress: undefined, lastRestEnd: rp.prevRestEnd, daysNoRest: rp.prevDaysNoRest }
 }

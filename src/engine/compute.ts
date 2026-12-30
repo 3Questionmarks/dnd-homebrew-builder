@@ -354,11 +354,30 @@ export function compute(char0: Character, reg: Registry): Computed {
   const taken = classesOf(char).flatMap((t) => (reg.classes[t.id] ? [{ ...t, cls: reg.classes[t.id] }] : []))
   const levelIn = (id?: string) => taken.find((t) => t.id === id)?.level ?? 0
   /** What `level` means to a feature or choice: the level in its class, or nothing special (a feat taken with one is the character's) */
-  const atOf = (key?: string): Record<string, number> | undefined => {
+  const classAt = (key?: string): Record<string, number> | undefined => {
     const [, kind, id] = key?.match(/^(class|subclass):([^/]+)/) ?? []
     if (!kind || key!.includes('/feat/')) return undefined
     const level = levelIn(kind === 'class' ? id : reg.subclasses[id]?.class)
     return level ? { level } : undefined
+  }
+  /** features' scaling values, by the feature's key: each one's, and what's inside it, read only its own */
+  const scalesAt = new Map<string, Record<string, number>>()
+  const atOf = (key?: string): Record<string, number> | undefined => {
+    const own = classAt(key)
+    if (!key || !scalesAt.size) return own
+    let out = own
+    for (const [k, v] of scalesAt) if (key === k || key.startsWith(`${k}/`)) out = { ...out, ...v }
+    return out
+  }
+  const scaleValues = (f: Feature, key: string) => {
+    if (!f.scales?.length) return
+    const vals: Record<string, number> = {}
+    for (const s of f.scales) {
+      const lv = s.by === 'character' ? char.level : classAt(key)?.level ?? char.level
+      const at = Object.keys(s.values).map(Number).filter((l) => l <= lv).sort((a, b) => b - a)[0]
+      vals[`scale.${s.id ?? slug(s.name)}`] = at === undefined ? 0 : Number(s.values[at]) || 0
+    }
+    scalesAt.set(key, vals)
   }
   const features: ResolvedFeature[] = []
   const featureByKey = new Map<string, ResolvedFeature>()
@@ -448,6 +467,7 @@ export function compute(char0: Character, reg: Registry): Computed {
   const walkFeature = (f: Feature, prefix: string, source: string, depth = 0, maxLevel = Infinity, parent?: ResolvedFeature['parent']) => {
     const key = `${prefix}/${f.id ?? slug(f.name)}`
     if ((f.level ?? 0) > maxLevel || !requiresOk(f.requires, atOf(key))) return
+    scaleValues(f, key)
     if (!f.hidden) features.push({ key, feature: f, source, parent })
     featureByKey.set(key, { key, feature: f, source, parent })
     const origin = where(source, f)
@@ -616,10 +636,20 @@ export function compute(char0: Character, reg: Registry): Computed {
     return t
   }
   /** `as`: the name to keep the changes under, when it isn't the stat's own (a skill with one of its other abilities) */
+  /** the highest base an effect sets for a stat (setBase) */
+  const baseByEffect = (stat: string): { v: number; source: string } | undefined => {
+    let best: { v: number; source: string } | undefined
+    for (const { effect, source, at } of effects) if (effect.setBase && stat in effect.setBase && active(effect, source, at)) {
+      const v = ev(effect.setBase[stat], source, at)
+      if (!best || v > best.v) best = { v, source }
+    }
+    return best
+  }
   const finalize = (stat: string, base: number, as = stat) => {
-    if (!isSpeedStat(stat)) return finalizeSetOnly(stat, base + bonus(stat), as)
+    const own = baseByEffect(stat)?.v ?? base
+    if (!isSpeedStat(stat)) return finalizeSetOnly(stat, own + bonus(stat), as)
     const set = char.statAdjust?.matchWalk?.[stat] ? undefined : char.statAdjust?.baseSet?.[stat]
-    return finalizeSetOnly(stat, (set ?? base) + bonus(stat) + othersSum(char, stat))
+    return finalizeSetOnly(stat, (set ?? own) + bonus(stat) + othersSum(char, stat))
   }
   const scaled: Record<string, number> = {}
   const adjusted: Record<string, { source: string; delta: number }[]> = {}
@@ -643,8 +673,13 @@ export function compute(char0: Character, reg: Registry): Computed {
     // Each multiplier gets its own line. Penalties (negative) go first, so an Encumbered −30% takes 10 ft off a
     // 30 ft Speed before Haste and Dash double what's left. Each step rounds to 5 ft (halves away from 0).
     const compound = settings.options.speedMultiply !== 'base'
-    const steps: { p: number; source: string }[] = []
+    const steps: { p: number; source: string; round?: 'down' | 'nearest' | 'up' }[] = []
     for (const { effect, source, at } of effects) {
+      const m = effect.multiply?.[stat]
+      if (m !== undefined && active(effect, source, at)) {
+        const by = typeof m === 'object' ? m.by : m
+        steps.push({ p: (ev(by, source, at) - 1) * 100, source, round: (typeof m === 'object' && m.round) || 'down' })
+      }
       if (effect.scale && stat in effect.scale && active(effect, source, at)) {
         // each Dash adds your Speed, not what the Dash before it made of it: they count as one step
         const p = ev(effect.scale[stat], source, at), same = stacking.has(source) && steps.find((s) => s.source === source)
@@ -658,7 +693,8 @@ export function compute(char0: Character, reg: Registry): Computed {
       if (Math.abs(st.p) < 1e-9) continue
       const from = compound ? v : before
       // Speed rounds to 5 ft; anything else (the Hit Point maximum) rounds down
-      note(st.source, Math.max(0, stat.startsWith('speed') ? v + round5((from * st.p) / 100) : Math.floor(v + (from * st.p) / 100)))
+      const r = st.round, by = (from * st.p) / 100, n = r === 'up' ? Math.ceil : r === 'nearest' ? Math.round : Math.floor
+      note(st.source, Math.max(0, stat.startsWith('speed') ? (r ? n((v + by) / 5) * 5 : v + round5(by)) : r ? n(v + by) : Math.floor(v + by)))
     }
     if (v !== before) scaled[stat] = v - before
     for (const { effect, source, at } of effects) {
@@ -759,6 +795,13 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name === 'shaped') return shape ? 1 : 0
     if (shape) { const v = formed(name); if (v !== undefined) return v }
     if (name === 'level' || name === 'level.total') return char.level
+    // how many items are attuned, and (with equipment slots) worn: in all or of a kind, not counting hands, side arms or anything else
+    if (name === 'attuned') return char.inventory.filter((e) => e.attuned && canAttune(itemOf(reg, e))).length
+    if (name === 'worn' || name.startsWith('worn.')) {
+      if (!limits || !gear) return 0
+      const kind = name.slice(5)
+      return limits.slots.filter((s) => (kind ? (s.accepts as string[]).includes(kind) : !(s.accepts as string[]).every((k) => k === 'other'))).reduce((n, s) => n + (gear.worn[s.id]?.length ?? 0), 0)
+    }
     if (name === 'exhaustion') return char.exhaustion ?? 0
     if (name === 'exhaustion.max') return exhMax(settings.options)
     // damaged since your turn started (Cloak of Displacement)
@@ -1074,8 +1117,8 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (!base) return addsUp([], total)
     const key = head === 'skill' ? `skill.${id}` : abilityIds.has(name) ? `mod.${name}` : name
     const own = (list?: { amount: number; note: string }[]): Part[] => (list ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))
-    const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined
-    const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : base), ...added(key)], mine = own(adj?.others?.[name])
+    const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined, byEffect = baseByEffect(key)
+    const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : byEffect ? [{ ...partOf(byEffect.source, byEffect.v), sub: 'sets the base' }] : base), ...added(key)], mine = own(adj?.others?.[name])
     if (head === 'score') {
       parts.push(...own([...(char.abilityAdjust?.other?.[id] ? [{ amount: char.abilityAdjust.other[id], note: '' }] : []), ...(char.abilityAdjust?.others?.[id] ?? [])]))
       const over = parts.reduce((n, p) => n + p.amount, 0) - (vars(`max.${id}`) ?? 20)

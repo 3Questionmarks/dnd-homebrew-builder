@@ -1,3 +1,4 @@
+import { tempStarted } from './engine/tempGiven'
 import { SheetFight } from './ui/Fight'
 import { OwnPartyQuests } from './ui/PartyQuests'
 import { applyBackground, applyTheme } from './ui/theme'
@@ -119,7 +120,7 @@ export default function App() {
   const standard = useStandard()
   useEffect(() => { if (!hasStandard()) setChars((cs) => seedStandard(cs, last, ownReg)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const update = (fn: (c: Character) => Character) =>
-    setChars((cs) => cs.map((c) => (c.id === char?.id ? fn(structuredClone(c)) : c)))
+    setChars((cs) => cs.map((c) => (c.id === char?.id ? tempStarted(c, fn(structuredClone(c)), regFor(c)) : c)))
 
   // the length of a day may have changed in the rules since this character was last open
   const fitted = char && (!campaign || campaign.full) ? dayOf(fitRules(char, reg)) : undefined

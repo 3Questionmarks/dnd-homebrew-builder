@@ -2,7 +2,7 @@
 // Anything the form doesn't know is kept as it was, so editing a feat by hand and then here loses nothing.
 import { stringify } from 'yaml'
 import { slug } from '../loader'
-import type { Feature, Registry } from '../types'
+import type { Feature, Registry , ScaleValue } from '../types'
 import { givesOf, partsOf, type Gives } from './mods'
 import { actionOf, emptyParts, featureOf, PART_KEYS, readParts, writeParts, type ActionForm, type ActionParts } from './actions'
 import { modernNeed, requiresCheck, requiresText, type Need, type Requires } from '../prereq'
@@ -32,6 +32,8 @@ export interface FeatForm {
   kept?: { parts: string; text?: string; check?: string }
   description: string
   short: string
+  /** its numbers that change as you level, for its own formulas only */
+  scales: ScaleValue[]
   /** what using the feat itself does: as an Action or the like, its uses, a roll, an attack… */
   act: ActionParts
   /** what it gives: modifiers, and options the player picks between */
@@ -45,7 +47,7 @@ export interface FeatForm {
   actions: ActionForm[]
 }
 
-export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, different: false, tags: [], swap: '', of: '', needs: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
+export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, different: false, tags: [], swap: '', of: '', needs: [], requires: [], preText: '', description: '', short: '', scales: [], gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
 
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
 
@@ -83,7 +85,7 @@ export function readPrerequisite(text: string | undefined, check: string | undef
 // ---------- the whole feat ----------
 
 const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'differentChoices', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
-const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', ...PART_KEYS]
+const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', 'scales', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
 export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
@@ -112,6 +114,7 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   if (first) {
     const { parts, effects, kept } = readParts(first)
     f.act = parts
+    f.scales = structuredClone(first.scales ?? [])
     f.gives = givesOf(effects, first.choices ?? [])
     f.restFeature = { ...Object.fromEntries(Object.entries(first).filter(([k]) => !FEATURE_KEYS.includes(k))), ...(Object.keys(kept).length ? { __kept: kept } : {}) }
     // a feature's own text that isn't the feat's is kept too
@@ -136,6 +139,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
     ...restFeature,
   }
   const id = f.id && f.id !== slug(f.name) ? f.id : undefined
+  const scales = f.scales.filter((s) => s.name.trim()).map((s) => ({ ...(s.id && s.id !== slug(s.name) ? { id: s.id } : {}), name: s.name.trim(), values: s.values, ...(s.by ? { by: s.by } : {}) }))
   return {
     ...(id ? { id } : {}), name: f.name.trim(), ...(f.list !== undefined ? { list: f.list.trim(), ...(f.for?.length ? { for: f.for } : {}) } : { category: f.category }),
     ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true, ...(f.different ? { differentChoices: true } : {}) } : {}),
@@ -144,7 +148,8 @@ export function featOf(f: FeatForm): Record<string, unknown> {
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),
     ...f.rest,
-    features: [feature, ...f.actions.map(featureOf)],
+    // every feature of it reads its scaling values
+    features: [feature, ...f.actions.map(featureOf)].map((x) => (scales.length ? { ...x, scales } : x)),
   }
 }
 

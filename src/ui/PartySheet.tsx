@@ -1,3 +1,4 @@
+import { tempStarted } from '../engine/tempGiven'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Roller } from '../App'
 import { setCurrencies } from '../engine/coins'
@@ -96,10 +97,12 @@ function useSheet(character: string, version: number, campaign: Campaign) {
     const a = at.current
     if (!a?.sheet.can_edit) return
     setError('')
-    a.mine = plain(fn(structuredClone({ ...a.mine, id })))
+    const was = { ...a.mine, id }, r = regRef.current
+    a.mine = plain(r ? tempStarted(was, fn(structuredClone(was)), r) : fn(structuredClone(was)))
     show(); queueSave(800)
   }, [id, queueSave, show])
-  const reg = useMemo(() => (sheet ? regOf(sheet) : null), [sheet, regOf])
+  const reg = useMemo(() => (sheet ? regOf(sheet) : null), [sheet, regOf]), regRef = useRef(reg)
+  regRef.current = reg
   return { char, reg, sheet, status, error, update }
 }
 

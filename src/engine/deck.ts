@@ -7,6 +7,7 @@ import { costCp } from './coins'
 import { compute, itemOf } from './compute'
 import { roll } from './dice'
 import { effectDef } from './effects'
+import { tempAt } from './tempGiven'
 import { anotherId, anyId, chosenId, lastsFor, powersOf, rollFor } from './powers'
 import { nowOf } from './clock'
 import { dayOf } from './calendar'
@@ -305,5 +306,5 @@ export function tickDeck(c0: Character, from: number, seconds: number, reg: Regi
   if (c.inventory.some((e) => e.dormant !== undefined)) c = { ...c, inventory: c.inventory.map((e) => { if (e.dormant === undefined) return e; const { dormant: _was, ...rest } = e; void _was; return rest }) }
   for (const x of [...(c.activeEffects ?? []).flatMap((id) => (id.startsWith('used:') ? effectDef(reg, id) ?? [] : [])), ...c.customFeatures]) for (const f of x.effects ?? []) if (f.dawnTemp)
     c = because(c, { ...c, hp: gainTemp(c.hp, tempModeOf(settingsOf(c, reg).options), f.dawnTemp, x.name) }, x.name)
-  return c
+  return tempAt(c, reg, 'dawn')
 }
