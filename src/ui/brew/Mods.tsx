@@ -136,7 +136,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['With proficiency', [['proficient', 'Every roll with proficiency'], ['check.proficient', 'Ability checks with proficiency'], ['save.proficient', 'Saving throws with proficiency'], ['attack.proficient', 'Attack rolls with proficiency']]],
       ['Ability checks', ab.map((a): Opt => [`check.${a.id}`, a.name])],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
-      ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
+      ['Skills', [['skills', 'All skills'], ...sk.map((s): Opt => [`skill.${s.id}`, s.name])]],
       ['Tools', tools(reg)],
       ['Weapon attacks', [['attack.unarmed', 'Unarmed Strikes'], ['attack.natural', 'Natural weapons'], ...weaponKinds(reg, 'attack')]],
     ]

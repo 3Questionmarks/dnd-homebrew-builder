@@ -64,3 +64,12 @@ describe('the editor', () => {
     expect(featOf(featForm(structuredClone(feat), r))).toEqual(feat)
   })
 })
+
+describe('all skills', () => {
+  it('a roll modifier on every skill goes on skill rolls, not other checks', async () => {
+    const { K } = await import('../src/ui/rolls')
+    const c = compute(ch([{ advantage: ['skills'] }]) as never, r)
+    expect(c.rollMods(K.skill('stealth', 'dex')).adv.length).toBe(1)
+    expect(c.rollMods(K.check('dex')).adv.length).toBe(0)
+  })
+})

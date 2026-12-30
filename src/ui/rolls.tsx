@@ -7,7 +7,7 @@ import { inEachWindow } from '../popout'
 export const K = {
   check: (ab: string) => ['d20', 'check', `check.${ab}`],
   save: (ab: string) => ['d20', 'save', `save.${ab}`],
-  skill: (id: string, ab: string) => ['d20', 'check', `check.${ab}`, `skill.${id}`],
+  skill: (id: string, ab: string) => ['d20', 'check', `check.${ab}`, 'skills', `skill.${id}`],
   tool: (id: string, ab?: string) => ['d20', 'check', ...(ab ? [`check.${ab}`] : []), `tool.${id}`],
   initiative: ['d20', 'check', 'check.dex', 'initiative'],
   attack: (ranged?: boolean, ab?: string) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee', ...(ab ? [`attack.${ab}`] : [])],
