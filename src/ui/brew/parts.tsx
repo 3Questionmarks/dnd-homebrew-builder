@@ -33,12 +33,12 @@ const COLORS = ['#e0b440', '#d9534f', '#5fae5f', '#4a90d9', '#a66bd6', '#9a8f80'
 const STYLES: [ReactNode, string, string, string][] = [
   [<b>B</b>, 'Bold', '**', '**'], [<i>I</i>, 'Italic', '[i]', '[/i]'], [<u>U</u>, 'Underline', '[u]', '[/u]'], [<s>S</s>, 'Strikethrough', '[strike]', '[/strike]'],
 ]
-/** the tooltip menus: what the button says, the tooltips' category, and what it's for */
-const TIPS: [string, string, string][] = [
-  ['Rule', 'rule', 'A rule, with its tooltip: Initiative, Reaction…'],
-  ['Condition', 'condition', 'A condition, with its tooltip: Prone, Frightened…'],
-  ['Action', 'action', 'An action, with its tooltip: Dash, Help…'],
-]
+/** every tooltip, in groups: rules, conditions and actions, then the rest */
+const TIP_GROUPS: [string, string][] = [['rule', 'Rules'], ['condition', 'Conditions'], ['action', 'Actions']]
+const tipItems = (reg: Registry): MenuItem[] => Object.entries(reg.glossary).filter(([, g]) => !g.switchedOff)
+  .map(([id, g]) => { const grp = TIP_GROUPS.find(([c]) => c === g.category); return { id, name: g.name, group: grp?.[1] ?? 'Other tooltips', hint: grp ? undefined : up(g.category) } })
+  .sort((a, b) => (TIP_GROUPS.findIndex(([, n]) => n === a.group) + 4) % 4 - (TIP_GROUPS.findIndex(([, n]) => n === b.group) + 4) % 4 || a.name.localeCompare(b.name))
+const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 /** numbers worked out for the character, as the Number menu has them */
 const NUMBERS: MenuItem[] = [
   ['prof', 'Proficiency Bonus', 'Character'], ['level', 'Level in this class', 'Character'], ['level.total', 'Character level', 'Character'],
@@ -49,23 +49,16 @@ const NUMBERS: MenuItem[] = [
   ['max(1, cha)', 'Charisma modifier, at least 1', 'Worked out'], ['level * 5', '5 times the class level', 'Worked out'],
   ['', 'Your own formula', 'Your own'],
 ].map(([id, name, group]) => ({ id: id || '*', name, group, hint: id ? `{${id}}` : 'Type it between { }' }))
-/** a long list of tooltips in groups by first letter, so it can be gone through */
-const lettered = (names: string[]) => {
-  if (names.length <= 24) return () => 'All'
-  const ranges = [['A', 'C'], ['D', 'F'], ['G', 'I'], ['J', 'L'], ['M', 'O'], ['P', 'R'], ['S', 'U'], ['V', 'Z']]
-  return (n: string) => { const c = n[0]?.toUpperCase() ?? 'A', r = ranges.find(([a, b]) => c >= a && c <= b); return r ? `${r[0]}–${r[1]}` : 'Other' }
-}
 
 /** A description, with buttons for the markup and a preview of how it reads. */
 export function TextBox({ value, onChange, rows = 6, label, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; label: string; placeholder?: string }) {
-  const area = useRef<HTMLTextAreaElement>(null), [preview, setPreview] = useState(false), [finding, setFinding] = useState(false)
+  const area = useRef<HTMLTextAreaElement>(null), [preview, setPreview] = useState(false)
   const reg = useContext(RichCtx)?.reg
   // marked words with no tooltip to show
   const missing = useMemo(() => !reg ? [] : [...new Set(marks(value).filter((m) => m[1] !== 'use' && !lookupGlossary(reg, m[1], m[3], m[2])).map((m) => m[2] ?? m[3]))], [value, reg])
   const insert = (text: string) => {
     const t = area.current, [s, e] = t ? [t.selectionStart, t.selectionEnd] : [value.length, value.length]
     onChange(value.slice(0, s) + text + value.slice(e))
-    setFinding(false)
     requestAnimationFrame(() => { if (t) { t.focus(); t.setSelectionRange(s + text.length, s + text.length) } })
   }
   const selected = () => { const t = area.current; return t ? value.slice(t.selectionStart, t.selectionEnd).trim() : '' }
@@ -110,15 +103,11 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
       <button type="button" title="Hidden until it's clicked" disabled={preview} onClick={() => wrap('[spoiler]', '[/spoiler]')}>Spoiler</button>
       <button type="button" title="A link to a web page" disabled={preview} aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? '' : null)}>Link</button>
       <span className="brew-text-sep" />
-      {reg && TIPS.map(([name, cat, tip]) => {
-        const all = Object.values(reg.glossary).filter((g) => g.category === cat && !g.switchedOff).sort((a, b) => a.name.localeCompare(b.name)), by = lettered(all.map((g) => g.name))
-        return <AddMenu key={name} label={name} title={tip} disabled={preview} items={all.map((g) => ({ id: `${g.category}:${slug(g.name)}`, name: g.name, group: by(g.name) }))}
-          onPick={(id) => { const g = all.find((x) => `${x.category}:${slug(x.name)}` === id); if (g) tip1(g) }} />
-      })}
+      {reg && <AddMenu label="Tooltip" title="A word with a tooltip: a rule, condition, action…" disabled={preview} items={tipItems(reg)}
+        onPick={(id) => { const g = reg.glossary[id]; if (g) tip1(g) }} />}
       <AddMenu label="Formula" title="A number worked out for the character, e.g. Proficiency Bonus" disabled={preview} items={NUMBERS}
         onPick={(f) => { const w = selected(); if (f === '*') wrap('{', '}'); else insert(w ? `{${f}|${w}}` : `{${f}}`) }}
         footer={<>Any formula works between {'{ }'}: <code>{'{level + prof}'}</code>, <code>{'{max(1, cha)}'}</code>. Words after <code>|</code> are shown when numbers aren't filled in: <code>{'{level + prof|your level plus your Proficiency Bonus}'}</code>. The names it can use are listed under a prerequisite's Formula.</>} />
-      {reg && <button type="button" title="Insert one of the tooltips there are, around the words picked" disabled={preview} aria-expanded={finding} onClick={() => setFinding(!finding)}>Tooltip…</button>}
       <span className="spacer" />
       <button type="button" className={preview ? 'on' : ''} aria-pressed={preview} onClick={() => setPreview(!preview)}>Preview</button>
     </div>
@@ -128,22 +117,9 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
     {linking !== null && !preview && <form className="brew-text-link" onSubmit={(e) => { e.preventDefault(); const u = linking.trim(); if (!/^https?:\/\//i.test(u)) return; setLinking(null); const w = selected(); if (w) wrap(`[link=${u}]`, '[/link]'); else insert(`[link=${u}]${u}[/link]`) }}>
       <input autoFocus type="url" aria-label="Web address" placeholder="https://…" value={linking} onChange={(e) => setLinking(e.target.value)} />
       <button type="submit" disabled={!/^https?:\/\/\S+/i.test(linking.trim())}>Add link</button><button type="button" className="linkish" onClick={() => setLinking(null)}>Cancel</button></form>}
-    {finding && reg && <TipFinder reg={reg} words={selected()} pick={tip1} close={() => setFinding(false)} />}
     {preview ? <div className="brew-text-preview entry-desc">{value.trim() ? <RichDoc text={value} /> : <span className="muted">Nothing yet</span>}</div>
       : <textarea ref={area} aria-label={label} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
     {missing.length > 0 && <small className="brew-warn">No tooltip for {missing.join(', ')}. Make one on the Homebrew page, under Tooltip.</small>}
   </div>
 }
 
-/** Search the tooltips there are, and pick one. */
-function TipFinder({ reg, words, pick, close }: { reg: Registry; words: string; pick: (g: GlossaryEntry) => void; close: () => void }) {
-  const [find, setFind] = useState(words), w = find.toLowerCase().split(/\s+/).filter(Boolean)
-  const all = useMemo(() => Object.values(reg.glossary).filter((g) => !g.switchedOff).sort((a, b) => a.name.localeCompare(b.name)), [reg])
-  const hits = all.filter((g) => w.every((x) => `${g.name} ${(g.aliases ?? []).join(' ')} ${g.category}`.toLowerCase().includes(x))).slice(0, 40)
-  return <div className="brew-tipfind">
-    <input autoFocus type="search" aria-label="Find a tooltip" placeholder="Find a tooltip" value={find} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && hits[0]) { e.preventDefault(); pick(hits[0]) } }} />
-    <div className="brew-tipfind-list">{hits.map((g) => <button type="button" key={g.id} title={g.short ?? g.description} onClick={() => pick(g)}>
-      <strong>{g.name}</strong> <span className="tip-cat">{g.category}</span></button>)}
-      {!hits.length && <small className="muted">None by that name</small>}</div>
-  </div>
-}

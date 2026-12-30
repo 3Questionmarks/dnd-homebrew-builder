@@ -47,7 +47,7 @@
 ## Homebrew editor
 
 - The description box has the journal's kinds of formatting, written as tags so they're saved with the text: bold (`**`), `[i]`, `[u]`, `[strike]`, `[color=#hex]`, `[big]`, `[small]`, headings (`### `), bulleted (`• `) and numbered (`1. `) lists, a line across (`---`, drawn like the line under a feat's prerequisite), `[spoiler]` (hidden until clicked) and `[link=https://…]`. Only web links are made links. Fonts and pictures are left out. **Not confirmed.**
-- Buttons that add one of many things (a modifier, a prerequisite's condition, and the description box's Rule, Condition, Action and Formula) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds. A long list of tooltips is grouped by first letter (A–C…). Picked with words selected, the tooltip goes around those words.
+- Buttons that add one of many things (a modifier, a prerequisite's condition, and the description box's Tooltip and Formula) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds. Tooltip's groups are Rules, Conditions, Actions, and Other tooltips for any other kind (homebrew senses and so on). Picked with words selected, the tooltip goes around those words.
 - The shorter text is what the sheet's Features list and action cards show, with "More" for the whole description. Tooltips about the feature use it too.
 
 ## Lists of options
