@@ -953,6 +953,8 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
   const { ch, update, reg, comp } = props
   const n = ch.choice.choose ?? 1
   const dup = !!ch.choice.allowDuplicates
+  // picks unlocked by level: when the next ones come
+  const next = ch.choice.levels ? [...ch.choice.levels].sort((a, b) => a - b).slice(n) : [], later = next.length ? `${next.filter((l) => l === next[0]).length}${n ? " more" : ""} at ${ch.choice.levelsBy === 'character' || (!ch.choice.levelsBy && !/^(class|subclass):/.test(ch.key)) ? '' : 'class '}level ${next[0]}` : ''
   const compact = ch.choice.from === 'skills' || ch.choice.from === 'abilities' || ch.choice.from === 'languages' || ch.choice.from === 'spells'
 
   const setSel = (sel: string[]) => update((c) => {
@@ -984,6 +986,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     const lines = (o.effects ?? []).flatMap((e) => describeEffect(e, reg, comp.evalF))
     if (o.feat && reg.feats[o.feat]) lines.push(...reg.feats[o.feat].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
     if (o.option && reg.options[o.option]) lines.push(...reg.options[o.option].features.flatMap((f) => describeFeature(f, reg, comp.evalF)))
+    lines.push(...(o.features ?? []).flatMap((f) => describeFeature(f, reg, comp.evalF)))
     // generated skill/ability options already say what they do in the description
     return compact ? [] : lines.map(comp.interp)
   }
@@ -1023,12 +1026,18 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     )
   }
 
+  // none unlocked yet: say when they come
+  if (n === 0) return <div className="choice">
+    <div className="choice-label"><span>{ch.choice.name ?? 'Choose'}</span><span className="muted small">{later}</span></div>
+    {ch.choice.description && <div className="choice-desc entry-desc"><RichDoc text={ch.choice.description} /></div>}</div>
   return (
     <div className={`choice ${ch.selected.length < n ? 'open' : ''}`}>
       <div className="choice-label">
         <span>{ch.choice.name ?? 'Choose'}</span>
         <span className={`count ${ch.selected.length < n ? 'todo' : 'done'}`}>{ch.selected.length}/{n}{dup ? ' · can repeat' : ''}</span>
+        {later && <span className="muted small">{later}</span>}
       </div>
+      {ch.choice.description && <div className="choice-desc entry-desc"><RichDoc text={ch.choice.description} /></div>}
       {ch.choice.from === 'feats' && ch.options.length > 1 ? (
         <FeatPicker options={ch.options} selected={ch.selected} max={n} onToggle={toggle} reg={reg} comp={comp}
           skipsDm={ch.choice.skipsDm} allowDm={reg.campaign ? undefined : (id) => update((c) => ({ ...c, settings: { ...c.settings, dmAllows: [...new Set([...(c.settings?.dmAllows ?? []), id])] } as typeof c.settings }))} />
@@ -1041,7 +1050,9 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
           const desc = optionDesc(o)
           const grants = optionGrants(o)
           // an option from a list can have a prerequisite: it can still be taken, after asking
-          const od = o.option ? reg.options[o.option] as unknown as FeatDef | undefined : undefined, unmet = !!od && !featMet(od, comp)
+          // an option from a list, or one written in the choice, with a prerequisite of its own
+          const od = o.option ? reg.options[o.option] as unknown as FeatDef | undefined : o.prerequisiteCheck || o.prerequisite ? { prerequisite: o.prerequisite, prerequisiteCheck: o.prerequisiteCheck } as FeatDef : undefined
+          const unmet = !!od && !featMet(od, comp)
           const take = async () => { if (unmet && !on && !await ask({ title: `Take ${o.name} anyway?`, yes: 'Take it', body: <p>Its prerequisite isn't met: {od!.prerequisite}.</p> })) return; toggle(o.id!) }
           return compact ? (
             <button key={o.id} className={`opt-chip ${on ? 'on' : ''} ${alreadyHave(o) && !on ? 'have' : ''}`}

@@ -3539,3 +3539,4 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-text-bar select { max-width: 6.5rem; }
 .brew-text-bar .add-menu-pop { right: auto; } .brew-text-bar .add-menu:nth-last-of-type(-n+2) .add-menu-pop { left: auto; right: 0; }
 .add-menu-foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .4rem; line-height: 1.5; }
+.brew-picks { display: grid; gap: .4rem; justify-items: start; margin: .4rem 0; }

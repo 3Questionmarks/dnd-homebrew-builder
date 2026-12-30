@@ -397,8 +397,10 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number, origin = featureName) => {
     if (!list || depth > 8) return
-    for (const choice of list) {
-      const key = `${prefix}/${choice.id}`
+    for (const written of list) {
+      const key = `${prefix}/${written.id}`
+      // picks unlocked by level: as many as the levels reached
+      const choice = written.levels?.length ? { ...written, choose: written.levels.filter((l) => l <= ((written.levelsBy ?? (/^(class|subclass):/.test(key) ? 'class' : 'character')) === 'class' ? atOf(key)?.level ?? char.level : char.level)).length } : written
       const who = choice.as ? [choice.as].flat() : whoAt(key)
       // in a feat (or option) taken more than once that wants different choices each time: not what another copy chose here
       const copy = [...whoOf.keys()].filter((p) => key.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0], copyOf = copy && whoOf.get(copy)![0]
@@ -411,7 +413,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
       if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
-      let selected = char.choices[key] ?? []
+      let selected = (char.choices[key] ?? []).slice(0, written.levels?.length ? choice.choose : undefined)
       // nothing to decide when there are no more options than picks: grant them all
       if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
         selected = options.map((o) => o.id!)
@@ -438,6 +440,7 @@ export function compute(char0: Character, reg: Registry): Computed {
           if (od) { whoOf.set(`${optPrefix}/option`, [k, ...whoAt(key)]); copyAt(k, `${optPrefix}/option`); for (const fe of od.features) walkFeature(fe, `${optPrefix}/option`, `Option: ${od.name}`, depth + 1, Infinity, { book: od.book, link: od.link }) }
           else errors.push(`Unknown option "${opt.option}"`)
         }
+        for (const fe of opt.features ?? []) walkFeature(fe, optPrefix, `Option: ${opt.name}`, depth + 1)
         walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1, `${origin}: ${opt.name}`)
       })
     }

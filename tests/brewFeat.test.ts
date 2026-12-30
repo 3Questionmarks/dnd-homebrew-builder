@@ -138,3 +138,37 @@ describe('the homebrew page', () => {
     for (const [kind, text] of Object.entries(TEMPLATES)) expect(buildRegistry([{ name: `${kind}.yaml`, text }]).errors, kind).toEqual([])
   })
 })
+
+describe('choices unlocked by level, with actions in their options', () => {
+  it('reads and writes the picks, the words and the actions', async () => {
+    const { givesOf, partsOf } = await import('../src/engine/brew/mods')
+    const c = { id: 'gift', name: 'Gift', description: 'Pick gifts.', short: 'Gifts', levels: [1, 1, 8], levelsBy: 'character' as const, allowDuplicates: true,
+      options: [{ name: 'Fire', short: 'Burns', features: [{ name: 'Flame Burst', action: 'action' as const, description: 'Burst.' }] }, { name: 'Ice' }] }
+    const g = givesOf([], [c])
+    expect(g.groups[0]).toMatchObject({ unlock: [1, 1, 8], unlockBy: 'character', twice: true, description: 'Pick gifts.', short: 'Gifts' })
+    expect(g.groups[0].options[0].actions?.[0].name).toBe('Flame Burst')
+    const back = partsOf(g).choices[0]
+    expect(back).toMatchObject({ levels: [1, 1, 8], levelsBy: 'character', allowDuplicates: true, description: 'Pick gifts.', short: 'Gifts' })
+    expect(back.options?.[0]).toMatchObject({ short: 'Burns', features: [{ name: 'Flame Burst', action: 'action' }] })
+  })
+  it("keeps an option's prerequisite", async () => {
+    const { givesOf, partsOf } = await import('../src/engine/brew/mods')
+    const c = { id: 'g', options: [{ name: 'Big', prerequisite: 'Fighter 5+', prerequisiteCheck: 'class.fighter >= 5' }, { name: 'Small' }] }
+    const g = givesOf([], [c])
+    expect(g.groups[0].options[0].pre).toEqual({ text: 'Fighter 5+', check: 'class.fighter >= 5' })
+    expect(partsOf(g).choices[0].options?.[0]).toMatchObject({ prerequisite: 'Fighter 5+', prerequisiteCheck: 'class.fighter >= 5' })
+  })
+  it('the sheet offers the picks reached, and the picked option gives its actions', () => {
+    const r = buildRegistry()
+    const gifted = { id: 'gifted', name: 'Gifted', choices: [{ id: 'gift', name: 'Gift', levels: [1, 1, 8], levelsBy: 'character',
+      options: [{ name: 'Fire', features: [{ name: 'Flame Burst', action: 'action' }] }, { name: 'Ice' }, { name: 'Wind' }] }] }
+    const ch = (level: number, picks: string[]) => compute({ ...newCharacter(r.rules.abilities.map((a) => a.id)), level, classId: 'fighter', customFeatures: [gifted],
+      choices: { 'custom/gifted/gift': picks } } as never, r)
+    const at = (level: number, picks: string[]) => { const c = ch(level, picks); return { c, gift: c.choices.find((x) => x.choice.id === 'gift') } }
+    expect(at(1, []).gift?.choice.choose).toBe(2)
+    expect(at(8, []).gift?.choice.choose).toBe(3)
+    const lv1 = at(1, ['fire', 'ice', 'wind'])
+    expect(lv1.gift?.selected).toEqual(['fire', 'ice'])
+    expect(lv1.c.features.some((f) => f.feature.name === 'Flame Burst')).toBe(true)
+  })
+})
