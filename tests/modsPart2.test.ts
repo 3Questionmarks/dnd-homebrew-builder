@@ -37,7 +37,7 @@ describe('natural attacks and extra dice', () => {
     const plain = compute(ch([claws]) as never, r).attacks.find((a) => a.name === 'Claws')!
     const more = compute(ch([claws, { add: { 'attack.natural': 1, 'damage.natural': 2 } }, { dice: { to: 'damage.natural', dice: '1d4', type: 'poison' } }]) as never, r).attacks.find((a) => a.name === 'Claws')!
     expect(more.toHit).toBe(plain.toHit! + 1)
-    expect(more.keys).toEqual(['attack.natural'])
+    expect(more.keys).toEqual(['attack.natural', 'attack.proficient'])
     expect(more.damageParts.some((p) => p.dice === '1d4' && p.type === 'poison')).toBe(true)
     expect(more.damage).toContain('1d4 poison')
   })

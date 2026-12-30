@@ -42,3 +42,20 @@ export function effectChoices(reg: Registry): EffectChoice[] {
 }
 /** The id of one that needs a number, with it. */
 export const withAmount = (c: EffectChoice, n: number) => (c.amount ? `${c.id}+${Math.round(n)}` : c.id)
+
+/** Every effect, for homebrew to name (Only while, Doesn't end): the same as the Effects menu, a spell's effect as `spell:<its id>` */
+export function effectOptions(reg: Registry): { id: string; name: string; group: string }[] {
+  const seen = new Set<string>(), out: { id: string; name: string; group: string }[] = []
+  for (const c of effectChoices(reg)) {
+    const id = c.id.startsWith('spell:') ? `spell:${c.id.slice(6).split(/[~@!+]/, 1)[0]}` : c.id
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push({ id, name: c.name, group: c.group === 'Spells' ? `Spells · ${c.level ? `Level ${c.level}` : 'Cantrips'}` : c.group })
+  }
+  // those the menu leaves out (one picked for a skill, Ready)
+  for (const e of reg.rules.effects ?? []) if (!seen.has(e.id)) { seen.add(e.id); out.push({ id: e.id, name: e.name, group: 'General' }) }
+  const order = (g: string) => (g === 'General' ? 0 : g === 'Features' ? 1 : g.startsWith('Spells') ? 2 : 3)
+  return out.sort((a, b) => order(a.group) - order(b.group))
+}
+/** Whether an effect that's on is the one named: Bless's "spell:bless@1" is "spell:bless" */
+export const isEffect = (on: string, named: string) => on === named || on.split(/[:#]/, 1)[0] === named || (named.startsWith('spell:') && on.startsWith('spell:') && on.slice(6).split(/[~@!+]/, 1)[0] === named.slice(6))

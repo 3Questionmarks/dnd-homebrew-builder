@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { whenFormula, whenPartText, whenParts, type WhenPart } from '../../engine/brew/when'
 import type { Registry } from '../../engine/types'
 import { AddMenu, type MenuItem } from './AddMenu'
+import { effectOptions } from '../../engine/effectList'
 
+const grouped = <T extends { group: string }>(l: T[]) => [...new Set(l.map((x) => x.group))].map((g): [string, T[]] => [g, l.filter((x) => x.group === g)])
 const fresh = (k: string, reg: Registry): WhenPart => {
   switch (k) {
     case 'armored': return { k: 'armored' }
@@ -16,7 +18,7 @@ const fresh = (k: string, reg: Registry): WhenPart => {
     case 'classLevel': return { k: 'classLevel', n: 5 }
     case 'formula': return { k: 'formula', f: '' }
   }
-  const [kind, id] = k.split(':')
+  const kind = k.split(':', 1)[0], id = k.slice(kind.length + 1)
   return kind === 'condition' ? { k: 'condition', id } : { k: 'effect', id: id || (reg.rules.effects?.[0]?.id ?? '') }
 }
 
@@ -28,7 +30,7 @@ const items = (reg: Registry): MenuItem[] => [
   { id: 'twoWeapons', name: 'Holding a weapon in each hand', group: 'Gear' },
   ...['raging', 'concentrating', 'bloodied'].filter((id) => reg.rules.effects?.some((e) => e.id === id)).map((id) => ({ id: `common:${id}`, name: reg.rules.effects!.find((e) => e.id === id)!.name, group: 'Common' })),
   { id: 'level', name: 'At least a character level', group: 'Common' }, { id: 'classLevel', name: 'At least a level in this class', group: 'Common' },
-  ...(reg.rules.effects ?? []).map((e) => ({ id: `effect:${e.id}`, name: e.name, group: 'Effects' })),
+  ...effectOptions(reg).map((e) => ({ id: `effect:${e.id}`, name: e.name, group: `Effects · ${e.group}` })),
   ...Object.values(reg.glossary).filter((g) => g.category === 'condition' && g.id).sort((a, b) => a.name.localeCompare(b.name)).map((g) => ({ id: `condition:${g.id}`, name: g.name, group: 'Conditions' })),
   { id: 'formula', name: 'Your own formula', group: 'Your own', hint: 'e.g. hp.current * 2 <= hp' },
 ]
@@ -65,7 +67,7 @@ export function WhenPicker({ value, onChange, reg }: { value: string | undefined
             {p.k === 'shield' && <span>a shield</span>}
             {p.k === 'twoWeapons' && <span>a weapon in each hand</span>}
             {p.k === 'armor' && <select aria-label="Armor" value={p.t} onChange={(e) => row(j, { t: e.target.value as 'heavy' })}><option value="light">light armor</option><option value="medium">medium armor</option><option value="heavy">heavy armor</option></select>}
-            {p.k === 'effect' && <select aria-label="Effect" value={p.id} onChange={(e) => row(j, { id: e.target.value })}>{(reg.rules.effects ?? []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select>}
+            {p.k === 'effect' && <select aria-label="Effect" value={p.id} onChange={(e) => row(j, { id: e.target.value })}>{grouped(effectOptions(reg)).map(([g, l]) => <optgroup key={g} label={g}>{l.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}</select>}
             {p.k === 'condition' && <select aria-label="Condition" value={p.id} onChange={(e) => row(j, { id: e.target.value })}>{Object.values(reg.glossary).filter((g) => g.category === 'condition' && g.id).sort((a, b) => a.name.localeCompare(b.name)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>}
           </>}
         <button type="button" className="linkish danger" aria-label="Remove" onClick={() => put(parts.filter((_, y) => y !== j))}>✕</button>
