@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { AddMenu } from './AddMenu'
 import { Actions } from './Actions'
+import { WhenPicker } from './When'
 import { Prereqs } from './Prereqs'
 import { readPrerequisite } from '../../engine/brew/feat'
 import { modernNeed, requiresCheck, requiresText } from '../../engine/prereq'
@@ -188,7 +189,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           : null}
           {m.type === 'uses' && <select aria-label="Back on" value={m.reset ?? 'long rest'} onChange={(e) => set(i, { ...m, reset: e.target.value })}><option value="long rest">Long Rest</option><option value="short rest">Short or Long Rest</option></select>}</div>
         </>}
-        <div>{!isChoice(m.type) && m.type !== 'raw' && m.type !== 'flag' && <input aria-label="Only while" value={m.when ?? ''} placeholder="Always" title="A formula, e.g. !armored or level >= 5" onChange={(e) => set(i, { ...m, when: e.target.value || undefined })} />}</div>
+        <div>{!isChoice(m.type) && m.type !== 'raw' && m.type !== 'flag' && <WhenPicker value={m.when} reg={reg} onChange={(w) => set(i, { ...m, when: w })} />}</div>
         <div className="brew-mod-acts">
           <button type="button" className="linkish" disabled={i === 0} aria-label="Move up" title="Move up" onClick={() => onChange(mods.map((x, j) => (j === i - 1 ? m : j === i ? mods[i - 1] : x)))}>↑</button>
           <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(mods.filter((_, j) => j !== i))}>✕</button></div>
