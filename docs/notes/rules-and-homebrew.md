@@ -44,6 +44,12 @@
 - **Not confirmed:** the DM's permission is the exception: the feat stays locked until it's given. Outside a campaign the player gives it ("My DM allows it", `settings.dmAllows`). In a campaign only the DM will, which needs a database change that isn't made yet, so until then such a feat can't be taken in a campaign.
 - A feature whose feat choice has `skipsDm: true` doesn't need the DM's permission (an Epic Boon at level 19).
 
+## Homebrew editor
+
+- The description box has the journal's kinds of formatting, written as tags so they're saved with the text: bold (`**`), `[i]`, `[u]`, `[strike]`, `[color=#hex]`, `[big]`, `[small]`, headings (`### `), bulleted (`• `) and numbered (`1. `) lists, a line across (`---`, drawn like the line under a feat's prerequisite), `[spoiler]` (hidden until clicked) and `[link=https://…]`. Only web links are made links. Fonts and pictures are left out. **Not confirmed.**
+- Buttons that add one of many things (a modifier, a prerequisite's condition) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds.
+- The shorter text is what the sheet's Features list and action cards show, with "More" for the whole description. Tooltips about the feature use it too.
+
 ## Lists of options
 
 Fighting styles, Battle Master maneuvers, and later Warlock invocations and the like, are **options in lists** (`kind: option`, `content/options/`), not feats and not written inside one feature. 3Questionmarks asked for this so homebrew can add to them, and so one list can be offered by more than one thing.

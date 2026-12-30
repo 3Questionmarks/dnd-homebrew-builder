@@ -3513,3 +3513,29 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-help { font-size: .85rem; color: var(--muted); }
 .brew-help dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; margin: .4rem 0; }
 .brew-help dt { margin: 0; } .brew-help dd { margin: 0; }
+.rich-line { border: 0; border-top: 1px solid var(--accent2); margin: .5rem 0; }
+.rich-head { margin: .6rem 0 .2rem; font-size: 1rem; color: var(--accent2); }
+.rich-num::before { content: attr(data-n) '.'; left: 0; }
+.rich-big { font-size: 1.2em; } .rich-small { font-size: .85em; }
+.rich-spoiler { background: var(--muted); color: transparent; border-radius: 3px; cursor: pointer; padding: 0 .15em; }
+.rich-spoiler * { visibility: hidden; }
+.rich-spoiler.shown { background: color-mix(in srgb, var(--muted) 25%, transparent); color: inherit; cursor: auto; }
+.rich-spoiler.shown * { visibility: visible; }
+.brew-text-bar { flex-wrap: wrap; align-items: center; }
+.brew-text-bar select { padding: .1rem .3rem; font-size: .85rem; width: auto; background: transparent; border-color: transparent; }
+.brew-text-sep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line); }
+.brew-text-a { font-weight: 700; border-bottom: 3px solid var(--accent); line-height: 1; }
+.brew-text-colours, .brew-text-link { display: flex; gap: .35rem; align-items: center; padding: .35rem; background: var(--panel2); border-bottom: 1px solid var(--line); }
+.brew-text-link input { flex: 1; }
+.add-menu { position: relative; display: inline-block; }
+.add-menu-pop { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; width: min(36rem, 92vw); display: grid; gap: .4rem; padding: .5rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.add-menu-body { display: grid; grid-template-columns: 11rem 1fr; gap: .4rem; max-height: 22rem; }
+.add-menu-body.flat { grid-template-columns: 1fr; }
+.add-menu-groups { display: grid; align-content: start; gap: 2px; overflow: auto; border-right: 1px solid var(--line); padding-right: .4rem; }
+.add-menu-groups button { text-align: left; background: transparent; border-color: transparent; padding: .3rem .5rem; }
+.add-menu-groups button.on { background: var(--panel2); border-color: var(--line); color: var(--accent2); }
+.add-menu-items { display: grid; align-content: start; gap: 2px; overflow: auto; }
+.add-menu-item { display: grid; gap: .05rem; text-align: left; background: transparent; border-color: transparent; padding: .3rem .5rem; }
+.add-menu-item.at { background: var(--panel2); border-color: var(--line); }
+.brew-text-bar select { max-width: 6.5rem; }

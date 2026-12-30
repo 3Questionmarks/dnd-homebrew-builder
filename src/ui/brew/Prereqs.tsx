@@ -1,4 +1,5 @@
 // A prerequisite as ways to meet it, any one of which is enough, each needing all of its conditions.
+import { AddMenu } from './AddMenu'
 import { FEAT_TAGS } from '../../engine/featTags'
 import { subspeciesOf, type Need, type Requires } from '../../engine/prereq'
 import type { Registry } from '../../engine/types'
@@ -7,17 +8,17 @@ import { Chips, Field, Segments } from './parts'
 
 type Key = keyof Need
 /** The conditions, as the add menu has them: the key each starts as, and what it starts with */
-const KINDS: [Key, string, (reg: Registry) => Partial<Need>][] = [
-  ['level', 'Level', () => ({ level: 4 })],
-  ['classes', 'Class', (reg) => ({ classes: [{ class: Object.keys(reg.classes)[0] ?? '' }] })],
-  ['species', 'Species', () => ({ species: [] })],
-  ['abilities', 'Ability Score', () => ({ abilities: { of: [{ ability: 'str', min: 13 }] } })],
-  ['spellcasting', 'Spellcasting', () => ({ spellcasting: true })],
-  ['proficient', 'Proficiencies', () => ({ proficient: { of: [] } })],
-  ['feats', 'Feat', () => ({ feats: [] })],
-  ['dm', 'DM Approval', () => ({ dm: true })],
-  ['note', 'Other (not enforced)', () => ({ note: '' })],
-  ['formula', 'Formula (advanced)', () => ({ formula: { check: '', text: '' } })],
+const KINDS: [Key, string, (reg: Registry) => Partial<Need>, string, string][] = [
+  ['level', 'Level', () => ({ level: 4 }), 'Character', 'Min and max'],
+  ['classes', 'Class', (reg) => ({ classes: [{ class: Object.keys(reg.classes)[0] ?? '' }] }), 'Character', 'Class, subclass, level'],
+  ['species', 'Species', () => ({ species: [] }), 'Character', 'Species, subspecies'],
+  ['abilities', 'Ability Score', () => ({ abilities: { of: [{ ability: 'str', min: 13 }] } }), 'Character', 'Score, min, max'],
+  ['spellcasting', 'Spellcasting', () => ({ spellcasting: true }), 'What it can do', 'Casts spells, or spell slots of a level'],
+  ['proficient', 'Proficiencies', () => ({ proficient: { of: [] } }), 'What it can do', 'Proficiency or Expertise, languages'],
+  ['feats', 'Feat', () => ({ feats: [] }), 'What it can do', 'A feat, or feats with a tag'],
+  ['dm', 'DM Approval', () => ({ dm: true }), 'Other', 'Locked until the DM allows it'],
+  ['note', 'Other (not enforced)', () => ({ note: '' }), 'Other', 'Words only'],
+  ['formula', 'Formula (advanced)', () => ({ formula: { check: '', text: '' } }), 'Other', 'Any check the app can work out'],
 ]
 /** a condition that is one of two kinds, switched between in it: the kinds, what each is called, and what it starts with */
 const SIBLINGS: [Key, string, () => Partial<Need>][][] = [
@@ -54,9 +55,8 @@ export function Prereqs({ value, onChange, reg }: { value: Requires; onChange: (
               {g && <Segments label={kindName(k)} value={k} options={g.map(([x, name]) => [x, name])} onChange={(x) => { if (x !== k && !has(x as Key)) setWay(i, { ...drop(n, [k]), ...g.find(([y]) => y === x)![2]() }) }} />}
               <NeedFields k={k} n={n} set={(x) => setWay(i, x)} reg={reg} /></div>
           })}
-          <details className="brew-add"><summary className="button-like">+ Add a condition</summary>
-            <div className="brew-add-grid">{addable.map(([k, name, fresh]) => <button type="button" key={k} onClick={(e) => { add(k, fresh); (e.currentTarget.closest('details') as HTMLDetailsElement).open = false }}>{name}</button>)}</div>
-          </details>
+          {addable.length > 0 && <AddMenu label="+ Add a condition" items={addable.map(([k, name, , group, hint]) => ({ id: k, name, group, hint }))}
+            onPick={(k) => { const x = KINDS.find((y) => y[0] === k)!; add(x[0], x[2]) }} />}
         </article></div>
     })}
     <button type="button" onClick={() => onChange([...value, {}])}>{value.length ? '+ Or' : '+ Add a prerequisite'}</button>
