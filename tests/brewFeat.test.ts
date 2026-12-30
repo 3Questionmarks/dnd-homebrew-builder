@@ -41,6 +41,12 @@ describe('the homebrew editor: feats', () => {
     expect(requiresCheck(r, 'x')).toBe('(level.total >= 4 && level.total <= 10 && class.fighter >= 3 && subclass.champion && ((score.str >= 13) && (score.dex <= 12))) || (((score.str >= 13) || (score.dex >= 13)) && (slots.3 + slots.4 + slots.5 + slots.6 + slots.7 + slots.8 + slots.9) >= 1) || (level.total <= 5 && (species.elf.drow))')
     expect(modernNeed({ class: { rogue: 5 }, anyScore: { str: 13, dex: 13 } })).toEqual({ classes: [{ class: 'rogue', level: 5 }], abilities: { of: [{ ability: 'str', min: 13 }, { ability: 'dex', min: 13 }], any: true } })
   })
+  it('languages read as speaking them', () => {
+    const r = buildRegistry()
+    expect(requiresText([{ proficient: { of: ['language.draconic', 'skill.arcana'] } }], r)).toBe('Proficiency with Arcana, Can speak Draconic')
+    expect(requiresText([{ proficient: { of: ['language.draconic', 'language.elvish'], count: 1 } }], r)).toBe('Can speak Draconic or Elvish')
+    expect(requiresText([{ proficient: { total: { kind: 'language', count: 3 } } }], r)).toBe('Can speak at least 3 languages')
+  })
   it('the check works on a character', () => {
     const feat = featOf({ ...emptyFeat(), name: 'Picky', requires: [{ proficient: { total: { kind: 'skill', count: 2 } }, dm: true }] })
     const r = buildRegistry([{ name: 'p.yaml', text: featFile(feat) }]), ft = r.feats.picky
