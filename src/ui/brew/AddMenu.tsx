@@ -6,10 +6,10 @@ export interface MenuItem { id: string; name: string; group: string; hint?: stri
  * A button that opens everything that can be added, in groups: the groups down the side, what's in the one picked
  * beside them, and a search over all of it. Arrow keys move, Enter adds, Escape closes.
  */
-export function AddMenu({ label, items, onPick, className }: { label: string; items: MenuItem[]; onPick: (id: string) => void; className?: string }) {
+export function AddMenu({ label, items, onPick, className, disabled, title }: { label: string; items: MenuItem[]; onPick: (id: string) => void; className?: string; disabled?: boolean; title?: string }) {
   const [open, setOpen] = useState(false), [find, setFind] = useState(''), [at, setAt] = useState(0)
   const groups = useMemo(() => [...new Set(items.map((x) => x.group))], [items])
-  const [group, setGroup] = useState(groups[0] ?? '')
+  const [picked, setGroup] = useState(groups[0] ?? ''), group = groups.includes(picked) ? picked : groups[0] ?? ''
   const box = useRef<HTMLDivElement>(null)
   const words = find.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = words.length ? items.filter((x) => words.every((w) => `${x.name} ${x.group} ${x.hint ?? ''}`.toLowerCase().includes(w))) : items.filter((x) => x.group === group)
@@ -32,7 +32,7 @@ export function AddMenu({ label, items, onPick, className }: { label: string; it
     }
   }
   return <div className={`add-menu ${className ?? ''}`} ref={box}>
-    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpen(!open); setAt(0) }}>{label}</button>
+    <button type="button" aria-haspopup="dialog" aria-expanded={open} disabled={disabled} title={title} onClick={() => { setOpen(!open); setAt(0) }}>{label}</button>
     {open && <div className="add-menu-pop" role="dialog" aria-label={label} onKeyDown={key}>
       <input autoFocus type="search" placeholder="Search" aria-label="Search" value={find} onChange={(e) => { setFind(e.target.value); setAt(0) }} />
       <div className={`add-menu-body ${words.length || groups.length < 2 ? 'flat' : ''}`}>
