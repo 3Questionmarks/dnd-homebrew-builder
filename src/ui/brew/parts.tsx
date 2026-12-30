@@ -1,4 +1,5 @@
 // Pieces the homebrew editor's forms are made of, the same for every kind of homebrew.
+import { AddMenu, type MenuItem } from './AddMenu'
 import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { slug } from '../../engine/compute'
 import { tagOf } from '../../engine/brew/tooltip'
@@ -32,12 +33,27 @@ const COLORS = ['#e0b440', '#d9534f', '#5fae5f', '#4a90d9', '#a66bd6', '#9a8f80'
 const STYLES: [ReactNode, string, string, string][] = [
   [<b>B</b>, 'Bold', '**', '**'], [<i>I</i>, 'Italic', '[i]', '[/i]'], [<u>U</u>, 'Underline', '[u]', '[/u]'], [<s>S</s>, 'Strikethrough', '[strike]', '[/strike]'],
 ]
-const MARKS: [string, string, string, string][] = [
-  ['Rule', 'A rule from the glossary, hoverable: Initiative, Reaction…', '[r]', '[/r]'],
-  ['Condition', 'A condition, hoverable: Prone, Frightened…', '[c]', '[/c]'],
-  ['Action', 'An action, hoverable: Dash, Help…', '[a]', '[/a]'],
-  ['Number', 'A number worked out for the character, e.g. prof or 2 * level', '{', '}'],
+/** the tooltip menus: what the button says, the tooltips' category, and what it's for */
+const TIPS: [string, string, string][] = [
+  ['Rule', 'rule', 'A rule, with its tooltip: Initiative, Reaction…'],
+  ['Condition', 'condition', 'A condition, with its tooltip: Prone, Frightened…'],
+  ['Action', 'action', 'An action, with its tooltip: Dash, Help…'],
 ]
+/** numbers worked out for the character, as the Number menu has them */
+const NUMBERS: MenuItem[] = [
+  ['prof', 'Proficiency Bonus', 'Character'], ['level', 'Level in this class', 'Character'], ['level.total', 'Character level', 'Character'],
+  ['hp', 'Hit Point maximum', 'Character'], ['ac', 'Armor Class', 'Character'], ['speed', 'Speed', 'Character'], ['initiative', 'Initiative', 'Character'],
+  ...['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a): [string, string, string] => [a, `${{ str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' }[a]} modifier`, 'Abilities']),
+  ...['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a): [string, string, string] => [`score.${a}`, `${{ str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' }[a]} score`, 'Abilities']),
+  ['floor(level / 2)', 'Half the class level, rounded down', 'Worked out'], ['prof * 2', 'Twice Proficiency Bonus', 'Worked out'],
+  ['max(1, cha)', 'Charisma modifier, at least 1', 'Worked out'], ['level * 5', '5 times the class level', 'Worked out'],
+].map(([id, name, group]) => ({ id, name, group, hint: `{${id}}` }))
+/** a long list of tooltips in groups by first letter, so it can be gone through */
+const lettered = (names: string[]) => {
+  if (names.length <= 24) return () => 'All'
+  const ranges = [['A', 'C'], ['D', 'F'], ['G', 'I'], ['J', 'L'], ['M', 'O'], ['P', 'R'], ['S', 'U'], ['V', 'Z']]
+  return (n: string) => { const c = n[0]?.toUpperCase() ?? 'A', r = ranges.find(([a, b]) => c >= a && c <= b); return r ? `${r[0]}–${r[1]}` : 'Other' }
+}
 
 /** A description, with buttons for the markup and a preview of how it reads. */
 export function TextBox({ value, onChange, rows = 6, label, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; label: string; placeholder?: string }) {
@@ -66,6 +82,12 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
     const before = value.slice(0, at), after = value.slice(at)
     insert(`${before && !before.endsWith('\n') ? '\n' : ''}${text}${after.startsWith('\n') ? '' : '\n'}`)
   }
+  /** a tooltip around the words picked, or its own name */
+  const tip1 = (g: GlossaryEntry) => {
+    if (!reg) return
+    const tag = tagOf(g.category), words = selected()
+    insert(!words ? `[${tag}]${g.name}[/${tag}]` : lookupGlossary(reg, tag, words) === g ? `[${tag}]${words}[/${tag}]` : `[${tag}=${slug(g.name)}]${words}[/${tag}]`)
+  }
   const [linking, setLinking] = useState<string | null>(null), [colouring, setColouring] = useState(false)
   const wrap = (a: string, b: string) => {
     const t = area.current
@@ -87,7 +109,13 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
       <button type="button" title="Hidden until it's clicked" disabled={preview} onClick={() => wrap('[spoiler]', '[/spoiler]')}>Spoiler</button>
       <button type="button" title="A link to a web page" disabled={preview} aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? '' : null)}>Link</button>
       <span className="brew-text-sep" />
-      {MARKS.map(([name, tip, a, b]) => <button type="button" key={name} title={tip} disabled={preview} onClick={() => wrap(a, b)}>{name}</button>)}
+      {reg && TIPS.map(([name, cat, tip]) => {
+        const all = Object.values(reg.glossary).filter((g) => g.category === cat && !g.switchedOff).sort((a, b) => a.name.localeCompare(b.name)), by = lettered(all.map((g) => g.name))
+        return <AddMenu key={name} label={name} title={tip} disabled={preview} items={all.map((g) => ({ id: `${g.category}:${slug(g.name)}`, name: g.name, group: by(g.name) }))}
+          onPick={(id) => { const g = all.find((x) => `${x.category}:${slug(x.name)}` === id); if (g) tip1(g) }} />
+      })}
+      <AddMenu label="Number" title="A number worked out for the character, e.g. Proficiency Bonus" disabled={preview} items={NUMBERS}
+        onPick={(f) => { const w = selected(); insert(w ? `{${f}|${w}}` : `{${f}}`) }} />
       {reg && <button type="button" title="Insert one of the tooltips there are, around the words picked" disabled={preview} aria-expanded={finding} onClick={() => setFinding(!finding)}>Tooltip…</button>}
       <span className="spacer" />
       <button type="button" className={preview ? 'on' : ''} aria-pressed={preview} onClick={() => setPreview(!preview)}>Preview</button>
@@ -98,10 +126,7 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
     {linking !== null && !preview && <form className="brew-text-link" onSubmit={(e) => { e.preventDefault(); const u = linking.trim(); if (!/^https?:\/\//i.test(u)) return; setLinking(null); const w = selected(); if (w) wrap(`[link=${u}]`, '[/link]'); else insert(`[link=${u}]${u}[/link]`) }}>
       <input autoFocus type="url" aria-label="Web address" placeholder="https://…" value={linking} onChange={(e) => setLinking(e.target.value)} />
       <button type="submit" disabled={!/^https?:\/\/\S+/i.test(linking.trim())}>Add link</button><button type="button" className="linkish" onClick={() => setLinking(null)}>Cancel</button></form>}
-    {finding && reg && <TipFinder reg={reg} words={selected()} pick={(g) => {
-      const tag = tagOf(g.category), words = selected()
-      insert(!words ? `[${tag}]${g.name}[/${tag}]` : lookupGlossary(reg, tag, words) === g ? `[${tag}]${words}[/${tag}]` : `[${tag}=${slug(g.name)}]${words}[/${tag}]`)
-    }} close={() => setFinding(false)} />}
+    {finding && reg && <TipFinder reg={reg} words={selected()} pick={tip1} close={() => setFinding(false)} />}
     {preview ? <div className="brew-text-preview entry-desc">{value.trim() ? <RichDoc text={value} /> : <span className="muted">Nothing yet</span>}</div>
       : <textarea ref={area} aria-label={label} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
     {missing.length > 0 && <small className="brew-warn">No tooltip for {missing.join(', ')}. Make one on the Homebrew page, under Tooltip.</small>}

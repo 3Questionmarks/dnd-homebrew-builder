@@ -3406,7 +3406,8 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .brew-seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; }
 .brew-seg button:last-child { border-right: 0; } .brew-seg button.on { background: var(--accent); color: var(--on-accent); }
 .brew-check { display: flex; gap: .4rem; align-items: center; }
-.brew-text { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.brew-text { border: 1px solid var(--line); border-radius: 8px; overflow: visible; }
+.brew-text > :first-child { border-radius: 8px 8px 0 0; } .brew-text > :last-child { border-radius: 0 0 8px 8px; }
 .brew-text textarea { width: 100%; border: 0; border-radius: 0; resize: vertical; background: var(--sunk); display: block; }
 .brew-text-bar { display: flex; gap: 2px; padding: 3px; background: var(--panel2); border-bottom: 1px solid var(--line); }
 .brew-text-bar button { padding: .15rem .5rem; font-size: .85rem; background: transparent; border-color: transparent; }
@@ -3539,3 +3540,4 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .add-menu-item { display: grid; gap: .05rem; text-align: left; background: transparent; border-color: transparent; padding: .3rem .5rem; }
 .add-menu-item.at { background: var(--panel2); border-color: var(--line); }
 .brew-text-bar select { max-width: 6.5rem; }
+.brew-text-bar .add-menu-pop { right: auto; } .brew-text-bar .add-menu:nth-last-of-type(-n+2) .add-menu-pop { left: auto; right: 0; }
