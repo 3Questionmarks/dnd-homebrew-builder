@@ -127,7 +127,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Weapon attacks', weaponKinds(reg, 'attack')],
       ['Weapon damage', weaponKinds(reg, 'damage')],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
-      ['Ability checks', [['check', 'All ability checks'], ...ab.map((a): Opt => [`check.${a.id}`, `${a.name} checks, its skills too`])]],
+      ['Ability checks', [['check', 'All ability checks'], ...ab.map((a): Opt => [`check.${a.id}`, `${a.name} checks`])]],
       ['Skills', [['skills', 'All skills'], ...sk.map((s): Opt => [`skill.${s.id}`, s.name])]],
       ['Tools', tools(reg)],
     ]
