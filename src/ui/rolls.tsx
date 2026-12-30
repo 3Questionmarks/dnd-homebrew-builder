@@ -11,6 +11,8 @@ export const K = {
   tool: (id: string, ab?: string) => ['d20', 'check', ...(ab ? [`check.${ab}`] : []), `tool.${id}`],
   initiative: ['d20', 'check', 'check.dex', 'initiative'],
   attack: (ranged?: boolean, ab?: string) => ['d20', 'attack', ranged ? 'attack.ranged' : 'attack.melee', ...(ab ? [`attack.${ab}`] : [])],
+  /** an attack in the list, with its own keys (the weapon, its kind and properties) */
+  attackOf: (a: { ranged?: boolean; ability?: string; keys?: string[] }) => ['d20', 'attack', a.ranged ? 'attack.ranged' : 'attack.melee', ...(a.ability ? [`attack.${a.ability}`] : []), ...(a.keys ?? [])],
   deathSave: ['d20', 'save', 'deathSave'],
   concentration: ['d20', 'save', 'save.con', 'concentration'],
 }

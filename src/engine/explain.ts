@@ -92,6 +92,13 @@ export function explainFormula(f: string | number | undefined, x: Names): Part[]
       if (n.args.length !== 2 || open.length !== 1 || open[0].k !== 'var') {
         // the one that counts
         const best = n.args.find((a) => run(a, x.vars) === run(n, x.vars))
+        // two named numbers, one the limit of the other (Dexterity up to the armor's most): say both
+        const [subject, limit] = n.args
+        if (n.args.length === 2 && open.length === 2 && subject.k === 'var' && limit.k === 'var' && !LEVEL.has(subject.v)) {
+          const amount = sign * run(n, x.vars)
+          if (amount || x.keep?.(subject.v)) out.push({ amount, label: `${words(subject, x)} (${n.f === 'min' ? 'up to' : 'at least'} ${run(limit, x.vars)})`, keep: true })
+          return
+        }
         if (best) { walk(best, sign, why); return }
       }
     }

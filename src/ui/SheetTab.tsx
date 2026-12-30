@@ -227,7 +227,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
           <div key={a.id} className="s2-ability" role="button" tabIndex={0} style={{ '--ab': comp.colors[a.id] } as React.CSSProperties}
             onClick={open({ kind: 'ability', id: a.id })} onKeyDown={key(open({ kind: 'ability', id: a.id }))}>
             <span className="s2-label">{a.name}</span>
-            {rollBtn(a.id, `${a.name} check`, 's2-mod', K.check(a.id), K.check(''))}
+            {rollBtn(`check.${a.id}`, `${a.name} check`, 's2-mod', K.check(a.id), K.check(''))}
             <span className="s2-score" {...statTip(comp, `score.${a.id}`, `${a.name} score`)}>{stat(`score.${a.id}`)}</span>
           </div>
         ))}
@@ -793,7 +793,7 @@ function Actions({ onSlots, readied, ...props }: TabProps & Doing & { onSlots: (
                   const shots = ammoOn && !a.makesAmmo ? shotsFor(char, reg, a.ammo) : [], none = noAmmo(char, reg, a)
                   if (mustPick(shots)) { setMenuFor(a.name); setAtkMenu('action'); return }
                   if (none && !await ask({ title: `Attack with ${a.name} anyway?`, yes: 'Attack anyway', body: <p>You have {none}.</p> })) return
-                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) { const s = await trueShot(reg, comp, shots[0]); update((c) => fire(c, reg, s, s.it.fades === 'hit')) } if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attack(a.ranged, a.ability), a.adv, a.dis); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attack(a.ranged, a.ability)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attack(a.ranged, a.ability)} extraAdv={a.adv} extraDis={a.dis} noBonus corner /></span>
+                  const ready = await drawn(a.itemUid, true); if (!ready) return; /* one that hovers attacks by its own power */ const take = takeAttack(ready.char, comp, a.itemUid && gear?.afloat.includes(a.itemUid) ? 'free' : 'action'), now = take.ok ? take.char : ready.char; if (now !== char) update(put(gear && !ready.note ? attacked(now) : now)); if (shots.length) { const s = await trueShot(reg, comp, shots[0]); update((c) => fire(c, reg, s, s.it.fades === 'hit')) } if (ready.note) props.say(ready.note, true); props.onAct('attack', `your ${a.name} attack roll`); const t = d20Test(comp, roller.mode, a.toHit!, K.attackOf(a), a.adv, a.dis); roller.roll(t.expr, `${a.name} attack${t.suffix}`) }}>{signed(a.toHit)}{(() => { const bt = bonusText(comp, K.attackOf(a)); return bt && <small className="in-bonus">{bt.text}</small> })()}</button><RollTags comp={comp} keys={K.attackOf(a)} extraAdv={a.adv} extraDis={a.dis} noBonus corner /></span>
               )}</td>
               <td>
                 <span className="dmg-wrap">

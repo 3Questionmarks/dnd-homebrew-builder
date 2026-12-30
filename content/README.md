@@ -250,7 +250,7 @@ features: [ ... ]
 - name: Half Plate
   type: armor
   armorType: medium
-  ac: "15 + min(dex, 2)"
+  ac: "15 + min(dex, maxDex)"
 ```
 
 Gems, art objects and trade bars are items tagged `[treasure, gem]`, `[treasure, art]` or `[treasure, bar]` with a `cost`

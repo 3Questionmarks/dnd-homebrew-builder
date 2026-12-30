@@ -52,6 +52,8 @@ export interface RollMods { /** what the d20 counts as, whatever it shows */ is?
 
 export interface ComputedAttack {
   name: string
+  /** roll keys of its own, for Advantage and the like on it: attack.longsword, attack.martial, attack.finesse */
+  keys?: string[]
   toHit: number | null
   ranged?: boolean
   damage: string
@@ -706,17 +708,20 @@ export function compute(char0: Character, reg: Registry): Computed {
 
   // Proficiencies are collected once. The cache is created before filling it so that a
   // `when` condition that reads a skill can't recurse forever.
-  let profCache: { p: Set<string>; x: Set<string>; h: Set<string>; src: Map<string, string[]> } | undefined
+  let profCache: { p: Set<string>; x: Set<string>; h: Set<string>; src: Map<string, string[]>; jack: string[] } | undefined
   const profs = () => {
     if (profCache) return profCache
-    const c = profCache = { p: new Set<string>(), x: new Set<string>(), h: new Set<string>(), src: new Map<string, string[]>() }
+    const c = profCache = { p: new Set<string>(), x: new Set<string>(), h: new Set<string>(), src: new Map<string, string[]>(), jack: [] as string[] }
     const from = (k: string, s: string) => c.src.set(k, [...(c.src.get(k) ?? []), s])
     for (const { effect, source, at } of effects) {
-      if (!effect.proficiency && !effect.expertise) continue
+      if (!effect.proficiency && !effect.expertise && !effect.halfProficiency && !effect.halfOnChecks) continue
       if (!active(effect, source, at)) continue
       effect.proficiency?.forEach((s) => { c.p.add(s); from(s, source) })
       effect.expertise?.forEach((s) => { c.x.add(s); c.p.add(s); from(s, `${source} (expertise)`) })
+      effect.halfProficiency?.forEach((s) => { if (s === '*checks') c.jack.push(source); else { c.h.add(s); from(s, `${source} (half)`) } })
+      if (effect.halfOnChecks) c.jack.push(source)
     }
+    for (const k of c.p) c.h.delete(k)
     for (const cp of char.customProfs ?? []) { c.p.add(cp.key); from(cp.key, 'Added on the sheet') }
     for (const [k, lv] of Object.entries(char.profOverride ?? {})) {
       c.p.delete(k); c.x.delete(k); c.h.delete(k)
@@ -727,6 +732,8 @@ export function compute(char0: Character, reg: Registry): Computed {
     return c
   }
 
+  /** half proficiency: given for it, or on every check without proficiency (Jack of All Trades) */
+  const halfOn = (key: string) => profs().h.has(key) || (!!profs().jack.length && !profs().p.has(key) && /^(skill|tool|check)\.|^initiative$/.test(key) && char.profOverride?.[key] === undefined)
   const abilityIds = new Set(reg.rules.abilities.map((a) => a.id))
   const allSkills = [...reg.rules.skills, ...(char.customSkills ?? []).map((s) => ({ ...s, custom: true }))]
   /** abilities a skill may use: Rules-step setting, else rules.yaml (ability + abilities) */
@@ -817,6 +824,8 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name === 'laterHitDice') return levelOrder(char).slice(1).reduce((n, id) => n + (reg.classes[id] ? Math.floor(reg.classes[id].hitDie / 2) + 1 : 0), 0)
     if (name === 'prof') return finalize('prof', rule('proficiencyBonus'))
     if (name === 'armored') return equippedArmor ? 1 : 0
+    // a weapon in each hand: two held weapons, neither a side arm nor put away
+    if (name === 'twoWeapons') return equippedItems.filter((x) => x.it.type === 'weapon' && !notHeld.has(x.uid)).length >= 2 ? 1 : 0
     if (name === 'shield') return equippedShield ? 1 : 0
     if (name.startsWith('armor.') && equippedArmor) {
       if (name === 'armor.base') return ev(equippedArmor.ac, equippedArmor.name)
@@ -888,9 +897,15 @@ export function compute(char0: Character, reg: Registry): Computed {
       const ab = forced ?? skillAbility(id)
       if (!ab || !abilityIds.has(ab)) return undefined
       return finalize(key, rule('skill', {
-        mod: vars(ab)!, proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: profs().h.has(key) ? 1 : 0,
-      }), name)
+        mod: vars(ab)!, proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: halfOn(key) ? 1 : 0,
+      }) + bonus('skills') + bonus(`check.${ab}`) + bonus('check'), name)
     }
+    // a plain ability check: the modifier, and what adds to all checks or that ability's
+    if (name.startsWith('check.') && abilityIds.has(name.slice(6))) {
+      const ab = name.slice(6)
+      return finalize(name, vars(ab)! + (halfOn(name) ? Math.floor((vars('prof') ?? 0) / 2) : 0) + bonus('check'))
+    }
+    if (name === 'maxDex') return finalize(name, 2)
     if (name.startsWith('sense.') && SENSE_KINDS.includes(name.slice(6))) {
       const k = name.slice(6)
       const f = sp?.senses?.[k] ?? (sp?.details?.[k[0].toUpperCase() + k.slice(1)]?.match(/\d+/)?.[0])
@@ -911,7 +926,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       return finalize('hp', base + adjust)
     }
     if (name === 'initiative') {
-      const lv = char.profOverride?.initiative ?? (profs().x.has('initiative') ? 'expertise' : profs().p.has('initiative') ? 'prof' : 'none')
+      const lv = char.profOverride?.initiative ?? (profs().x.has('initiative') ? 'expertise' : profs().p.has('initiative') ? 'prof' : halfOn('initiative') ? 'half' : 'none')
       const p = vars('prof') ?? 0
       return finalize('initiative', rule('initiative') + (lv === 'expertise' ? 2 * p : lv === 'prof' ? p : lv === 'half' ? Math.floor(p / 2) : 0))
     }
@@ -1068,7 +1083,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     }
     return parts()
   }
-  const profOf = (key: string) => ({ proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: profs().h.has(key) ? 1 : 0 })
+  const profOf = (key: string) => ({ proficient: profs().p.has(key) ? 1 : 0, expertise: profs().x.has(key) ? 1 : 0, half: halfOn(key) ? 1 : 0 })
   /** What a stat starts from, before what effects and the player add. */
   const baseParts = (name: string): Part[] | undefined => {
     const [head, id, forced] = name.split('.')
@@ -1081,11 +1096,16 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (head === 'save') return ruleParts('savingThrow', { mod: vars(id) ?? 0, ...profOf(name) }, { mod: id, ...profOf(name) })
     if (head === 'skill') {
       const ab = forced ?? skillAbility(id), key = `skill.${id}`
-      return ab && abilityIds.has(ab) ? ruleParts('skill', { mod: vars(ab)!, ...profOf(key) }, { mod: ab, ...profOf(key) }) : undefined
+      return ab && abilityIds.has(ab) ? [...ruleParts('skill', { mod: vars(ab)!, ...profOf(key) }, { mod: ab, ...profOf(key) }), ...added('skills'), ...added(`check.${ab}`), ...added('check')] : undefined
     }
+    if (head === 'check' && abilityIds.has(id) && !forced) {
+      const half = halfOn(name) ? Math.floor((vars('prof') ?? 0) / 2) : 0
+      return [{ amount: vars(id) ?? 0, label: reg.rules.abilities.find((x) => x.id === id)?.name ?? id, keep: true }, ...(half ? [{ amount: half, label: 'Half proficiency', sub: profs().jack.join(', ') }] : []), ...added('check')]
+    }
+    if (name === 'maxDex') return [{ amount: 2, label: 'Medium armor' }]
     if (head === 'passive') return ruleParts('passive', { skill: vars(`skill.${id}`) ?? 0 }, { skill: `skill.${id}` })
     if (name === 'initiative') {
-      const lv = char.profOverride?.initiative ?? (profs().x.has(name) ? 'expertise' : profs().p.has(name) ? 'prof' : 'none'), p = vars('prof') ?? 0
+      const lv = char.profOverride?.initiative ?? (profs().x.has(name) ? 'expertise' : profs().p.has(name) ? 'prof' : halfOn(name) ? 'half' : 'none'), p = vars('prof') ?? 0
       return [...ruleParts('initiative'), ...(lv === 'expertise' ? [{ amount: 2 * p, label: 'Proficiency', sub: 'Expertise, doubled' }] : lv === 'prof' ? [{ amount: p, label: 'Proficiency' }] : lv === 'half' ? [{ amount: Math.floor(p / 2), label: 'Half proficiency' }] : [])]
     }
     if (name === 'hp') {
@@ -1175,7 +1195,9 @@ export function compute(char0: Character, reg: Registry): Computed {
     const passive = held === awake && !into ? [own0.onHit ?? []].flat().filter((h) => !h.with || withIt(h.with)) : []
     const hits: HitSource[] = [...passive.flatMap((h) => { const on = h.during ? mine.find((x) => x.p.id === h.during && x.on && x.works) : undefined; return h.during && !on ? [] : [{ ...h, while: h.ends ? on : undefined }] }),
       ...mine.filter((x) => x.works && x.p.onHit).map((x) => ({ name: x.p.name, dice: x.p.roll, save: x.p.forces, on20: x.p.onHit === 20, gives: x.p.gives, x }))]
-    const it = more.length ? { ...cast.it, extraDamage: [...(cast.it.extraDamage ?? []), ...more] } : cast.it, ids = weaponIds(it)
+    const it0 = more.length ? { ...cast.it, extraDamage: [...(cast.it.extraDamage ?? []), ...more] } : cast.it
+    // a bonus to one weapon, or to every weapon of its kind (simple, martial) or with a property (finesse, thrown)
+    const it = it0, ids = [...weaponIds(it0), ...new Set([it0.category, ...(it0.properties ?? []).map((x) => x.toLowerCase().split(' ')[0])].filter((x): x is string => !!x))]
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
     let ability = it.ranged ? 'dex' : 'str'
@@ -1191,7 +1213,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
       ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type || it.damageType, label: x.from ?? it.name }))]
     attacks.push({
-      name: it.name, ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
+      name: it.name, keys: ids.map((x) => `attack.${x}`), ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
       damage: typedDmg(it, fmtDmg(it.damage!, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
@@ -1343,7 +1365,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       for (const k of char.defenses?.add ?? []) if (!map.has(k)) list.push({ key: k, sources: [], manual: true, suppressed: false })
       return list
     })(),
-    profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : profs().h.has(k) ? 'half' : 'none'),
+    profLevel: (k) => (profs().x.has(k) ? 'expertise' : profs().p.has(k) ? 'prof' : halfOn(k) ? 'half' : 'none'),
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes, saveWhen, casters, spellAbility: spellAbility(), noSpells, granted,

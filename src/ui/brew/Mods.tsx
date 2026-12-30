@@ -19,7 +19,7 @@ import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, Segments, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -48,6 +48,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['unarmed', 'Unarmed Strikes deal', 'Attacks', 'none', 'none'],
   ['proficiency', 'Proficiency', 'Proficiencies', 'prof', 'none'],
   ['expertise', 'Expertise', 'Proficiencies', 'expert', 'none'],
+  ['halfProficiency', 'Half proficiency', 'Proficiencies', 'half', 'none'],
   ['resist', 'Resistance', 'Defenses', 'damage', 'none'],
   ['immune', 'Immunity', 'Defenses', 'damage', 'none'],
   ['vulnerable', 'Vulnerability', 'Defenses', 'damage', 'none'],
@@ -102,7 +103,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   const ab = reg.rules.abilities, sk = reg.rules.skills
   switch (kind) {
     case 'stat': return [
-      ['General', [['ac', 'Armor Class'], ['hp', 'Hit Point maximum'], ['initiative', 'Initiative'], ['prof', 'Proficiency Bonus'], ['critRange', 'Critical Hit range'], ['concentrationDC', 'Concentration save DC']]],
+      ['General', [['ac', 'Armor Class'], ['hp', 'Hit Point maximum'], ['initiative', 'Initiative'], ['prof', 'Proficiency Bonus'], ['critRange', 'Critical Hit range'], ['concentrationDC', 'Concentration save DC'], ['maxDex', 'Dexterity medium armor adds, at most']]],
       ['Passive', sk.map((s): Opt => [`passive.${s.id}`, `Passive ${s.name}`])],
       ['Speed', [['speed', 'Speed'], ['speed.fly', 'Fly Speed'], ['speed.swim', 'Swim Speed'], ['speed.climb', 'Climb Speed'], ['speed.burrow', 'Burrow Speed']]],
       ['Senses', [['sense.darkvision', 'Darkvision'], ['sense.blindsight', 'Blindsight'], ['sense.tremorsense', 'Tremorsense'], ['sense.truesight', 'Truesight']]],
@@ -116,8 +117,11 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Turns', [['actionsPerTurn', 'Actions each turn'], ['bonusActionsPerTurn', 'Bonus Actions each turn'], ['reactionsPerTurn', 'Reactions each turn'], ['attacksPerAction', 'Attacks with the Attack action']]],
       ['Gear', [['attunementSlots', 'Attunement slots'], ['carryingCapacity', 'Carrying capacity'], ['dragLimit', 'Push, drag or lift'], ...KINDS.filter(([k]) => k !== 'other').map(([k, n]): Opt => [`slot.${k}`, `Slots for ${n.toLowerCase()}`])]],
       ['Rests and time', [['restHours.short', 'Hours for a Short Rest'], ['restHours.long', 'Hours for a Long Rest'], ['foodNeed', 'Food needed a day'], ['workSpeed', 'Speed at projects']]],
+      ['Weapon attacks', weaponKinds(reg, 'attack')],
+      ['Weapon damage', weaponKinds(reg, 'damage')],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
-      ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
+      ['Ability checks', [['check', 'All ability checks'], ...ab.map((a): Opt => [`check.${a.id}`, `${a.name} checks, its skills too`])]],
+      ['Skills', [['skills', 'All skills'], ...sk.map((s): Opt => [`skill.${s.id}`, s.name])]],
       ['Tools', tools(reg)],
     ]
     case 'roll': return [
@@ -126,12 +130,14 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
       ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
       ['Tools', tools(reg)],
+      ['Weapon attacks', weaponKinds(reg, 'attack')],
     ]
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
+    case 'half': return [['Every check', [['*checks', 'Every ability check without proficiency (Jack of All Trades)']]], ...profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools' || g === 'Saving throws')]
     case 'damage': return [['Damage', DAMAGE_TYPES.map((t): Opt => [t, up(t)])]]
     case 'rule': return [['Rules', Object.keys(reg.rules.formulas ?? {}).map((k): Opt => [k, up(k.replace(/([A-Z])/g, ' $1').toLowerCase())])]]
-    case 'flag': return [['On', [['deathSaveAgain', 'A failed Death Saving Throw is rolled again'], ['doubleHitDice', 'Hit Point Dice heal twice as much'], ['maxHitDice', 'Hit Point Dice heal as much as they can'], ['wards', 'Drops to 1 Hit Point instead of 0, once'], ['noSpells', "Can't cast spells"], ['somaticHandsFull', 'Somatic components with hands full']]]]
+    case 'flag': return [['On', [['deathSaveAgain', 'A failed Death Saving Throw is rolled again'], ['doubleHitDice', 'Hit Point Dice heal twice as much'], ['maxHitDice', 'Hit Point Dice heal as much as they can'], ['wards', 'Drops to 1 Hit Point instead of 0, once'], ['noSpells', "Can't cast spells"], ['somaticHandsFull', 'Somatic components with hands full'], ['halfOnChecks', 'Half proficiency on ability checks without it']]]]
     case 'valueKey': return [['Numbers', [['deathSaveMin', 'Death Saving Throws'], ['dawnTemp', 'Temporary Hit Points at each dawn']]]]
     case 'actionKind': return [['Kinds', [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions']]]]
     case 'effect': return [['Effects', (reg.rules.effects ?? []).map((e): Opt => [e.id, e.name])]]
@@ -142,6 +148,11 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   }
 }
 
+/** a weapon kind, property or one weapon, for its attack or damage */
+const weaponKinds = (reg: Registry, k: 'attack' | 'damage'): Opt[] => [
+  ...[['simple', 'Simple weapons'], ['martial', 'Martial weapons'], ['finesse', 'Finesse weapons'], ['light', 'Light weapons'], ['heavy', 'Heavy weapons'], ['thrown', 'Thrown weapons'], ['two-handed', 'Two-Handed weapons'], ['versatile', 'Versatile weapons'], ['reach', 'Reach weapons'], ['ammunition', 'Ammunition weapons']].map(([id, n]): Opt => [`${k}.${id}`, n]),
+  ...Object.values(reg.items).filter((it) => it.type === 'weapon' && !it.rarity).sort((a, b) => a.name.localeCompare(b.name)).map((it): Opt => [`${k}.${it.id}`, it.name]),
+]
 const tools = (reg: Registry) => Object.values(reg.items).filter((it) => it.type === 'tool').map((it): Opt => [`tool.${it.id}`, it.name]).sort((a, c) => a[1].localeCompare(c[1]))
 /** What can be proficient, by group. */
 export function profGroups(reg: Registry, skillsOnly = false): [string, Opt[]][] {
