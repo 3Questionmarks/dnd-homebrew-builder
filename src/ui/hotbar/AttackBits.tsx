@@ -26,11 +26,11 @@ export function Hands({ a, two, onItem, onSlots, ...props }: TabProps & { a?: Co
 }
 
 /** Something with damage and no attack roll of its own, such as Sneak Attack. */
-export function DamageOnly({ a, char, reg, roller, close }: Pick<TabProps, 'char' | 'reg'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
+export function DamageOnly({ a, char, comp, reg, roller, close }: Pick<TabProps, 'char' | 'reg' | 'comp'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
   const [crit, setCrit] = useState(false), rule = critRuleOf(settingsOf(char, reg).options)
   const go = () => {
     const label = `${a.name} damage`
-    roller.push(rollHit(a.damage, label, crit && rule))
+    roller.push(rollHit(comp.damageDice(a.damage, a.damageKeys ?? [], a.damageType?.split(' + ')[0]), label, crit && rule))
     close()
   }
   return <>

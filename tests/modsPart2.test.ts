@@ -57,3 +57,21 @@ describe('the editor keeps them', () => {
     expect(featOf(featForm(structuredClone(feat), r))).toEqual(feat)
   })
 })
+
+describe('spell bonus: multiply, set and set base', () => {
+  it('range', () => {
+    expect(bolt([{ spellBonus: { to: 'range', how: 'multiply', add: 2, spell: 'fire_bolt' } }]).s.def.range).toBe('240 feet')
+    expect(bolt([{ spellBonus: { to: 'range', how: 'setBase', add: 300 } }, { spellBonus: { to: 'range', add: 30 } }]).s.def.range).toBe('330 feet')
+    expect(bolt([{ spellBonus: { to: 'range', how: 'set', add: 60 } }, { spellBonus: { to: 'range', add: 30 } }]).s.def.range).toBe('60 feet')
+  })
+  it('DC and attack', () => {
+    const b = bolt([{ spellBonus: { to: 'dc', how: 'set', add: 18 } }, { spellBonus: { to: 'attack', how: 'setBase', add: 5 } }, { spellBonus: { to: 'attack', add: 1 } }]).s
+    expect(b.dc.total).toBe(18)
+    expect(b.hit.total).toBe(6)
+  })
+  it('damage', () => {
+    expect(bolt([{ spellBonus: { to: 'damage', how: 'multiply', add: 2 } }]).roll.damage).toBe('(2d10) * 2 fire')
+    expect(bolt([{ spellBonus: { to: 'damage', how: 'setBase', add: '1d12' } }]).roll.damage).toBe('2d12 fire')
+    expect(bolt([{ spellBonus: { to: 'damage', how: 'set', add: '3d6 cold' } }, { spellBonus: { to: 'damage', add: 2 } }]).roll.damage).toBe('3d6 cold')
+  })
+})

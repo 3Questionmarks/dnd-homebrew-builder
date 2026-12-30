@@ -90,3 +90,21 @@ describe('extra damage dice on every attack', () => {
     expect(a.damage).toContain('1d4')
   })
 })
+
+describe('Minimum roll and Re-roll on damage dice', () => {
+  const inv = { inventory: [{ uid: 'a', itemId: 'greatsword', qty: 1, equipped: true }] }
+  it('by damage type', () => {
+    const c = compute(ch([{ d20Min: { 'damage.fire': 3 } }]) as never, r)
+    expect(c.damageDice('2d6 fire + 1d8 + 3 slashing', [])).toBe('[treat 2 or below as 3 on 2d6] fire + 1d8 + 3 slashing')
+    expect(c.damageDice('1d10', [], 'fire')).toBe('[treat 2 or below as 3 on 1d10]')
+    expect(c.damageDice('1d10', [], 'cold')).toBe('1d10')
+  })
+  it('by what it is the damage of', () => {
+    const c = compute(ch([{ reroll: { 'damage.spell.0': 1 } }, { reroll: { 'damage.greatsword': 2 } }], inv) as never, r)
+    expect(c.damageDice('2d10 fire', ['damage.spell', 'damage.spell.0'])).toBe('[reroll 1 or below on 2d10] fire')
+    expect(c.damageDice('3d6 fire', ['damage.spell', 'damage.spell.1'])).toBe('3d6 fire')
+    const g = c.attacks.find((a) => a.name === 'Greatsword')!
+    expect(c.damageDice(g.damage, g.damageKeys!, 'slashing')).toContain('[reroll 2 or below on 2d6]')
+    for (let i = 0; i < 100; i++) expect(rollDice(compute(ch([{ d20Min: { 'damage.fire': 3 } }]) as never, r).damageDice('4d6 fire', [])).total).toBeGreaterThanOrEqual(12)
+  })
+})

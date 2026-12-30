@@ -5,7 +5,7 @@ import { slotLeft, takeAction, KIND_NAME, type Kind } from './actions'
 import { dropHeld } from './casts'
 import { endShape } from './shape'
 import type { Computed } from './compute'
-import { untyped } from './dice'
+import { splitTyped, untyped } from './dice'
 import { effectDef } from './effects'
 import { atLevel, track, tracked } from './ongoing'
 import { costlyOf, fitsFor, focusFor, focusKinds, kindNamed, materialsFor, takeComponent } from './components'
@@ -82,6 +82,8 @@ export interface MySpell {
   free?: Computed['resources'][number]
   /** what modifiers add to its damage (spellBonus), a number or dice each */
   adds?: { amount?: number; dice?: string; type?: string; label: string }[]
+  /** what modifiers multiply its damage by */
+  times?: number
   /** its save DC and attack bonus */
   dc: { total: number; parts: Part[] }
   hit: { total: number; parts: Part[] }
@@ -117,7 +119,8 @@ export function itemNumbers(x: PowerOf): { dc?: number; hit?: number } {
 }
 
 /** The modifiers that go for this spell (`spellBonus`): by its level, the ability it's cast with, its class, or the spell itself */
-function bonusesFor(comp: Computed, s: Pick<MySpell, 'def' | 'cls' | 'ability'>, to: NonNullable<Effect['spellBonus']>['to']) {
+type SpellMod = { label: string; how: 'add' | 'multiply' | 'setBase' | 'set'; set?: string; type?: string; dice?: string; amount: number }
+function bonusesFor(comp: Computed, s: Pick<MySpell, 'def' | 'cls' | 'ability'>, to: NonNullable<Effect['spellBonus']>['to']): SpellMod[] {
   return comp.effects.flatMap(({ effect, source, key }) => {
     const b = effect.spellBonus
     if (b?.to !== to || (b.levels?.length && !b.levels.map(Number).includes(s.def.level)) || (b.ability && b.ability !== s.ability) || (b.class && b.class !== s.cls) || (b.spell && b.spell !== s.def.id)) return []
@@ -125,18 +128,37 @@ function bonusesFor(comp: Computed, s: Pick<MySpell, 'def' | 'cls' | 'ability'>,
     if (!at.requiresOk(effect.when)) return []
     const label = source.split(': ').at(-1)!, add = b.add === undefined ? '' : String(b.add)
     const dice = /\d*d\d+/.test(add)
-    return [{ label, set: b.set, type: b.type, dice: dice ? at.interp(add) : undefined, amount: dice || !add ? 0 : at.evalF(add) } as { label: string; set?: string; type?: string; dice?: string; amount: number }]
+    return [{ label, how: b.how ?? 'add', set: b.set, type: b.type, dice: dice ? at.interp(add) : undefined, amount: dice || !add ? 0 : at.evalF(add) }]
   })
+}
+/** A number with what modifiers do to it: the highest base set, then what's added, then multiplied (rounded down), then the highest set */
+function changed(n: { total: number; parts: Part[] }, l: SpellMod[]): { total: number; parts: Part[] } {
+  if (!l.length) return n
+  const best = (how: SpellMod['how']) => l.filter((x) => x.how === how).sort((a, b) => b.amount - a.amount)[0]
+  const set = best('set')
+  if (set) return { total: set.amount, parts: [{ amount: set.amount, label: set.label, sub: 'sets it' }] }
+  const base = best('setBase'), parts: Part[] = base ? [{ amount: base.amount, label: base.label, sub: 'sets the base' }] : n.parts.length ? [...n.parts] : [{ amount: n.total, label: 'Its own' }]
+  for (const x of l) if (x.how === 'add' && x.amount) parts.push({ amount: x.amount, label: x.label })
+  let total = parts.reduce((k, p) => k + p.amount, 0)
+  for (const x of l) if (x.how === 'multiply' && x.amount) { const was = total; total = Math.floor(total * x.amount); parts.push({ amount: total - was, label: x.label, sub: `× ${x.amount}` }) }
+  return { total, parts }
 }
 /** A spell with what modifiers do to it: its DC and attack, range, casting time and damage */
 function withBonuses(comp: Computed, s: MySpell): MySpell {
-  const dc = bonusesFor(comp, s, 'dc'), hit = bonusesFor(comp, s, 'attack'), range = bonusesFor(comp, s, 'range'), time = bonusesFor(comp, s, 'time').find((x) => x.set)?.set, adds = bonusesFor(comp, s, 'damage')
-  if (!dc.length && !hit.length && !range.length && !time && !adds.length) return s
-  const more = (n: { total: number; parts: Part[] }, l: typeof dc) => (l.length ? { total: n.total + l.reduce((k, x) => k + (x.amount ?? 0), 0), parts: [...n.parts, ...l.map((x) => ({ amount: x.amount ?? 0, label: x.label }))] } : n)
-  const feet = range.reduce((k, x) => k + (x.amount ?? 0), 0), r = s.def.range?.match(/^(\d+)(\s*(?:feet|ft\.?|foot))/i)
+  const dc = bonusesFor(comp, s, 'dc'), hit = bonusesFor(comp, s, 'attack'), range = bonusesFor(comp, s, 'range'), time = bonusesFor(comp, s, 'time').find((x) => x.set)?.set, dmg = bonusesFor(comp, s, 'damage')
+  if (!dc.length && !hit.length && !range.length && !time && !dmg.length) return s
+  const r = s.def.range?.match(/^(\d+)(\s*(?:feet|ft\.?|foot))/i)
+  // a range in feet changes in its place; one that isn't (Self, Touch) only by setting it
+  const feet = range.length && (r || range.some((x) => x.how === 'set' || x.how === 'setBase')) ? changed({ total: r ? +r[1] : 0, parts: [] }, range).total : undefined
+  const newRange = feet === undefined ? undefined : r ? s.def.range!.replace(r[0], `${feet}${r[2]}`) : `${feet} feet`
+  // damage: a base set is the spell's own dice; what's set is all of it; multiplied before what's added
+  const typed = (d: string) => (splitTyped(d) ? d : `${d} ${splitTyped(s.def.damage ?? '')?.[0]?.type ?? ''}`.trim())
+  const baseDmg = dmg.filter((x) => x.how === 'setBase' && x.dice).at(-1), setDmg = dmg.filter((x) => x.how === 'set' && x.dice).at(-1), times = dmg.filter((x) => x.how === 'multiply' && x.amount).reduce((k, x) => k * x.amount, 1)
+  const adds = dmg.filter((x) => x.how === 'add')
   return {
-    ...s, dc: more(s.dc, dc), hit: more(s.hit, hit), ...(adds.length ? { adds } : {}),
-    def: { ...s.def, ...(time ? { time } : {}), ...(feet && r ? { range: s.def.range!.replace(r[0], `${+r[1] + feet}${r[2]}`) } : {}) },
+    ...s, dc: changed(s.dc, dc), hit: changed(s.hit, hit), ...(adds.length ? { adds } : {}), ...(times !== 1 ? { times } : {}),
+    def: { ...s.def, ...(time ? { time } : {}), ...(newRange ? { range: newRange } : {}), ...(setDmg ? { damage: typed(setDmg.dice!), cantrip: false, upcast: undefined } : baseDmg ? { damage: typed(baseDmg.dice!) } : {}) },
+    ...(setDmg ? { adds: undefined, times: undefined } : {}),
   }
 }
 
@@ -195,7 +217,7 @@ export const cantripStep = (level: number) => 1 + [5, 11, 17].filter((l) => leve
 export interface Rolls { name?: string; attack?: 'melee' | 'ranged'; save?: string; saved?: SpellPart['saved']; damage?: string; heal?: string; temp?: string }
 export interface CastRolls { parts: Rolls[]; /** how many times the first is rolled, and what one is called */ times: number; timesName?: string; targets: number }
 /** Everything the spell rolls when it's cast at this level, with the character's numbers in it. */
-export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'> & { adds?: MySpell['adds'] }, level: number, comp: Computed, charLevel: number, type?: string): CastRolls {
+export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'> & { adds?: MySpell['adds']; times?: number }, level: number, comp: Computed, charLevel: number, type?: string): CastRolls {
   const { def, edit } = s, up = Math.max(0, level - def.level), step = cantripStep(charLevel), mod = s.ability ? comp.stat(s.ability) : 0
   const dice = (p: SpellPart, expr: string | undefined, main: boolean) => {
     if (!expr) return undefined
@@ -205,6 +227,7 @@ export function rollsAt(s: Pick<MySpell, 'def' | 'edit' | 'ability'> & { adds?: 
     if (main && edit.more?.trim()) { const m = edit.more.trim(); e = /^[+-]?\s*\d+$/.test(m) ? plusNumber(e, +m.replace(/\s/g, '')) : `${e} + ${m.replace(/^\+\s*/, '')}` }
     const one = main || p.types ? edit.type || (p.types && (type && p.types.includes(type) ? type : p.types[0])) : undefined
     // what modifiers add to its damage: a number to its own, dice of a type of their own
+    if (main && p.damage && expr === p.damage && s.times && s.times !== 1) { const t = splitTyped(e)?.[0]?.type; e = `(${untyped(e)}) * ${s.times}${t ? ` ${t}` : ''}` }
     if (main && p.damage && expr === p.damage) for (const a of s.adds ?? []) if (a.amount) e = plusNumber(e, a.amount)
     const extra = main && p.damage && expr === p.damage ? (s.adds ?? []).filter((a) => a.dice).map((a) => ` + ${a.dice}${a.type ? ` ${a.type}` : ''}`).join('') : ''
     return comp.interp(one ? `${untyped(e)} ${one}` : e) + extra

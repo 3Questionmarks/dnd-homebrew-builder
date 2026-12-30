@@ -44,6 +44,22 @@ export function splitTyped(expr: string): { expr: string; type?: string }[] | nu
 }
 /** The formula without its damage type words, for working out averages and ranges. */
 export const untyped = (expr: string) => expr.replace(TYPE_RE, ' ').replace(/\s+/g, ' ').trim()
+/** Each die of a damage roll counted as at least `min`, or rolled again once at or below `reroll`, by its type: Elemental Adept's fire dice at least 2 */
+export function withDieRules(expr: string, rule: (type?: string) => { min?: number; reroll?: number }, main?: string): string {
+  const one = (e: string, type?: string) => {
+    const r = rule(type ?? main)
+    if ((!r.min || r.min < 2) && !r.reroll) return e
+    if (e.includes('[')) return e
+    return e.replace(/(?<![\d}])(\d*)d(\d+)(?![\d{])/g, (_, n, s) => {
+      let d = `${n || 1}d${s}`
+      if (r.reroll) d = `[reroll ${r.reroll} or below on ${d}]`
+      if (r.min && r.min > 1) d = `[treat ${r.min - 1} or below as ${r.min} on ${d}]`
+      return d
+    })
+  }
+  const typed = splitTyped(expr)
+  return typed ? joinTyped(typed.map((p) => ({ ...p, expr: one(p.expr, p.type) }))) : one(expr)
+}
 const joinTyped = (parts: { expr: string; type?: string }[]) => parts.map((p) => `${p.expr}${p.type ? ` ${p.type}` : ''}`).join(' + ')
 
 /**

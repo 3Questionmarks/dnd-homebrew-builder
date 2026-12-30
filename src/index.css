@@ -3447,6 +3447,8 @@ pre.brew-yaml { background: var(--sunk); border: 1px solid var(--line); border-r
 .brew-mod-more { grid-column: 1 / -1; display: grid; gap: .35rem; padding-top: .2rem; }
 .brew-mod-more input, .brew-mod-more button { width: auto; }
 .brew-mod .brew-pick { display: grid; gap: .25rem; }
+.brew-choose { min-width: 0; }
+.brew-choose > button { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 label.brew-inline { flex-direction: row; display: flex; align-items: center; gap: .3rem; white-space: nowrap; } .brew-inline input { width: 4.2rem !important; }
 .brew-mod-add { justify-self: start; width: auto; }
 .brew-groups { display: grid; gap: .6rem; justify-items: start; } .brew-groups > article { width: 100%; }
