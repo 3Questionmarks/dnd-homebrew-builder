@@ -24,11 +24,23 @@ export function dmOnly(ft: FeatDef | undefined, comp: Computed) {
   try { return !!comp.evalF(ft.prerequisiteDm) } catch { return false }
 }
 
-export function FeatTags({ ft }: { ft: FeatDef }) {
+/** What kind of feat it is, as a book writes it under the prerequisite: "Origin Feat", "Dwarf Racial Feat". None for a general feat or one of an unnamed other kind. For an option, its list. */
+export function featType(ft: FeatDef, reg: Registry): string | undefined {
+  const od = ft as unknown as OptionDef
+  if (od.list) return od.listName
+  const c = ft.category
+  if (!c || c === 'general' || c === 'homebrew') return undefined
+  if (c !== 'racial') return `${categoryName(c)} Feat`
+  // a racial feat says whose: the species its prerequisite names, or its tags do
+  const ids = [...new Set([...(ft.requires ?? []).flatMap((n) => n.species ?? []), ...(ft.tags ?? []).filter((t) => reg.species[t])])]
+  return `${[ids.map((id) => reg.species[id]?.name ?? titleCase(id)).join(' or '), 'Racial Feat'].filter(Boolean).join(' ')}`
+}
+
+export function FeatTags({ ft, kind = true }: { ft: FeatDef; /** with its category or list, as a tag */ kind?: boolean }) {
   return (
     <span className="feat-tags">
-      {ft.category && <span className={`tag cat-${ft.category}`}>{categoryName(ft.category)}</span>}
-      {(ft as unknown as OptionDef).listName && <span className="tag">{(ft as unknown as OptionDef).listName}</span>}
+      {kind && ft.category && <span className={`tag cat-${ft.category}`}>{categoryName(ft.category)}</span>}
+      {kind && (ft as unknown as OptionDef).listName && <span className="tag">{(ft as unknown as OptionDef).listName}</span>}
       {(ft.tags ?? []).map((t) => <span key={t} className="tag subtle">{titleCase(t)}</span>)}
       {ft.repeatable && <span className="tag subtle">Repeatable</span>}
     </span>
@@ -37,18 +49,18 @@ export function FeatTags({ ft }: { ft: FeatDef }) {
 
 export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry; comp: Computed; met: boolean }) {
   const grants = ft.features.flatMap((f) => describeFeature(f, reg, comp.evalF)).map(comp.interp), od = ft as unknown as OptionDef
-  const pool: Record<string, { name: string }> = od.list ? reg.options : reg.feats
+  const pool: Record<string, { name: string }> = od.list ? reg.options : reg.feats, type = featType(ft, reg)
   return (
     <div className="feat-detail">
       <div className="feat-detail-head">
         <strong>{ft.name}{ft.switchedOff && <OffTag by={ft.replacedBy?.map((id) => pool[id]?.name ?? id)} />}</strong>
         <SourceSuffix book={ft.book} page={ft.page} link={ft.link} />
       </div>
-      <FeatTags ft={ft} />
-      {od.for?.length ? <div className="feat-prereq"><span className="muted">Only for:</span> {od.for.map((k) => takerName(reg, k)).join(', ')}</div> : null}
-      <div className={`feat-prereq ${met ? '' : 'unmet'}`}>
-        <span className="muted">Prerequisite:</span> {ft.prerequisite ?? 'None'}{!met && ' (not met)'}
-      </div>
+      {/* as a book has it: the prerequisite, what kind of feat it is, then its text */}
+      {ft.prerequisite && <div className={`feat-prereq lined ${met ? '' : 'unmet'}`}><strong>Prerequisite:</strong> {ft.prerequisite}{!met && ' (not met)'}</div>}
+      {od.for?.length ? <div className="feat-prereq lined"><strong>Only for:</strong> {od.for.map((k) => takerName(reg, k)).join(', ')}</div> : null}
+      {type && <div className="feat-type">{type}</div>}
+      <FeatTags ft={ft} kind={false} />
       {ft.description && <div className="entry-desc"><RichDoc text={ft.description} /></div>}
       {grants.length > 0 && <div className="opt-grants">{grants.map((g, i) => <span key={i} className="pill">{g}</span>)}</div>}
     </div>

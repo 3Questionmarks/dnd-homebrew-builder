@@ -33,6 +33,9 @@
 - **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
 
 ## Feat prerequisites
+
+- A feat's text reads as a book's: **Prerequisite:** first, then what kind of feat it is in italics ("Origin Feat", "Dwarf Racial Feat", taking the species from the prerequisite or the tags), then the description. A General feat, or an unnamed Other, has no kind line. An option's line is its list. In the editor the categories go General, Origin, Racial, Epic Boon, Other.
+- A repeatable feat (or option) can ask for different choices each time (`differentChoices: true`): another copy's picks for the same choice aren't offered.
 - Written as `requires`: ways to meet it, any one of which is enough, each needing all of its conditions (`src/engine/prereq.ts`). The words and the check are made from it when it loads; `prerequisite` replaces the words.
 - Conditions: level, levels in classes, species, ability scores (each, or one of some), Spellcasting or Pact Magic, proficiency or Expertise (all of a list, some of it, or a number of a kind), other feats, a number of feats with a tag, the DM's permission, words only, or a formula.
 - An unmet prerequisite warns and lets the player take the feat anyway, by 3Questionmarks' choice.
@@ -49,7 +52,7 @@ Fighting styles, Battle Master maneuvers, and later Warlock invocations and the 
   - The feature offering the list can take **only some** (`filter`), **leave some out** (`exclude`), take **only those with a tag** (`tags`), and say what it **picks as** (`as`), so a feat can offer fighting styles as if it were a Fighter.
 - An option taken in one place isn't offered in another, unless it's repeatable.
 - On the Rules page the lists are under Classes, after the classes. The homebrew form for an option is the feat form with "In the list" and "Who can take it" in place of the category.
-- The 2024 rules call fighting styles "Fighting Style feats". In the app they're a list, which keeps them out of feat choices; the Fighter's feature still says "Fighting Style feat", as the book does. The app's own fighting styles have no `for`: in the 2024 rules a Paladin or Ranger can take any Fighting Style feat. Ones only they get (Blessed Warrior, Druidic Warrior) would say `for: [paladin]` or `[ranger]`.
+- The 2024 rules call fighting styles "Fighting Style feats". In the app they're a list, which keeps them out of feat choices, and Fighting Style isn't one of the feat form's categories; the Fighter's feature still says "Fighting Style feat", as the book does. The app's own fighting styles have no `for`: in the 2024 rules a Paladin or Ranger can take any Fighting Style feat. Ones only they get (Blessed Warrior, Druidic Warrior) would say `for: [paladin]` or `[ranger]`.
 
 ## Rule templates
 - Rules can be saved, used on other characters and campaigns, and shared as a file, with homebrew if chosen. Code: `src/engine/templates.ts`, `src/ui/Templates.tsx`.

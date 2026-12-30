@@ -194,7 +194,7 @@ function ChoiceFrom({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Regis
     : m.type === 'chooseSkill' ? reg.rules.skills.map((s) => [s.id, s.name])
     : m.type === 'chooseLanguage' ? (reg.rules.languages ?? []).map((l): Opt => [l.id ?? slug(l.name), l.name])
     : m.type === 'chooseTool' ? [...new Set(Object.values(reg.items).filter((it) => it.type === 'tool').map((it) => it.toolKind ?? '').filter(Boolean))].map((c): Opt => [c, up(c)])
-    : [...new Set(['origin', 'general', 'fighting_style', 'epic_boon', 'racial', ...Object.values(reg.feats).map((f) => f.category ?? '').filter(Boolean)])].map((c) => [c, up(c)])
+    : [...new Set(['origin', 'general', 'epic_boon', 'racial', ...Object.values(reg.feats).map((f) => f.category ?? '').filter(Boolean)])].map((c) => [c, up(c)])
   const byCat = m.type === 'chooseFeat' || m.type === 'chooseTool', ids = m.ids ?? []
   const all: Opt[] = m.type === 'chooseFeat' ? Object.values(reg.feats).map((f) => [f.id, f.name]) : Object.values(reg.items).filter((it) => it.type === 'tool').map((it) => [it.id, it.name])
   return <div className="brew-mod-more">

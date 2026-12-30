@@ -45,3 +45,17 @@ describe('lists of options', () => {
     expect(compute(c, r).choices.find((x) => x.key.endsWith('/maneuvers'))!.options).toHaveLength(7)
   })
 })
+
+describe('a feat taken more than once', () => {
+  const brew = (different: boolean) => reg(`- kind: feat\n  name: Trained\n  category: general\n  repeatable: true\n${different ? '  differentChoices: true\n' : ''}  features:\n    - name: Trained\n      choices: [{ id: asi, from: abilities }]\n`)
+  const char = (r: ReturnType<typeof reg>) => make(r, {
+    customFeatures: [{ name: 'One', choices: [{ id: 'f', from: 'feats', filter: ['trained'] }] }, { name: 'Two', choices: [{ id: 'f', from: 'feats', filter: ['trained'] }] }],
+    choices: { 'custom/one/f/0/feat/trained/asi': ['str'] },
+  })
+  const second = (r: ReturnType<typeof reg>) => compute(char(r), r).choices.find((x) => x.key === 'custom/two/f/0/feat/trained/asi')!.options.map((o) => o.id)
+  it('can make the same choice again, unless it asks for different ones each time', () => {
+    expect(second(brew(false))).toContain('str')
+    expect(second(brew(true))).not.toContain('str')
+    expect(second(brew(true))).toContain('dex')
+  })
+})

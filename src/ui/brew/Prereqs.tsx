@@ -30,7 +30,7 @@ export function Prereqs({ value, onChange, reg }: { value: Requires; onChange: (
     {value.map((n, i) => <div key={i}>
       {i > 0 && <div className="brew-or">or</div>}
       <article className="brew-way">
-        <header><strong>{value.length > 1 ? `Way ${i + 1}: needs all of these` : 'Needs all of these'}</strong><span className="spacer" />
+        <header><strong>{value.length > 1 ? `Requires (way ${i + 1})` : 'Requires'}</strong><span className="spacer" />
           <button type="button" className="linkish danger" aria-label="Remove this way" title="Remove this way" onClick={() => onChange(value.filter((_, j) => j !== i))}>✕</button></header>
         {(Object.keys(n) as Key[]).map((k) => <div key={k} className="brew-need">
           <div className="brew-need-head"><small>{kindName(k)}</small><span className="spacer" />
@@ -40,7 +40,7 @@ export function Prereqs({ value, onChange, reg }: { value: Requires; onChange: (
           <div className="brew-add-grid">{KINDS.filter(([k]) => !(k in n)).map(([k, name, fresh]) => <button type="button" key={k} onClick={(e) => { setWay(i, { ...n, [k]: fresh() }); (e.currentTarget.closest('details') as HTMLDetailsElement).open = false }}>{name}</button>)}</div>
         </details>
       </article></div>)}
-    <button type="button" onClick={() => onChange([...value, {}])}>{value.length ? '+ Another way to meet it (or)' : '+ Add a prerequisite'}</button>
+    <button type="button" onClick={() => onChange([...value, {}])}>{value.length ? '+ Or' : '+ Add a prerequisite'}</button>
   </div>
 }
 

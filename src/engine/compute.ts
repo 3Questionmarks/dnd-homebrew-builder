@@ -385,6 +385,8 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   // who is choosing, for options that say who can take them: what a key is under ("class:fighter/…"), or the feat or option it's in
   const whoOf = new Map<string, string[]>()
+  // where each feat or option is taken: kept from the first walk, so every copy knows the others
+  const copies = new Map<string, Set<string>>(), copyAt = (k: string, at: string) => { if (!copies.has(k)) copies.set(k, new Set()); copies.get(k)!.add(at) }
   const whoAt = (key: string): string[] => {
     const inner = [...whoOf.keys()].filter((p) => key.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0]
     if (inner) return whoOf.get(inner)!
@@ -398,9 +400,14 @@ export function compute(char0: Character, reg: Registry): Computed {
     for (const choice of list) {
       const key = `${prefix}/${choice.id}`
       const who = choice.as ? [choice.as].flat() : whoAt(key)
+      // in a feat (or option) taken more than once that wants different choices each time: not what another copy chose here
+      const copy = [...whoOf.keys()].filter((p) => key.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0], copyOf = copy && whoOf.get(copy)![0]
+      const copyDef = copyOf ? (copyOf.startsWith('feat:') ? reg.feats[copyOf.slice(5)] : reg.options[copyOf.slice(7)]) : undefined
+      const otherCopies = copy && copyDef?.differentChoices ? [...(copies.get(copyOf!) ?? [])].filter((p) => p !== copy).flatMap((p) => char.choices[p + key.slice(copy.length)] ?? []) : []
       const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires, atOf(key))
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key))
-        && !(o.option && (!mayTake(reg.options[o.option], who) || (!reg.options[o.option]?.repeatable && takenElsewhere(`option:${o.option}`, key)))))
+        && !(o.option && (!mayTake(reg.options[o.option], who) || (!reg.options[o.option]?.repeatable && takenElsewhere(`option:${o.option}`, key))))
+        && !(otherCopies.includes(o.id!) && !char.choices[key]?.includes(o.id!)))
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
       if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
@@ -419,7 +426,7 @@ export function compute(char0: Character, reg: Registry): Computed {
           if (!collected.has(opt.feat)) collected.set(opt.feat, new Set())
           collected.get(opt.feat)!.add(key)
           const ft = reg.feats[opt.feat]
-          if (ft) { whoOf.set(`${optPrefix}/feat`, [`feat:${ft.id}`]); for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1, Infinity, { book: ft.book, link: ft.link }) }
+          if (ft) { whoOf.set(`${optPrefix}/feat`, [`feat:${ft.id}`]); copyAt(`feat:${ft.id}`, `${optPrefix}/feat`); for (const fe of ft.features) walkFeature(fe, `${optPrefix}/feat`, `Feat: ${ft.name}`, depth + 1, Infinity, { book: ft.book, link: ft.link }) }
           else errors.push(`Unknown feat "${opt.feat}"`)
         }
         if (opt.option) {
@@ -428,7 +435,7 @@ export function compute(char0: Character, reg: Registry): Computed {
           collected.get(k)!.add(key)
           const od = reg.options[opt.option]
           // what it gives counts as the option's, and keeps the level of what it's from
-          if (od) { whoOf.set(`${optPrefix}/option`, [k, ...whoAt(key)]); for (const fe of od.features) walkFeature(fe, `${optPrefix}/option`, `Option: ${od.name}`, depth + 1, Infinity, { book: od.book, link: od.link }) }
+          if (od) { whoOf.set(`${optPrefix}/option`, [k, ...whoAt(key)]); copyAt(k, `${optPrefix}/option`); for (const fe of od.features) walkFeature(fe, `${optPrefix}/option`, `Option: ${od.name}`, depth + 1, Infinity, { book: od.book, link: od.link }) }
           else errors.push(`Unknown option "${opt.option}"`)
         }
         walkChoices(opt.choices, optPrefix, source, `${featureName}: ${opt.name}`, depth + 1, `${origin}: ${opt.name}`)

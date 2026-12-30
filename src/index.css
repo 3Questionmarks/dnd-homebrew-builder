@@ -3504,3 +3504,8 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-import-list .hb-tag.warn { border-color: var(--warn, #d9a441); color: var(--warn, #d9a441); }
 .brew-export h3 { margin: .6rem 0 .3rem; font-size: .9rem; }
 .opt-card > .feat-prereq { padding: 0 .65rem; margin: 0; font-size: .8rem; color: #4a4a50; } .opt-card > .feat-prereq.unmet { color: #b3261e; }
+.feat-detail .feat-prereq.lined { padding-bottom: .35rem; border-bottom: 1px solid var(--accent2); }
+.feat-detail .feat-type { font-style: italic; font-size: .9rem; padding: .35rem 0; border-bottom: 1px solid var(--line); margin-bottom: .3rem; }
+.feat-detail .feat-tags:empty { display: none; }
+.brew-check.brew-sub { margin-left: 1.6rem; }
+.feat-detail .feat-type + .feat-tags { display: block; margin-bottom: .35rem; }

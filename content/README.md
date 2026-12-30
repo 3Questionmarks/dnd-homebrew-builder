@@ -206,7 +206,7 @@ features: [ ... ]
 
 # content/backgrounds/*.yaml and content/feats/*.yaml
 name: Tough
-category: origin            # feats only: origin | general | fighting_style | epic_boon | your own
+category: origin            # feats only: origin | general | epic_boon | racial | your own (fighting styles are options: content/options)
 tags: [racial, dwarf]       # feats only: extra labels shown in the feat list
 prerequisite: Level 4+, Strength 13+        # feats only: text shown to the player
 prerequisiteCheck: level >= 4 && score.str >= 13   # feats only: unmet = greyed out in the list

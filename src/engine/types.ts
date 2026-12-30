@@ -447,7 +447,7 @@ export interface FeatDef {
   kind?: 'feat'
   id: string
   name: string
-  /** origin | general | fighting_style | epic_boon | any homebrew category */
+  /** origin | general | epic_boon | racial | any homebrew category */
   category?: string
   /** Extra labels shown on the feat, e.g. [racial, dwarf] */
   tags?: string[]
@@ -463,6 +463,8 @@ export interface FeatDef {
   /** see Feature.short */
   short?: string
   repeatable?: boolean
+  /** taken more than once, each time's choices must be different ones (an ability score, a skill…) */
+  differentChoices?: boolean
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */

@@ -15,6 +15,8 @@ export interface FeatForm {
   list?: string
   for?: string[]
   repeatable: boolean
+  /** taken more than once, each time's choices must be different */
+  different: boolean
   tags: string[]
   /** new, or standing in for one of the app's feats (hiding it), or offered as a choice with it */
   swap: '' | 'replaces' | 'alongside'
@@ -43,7 +45,7 @@ export interface FeatForm {
   actions: ActionForm[]
 }
 
-export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, tags: [], swap: '', of: '', needs: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
+export const emptyFeat = (): FeatForm => ({ name: '', category: 'general', repeatable: false, different: false, tags: [], swap: '', of: '', needs: [], requires: [], preText: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {}, restFeature: {}, act: emptyParts(), actions: [] })
 
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trim()
 
@@ -80,7 +82,7 @@ function readPrerequisite(text: string | undefined, check: string | undefined, r
 
 // ---------- the whole feat ----------
 
-const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
+const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'differentChoices', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
 const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
@@ -89,6 +91,7 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.id = d.id as string | undefined
   f.name = String(d.name ?? '')
   f.category = String(d.category ?? 'general')
+  f.different = d.differentChoices === true
   if (d.kind === 'option' || d.list !== undefined) { f.list = String(d.listName ?? d.list ?? ''); f.for = d.for === undefined ? [] : [d.for].flat().map(String) }
   f.repeatable = !!d.repeatable
   f.tags = (d.tags as string[] | undefined) ?? []
@@ -135,7 +138,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
   const id = f.id && f.id !== slug(f.name) ? f.id : undefined
   return {
     ...(id ? { id } : {}), name: f.name.trim(), ...(f.list !== undefined ? { list: f.list.trim(), ...(f.for?.length ? { for: f.for } : {}) } : { category: f.category }),
-    ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true } : {}),
+    ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true, ...(f.different ? { differentChoices: true } : {}) } : {}),
     ...(f.swap && f.of ? { [f.swap]: f.of } : {}), ...(f.needs.length ? { needsHomebrew: f.needs } : {}),
     ...pre,
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
