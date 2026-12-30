@@ -53,6 +53,10 @@ export interface Effect {
   proficiency?: string[]
   /** Double proficiency bonus on these skills. */
   expertise?: string[]
+  /** Half proficiency bonus (rounded down) on these, unless proficient; `*checks` is every ability check without it */
+  halfProficiency?: string[]
+  /** Half proficiency bonus on every ability check that doesn't already add it: skills, tools, plain checks and Initiative (Jack of All Trades) */
+  halfOnChecks?: boolean
   /** Alternative unarmored AC formula; the best one is used (e.g. barbarian "10 + dex + con"). */
   unarmoredAC?: Formula
   /** Somatic components can be done with weapons or a Shield in every hand (War Caster) */

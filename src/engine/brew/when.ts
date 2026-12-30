@@ -6,6 +6,7 @@ export type WhenPart = { not?: boolean } & (
   | { k: 'armored' }
   | { k: 'armor'; t: 'light' | 'medium' | 'heavy' }
   | { k: 'shield' }
+  | { k: 'twoWeapons' }
   | { k: 'effect'; id: string }
   | { k: 'condition'; id: string }
   | { k: 'level'; n: number }
@@ -17,7 +18,7 @@ export type WhenPart = { not?: boolean } & (
 function partFormula(p: WhenPart): string {
   if (p.k === 'level' || p.k === 'classLevel') return `${p.k === 'level' ? 'level.total' : 'level'} ${p.not ? '<' : '>='} ${p.n}`
   if (p.k === 'formula') return p.not ? `!(${p.f})` : p.f.includes('||') ? `(${p.f})` : p.f
-  const name = p.k === 'armored' ? 'armored' : p.k === 'armor' ? `armor.${p.t}` : p.k === 'shield' ? 'shield' : `${p.k}.${p.id}`
+  const name = p.k === 'armored' ? 'armored' : p.k === 'armor' ? `armor.${p.t}` : p.k === 'shield' ? 'shield' : p.k === 'twoWeapons' ? 'twoWeapons' : `${p.k}.${p.id}`
   return p.not ? `!${name}` : name
 }
 
@@ -35,6 +36,7 @@ function partOf(s: string): WhenPart | undefined {
   if (x === 'armored') return { k: 'armored', ...(not ? { not } : {}) }
   if ((m = x.match(/^armor\.(light|medium|heavy)$/))) return { k: 'armor', t: m[1] as 'light', ...(not ? { not } : {}) }
   if (x === 'shield') return { k: 'shield', ...(not ? { not } : {}) }
+  if (x === 'twoWeapons') return { k: 'twoWeapons', ...(not ? { not } : {}) }
   if ((m = x.match(/^(effect|condition)\.([a-z0-9_]+)$/))) return { k: m[1] as 'effect', id: m[2], ...(not ? { not } : {}) }
   return undefined
 }
@@ -63,6 +65,7 @@ export function whenPartText(p: WhenPart, reg: Registry): string {
     case 'armored': return p.not ? 'Wearing no armor' : 'Wearing armor'
     case 'armor': return `${p.not ? 'Not wearing' : 'Wearing'} ${ARMOR[p.t]} armor`
     case 'shield': return p.not ? 'Without a shield' : 'Holding a shield'
+    case 'twoWeapons': return p.not ? 'Not a weapon in each hand' : 'A weapon in each hand'
     case 'effect': { const n = reg.rules.effects?.find((e) => e.id === p.id)?.name ?? p.id; return p.not ? `Not ${n.toLowerCase()}` : n }
     case 'condition': { const n = Object.values(reg.glossary).find((g) => g.category === 'condition' && g.id === p.id)?.name ?? p.id; return p.not ? `Not ${n}` : n }
     case 'level': return p.not ? `Below level ${p.n}` : `Level ${p.n}+`

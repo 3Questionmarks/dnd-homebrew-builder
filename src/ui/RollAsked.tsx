@@ -40,7 +40,7 @@ export const DamageText = ({ damage, half }: { damage: { amount: number; type?: 
 export function testFor(key: string, char: Character, comp: Computed, reg: Registry, /** for a skill: another ability than its own */ ability?: string): { mod: number; parts: Part[]; keys: string[]; adv: string[] } {
   const kind = key.slice(0, key.indexOf('.')), id = key.slice(kind.length + 1)
   if (kind === 'save') return { mod: comp.stat(key), parts: comp.explain(key), keys: K.save(id), adv: [] }
-  if (kind === 'check') return { mod: comp.stat(id), parts: comp.explain(id), keys: K.check(id), adv: [] }
+  if (kind === 'check') return { mod: comp.stat(`check.${id}`), parts: comp.explain(`check.${id}`), keys: K.check(id), adv: [] }
   if (kind === 'skill') { const s = comp.skills.find((x) => x.id === id), k = ability ? `${key}.${ability}` : key; return { mod: comp.stat(k), parts: comp.explain(k), keys: s ? K.skill(id, ability ?? s.ability) : ['d20', 'check', key], adv: [] } }
   const t = toolInfo(id, char, reg, comp)
   return { mod: t.bonus, parts: t.parts, keys: K.tool(id, t.ability), adv: t.advantage ? [`${t.advSkills.map((s) => comp.skills.find((x) => x.id === s)?.name).join(', ')} proficiency`] : [] }

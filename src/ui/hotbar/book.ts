@@ -146,7 +146,7 @@ export function bookOf({ char, comp, reg }: Pick<TabProps, 'char' | 'comp' | 're
   const test = (id: string, name: string, mod: number, keys: string[], icon: IconName, mark: string, under: string, text?: string, ability?: string) => out.push({ id, group: 'Checks and saves', tab: 'checks', under, name, sub: signed(mod), icon, tint: (ability && comp.colors[ability]) || TINTS.check, mark, why: '', lit: false, text: say(text), test: { mod, keys, label: name } })
   test('init', 'Initiative', comp.stat('initiative'), K.initiative, 'time', '', 'Initiative')
   for (const s of comp.skills) test(`skill:${s.id}`, s.name, comp.stat(`skill.${s.id}`), K.skill(s.id, s.ability), skillIcon(s.id), '', 'Skills', reg.rules.skills.find((x) => x.id === s.id)?.uses, s.ability)
-  for (const a of reg.rules.abilities) test(`check:${a.id}`, `${a.name} check`, comp.stat(a.id), K.check(a.id), 'dice', a.abbr, 'Ability checks', undefined, a.id)
+  for (const a of reg.rules.abilities) test(`check:${a.id}`, `${a.name} check`, comp.stat(`check.${a.id}`), K.check(a.id), 'dice', a.abbr, 'Ability checks', undefined, a.id)
   for (const a of reg.rules.abilities) test(`save:${a.id}`, `${a.name} save`, comp.stat(`save.${a.id}`), K.save(a.id), 'ac', a.abbr, 'Saving throws', undefined, a.id)
   return out
 }

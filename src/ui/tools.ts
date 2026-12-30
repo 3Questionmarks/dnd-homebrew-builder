@@ -22,7 +22,7 @@ export function toolInfo(id: string, char: Character, reg: Registry, comp: Compu
   const lv = comp.profLevel(key)
   const prof = comp.stat('prof')
   const profPart = lv === 'expertise' ? 2 * prof : lv === 'prof' ? prof : lv === 'half' ? Math.floor(prof / 2) : 0
-  const extra = comp.contributions(key), bonus = applyAdjust(char, key, (ability ? comp.stat(ability) : 0) + profPart + extra.reduce((n, x) => n + x.amount, 0))
+  const extra = [key, 'check', ...(ability ? [`check.${ability}`] : [])].flatMap((k) => comp.contributions(k)), bonus = applyAdjust(char, key, (ability ? comp.stat(ability) : 0) + profPart + extra.reduce((n, x) => n + x.amount, 0))
   const set = char.statAdjust?.override?.[key]
   const parts: Part[] = set != null ? [{ amount: bonus, label: 'Set by hand', keep: true }] : addsUp([
     ...(ability ? [{ amount: comp.stat(ability), label: reg.rules.abilities.find((a) => a.id === ability)?.name ?? ability, keep: true }] : []),

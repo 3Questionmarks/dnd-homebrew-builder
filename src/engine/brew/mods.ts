@@ -9,7 +9,7 @@ import type { Requires } from '../prereq'
 export type ModType =
   | 'bonus' | 'set' | 'setBase' | 'atLeast' | 'atMost' | 'scale' | 'multiply' | 'tempHp'
   | 'advantage' | 'disadvantage' | 'autoFail' | 'rollBonus'
-  | 'proficiency' | 'expertise'
+  | 'proficiency' | 'expertise' | 'halfProficiency'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
   | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
@@ -95,9 +95,9 @@ export interface OptionForm {
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
 const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
-const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
+const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', halfProficiency: 'halfProficiency', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
-export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull'] as const
+export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull', 'halfOnChecks'] as const
 /** effects that are one number: `value` rows */
 export const VALUES = ['dawnTemp', 'deathSaveMin'] as const
 /** effects that are one object, and the keys each can have */

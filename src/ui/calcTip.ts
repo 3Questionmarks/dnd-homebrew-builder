@@ -41,7 +41,7 @@ export function rollTip(comp: Computed, head: string, total: number, parts: Part
     roll: { expr: t.expr, how: t.mode === 'normal' ? undefined : `With ${t.mode === 'advantage' ? 'Advantage' : 'Disadvantage'}` } })
 }
 
-export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attack(a.ranged, a.ability), { dis: a.dis, adv: a.adv, ...how })
+export const hitTip = (comp: Computed, a: ComputedAttack, how?: Rolled) => rollTip(comp, `${a.name} to hit`, a.toHit ?? 0, a.hitParts, K.attackOf(a), { dis: a.dis, adv: a.adv, ...how })
 
 /** Dice with nothing to break down: what they come to. */
 export const diceTip = (head: string, expr: string) => attr({ head, total: untyped(expr), rows: [], roll: { expr: untyped(expr) } })

@@ -11,6 +11,7 @@ const fresh = (k: string, reg: Registry): WhenPart => {
     case 'heavy': return { k: 'armor', t: 'heavy' }
     case 'shield': return { k: 'shield' }
     case 'noShield': return { k: 'shield', not: true }
+    case 'twoWeapons': return { k: 'twoWeapons' }
     case 'level': return { k: 'level', n: 5 }
     case 'classLevel': return { k: 'classLevel', n: 5 }
     case 'formula': return { k: 'formula', f: '' }
@@ -24,6 +25,7 @@ const items = (reg: Registry): MenuItem[] => [
   { id: 'armored', name: 'Wearing armor', group: 'Gear' }, { id: 'noArmor', name: 'Wearing no armor', group: 'Gear' },
   { id: 'heavy', name: 'Wearing heavy armor (or light, medium)', group: 'Gear' },
   { id: 'shield', name: 'Holding a shield', group: 'Gear' }, { id: 'noShield', name: 'Without a shield', group: 'Gear' },
+  { id: 'twoWeapons', name: 'Holding a weapon in each hand', group: 'Gear' },
   ...['raging', 'concentrating', 'bloodied'].filter((id) => reg.rules.effects?.some((e) => e.id === id)).map((id) => ({ id: `common:${id}`, name: reg.rules.effects!.find((e) => e.id === id)!.name, group: 'Common' })),
   { id: 'level', name: 'At least a character level', group: 'Common' }, { id: 'classLevel', name: 'At least a level in this class', group: 'Common' },
   ...(reg.rules.effects ?? []).map((e) => ({ id: `effect:${e.id}`, name: e.name, group: 'Effects' })),
@@ -57,10 +59,11 @@ export function WhenPicker({ value, onChange, reg }: { value: string | undefined
           : p.k === 'formula' ? <input className="when-formula" value={p.f} placeholder="A formula, e.g. hp.current * 2 <= hp" onChange={(e) => row(j, { f: e.target.value })} />
           : <>
             <select aria-label="Is it" value={p.not ? 'not' : 'is'} onChange={(e) => row(j, { not: e.target.value === 'not' || undefined })}>
-              <option value="is">{p.k === 'armored' || p.k === 'armor' ? 'Wearing' : p.k === 'shield' ? 'Holding' : 'Is'}</option>
-              <option value="not">{p.k === 'armored' || p.k === 'armor' ? 'Not wearing' : p.k === 'shield' ? 'Not holding' : 'Is not'}</option></select>
+              <option value="is">{p.k === 'armored' || p.k === 'armor' ? 'Wearing' : p.k === 'shield' || p.k === 'twoWeapons' ? 'Holding' : 'Is'}</option>
+              <option value="not">{p.k === 'armored' || p.k === 'armor' ? 'Not wearing' : p.k === 'shield' || p.k === 'twoWeapons' ? 'Not holding' : 'Is not'}</option></select>
             {p.k === 'armored' && <span>armor</span>}
             {p.k === 'shield' && <span>a shield</span>}
+            {p.k === 'twoWeapons' && <span>a weapon in each hand</span>}
             {p.k === 'armor' && <select aria-label="Armor" value={p.t} onChange={(e) => row(j, { t: e.target.value as 'heavy' })}><option value="light">light armor</option><option value="medium">medium armor</option><option value="heavy">heavy armor</option></select>}
             {p.k === 'effect' && <select aria-label="Effect" value={p.id} onChange={(e) => row(j, { id: e.target.value })}>{(reg.rules.effects ?? []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select>}
             {p.k === 'condition' && <select aria-label="Condition" value={p.id} onChange={(e) => row(j, { id: e.target.value })}>{Object.values(reg.glossary).filter((g) => g.category === 'condition' && g.id).sort((a, b) => a.name.localeCompare(b.name)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>}
