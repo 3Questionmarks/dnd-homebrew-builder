@@ -53,6 +53,10 @@ export interface Effect {
   proficiency?: string[]
   /** Double proficiency bonus on these skills. */
   expertise?: string[]
+  /** Dice added to the damage of some attacks: `to` damage, damage.melee, damage.ranged, damage.<weapon id, kind or property>, damage.unarmed or damage.natural */
+  dice?: { to: string; dice: string; type?: string }
+  /** What goes for some spells (by spell level, the ability cast with, the class, or one spell): more damage (a number or dice), attack, DC or range, or a casting time */
+  spellBonus?: { to: 'damage' | 'attack' | 'dc' | 'range' | 'time'; add?: Formula; set?: string; type?: string; levels?: number[]; ability?: string; class?: string; spell?: string }
   /** Half proficiency bonus (rounded down) on these, unless proficient; `*checks` is every ability check without it */
   halfProficiency?: string[]
   /** Half proficiency bonus on every ability check that doesn't already add it: skills, tools, plain checks and Initiative (Jack of All Trades) */
@@ -136,6 +140,8 @@ export interface Effect {
 
 export interface AttackDef {
   name: string
+  /** a natural weapon (claws, bite, horns): takes what goes for natural attacks */
+  natural?: boolean
   /** Ability used for to-hit/damage: str | dex | ... or a formula. Defaults to str. */
   ability?: string
   /** Extra to-hit beyond ability + proficiency. */

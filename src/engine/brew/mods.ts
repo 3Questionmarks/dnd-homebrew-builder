@@ -13,7 +13,7 @@ export type ModType =
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
   | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
-  | 'rider' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
+  | 'rider' | 'dice' | 'spellBonus' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
   | 'spell' | 'spellAbility'
   | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool' | 'chooseSpell' | 'chooseSpellAbility' | 'chooseOption'
   | 'raw'
@@ -111,7 +111,9 @@ export const OBJECTS: Partial<Record<ModType, string[]>> = {
   eachTurn: ['heal', 'atZero', 'temp'],
   tempHp: ['amount', 'on'],
   unarmed: ['damage', 'damageType'],
-  attack: ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
+  attack: ['name', 'natural', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
+  dice: ['to', 'dice', 'type'],
+  spellBonus: ['to', 'add', 'set', 'type', 'levels', 'ability', 'class', 'spell'],
 }
 const DEFENSES = ['resist', 'immune', 'vulnerable', 'conditionImmune'] as const
 const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string }>> = {
@@ -179,7 +181,10 @@ function effectMods(e: Effect, g: number): Mod[] {
       for (const [a, x] of Object.entries(v as Record<string, string>)) row({ type: a === 'advantage' ? 'saveAdv' : 'saveDis', sub: '', value: x })
     } else if (k in OBJECTS) {
       if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).every((x) => OBJECTS[k as ModType]!.includes(x))) return raw()
-      row({ type: k as ModType, sub: '', value: '', obj: structuredClone(v) as Record<string, unknown> })
+      const obj = structuredClone(v) as Record<string, unknown>
+      // the editor's chips are words: spell levels as "0", "3"
+      if (k === 'spellBonus' && Array.isArray(obj.levels)) obj.levels = obj.levels.map(String)
+      row({ type: k as ModType, sub: '', value: '', obj })
     } else if (k === 'spells') {
       if (!Array.isArray(v) || !v.every((x) => x && typeof x === 'object' && typeof x.spell === 'string' && Object.keys(x).every((y) => y === 'spell' || GRANT_KEYS.includes(y)))) return raw()
       for (const { spell, ...how } of v as { spell: string }[]) row({ type: 'spell', sub: spell, value: '', obj: how })
@@ -322,7 +327,9 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       if (!m.value.trim()) continue
       const k = m.type === 'saveAdv' ? 'advantage' : 'disadvantage', e = into(m, 'saveWhen', k)
       e.saveWhen = { ...(e.saveWhen as object), [k]: m.value.trim() }
-    } else if (OBJECTS[m.type]) { if (m.obj) into(m, m.type)[m.type] = tidy(m.obj) }
+    } else if (OBJECTS[m.type]) {
+      if (m.obj) { const o = tidy(m.obj); if (m.type === 'spellBonus' && Array.isArray(o.levels)) o.levels = o.levels.map(Number); into(m, m.type)[m.type] = o }
+    }
     else if (m.type === 'spell') { if (m.sub) { const e = into(m, 'spells'); e.spells = [...((e.spells as unknown[]) ?? []), { spell: m.sub, ...tidy(m.obj ?? {}) }] } }
     else if (m.type === 'spellAbility') { if (m.sub) into(m, 'spellAbility').spellAbility = m.sub }
     else if (m.type === 'flag') { if (m.sub) into(m, m.sub)[m.sub] = true }
