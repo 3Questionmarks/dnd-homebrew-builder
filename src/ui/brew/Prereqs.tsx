@@ -140,7 +140,7 @@ function NeedFields({ k, n, set, reg }: { k: Key; n: Need; set: (n: Need) => voi
         {mode === 'total' ? <div className="brew-row">
           <Field label="At least"><input type="number" min={1} max={40} value={p.total!.count} onChange={(e) => put({ total: { ...p.total!, count: Math.max(1, +e.target.value || 1) } })} /></Field>
           <Field label="Of"><select value={p.total!.kind} onChange={(e) => put({ total: { ...p.total!, kind: e.target.value } })}>
-            {(k === 'expertise' ? [['skill', 'Skills']] : [['skill', 'Skills'], ['tool', 'Tools'], ['weapon', 'Weapons'], ['armor', 'Armor'], ['save', 'Saving throws'], ['any', 'Anything']]).map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></Field></div>
+            {(k === 'expertise' ? [['skill', 'Skills']] : [['skill', 'Skills'], ['tool', 'Tools'], ['weapon', 'Weapons'], ['armor', 'Armor'], ['save', 'Saving throws'], ['language', 'Languages'], ['any', 'Anything']]).map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></Field></div>
           : <>
             {mode === 'some' && <Field label="At least this many of them"><input type="number" min={1} max={Math.max(1, of.length)} value={p.count} onChange={(e) => put({ of, count: Math.max(1, +e.target.value || 1) })} /></Field>}
             {profGroups(reg, k === 'expertise').map(([g, opts]) => <div key={g} className="brew-group"><small className="muted">{g}</small>

@@ -51,6 +51,7 @@ export function profName(id: string, reg: Registry): string {
   if (kind === 'armor') return rest === 'shield' ? 'Shields' : `${up(rest)} armor`
   if (kind === 'weapon') return rest === 'simple' || rest === 'martial' ? `${up(rest)} weapons` : up(rest)
   if (kind === 'tool') return reg.items[rest]?.name ?? up(rest)
+  if (kind === 'language') return reg.rules.languages?.find((l) => (l.id ?? slugOf(l.name)) === rest)?.name ?? up(rest)
   return up(id)
 }
 /** What an option of one of a species' choices is called: a subspecies */
@@ -99,9 +100,14 @@ function needText(n: Need, reg: Registry): string[] {
   if (n.slots) out.push(n.slots > 1 ? `Spell slots of level ${n.slots} or higher` : 'Spell slots')
   for (const [what, p] of [['Proficiency with', n.proficient], ['Expertise in', n.expertise]] as const) {
     if (!p) continue
-    const of = (p.of ?? []).map((x) => profName(x, reg))
-    if (of.length) out.push(!p.count || p.count >= of.length ? `${what} ${list(of, 'and')}` : `${what} ${p.count === 1 ? 'one' : `at least ${p.count}`} of ${list(of)}`)
-    if (p.total) out.push(`${what} at least ${p.total.count} ${KIND_WORDS[p.total.kind] ?? p.total.kind}`)
+    // languages are spoken, not "proficiency with": all of a list says each, some of it says which
+    const all = p.of ?? [], every = !p.count || p.count >= all.length
+    const langs = all.filter((x) => x.startsWith('language.')).map((x) => profName(x, reg)), of = all.filter((x) => !x.startsWith('language.')).map((x) => profName(x, reg))
+    if (every || !langs.length || !of.length) {
+      if (of.length) out.push(every ? `${what} ${list(of, 'and')}` : `${what} ${p.count === 1 ? 'one' : `at least ${p.count}`} of ${list(of)}`)
+      if (langs.length) out.push(every ? `Can speak ${list(langs, 'and')}` : `Can speak ${p.count === 1 ? '' : `at least ${p.count} of `}${list(langs)}`)
+    } else out.push(`${p.count === 1 ? 'One' : `At least ${p.count}`} of: ${list([...of.map((x) => `${what} ${x}`), ...langs.map((x) => `can speak ${x}`)])}`)
+    if (p.total) out.push(p.total.kind === 'language' ? `Can speak at least ${p.total.count} languages` : `${what} at least ${p.total.count} ${KIND_WORDS[p.total.kind] ?? p.total.kind}`)
   }
   for (const f of n.feats ?? []) out.push(`The ${reg.feats[f]?.name ?? up(f)} feat`)
   for (const [t, c] of Object.entries(n.tagged ?? {})) out.push(`At least ${c} ${up(t)} feat${c > 1 ? 's' : ''}`)
