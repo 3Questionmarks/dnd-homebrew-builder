@@ -1,6 +1,7 @@
 import { OffTag } from './OffTag'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChoiceOption, FeatDef, Registry } from '../engine/types'
+import type { ChoiceOption, FeatDef, OptionDef, Registry } from '../engine/types'
+import { takerName } from '../engine/optionLists'
 import type { Computed } from '../engine/compute'
 import { describeFeature } from '../engine/describe'
 import { RichDoc, SourceSuffix } from './RichText'
@@ -27,6 +28,7 @@ export function FeatTags({ ft }: { ft: FeatDef }) {
   return (
     <span className="feat-tags">
       {ft.category && <span className={`tag cat-${ft.category}`}>{categoryName(ft.category)}</span>}
+      {(ft as unknown as OptionDef).listName && <span className="tag">{(ft as unknown as OptionDef).listName}</span>}
       {(ft.tags ?? []).map((t) => <span key={t} className="tag subtle">{titleCase(t)}</span>)}
       {ft.repeatable && <span className="tag subtle">Repeatable</span>}
     </span>
@@ -34,14 +36,16 @@ export function FeatTags({ ft }: { ft: FeatDef }) {
 }
 
 export function FeatDetail({ ft, reg, comp, met }: { ft: FeatDef; reg: Registry; comp: Computed; met: boolean }) {
-  const grants = ft.features.flatMap((f) => describeFeature(f, reg, comp.evalF)).map(comp.interp)
+  const grants = ft.features.flatMap((f) => describeFeature(f, reg, comp.evalF)).map(comp.interp), od = ft as unknown as OptionDef
+  const pool: Record<string, { name: string }> = od.list ? reg.options : reg.feats
   return (
     <div className="feat-detail">
       <div className="feat-detail-head">
-        <strong>{ft.name}{ft.switchedOff && <OffTag by={ft.replacedBy?.map((id) => reg.feats[id]?.name ?? id)} />}</strong>
+        <strong>{ft.name}{ft.switchedOff && <OffTag by={ft.replacedBy?.map((id) => pool[id]?.name ?? id)} />}</strong>
         <SourceSuffix book={ft.book} page={ft.page} link={ft.link} />
       </div>
       <FeatTags ft={ft} />
+      {od.for?.length ? <div className="feat-prereq"><span className="muted">Only for:</span> {od.for.map((k) => takerName(reg, k)).join(', ')}</div> : null}
       <div className={`feat-prereq ${met ? '' : 'unmet'}`}>
         <span className="muted">Prerequisite:</span> {ft.prerequisite ?? 'None'}{!met && ' (not met)'}
       </div>

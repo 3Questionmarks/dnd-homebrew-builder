@@ -13,7 +13,7 @@
 ## Homebrew and books, on and off
 - Homebrew can be switched off as a whole, by category, and one thing at a time, in its own part of the rules page, not inside Sources.
 - `homebrewOff` and `sourcesOff` hold only what's off, so new homebrew is on. Switched-off things stay on characters that have them, marked `switchedOff`. A new list to choose from must use `offered(...)`. Code: `src/engine/sources.ts`, `src/ui/Sources.tsx`.
-- The Homebrew page is a menu of three: **My homebrew** (`#/homebrew/mine`), **Comes with the app** (`#/homebrew/app`: the app's house rules and homebrew in full, the same as under Rules → Homebrew, with a search) and **Create new** (`#/homebrew/new`). Saving something new goes to My homebrew.
+- The Homebrew page is a menu of three: **My homebrew** (`#/homebrew/mine`), **Comes with the app** (counts and a few names, each linking to Rules → Homebrew, where they're explained in full; it isn't shown twice) and **Create new** (`#/homebrew/new`). Saving something new goes to My homebrew.
 - **Import** shows what each file holds before anything is added: each thing as new, in place of one of yours, or in place of the app's, and what can't be read. A file with the name of one of yours replaces it, and a file of yours whose every thing is brought in again goes. Files over 2 MB are left out. **Export** puts any of your homebrew, with what it needs, in one YAML file, which imports the same. Code: `src/engine/homebrewTransfer.ts`.
 - The Homebrew page is becoming a visual editor like D&D Beyond's, one category at a time. Feats are done (`src/ui/brew/`, `src/engine/brew/feat.ts`); the other kinds still open a YAML template. Each form writes the same YAML the content files use, so anything it doesn't know is kept, and YAML stays there for the rest.
 - A feat made with the form is a file of its own in this browser's homebrew. A feat inside a file with other things is edited in place; the rest of the file stays as it was.
@@ -38,6 +38,18 @@
 - An unmet prerequisite warns and lets the player take the feat anyway, by 3Questionmarks' choice.
 - **Not confirmed:** the DM's permission is the exception: the feat stays locked until it's given. Outside a campaign the player gives it ("My DM allows it", `settings.dmAllows`). In a campaign only the DM will, which needs a database change that isn't made yet, so until then such a feat can't be taken in a campaign.
 - A feature whose feat choice has `skipsDm: true` doesn't need the DM's permission (an Epic Boon at level 19).
+
+## Lists of options
+
+Fighting styles, Battle Master maneuvers, and later Warlock invocations and the like, are **options in lists** (`kind: option`, `content/options/`), not feats and not written inside one feature. 3Questionmarks asked for this so homebrew can add to them, and so one list can be offered by more than one thing.
+
+- An option has a `list` (its name, e.g. "Fighting Style"), and features like a feat's: modifiers, actions, spells, prerequisites, "a replacement for". Homebrew joins a list by naming it; a new name is a new list.
+- Limits go both ways, because not every option is for everything that offers the list (a Paladin shouldn't get every style):
+  - The option says **who can take it** (`for`: classes, subclasses, species, backgrounds, feats). A subclass counts as its class. None means anything that offers the list. Its prerequisite is shown and asked about, as a feat's is.
+  - The feature offering the list can take **only some** (`filter`), **leave some out** (`exclude`), take **only those with a tag** (`tags`), and say what it **picks as** (`as`), so a feat can offer fighting styles as if it were a Fighter.
+- An option taken in one place isn't offered in another, unless it's repeatable.
+- On the Rules page the lists are under Classes, after the classes. The homebrew form for an option is the feat form with "In the list" and "Who can take it" in place of the category.
+- The 2024 rules call fighting styles "Fighting Style feats". In the app they're a list, which keeps them out of feat choices; the Fighter's feature still says "Fighting Style feat", as the book does. The app's own fighting styles have no `for`: in the 2024 rules a Paladin or Ranger can take any Fighting Style feat. Ones only they get (Blessed Warrior, Druidic Warrior) would say `for: [paladin]` or `[ranger]`.
 
 ## Rule templates
 - Rules can be saved, used on other characters and campaigns, and shared as a file, with homebrew if chosen. Code: `src/engine/templates.ts`, `src/ui/Templates.tsx`.

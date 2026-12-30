@@ -12,13 +12,13 @@ const bundled = import.meta.glob(['/content/**/*.{yaml,yml,json}', '!/content/lo
 
 export interface LocalFile { name: string; text: string }
 
-type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'item' | 'spell' | 'creature' | 'glossary'
+type Kind = 'rules' | 'class' | 'subclass' | 'species' | 'background' | 'feat' | 'option' | 'item' | 'spell' | 'creature' | 'glossary'
 const FOLDER_KIND: Record<string, Kind> = {
-  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', items: 'item', spells: 'spell', creatures: 'creature', glossary: 'glossary',
+  classes: 'class', species: 'species', backgrounds: 'background', feats: 'feat', options: 'option', items: 'item', spells: 'spell', creatures: 'creature', glossary: 'glossary',
 }
 const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   class: 'classes', subclass: 'subclasses', species: 'species', background: 'backgrounds',
-  feat: 'feats', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
+  feat: 'feats', option: 'options', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
 }
 
 type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[]; needsHomebrew?: unknown[]; unmet?: string[] }
@@ -88,7 +88,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   const off = new Set(sourcesOff)
   const reg: Registry = {
     rules: { abilities: [], skills: [], maxLevel: 20, formulas: {} },
-    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, items: {}, spells: {}, creatures: {}, itemAlias: {}, glossary: {},
+    classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, options: {}, items: {}, spells: {}, creatures: {}, itemAlias: {}, glossary: {},
     errors: [], files: [], local,
   }
 
@@ -128,7 +128,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
       const kind = (d.kind as Kind | undefined) ?? inferred.kind
       fileKind = kind ?? fileKind
       if (!kind || (kind !== 'rules' && !(kind in COLLECTION))) {
-        reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|item|spell|creature|rules`.' })
+        reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|option|item|spell|creature|rules`.' })
         continue
       }
       const key = src.origin === 'local' ? entryKey({ ...d, kind }) : undefined, isLocalOff = !!key && isOff(off, '', key)
@@ -171,6 +171,12 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
         const m = d.multiclass as { abilities?: unknown; features?: unknown }, all = Array.isArray(m.abilities) ? m.abilities : []
         d.multiclass = { abilities: all.map((a: unknown) => [a].flat().map(String)), features: Array.isArray(m.features) ? m.features : [] }
       }
+      if (kind === 'option') {
+        if (!d.list) { reg.errors.push({ file: src.file, message: `Option "${d.name}" needs \`list: <the list it's in>\`` }); continue }
+        d.listName = (d.listName as string) ?? String(d.list); d.list = slug(String(d.list))
+        // who can take it: a bare id is a class's
+        if (d.for !== undefined) d.for = [d.for].flat().map(String).map((w) => (w.includes(':') ? w : `class:${w}`))
+      }
       if (kind === 'class' && typeof d.hitDie !== 'number') {
         reg.errors.push({ file: src.file, message: `Class "${d.name}" needs a numeric hitDie` })
       }
@@ -198,7 +204,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   }
 
   // what needs homebrew that's missing or switched off is switched off too, and so on down the line
-  const swappable = ['class', 'subclass', 'species', 'background', 'feat', 'item', 'spell', 'creature'] as const
+  const swappable = ['class', 'subclass', 'species', 'background', 'feat', 'option', 'item', 'spell', 'creature'] as const
   const find = (key: string): Swappable | undefined => {
     const i = key.indexOf(':'), kind = key.slice(0, i) as (typeof swappable)[number], id = key.slice(i + 1)
     if (!swappable.includes(kind)) return undefined
@@ -240,7 +246,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
     if (g && it.weight === undefined) it.weight = g.weight
   }
   // prerequisites written as parts, once everything they name is in
-  for (const ft of Object.values(reg.feats)) {
+  for (const ft of [...Object.values(reg.feats), ...Object.values(reg.options)]) {
     if (!Array.isArray(ft.requires) || !ft.requires.length) continue
     ft.prerequisite ??= requiresText(ft.requires, reg) || undefined
     ft.prerequisiteCheck ??= requiresCheck(ft.requires, ft.id)

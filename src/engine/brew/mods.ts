@@ -13,7 +13,7 @@ export type ModType =
   | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'flag' | 'value'
   | 'rider' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
   | 'spell' | 'spellAbility'
-  | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool' | 'chooseSpell' | 'chooseSpellAbility'
+  | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool' | 'chooseSpell' | 'chooseSpellAbility' | 'chooseOption'
   | 'raw'
 
 export interface Mod {
@@ -101,7 +101,10 @@ const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string
   chooseTool: { from: 'tools', base: 'tool', name: 'Tool' },
   chooseSpell: { from: 'spells', base: 'spell', name: 'Spell' },
   chooseSpellAbility: { from: 'abilities', base: 'ability', name: 'Spellcasting ability' },
+  chooseOption: { from: 'options', base: 'option', name: 'Option' },
 }
+/** a choice from a list of options: what it leaves out and who it picks as, kept in `obj` */
+const LIST_KEYS = ['exclude', 'tags', 'as']
 const GRANT_KEYS = ['ability', 'free', 'noSlot', 'cls']
 export const isChoice = (t: ModType) => t in CHOOSE
 
@@ -170,7 +173,7 @@ function choiceMod(c: Choice): Mod | undefined {
   if (!type || c.options) return
   const keys: Record<string, string[]> = {
     chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm', 'filter'], chooseTool: ['category', 'filter'],
-    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell'], chooseSpellAbility: ['filter', 'spellAbility'],
+    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell'], chooseSpellAbility: ['filter', 'spellAbility'], chooseOption: ['list', 'filter', ...LIST_KEYS],
   }
   if (!Object.keys(c).every((k) => ['id', 'name', 'from', 'choose', ...keys[type]].includes(k))) return
   if (type === 'chooseSpell') {
@@ -179,6 +182,12 @@ function choiceMod(c: Choice): Mod | undefined {
     if (c.spell !== undefined && (typeof c.spell !== 'object' || !Object.keys(c.spell).every((k) => GRANT_KEYS.includes(k)))) return
     return { type, sub: '', value: '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}), ...(c.choose !== undefined ? { count: c.choose } : {}),
       from: c.lists ?? [], levels: lv, schools: sc, ...(c.filter ? { ids: c.filter } : {}), obj: { ...c.spell }, lists: { level: Array.isArray(c.level), school: Array.isArray(c.school) } }
+  }
+  if (type === 'chooseOption') {
+    if (typeof c.list !== 'string' || (c.filter !== undefined && !strings(c.filter)) || (c.choose !== undefined && typeof c.choose !== 'number')
+      || (c.exclude !== undefined && !strings(c.exclude)) || (c.tags !== undefined && !strings(c.tags)) || (c.as !== undefined && typeof c.as !== 'string' && !strings(c.as))) return
+    return { type, sub: c.list, value: '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}), ...(c.choose !== undefined ? { count: c.choose } : {}),
+      ...(c.filter ? { ids: c.filter } : {}), obj: Object.fromEntries(LIST_KEYS.filter((k) => k in c).map((k) => [k, structuredClone(c[k as keyof Choice])])) }
   }
   const byCat = type === 'chooseFeat' || type === 'chooseTool'
   const from = byCat ? (c.category === undefined ? [] : [c.category].flat()) : c.filter ?? []
@@ -248,6 +257,10 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
         if (m.from?.length) c.lists = m.from
         if (m.ids?.length) c.filter = m.ids
         if (m.obj && Object.keys(tidy(m.obj)).length) c.spell = tidy(m.obj)
+      } else if (m.type === 'chooseOption') {
+        c.list = m.sub
+        if (m.ids?.length) c.filter = m.ids
+        for (const k of LIST_KEYS) { const v = m.obj?.[k]; if (v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)) c[k] = v }
       } else if (m.type === 'chooseSpellAbility') { if (m.from?.length) c.filter = m.from; c.spellAbility = true }
       else if (m.type === 'chooseFeat' || m.type === 'chooseTool') {
         if (m.from?.length) c.category = m.from.length === 1 && !m.catList ? m.from[0] : m.from

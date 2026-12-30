@@ -212,6 +212,18 @@ prerequisite: Level 4+, Strength 13+        # feats only: text shown to the play
 prerequisiteCheck: level >= 4 && score.str >= 13   # feats only: unmet = greyed out in the list
 features: [ ... ]
 
+# content/options/*.yaml: options in a list (fighting styles, maneuvers…), like feats but offered only by a choice of that list
+name: Archery
+list: Fighting Style        # the list's name; a new name makes a new list
+for: [paladin, subclass:oath_of_devotion]   # optional: only these can take it (a bare id is a class; also species:, bg:, feat:)
+tags: [ranged]              # optional: a choice can take only options with a tag
+requires: [{ level: 5 }]    # optional: a prerequisite, as feats have
+repeatable: true            # optional: can be taken in more than one place
+features: [ ... ]
+# Offer a list with a choice: { id: style, from: options, list: fighting_style, choose: 1 }
+#   filter: [archery]  only these;  exclude: [dueling]  not these;  tags: [ranged]  only these tags
+#   as: class:fighter  picks as a Fighter would, for options with `for` (default: what gives the choice)
+
 # content/items/*.yaml
 - name: Longsword
   type: weapon              # weapon | armor | shield | gear | tool | consumable | wondrous | anything

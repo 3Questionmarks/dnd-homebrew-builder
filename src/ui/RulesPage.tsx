@@ -6,7 +6,9 @@ import { homebrewEntries, isHomebrew, type HomebrewEntry } from '../engine/homeb
 import { buildRegistry, slug, type LocalFile } from '../engine/loader'
 import { standardSettings } from '../engine/settings'
 import { levelName } from '../engine/spells'
-import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
+import { optionLists, takerName } from '../engine/optionLists'
+import { optionsIn } from '../engine/compute'
+import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, OptionDef, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
 import { campaignRegistry, useCampaigns } from '../online/campaigns'
 import { ItemDetails, ItemMeta } from './EquipmentTab'
 import { categoryName } from './FeatPicker'
@@ -23,10 +25,10 @@ export const SECTIONS = [
 ] as const
 type Section = (typeof SECTIONS)[number]['id']
 
-type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | ItemDef | CreatureDef | SpellDef | GlossaryEntry) & { source?: string }
+type Any = (ClassDef | SubclassDef | SpeciesDef | BackgroundDef | FeatDef | OptionDef | ItemDef | CreatureDef | SpellDef | GlossaryEntry) & { source?: string }
 interface Entry { key: string; kind: string; section: Section; name: string; def: Any; /** explained here in full, rather than linked to a book */ homebrew: boolean; /** the player's (or campaign's) own, not the app's */ own: boolean }
 
-const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', item: 'Item', spell: 'Spell', creature: 'Creature', glossary: 'Term' }
+const KIND: Record<string, string> = { class: 'Class', subclass: 'Subclass', species: 'Species', background: 'Background', feat: 'Feat', option: 'Option', item: 'Item', spell: 'Spell', creature: 'Creature', glossary: 'Term' }
 const isMagic = (it: ItemDef) => !!it.rarity || !!it.tags?.includes('magic')
 
 function entriesOf(reg: Registry): Entry[] {
@@ -35,7 +37,7 @@ function entriesOf(reg: Registry): Entry[] {
     for (const [id, def] of Object.entries(all)) out.push({ key: `${kind}:${id}`, kind, section: section(def), name: def.name, def, homebrew: isHomebrew(def, reg), own: !!def.source?.startsWith('Homebrew') })
   }
   add('class', reg.classes, () => 'classes'); add('subclass', reg.subclasses, () => 'classes'); add('species', reg.species, () => 'species')
-  add('background', reg.backgrounds, () => 'backgrounds'); add('feat', reg.feats, () => 'feats')
+  add('background', reg.backgrounds, () => 'backgrounds'); add('feat', reg.feats, () => 'feats'); add('option', reg.options, () => 'classes')
   add('spell', reg.spells, () => 'spells'); add('creature', Object.fromEntries(Object.entries(reg.creatures).filter(([, d]) => !d.spellOnly)), () => 'creatures'); add('item', reg.items, (d) => (isMagic(d as ItemDef) ? 'magic-items' : 'equipment')); add('glossary', reg.glossary, () => 'glossary')
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -115,7 +117,8 @@ function List({ entries, kinds, changes, reg }: { entries: Entry[]; kinds?: bool
 
 function SectionList({ section, name, all, changes, reg }: { section: Section; name: string; all: Entry[]; changes: Map<string, HomebrewEntry>; reg: Registry }) {
   const groups: [string, Entry[]][] = section === 'classes'
-    ? all.filter((e) => e.kind === 'class').map((c) => [c.name, [c, ...all.filter((s) => s.kind === 'subclass' && (s.def as SubclassDef).class === c.def.id)]])
+    ? [...all.filter((e) => e.kind === 'class').map((c): [string, Entry[]] => [c.name, [c, ...all.filter((s) => s.kind === 'subclass' && (s.def as SubclassDef).class === c.def.id)]]),
+      ...optionLists(reg).map((l): [string, Entry[]] => [l.name, all.filter((e) => e.kind === 'option' && (e.def as OptionDef).list === l.id)])].filter(([, l]) => l.length)
     : section === 'spells' ? [...new Set(all.map((e) => (e.def as SpellDef).level))].sort((a, b) => a - b).map((l) => [l ? levelName(l) : 'Cantrips', all.filter((e) => (e.def as SpellDef).level === l)])
     : section === 'glossary' ? [...new Set(all.map((e) => (e.def as GlossaryEntry).category))].map((k) => [`${k[0].toUpperCase()}${k.slice(1)}s`, all.filter((e) => (e.def as GlossaryEntry).category === k)])
     : [['', all]]
@@ -148,32 +151,30 @@ function HomebrewSection({ reg, all, own, changes, open, campaign }: { reg: Regi
   )
 }
 
-/** The house rules and homebrew that come with the app, in full. With words, only what has them in its name. */
-export function AppHomebrew({ reg, all: given, open, find = '', head = 'Homebrew that comes with the app' }: { reg: Registry; all?: Entry[]; open?: string; find?: string; head?: ReactNode }) {
-  const all = useMemo(() => given ?? entriesOf(reg), [given, reg]), words = find.toLowerCase().split(/\s+/).filter(Boolean)
-  const fits = (name: string) => words.every((w) => name.toLowerCase().includes(w))
-  const builtIn = all.filter((e) => e.homebrew && !e.own && fits(e.name)), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o) && fits(o.name))
-  const groups = [...new Set(builtIn.map(groupOf))], many = words.length > 0
+/** The house rules and homebrew that come with the app, in full. */
+function AppHomebrew({ reg, all, open }: { reg: Registry; all: Entry[]; open?: string }) {
+  const builtIn = all.filter((e) => e.homebrew && !e.own), rules = topOptions(reg).filter(([, o]) => saysHomebrew(o))
+  const groups = [...new Set(builtIn.map(groupOf))]
   return (
-    <RichCtx.Provider value={useMemo(() => ({ reg, bookText: true }), [reg])}>
+    <>
       <section className="card">
-        <h2>{head}</h2>
-        {rules.length > 0 && <details className="rules-group" open={many || open?.startsWith('rules:')}><summary>Rules <small className="muted">{rules.length}</small></summary>
+        <h2>Homebrew that comes with the app</h2>
+        {rules.length > 0 && <details className="rules-group" open={open?.startsWith('rules:')}><summary>Rules <small className="muted">{rules.length}</small></summary>
           <p className="muted small">Switch them on under <Link to={['settings', 'rules']}>Settings → General rules</Link>, or for one character under Build → Rules.</p>
           {rules.map(([, o, more]) => <Fold key={o.id} id={`rules:${o.id}`} open={open === `rules:${o.id}`} name={o.name} what="Rule"><Option o={o} more={more} homebrewOnly /></Fold>)}</details>}
         {groups.map((g) => { const list = builtIn.filter((e) => groupOf(e) === g); return (
-          <details key={g} className="rules-group" open={many || list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
+          <details key={g} className="rules-group" open={list.some((e) => e.key === open)}><summary>{g} <small className="muted">{list.length}</small></summary>
             {list.map((e) => <Fold key={e.key} id={e.key} open={open === e.key} name={e.name} what={KIND[e.kind]}><Detail e={e} reg={reg} /></Fold>)}</details>) })}
-        {!rules.length && !groups.length && <p className="muted">{many ? 'Nothing has that in its name.' : 'None.'}</p>}
+        {!rules.length && !groups.length && <p className="muted">None.</p>}
       </section>
-    </RichCtx.Provider>
+    </>
   )
 }
 const groupOf = (e: Entry) => (e.kind === 'item' ? ((e.def as ItemDef).food !== undefined ? 'Food & drink' : (e.def as ItemDef).tags?.includes('generic') ? 'Generic forms' : 'Items') : KIND[e.kind])
 /** The house rules and homebrew that come with the app, by group: how many, and a few names */
-export function appHomebrewGroups(reg: Registry): { name: string; n: number; some: string[] }[] {
-  const rules = topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o]) => o.name), built = entriesOf(reg).filter((e) => e.homebrew && !e.own)
-  return [{ name: 'Rules', n: rules.length, some: rules }, ...[...new Set(built.map(groupOf))].map((g) => { const l = built.filter((e) => groupOf(e) === g); return { name: g, n: l.length, some: l.map((e) => e.name) } })].filter((g) => g.n)
+export function appHomebrewGroups(reg: Registry): { name: string; n: number; some: { key: string; name: string }[] }[] {
+  const rules = topOptions(reg).filter(([, o]) => saysHomebrew(o)).map(([, o]) => ({ key: `rules:${o.id}`, name: o.name })), built = entriesOf(reg).filter((e) => e.homebrew && !e.own)
+  return [{ name: 'Rules', n: rules.length, some: rules }, ...[...new Set(built.map(groupOf))].map((g) => { const l = built.filter((e) => groupOf(e) === g); return { name: g, n: l.length, some: l.map((e) => ({ key: e.key, name: e.name })) } })].filter((g) => g.n)
 }
 
 /** One thing, opened to read it. */
@@ -208,6 +209,7 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
     const s = e.def as SpeciesDef
     return <>{about}<Facts list={[['Type', s.creatureType], ['Size', [s.size, s.sizeNote].filter(Boolean).join(', ')], ['Speed', s.speed && `${s.speed} ft`], ['Other speeds', feet(s.speeds)], ['Senses', feet(s.senses)], ['Languages', s.languages?.map((l) => languageName(l, reg)).join(', ')], ...Object.entries(s.details ?? {})]} /><Features list={s.features} reg={reg} />{s.lore && <><h4>Lore</h4><RichDoc text={s.lore} /></>}</>
   }
+  if (e.kind === 'option') { const o = e.def as OptionDef; return <>{about}<Facts list={[['List', o.listName], ['Only for', o.for?.map((k) => takerName(reg, k)).join(', ')], ['Prerequisite', o.prerequisite], ['Repeatable', o.repeatable && 'Yes']]} /><Features list={o.features} reg={reg} /></> }
   if (e.kind === 'feat') { const f = e.def as FeatDef; return <>{about}<Facts list={[['Category', f.category && categoryName(f.category)], ['Prerequisite', f.prerequisite], ['Repeatable', f.repeatable && 'Yes']]} /><Features list={f.features} reg={reg} /></> }
   const b = e.def as BackgroundDef
   return <>{about}<Features list={b.features} reg={reg} /><Facts list={(b.startingEquipment ?? []).map((o): [string, ReactNode] => [`Equipment ${o.label}`, [...(o.items ?? []).map((i) => (typeof i === 'string' ? i : `${i.qty ?? 1} ${i.item}`)), o.gold !== undefined && `${o.gold} GP`, o.description].filter(Boolean).join(', ')])} /></>
@@ -233,6 +235,7 @@ function Choose({ c, reg }: { c: Choice; reg: Registry }) {
     <div className="rules-choice">
       <strong>{c.name ?? 'Choose'}: pick {n}{c.from ? ` ${names.length ? `of ${names.join(', ')}` : `from ${c.from}`}` : ''}</strong>
       {c.options && <ul className="join-notes">{c.options.map((o) => <li key={o.id ?? o.name}><b>{o.name}</b>{o.description && <> · <RichText text={o.description} /></>}</li>)}</ul>}
+      {c.from === 'options' && <ul className="join-notes">{optionsIn(c, reg).filter((o) => !o.switchedOff).map((o) => <li key={o.id}><Link to={['rules', 'classes', `option:${o.id}`]}><b>{o.name}</b></Link>{o.for?.length ? <small className="muted"> ({o.for.map((k) => takerName(reg, k)).join(', ')} only)</small> : null}{o.description && <> · <RichText text={o.description} /></>}</li>)}</ul>}
     </div>
   )
 }
