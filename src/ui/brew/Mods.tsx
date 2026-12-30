@@ -102,8 +102,8 @@ const modName = (t: ModType) => info(t)[1]
 const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
 type Opt = [string, string]
-/** kept for what already has them, but not offered: Set base does both */
-const HIDDEN: string[] = ['scale', 'unarmoredAC']
+/** kept for what already has them, but not offered: Set base and Extra damage dice do what they do */
+const HIDDEN: string[] = ['scale', 'unarmoredAC', 'hitDice']
 /** what a row of each kind can change, by group */
 function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   const ab = reg.rules.abilities, sk = reg.rules.skills
@@ -424,7 +424,7 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
     case 'rollHelp': return [['name', 'Called', 'text'], ['on', 'On', { list: rolls }], ['failed', 'Only once the roll has failed', 'bool'], ['add', 'Adds', 'dice'], ['reroll', 'Rerolls the d20', 'bool'],
       ['d20', 'Turns the d20 into', 'num'], ['only', 'Only a d20 that came up as', 'num'], ['ability', 'A skill check with this ability instead', [['', '—'], ...ab]], ['resource', 'Spends a use of', 'text'], ['keepIfFailed', "The use isn't spent if it still fails", 'bool'], ['power', "Spends this power of the item's", 'text']]
     case 'hitDice': return [['dice', 'Dice', 'dice'], ['type', 'Type', [['', "The attack's own"], ...dmg]], ['only', 'With', [['', 'Weapons and Unarmed Strikes'], ['weapon', 'Weapons'], ['melee', 'Melee weapons'], ['unarmed', 'Unarmed Strikes']]]]
-    case 'dice': return [['to', 'To the damage of', [['damage', 'Every attack'], ['damage.melee', 'Melee attacks'], ['damage.ranged', 'Ranged attacks'], ['damage.unarmed', 'Unarmed Strikes'], ['damage.natural', 'Natural weapons'], ...weaponKinds(reg, 'damage')]],
+    case 'dice': return [['to', 'To the damage of', [['damage', 'Every attack'], ['damage.weapon', 'Every weapon'], ['damage.melee', 'Melee attacks'], ['damage.ranged', 'Ranged attacks'], ['damage.unarmed', 'Unarmed Strikes'], ['damage.natural', 'Natural weapons'], ...weaponKinds(reg, 'damage')]],
       ['dice', 'Dice', 'dice'], ['type', 'Of the type', [['', "The attack's own"], ...dmg]]]
     case 'spellBonus': return [['to', 'Adds to', [['damage', 'Damage'], ['attack', 'Spell attack rolls'], ['dc', 'Spell save DC'], ['range', 'Range, in feet'], ['time', 'Sets the casting time']]],
       ['add', 'How much (a number, a formula or dice)', 'text'], ['set', 'Casting time', [['', '—'], ['1 action', 'An Action'], ['1 bonus action', 'A Bonus Action'], ['1 reaction', 'A Reaction'], ['1 minute', '1 minute']]], ['type', 'Dice of the type', [['', "The spell's own"], ...dmg]],

@@ -73,3 +73,20 @@ describe('all skills', () => {
     expect(c.rollMods(K.check('dex')).adv.length).toBe(0)
   })
 })
+
+describe('extra damage dice on weapons', () => {
+  it('go on every weapon, a kind, or one weapon, and not on Unarmed Strikes', () => {
+    const inv = { inventory: [{ uid: 'a', itemId: 'greatsword', qty: 1, equipped: true }] }
+    const of = (to: string) => compute(ch([{ dice: { to, dice: '1d4' } }], inv) as never, r).attacks
+    expect(of('damage.weapon').find((a) => a.name === 'Greatsword')!.damage).toContain('1d4')
+    expect(of('damage.weapon').find((a) => a.name === 'Unarmed Strike')?.damage ?? '').not.toContain('1d4')
+    expect(of('damage.martial').find((a) => a.name === 'Greatsword')!.damage).toContain('1d4')
+    expect(of('damage.greatsword').find((a) => a.name === 'Greatsword')!.damage).toContain('1d4')
+  })
+})
+describe('extra damage dice on every attack', () => {
+  it('include Unarmed Strikes', () => {
+    const a = compute(ch([{ dice: { to: 'damage', dice: '1d4' } }]) as never, r).attacks.find((x) => x.name === 'Unarmed Strike')!
+    expect(a.damage).toContain('1d4')
+  })
+})

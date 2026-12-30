@@ -1210,7 +1210,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     const it0 = more.length ? { ...cast.it, extraDamage: [...(cast.it.extraDamage ?? []), ...more] } : cast.it
     // a bonus to one weapon, or to every weapon of its kind (simple, martial) or with a property (finesse, thrown)
     const kinds0 = [...weaponIds(it0), ...new Set([it0.category, ...(it0.properties ?? []).map((x) => x.toLowerCase().split(' ')[0])].filter((x): x is string => !!x))], ids = kinds0
-    const rolled = diceFor(['damage', it0.ranged ? 'damage.ranged' : 'damage.melee', ...ids.map((x) => `damage.${x}`)])
+    const rolled = diceFor(['damage', 'damage.weapon', it0.ranged ? 'damage.ranged' : 'damage.melee', ...ids.map((x) => `damage.${x}`)])
     const it = rolled.length ? { ...it0, extraDamage: [...(it0.extraDamage ?? []), ...rolled] } : it0
     const sum = (kind: string) => ids.reduce((n, id) => n + bonus(`${kind}.${id}`), 0), addedTo = (kind: string) => ids.flatMap((id) => added(`${kind}.${id}`))
     const props = it.properties ?? []
@@ -1247,7 +1247,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     }
     const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (sort ? bonus(`attack.${sort}`) : 0), dmgB = base.dmgB + (sort ? bonus(`damage.${sort}`) : 0)
     const hitParts = sort ? [...base.hitParts, ...added(`attack.${sort}`)] : base.hitParts, dmgParts = sort ? [...base.dmgParts, ...added(`damage.${sort}`)] : base.dmgParts
-    const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor([`damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
+    const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor(['damage', `damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
       name: a.name, ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
