@@ -66,9 +66,13 @@ export function d20Test(comp: Computed, globalMode: RollMode, mod: number, keys:
   if (globalMode === 'advantage') adv.push('')
   if (globalMode === 'disadvantage') dis.push('')
   const mode = resolveAdv(adv.length, dis.length, comp.advStacking)
-  const expr = (m.is ? `${m.is.n}${mod < 0 ? '-' : '+'}${Math.abs(mod)}` : d20(mod, mode)) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
+  const expr = (m.is ? `${m.is.n}${mod < 0 ? '-' : '+'}${Math.abs(mod)}` : d20(mod, mode, { min: m.min?.n, reroll: m.reroll?.n })) + m.bonus.map((b) => (/^[-+]/.test(b.expr) ? b.expr : `+${b.expr}`)).join('')
   const notes: string[] = []
   if (m.is) notes.push(`the d20 counts as a ${m.is.n}: ${short(m.is.source)}`)
+  else {
+    if (m.min) notes.push(`the d20 counts as at least ${m.min.n}: ${short(m.min.source)}`)
+    if (m.reroll) notes.push(`${m.reroll.n === 1 ? 'a 1' : `${m.reroll.n} or lower`} is rolled again: ${short(m.reroll.source)}`)
+  }
   if (m.autoFail.length) notes.push(`automatic failure: ${m.autoFail.map(short).join(', ')}`)
   const named = (l: string[]) => l.filter(Boolean).join(', ')
   const both = `Advantage${named(adv) ? ` (${named(adv)})` : ''} and Disadvantage${named(dis) ? ` (${named(dis)})` : ''}`

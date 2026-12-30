@@ -134,6 +134,10 @@ export interface Effect {
   rollBonus?: Record<string, Formula>
   /** The d20 of these rolls counts as this, and nothing changes it: { initiative: 1 } */
   d20Is?: Record<string, number>
+  /** The d20 of these rolls counts as at least this: Reliable Talent's `{ check.proficient: 10 }` */
+  d20Min?: Record<string, Formula>
+  /** The d20 of these rolls is rolled again, once, at or below this: Halfling Luck's `{ d20: 1 }` */
+  reroll?: Record<string, Formula>
   /** Rolls that fail automatically (same keys), e.g. [save.str, save.dex] while Paralyzed */
   autoFail?: string[]
 }

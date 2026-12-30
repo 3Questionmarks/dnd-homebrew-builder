@@ -12,7 +12,7 @@ export type ModType =
   | 'proficiency' | 'expertise' | 'halfProficiency'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
-  | 'override' | 'd20Is' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
+  | 'override' | 'd20Is' | 'd20Min' | 'reroll' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
   | 'rider' | 'dice' | 'spellBonus' | 'lessDamage' | 'rollHelp' | 'hitDice' | 'extraAction' | 'regains' | 'eachTurn' | 'unarmed' | 'attack'
   | 'spell' | 'spellAbility'
   | 'chooseScore' | 'chooseSkill' | 'chooseLanguage' | 'chooseFeat' | 'chooseTool' | 'chooseSpell' | 'chooseSpellAbility' | 'chooseOption'
@@ -20,6 +20,8 @@ export type ModType =
 
 export interface Mod {
   type: ModType
+  /** written back under the older key it was read from (dawnTemp, deathSaveMin) */
+  old?: string
   /** what it changes: a stat, a roll, a proficiency, a damage type or condition; the name of limited uses */
   sub: string
   /** how: a number or formula, dice, or words. For a choice of scores, how much each pick adds */
@@ -94,7 +96,7 @@ export interface OptionForm {
 
 export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 
-const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is' } as const
+const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is', d20Min: 'd20Min', reroll: 'reroll' } as const
 const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', halfProficiency: 'halfProficiency', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
 export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull', 'halfOnChecks'] as const
@@ -109,7 +111,6 @@ export const OBJECTS: Partial<Record<ModType, string[]>> = {
   extraAction: ['kind', 'note', 'attacks'],
   regains: ['dice', 'every'],
   eachTurn: ['heal', 'atZero', 'temp'],
-  tempHp: ['amount', 'on'],
   unarmed: ['damage', 'damageType'],
   attack: ['name', 'natural', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes'],
   dice: ['to', 'dice', 'type'],
@@ -179,6 +180,10 @@ function effectMods(e: Effect, g: number): Mod[] {
     } else if (k === 'saveWhen') {
       if (!v || typeof v !== 'object' || !Object.entries(v).every(([a, x]) => (a === 'advantage' || a === 'disadvantage') && typeof x === 'string')) return raw()
       for (const [a, x] of Object.entries(v as Record<string, string>)) row({ type: a === 'advantage' ? 'saveAdv' : 'saveDis', sub: '', value: x })
+    } else if (k === 'tempHp') {
+      const t = v as { amount?: Formula; on?: string }
+      if (!t || typeof t !== 'object' || !isFormula(t.amount) || !Object.keys(t).every((x) => x === 'amount' || x === 'on')) return raw()
+      row({ type: 'tempHp', sub: t.on ?? 'start', value: String(t.amount) })
     } else if (k in OBJECTS) {
       if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).every((x) => OBJECTS[k as ModType]!.includes(x))) return raw()
       const obj = structuredClone(v) as Record<string, unknown>
@@ -190,7 +195,9 @@ function effectMods(e: Effect, g: number): Mod[] {
       for (const { spell, ...how } of v as { spell: string }[]) row({ type: 'spell', sub: spell, value: '', obj: how })
     } else if (k === 'spellAbility' && typeof v === 'string') row({ type: 'spellAbility', sub: v, value: '' })
     else if ((FLAGS as readonly string[]).includes(k) && v === true) row({ type: 'flag', sub: k, value: '' })
-    else if ((VALUES as readonly string[]).includes(k) && isFormula(v)) row({ type: 'value', sub: k, value: String(v) })
+    // the older ways of saying these
+    else if (k === 'deathSaveMin' && isFormula(v)) row({ type: 'd20Min', sub: 'deathSave', value: String(v), old: k })
+    else if (k === 'dawnTemp' && isFormula(v)) row({ type: 'tempHp', sub: 'dawn', value: String(v), old: k })
     else if (k === 'unarmoredAC' && isFormula(v)) row({ type: 'unarmoredAC', sub: '', value: String(v) })
     else if (k === 'note' && typeof v === 'string') row({ type: 'note', sub: '', value: v })
     else if (k === 'resource') {
@@ -284,7 +291,8 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     return cur!
   }
   for (const m of g.mods) {
-    const map = MAPS[m.type as keyof typeof MAPS], list = LISTS[m.type as keyof typeof LISTS], ch = CHOOSE[m.type]
+    const legacy = !!m.old && ((m.old === 'dawnTemp' && m.type === 'tempHp' && m.sub === 'dawn') || (m.old === 'deathSaveMin' && m.type === 'd20Min' && m.sub === 'deathSave'))
+    const map = legacy ? undefined : MAPS[m.type as keyof typeof MAPS], list = LISTS[m.type as keyof typeof LISTS], ch = CHOOSE[m.type]
     if (ch) {
       const c: Record<string, unknown> = { id: m.cid ?? choiceId(ch.base, used), name: m.cname ?? (m.type === 'chooseSkill' && m.grant === 'expertise' ? 'Expertise' : ch.name), from: ch.from }
       if (m.unlock?.length) { c.levels = [...m.unlock].sort((a, b) => a - b); if (m.unlockBy) c.levelsBy = m.unlockBy }
@@ -334,6 +342,8 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     else if (m.type === 'spellAbility') { if (m.sub) into(m, 'spellAbility').spellAbility = m.sub }
     else if (m.type === 'flag') { if (m.sub) into(m, m.sub)[m.sub] = true }
     else if (m.type === 'value') { if (m.sub && m.value.trim()) into(m, m.sub)[m.sub] = num(m.value) }
+    else if (legacy) { if (m.value.trim()) into(m, m.old!)[m.old!] = num(m.value) }
+    else if (m.type === 'tempHp') { if (m.sub && m.value.trim()) into(m, 'tempHp').tempHp = { amount: num(m.value), on: m.sub } }
     else if (m.type === 'unarmoredAC') { if (m.value.trim()) into(m, 'unarmoredAC').unarmoredAC = num(m.value) }
     else if (m.type === 'note') { if (m.value.trim()) into(m, 'note').note = m.value.trim() }
     else if (m.type === 'uses') { if (m.sub.trim()) into(m, 'resource').resource = { name: m.sub.trim(), max: num(m.value || '1'), ...(m.reset ? { reset: m.reset } : {}) } }

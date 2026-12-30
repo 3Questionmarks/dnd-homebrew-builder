@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { AddMenu } from './AddMenu'
 import { Actions } from './Actions'
+import { effectOptions } from '../../engine/effectList'
 import { WhenPicker } from './When'
 import { ValueBox } from './Values'
 import { KINDS } from '../../engine/equipment'
@@ -19,7 +20,7 @@ import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, Segments, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'valueKey' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'tempOn' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -31,8 +32,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['multiply', 'Multiplier', 'Numbers', 'stat', 'formula'],
   ['scale', 'Change by a percentage', 'Numbers', 'stat', 'formula'],
   ['unarmoredAC', 'Armor Class without armor', 'Other numbers', 'none', 'formula'],
-  ['tempHp', 'Temp HP each…', 'Other numbers', 'none', 'none'],
-  ['value', 'Death Saving Throws are at least', 'Other numbers', 'valueKey', 'formula'],
+  ['tempHp', 'Temporary Hit Points', 'Other numbers', 'tempOn', 'formula'],
   ['override', "Change a rule's formula", 'Other numbers', 'rule', 'formula'],
   ['advantage', 'Advantage', 'Rolls', 'roll', 'none'],
   ['disadvantage', 'Disadvantage', 'Rolls', 'roll', 'none'],
@@ -41,6 +41,8 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['saveAdv', 'Advantage on saves against…', 'Rolls', 'none', 'text'],
   ['saveDis', 'Disadvantage on saves against…', 'Rolls', 'none', 'text'],
   ['d20Is', 'The d20 counts as', 'Rolls', 'roll', 'formula'],
+  ['d20Min', 'Minimum roll', 'Rolls', 'roll', 'formula'],
+  ['reroll', 'Re-roll', 'Rolls', 'roll', 'formula'],
   ['rollHelp', 'Help with a roll', 'Rolls', 'none', 'none'],
   ['attack', 'An attack in the list', 'Attacks', 'none', 'none'],
   ['rider', 'Add-on to an attack', 'Attacks', 'none', 'none'],
@@ -81,7 +83,7 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
 const HINTS: Partial<Record<ModType, string>> = {
   bonus: 'Add to a number, or take away: +1 AC, +10 Speed', set: 'Make a number this, whatever else it would be', setBase: 'Its base, with bonuses still added: Speed 60',
   atLeast: "If it's lower, it becomes this", atMost: "If it's higher, it becomes this", multiply: 'Times this: 1.25 is 25% more', scale: 'By a percentage: +100% doubles',
-  tempHp: 'At dawn, after a rest, each turn or as it starts', dice: '1d6 more on a weapon, a kind, Unarmed Strikes', spellBonus: 'Damage, attack, DC, range or casting time of some spells', value: 'The d20 of a Death Saving Throw counts as at least this', unarmoredAC: 'A way to work out AC without armor (Unarmored Defense)',
+  tempHp: 'At dawn, after a rest, each turn or as it starts', d20Min: 'The d20 counts as at least this (Reliable Talent)', reroll: 'The d20 is rolled again once at or below this (a 1, for Halfling Luck)', dice: '1d6 more on a weapon, a kind, Unarmed Strikes', spellBonus: 'Damage, attack, DC, range or casting time of some spells', value: 'The d20 of a Death Saving Throw counts as at least this', unarmoredAC: 'A way to work out AC without armor (Unarmored Defense)',
   override: "Rewrite how one of the app's rules is worked out",
   advantage: 'On some rolls', disadvantage: 'On some rolls', rollBonus: 'Bless, Guidance: +1d4 to some rolls', autoFail: 'Some rolls fail without rolling',
   saveAdv: 'Against charm, poison…', saveDis: 'Against charm, poison…', d20Is: 'Reliable Talent: a d20 below 10 counts as 10', rollHelp: 'A reroll, or a die to add',
@@ -100,6 +102,8 @@ const modName = (t: ModType) => info(t)[1]
 const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
 type Opt = [string, string]
+/** kept for what already has them, but not offered: Set base does both */
+const HIDDEN: string[] = ['scale', 'unarmoredAC']
 /** what a row of each kind can change, by group */
 function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   const ab = reg.rules.abilities, sk = reg.rules.skills
@@ -117,7 +121,8 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
         ...Object.values(reg.classes).filter((c) => c.spellcasting || ab.some((a) => a.casters?.includes(c.id)) || Object.values(reg.subclasses).some((x) => x.class === c.id && x.spellcasting)).flatMap((c): Opt[] => [[`spell.attack.${c.id}`, `${c.name} spell attacks`], [`spell.dc.${c.id}`, `${c.name} spell save DC`]])]],
       ['Spell slots', [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): Opt => [`slots.${n}`, `Level ${n} slots`])],
       ['Turns', [['actionsPerTurn', 'Actions each turn'], ['bonusActionsPerTurn', 'Bonus Actions each turn'], ['reactionsPerTurn', 'Reactions each turn'], ['attacksPerAction', 'Attacks with the Attack action']]],
-      ['Gear', [['attunementSlots', 'Attunement slots'], ['carryingCapacity', 'Carrying capacity'], ['dragLimit', 'Push, drag or lift'], ...KINDS.filter(([k]) => k !== 'other').map(([k, n]): Opt => [`slot.${k}`, `Slots for ${n.toLowerCase()}`])]],
+      ['Gear', [['attunementSlots', 'Attunement slots'], ['carryingCapacity', 'Carrying capacity'], ['dragLimit', 'Push, drag or lift'], ['encumberedAt', 'Encumbered over (variant rule)'], ['heavilyEncumberedAt', 'Heavily Encumbered over (variant rule)'],
+        ['gradedLightAt', 'Light load up to (graded rule)'], ['gradedMidAt', 'Heavy load over (graded rule)'], ['gradedHeavyAt', 'Encumbered over (graded rule)'], ...KINDS.filter(([k]) => k !== 'other').map(([k, n]): Opt => [`slot.${k}`, `Slots for ${n.toLowerCase()}`])]],
       ['Rests and time', [['restHours.short', 'Hours for a Short Rest'], ['restHours.long', 'Hours for a Long Rest'], ['foodNeed', 'Food needed a day'], ['workSpeed', 'Speed at projects']]],
       ['Weapon attacks', weaponKinds(reg, 'attack')],
       ['Weapon damage', weaponKinds(reg, 'damage')],
@@ -128,6 +133,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     ]
     case 'roll': return [
       ['Any', [['d20', 'Every D20 Test'], ['check', 'Ability checks'], ['save', 'Saving throws'], ['attack', 'Attack rolls'], ['attack.melee', 'Melee attack rolls'], ['attack.ranged', 'Ranged attack rolls'], ['initiative', 'Initiative'], ['deathSave', 'Death Saving Throws']]],
+      ['With proficiency', [['proficient', 'Every roll with proficiency'], ['check.proficient', 'Ability checks with proficiency'], ['save.proficient', 'Saving throws with proficiency'], ['attack.proficient', 'Attack rolls with proficiency']]],
       ['Ability checks', ab.map((a): Opt => [`check.${a.id}`, a.name])],
       ['Saving throws', ab.map((a): Opt => [`save.${a.id}`, a.name])],
       ['Skills', sk.map((s): Opt => [`skill.${s.id}`, s.name])],
@@ -140,9 +146,9 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     case 'damage': return [['Damage', DAMAGE_TYPES.map((t): Opt => [t, up(t)])]]
     case 'rule': return [['Rules', Object.keys(reg.rules.formulas ?? {}).map((k): Opt => [k, up(k.replace(/([A-Z])/g, ' $1').toLowerCase())])]]
     case 'flag': return [['On', [['deathSaveAgain', 'A failed Death Saving Throw is rolled again'], ['doubleHitDice', 'Hit Point Dice heal twice as much'], ['maxHitDice', 'Hit Point Dice heal as much as they can'], ['wards', 'Drops to 1 Hit Point instead of 0, once'], ['noSpells', "Can't cast spells"], ['somaticHandsFull', 'Somatic components with hands full'], ['halfOnChecks', 'Half proficiency on ability checks without it']]]]
-    case 'valueKey': return [['Numbers', [['deathSaveMin', 'Death Saving Throws'], ['dawnTemp', 'Temporary Hit Points at each dawn']]]]
+    case 'tempOn': return [['Given', [['dawn', 'Each dawn'], ['short', 'As a Short Rest ends'], ['long', 'As a Long Rest ends'], ['turn', 'At the start of each turn'], ['start', 'As it starts']]]]
     case 'actionKind': return [['Kinds', [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions']]]]
-    case 'effect': return [['Effects', (reg.rules.effects ?? []).map((e): Opt => [e.id, e.name])]]
+    case 'effect': { const l = effectOptions(reg); return [...new Set(l.map((e) => e.group))].map((g): [string, Opt[]] => [g, l.filter((e) => e.group === g).map((e): Opt => [e.id, e.name])]) }
     case 'ability': return [['Abilities', ab.map((a): Opt => [a.id, a.name])]]
     case 'spellId': return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): [string, Opt[]] => [l ? `Level ${l}` : 'Cantrips', Object.values(reg.spells).filter((x) => x.level === l).sort((a, b) => a.name.localeCompare(b.name)).map((x): Opt => [x.id, x.name])]).filter(([, o]) => o.length)
     case 'condition': return [['Conditions', Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name)).map((g): Opt => [g.id, g.name])]]
@@ -185,9 +191,10 @@ const fresh = (type: ModType, reg: Registry): Mod => {
   if (isChoice(type)) Object.assign(m, { count: 1, from: [], ...(type === 'chooseSkill' ? { grant: 'proficiency' } : {}) })
   if (type === 'uses') m.reset = 'long rest'
   if (type === 'raw') { m.as = 'effect'; m.value = 'add: { speed: 10 }' }
-  if (type === 'd20Is') m.value = '10'
+  if (type === 'd20Is' || type === 'd20Min') m.value = '10'
+  if (type === 'tempHp') m.value = 'prof'
   const obj: Partial<Record<ModType, Record<string, unknown>>> = {
-    attack: { name: 'Attack', ability: 'str', damage: '1d6', damageType: 'bludgeoning' }, rider: { name: '', when: 'hit', add: '1d6', to: 'damage', oncePerTurn: true }, tempHp: { amount: 'prof', on: 'long' }, dice: { to: 'damage', dice: '1d6' }, spellBonus: { to: 'damage', add: 'cha' },
+    attack: { name: 'Attack', ability: 'str', damage: '1d6', damageType: 'bludgeoning' }, rider: { name: '', when: 'hit', add: '1d6', to: 'damage', oncePerTurn: true }, dice: { to: 'damage', dice: '1d6' }, spellBonus: { to: 'damage', add: 'cha' },
     lessDamage: { name: '', halve: true, reaction: true }, rollHelp: { name: '', on: ['check'], add: '1d4' }, hitDice: { dice: '1d4' }, extraAction: { kind: 'action' },
     eachTurn: { heal: '1' }, regains: { dice: '1d6', every: 6 }, unarmed: { damage: '1d6', damageType: 'bludgeoning' },
   }
@@ -210,7 +217,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
       const retype = (type: ModType) => { const n = fresh(type, reg), s = info(type)[3]; set(i, { ...n, ...(s === sub && sub !== 'none' ? { sub: m.sub } : {}), when: m.when }) }
       return <div key={i} className={`brew-mod ${isChoice(m.type) || m.type === 'raw' || m.obj || m.type === 'spell' ? 'tall' : ''}`}>
         <select aria-label="Type" value={m.type} onChange={(e) => retype(e.target.value as ModType)}>
-          {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g && (t[0] !== 'scale' || m.type === 'scale')).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
+          {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g && (!HIDDEN.includes(t[0]) || m.type === t[0])).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
         <div>{sub === 'name' ? <input aria-label="Called" value={m.sub} placeholder="Name, e.g. the feat's" onChange={(e) => set(i, { ...m, sub: e.target.value })} />
           : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} onChange={(v) => set(i, { ...m, sub: v })} />
@@ -233,7 +240,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           : <ObjFields m={m} set={(x) => set(i, x)} reg={reg} />)}
       </div>
     })}
-    <AddMenu className="brew-mod-add" label="+ Add a modifier" items={TYPES.filter((t) => groups.includes(t[2]) && t[0] !== 'scale').map(([t, name, group]) => ({ id: t, name, group, hint: HINTS[t] }))}
+    <AddMenu className="brew-mod-add" label="+ Add a modifier" items={TYPES.filter((t) => groups.includes(t[2]) && !HIDDEN.includes(t[0])).map(([t, name, group]) => ({ id: t, name, group, hint: HINTS[t] }))}
       onPick={(t) => onChange([...mods, fresh(t as ModType, reg)])} />
   </div>
 }
@@ -425,7 +432,6 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
       ['ability', 'Only those cast with', [['', 'Any ability'], ...ab]],
       ['class', 'Only spells of the class', [['', 'Any class'], ...Object.values(reg.classes).map((c): Opt => [c.id, c.name])]],
       ['spell', 'Only the spell', [['', 'Any spell'], ...Object.values(reg.spells).sort((a, b) => a.name.localeCompare(b.name)).map((x): Opt => [x.id, x.name])]]]
-    case 'tempHp': return [['amount', 'Temporary Hit Points', 'text'], ['on', 'Given', [['dawn', 'Each dawn'], ['short', 'As a Short Rest ends'], ['long', 'As a Long Rest ends'], ['turn', 'As each of your turns starts'], ['start', 'Once, as the effect it is in starts']]]]
     case 'extraAction': return [['kind', 'An extra', [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]], ['attacks', 'Attacks with it', 'num'], ['note', 'Only for', 'text']]
     case 'eachTurn': return [['heal', 'Regains Hit Points', 'dice'], ['atZero', 'Only at 0 Hit Points', 'bool'], ['temp', 'Temporary Hit Points', 'dice']]
     case 'regains': return [['dice', 'Regains', 'dice'], ['every', 'Every so many seconds (6 is a round)', 'num']]

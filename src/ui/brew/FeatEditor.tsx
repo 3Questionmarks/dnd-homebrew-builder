@@ -117,7 +117,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
           <select aria-label="Add homebrew it needs" value="" onChange={(e) => e.target.value && up({ needs: [...f.needs, e.target.value] })}><option value="">Add…</option>
             {hb.filter((e) => !f.needs.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.name} ({e.kind})</option>)}</select></div></Field>}
         <div className="brew-row">
-          <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
+          <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== "Homebrew").map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>
       </Section>
     </div>

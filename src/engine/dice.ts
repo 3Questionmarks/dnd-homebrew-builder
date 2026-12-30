@@ -209,6 +209,8 @@ class DiceParser {
       this.word('on')
       const inner = this.pool(); this.expect(']')
       const out = inner.dice.map((d) => (d <= below ? as : d))
+      // Reliable Talent's 10 is the d20's own roll
+      if (inner.sides === 20 && out.length === 1 && this.natural.length) { this.natural.pop(); this.natural.push(out[0]) }
       return { dice: out, from: inner.from, sides: inner.sides, shown: `[treat ≤${below} as ${as} on ${inner.shown} → ${out.join(', ')}]` }
     }
     throw new Error(`Unknown function "[${this.s.slice(this.i, this.i + 10)}"`)
@@ -247,8 +249,11 @@ export function roll(expr: string, label = ''): RollResult {
 export type RollMode = 'normal' | 'advantage' | 'disadvantage'
 
 /** A D20 Test in AnyDice notation: "d20 + 5", "[highest 1 of 2d20] + 5", "[lowest 1 of 2d20] - 1" */
-export function d20(mod: number, mode: RollMode) {
-  const die = mode === 'advantage' ? '[highest 1 of 2d20]' : mode === 'disadvantage' ? '[lowest 1 of 2d20]' : 'd20'
+/** `min`: the d20 counts as at least this. `reroll`: a d20 at or below it is rolled again once. */
+export function d20(mod: number, mode: RollMode, o: { min?: number; reroll?: number } = {}) {
+  const n = mode === 'normal' ? '1d20' : '2d20', pool = o.reroll ? `[reroll ${o.reroll} or below on ${n}]` : n
+  let die = mode === 'advantage' ? `[highest 1 of ${pool}]` : mode === 'disadvantage' ? `[lowest 1 of ${pool}]` : o.reroll ? pool : 'd20'
+  if (o.min && o.min > 1) die = `[treat ${o.min - 1} or below as ${o.min} on ${die}]`
   return mod === 0 ? die : `${die} ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}`
 }
 

@@ -46,7 +46,7 @@ export function TooltipEditor({ reg, start, others, fileName, onSave, onCancel }
       </Section>
       <Section title="Source">
         <div className="brew-row">
-          <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
+          <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== "Homebrew").map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>
       </Section>
     </div>

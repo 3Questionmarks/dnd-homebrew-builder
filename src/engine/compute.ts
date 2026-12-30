@@ -1,3 +1,4 @@
+import { isEffect } from './effectList'
 import { withSwaps } from './sources'
 import { castersOf, featureAbilities, type Caster } from './casters'
 import { isBroken } from './body'
@@ -48,7 +49,7 @@ export interface SourcedEffect { effect: Effect; source: string; key?: string; /
 /** One bonus to a stat. `group` is the kind of source, e.g. "Background (Acolyte)" or "Feats". */
 export interface Contribution { source: string; amount: number; group: string; label: string }
 
-export interface RollMods { /** what the d20 counts as, whatever it shows */ is?: { n: number; source: string }; adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
+export interface RollMods { /** what the d20 counts as, whatever it shows */ is?: { n: number; source: string }; /** the least the d20 counts as */ min?: { n: number; source: string }; /** a d20 at or below this is rolled again once */ reroll?: { n: number; source: string }; adv: string[]; dis: string[]; bonus: { expr: string; source: string }[]; autoFail: string[] }
 
 export interface ComputedAttack {
   name: string
@@ -647,8 +648,15 @@ export function compute(char0: Character, reg: Registry): Computed {
     }
     return best
   }
+  /** a base set by an effect; for Armor Class, as "base AC" is in the rules: a shield still adds, and it's used only when better */
+  const setBaseOf = (stat: string, base: number): { v: number; source: string; shield?: number } | undefined => {
+    const b = baseByEffect(stat)
+    if (!b || stat !== 'ac') return b
+    const shield = vars('shield.base') ?? 0
+    return b.v + shield > base ? { v: b.v + shield, source: b.source, shield } : undefined
+  }
   const finalize = (stat: string, base: number, as = stat) => {
-    const own = baseByEffect(stat)?.v ?? base
+    const own = setBaseOf(stat, base)?.v ?? base
     if (!isSpeedStat(stat)) return finalizeSetOnly(stat, own + bonus(stat), as)
     const set = char.statAdjust?.matchWalk?.[stat] ? undefined : char.statAdjust?.baseSet?.[stat]
     return finalizeSetOnly(stat, (set ?? own) + bonus(stat) + othersSum(char, stat))
@@ -819,6 +827,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name === 'deathSaves.success') return char.deathSaves?.success ?? 0
     if (name === 'deathSaves.fail') return char.deathSaves?.fail ?? 0
     if (name.startsWith('condition.')) return condWhy.has(name.slice(10)) ? 1 : 0
+    if (name.startsWith('effect.spell.')) return activeEffectIds().some((x) => x.startsWith('spell:') && x.slice(6).split(/[~@+]/, 1)[0] === name.slice(13)) ? 1 : 0
     if (name.startsWith('effect.')) return activeEffectIds().some((x) => x === name.slice(7) || baseEffect(x) === name.slice(7)) ? 1 : 0
     if (name === 'hitDie') return cls?.hitDie ?? 0
     if (name === 'laterHitDice') return levelOrder(char).slice(1).reduce((n, id) => n + (reg.classes[id] ? Math.floor(reg.classes[id].hitDie / 2) + 1 : 0), 0)
@@ -1137,8 +1146,8 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (!base) return addsUp([], total)
     const key = head === 'skill' ? `skill.${id}` : abilityIds.has(name) ? `mod.${name}` : name
     const own = (list?: { amount: number; note: string }[]): Part[] => (list ?? []).map((m) => ({ amount: m.amount || 0, label: m.note || 'Your own modifier' }))
-    const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined, byEffect = baseByEffect(key)
-    const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : byEffect ? [{ ...partOf(byEffect.source, byEffect.v), sub: 'sets the base' }] : base), ...added(key)], mine = own(adj?.others?.[name])
+    const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined, byEffect = setBaseOf(key, (base ?? []).reduce((n, p) => n + p.amount, 0))
+    const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : byEffect ? [{ ...partOf(byEffect.source, byEffect.v - (byEffect.shield ?? 0)), sub: 'sets the base' }, ...(byEffect.shield ? [{ amount: byEffect.shield, label: equippedShield?.name ?? 'Shield' }] : [])] : base), ...added(key)], mine = own(adj?.others?.[name])
     if (head === 'score') {
       parts.push(...own([...(char.abilityAdjust?.other?.[id] ? [{ amount: char.abilityAdjust.other[id], note: '' }] : []), ...(char.abilityAdjust?.others?.[id] ?? [])]))
       const over = parts.reduce((n, p) => n + p.amount, 0) - (vars(`max.${id}`) ?? 20)
@@ -1218,7 +1227,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       ...addsUp([...dmgParts, ...own, ...addedTo('damage'), ...added(`damage.${kind}`), ...added(`damage.${ability}`)], dmgB + dmgExtra),
       ...(it.extraDamage ?? []).filter((x) => x.dice?.trim()).map((x) => ({ amount: 0, dice: x.dice.trim(), type: x.type || it.damageType, label: x.from ?? it.name }))]
     attacks.push({
-      name: it.name, keys: ids.map((x) => `attack.${x}`), ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
+      name: it.name, keys: [...ids.map((x) => `attack.${x}`), ...(proficient ? ['attack.proficient'] : [])], ranged: !!it.ranged, toHit: hit, hitParts: addsUp([...hitParts, ...own, ...added(`attack.${kind}`)], hit), damageParts: dmgOf(it.damage!), altDamageParts: it.versatile ? dmgOf(it.versatile) : undefined,
       damage: typedDmg(it, fmtDmg(it.damage!, dmgB + dmgExtra)),
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
@@ -1241,7 +1250,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor([`damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, ...(sort ? { keys: [`attack.${sort}`] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
+      name: a.name, ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
       damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
@@ -1330,13 +1339,21 @@ export function compute(char0: Character, reg: Registry): Computed {
 
   const rollMods = (keys: string[]): RollMods => {
     const ks = new Set(keys), out: RollMods = { adv: [], dis: [], bonus: [], autoFail: [] }
+    // a roll with proficiency also counts as one of those: check.proficient, save.proficient (attacks carry attack.proficient)
+    for (const k of keys) if (/^(skill|tool|save)\./.test(k) && profs().p.has(k)) { ks.add('proficient'); ks.add(k.startsWith('save.') ? 'save.proficient' : 'check.proficient') }
+    if (ks.has('attack.proficient')) ks.add('proficient')
     const hit = (list?: string[]) => (list ?? []).some((k) => ks.has(k))
     for (const { effect, source, at } of effects) {
-      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail || effect.d20Is) || !active(effect, source, at)) continue
+      if (!(effect.advantage || effect.disadvantage || effect.rollBonus || effect.autoFail || effect.d20Is || effect.d20Min || effect.reroll) || !active(effect, source, at)) continue
       if (hit(effect.advantage) && !out.adv.includes(source)) out.adv.push(source)
       if (hit(effect.disadvantage) && !out.dis.includes(source)) out.dis.push(source)
       const is = Object.entries(effect.d20Is ?? {}).find(([k]) => ks.has(k))
       if (is) out.is = { n: is[1], source }
+      for (const [field, list] of [['min', effect.d20Min], ['reroll', effect.reroll]] as const) for (const [k, f] of Object.entries(list ?? {})) {
+        if (!ks.has(k)) continue
+        const n = ev(f, source, at)
+        if (n > 0 && n > (out[field]?.n ?? 0)) out[field] = { n, source }
+      }
       if (hit(effect.autoFail) && !out.autoFail.includes(source)) out.autoFail.push(source)
       for (const [k, f] of Object.entries(effect.rollBonus ?? {})) {
         if (!ks.has(k)) continue
@@ -1358,7 +1375,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     profSources: (k) => profs().src.get(k) ?? [],
     conditions: [...condWhy.entries()].map(([id, why]) => ({ id, manual: why.includes('manual'), from: why.filter((w) => w !== 'manual') })),
     activeEffects: activeEffectIds(),
-    keptBy: (id: string) => effects.filter(({ effect, source, at }) => effect.keeps?.includes(id) && active(effect, source, at)).map((x) => x.source),
+    keptBy: (id: string) => effects.filter(({ effect, source, at }) => effect.keeps?.some((k) => isEffect(id, k)) && active(effect, source, at)).map((x) => x.source),
     defenses: (() => {
       const map = new Map<string, string[]>()
       for (const { effect, source, at } of effects) {
