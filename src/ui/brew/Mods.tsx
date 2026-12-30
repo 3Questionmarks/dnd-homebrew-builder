@@ -1,5 +1,6 @@
 // What homebrew gives: a table of modifiers, a type, what it changes and how, each row; and options, a choice between
 // named options that each have modifiers of their own. engine/brew/mods.ts makes them into effects and choices.
+import { useState, type ReactNode } from 'react'
 import { AddMenu } from './AddMenu'
 import { Actions } from './Actions'
 import { Prereqs } from './Prereqs'
@@ -303,40 +304,65 @@ function RawRow({ m, set }: { m: Mod; set: (m: Mod) => void }) {
   </div>
 }
 
-/** Options: choices between named options, each giving its own modifiers. */
+/** an option's folding card: open to begin with when it's new, then as the player leaves it */
+function OptCard({ start, children }: { start: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(start)
+  return <details className="brew-opt" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>{children}</details>
+}
+const emptyOption = (): OptionForm => ({ name: '', description: '', mods: [], groups: [], rest: {} })
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** Choices: the player picks between named options, each giving its own modifiers, actions and choices. */
 export function Options({ groups, onChange, reg, depth = 0, byClass }: { groups: OptionGroup[]; onChange: (g: OptionGroup[]) => void; reg: Registry; depth?: number; byClass?: boolean }) {
   const set = (i: number, g: OptionGroup) => onChange(groups.map((x, j) => (j === i ? g : x)))
   return <div className="brew-groups">
     {groups.map((g, i) => {
       const setOpt = (k: number, o: OptionForm) => set(i, { ...g, options: g.options.map((x, j) => (j === k ? o : x)) })
-      return <article key={i} className="brew-group-card">
-        <header className="brew-row">
-          <Field label="The choice is called" wide><input value={g.name} placeholder="e.g. Elemental Focus" onChange={(e) => set(i, { ...g, name: e.target.value })} /></Field>
+      return <article key={i} className="brew-choice">
+        <header className="brew-choice-head">
+          <span className="brew-kicker">Choice</span>
+          <input className="brew-choice-name" aria-label="The choice is called" value={g.name} placeholder="Its name, e.g. Elemental Focus" onChange={(e) => set(i, { ...g, name: e.target.value })} />
           <button type="button" className="linkish danger" aria-label="Remove this choice" title="Remove this choice" onClick={() => onChange(groups.filter((_, j) => j !== i))}>✕</button>
         </header>
-        <TextBox label="Description" value={g.description ?? ''} rows={2} onChange={(description) => set(i, { ...g, description })} />
-        <details className="brew-more" open={!!g.short}><summary>Shorter text for the sheet</summary>
-          <TextBox label="Short text" value={g.short ?? ''} rows={2} onChange={(short) => set(i, { ...g, short })} /></details>
-        <Picks count={g.count} unlock={g.unlock} unlockBy={g.unlockBy} byClass={byClass} set={(v) => set(i, { ...g, ...('count' in v ? { count: v.count! } : {}), unlock: v.unlock, unlockBy: v.unlockBy })} />
-        <label className="brew-check"><input type="checkbox" checked={!!g.twice} onChange={(e) => set(i, { ...g, twice: e.target.checked || undefined })} /> The same option can be picked more than once</label>
-        {g.options.map((o, k) => <div key={k} className="brew-option">
-          <div className="brew-row"><Field label={`Option ${k + 1}`} wide><input value={o.name} placeholder="Name" onChange={(e) => setOpt(k, { ...o, name: e.target.value })} /></Field>
-            <button type="button" className="linkish danger" aria-label="Remove this option" title="Remove this option" onClick={() => set(i, { ...g, options: g.options.filter((_, j) => j !== k) })}>✕</button></div>
-          <TextBox label="What it says" value={o.description} rows={2} onChange={(description) => setOpt(k, { ...o, description })} />
-          <details className="brew-more" open={!!o.short}><summary>Shorter text for the sheet</summary>
-            <TextBox label="Short text" value={o.short ?? ''} rows={2} onChange={(short) => setOpt(k, { ...o, short })} /></details>
-          <details className="brew-more" open={!!o.pre}><summary>Prerequisite{o.pre?.text ? `: ${o.pre.text}` : ''}</summary>
-            <Prereqs reg={reg} value={o.requires ?? readPrerequisite(o.pre?.text, o.pre?.check, reg).map(modernNeed)} onChange={(r) => {
-              const ways = r.filter((n) => Object.keys(n).length), id = slug(o.name) || 'option'
-              setOpt(k, { ...o, requires: r, pre: ways.length ? { text: requiresText(ways, reg) || undefined, check: requiresCheck(ways, id) } : undefined })
-            }} /></details>
-          <small className="muted">If it's picked:</small>
-          <ModTable mods={o.mods} onChange={(mods) => setOpt(k, { ...o, mods })} reg={reg} />
-          <details className="brew-more" open={(o.actions?.length ?? 0) > 0}><summary>Actions it gives{o.actions?.length ? ` (${o.actions.length})` : ''}</summary>
-            <Actions list={o.actions ?? []} onChange={(actions) => setOpt(k, { ...o, actions })} reg={reg} /></details>
-          {(depth < 1 || o.groups.length > 0) && <Options groups={o.groups} onChange={(gs) => setOpt(k, { ...o, groups: gs })} reg={reg} depth={depth + 1} byClass={byClass} />}
-        </div>)}
-        <button type="button" onClick={() => set(i, { ...g, options: [...g.options, { name: '', description: '', mods: [], groups: [], rest: {} }] })}>+ Another option</button>
+        <section className="brew-choice-part">
+          <h5>What it says</h5>
+          <TextBox label="Description" value={g.description ?? ''} rows={2} onChange={(description) => set(i, { ...g, description })} />
+          <details className="brew-more" open={!!g.short}><summary>Shorter text for the sheet</summary>
+            <TextBox label="Short text" value={g.short ?? ''} rows={2} onChange={(short) => set(i, { ...g, short })} /></details>
+        </section>
+        <section className="brew-choice-part">
+          <h5>How many the player picks</h5>
+          <Picks count={g.count} unlock={g.unlock} unlockBy={g.unlockBy} byClass={byClass} set={(v) => set(i, { ...g, ...('count' in v ? { count: v.count! } : {}), unlock: v.unlock, unlockBy: v.unlockBy })} />
+          <label className="brew-check"><input type="checkbox" checked={!!g.twice} onChange={(e) => set(i, { ...g, twice: e.target.checked || undefined })} /> The same option can be picked more than once</label>
+        </section>
+        <section className="brew-choice-part">
+          <h5>Options to pick from <small className="muted">{g.options.length}</small></h5>
+          {g.options.map((o, k) => {
+            const sum = [o.pre?.text && `Needs ${o.pre.text}`, o.mods.length && plural(o.mods.length, 'modifier'), o.actions?.length && plural(o.actions.length, 'action'), o.groups.length && plural(o.groups.length, 'choice')].filter(Boolean) as string[]
+            return <OptCard key={k} start={!o.name}>
+              <summary><span className="brew-opt-name">{o.name || 'New option'}</span>{sum.map((x) => <small key={x} className="brew-opt-tag">{x}</small>)}
+                <span className="spacer" /><button type="button" className="linkish danger" aria-label="Remove this option" title="Remove this option" onClick={(e) => { e.preventDefault(); set(i, { ...g, options: g.options.filter((_, j) => j !== k) }) }}>✕</button></summary>
+              <div className="brew-opt-body">
+                <Field label="Name" wide><input value={o.name} placeholder="e.g. Fire" onChange={(e) => setOpt(k, { ...o, name: e.target.value })} /></Field>
+                <TextBox label="What it says" value={o.description} rows={2} onChange={(description) => setOpt(k, { ...o, description })} />
+                <details className="brew-more" open={!!o.short}><summary>Shorter text for the sheet</summary>
+                  <TextBox label="Short text" value={o.short ?? ''} rows={2} onChange={(short) => setOpt(k, { ...o, short })} /></details>
+                <div className="brew-opt-part"><h6>Who can pick it</h6>
+                  <Prereqs reg={reg} value={o.requires ?? readPrerequisite(o.pre?.text, o.pre?.check, reg).map(modernNeed)} onChange={(r) => {
+                    const ways = r.filter((n) => Object.keys(n).length), id = slug(o.name) || 'option'
+                    setOpt(k, { ...o, requires: r, pre: ways.length ? { text: requiresText(ways, reg) || undefined, check: requiresCheck(ways, id) } : undefined })
+                  }} /></div>
+                <div className="brew-opt-part"><h6>Modifiers it gives</h6>
+                  <ModTable mods={o.mods} onChange={(mods) => setOpt(k, { ...o, mods })} reg={reg} /></div>
+                <div className="brew-opt-part"><h6>Actions it gives</h6>
+                  <Actions list={o.actions ?? []} onChange={(actions) => setOpt(k, { ...o, actions })} reg={reg} /></div>
+                {(depth < 1 || o.groups.length > 0) && <div className="brew-opt-part"><h6>Then the player also picks</h6>
+                  <Options groups={o.groups} onChange={(gs) => setOpt(k, { ...o, groups: gs })} reg={reg} depth={depth + 1} byClass={byClass} /></div>}
+              </div>
+            </OptCard>
+          })}
+          <button type="button" onClick={() => set(i, { ...g, options: [...g.options, emptyOption()] })}>+ Add an option</button>
+        </section>
       </article>
     })}
     <button type="button" onClick={() => onChange([...groups, emptyGroup()])}>{depth ? '+ A choice inside this option' : '+ Add a choice'}</button>

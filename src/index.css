@@ -3540,3 +3540,20 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-text-bar .add-menu-pop { right: auto; } .brew-text-bar .add-menu:nth-last-of-type(-n+2) .add-menu-pop { left: auto; right: 0; }
 .add-menu-foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .4rem; line-height: 1.5; }
 .brew-picks { display: grid; gap: .4rem; justify-items: start; margin: .4rem 0; }
+.brew-choice { display: grid; gap: .2rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 8px; background: var(--panel); margin-bottom: .6rem; }
+.brew-choice-head { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-bottom: 1px solid var(--line); background: var(--panel2); border-radius: 8px 8px 0 0; }
+.brew-kicker { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent2); font-weight: 700; }
+.brew-choice-name { flex: 1; font-size: 1.05rem; font-weight: 600; }
+.brew-choice-part { display: grid; gap: .4rem; padding: .5rem .7rem; }
+.brew-choice-part + .brew-choice-part { border-top: 1px dashed var(--line); }
+.brew-choice-part > h5 { margin: 0; font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.brew-opt { border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); }
+.brew-opt > summary { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; padding: .45rem .6rem; cursor: pointer; }
+.brew-opt[open] > summary { border-bottom: 1px solid var(--line); }
+.brew-opt-name { font-weight: 600; }
+.brew-opt-tag { padding: .05rem .45rem; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: .75rem; }
+.brew-opt-body { display: grid; gap: .5rem; padding: .6rem; }
+.brew-opt-part { display: grid; gap: .35rem; padding-top: .4rem; border-top: 1px solid var(--line); }
+.brew-opt-part > h6 { margin: 0; font-size: .8rem; color: var(--accent2); font-weight: 600; }
+.brew-picks { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .8rem; }
+.brew-picks > .brew-row { flex-basis: 100%; }
