@@ -447,7 +447,7 @@ export interface FeatDef {
   kind?: 'feat'
   id: string
   name: string
-  /** origin | general | fighting_style | epic_boon | any homebrew category */
+  /** origin | general | epic_boon | racial | any homebrew category */
   category?: string
   /** Extra labels shown on the feat, e.g. [racial, dwarf] */
   tags?: string[]

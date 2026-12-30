@@ -49,7 +49,7 @@ Fighting styles, Battle Master maneuvers, and later Warlock invocations and the 
   - The feature offering the list can take **only some** (`filter`), **leave some out** (`exclude`), take **only those with a tag** (`tags`), and say what it **picks as** (`as`), so a feat can offer fighting styles as if it were a Fighter.
 - An option taken in one place isn't offered in another, unless it's repeatable.
 - On the Rules page the lists are under Classes, after the classes. The homebrew form for an option is the feat form with "In the list" and "Who can take it" in place of the category.
-- The 2024 rules call fighting styles "Fighting Style feats". In the app they're a list, which keeps them out of feat choices; the Fighter's feature still says "Fighting Style feat", as the book does. The app's own fighting styles have no `for`: in the 2024 rules a Paladin or Ranger can take any Fighting Style feat. Ones only they get (Blessed Warrior, Druidic Warrior) would say `for: [paladin]` or `[ranger]`.
+- The 2024 rules call fighting styles "Fighting Style feats". In the app they're a list, which keeps them out of feat choices, and Fighting Style isn't one of the feat form's categories; the Fighter's feature still says "Fighting Style feat", as the book does. The app's own fighting styles have no `for`: in the 2024 rules a Paladin or Ranger can take any Fighting Style feat. Ones only they get (Blessed Warrior, Druidic Warrior) would say `for: [paladin]` or `[ranger]`.
 
 ## Rule templates
 - Rules can be saved, used on other characters and campaigns, and shared as a file, with homebrew if chosen. Code: `src/engine/templates.ts`, `src/ui/Templates.tsx`.

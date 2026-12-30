@@ -15,7 +15,7 @@ import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
 import { replacesCore } from '../homebrewKinds'
 
-const CATEGORIES: [string, string][] = [['origin', 'Origin'], ['general', 'General'], ['fighting_style', 'Fighting Style'], ['epic_boon', 'Epic Boon'], ['racial', 'Racial']]
+const CATEGORIES: [string, string][] = [['origin', 'Origin'], ['general', 'General'], ['epic_boon', 'Epic Boon'], ['racial', 'Racial']]
 
 export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, option }: {
   reg: Registry
