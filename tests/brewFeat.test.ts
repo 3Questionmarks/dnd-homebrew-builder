@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildRegistry, slug } from '../src/engine/loader'
 import { emptyFeat, featFile, featForm, featOf, featSiteFile, prerequisiteOf } from '../src/engine/brew/feat'
-import { requiresCheck, requiresText } from '../src/engine/prereq'
+import { modernNeed, requiresCheck, requiresText, type Requires } from '../src/engine/prereq'
 import { actionOf, emptyAction, featureOf } from '../src/engine/brew/actions'
 import type { Choice, Effect, Feature } from '../src/engine/types'
 import { givesOf, partsOf } from '../src/engine/brew/mods'
@@ -28,11 +28,18 @@ describe('the homebrew editor: feats', () => {
   })
   it("reads a feat's written prerequisite into parts, and keeps it as it was while they're the same", () => {
     const f = featForm({ name: 'GWM', prerequisite: 'Level 4+, Strength 13+', prerequisiteCheck: 'level >= 4 && score.str >= 13', features: [{ name: 'GWM' }] }, reg)
-    expect(f.requires).toEqual([{ level: 4, scores: { str: 13 } }])
+    expect(f.requires).toEqual([{ level: 4, abilities: { of: [{ ability: 'str', min: 13 }] } }])
     expect(featOf(f).prerequisiteCheck).toBe('level >= 4 && score.str >= 13')
     const changed = featOf({ ...f, requires: [{ level: 8, scores: { str: 13 } }] })
     expect([changed.requires, changed.prerequisiteCheck]).toEqual([[{ level: 8, scores: { str: 13 } }], undefined])
     expect(featForm({ name: 'Y', prerequisite: 'Elf', prerequisiteCheck: 'species.elf', features: [{ name: 'Y' }] }, reg).requires).toEqual([{ formula: { check: 'species.elf', text: 'Elf' } }])
+  })
+  it('levels from and to, a class with its subclass, scores with and or or, spell slots of a level, subspecies', () => {
+    const r: Requires = [{ level: 4, levelMax: 10, classes: [{ class: 'fighter', level: 3, subclass: 'champion' }], abilities: { of: [{ ability: 'str', min: 13 }, { ability: 'dex', max: 12 }] } },
+      { abilities: { of: [{ ability: 'str', min: 13 }, { ability: 'dex', min: 13 }], any: true }, slots: 3 }, { levelMax: 5, subspecies: ['elf.drow'] }]
+    expect(requiresText(r, reg)).toBe('Level 4–10, Champion Fighter 3+, Strength 13+ and Dexterity 12 or lower; or Strength or Dexterity 13+, Spell slots of level 3 or higher; or Level 5 or lower, Drow (Elf)')
+    expect(requiresCheck(r, 'x')).toBe('(level.total >= 4 && level.total <= 10 && class.fighter >= 3 && subclass.champion && ((score.str >= 13) && (score.dex <= 12))) || (((score.str >= 13) || (score.dex >= 13)) && (slots.3 + slots.4 + slots.5 + slots.6 + slots.7 + slots.8 + slots.9) >= 1) || (level.total <= 5 && (species.elf.drow))')
+    expect(modernNeed({ class: { rogue: 5 }, anyScore: { str: 13, dex: 13 } })).toEqual({ classes: [{ class: 'rogue', level: 5 }], abilities: { of: [{ ability: 'str', min: 13 }, { ability: 'dex', min: 13 }], any: true } })
   })
   it('the check works on a character', () => {
     const feat = featOf({ ...emptyFeat(), name: 'Picky', requires: [{ proficient: { total: { kind: 'skill', count: 2 } }, dm: true }] })

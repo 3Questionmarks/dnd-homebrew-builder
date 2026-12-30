@@ -83,7 +83,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
 
       <Section title="Prerequisite" sub={pre.text ? `Reads: ${pre.text}` : 'None'}>
         <Prereqs value={f.requires} onChange={(requires) => up({ requires })} reg={view.r} />
-        <Field label="Words, if not the ones made from the parts" wide><input value={f.preText} placeholder={pre.text ?? ''} onChange={(e) => up({ preText: e.target.value })} /></Field>
+        <Field label="Prerequisite description" wide><input value={f.preText} placeholder={pre.text ?? ''} onChange={(e) => up({ preText: e.target.value })} /></Field>
       </Section>
 
       <Section title="Description" sub="The whole text, as in the book">

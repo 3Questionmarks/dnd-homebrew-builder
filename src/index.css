@@ -3509,3 +3509,7 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .feat-detail .feat-tags:empty { display: none; }
 .brew-check.brew-sub { margin-left: 1.6rem; }
 .feat-detail .feat-type + .feat-tags { display: block; margin-bottom: .35rem; }
+.brew-join { display: block; margin: .25rem 0 .25rem .5rem; padding: .05rem .5rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.brew-help { font-size: .85rem; color: var(--muted); }
+.brew-help dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; margin: .4rem 0; }
+.brew-help dt { margin: 0; } .brew-help dd { margin: 0; }

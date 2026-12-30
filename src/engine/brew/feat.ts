@@ -5,7 +5,7 @@ import { slug } from '../loader'
 import type { Feature, Registry } from '../types'
 import { givesOf, partsOf, type Gives } from './mods'
 import { actionOf, emptyParts, featureOf, PART_KEYS, readParts, writeParts, type ActionForm, type ActionParts } from './actions'
-import { requiresCheck, requiresText, type Need, type Requires } from '../prereq'
+import { modernNeed, requiresCheck, requiresText, type Need, type Requires } from '../prereq'
 
 export interface FeatForm {
   id?: string
@@ -102,9 +102,9 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.short = String(d.short ?? '')
   f.book = d.book as string | undefined
   f.page = d.page === undefined ? undefined : String(d.page)
-  if (Array.isArray(d.requires)) { f.requires = structuredClone(d.requires) as Requires; f.preText = String(d.prerequisite ?? '') }
+  if (Array.isArray(d.requires)) { f.requires = (structuredClone(d.requires) as Requires).map(modernNeed); f.preText = String(d.prerequisite ?? '') }
   else if (d.prerequisite || d.prerequisiteCheck) {
-    f.requires = readPrerequisite(d.prerequisite as string | undefined, d.prerequisiteCheck as string | undefined, reg)
+    f.requires = readPrerequisite(d.prerequisite as string | undefined, d.prerequisiteCheck as string | undefined, reg).map(modernNeed)
     f.kept = { parts: JSON.stringify(f.requires), text: d.prerequisite as string | undefined, check: d.prerequisiteCheck as string | undefined }
   }
   f.rest = Object.fromEntries(Object.entries(d).filter(([k]) => !FEAT_KEYS.includes(k)))
