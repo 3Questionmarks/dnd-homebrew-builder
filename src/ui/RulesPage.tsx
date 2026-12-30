@@ -11,7 +11,7 @@ import { optionsIn } from '../engine/compute'
 import type { CreatureDef, BackgroundDef, Choice, ClassDef, FeatDef, Feature, OptionDef, GlossaryEntry, ItemDef, Registry, RuleOption, SpeciesDef, SpellDef, SubclassDef } from '../engine/types'
 import { campaignRegistry, useCampaigns } from '../online/campaigns'
 import { ItemDetails, ItemMeta } from './EquipmentTab'
-import { categoryName } from './FeatPicker'
+import { categoryName, featType } from './FeatPicker'
 import { Link } from './Link'
 import { resolveBlock } from '../engine/extras'
 import { StatBlock } from './extras/StatBlock'
@@ -209,8 +209,15 @@ function Detail({ e, reg }: { e: Entry; reg: Registry }) {
     const s = e.def as SpeciesDef
     return <>{about}<Facts list={[['Type', s.creatureType], ['Size', [s.size, s.sizeNote].filter(Boolean).join(', ')], ['Speed', s.speed && `${s.speed} ft`], ['Other speeds', feet(s.speeds)], ['Senses', feet(s.senses)], ['Languages', s.languages?.map((l) => languageName(l, reg)).join(', ')], ...Object.entries(s.details ?? {})]} /><Features list={s.features} reg={reg} />{s.lore && <><h4>Lore</h4><RichDoc text={s.lore} /></>}</>
   }
-  if (e.kind === 'option') { const o = e.def as OptionDef; return <>{about}<Facts list={[['List', o.listName], ['Only for', o.for?.map((k) => takerName(reg, k)).join(', ')], ['Prerequisite', o.prerequisite], ['Repeatable', o.repeatable && 'Yes']]} /><Features list={o.features} reg={reg} /></> }
-  if (e.kind === 'feat') { const f = e.def as FeatDef; return <>{about}<Facts list={[['Category', f.category && categoryName(f.category)], ['Prerequisite', f.prerequisite], ['Repeatable', f.repeatable && 'Yes']]} /><Features list={f.features} reg={reg} /></> }
+  if (e.kind === 'feat' || e.kind === 'option') {
+    // as a book has it: the prerequisite, what kind it is, then its text
+    const f = e.def as FeatDef, o = e.def as OptionDef, type = featType(f, reg)
+    return <><div className="feat-detail">
+      {f.prerequisite && <div className="feat-prereq lined"><strong>Prerequisite:</strong> {f.prerequisite}</div>}
+      {o.for?.length ? <div className="feat-prereq lined"><strong>Only for:</strong> {o.for.map((k) => takerName(reg, k)).join(', ')}</div> : null}
+      {type && <div className="feat-type">{type}</div>}</div>
+      {about}<Facts list={[['Repeatable', f.repeatable && (f.differentChoices ? 'Yes, with different choices each time' : 'Yes')]]} /><Features list={f.features} reg={reg} /></>
+  }
   const b = e.def as BackgroundDef
   return <>{about}<Features list={b.features} reg={reg} /><Facts list={(b.startingEquipment ?? []).map((o): [string, ReactNode] => [`Equipment ${o.label}`, [...(o.items ?? []).map((i) => (typeof i === 'string' ? i : `${i.qty ?? 1} ${i.item}`)), o.gold !== undefined && `${o.gold} GP`, o.description].filter(Boolean).join(', ')])} /></>
 }

@@ -15,7 +15,7 @@ import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
 import { replacesCore } from '../homebrewKinds'
 
-const CATEGORIES: [string, string][] = [['origin', 'Origin'], ['general', 'General'], ['epic_boon', 'Epic Boon'], ['racial', 'Racial']]
+const CATEGORIES: [string, string][] = [['general', 'General'], ['origin', 'Origin'], ['racial', 'Racial'], ['epic_boon', 'Epic Boon']]
 
 export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, option }: {
   reg: Registry
@@ -57,7 +57,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
   return <div className="brew-edit">
     <div className="brew-form">
       <Section title="Basics">
-        <Field label="Name" wide><input className="brew-name" value={f.name} autoFocus={!start} placeholder={`Name of the ${what}`} onChange={(e) => up({ name: e.target.value })} /></Field>
+        <Field label="Name" wide><input className="brew-name" value={f.name} autoFocus={!start} placeholder={isOpt ? 'New Option' : 'New Feat'} onChange={(e) => up({ name: e.target.value })} /></Field>
         {core && <small className="brew-warn">The app has {isOpt ? 'an option' : 'a feat'} called {f.name.trim()}: this one takes its place.</small>}
         {isOpt ? <>
           <Field label="In the list" wide><input list="brew-opt-lists" value={f.list} placeholder="Fighting Style" onChange={(e) => up({ list: e.target.value })} />
@@ -71,11 +71,12 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         </> : <Field label="Category" wide><div className="brew-row">
           <Segments label="Category" value={custom ? '' : f.category} options={[...CATEGORIES, ['', 'Other']]} onChange={(category) => up({ category: category || 'homebrew' })} />
           {custom && <input aria-label="Category name" value={f.category} onChange={(e) => up({ category: slug(e.target.value) || 'homebrew' })} />}</div></Field>}
-        <Field label="It is" wide><div className="brew-row">
-          <Segments label="It is" value={f.swap} options={[['', 'New'], ['replaces', 'A replacement for'], ['alongside', 'A choice with']]} onChange={(swap) => up({ swap: swap as FeatForm['swap'] })} />
+        <Field label="Type" wide><div className="brew-row">
+          <Segments label="Type" value={f.swap} options={[['', 'New'], ['replaces', 'Replacement'], ['alongside', 'Choice']]} onChange={(swap) => up({ swap: swap as FeatForm['swap'] })} />
           {f.swap && <select aria-label={`Which ${what}`} value={f.of} onChange={(e) => up({ of: e.target.value })}><option value="">Which {what}?</option>
             {Object.values(coll).filter((x) => x.id !== (f.id ?? slug(f.name))).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div></Field>
-        <label className="brew-check"><input type="checkbox" checked={f.repeatable} onChange={(e) => up({ repeatable: e.target.checked })} /> Can be taken more than once</label>
+        <label className="brew-check"><input type="checkbox" checked={f.repeatable} onChange={(e) => up({ repeatable: e.target.checked })} /> Can be taken multiple times</label>
+        {f.repeatable && <label className="brew-check brew-sub"><input type="checkbox" checked={f.different} onChange={(e) => up({ different: e.target.checked })} /> Must choose different options each time it's taken</label>}
         <Field label="Tags" wide><Chips label="Tags" value={f.tags} options={[...new Set([...(isOpt ? [] : FEAT_TAGS), ...Object.values(coll).flatMap((x) => x.tags ?? []), ...f.tags])].map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
           <input aria-label="Add your own tag" placeholder="+ Your own tag (Enter)" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && slug(tagDraft)) { e.preventDefault(); up({ tags: [...new Set([...f.tags, slug(tagDraft)])] }); setTagDraft('') } }} /></Field>
       </Section>

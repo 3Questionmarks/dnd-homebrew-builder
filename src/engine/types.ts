@@ -463,6 +463,8 @@ export interface FeatDef {
   /** see Feature.short */
   short?: string
   repeatable?: boolean
+  /** taken more than once, each time's choices must be different ones (an ability score, a skill…) */
+  differentChoices?: boolean
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
