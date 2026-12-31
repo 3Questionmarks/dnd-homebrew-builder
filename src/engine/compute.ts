@@ -1326,6 +1326,21 @@ export function compute(char0: Character, reg: Registry): Computed {
   // spells features give: cast with what they say, or the ability picked for the feature that gives them
   const rootOf = (key = '') => features.map((f) => f.key).filter((k) => key === k || key.startsWith(`${k}/`)).sort((a, b) => b.length - a.length)[0] ?? key
   const granted: OwnSpell[] = []
+  // what the player picks for a feature's spells, where it doesn't say: the ability, or which of their classes they count for
+  const pickFor = (root: string, kind: 'ability' | 'class', options: ChoiceOption[]): string | undefined => {
+    if (options.length <= 1) return options[0]?.id
+    const key = `${root}/~${kind}`, f = features.find((x) => x.key === root)
+    let ch = choices.find((x) => x.key === key)
+    if (!ch) {
+      ch = { key, choice: { id: `~${kind}`, name: kind === 'ability' ? 'Spellcasting ability' : 'Its spells count as spells of', from: kind === 'ability' ? 'abilities' : 'classes' }, options,
+        selected: (char.choices[key] ?? []).filter((x) => options.some((o) => o.id === x)).slice(0, 1), source: f?.source ?? '', feature: f?.feature.name ?? '' }
+      choices.push(ch)
+    }
+    return ch.selected[0]
+  }
+  const abilityOpts = (ids: string[]): ChoiceOption[] => [...new Set(ids)].flatMap((id) => { const a = reg.rules.abilities.find((x) => x.id === id); return a ? [{ id, name: a.name }] : [] })
+  const MENTAL = ['int', 'wis', 'cha']
+  const classCasters = casters.filter((x) => x.own && x.id && x.ability)
   for (const { effect, source, key, at } of effects) {
     if (!effect.spells?.length || !active(effect, source, at)) continue
     const root = rootOf(key), picked = effects.find((x) => x.effect.spellAbility && rootOf(x.key) === root && active(x.effect, x.source, x.at))?.effect.spellAbility
@@ -1334,8 +1349,15 @@ export function compute(char0: Character, reg: Registry): Computed {
       // a spell homebrew replaces with one other is that one
       const was = reg.spells[g.spell]?.replacedBy, spell = was?.length === 1 ? was[0] : g.spell, id = `${root}~${spell}`
       if (granted.some((x) => x.id === id)) continue
+      // "choose": one of the classes the character has
+      const cls = g.cls === 'choose' ? pickFor(root, 'class', taken.map((t) => ({ id: t.id, name: t.cls.name }))) : g.cls
+      // without one written: their class's spellcasting ability, picked between several, or any of Int, Wis and Cha without a class
+      const asClass = cls ? casters.find((x) => x.own && x.id === cls)?.ability : undefined
+      const written = choices.some((c) => c.choice.spellAbility && c.key.startsWith(`${root}/`))
+      const ability = g.ability && g.ability !== 'choose' ? g.ability : picked ?? (asClass || written ? undefined
+        : pickFor(root, 'ability', abilityOpts(g.ability === 'choose' || !classCasters.length ? MENTAL : classCasters.map((x) => x.ability!))))
       granted.push({ id, spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
-        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}), ...(g.castAt ? { castAt: g.castAt } : {}), ...(g.time ? { time: g.time } : {}), ...(g.range ? { range: g.range } : {}), ...(g.prepared ? { prepared: true } : {}), ...(g.components !== undefined ? { components: g.components } : {}), ...(g.concentration !== undefined ? { concentration: g.concentration } : {}) })
+        ...(ability ? { ability } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(cls ? { cls } : {}), ...(g.castAt ? { castAt: g.castAt } : {}), ...(g.time ? { time: g.time } : {}), ...(g.range ? { range: g.range } : {}), ...(g.prepared ? { prepared: true } : {}), ...(g.components !== undefined ? { components: g.components } : {}), ...(g.concentration !== undefined ? { concentration: g.concentration } : {}) })
     }
   }
   for (const { id, ...f } of freeUses([...(settings.spells?.list ?? []), ...granted], settings.spells?.edits, reg, stat, (f) => ev(f, 'Spells'))) resources.push({ ...f, baseMax: f.max, spell: id })

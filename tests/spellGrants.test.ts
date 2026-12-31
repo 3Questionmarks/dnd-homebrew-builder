@@ -84,3 +84,25 @@ describe('more ways to give spells', () => {
     expect(back.choices).toEqual(choices)
   })
 })
+
+describe('the ability and class of spells a feature gives', () => {
+  const pick = (comp: ReturnType<typeof compute>, kind: string) => comp.choices.find((x) => x.key.endsWith(`/~${kind}`))
+  it('their class spellcasting ability; without a class they choose Int, Wis or Cha', () => {
+    const wiz = { ...ch({ effects: [{ spells: [{ spell: 'light' }] }] }), classId: 'wizard' }
+    const cw = compute(wiz as never, r)
+    expect(pick(cw, 'ability')).toBeUndefined()
+    expect(cw.granted[0].ability).toBe('int')
+    const none = compute(ch({ effects: [{ spells: [{ spell: 'light' }] }] }) as never, r)
+    expect(pick(none, 'ability')!.options.map((o) => o.id)).toEqual(['int', 'wis', 'cha'])
+    const chosen = compute(ch({ effects: [{ spells: [{ spell: 'light' }] }] }, { 'custom/f/~ability': ['wis'] }) as never, r)
+    expect(chosen.granted[0].ability).toBe('wis')
+    const any = compute({ ...wiz, customFeatures: [{ id: 'f', name: 'Gift', effects: [{ spells: [{ spell: 'light', ability: 'choose' }] }] }] } as never, r)
+    expect(pick(any, 'ability')!.options).toHaveLength(3)
+  })
+  it('one of their classes, which they pick', () => {
+    const c = { ...ch({ effects: [{ spells: [{ spell: 'light', cls: 'choose' }] }] }, { 'custom/f/~class': ['fighter'] }), classId: 'fighter' }
+    const comp = compute(c as never, r)
+    expect(pick(comp, 'class')).toBeUndefined()
+    expect(comp.granted[0].cls).toBe('fighter')
+  })
+})
