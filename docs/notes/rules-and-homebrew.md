@@ -46,6 +46,11 @@
 - Feat categories: Origin, General, Fighting Style, Epic Boon and Racial (feats for one species), or any other. Tags come from `FEAT_TAGS` (`src/engine/featTags.ts`) plus any of your own. They filter the feat list, and prerequisites can count them.
 - **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
 
+## Backgrounds of your own
+
+- The background form follows the 2024 rules: the abilities it raises (+2 and +1, or +1 to each; normally three), skills, a tool (one, or a choice of a kind), an origin feat, and equipment as A (items and GP) or B (GP). Other features use the feat form's action cards.
+- It writes those parts as the app's own backgrounds have them, with their usual words, so the Build page treats them the same. It reads the app's backgrounds back into the same parts (the "start from a copy of" list has them). A part written another way, or equipment it can't show, is kept as it was.
+
 ## Effects of your own
 
 - The Homebrew page makes effects: name, icon (any of the app's own icons), the text shown when it's hovered, how long it lasts, whether it stacks, conditions it gives, effects it ends when it comes on, and modifiers while it's on. Actions can then put it on you or on others like any of the app's effects.

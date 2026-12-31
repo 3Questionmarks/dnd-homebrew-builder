@@ -30,3 +30,14 @@ export function autoNeeds(doc: unknown, reg: Registry, entries: HomebrewEntry[],
   for (const id of r.effect) add(`rules:effect-${id}`)
   return { homebrew: [...homebrew].sort(), books: [...books].sort() }
 }
+
+/** What a document says it needs, without what's worked out from what it uses: what was added by hand. */
+export function chosenNeeds(doc: Record<string, unknown>, reg: Registry, entries: HomebrewEntry[], self?: string): { needs: string[]; needsBooks?: string[] } {
+  const was = autoNeeds(doc, reg, entries, self)
+  const needs = (Array.isArray(doc.needsHomebrew) ? doc.needsHomebrew.map(String) : []).filter((k) => !was.homebrew.includes(k))
+  const books = Array.isArray(doc.needsBooks) ? doc.needsBooks.map(String).filter((b) => !was.books.includes(b)) : undefined
+  return { needs, ...(books ? { needsBooks: books } : {}) }
+}
+/** Both together, as the file has them. */
+export const allNeeds = (auto: { homebrew: string[]; books: string[] }, needs: string[], needsBooks: string[] = []) =>
+  ({ needs: [...new Set([...auto.homebrew, ...needs])], needsBooks: [...new Set([...auto.books, ...needsBooks])] })
