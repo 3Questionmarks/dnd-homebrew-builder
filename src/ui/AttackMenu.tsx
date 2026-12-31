@@ -1,3 +1,4 @@
+import { AttackReactions } from './AttackReactions'
 import { GiveConditions } from './GiveConditions'
 import { useMemo, useRef, useState } from 'react'
 import { compute, type Computed, type ComputedAttack } from '../engine/compute'
@@ -372,6 +373,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
               {res.shot?.it.fades === 'hit' && <button onClick={() => { update((c) => setFaded(c, reg, res.shot!, !res.faded)); setRes({ ...res, faded: !res.faded }) }}>{res.faded ? 'Missed? It keeps its magic' : 'Hit? It loses its magic'}</button>}
             </div>}
             {!miss && res.a.conditions?.length ? <div className="atk-after"><GiveConditions a={res.a} {...{ char, comp, reg, roller }} /></div> : null}
+            {!miss && <AttackReactions className="atk-after" a={res.a} {...{ char, update, comp, reg, roller }} />}
             {(laters.length > 0 || inspired || spellsNow.length > 0) && (
               <div className="atk-after">
                 <h4>After the roll</h4>

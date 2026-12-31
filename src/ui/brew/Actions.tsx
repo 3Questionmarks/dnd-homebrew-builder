@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { SpellGrants } from './SpellGrants'
 import { AddMenu } from './AddMenu'
+import { REACTION_ONS } from '../../engine/triggers'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
 import type { Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
@@ -30,13 +31,14 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     if (k === 'target') set({ ...p, target: on ? [{ effect: '' }] : [] })
   }
   const usedAs = p.with !== undefined ? 'with' : p.action ?? (p.rider ? 'other' : '')
-  const setUsedAs = (v: string) => set({ ...p, action: (v && v !== 'with' ? v : undefined) as ActionKind | undefined, rider: v && v !== 'with' ? p.rider : undefined, with: v === 'with' ? p.with ?? '' : undefined })
+  const setUsedAs = (v: string) => set({ ...p, action: (v && v !== 'with' ? v : undefined) as ActionKind | undefined, rider: v && v !== 'with' ? p.rider : undefined, with: v === 'with' ? p.with ?? '' : undefined, ...(v === 'reaction' ? {} : { trigger: undefined, less: undefined }) })
   const spendable = useMemo(() => usesIn(reg), [reg]), addable = useMemo(() => actionsIn(reg), [reg])
   const card = (k: Part, title: string, body: React.ReactNode) => has[k] && <article className="brew-part" key={k}>
     <header className="brew-row"><h5>{title}</h5><span className="spacer" /><button type="button" className="linkish danger" aria-label={`Remove ${title}`} title="Remove" onClick={() => toggle(k, false)}>✕</button></header>{body}</article>
   const adding = PARTS.filter(([k]) => !has[k])
   return <div className="brew-act">
     <Field label="Using it takes" wide><Segments label="Using it takes" value={usedAs} options={KINDS} onChange={setUsedAs} /></Field>
+    {usedAs === 'reaction' && <TriggerFields p={p} set={set} reg={reg} />}
     {usedAs === 'with' && <Field label="Adds to"><select value={p.with ?? ''} onChange={(e) => set({ ...p, with: e.target.value })}>
       {!addable.some(([n]) => n === p.with) && <option value={p.with ?? ''}>{p.with || 'Choose…'}</option>}
       {[...new Set(addable.map(([, g]) => g))].map((g) => <optgroup key={g} label={g}>{addable.filter(([, x]) => x === g).map(([n]) => <option key={n} value={n}>{n}</option>)}</optgroup>)}</select></Field>}
@@ -95,6 +97,26 @@ function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; 
 }
 
 const WEAPONS: [string, string][] = [['melee', 'Melee'], ['ranged', 'Ranged'], ['ammunition', 'Ammunition'], ['finesse', 'Finesse'], ['heavy', 'Heavy'], ['light', 'Light'], ['loading', 'Loading'], ['reach', 'Reach'], ['thrown', 'Thrown'], ['two-handed', 'Two-Handed'], ['versatile', 'Versatile']]
+
+/** When a Reaction is offered, and for damage you take, what it does to it */
+function TriggerFields({ p, set, reg }: { p: ActionParts; set: (p: ActionParts) => void; reg: Registry }) {
+  const t = p.trigger, put = (x: Partial<NonNullable<ActionParts['trigger']>>) => set({ ...p, trigger: { ...t!, ...x } })
+  const less = !p.less ? '' : p.less.halve ? 'halve' : 'reduce'
+  return <div className="brew-rider">
+    <div className="brew-row">
+      <Field label="Offered when"><select value={t?.on ?? ''} onChange={(e) => set({ ...p, trigger: e.target.value ? { on: e.target.value as NonNullable<ActionParts['trigger']>['on'] } : undefined, less: undefined })}>
+        <option value="">The player decides</option>{REACTION_ONS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
+      {(t?.on === 'damaged' || t?.on === 'dealt') && <Field label="Damage"><select value={t.magic ?? ''} onChange={(e) => put({ magic: (e.target.value || undefined) as 'magical' | 'nonmagical' | undefined })}>
+        <option value="">Magical or not</option><option value="nonmagical">Non-magical only</option><option value="magical">Magical only</option></select></Field>}
+      {t?.on === 'damaged' && <Field label="What it does to the damage"><select value={less} onChange={(e) => set({ ...p, less: e.target.value === 'halve' ? { halve: true } : e.target.value === 'reduce' ? { reduce: '1d10' } : undefined })}>
+        <option value="">Nothing</option><option value="halve">Halves it</option><option value="reduce">Reduces it by…</option></select></Field>}
+      {p.less && !p.less.halve && <Field label="By"><ValueBox value={p.less.reduce ?? ''} reg={reg} onChange={(v) => set({ ...p, less: { ...p.less, reduce: v } })} /></Field>}
+      {t?.on === 'drop-to-0' && <Field label="Instead, drop to"><input type="number" min={1} value={t.setHp ?? ''} placeholder="—" onChange={(e) => put({ setHp: e.target.value ? Math.max(1, +e.target.value) : undefined })} /></Field>}
+    </div>
+    {(t?.on === 'damaged' || t?.on === 'dealt') && <div className="brew-group"><small className="muted">Only {t.types?.length ? '' : '(any type)'}</small>
+      <Chips label="Damage types" value={t.types ?? []} options={DAMAGE_TYPES.map((x) => [x, x[0].toUpperCase() + x.slice(1)])} onChange={(v) => put({ types: v.length ? v : undefined })} /></div>}
+  </div>
+}
 
 /** the features with an action of some kind, which another can add to */
 function actionsIn(reg: Registry): [string, string][] {
