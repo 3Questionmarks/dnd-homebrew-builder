@@ -14,6 +14,7 @@ import { SpellGrants } from './SpellGrants'
 import { SPELL_TYPES } from './spellMenu'
 import { ScaleEditor, ScalesCtx } from './Values'
 import { Actions, UseFields } from './Actions'
+import { emptyAction, emptyParts, type ActionParts } from '../../engine/brew/actions'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
@@ -113,10 +114,9 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
       </Section>
 
       <Section title="Actions" sub="What it lets the character do as an Action, Bonus Action or Reaction">
-        <article className="brew-action">
-          <header><h4>{f.name || `This ${what}`} <small className="muted">· its name and text are the {what}'s</small></h4></header>
-          <UseFields p={f.act} set={(act) => up({ act })} reg={view.r} name={f.name || 'it'} />
-        </article>
+        {acts(f.act) && <MainAction p={f.act} feat={f.name} set={(act) => up({ act })}
+          split={(name, description) => up({ act: emptyParts(), actions: [{ ...emptyAction(), ...f.act, ...(f.act.uses?.name === f.name ? { uses: { ...f.act.uses, name } } : {}), name, description }, ...f.actions] })}
+          remove={() => up({ act: emptyParts() })} reg={view.r} />}
         <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} />
       </Section>
 
@@ -150,4 +150,19 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
 function spellsSub(mods: Mod[], reg: Registry): string {
   const out = mods.filter((m) => SPELL_TYPES.includes(m.type)).map((m) => m.type === 'chooseSpell' ? `${m.count === 0 ? 'Any number' : m.count ?? 1} to choose` : (m.ids ?? [m.sub]).map((id) => reg.spells[id]?.name ?? id).join(', '))
   return out.filter(Boolean).join('; ') || 'Spells it gives, or lets the player choose'
+}
+
+/** whether the feat itself does anything when used */
+const acts = (p: ActionParts) => !!(p.action || p.uses || p.spends !== undefined || p.roll !== undefined || p.tempHp !== undefined || p.applies || p.own || p.takes.length || p.attack || p.target.length || p.rider)
+
+/** The feat itself as an action, as some are written: given a name or text of its own, it becomes an action of its own */
+function MainAction({ p, feat, set, split, remove, reg }: { p: ActionParts; feat: string; set: (p: ActionParts) => void; split: (name: string, description: string) => void; remove: () => void; reg: Registry }) {
+  const [name, setName] = useState(''), [text, setText] = useState('')
+  const done = () => { if (name.trim() || text.trim()) split(name.trim() || feat, text) }
+  return <article className="brew-action" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) done() }}>
+    <header className="brew-row"><Field label="Name" wide><input value={name} placeholder={feat || "The feat's name"} onChange={(e) => setName(e.target.value)} /></Field>
+      <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={remove}>✕</button></header>
+    <UseFields p={p} set={set} reg={reg} name={feat || 'it'} />
+    <TextBox label="What it says" value={text} rows={3} placeholder="The feat's text" onChange={setText} />
+  </article>
 }
