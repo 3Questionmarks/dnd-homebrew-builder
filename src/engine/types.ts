@@ -489,6 +489,8 @@ export interface BackgroundDef {
   startingEquipment?: StartingOption[]
   /** Suggestion tables for the personal characteristics, e.g. { traits: [...], ideals: [...], bonds: [...], flaws: [...] } */
   personality?: Partial<Record<'traits' | 'ideals' | 'bonds' | 'flaws', string[]>>
+  /** words it's found by, shown on its card */
+  tags?: string[]
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
