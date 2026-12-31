@@ -3,7 +3,7 @@ import { fadeOver } from './brew'
 import { regainOver } from './regain'
 import { tickAttuning } from './attunement'
 import { effectDef } from './effects'
-import { itemOf } from './compute'
+import { compute, itemOf } from './compute'
 import { tickPowers } from './powers'
 import { dawnSpells } from './spells'
 import { tickDeck } from './deck'
@@ -72,12 +72,20 @@ function dawnsPast(from: number, by: number, len: number, dawn: (day: number) =>
  * Move the clock on (rests and New turn use this; they count their own durations). With the Rules options,
  * attuning to an item gets further, magic items get charges back at dawn (with `reg`), and each midnight passed runs the end-of-day checks (Exhaustion for going without rest or food).
  */
+/** Uses that come back at dawn: a feature's (`reset: dawn`), and free casts of spells features give */
+export function dawnUses(c: Character, reg: Registry): Character {
+  const back = compute(c, reg).resources.filter((r) => r.reset === 'dawn' && c.resourcesUsed[r.name])
+  if (!back.length) return c
+  const used = { ...c.resourcesUsed }
+  for (const r of back) delete used[r.name]
+  return { ...c, resourcesUsed: used }
+}
 export function advanceClock(c0: Character, seconds: number, opts?: Record<string, unknown>, reg?: Registry): Character {
   const st = reg && settingsOf(c0, reg), c = st ? fitDay(c0, dayLength(st.calendar)) : c0, by = Math.max(0, Math.round(seconds))
   const clock = clockAt(nowOf(c) + by, dayOf(c)), days = clock.day - clockOf(c).day
   let next: Character = tickAttuning({ ...(st ? tickPowers(c, by, (e) => itemOf(reg!, e), dawnsFrom(st.calendar, st.startDate)) : c), clock }, Math.round(seconds), reg)
   if (reg && st) next = tickDeck(next, nowOf(c), by, reg, dawnsFrom(st.calendar, st.startDate))
-  if (reg && st && dawnsPast(nowOf(c), by, dayOf(c), dawnsFrom(st.calendar, st.startDate))) next = dawnSpells(next, reg)
+  if (reg && st && dawnsPast(nowOf(c), by, dayOf(c), dawnsFrom(st.calendar, st.startDate))) next = dawnUses(dawnSpells(next, reg), reg)
   if (reg) next = fadeOver(mendOver(regainOver(next, nowOf(c), by, reg), nowOf(c), by, reg), by, reg)
   if (opts) {
     for (let d = 0; d < days; d++) next = endOfDay(next, opts)

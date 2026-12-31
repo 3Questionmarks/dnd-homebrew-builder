@@ -54,6 +54,9 @@ export interface RollMods { /** what the d20 counts as, whatever it shows */ is?
 
 export interface ComputedAttack {
   name: string
+  /** conditions a hit (or a failed save, with `save`) gives: glossary ids */
+  conditions?: string[]
+  save?: boolean
   /** roll keys of its own, for Advantage and the like on it: attack.longsword, attack.martial, attack.finesse */
   keys?: string[]
   /** what its damage counts as, for Minimum roll and Re-roll: damage.weapon, damage.melee, damage.longsword */
@@ -1276,6 +1279,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: saving ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
       damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? (a.longRange && a.range ? `${a.range.replace(/\s*(ft\.?|feet)$/i, '')}/${a.longRange}` : a.range), notes: o.notes ?? (told || undefined),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
+      ...(a.conditions?.length ? { conditions: a.conditions.map((c) => (reg.glossary[`condition:${c}`] ? `condition:${c}` : c)) } : {}), ...(a.save ? { save: true } : {}),
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
       hitParts: saving ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
       damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB), ...more.map((x) => ({ amount: 0, dice: x.dice, type: x.type || mainType, label: x.from }))] : [],
@@ -1455,7 +1459,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     skills: allSkills.map((s) => ({ id: s.id, name: s.name, abilities: skillAbilities(s.id), ability: skillAbility(s.id), custom: 'custom' in s,
       uses: (s as SkillDef).uses, see: (s as SkillDef).see })),
     attacks, resources, notes, saveWhen, casters, spellAbility: spellAbility(), noSpells, granted,
-    riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && interp(effect.rider!.add, at), note: effect.rider!.note && interp(effect.rider!.note, at), source })),
+    riders: effects.filter(({ effect, source, at }) => effect.rider && active(effect, source, at)).map(({ effect, source, at }) => ({ ...effect.rider!, add: effect.rider!.add && `${interp(effect.rider!.add, at)}${effect.rider!.type && effect.rider!.to !== 'attack' ? ` ${effect.rider!.type}` : ''}`, note: effect.rider!.note && interp(effect.rider!.note, at), source })),
     rollHelp: effects.filter(({ effect, source, at }) => effect.rollHelp && active(effect, source, at)).map(({ effect, source, at }) => {
       const h = effect.rollHelp!
       return { ...h, name: h.name ?? source.split(': ').at(-1)!, add: h.add === undefined ? undefined : interp(String(h.add), at), source }

@@ -51,12 +51,13 @@ effects:
   - somaticHandsFull: true         # Somatic components with weapons or a Shield in every hand (War Caster)
   - unarmoredAC: "10 + dex + con" # alternative unarmored AC, best one wins
   - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
-  - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
+  - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest, dawn = at dawn
   - attack: { name: Bite, ability: str, damage: 1d6, damageType: piercing }  # extra row in the attack table
     #   kind: spell (the spell attack bonus and spell save DC, no modifier on damage) or general; leave it out for a weapon's numbers
     #   save: { ability: dex, dc: "8 + prof + con", half: true } instead of an attack roll; without dc: spell save DC, or 8 + prof + `ability` (else Con)
     #   conditions: [prone] (a hit or a failed save gives them), onHit / onMiss / onFail / onSave: words, longRange: 120 ft.,
     #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex)
+  - rider: { name: Searing Hit, when: hit, add: 1d6, type: fire, to: damage, resource: Searing Hit, oncePerTurn: true, weapons: [melee] }  # offered in the attack menu: before, hit or miss
   - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
   - saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }   # or `disadvantage`: on saves against some things, listed under Saving throws
   - note: "You can breathe underwater"   # reminder on the sheet, may contain {formula}

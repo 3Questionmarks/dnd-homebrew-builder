@@ -6,6 +6,7 @@ import { AttackFields } from './Attack'
 import { ModTable, Options } from './Mods'
 import { Chips, Field, Segments, TextBox } from './parts'
 import { ValueBox } from './Values'
+import { DAMAGE_TYPES } from '../../engine/dice'
 
 export const KINDS: [ActionKind | '', string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Part of something else'], ['', 'Not an action']]
 
@@ -30,7 +31,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     {p.uses && <div className="brew-row">
       <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
       <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
-        {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ...(p.uses.reset && !['long rest', 'short rest'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+        {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ['dawn', 'Dawn'], ...(p.uses.reset && !['long rest', 'short rest', 'dawn'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
       <Field label="Counted as"><input value={p.uses.name} placeholder={name} onChange={(e) => set({ ...p, uses: { ...p.uses!, name: e.target.value } })} /></Field></div>}
     {uses === 'other' && <Field label="Spends a use of"><input value={p.spends ?? ''} placeholder="e.g. Second Wind" onChange={(e) => set({ ...p, spends: e.target.value })} /></Field>}
 
@@ -40,7 +41,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
         .map(([k, n]) => <button type="button" key={k} aria-pressed={has[k]} className={`chip ${has[k] ? 'on' : ''}`} onClick={() => toggle(k)}>{n}</button>)}
     </div>
     <Field label="Shows" wide><Segments label="Shows" value={p.rider ? 'attack' : 'actions'} options={[['actions', 'With its actions'], ['attack', 'In the attack menu']]}
-      onChange={(v) => set({ ...p, rider: v === 'attack' ? { when: 'hit', add: '1d6', to: 'damage' } : undefined })} /></Field>
+      onChange={(v) => set({ ...p, rider: v === 'attack' ? { when: 'hit', add: '1d6', to: 'damage' } : undefined, ...(v === 'attack' ? { action: undefined } : {}) })} /></Field>
     {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
     {has.roll && <div className="brew-row">
       <Field label="Rolls"><input value={p.roll ?? ''} placeholder="1d10 + {level}" onChange={(e) => set({ ...p, roll: e.target.value })} /></Field>
@@ -91,6 +92,7 @@ function RiderFields({ r, set, reg }: { r: NonNullable<ActionParts['rider']>; se
       <Field label="Offered"><select value={r.when} onChange={(e) => set({ ...r, when: e.target.value as 'before' | 'hit' | 'miss', to: e.target.value === 'miss' ? 'attack' : r.to })}>
         <option value="before">Before the attack roll</option><option value="hit">After a hit</option><option value="miss">After a miss</option></select></Field>
       <Field label="Adds"><ValueBox value={r.add ?? ''} reg={reg} onChange={(v) => set({ ...r, add: v || undefined })} /></Field>
+      {r.to !== 'attack' && <Field label="Damage type"><select value={r.type ?? ''} onChange={(e) => set({ ...r, type: e.target.value || undefined })}><option value="">The attack's</option>{DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</select></Field>}
       <Field label="To"><select value={r.to ?? 'damage'} onChange={(e) => set({ ...r, to: e.target.value as 'damage' | 'attack' })}><option value="damage">The damage</option><option value="attack">The attack roll</option></select></Field>
       <label className="brew-check"><input type="checkbox" checked={!!r.oncePerTurn} onChange={(e) => set({ ...r, oncePerTurn: e.target.checked || undefined })} /> Once per turn</label>
     </div>
